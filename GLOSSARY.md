@@ -24,5 +24,6 @@ Use these terms consistently in code, tickets, specs and UI.
 | Maker disclosure | Clear statement PSA was built by PREPTA | Vague 'community project' camouflage |
 | Shop share asset | Downloadable graphic representing a real listing with rights-cleared data | Fabricated testimonial or endorsement |
 | Production dataset | Real rights-cleared moderated business records | Demo fixtures |
-| Integration branch | Work branch joining ticket implementations | Automatically authorized deploy |
+| Integration branch | `main`, reached by landing approved GitButler lanes (ADR-0002) | Automatically authorized deploy |
+| Lane | One GitButler branch holding exactly one change or ticket; never a worktree (ADR-0002) | A long-lived feature branch mixing changes |
 | Release gate | Explicit sign-off/verification before public launch | Automatic after a passing unit test |

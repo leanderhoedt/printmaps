@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-labelledby="m1t">
+  <title id="m1t">Print Shop Atlas mark exploration 1: Sheet Point</title>
+  <!-- Crop marks sit outside the trim box, as on a press sheet; they never touch it. -->
+  <path d="M2 12H8M12 2V8M40 12H46M36 2V8M2 36H8M12 40V46M40 36H46M36 40V46" fill="none" stroke="currentColor" stroke-width="2.5"/>
+  <!-- The sheet doubles as a map tile; the point is one located shop. -->
+  <rect x="12" y="12" width="24" height="24" fill="currentColor"/>
+  <circle cx="28.5" cy="19.5" r="4" fill="var(--mark-accent, #EC5037)"/>
+</svg>

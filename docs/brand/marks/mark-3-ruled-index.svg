@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-labelledby="m3t">
+  <title id="m3t">Print Shop Atlas mark exploration 3: Ruled Index</title>
+  <!-- An index rail with ruler ticks; the boxed square is one indexed shop (also the selected map marker). -->
+  <rect x="5" y="4" width="9" height="40" fill="currentColor"/>
+  <path d="M18 10H24M18 18H24M18 34H24M18 42H24M18 26H28" fill="none" stroke="currentColor" stroke-width="2.5"/>
+  <rect x="30.25" y="19.25" width="13.5" height="13.5" fill="var(--mark-accent, currentColor)" stroke="currentColor" stroke-width="2.5"/>
+</svg>

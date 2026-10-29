@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-labelledby="m2t">
+  <title id="m2t">Print Shop Atlas mark exploration 2: Quadrant Register</title>
+  <!-- A printer's registration target whose one filled quadrant reads as a map grid reference. -->
+  <circle cx="24" cy="24" r="13" fill="none" stroke="currentColor" stroke-width="3"/>
+  <path d="M24 2V46M2 24H46" fill="none" stroke="currentColor" stroke-width="3"/>
+  <path d="M24 24V11A13 13 0 0 1 37 24Z" fill="var(--mark-accent, currentColor)"/>
+</svg>

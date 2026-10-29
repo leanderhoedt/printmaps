@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mark Explorations</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Archivo:wdth,wght@62..125,100..900&family=Martian+Mono:wght@400;500&display=block" rel="stylesheet">
+<style>
+  :root { --paper:#F7F4ED; --ink:#192126; --muted:#59636A; --line:#D9D7CF; --vermillion:#EC5037; --sheet:#F1F3F4; --carbon:#121518; --signal:#FFD400; --steel:#5F6870; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#fff; color:var(--ink); font:15px/1.5 "IBM Plex Sans", system-ui, sans-serif; }
+  header { padding:28px 40px 8px; }
+  h1 { font:700 30px/1.1 "Space Grotesk", sans-serif; margin:0 0 6px; letter-spacing:-.01em; }
+  .note { color:var(--muted); margin:0; max-width:90ch; }
+  .tag { display:inline-block; font:500 11px/1 "IBM Plex Mono", monospace; letter-spacing:.06em; text-transform:uppercase; border:1px solid var(--ink); padding:5px 7px; margin-top:10px; }
+  .mark-row { display:grid; grid-template-columns:220px repeat(4, minmax(0,1fr)) 190px; gap:0; border-top:1px solid var(--line); margin:0 40px; }
+  .mark-row:last-of-type { border-bottom:1px solid var(--line); }
+  .cell { padding:20px 16px; display:flex; flex-direction:column; justify-content:center; gap:10px; min-height:150px; }
+  .cell + .cell { border-left:1px solid var(--line); }
+  .label { font:500 11px/1.3 "IBM Plex Mono", monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  .name { font:700 20px/1.1 "Space Grotesk", sans-serif; }
+  .sizes { display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; }
+  .sizes svg { display:block; }
+  .paper { background:var(--paper); }
+  .inverse { background:var(--ink); color:var(--paper); --mark-accent:var(--vermillion); }
+  .b-light { background:var(--sheet); color:var(--carbon); --mark-accent:var(--signal); }
+  .b-dark { background:var(--carbon); color:#EEF1F2; --mark-accent:var(--signal); }
+  .mono-1 { --mark-accent: currentColor; }
+  canvas { image-rendering: pixelated; width:64px; height:64px; border:1px solid var(--line); background:#fff; }
+  canvas.c32 { width:96px; height:96px; }
+  .lockups { margin:28px 40px 40px; display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  .lockup { padding:28px; display:flex; flex-direction:column; gap:18px; }
+  .lock { display:flex; align-items:center; gap:12px; }
+  .wm-a { font:700 28px/1 "Space Grotesk", sans-serif; letter-spacing:-.02em; }
+  .wm-b { font-family:"Archivo", sans-serif; font-stretch:68%; font-weight:850; font-size:34px; line-height:.9; text-transform:uppercase; letter-spacing:.005em; word-spacing:.16em; }
+  .maker-a { font:400 13px/1.3 "IBM Plex Sans", sans-serif; color:var(--muted); }
+  .maker-b { font:500 11px/1.3 "Martian Mono", monospace; letter-spacing:.04em; text-transform:uppercase; color:var(--steel); }
+  .b-dark .maker-b { color:#97A1A9; }
+  @media (max-width: 900px) { .mark-row { grid-template-columns:1fr 1fr; } .lockups { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Print Shop Atlas: mark explorations</h1>
+  <p class="note">Three original vector explorations for Gate A (brand doc §Logo requirements). Each row shows the mark at 72, 40, 24 and 16px in brand colour, one colour and inverted. The last column rasterises it into a real 16px / 32px canvas to show favicon behaviour. Below are the wordmark lockups in each concept's typography and the text-only PREPTA maker credit. No PREPTA logo is used because none has been supplied.</p>
+  <span class="tag">Illustrative concept · not trademark-cleared</span>
+</header>
+
+<template id="m1"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 12H8M12 2V8M40 12H46M36 2V8M2 36H8M12 40V46M40 36H46M36 40V46" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="12" y="12" width="24" height="24" fill="currentColor"/><circle cx="28.5" cy="19.5" r="4" fill="var(--mark-accent, #EC5037)"/></svg></template>
+<template id="m1mono"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M2 12H8M12 2V8M40 12H46M36 2V8M2 36H8M12 40V46M40 36H46M36 40V46" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 12H36V36H12ZM24.5 19.5a4 4 0 1 0 8 0a4 4 0 1 0-8 0Z" fill="currentColor" fill-rule="evenodd"/></svg></template>
+<template id="m1fav"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="26" height="26" fill="currentColor"/><circle cx="20" cy="12" r="4.5" fill="var(--mark-accent, #EC5037)"/></svg></template>
+<template id="m2"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="13" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 2V46M2 24H46" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 24V11A13 13 0 0 1 37 24Z" fill="var(--mark-accent, currentColor)"/></svg></template>
+<template id="m3"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="4" width="9" height="40" fill="currentColor"/><path d="M18 10H24M18 18H24M18 34H24M18 42H24M18 26H28" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="30.25" y="19.25" width="13.5" height="13.5" fill="var(--mark-accent, currentColor)" stroke="currentColor" stroke-width="2.5"/></svg></template>
+
+<main id="rows"></main>
+
+<section class="lockups" aria-label="Wordmark lockups">
+  <div class="lockup paper">
+    <span class="label">Concept A lockup: Mark 1 + Space Grotesk</span>
+    <div class="lock"><span data-mark="m1" data-size="52"></span><span class="wm-a">Print Shop Atlas</span></div>
+    <div class="lock"><span data-mark="m2" data-size="40" style="--mark-accent:#EC5037"></span><span class="wm-a">Print Shop Atlas</span></div>
+    <span class="maker-a">A free print-industry resource built by PREPTA</span>
+  </div>
+  <div class="lockup inverse">
+    <span class="label" style="color:#BAC5CB">Concept A lockup, inverted</span>
+    <div class="lock"><span data-mark="m1" data-size="52"></span><span class="wm-a">Print Shop Atlas</span></div>
+    <span class="maker-a" style="color:#BAC5CB">A free print-industry resource built by PREPTA</span>
+  </div>
+  <div class="lockup b-light">
+    <span class="label" style="color:var(--steel)">Concept B lockup: Mark 3 + Archivo condensed</span>
+    <div class="lock"><span data-mark="m3" data-size="44"></span><span class="wm-b">Print Shop Atlas</span></div>
+    <div class="lock"><span data-mark="m2" data-size="44" style="--mark-accent:#121518"></span><span class="wm-b">Print Shop Atlas</span></div>
+    <span class="maker-b">Built by PREPTA</span>
+  </div>
+  <div class="lockup b-dark">
+    <span class="label" style="color:#97A1A9">Concept B lockup, inverted</span>
+    <div class="lock"><span data-mark="m3" data-size="44"></span><span class="wm-b">Print Shop Atlas</span></div>
+    <span class="maker-b">Built by PREPTA</span>
+  </div>
+</section>
+
+<script>
+  const marks = [
+    { id: 'm1', mono: 'm1mono', fav: 'm1fav', name: 'Mark 1 — Sheet Point', why: 'A press sheet (doubling as a map tile) inside crop marks, with one located shop. Best fit: Concept A.' },
+    { id: 'm2', mono: 'm2', name: 'Mark 2 — Quadrant Register', why: 'Registration target whose filled quadrant reads as a map grid reference. Works with A or B.' },
+    { id: 'm3', mono: 'm3', name: 'Mark 3 — Ruled Index', why: 'Index rail with ruler ticks; the boxed square is the indexed shop and the selected marker. Best fit: Concept B.' },
+  ];
+  const tpl = (id, size) => { const s = document.getElementById(id).content.firstElementChild.cloneNode(true); s.setAttribute('width', size); s.setAttribute('height', size); return s; };
+  const sizesCell = (cls, id, label, style = '') => {
+    const c = document.createElement('div'); c.className = 'cell ' + cls; if (style) c.setAttribute('style', style);
+    c.innerHTML = `<span class="label">${label}</span>`;
+    const row = document.createElement('div'); row.className = 'sizes';
+    [72, 40, 24, 16].forEach((s) => row.appendChild(tpl(id, s)));
+    c.appendChild(row); return c;
+  };
+  const rows = document.getElementById('rows');
+  for (const m of marks) {
+    const r = document.createElement('section'); r.className = 'mark-row'; r.setAttribute('aria-label', m.name);
+    const intro = document.createElement('div'); intro.className = 'cell';
+    intro.innerHTML = `<span class="name">${m.name}</span><span class="note">${m.why}</span>`;
+    r.append(
+      intro,
+      sizesCell('paper', m.id, 'Colour on paper'),
+      sizesCell('paper mono-1', m.mono, 'One colour'),
+      sizesCell('inverse', m.id, 'Inverted'),
+      sizesCell('b-light', m.id, 'On cool white (B)'),
+    );
+    const fav = document.createElement('div'); fav.className = 'cell';
+    fav.innerHTML = '<span class="label">Rasterised 16px · 32px' + (m.fav ? ' (small-size variant)' : '') + '</span>';
+    const wrap = document.createElement('div'); wrap.style.display = 'flex'; wrap.style.gap = '12px'; wrap.style.alignItems = 'flex-end';
+    [16, 32].forEach((px) => {
+      const cv = document.createElement('canvas'); cv.width = px; cv.height = px; if (px === 32) cv.className = 'c32';
+      const svg = tpl(m.fav || m.id, px); svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      svg.style.color = '#192126';
+      const src = new XMLSerializer().serializeToString(svg)
+        .replace('var(--mark-accent, #EC5037)', '#EC5037').replace('var(--mark-accent, currentColor)', m.id === 'm3' ? '#FFD400' : '#EC5037')
+        .replaceAll('currentColor', '#192126');
+      const img = new Image(); img.onload = () => cv.getContext('2d').drawImage(img, 0, 0, px, px);
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src);
+      wrap.appendChild(cv);
+    });
+    fav.appendChild(wrap); r.appendChild(fav); rows.appendChild(r);
+  }
+  document.querySelectorAll('[data-mark]').forEach((el) => el.appendChild(tpl(el.dataset.mark, el.dataset.size)));
+</script>
+</body>
+</html>

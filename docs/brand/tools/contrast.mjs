@@ -1,0 +1,97 @@
+// WCAG 2.x contrast check for the Gate A concept tokens.
+// Run: node docs/brand/tools/contrast.mjs   (exits 1 if a pair marked as text fails its threshold)
+// Thresholds: text = 4.5 (normal body), large = 3 (>=24px or >=18.66px bold), ui = 3 (non-text UI / graphics).
+
+const lum = (hex) => {
+  const c = hex.replace('#', '').match(/../g).map((h) => parseInt(h, 16) / 255);
+  const [r, g, b] = c.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const ratio = (a, b) => {
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+const NEED = { text: 4.5, large: 3, ui: 3 };
+
+// [foreground, background, use, note]
+const concepts = {
+  'Concept A — Printed Atlas (light)': {
+    t: { paper: '#F7F4ED', panel: '#FFFEFB', ink: '#192126', muted: '#59636A', line: '#D9D7CF', vermillion: '#EC5037', 'vermillion-ink': '#C2381F', cobalt: '#2B52CE', sage: '#C7D9CE', focus: '#205CCB', error: '#B72626', white: '#FFFFFF' },
+    pairs: [
+      ['ink', 'paper', 'text', 'body copy'],
+      ['ink', 'panel', 'text', 'card copy'],
+      ['muted', 'paper', 'text', 'secondary copy'],
+      ['muted', 'panel', 'text', 'secondary copy on cards'],
+      ['ink', 'sage', 'text', 'copy on sage band'],
+      ['muted', 'sage', 'large', 'muted on sage: large text only'],
+      ['vermillion', 'paper', 'ui', 'markers, registration motif, display >=24px'],
+      ['vermillion-ink', 'paper', 'text', 'proposed text-safe vermilion'],
+      ['white', 'vermillion-ink', 'text', 'primary button label'],
+      ['white', 'vermillion', 'large', 'spec vermilion as button fill: large text only'],
+      ['ink', 'vermillion', 'large', 'ink on vermilion: large text only'],
+      ['cobalt', 'paper', 'text', 'links, map accents'],
+      ['white', 'cobalt', 'text', 'cobalt buttons / cluster labels'],
+      ['focus', 'paper', 'ui', 'focus ring'],
+      ['focus', 'panel', 'ui', 'focus ring on cards'],
+      ['error', 'paper', 'text', 'error text'],
+    ],
+  },
+  'Concept A — Printed Atlas (dark)': {
+    t: { paper: '#151A1D', panel: '#222B30', ink: '#F7F4ED', muted: '#BAC5CB', vermillion: '#FF7A60', cobalt: '#89A2FF', sage: '#31433A', focus: '#B7C5FF', error: '#FF9A9A' },
+    pairs: [
+      ['ink', 'paper', 'text', 'body copy'],
+      ['ink', 'panel', 'text', 'card copy'],
+      ['muted', 'paper', 'text', 'secondary copy'],
+      ['muted', 'panel', 'text', 'secondary copy on cards'],
+      ['vermillion', 'paper', 'text', 'accent text'],
+      ['paper', 'vermillion', 'text', 'primary button label (dark)'],
+      ['cobalt', 'paper', 'text', 'links'],
+      ['focus', 'paper', 'ui', 'focus ring'],
+      ['error', 'paper', 'text', 'error text'],
+      ['ink', 'sage', 'text', 'copy on sage band'],
+    ],
+  },
+  'Concept B — Workshop Index (light)': {
+    t: { sheet: '#F1F3F4', panel: '#FFFFFF', tint: '#E4E8EA', carbon: '#121518', graphite: '#3B4248', steel: '#5F6870', rule: '#C8CED2', signal: '#FFD400', error: '#C42B1C', white: '#FFFFFF' },
+    pairs: [
+      ['carbon', 'sheet', 'text', 'body copy'],
+      ['carbon', 'panel', 'text', 'card copy'],
+      ['graphite', 'sheet', 'text', 'secondary copy'],
+      ['steel', 'sheet', 'text', 'muted labels'],
+      ['steel', 'panel', 'text', 'muted labels on cards'],
+      ['steel', 'tint', 'text', 'muted labels on tint bar'],
+      ['carbon', 'signal', 'text', 'labels on signal yellow'],
+      ['white', 'carbon', 'text', 'primary button label'],
+      ['signal', 'carbon', 'text', 'yellow on carbon rail'],
+      ['signal', 'sheet', 'ui', 'yellow alone on white: expected FAIL, always pair with carbon edge'],
+      ['carbon', 'sheet', 'ui', 'focus ring (carbon)'],
+      ['error', 'sheet', 'text', 'error text'],
+    ],
+  },
+  'Concept B — Workshop Index (dark)': {
+    t: { sheet: '#0E1113', panel: '#171B1F', carbon: '#EEF1F2', graphite: '#C3CAD0', steel: '#97A1A9', signal: '#FFD400', error: '#FF8A7A', ink: '#121518' },
+    pairs: [
+      ['carbon', 'sheet', 'text', 'body copy'],
+      ['carbon', 'panel', 'text', 'card copy'],
+      ['steel', 'sheet', 'text', 'muted labels'],
+      ['steel', 'panel', 'text', 'muted labels on cards'],
+      ['signal', 'sheet', 'text', 'yellow text / focus'],
+      ['ink', 'signal', 'text', 'primary button label (dark)'],
+      ['error', 'sheet', 'text', 'error text'],
+    ],
+  },
+};
+
+let failed = 0;
+for (const [name, { t, pairs }] of Object.entries(concepts)) {
+  console.log(`\n#### ${name}\n\n| Foreground | Background | Ratio | Use | Needs | Result | Note |\n|---|---|---|---|---|---|---|`);
+  for (const [fg, bg, use, note] of pairs) {
+    const r = ratio(t[fg], t[bg]);
+    const pass = r >= NEED[use];
+    const expectedFail = note.includes('expected FAIL');
+    if (!pass && !expectedFail) failed++;
+    console.log(`| \`${fg}\` ${t[fg]} | \`${bg}\` ${t[bg]} | ${r.toFixed(2)}:1 | ${use} | ${NEED[use]}:1 | ${pass ? 'pass' : expectedFail ? 'fail (by design)' : 'FAIL'} | ${note} |`);
+  }
+}
+console.log(`\n${failed ? `${failed} unexpected failure(s)` : 'All required pairs pass.'}`);
+process.exit(failed ? 1 : 0);

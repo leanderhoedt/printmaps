@@ -1,0 +1,199 @@
+# Test Seams — Print Shop Atlas
+
+**Date:** 2026-10-29 · **Status:** Proposed. Agree before `/to-tickets`, then preserve (spec §8).
+**Principle:** test observable behaviour at a few deep boundaries.
+- Use the real Postgres/PostGIS, Auth and Storage from the Supabase local stack.
+- Mock only true externals: tile provider, SMTP provider, clock.
+- No tests of private helpers, no whole-page HTML snapshots, no tautologies.
+
+## 0. Ground rules
+
+| Rule | How |
+|---|---|
+| Deterministic data | Fixed fixture UUIDs and coordinates designed so distance ties never occur. The `Clock` is injected (`2026-10-29T10:00:00Z` in tests). Ranking always ends in an `id` tie-breaker. |
+| Deterministic DB | `supabase db reset` + `db:seed:demo` once per integration suite. Tests that mutate create their own rows (fixture-ID prefix `T-`) or run inside a SQL transaction where the seam is SQL-level. |
+| No ambient network | Playwright aborts every non-localhost request except the configured tile host (which can also be aborted). Vitest has no network adapter unless a test injects a fake. |
+| Labelled fixtures only | Every fixture shop: `is_demo=true`, name starts with `Demo`, website `https://<slug>.example`, email `*@demo.example`. Never real businesses. |
+| Evidence | Each FR ticket links its test file(s). `docs/STATUS.md` records the command and exit code that actually ran. |
+
+## 1. Seam map
+
+| Seam | Boundary (one deep module each) | FRs | Test kind | Without vendor keys? |
+|---|---|---|---|---|
+| **S1 Discovery** | `lib/discovery`: `parseQuery(params) → {query, warnings}`, `serializeQuery(query)`, `searchShops(query) → {items, total, cursor, aggregates?}` | 005–011, 032, 046 | unit (parse) + integration (DB) | ✓ |
+| **S2 Listing workflow** | `lib/listings`: `submitNomination`, `submitCorrection`, `decideSubmission`, `publish`, `suppress`, `restore`, `merge` | 013, 019–023, 034–035, 038 | integration | ✓ |
+| **S3 Claim & owner workflow** | `lib/claims`: `requestClaim`, `decideClaim`, `proposeEdit`, `decideProposal`, `unclaim` | 024–029, 031 | integration | ✓ (local inbox) |
+| **S4 Authorization boundary** | Postgres RLS + public projection views + server actions, called as anon / stranger / owner / editor JWTs | 024, 026, 049 | integration (supabase-js with real JWTs) | ✓ |
+| **S5 Media & export** | `lib/media`: `ingestUpload`, `decideMedia`, `renderShareAsset(template, shopId, format)`, `/api/og/*` | 016–018, 027, 040–041 | integration + byte-level checks | ✓ |
+| **S6 Public surface & SEO** | HTTP against `next start`: profile, places, capabilities, sitemap, robots, JSON-LD, redirects, cache-invalidation adapter | 001, 003, 014–015, 019, 029, 039, 042, 045, 048–049 | integration (HTTP) | ✓ |
+| **S7 Browser journeys** | Playwright: desktop 1440×900, mobile 390×844 and 360×780, reduced motion, JS disabled, tiles aborted | 001–013, 045, 047 | e2e + axe | ✓ |
+| **S8 Content & config** | `content:sync`, PREPTA config gate, demo-mode guard, local install | 003, 030–031, 037, 043–044, 050 | integration + CI script | ✓ (CI runner blocked until a remote exists) |
+| **S9 Privacy & analytics** | `recordEvent`, logger adapter, retention `purge(clock)`, export allowlists, cookies | 012, 023, 028, 032–033 (+ FR-051) | integration + e2e | ✓ |
+| **S10 Import** | `lib/imports`: `previewImport(csv, mapping)`, `approveImport`, `rollbackImport` | 036 | integration | ✓ |
+| **S11 Mail** | `MailTransport` contract: `LocalInbox` (Supabase local mail catcher) and `FakeTransport` (fail modes) | 023–025 | contract + e2e | ✓ (real SMTP is staging-only) |
+
+## 2. Fixture set — `fixtures/demo/` (labelled synthetic)
+
+Users: `U-ADMIN` (admin), `U-EDITOR` (editor), `U-OWNER1` (owns D01), `U-OWNER2` (owns D05), `U-STRANGER` (authenticated, no memberships), plus anon.
+
+| ID | Shop (all `Demo …`, `is_demo=true`) | Purpose |
+|---|---|---|
+| D01–D10 | The ten Ghent shops used in the brand prototypes (see `docs/brand/CONCEPT-*.md` §9) | Facet AND/OR, provision variety, evidence variety, ranking |
+| D11 | Demo Imprimerie 11, Liège 4000, alias "Démo Imprimerie" | Accent folding, other region |
+| D12 | Demo Drukkerij 12, Antwerp 2000, screen print in-house | NL taxonomy alias ("zeefdruk") and place alias ("Antwerpen") |
+| D13 | Demo Brussels Print 13, Brussels 1000 | Bilingual place aliases (Bruxelles/Brussel) |
+| D14 | Demo Home Studio 14, Ghent, `location_precision=city` | No exact coordinates in any public payload |
+| D15 | Demo Suppressed 15, Ghent, offset in-house editor checked | **Must never appear publicly** |
+| D16 | Demo Archived 16 | 410 |
+| D17 | Demo Draft 17 | Never public |
+| D18, D19 | Demo Twin 18/19, identical coordinates | Co-located cluster at max zoom |
+| D20 | Demo Merged 20 (merged into D01) | 308 redirect, slug history |
+| D24 | Demo Contested 24 with two pending claims (U-STRANGER and a second test user) | Competing claims |
+
+Submissions:
+- `N-DUP`: "Demo Print House 01 BV", `https://www.demo-print-house-01.example/`. Expected to dedupe against D01.
+- `C-XSS`: a correction on D02 with website `javascript:alert(1)` and description `<script>alert(1)</script>`.
+
+Media:
+- `M-OK.jpg`: rights complete, with GPS EXIF.
+- `M-FAKE.png`: HTML bytes.
+- `M-BIG.jpg`: 12 MB.
+- `M-ANIM.gif`.
+
+Import:
+- `import/valid.csv`: 6 rows.
+- `import/invalid.csv`: missing name, bad URL, swapped lat/lng, out-of-Belgium point, formula cell `=HYPERLINK(...)`.
+
+Ghent coordinates are placed so the distance order from the Ghent centroid is D01 < D07 < D09 < D03 < D10 (makes the A-02 ranking deterministic).
+
+## 3. Assertions per seam (success **and** failure)
+
+### S1 Discovery
+- `searchShops({place:'ghent', process:['offset_sheetfed','digital']})` → ids `[D01, D07, D09, D03, D10]`, `total=5` (scenario 1, FR-007/011).
+- Same query with `inHouse:true` → `[D01, D07, D09]` (A-01).
+- `{place:'ghent', inHouse:true}` (no capability selected) → every result has ≥ 1 `in_house` capability. D10 (only `unknown`) and D03 (only `outsourced`) are excluded.
+- For **every** query in the S1 table, D15, D16, D17 and D20 never appear (FR-049).
+- Ranking invariance: approving a claim on D07, adding approved media to D10, or adding 5 owner-declared capabilities to D03 leaves the order unchanged (FR-011/032).
+- `bbox=[3.65,51.00,3.80,51.10]` (lng,lat order) returns Ghent shops and no Liège ones. A swapped-order bbox returns 0 rows. This is the regression test for PostGIS axis order.
+- Keyset pagination with `pageSize:2` → pages concatenate to the full list with no duplicates or skips.
+- Limits → `400` with a field message:
+  - `pageSize:51`
+  - `q` of 101 chars
+  - a 10°×10° bbox
+  - `radiusKm:80`
+  - an unknown facet value
+- More than 500 points in the bbox → the response has `aggregates` (grid cells with real counts), not points.
+- `parseQuery` on a malformed URL (`process=offset_sheetfed&process=<script>&inHouse=maybe&bbox=a,b`) → `{process:['offset_sheetfed']}` plus 3 warnings. It never throws.
+- Table-driven round trip: `parseQuery(serializeQuery(q))` equals `q` for 25 representative queries.
+- Parser cases:
+  - `"zeefdruk antwerpen"` → `place=antwerp, process=[screen_print]`
+  - `"9000"` → `place=ghent`
+  - `"demo print house"` → text only
+
+### S2 Listing workflow
+- `submitNomination(valid)` → `status=pending`, an audit event `submission.created`, and it is absent from S1 and S6 (scenario 3).
+- `N-DUP` → `duplicateCandidates=[D01]` with reasons `website_domain` and `normalized_name`. Still `pending` (human decides).
+- The 6th nomination from the same IP-hash within an hour → `429` with a human-readable cooldown.
+- `C-XSS` → the website is rejected (`must be http(s)`). The description is stored as text. The public profile is byte-identical before and after. Audit event recorded (scenario 4).
+- `decideSubmission` by `U-STRANGER` → `Forbidden`. By `U-EDITOR` → applied, a `shop_revisions` row with before/after, and an audit event.
+- `merge(D20 → D01)` → `GET /shops/demo-merged-20` is `308` to `/shops/demo-print-house-01`, and memberships/capabilities are moved with provenance kept.
+- `suppress(D01)` with reason → see S6 (the effects are tested where they're observable).
+
+### S3 Claim & owner workflow
+- `requestClaim(U-STRANGER, D10, evidence)` → `pending`. The profile does not show "Owner claimed".
+- An email domain matching the shop domain sets `signals.emailDomainMatch=true` but **stays pending** (FR-025).
+- On D24, approving one claim leaves the other `needs_decision`. A second approval requires an explicit override with a reason. Exactly 1 active membership.
+- `U-OWNER1` proposes D01 offset `in_house → outsourced` → `pending`. After approval the label is `Owner reported`, **not** `Editor checked` (scenario 6, R-08).
+- `U-OWNER2` proposes an edit on D01 → `Forbidden`.
+- `unclaim` → the membership ends. The audit keeps a pseudonymous actor ID.
+
+### S4 Authorization boundary (scenario 5)
+- anon `select` on base table `shops` → no rows / permission denied.
+- anon `select` on `public_shops` → only published rows, and the **column set equals the allowlist exactly**.
+- `U-STRANGER` `update shops set name=… where id=D01` → denied by RLS, even with a crafted request.
+- A user updating their own role or `user_metadata.role='admin'` gets no elevated access server-side.
+- anon `GET` on a private evidence object → denied. Public bucket objects exist only for approved media.
+- A build-artifact scan finds **no** service-role key in `.next/static/**`.
+
+### S5 Media & export (scenarios 8, 11)
+- Uploads that fail with a typed error:
+  - `M-FAKE.png` → `unsupported_type` (magic bytes)
+  - `M-BIG.jpg` → `too_large`
+  - `M-ANIM.gif` → `animated_not_allowed`
+- `M-OK.jpg` → the stored derivative has **no GPS EXIF tags** (parsed).
+- Pending or rejected media: no object in the public bucket; the profile renders the branded placeholder.
+- `renderShareAsset('ig_cover_4x5', D01, 'png')`:
+  - Bytes start `89 50 4E 47 0D 0A 1A 0A`; IHDR = **1080×1350**; no `tEXt/iTXt/zTXt/eXIf` chunks.
+  - The render model contains only allowlisted public fields, truthful labels, and the maker credit string.
+- `story_9x16` → 1080×1920. `link_1200x630` → 1200×630. JPEG output: SOI `FFD8` + SOF dimensions.
+- `renderShareAsset(…, D15)` → `NotFound`. `/api/og/shop/<D15 slug>` → `404`.
+- Golden-image diff (pixelmatch ≤ 0.1%) is added **after** the brand is approved (fonts bundled, so deterministic).
+
+### S6 Public surface & SEO (scenario 7)
+- `/sitemap.xml` lists exactly the published, indexable set (no D15–D17, D20; Liège city page absent because it is below the threshold).
+- `suppress(D01)` then:
+  - `/api/shops?...` excludes D01
+  - `/shops/demo-print-house-01` → `404`
+  - `/api/og/shop/demo-print-house-01` → `404`
+  - the sitemap excludes it
+  - the invalidation adapter recorded tags `shop:D01`, `shops:list`, `sitemap`
+- Thresholds:
+  - `/places/be/ghent` is indexable (≥ 3 shops + approved intro).
+  - `/places/be/liege` → `200` + `noindex`.
+  - `/places/be/nowhere` → `404`.
+  - `/places/be/gent` → `308` to `/places/be/ghent`.
+- Profile JSON-LD: `@type=LocalBusiness`, no `aggregateRating`, no `telephone` when not public. D14 has no `geo`.
+- `robots.txt` disallows `/admin`, `/dashboard`, `/api`, `/report`.
+
+### S7 Browser journeys
+| Journey | Viewport/project | Pass condition |
+|---|---|---|
+| J1 Ghent → offset → profile → website | desktop, mobile | Link `href=https://demo-print-house-01.example`, `target=_blank`, `rel` contains `noopener` and `noreferrer` |
+| J2 map/list toggle + in-house + reload | mobile 390 | URL params and result IDs are identical after reload, `view=list` restored (scenario 2) |
+| J3 tiles aborted | desktop, mobile | Banner "Map unavailable — the list still works"; the list filters; the profile opens (scenario 9) |
+| J4 JS disabled | desktop | `/explore?place=ghent&process=offset_sheetfed` HTML lists D01, D03; the GET form submits |
+| J5 keyboard only | desktop | Skip link → search → filters → first card → profile → website, each with a visible focus indicator (computed outline ≥ 2px) |
+| J6 axe | all | 0 serious/critical violations on `/`, `/explore`, profile, `/add-shop`, `/about`, `/methodology` |
+| J7 no cookies / no third parties | desktop | `context.cookies()` is empty after visiting public routes; every request origin is in the allowlist (scenario 12) |
+| J8 attribution + maker credit | 360, 1440 | Map attribution visible; "built by PREPTA" visible on home, footer, about, methodology, press |
+| J9 reduced motion | desktop | No CSS animations/transitions longer than 0.01s on markers, sheets or skeletons |
+
+### S8 Content & config
+- `content:sync` is idempotent (run twice → no diff), IDs are stable, and an unknown YAML key fails with a message.
+- PREPTA panel:
+  - Env unset → absent.
+  - Env set to the **test-only** `https://prepta.example` + approved content → present with the label "Provided by PREPTA".
+  - Approved content missing → absent.
+- `DEMO_MODE=true` with a production env → build/start exits non-zero with a clear message (G-16).
+- Clean-checkout install script → exit 0 (scenario 13).
+
+### S9 Privacy & analytics
+- `recordEvent('search_performed', {resultCount, hasQuery})` → a daily aggregate counter. Passing a raw `query` or `lat` is a type error and is dropped at runtime.
+- "Use my location" with Playwright geolocation: the URL anchor is rounded to 2 decimals; the captured logger has no coordinates.
+- `purge(clock)`:
+  - +25h deletes abuse fingerprints.
+  - +91d after a decision deletes claim evidence objects.
+  - Audit rows survive with pseudonymous IDs (FR-051).
+- Every admin export's column set ⊆ the allowlist (no emails; R-15).
+
+### S10 Import
+- Dry run → a preview with row-level results and **zero writes** (row counts unchanged).
+- `invalid.csv` → per-row errors: missing name, URL, swapped coordinates detected, outside Belgium. The formula cell is stored as text.
+- Approve → each created shop has a `source_id` with licence and attribution.
+- Rollback → untouched rows are suppressed; claimed or edited rows are flagged, not touched (A-14).
+
+### S11 Mail
+- Contract suite runs against `LocalInbox` and `FakeTransport`.
+- With `FakeTransport(fail)`: the claim UI says the email could not be sent and **does not** mark it sent.
+- Magic-link e2e: request → read the latest message from the local mail catcher's HTTP API (confirm the endpoint for the installed Supabase CLI version) → open the link → signed in.
+
+## 4. Local vs staging-only
+
+| Verifiable locally (no keys) | Staging/production only (marked **blocked**) |
+|---|---|
+| Everything in S1–S11 against the Supabase local stack (Docker), `next build && next start`, Playwright with installed browsers, local mail catcher, bundled fonts, a minimal local map style | Real SMTP deliverability (SPF/DKIM/DMARC), production tile-provider terms and attribution text, hosted Supabase RLS parity (rerun S4 against staging), Vercel CDN/ISR invalidation timing, real dataset quality, legal reviews, Lighthouse numbers on production infra |
+
+## 5. Commands (to be implemented, not yet existing)
+
+`pnpm test` (Vitest unit) · `pnpm test:integration` (S1–S6, S8–S11 against local Supabase) · `pnpm test:e2e` (S7) · `pnpm check` (format, lint, typecheck, `node docs/brand/tools/contrast.mjs`, unit tests) · `pnpm db:start`, `pnpm db:migrate`, `pnpm db:seed:demo`.
+**Nothing here has been run yet: no application code exists.**

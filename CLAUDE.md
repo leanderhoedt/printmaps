@@ -50,7 +50,8 @@ Update `docs/STATUS.md` with branch, FR coverage, ticket IDs, completed commands
 
 ## Version control (GitButler)
 - Use `but` for all writes (see the `gitbutler` skill); no `git add/commit/checkout/merge/rebase/stash`.
-- **Every change goes in a NEW GitButler lane (branch).** Never commit to an existing lane, `lh-branch-1`, or `main`. Use `but commit -b <new-branch-name> -m "<msg>" <ids>`; pick a fresh descriptive name per change.
+- **Every change goes in a NEW GitButler lane (branch).** Start each new change (task/ticket) with `but commit -b <new-branch-name> -m "<msg>" <ids>`, using a fresh descriptive name. Follow-up commits for that same change go on its own lane. Never put work on a lane that belongs to a different change, on `lh-branch-1`, or on `main`. Landing (`but land`) needs explicit human approval.
+- `/implement-spec` uses one worktree per implementer. That conflicts with this rule, so use `/implement` per ticket, one lane per ticket (see `docs/adr/0002-gitbutler-lanes-no-worktrees.md`).
 - **NEVER use git worktrees.** No `EnterWorktree`, no `git worktree add`, no Agent `isolation: "worktree"`. Parallel work = parallel GitButler lanes in this one workspace.
 
 ## Agent skills

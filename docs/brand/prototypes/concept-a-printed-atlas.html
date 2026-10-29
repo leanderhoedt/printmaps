@@ -1,0 +1,1486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Printed Atlas — Concept A (illustrative)</title>
+<meta name="description" content="Gate A brand concept A for Print Shop Atlas. Illustrative concept with synthetic demo data; not a real directory.">
+<script>
+  // URL modes: ?comp=home|explore|profile|states|ig  ?state=map  ?theme=dark|light
+  (function () {
+    var p = new URLSearchParams(location.search), d = document.documentElement;
+    var c = p.get('comp');
+    if (/^(home|explore|profile|states|ig)$/.test(c)) d.dataset.comp = c;
+    if (p.get('state') === 'map') d.dataset.state = 'map';
+    var t = p.get('theme');
+    if (t === 'dark' || t === 'light') d.dataset.theme = t;
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=block" rel="stylesheet">
+<style>
+/* ===================== Tokens (docs/brand/CONCEPT-A-PRINTED-ATLAS.md §3) ===================== */
+:root {
+  color-scheme: light;
+  --paper: #F7F4ED; --panel: #FFFEFB; --panel-2: #FBF1EA; --ink: #192126; --muted: #59636A; --line: #D9D7CF;
+  --vermillion: #EC5037; --vermillion-ink: #C2381F; --cobalt: #2B52CE; --sage: #C7D9CE; --focus: #205CCB; --error: #B72626;
+  --map-land: #F1ECE2; --map-water: #CFDCEB; --map-street: #FFFFFF; --map-arterial: #E9E1D1;
+  --on-primary: #FFFFFF; --on-cobalt: #FFFFFF;
+  --shadow: 0 8px 24px rgb(25 33 38 / .14);
+  --font-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-text: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --gut: 48px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #151A1D; --panel: #222B30; --panel-2: #2A2422; --ink: #F7F4ED; --muted: #BAC5CB; --line: #4A5458;
+    --vermillion: #FF7A60; --vermillion-ink: #FF7A60; --cobalt: #89A2FF; --sage: #31433A; --focus: #B7C5FF; --error: #FF9A9A;
+    --map-land: #1C2226; --map-water: #1F3044; --map-street: #2C363C; --map-arterial: #3A454C;
+    --on-primary: #151A1D; --on-cobalt: #151A1D;
+    --shadow: 0 8px 24px rgb(0 0 0 / .45);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #151A1D; --panel: #222B30; --panel-2: #2A2422; --ink: #F7F4ED; --muted: #BAC5CB; --line: #4A5458;
+  --vermillion: #FF7A60; --vermillion-ink: #FF7A60; --cobalt: #89A2FF; --sage: #31433A; --focus: #B7C5FF; --error: #FF9A9A;
+  --map-land: #1C2226; --map-water: #1F3044; --map-street: #2C363C; --map-arterial: #3A454C;
+  --on-primary: #151A1D; --on-cobalt: #151A1D;
+  --shadow: 0 8px 24px rgb(0 0 0 / .45);
+}
+@media (max-width: 1023px) { :root { --gut: 32px; } }
+@media (max-width: 767px) { :root { --gut: 16px; } }
+
+/* ===================== Base ===================== */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.5 var(--font-text); -webkit-font-smoothing: antialiased; }
+img, svg { display: block; }
+a { color: inherit; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+h1, h2, h3, h4 { margin: 0; font-family: var(--font-display); font-weight: 700; letter-spacing: -.015em; }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+:focus-visible, .is-focus { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.wrap { max-width: 1440px; margin: 0 auto; padding: 0 var(--gut); }
+.mono { font-family: var(--font-mono); }
+.muted { color: var(--muted); }
+.overline { font: 500 13px/1.35 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.i-sm { width: 16px; height: 16px; }
+.pv { width: 12px; height: 12px; flex: none; color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ===================== Board / single-comp modes ===================== */
+.board-head { padding: 40px var(--gut) 32px; max-width: 1440px; margin: 0 auto; }
+.board-head h1 { font-size: clamp(28px, 3vw, 40px); letter-spacing: -.02em; }
+.board-head p { margin-top: 10px; color: var(--muted); max-width: 70ch; font-size: 16px; }
+.board-head nav ul { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 16px; font: 500 13px/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
+.comp { position: relative; margin: 0 0 72px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--paper); }
+.comp-label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 0; padding: 5px var(--gut); background: var(--ink); color: var(--paper); font: 500 11px/1.4 var(--font-mono); letter-spacing: .07em; text-transform: uppercase; }
+.comp-label b { font-weight: 500; color: var(--paper); }
+html[data-comp] .board-head { display: none; }
+html[data-comp] .comp { margin: 0; border: 0; }
+html[data-comp="home"] .comp:not(#comp-home),
+html[data-comp="explore"] .comp:not(#comp-explore),
+html[data-comp="profile"] .comp:not(#comp-profile),
+html[data-comp="states"] .comp:not(#comp-states),
+html[data-comp="ig"] .comp:not(#comp-ig) { display: none; }
+
+/* ===================== Buttons, chips, pills ===================== */
+.btn { --h: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--h); padding: 0 20px; border: 1px solid transparent; border-radius: 8px; font: 600 16px/1.1 var(--font-text); text-decoration: none; white-space: nowrap; background: none; }
+.btn-primary { background: var(--vermillion-ink); color: var(--on-primary); }
+.btn-primary:hover, .btn-primary.is-hover { background: color-mix(in srgb, var(--vermillion-ink) 88%, #000); }
+.btn-primary.is-pressed { box-shadow: inset 0 0 0 1px var(--ink), inset 0 2px 0 rgb(0 0 0 / .25); }
+.btn-secondary { background: var(--panel); color: var(--ink); border-color: var(--ink); }
+.btn-secondary:hover, .btn-secondary.is-hover { background: var(--paper); }
+.btn-secondary.is-pressed, .btn-secondary[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.btn-ghost { color: var(--ink); padding: 0 10px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.btn-ghost:hover, .btn-ghost.is-hover { text-decoration-thickness: 2px; }
+.btn-ghost.is-pressed { color: var(--vermillion-ink); }
+.btn-danger { color: var(--error); border-color: var(--error); background: var(--panel); }
+.btn-danger:hover, .btn-danger.is-hover { background: var(--error); color: #fff; }
+.btn-danger.is-pressed { background: color-mix(in srgb, var(--error) 85%, #000); color: #fff; }
+.btn[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
+.btn-sm { --h: 40px; padding: 0 14px; font-size: 15px; }
+.btn .spin { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink); font: 500 14px/1.1 var(--font-text); text-decoration: none; }
+.chip:hover, .chip.is-hover { border-color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.chip[aria-disabled="true"] { color: var(--muted); border-style: dashed; cursor: not-allowed; }
+.chip .n { font: 500 12px/1 var(--font-mono); color: var(--muted); }
+.chip[aria-pressed="true"] .n { color: inherit; opacity: .8; }
+
+.pill { display: inline-flex; align-items: center; gap: 2px; min-height: 32px; padding: 0 2px 0 12px; border-radius: 999px; background: var(--sage); color: var(--ink); font: 500 14px/1 var(--font-text); }
+.pill button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; color: var(--ink); }
+.pill button:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+
+.ev { font: 500 11px/1.35 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.claimed { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 7px; border-radius: 999px; background: var(--sage); color: var(--ink); font: 500 11px/1.2 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+.claimed .i { width: 14px; height: 14px; }
+.cap { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; }
+.cap .pv { align-self: center; }
+.cap b { font-weight: 500; }
+.cap .prov { color: var(--muted); }
+
+/* ===================== Site header & footer ===================== */
+.site-header { border-bottom: 1px solid var(--line); background: var(--paper); }
+.site-header .wrap { display: flex; align-items: center; gap: 28px; min-height: 72px; }
+.brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); flex: none; }
+.brand .mark { width: 32px; height: 32px; }
+.brand .word { font: 700 21px/1 var(--font-display); letter-spacing: -.02em; }
+.tag { font: 500 10.5px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px 3px; }
+.nav { margin-left: auto; }
+.nav ul { display: flex; align-items: center; gap: 28px; font: 500 15px/1 var(--font-text); }
+.nav a { text-decoration: none; padding: 8px 0; }
+.nav a:hover { text-decoration: underline; text-underline-offset: 6px; }
+.nav a[aria-current="page"] { text-decoration: underline; text-decoration-color: var(--vermillion); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.menu-btn { display: none; margin-left: auto; }
+@media (max-width: 1023px) {
+  .nav, .owner-btn { display: none; }
+  .menu-btn { display: inline-flex; }
+}
+
+.site-footer { border-top: 2px solid var(--ink); padding: 40px 0 44px; }
+.site-footer .wrap { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; align-items: start; }
+.stripe { display: flex; gap: 4px; grid-column: 1 / -1; }
+.stripe span { width: 28px; height: 8px; }
+.stripe span:nth-child(1) { background: var(--ink); } .stripe span:nth-child(2) { background: var(--vermillion); }
+.stripe span:nth-child(3) { background: var(--cobalt); } .stripe span:nth-child(4) { background: var(--sage); }
+.footer-brand { grid-column: span 3; }
+.footer-brand .brand .word { font-size: 18px; }
+.maker { grid-column: span 5; font-size: 15px; line-height: 1.55; }
+.maker strong { font-weight: 600; }
+.footer-nav { grid-column: span 4; }
+.footer-nav ul { display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: 15px; }
+.fine { grid-column: 1 / -1; font: 400 12px/1.5 var(--font-mono); color: var(--muted); }
+.fine code { font: inherit; color: var(--ink); }
+@media (max-width: 1023px) {
+  .footer-brand, .maker, .footer-nav { grid-column: 1 / -1; }
+}
+
+/* ===================== Map system (original illustrated basemap) ===================== */
+.map { position: relative; overflow: hidden; background: var(--map-land); isolation: isolate; }
+.canvas { position: absolute; left: 50%; top: 50%; width: 1600px; height: 1100px; transform: translate(-50%, -50%) translate(var(--cx, 0px), var(--cy, 0px)) scale(var(--z, 1)); }
+.canvas > .basemap { position: absolute; inset: 0; width: 1600px; height: 1100px; }
+.mk { position: absolute; display: grid; place-items: center; min-width: 32px; height: 24px; padding: 0 6px; border-radius: 4px; background: var(--ink); color: var(--paper); font: 500 12.5px/1 var(--font-mono); letter-spacing: .02em; text-decoration: none; transform: translate(-50%, -50%) scale(calc(1 / var(--z, 1))); box-shadow: 0 1px 0 rgb(0 0 0 / .18), 0 0 0 2px var(--map-land); }
+.mk:hover, .mk.is-focus { box-shadow: 0 0 0 2px var(--paper), 0 0 0 5px var(--focus); outline: none; }
+.mk.is-selected { min-width: 40px; height: 31px; background: var(--vermillion-ink); color: var(--on-primary); font-size: 15px; box-shadow: 0 0 0 3px var(--ink), 0 6px 14px rgb(0 0 0 / .18); z-index: 3; }
+.mk.is-selected::after { content: ""; position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%); border: 7px solid transparent; border-top-color: var(--ink); border-bottom: 0; }
+.mk.is-selected::before { content: ""; position: absolute; inset: -9px; border-radius: 8px; border: 2px solid var(--vermillion); opacity: 0; }
+@media (prefers-reduced-motion: no-preference) { .mk.is-selected::before { animation: pulse 2.6s ease-out infinite; } }
+@keyframes pulse { 0% { opacity: .7; transform: scale(.9); } 70%, 100% { opacity: 0; transform: scale(1.25); } }
+.cluster { position: absolute; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--cobalt); color: var(--on-cobalt); font: 500 14px/1 var(--font-mono); text-decoration: none; transform: translate(-50%, -50%) scale(calc(1 / var(--z, 1))); box-shadow: 0 0 0 3px var(--map-land), 0 0 0 4px var(--cobalt); }
+.cluster.s32 { width: 32px; height: 32px; font-size: 13px; } .cluster.s48 { width: 48px; height: 48px; font-size: 15px; }
+.area { position: absolute; border-radius: 50%; border: 2px dashed var(--ink); background: color-mix(in srgb, var(--vermillion) 12%, transparent); transform: translate(-50%, -50%); }
+.gridlines { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to right, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1px); background-size: 20% 100%, 100% 25%; }
+
+.plate { position: relative; }
+.plate-frame { position: relative; border: 1px solid var(--ink); }
+.plate-frame > .map { position: absolute; inset: 0; }
+.crop { position: absolute; width: 32px; height: 32px; overflow: visible; color: var(--ink); pointer-events: none; }
+.crop.tl { left: -33px; top: -33px; } .crop.tr { right: -33px; top: -33px; transform: rotate(90deg); }
+.crop.br { right: -33px; bottom: -33px; transform: rotate(180deg); } .crop.bl { left: -33px; bottom: -33px; transform: rotate(270deg); }
+.refs { position: absolute; display: grid; font: 500 11px/1 var(--font-mono); color: var(--muted); letter-spacing: .04em; }
+.refs-x { left: 0; right: 0; top: -22px; grid-template-columns: repeat(5, 1fr); text-align: center; }
+.refs-y { top: 0; bottom: 0; left: -20px; grid-template-rows: repeat(4, 1fr); align-items: center; }
+.plate figcaption { margin-top: 44px; display: grid; gap: 4px; }
+.plate figcaption .overline { color: var(--ink); }
+.plate figcaption p { font-size: 13px; line-height: 1.45; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; font: 500 11px/1 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; width: 16px; height: 12px; border-radius: 3px; background: var(--ink); }
+.legend i.sel { background: var(--vermillion-ink); box-shadow: 0 0 0 1.5px var(--ink); }
+.legend i.cl { width: 12px; border-radius: 50%; background: var(--cobalt); }
+
+/* ===================== HOME ===================== */
+.hero { padding: 72px 0 0; }
+.hero-grid { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 24px; }
+.hero-copy { grid-column: 1 / span 7; padding-right: 24px; }
+.hero-copy .overline { display: flex; align-items: center; gap: 10px; color: var(--ink); }
+.hero-copy .overline::before { content: ""; width: 10px; height: 10px; background: var(--vermillion); flex: none; }
+.display { margin-top: 28px; font: 700 clamp(44px, 6.2vw, 88px)/.97 var(--font-display); letter-spacing: -.035em; }
+.lede { margin-top: 26px; max-width: 31em; font-size: 20px; line-height: 1.45; color: var(--muted); }
+.search { margin-top: 40px; max-width: 640px; }
+.search label { display: block; font: 600 15px/1.3 var(--font-text); margin-bottom: 10px; }
+.search-row { display: flex; gap: 10px; }
+.field { position: relative; flex: 1; display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 0 14px 0 16px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--panel); }
+.field:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.field input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 17px; height: 56px; }
+.field input::placeholder { color: var(--muted); opacity: 1; }
+.search .btn { --h: 60px; padding: 0 26px; font-size: 17px; }
+.hint { margin-top: 10px; font-size: 14px; color: var(--muted); }
+.quick { margin-top: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.quick .overline { flex-basis: 100%; margin-bottom: 2px; }
+.maker-line { margin-top: 36px; display: flex; align-items: flex-start; gap: 12px; max-width: 600px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.5; color: var(--muted); }
+.maker-line strong { color: var(--ink); font-weight: 600; }
+.maker-line .mark { width: 22px; height: 22px; margin-top: 2px; color: var(--ink); }
+.hero-plate { grid-column: 8 / span 5; margin-top: 52px; }
+.hero-plate .plate-frame { aspect-ratio: 5 / 5.6; }
+.status-strip { margin-top: 72px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.status-strip .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; min-height: 64px; padding-top: 12px; padding-bottom: 12px; }
+.status-strip p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 16px; }
+.status-strip p strong { font: 500 18px/1.3 var(--font-display); letter-spacing: -.01em; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--vermillion); display: inline-block; margin-right: 4px; transform: translateY(-2px); }
+
+.section { padding: 96px 0; }
+.sec-head { border-top: 2px solid var(--ink); padding-top: 22px; display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; }
+.sec-head h2 { grid-column: span 5; font-size: clamp(28px, 3vw, 44px); line-height: 1.04; letter-spacing: -.025em; }
+.sec-head p { grid-column: 7 / span 6; font-size: 17px; color: var(--muted); max-width: 40em; }
+.index { margin-top: 48px; columns: 3; column-gap: 48px; }
+.index li { break-inside: avoid; border-bottom: 1px solid var(--line); }
+.index a { display: flex; align-items: baseline; gap: 12px; padding: 16px 0; text-decoration: none; }
+.index a:hover .name { text-decoration: underline; text-underline-offset: 4px; }
+.index .no { font: 500 12px/1 var(--font-mono); color: var(--muted); letter-spacing: .04em; }
+.index .name { font: 500 20px/1.2 var(--font-display); letter-spacing: -.01em; }
+.index .leader { flex: 1; border-bottom: 1.5px dotted color-mix(in srgb, var(--ink) 35%, transparent); transform: translateY(-5px); min-width: 16px; }
+.index .count { font: 500 13px/1 var(--font-mono); white-space: nowrap; }
+.index-note { margin-top: 20px; font-size: 14px; color: var(--muted); }
+
+.trust { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; border-top: 2px solid var(--ink); padding-top: 22px; }
+.trust h2 { grid-column: span 5; font-size: clamp(28px, 3vw, 44px); line-height: 1.04; letter-spacing: -.025em; }
+.trust h2 + p { grid-column: span 5; grid-row: 2; color: var(--muted); }
+.trust ol { grid-column: 7 / span 6; grid-row: 1 / span 3; counter-reset: t; }
+.trust li { counter-increment: t; display: grid; grid-template-columns: 56px 1fr; gap: 4px 0; padding: 20px 0; border-bottom: 1px solid var(--line); }
+.trust li:first-child { padding-top: 4px; }
+.trust li::before { content: "0" counter(t); grid-row: span 2; font: 500 13px/1.6 var(--font-mono); color: var(--vermillion-ink); }
+.trust li b { font: 500 21px/1.25 var(--font-display); letter-spacing: -.01em; }
+.trust li span { color: var(--muted); font-size: 16px; }
+.trust .more { grid-column: span 5; grid-row: 3; align-self: start; justify-self: start; padding-left: 0; }
+
+@media (max-width: 1023px) {
+  .hero-copy { grid-column: 1 / -1; padding-right: 0; }
+  .hero-plate { grid-column: 1 / -1; margin: 64px 34px 0; }
+  .hero-plate .plate-frame { aspect-ratio: 16 / 11; }
+  .sec-head h2, .sec-head p, .trust h2, .trust h2 + p, .trust ol, .trust .more { grid-column: 1 / -1; grid-row: auto; }
+  .index { columns: 2; }
+}
+@media (max-width: 767px) {
+  .hero { padding-top: 40px; }
+  .display { margin-top: 20px; }
+  .lede { font-size: 17px; margin-top: 18px; }
+  .search { margin-top: 28px; }
+  .search-row { flex-direction: column; }
+  .search .btn { --h: 52px; }
+  .field { min-height: 54px; }
+  .field input { height: 50px; }
+  .quick .chip { min-height: 44px; }
+  .hero-plate { margin: 56px 22px 0; }
+  .hero-plate .plate-frame { aspect-ratio: 1 / 1.05; }
+  .hero-plate .map { --z: .5 !important; --cx: 0px !important; --cy: 4px !important; }
+  .refs { display: none; }
+  .status-strip { margin-top: 56px; }
+  .section { padding: 64px 0; }
+  .index { columns: 1; margin-top: 28px; }
+  .index .name { font-size: 18px; }
+  .brand .word { font-size: 19px; }
+  .brand .tag { display: none; }
+}
+
+/* ===================== EXPLORE ===================== */
+.app { display: flex; flex-direction: column; height: 900px; background: var(--paper); }
+html[data-comp="explore"] body { overflow: hidden; }
+html[data-comp="explore"] #comp-explore { height: 100vh; display: flex; flex-direction: column; }
+html[data-comp="explore"] #comp-explore .app { flex: 1; min-height: 0; height: auto; }
+.slim .wrap { min-height: 64px; gap: 22px; max-width: none; }
+.slim .brand .mark { width: 28px; height: 28px; }
+.slim .brand .word { font-size: 19px; }
+.searchbar { flex: 0 1 520px; }
+.searchbar .field { min-height: 46px; border-width: 1px; padding: 0 10px 0 12px; }
+.searchbar .field input { height: 44px; font-size: 16px; }
+.qchip { display: inline-flex; align-items: center; gap: 2px; padding: 0 2px 0 10px; min-height: 30px; border-radius: 6px; background: var(--ink); color: var(--paper); font: 500 14px/1 var(--font-text); white-space: nowrap; }
+.qchip button { display: grid; place-items: center; width: 26px; height: 26px; border: 0; background: none; color: inherit; border-radius: 4px; }
+.qchip .i { width: 14px; height: 14px; }
+.app-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 40% 60%; }
+.panel-list { min-height: 0; overflow: auto; border-right: 1px solid var(--line); }
+.filters { position: sticky; top: 0; z-index: 2; background: var(--paper); padding: 16px 24px 14px; border-bottom: 1px solid var(--line); display: grid; gap: 12px; }
+.frow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 9px 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font: 500 15px/1 var(--font-text); }
+.fbtn:hover { border-color: var(--ink); }
+.fbtn.is-active { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.fbtn .badge { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--ink); color: var(--paper); font: 500 12px/1 var(--font-mono); }
+.fbtn .i { width: 16px; height: 16px; color: var(--muted); }
+.switch { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; font: 500 15px/1 var(--font-text); cursor: pointer; }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch .track { position: relative; width: 40px; height: 24px; border-radius: 12px; border: 1.5px solid var(--ink); background: var(--panel); flex: none; }
+.switch .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 15px; height: 15px; border-radius: 50%; background: var(--ink); transition: transform .15s; }
+.switch input:checked + .track { background: var(--ink); }
+.switch input:checked + .track::after { transform: translateX(16px); background: var(--paper); }
+.switch input:focus-visible + .track { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sort { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.sort select { min-height: 40px; padding: 0 30px 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2359636A' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center; appearance: none; color: var(--ink); font: 500 15px/1 var(--font-text); }
+.applied { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.applied .btn-ghost { --h: 32px; font-size: 14px; font-weight: 500; }
+.logic { font-size: 13px; color: var(--muted); }
+.logic b { color: var(--ink); font-weight: 600; }
+.summary { padding: 20px 24px 8px; }
+.summary .count { font: 500 24px/1.2 var(--font-display); letter-spacing: -.015em; }
+.summary .count strong { font-weight: 700; }
+.summary .sortnote { margin-top: 6px; font-size: 14px; color: var(--muted); }
+.summary .sortnote a { color: var(--ink); text-underline-offset: 3px; white-space: nowrap; }
+.results { padding: 8px 24px 0; display: grid; gap: 12px; }
+.card { position: relative; display: grid; grid-template-columns: 52px 1fr; gap: 0 12px; padding: 18px 18px 16px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.card:hover { border-color: var(--ink); }
+.card.is-selected { background: var(--panel-2); border-color: var(--ink); box-shadow: inset 4px 0 0 var(--vermillion); }
+.card .idx { position: relative; margin-top: 2px; min-width: 34px; height: 26px; transform: none; justify-self: start; box-shadow: none; font-size: 13px; }
+.card.is-selected .idx { background: var(--vermillion-ink); color: var(--on-primary); box-shadow: 0 0 0 2px var(--ink); }
+.card .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.card h2, .card h3 { font: 600 20px/1.2 var(--font-display); letter-spacing: -.015em; overflow-wrap: anywhere; }
+.card h2 a, .card h3 a { text-decoration: none; }
+.card h2 a::after, .card h3 a::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+.card h2 a:focus-visible, .card h3 a:focus-visible { outline: none; }
+.card h2 a:focus-visible::after, .card h3 a:focus-visible::after { outline: 3px solid var(--focus); outline-offset: 2px; }
+.card .where { margin-top: 3px; font-size: 14px; color: var(--muted); }
+.card .caps { margin-top: 12px; display: grid; gap: 6px; font-size: 15px; }
+.card .caps .ev { margin-left: 2px; }
+.card .acts { position: relative; z-index: 1; margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 14px; }
+.card .acts a { font-weight: 500; text-underline-offset: 3px; display: inline-flex; align-items: center; gap: 4px; }
+.card .acts .none { color: var(--muted); }
+.card .acts .short { display: none; }
+.card .claimed { position: relative; z-index: 1; }
+.nominate { margin: 20px 24px 28px; padding: 18px 20px; border: 1px dashed color-mix(in srgb, var(--ink) 40%, transparent); border-radius: 10px; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: space-between; font-size: 15px; }
+.nominate b { font: 500 17px/1.3 var(--font-display); }
+.pager { padding: 0 24px 28px; font: 500 12px/1 var(--font-mono); color: var(--muted); letter-spacing: .05em; text-transform: uppercase; }
+
+.panel-map { position: relative; min-height: 0; }
+.panel-map > .map { position: absolute; inset: 0; }
+.map-ui { position: absolute; z-index: 4; }
+.follow { top: 16px; left: 16px; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font: 500 14px/1.2 var(--font-text); box-shadow: 0 2px 6px rgb(25 33 38 / .06); }
+.follow input { width: 18px; height: 18px; accent-color: var(--ink); margin: 0; }
+.tools { top: 16px; right: 16px; display: grid; gap: 8px; }
+.tools .grp { display: grid; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); box-shadow: 0 2px 6px rgb(25 33 38 / .06); }
+.tools button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: var(--panel); color: var(--ink); }
+.tools .grp button + button { border-top: 1px solid var(--line); }
+.tools button:hover { background: var(--paper); }
+.tools .solo { border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 2px 6px rgb(25 33 38 / .06); }
+.scale { left: 16px; bottom: 14px; display: grid; gap: 5px; font: 500 11px/1 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--ink); }
+.scale .bar { width: 96px; height: 7px; border: 1.5px solid var(--ink); border-top: 0; }
+.scale .note { color: var(--muted); }
+.attrib { right: 0; bottom: 0; padding: 4px 10px; background: color-mix(in srgb, var(--panel) 88%, transparent); font: 400 11px/1.4 var(--font-text); color: var(--ink); border-top-left-radius: 6px; }
+.popover { position: absolute; z-index: 5; width: 288px; padding: 16px 16px 14px; border: 1px solid var(--ink); border-radius: 10px; background: var(--panel); box-shadow: var(--shadow); transform: translate(36px, -42%) scale(calc(1 / var(--z, 1))); transform-origin: left center; }
+.popover::before { content: ""; position: absolute; left: -8px; top: 42%; width: 14px; height: 14px; background: var(--panel); border-left: 1px solid var(--ink); border-bottom: 1px solid var(--ink); transform: rotate(45deg); }
+.popover .close { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 6px; background: none; }
+.popover .close:hover { background: var(--paper); }
+.popover .kick { font: 500 11px/1.3 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.popover h3 { margin-top: 6px; padding-right: 30px; font: 600 19px/1.2 var(--font-display); letter-spacing: -.015em; }
+.popover ul { margin-top: 10px; display: grid; gap: 4px; font-size: 14px; }
+.popover .btn { margin-top: 14px; width: 100%; }
+.mtools, .sheet { display: none; }
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .app-body { grid-template-columns: 1fr; grid-template-rows: 380px minmax(0, 1fr); grid-template-areas: "map" "list"; }
+  .panel-map { grid-area: map; border-bottom: 1px solid var(--line); }
+  .panel-list { grid-area: list; border-right: 0; }
+  .searchbar { flex: 1 1 auto; }
+  .follow { font-size: 13px; }
+}
+@media (max-width: 767px) {
+  .slim .wrap { flex-wrap: wrap; gap: 10px 12px; padding-top: 10px; padding-bottom: 12px; min-height: 0; }
+  .slim .brand .mark { width: 26px; height: 26px; }
+  .slim .menu-btn { order: 2; }
+  .searchbar { order: 3; flex: 1 1 100%; }
+  .app { height: auto; }
+  html[data-comp="explore"] body { overflow: auto; }
+  html[data-comp="explore"] #comp-explore { height: auto; }
+  .app-body { display: block; }
+  .panel-list { overflow: visible; border-right: 0; }
+  .panel-map { display: none; }
+  .filters { display: none; }
+  .mtools { display: grid; gap: 10px; position: sticky; top: 0; z-index: 6; padding: 10px var(--gut) 12px; background: var(--paper); border-bottom: 1px solid var(--line); }
+  .mtools .row { display: flex; gap: 8px; }
+  .mtools .row > .btn { --h: 44px; flex: none; padding: 0 14px; }
+  .seg { flex: 1; display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--ink); border-radius: 8px; overflow: hidden; }
+  .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; border: 0; background: var(--panel); font: 600 15px/1 var(--font-text); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .mtools .applied { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .mtools .pill { flex: none; }
+  .summary { padding: 16px var(--gut) 6px; }
+  .summary .count { font-size: 20px; }
+  .results { padding: 8px var(--gut) 0; }
+  .card { grid-template-columns: 44px 1fr; padding: 14px 14px 14px 12px; }
+  .card h2, .card h3 { font-size: 18px; }
+  .card .top { flex-direction: column; gap: 6px; }
+  .card .acts { gap: 0 18px; }
+  .card .acts a { min-height: 44px; }
+  .card .acts .dom { display: none; }
+  .card .acts .short { display: inline; }
+  .card .acts .none { flex-basis: 100%; }
+  .nominate { margin: 16px var(--gut) 24px; }
+  .pager { padding: 0 var(--gut) 24px; }
+  /* map state */
+  html[data-state="map"] #comp-explore { height: 100vh; display: flex; flex-direction: column; }
+  html[data-state="map"] #comp-explore .app { flex: 1; min-height: 0; height: auto; }
+  html[data-state="map"] body { overflow: hidden; }
+  html[data-state="map"] .panel-list { display: none; }
+  html[data-state="map"] .app-body { display: block; position: relative; flex: 1; min-height: 0; }
+  html[data-state="map"] .panel-map { display: block; position: absolute; inset: 0; }
+  html[data-state="map"] .panel-map .popover { display: none; }
+  html[data-state="map"] .panel-map .follow { display: none; }
+  html[data-state="map"] .panel-map .scale { top: 14px; bottom: auto; }
+  html[data-state="map"] .panel-map .attrib { bottom: 222px; }
+  html[data-state="map"] .panel-map .map { --z: .7 !important; --cx: -40px !important; --cy: -95px !important; }
+  html[data-state="map"] .sheet { display: block; position: absolute; left: 0; right: 0; bottom: 0; z-index: 7; padding: 8px var(--gut) 18px; background: var(--paper); border-top: 1px solid var(--ink); border-radius: 16px 16px 0 0; box-shadow: 0 -8px 24px rgb(25 33 38 / .14); }
+  .sheet .handle { width: 44px; height: 5px; margin: 2px auto 12px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 35%, transparent); }
+  .sheet .card { box-shadow: inset 4px 0 0 var(--vermillion); }
+  .sheet-meta { display: flex; justify-content: space-between; margin-bottom: 8px; font: 500 11px/1.3 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+}
+
+/* ===================== PROFILE ===================== */
+.crumbs { padding: 20px 0 0; }
+.crumbs ol { display: flex; flex-wrap: wrap; gap: 6px; font-size: 14px; color: var(--muted); }
+.crumbs li + li::before { content: "/"; margin-right: 6px; color: var(--line); }
+.crumbs a { text-underline-offset: 3px; }
+.masthead { position: relative; margin-top: 48px; display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; align-items: start; }
+.mast-main { grid-column: 1 / span 8; position: relative; padding: 22px 0 26px; }
+.mast-main > .crop { width: 26px; height: 26px; }
+.mast-main > .crop.tl { left: -30px; top: -14px; } .mast-main > .crop.tr { right: -6px; top: -14px; }
+.mast-main > .crop.br { right: -6px; bottom: -14px; } .mast-main > .crop.bl { left: -30px; bottom: -14px; }
+.mast-main .overline { color: var(--ink); }
+.mast-main h1 { margin-top: 18px; font: 700 clamp(40px, 5.6vw, 80px)/.96 var(--font-display); letter-spacing: -.035em; overflow-wrap: anywhere; }
+.mast-main .where { margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 17px; }
+.mast-main .where .i { color: var(--muted); }
+.mast-main .desc { margin-top: 14px; max-width: 46em; color: var(--muted); font-size: 16px; }
+.mast-actions { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 10px; }
+.signals { grid-column: 9 / span 4; display: grid; gap: 12px; }
+.signal { padding: 18px 18px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.signal .sig-head { display: flex; align-items: center; gap: 10px; }
+.signal .sig-head .ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: var(--sage); color: var(--ink); flex: none; }
+.signal .sig-head .ico.alt { background: color-mix(in srgb, var(--cobalt) 16%, var(--panel)); }
+.signal h2 { font: 600 18px/1.2 var(--font-display); letter-spacing: -.01em; }
+.signal .sig-k { font: 500 11px/1.3 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.signal p { margin-top: 10px; font-size: 14.5px; line-height: 1.5; color: var(--muted); }
+.signal p strong { color: var(--ink); font-weight: 600; }
+.signal a { display: inline-block; margin-top: 8px; font-size: 14px; font-weight: 500; text-underline-offset: 3px; }
+.pbody { margin-top: 80px; display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; padding-bottom: 96px; }
+.pmain { grid-column: 1 / span 8; display: grid; gap: 64px; }
+.paside { grid-column: 9 / span 4; display: grid; gap: 20px; align-content: start; }
+.block-head { border-top: 2px solid var(--ink); padding-top: 18px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
+.block-head h2 { font-size: clamp(26px, 2.6vw, 36px); letter-spacing: -.025em; }
+.block-head p { color: var(--muted); font-size: 15px; }
+.sheet-table { margin-top: 20px; width: 100%; border-collapse: collapse; font-size: 15.5px; }
+.sheet-table caption { text-align: left; }
+.sheet-table th { text-align: left; font: 500 11px/1.3 var(--font-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); padding: 0 12px 10px 0; border-bottom: 1px solid var(--ink); }
+.sheet-table td { padding: 15px 12px 15px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.sheet-table td:first-child { font: 500 18px/1.3 var(--font-display); letter-spacing: -.01em; }
+.sheet-table .no { display: inline-block; width: 30px; font: 500 11px/1 var(--font-mono); color: var(--muted); }
+.prov { display: inline-flex; align-items: center; gap: 8px; }
+.glossary { margin-top: 18px; display: grid; gap: 6px; font-size: 13.5px; color: var(--muted); }
+.glossary p:first-child { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.glossary .pv { display: inline-block; vertical-align: -1px; margin-right: 6px; }
+.glossary b { color: var(--ink); font-weight: 600; }
+.defs { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+.defs div { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.defs dt { font: 500 11px/1.3 var(--font-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.defs dd { margin-top: 6px; font-size: 16px; }
+.defs dd .ev { display: block; margin-top: 4px; }
+.defs .missing { color: var(--muted); font-style: italic; }
+.log { margin-top: 18px; display: grid; }
+.log li { display: grid; grid-template-columns: 130px 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.log time { font: 500 12px/1.6 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.log b { font-weight: 600; }
+.fresh { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; padding: 16px 18px; border-radius: 10px; background: color-mix(in srgb, var(--sage) 55%, var(--paper)); font-size: 15px; }
+.fresh a { font-weight: 600; text-underline-offset: 3px; }
+.box { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 18px; }
+.box h2, .box h3 { font: 600 17px/1.25 var(--font-display); letter-spacing: -.01em; }
+.mini .plate-frame { aspect-ratio: 4 / 3; margin-top: 14px; }
+.mini p { margin-top: 10px; font-size: 13.5px; color: var(--muted); }
+.mini a { font-size: 14px; font-weight: 500; text-underline-offset: 3px; }
+.contact { margin-top: 10px; display: grid; }
+.contact div { display: grid; grid-template-columns: 82px 1fr; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.contact div:last-child { border-bottom: 0; }
+.contact dt { font: 500 11px/1.9 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.contact dd a { font-weight: 500; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.contact .np { color: var(--muted); }
+.note { margin-top: 8px; font-size: 13px; color: var(--muted); }
+.placeholder { position: relative; margin-top: 12px; aspect-ratio: 4 / 3; display: grid; place-items: center; text-align: center; border-radius: 8px; background: var(--paper); background-image: linear-gradient(to right, color-mix(in srgb, var(--ink) 6%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--ink) 6%, transparent) 1px, transparent 1px); background-size: 24px 24px; overflow: hidden; }
+.placeholder .inner { display: grid; justify-items: center; gap: 8px; padding: 20px; }
+.placeholder svg.target { width: 44px; height: 44px; color: var(--ink); }
+.placeholder b { font: 600 16px/1.2 var(--font-display); }
+.placeholder span { font-size: 13px; color: var(--muted); max-width: 22em; }
+.share-row { margin-top: 12px; display: grid; grid-template-columns: 1fr 104px; gap: 16px; align-items: start; }
+.share-btns { display: grid; gap: 8px; }
+.share-btns .btn { justify-content: flex-start; --h: 44px; font-size: 15px; white-space: normal; text-align: left; line-height: 1.2; padding: 0 14px; }
+.thumb { width: 104px; aspect-ratio: 4 / 5; position: relative; background: #F7F4ED; border: 1px solid var(--line); padding: 12px 9px 8px; color: #192126; overflow: hidden; }
+.thumb .t1 { font: 500 5.5px/1.2 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; }
+.thumb .t2 { margin-top: 7px; font: 700 13px/.95 var(--font-display); letter-spacing: -.03em; }
+.thumb .t3 { margin-top: 5px; font: 500 6.5px/1.2 var(--font-text); color: #59636A; }
+.thumb .t4 { position: absolute; left: 9px; bottom: 7px; font: 500 5px/1 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; }
+.thumb .tm { margin-top: 7px; height: 26px; background: #F1ECE2; border: .5px solid #192126; position: relative; }
+.thumb .tm i { position: absolute; width: 8px; height: 6px; border-radius: 1px; background: #EC5037; box-shadow: 0 0 0 .8px #192126; left: 44%; top: 36%; }
+.thumb-cap { margin-top: 6px; font: 500 10px/1.3 var(--font-mono); color: var(--muted); letter-spacing: .03em; }
+.actionbar { display: none; }
+@media (max-width: 1023px) {
+  .mast-main > .crop { display: none; }
+  .mast-main, .signals, .pmain, .paside { grid-column: 1 / -1; }
+  .signals { grid-template-columns: 1fr 1fr; }
+  .paside { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 767px) {
+  .masthead { margin-top: 28px; }
+  .mast-main .where { font-size: 15px; }
+  .mast-actions { display: none; }
+  .signals, .paside { grid-template-columns: 1fr; }
+  .pbody { margin-top: 48px; padding-bottom: 32px; }
+  .pmain { gap: 48px; }
+  .sheet-table thead { display: none; }
+  .sheet-table, .sheet-table tbody, .sheet-table tr, .sheet-table td { display: block; }
+  .sheet-table tr { padding: 14px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; }
+  .sheet-table td { padding: 0; border: 0; }
+  .sheet-table td:nth-child(1) { grid-column: 1; }
+  .sheet-table td:nth-child(2) { grid-column: 2; grid-row: 1; font: 500 11px/1.9 var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .sheet-table td:nth-child(3), .sheet-table td:nth-child(4) { grid-column: 1 / -1; }
+  .defs { grid-template-columns: 1fr; }
+  .share-row { grid-template-columns: 1fr 84px; gap: 12px; }
+  .thumb { width: 84px; padding: 9px 7px 6px; }
+  .thumb .t2 { font-size: 11px; }
+  .thumb .t3 { display: none; }
+  .log li { grid-template-columns: 1fr; gap: 2px; }
+  .actionbar { display: flex; gap: 10px; position: sticky; bottom: 0; z-index: 5; padding: 12px var(--gut) 14px; background: var(--paper); border-top: 1px solid var(--ink); }
+  .actionbar .btn { flex: 1; --h: 48px; }
+}
+
+/* ===================== STATES ===================== */
+.states { padding-top: 56px; padding-bottom: 96px; }
+.states h1 { font-size: clamp(32px, 3.4vw, 48px); letter-spacing: -.03em; }
+.states .intro { margin-top: 10px; max-width: 70ch; color: var(--muted); }
+.sgrid { margin-top: 40px; display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; }
+.spec { grid-column: span 6; border-top: 2px solid var(--ink); padding-top: 14px; }
+.spec.wide { grid-column: 1 / -1; }
+.spec.third { grid-column: span 4; }
+.spec > h2 { font: 500 12px/1.3 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
+.spec > .sub { margin-top: 4px; font-size: 13.5px; color: var(--muted); }
+.spec .stage { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.cap-label { font: 500 10.5px/1.3 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.scroll-x { overflow-x: auto; }
+.matrix { margin-top: 16px; width: 100%; border-collapse: collapse; }
+.matrix th { font: 500 10.5px/1.3 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 6px 10px 10px 0; }
+.matrix td { padding: 8px 10px 8px 0; }
+.matrix th[scope="row"] { padding-right: 16px; }
+.cell { display: grid; gap: 8px; justify-items: start; }
+.mstage { position: relative; height: 120px; margin-top: 16px; border-radius: 8px; background: var(--map-land); overflow: hidden; }
+.mstage .mk, .mstage .cluster { --z: 1; }
+.stack { margin-top: 16px; display: grid; gap: 12px; }
+.skel { display: grid; gap: 10px; }
+.skel i { display: block; height: 12px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.skel i:nth-child(1) { width: 60%; height: 18px; } .skel i:nth-child(2) { width: 40%; } .skel i:nth-child(3) { width: 75%; }
+@media (prefers-reduced-motion: no-preference) { .skel i { animation: fade 1.6s ease-in-out infinite alternate; } }
+@keyframes fade { to { opacity: .45; } }
+.fieldset { display: grid; gap: 6px; }
+.fieldset label { font: 600 14.5px/1.3 var(--font-text); }
+.fieldset .field { min-height: 48px; }
+.fieldset .field input { height: 44px; font-size: 16px; }
+.fieldset .field.is-focus { outline: 3px solid var(--focus); outline-offset: 2px; }
+.fieldset .field.is-error { border-color: var(--error); box-shadow: inset 0 0 0 1px var(--error); }
+.err { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--error); font-weight: 500; }
+.err .i { width: 16px; height: 16px; }
+.empty { padding: 28px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); display: grid; gap: 10px; justify-items: start; }
+.empty svg.target { width: 40px; height: 40px; }
+.empty b { font: 600 20px/1.25 var(--font-display); letter-spacing: -.01em; }
+.empty p { color: var(--muted); font-size: 15px; }
+.empty .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.tile-error { position: relative; display: grid; gap: 8px; padding: 22px; border-radius: 10px; border: 1px solid var(--line); background-color: var(--paper); background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 5%, transparent) 0 1px, transparent 1px 12px); }
+.tile-error .msg { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; border-radius: 8px; background: var(--panel); border: 1px solid var(--ink); }
+.tile-error .msg b { display: block; font: 600 17px/1.25 var(--font-display); }
+.tile-error .msg span { font-size: 14px; color: var(--muted); }
+.steps { margin-top: 16px; display: grid; grid-template-columns: repeat(4, 1fr); counter-reset: s; }
+.steps li { counter-increment: s; position: relative; padding-top: 34px; font-size: 14px; }
+.steps li::before { content: counter(s); position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 4px; border: 1.5px solid var(--ink); background: var(--panel); font: 500 12px/1 var(--font-mono); z-index: 1; }
+.steps li::after { content: ""; position: absolute; top: 12px; left: 26px; right: 0; height: 2px; background: var(--line); }
+.steps li:last-child::after { display: none; }
+.steps li.done::before { content: "✓"; background: var(--ink); color: var(--paper); }
+.steps li.done::after { background: var(--ink); }
+.steps li.now::before { background: var(--vermillion-ink); color: var(--on-primary); border-color: var(--ink); }
+.steps li b { display: block; font-weight: 600; }
+.steps li span { color: var(--muted); font-size: 13px; }
+.claim-note { margin-top: 14px; font-size: 14px; color: var(--muted); }
+.suppress { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 16px; border-radius: 8px; background: var(--sage); color: var(--ink); font-size: 14.5px; }
+.suppress b { font-weight: 600; }
+.suppress .ev { color: var(--ink); }
+.toast { display: inline-flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 8px; background: var(--ink); color: var(--paper); font-size: 15px; box-shadow: var(--shadow); }
+.toast.bad { background: var(--panel); color: var(--ink); border: 1px solid var(--error); box-shadow: none; }
+.toast.bad .i { color: var(--error); }
+.toast a, .toast button { color: inherit; font-weight: 600; text-underline-offset: 3px; background: none; border: 0; text-decoration: underline; padding: 0; }
+.badge-mod { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 6px; font: 500 11px/1.2 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; border: 1px solid; }
+.badge-mod.pending { color: var(--cobalt); border-color: var(--cobalt); }
+.badge-mod.published { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.badge-mod.rejected { color: var(--error); border-color: var(--error); }
+.credit-list { margin-top: 16px; display: grid; gap: 14px; }
+.credit-list li { display: grid; gap: 4px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.credit-list .lock { font: 500 13px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; }
+.resource { padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); display: grid; gap: 6px; }
+.resource .ev { color: var(--ink); }
+@media (max-width: 1023px) { .spec, .spec.third { grid-column: 1 / -1; } }
+
+/* ===================== INSTAGRAM 4:5 (always light: social assets are fixed-brand) ===================== */
+.ig-wrap { padding: 48px var(--gut) 64px; }
+.ig { --paper: #F7F4ED; --panel: #FFFEFB; --ink: #192126; --muted: #59636A; --line: #D9D7CF; --vermillion: #EC5037; --vermillion-ink: #C2381F; --cobalt: #2B52CE; --sage: #C7D9CE; --map-land: #F1ECE2; --map-water: #CFDCEB; --map-street: #FFFFFF; --map-arterial: #E9E1D1; --on-primary: #FFFFFF; --on-cobalt: #FFFFFF;
+  position: relative; width: 1080px; height: 1350px; overflow: hidden; background: var(--paper); color: var(--ink); zoom: .62; box-shadow: 0 0 0 1px var(--line); }
+@media (max-width: 1199px) { .ig { zoom: .55; } }
+@media (max-width: 767px) { .ig { zoom: .32; } }
+html[data-comp="ig"] body { margin: 0; overflow: hidden; background: #F7F4ED; }
+html[data-comp="ig"] #comp-ig .comp-label { display: none; }
+html[data-comp="ig"] .ig-wrap { padding: 0; }
+html[data-comp="ig"] .ig { zoom: 1; box-shadow: none; }
+.ig-marks { position: absolute; inset: 0; width: 1080px; height: 1350px; pointer-events: none; }
+.ig-demo { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); padding: 6px 12px 5px; border: 1.5px solid var(--ink); font: 500 15px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; background: var(--paper); }
+.ig-foot-note { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); font: 400 14px/1 var(--font-mono); letter-spacing: .04em; color: var(--muted); white-space: nowrap; }
+.ig-body { position: absolute; inset: 76px 76px 76px 76px; display: flex; flex-direction: column; }
+.ig-top { display: flex; justify-content: space-between; align-items: center; }
+.ig-top .series { font: 500 22px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.ig-top .series b { color: var(--vermillion-ink); font-weight: 500; }
+.ig-top .brand .mark { width: 40px; height: 40px; }
+.ig-top .brand .word { font-size: 28px; }
+.ig h2 { margin-top: 46px; font: 700 116px/.93 var(--font-display); letter-spacing: -.045em; }
+.ig h2 em { font-style: normal; color: var(--vermillion); }
+.ig .plate { margin-top: 56px; }
+.ig .plate-frame { height: 430px; border-width: 2px; }
+.ig .refs { font-size: 15px; }
+.ig .refs-x { top: -26px; } .ig .refs-y { left: -24px; }
+.ig .crop { width: 34px; height: 34px; }
+.ig .mk, .ig .cluster { transform: translate(-50%, -50%) scale(calc(1.5 / var(--z, 1))); }
+.ig-data { margin-top: 40px; display: flex; align-items: center; gap: 28px; }
+.ig-data .num { font: 700 150px/.8 var(--font-display); letter-spacing: -.05em; }
+.ig-data .txt b { display: block; font: 600 40px/1.05 var(--font-display); letter-spacing: -.02em; }
+.ig-data .txt span { display: block; margin-top: 10px; font: 500 27px/1.25 var(--font-text); color: var(--muted); }
+.ig-foot { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; padding-top: 22px; border-top: 2px solid var(--ink); }
+.ig-foot .cta { font: 500 24px/1.3 var(--font-text); }
+.ig-foot .cta b { font-weight: 600; }
+.ig-foot .lock { font: 500 18px/1.2 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; text-align: right; }
+.ig-foot .stripe { margin-bottom: 14px; justify-content: flex-end; }
+.ig-foot .stripe span { width: 36px; height: 10px; }
+</style>
+</head>
+<body>
+
+<!-- ===================== SVG sprite: mark, icons, crop marks, provision glyphs, basemap ===================== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="mark" viewBox="0 0 48 48">
+    <path d="M2 12H8M12 2V8M40 12H46M36 2V8M2 36H8M12 40V46M40 36H46M36 40V46" style="fill:none;stroke:currentColor;stroke-width:2.5"/>
+    <rect x="12" y="12" width="24" height="24" style="fill:currentColor"/>
+    <circle cx="28.5" cy="19.5" r="4" style="fill:var(--vermillion)"/>
+  </symbol>
+  <symbol id="crop" viewBox="0 0 32 32"><path d="M0 32H22M32 0V22" style="fill:none;stroke:currentColor;stroke-width:1.5"/></symbol>
+  <symbol id="target" viewBox="0 0 48 48"><g style="fill:none;stroke:currentColor;stroke-width:2"><circle cx="24" cy="24" r="12"/><circle cx="24" cy="24" r="5"/><path d="M24 2V46M2 24H46"/></g></symbol>
+  <symbol id="pv-in" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" style="fill:currentColor"/></symbol>
+  <symbol id="pv-out" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.25" style="fill:none;stroke:currentColor;stroke-width:1.5"/></symbol>
+  <symbol id="pv-unk" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.25" style="fill:none;stroke:currentColor;stroke-width:1.5;stroke-dasharray:2.2 1.9"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M9.5 14l2 2 3.5-4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5h.01"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.9 9.9 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-3.2 3.7M6.6 6.6A17 17 0 0 0 3 12s4 6 9 6a9.6 9.6 0 0 0 4.4-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+
+  <!-- Original fictional basemap (not real geography). 1600x1100 canvas; colours come from --map-* tokens. -->
+  <symbol id="basemap" viewBox="0 0 1600 1100">
+    <rect width="1600" height="1100" style="fill:var(--map-land)"/>
+    <g style="fill:var(--sage);opacity:.72">
+      <path d="M170 120 L470 86 Q500 84 506 112 L536 248 Q542 274 516 284 L340 336 Q318 342 304 326 L196 290 Q176 284 172 262 Z"/>
+      <path d="M1036 784 C1090 726 1214 728 1262 790 C1300 846 1250 924 1166 934 C1086 942 1022 886 1028 826 Z"/>
+      <rect x="752" y="300" width="96" height="70" rx="8"/>
+      <path d="M112 640 L292 604 Q312 600 318 620 L340 752 Q344 772 324 778 L160 812 Q140 816 136 796 Z"/>
+      <path d="M1290 150 L1450 120 L1480 230 L1330 262 Z"/>
+      <rect x="560" y="842" width="120" height="64" rx="8"/>
+    </g>
+    <g style="fill:none;stroke:var(--map-water);stroke-linecap:round;stroke-linejoin:round">
+      <path d="M-30 372 C170 352 300 466 430 516 S640 556 702 640 S772 820 904 862 S1182 902 1302 1002 S1500 1080 1650 1120" style="stroke-width:56"/>
+      <path d="M984 -30 C962 116 902 220 842 300 S716 420 690 520 S682 604 702 640" style="stroke-width:34"/>
+      <path d="M1650 296 L1310 356 L1176 404" style="stroke-width:20"/>
+    </g>
+    <rect x="1036" y="380" width="200" height="54" rx="4" transform="rotate(-14 1136 407)" style="fill:var(--map-water)"/>
+    <g style="fill:none;stroke-linecap:round;stroke-linejoin:round">
+      <g style="stroke:var(--line);stroke-width:9">
+        <path d="M560 300 L1080 330M540 452 L1120 470M560 600 L1100 620M600 724 L1000 742M640 258 L620 762M760 228 L740 782M880 228 L900 792M1000 280 L1020 762M90 420 L484 440M110 902 L600 864M1180 204 L1570 162M1200 982 L1590 944M1300 520 L1340 1010M250 230 L292 1010M1180 640 L1590 690M420 140 L470 1000M150 520 L470 520M1110 820 L1580 800"/>
+      </g>
+      <g style="stroke:var(--map-street);stroke-width:6">
+        <path d="M560 300 L1080 330M540 452 L1120 470M560 600 L1100 620M600 724 L1000 742M640 258 L620 762M760 228 L740 782M880 228 L900 792M1000 280 L1020 762M90 420 L484 440M110 902 L600 864M1180 204 L1570 162M1200 982 L1590 944M1300 520 L1340 1010M250 230 L292 1010M1180 640 L1590 690M420 140 L470 1000M150 520 L470 520M1110 820 L1580 800"/>
+      </g>
+      <g style="stroke:var(--line);stroke-width:17">
+        <path d="M-30 560 L200 540 L520 520M800 -30 L820 222M1650 640 L1300 600 L1128 560M760 1130 L780 940 L820 792M300 -30 L420 200 L556 330M1330 1130 L1230 880 L1060 760"/>
+      </g>
+      <g style="stroke:var(--map-arterial);stroke-width:12">
+        <path d="M-30 560 L200 540 L520 520M800 -30 L820 222M1650 640 L1300 600 L1128 560M760 1130 L780 940 L820 792M300 -30 L420 200 L556 330M1330 1130 L1230 880 L1060 760"/>
+      </g>
+      <path d="M520 380 C560 240 760 200 900 230 S1120 330 1130 480 S1060 760 900 790 S600 780 540 660 S480 470 520 380 Z" style="stroke:var(--line);stroke-width:21"/>
+      <path d="M520 380 C560 240 760 200 900 230 S1120 330 1130 480 S1060 760 900 790 S600 780 540 660 S480 470 520 380 Z" style="stroke:var(--map-arterial);stroke-width:14"/>
+      <path d="M-30 990 C300 946 600 902 760 866 S1100 768 1300 704 S1500 646 1650 606" style="stroke:var(--muted);stroke-width:4;opacity:.55"/>
+      <path d="M-30 990 C300 946 600 902 760 866 S1100 768 1300 704 S1500 646 1650 606" style="stroke:var(--map-land);stroke-width:2;stroke-dasharray:12 12"/>
+    </g>
+    <g style="fill:var(--muted);font-family:'IBM Plex Sans',sans-serif;font-weight:500;font-size:14px;letter-spacing:.14em">
+      <text x="842" y="282">CENTRE</text>
+      <text x="1110" y="352">OLD DOCK</text>
+      <text x="836" y="946">STATION</text>
+      <text x="262" y="196">NORTH PARK</text>
+      <text x="168" y="586">WEST WORKS</text>
+      <text x="1270" y="560">EAST END</text>
+    </g>
+    <g style="fill:var(--cobalt);opacity:.75;font-family:'IBM Plex Sans',sans-serif;font-style:italic;font-weight:500;font-size:15px;letter-spacing:.06em">
+      <text transform="translate(300 420) rotate(21)">River</text>
+      <text transform="translate(1130 920) rotate(18)">River</text>
+      <text transform="translate(1400 330) rotate(-10)">Canal</text>
+    </g>
+  </symbol>
+</svg>
+
+<header class="board-head">
+  <p class="overline">Print Shop Atlas · Gate A brand review · awaiting human approval</p>
+  <h1>Concept A — The Printed Atlas</h1>
+  <p>Comp board for the human brand decision. <strong>Illustrative concept · demo data.</strong> Every shop is a fictional fixture (“Demo …”, <code>.example</code> websites, city-level locations). The basemap is an original drawing, not real geography or map tiles. Spec: <code>docs/brand/CONCEPT-A-PRINTED-ATLAS.md</code>.</p>
+  <nav aria-label="Comps"><ul>
+    <li><a href="?comp=home">01 Home</a></li><li><a href="?comp=explore">02 Explore</a></li><li><a href="?comp=explore&amp;state=map">02b Explore · map (mobile)</a></li>
+    <li><a href="?comp=profile">03 Profile</a></li><li><a href="?comp=states">04 States</a></li><li><a href="?comp=ig">05 Instagram 4:5</a></li><li><a href="?theme=dark">Dark theme</a></li>
+  </ul></nav>
+</header>
+
+<main>
+<!-- ===================================================== 01 HOME ===================================================== -->
+<section class="comp" id="comp-home" aria-label="Comp 01: home">
+  <p class="comp-label"><span><b>Illustrative concept · demo data</b></span><span>Concept A — The Printed Atlas · 01 Home</span></p>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="#comp-home" aria-label="Print Shop Atlas, home">
+        <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+        <span class="word">Print Shop Atlas</span>
+        <span class="tag">BE · Pilot</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <ul><li><a href="#comp-explore">Explore</a></li><li><a href="#">About</a></li><li><a href="#">Add a shop</a></li></ul>
+      </nav>
+      <a class="btn btn-secondary btn-sm owner-btn" href="#">For shop owners</a>
+      <button class="btn btn-secondary btn-sm menu-btn" type="button" aria-expanded="false"><svg class="i"><use href="#i-menu"/></svg>Menu</button>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="overline">A field guide to print shops — starting in Belgium</p>
+        <h1 class="display">Great print starts with the right people.</h1>
+        <p class="lede">Explore local print shops and specialists by place, process and craft — and see who does the work in-house.</p>
+
+        <form class="search" role="search" action="#comp-explore">
+          <label for="q-home">Search a city, print shop or specialty</label>
+          <div class="search-row">
+            <div class="field">
+              <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+              <input id="q-home" type="search" name="q" placeholder="e.g. Ghent, risograph, foil" autocomplete="off" aria-describedby="q-home-hint">
+            </div>
+            <button class="btn btn-primary" type="submit">Explore the atlas</button>
+          </div>
+          <p class="hint" id="q-home-hint">No account needed. Results link straight to each shop.</p>
+        </form>
+
+        <div class="quick">
+          <span class="overline">Popular processes</span>
+          <a class="chip" href="#">Offset</a><a class="chip" href="#">Digital</a><a class="chip" href="#">Risograph</a>
+          <a class="chip" href="#">Screen print</a><a class="chip" href="#">Letterpress</a><a class="chip" href="#">Large format</a>
+        </div>
+
+        <p class="maker-line">
+          <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+          <span>A free print-industry resource <strong>built by PREPTA</strong>. Listings are never ranked by commercial affiliation.</span>
+        </p>
+      </div>
+
+      <figure class="plate hero-plate">
+        <div class="plate-frame">
+          <svg class="crop tl" aria-hidden="true"><use href="#crop"/></svg><svg class="crop tr" aria-hidden="true"><use href="#crop"/></svg>
+          <svg class="crop br" aria-hidden="true"><use href="#crop"/></svg><svg class="crop bl" aria-hidden="true"><use href="#crop"/></svg>
+          <ol class="refs refs-x" aria-hidden="true"><li>A</li><li>B</li><li>C</li><li>D</li><li>E</li></ol>
+          <ol class="refs refs-y" aria-hidden="true"><li>1</li><li>2</li><li>3</li><li>4</li></ol>
+          <div class="map" style="--z:.6;--cx:-12px;--cy:-30px" role="img" aria-label="Illustrative map preview of Ghent with 10 demo shop markers">
+            <div class="canvas">
+              <svg class="basemap" viewBox="0 0 1600 1100" aria-hidden="true"><use href="#basemap"/></svg>
+              <span class="mk is-selected" style="left:770px;top:520px">01</span>
+              <span class="mk" style="left:585px;top:690px">02</span>
+              <span class="mk" style="left:1180px;top:760px">04</span>
+              <span class="mk" style="left:850px;top:382px">05</span>
+              <span class="mk" style="left:420px;top:560px">06</span>
+              <span class="mk" style="left:720px;top:650px">07</span>
+              <span class="mk" style="left:980px;top:812px">08</span>
+              <span class="mk" style="left:650px;top:440px">09</span>
+              <span class="cluster" style="left:1010px;top:330px">2</span>
+            </div>
+            <div class="gridlines"></div>
+          </div>
+        </div>
+        <figcaption>
+          <span class="overline">Plate 01 — Ghent · 51.05° N 3.72° E</span>
+          <p>Illustrative basemap drawn for this concept — not real geography. Pins are demo fixtures; production uses licensed tiles with visible attribution.</p>
+          <span class="legend"><span><i></i>Shop</span><span><i class="sel"></i>Selected</span><span><i class="cl"></i>Cluster · real count</span></span>
+        </figcaption>
+      </figure>
+    </div>
+
+    <div class="status-strip">
+      <div class="wrap">
+        <p><span><span class="dot" aria-hidden="true"></span><strong>Building the atlas, one shop at a time.</strong></span><span class="muted">We’re starting in Belgium. Help us map what we’re missing — <a href="#">add a shop</a>.</span></p>
+        <span class="overline">Demo data · 10 fictional listings in this preview</span>
+      </div>
+    </div>
+  </div>
+
+  <section class="section" aria-labelledby="h-processes">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="h-processes">Browse by process</h2>
+        <p>Each entry lists shops that report the process — and shows whether they do the work in-house, outsource it, or haven’t confirmed yet.</p>
+      </div>
+      <ol class="index">
+        <li><a href="#"><span class="no">01</span><span class="name">Offset (sheetfed)</span><span class="leader" aria-hidden="true"></span><span class="count">2 demo shops</span></a></li>
+        <li><a href="#"><span class="no">02</span><span class="name">Digital</span><span class="leader" aria-hidden="true"></span><span class="count">4 demo shops</span></a></li>
+        <li><a href="#"><span class="no">03</span><span class="name">Risograph</span><span class="leader" aria-hidden="true"></span><span class="count">1 demo shop</span></a></li>
+        <li><a href="#"><span class="no">04</span><span class="name">Screen print</span><span class="leader" aria-hidden="true"></span><span class="count">2 demo shops</span></a></li>
+        <li><a href="#"><span class="no">05</span><span class="name">Letterpress</span><span class="leader" aria-hidden="true"></span><span class="count">1 demo shop</span></a></li>
+        <li><a href="#"><span class="no">06</span><span class="name">Large format</span><span class="leader" aria-hidden="true"></span><span class="count">2 demo shops</span></a></li>
+        <li><a href="#"><span class="no">07</span><span class="name">Flexography</span><span class="leader" aria-hidden="true"></span><span class="count">1 demo shop</span></a></li>
+        <li><a href="#"><span class="no">08</span><span class="name">UV print</span><span class="leader" aria-hidden="true"></span><span class="count">1 demo shop</span></a></li>
+        <li><a href="#"><span class="no">09</span><span class="name">DTF</span><span class="leader" aria-hidden="true"></span><span class="count">1 demo shop</span></a></li>
+      </ol>
+      <p class="index-note">Counts are computed from the 10 demo fixtures in this preview. Processes with no published shops stay hidden.</p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="h-trust" style="padding-top:0">
+    <div class="wrap"><div class="trust">
+      <h2 id="h-trust">Free to use. Never for sale.</h2>
+      <p>Print Shop Atlas exists to help people find the right printer — whether or not they ever hear of the people who built it.</p>
+      <ol>
+        <li><b>Free to list, free to use.</b><span>No paid placement, no sponsored badges, no account needed to explore.</span></li>
+        <li><b>Sorted by relevance, distance and name.</b><span>Never by payment — and never by whether a shop uses PREPTA.</span></li>
+        <li><b>Every capability shows its source.</b><span>Owner reported, imported or editor checked — always with a date.</span></li>
+      </ol>
+      <a class="btn btn-ghost more" href="#">Read the methodology</a>
+    </div></div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="stripe" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="footer-brand"><a class="brand" href="#comp-home"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="word">Print Shop Atlas</span></a></div>
+      <p class="maker"><strong>Print Shop Atlas is a free print-industry resource built by PREPTA.</strong> Listings are never ranked by commercial affiliation.</p>
+      <nav class="footer-nav" aria-label="Footer"><ul><li><a href="#">Methodology</a></li><li><a href="#">Privacy</a></li><li><a href="#">Terms</a></li><li><a href="#">Corrections</a></li><li><a href="#">Contact</a></li></ul></nav>
+      <p class="fine">“PREPTA” becomes a link only when <code>NEXT_PUBLIC_PREPTA_URL</code> is configured — none is set in this concept. “Print Shop Atlas” is a working name, not yet cleared.</p>
+    </div>
+  </footer>
+</section>
+
+<!-- ===================================================== 02 EXPLORE ===================================================== -->
+<section class="comp" id="comp-explore" aria-label="Comp 02: explore">
+  <p class="comp-label"><span><b>Illustrative concept · demo data</b></span><span>Concept A — The Printed Atlas · 02 Explore</span></p>
+  <div class="app">
+    <header class="site-header slim">
+      <div class="wrap">
+        <a class="brand" href="#comp-home" aria-label="Print Shop Atlas, home"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="word">Print Shop Atlas</span></a>
+        <form class="searchbar" role="search" action="#">
+          <label class="sr-only" for="q-explore">Search a city, print shop or specialty</label>
+          <div class="field">
+            <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+            <span class="qchip">Ghent <button type="button" aria-label="Remove place: Ghent"><svg class="i"><use href="#i-x"/></svg></button></span>
+            <input id="q-explore" type="search" placeholder="Add a shop or specialty" autocomplete="off">
+          </div>
+        </form>
+        <nav class="nav" aria-label="Primary"><ul><li><a href="#" aria-current="page">Explore</a></li><li><a href="#">About</a></li><li><a href="#">Add a shop</a></li></ul></nav>
+        <a class="btn btn-secondary btn-sm owner-btn" href="#">For shop owners</a>
+        <button class="btn btn-secondary btn-sm menu-btn" type="button" aria-expanded="false"><svg class="i"><use href="#i-menu"/></svg>Menu</button>
+      </div>
+    </header>
+
+    <div class="mtools">
+      <div class="row">
+        <button class="btn btn-secondary" type="button"><svg class="i"><use href="#i-sliders"/></svg>Filters (2)</button>
+        <div class="seg" role="group" aria-label="Results view">
+          <button type="button" data-view="list" aria-pressed="true"><svg class="i i-sm"><use href="#i-list"/></svg>List</button>
+          <button type="button" data-view="map" aria-pressed="false"><svg class="i i-sm"><use href="#i-map"/></svg>Map</button>
+        </div>
+      </div>
+      <div class="applied" aria-label="Applied filters">
+        <span class="pill">Offset (sheetfed)<button type="button" aria-label="Remove filter: Offset (sheetfed)"><svg class="i i-sm"><use href="#i-x"/></svg></button></span>
+        <span class="pill">Digital<button type="button" aria-label="Remove filter: Digital"><svg class="i i-sm"><use href="#i-x"/></svg></button></span>
+      </div>
+    </div>
+
+    <h1 class="sr-only">Explore print shops</h1>
+    <div class="app-body">
+      <div class="panel-list">
+        <div class="filters" role="group" aria-label="Filters">
+          <div class="frow">
+            <button class="fbtn is-active" type="button" aria-haspopup="dialog" aria-expanded="false">Process <span class="badge">2</span><svg class="i"><use href="#i-chev"/></svg></button>
+            <button class="fbtn" type="button" aria-haspopup="dialog" aria-expanded="false">Product<svg class="i"><use href="#i-chev"/></svg></button>
+            <button class="fbtn" type="button" aria-haspopup="dialog" aria-expanded="false">Finishing<svg class="i"><use href="#i-chev"/></svg></button>
+            <button class="fbtn" type="button" aria-haspopup="dialog" aria-expanded="false">Region<svg class="i"><use href="#i-chev"/></svg></button>
+          </div>
+          <div class="frow">
+            <label class="switch"><input type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>In-house only</label>
+            <label class="sort">Sort <select aria-label="Sort results"><option>Relevance</option><option>Name A–Z</option><option>Distance</option></select></label>
+          </div>
+          <div class="applied" aria-label="Applied filters">
+            <span class="pill">Offset (sheetfed)<button type="button" aria-label="Remove filter: Offset (sheetfed)"><svg class="i i-sm"><use href="#i-x"/></svg></button></span>
+            <span class="pill">Digital<button type="button" aria-label="Remove filter: Digital"><svg class="i i-sm"><use href="#i-x"/></svg></button></span>
+            <button class="btn btn-ghost" type="button">Clear all</button>
+          </div>
+          <p class="logic">Any selected <b>process</b> · <b>all</b> selected groups must match</p>
+        </div>
+
+        <div class="summary">
+          <p class="count" role="status"><strong>5 demo shops</strong> match in Ghent</p>
+          <p class="sortnote">Sorted by relevance, then distance and name — never by payment. <a href="#">How sorting works</a></p>
+        </div>
+
+        <ol class="results">
+          <li>
+            <article class="card is-selected" aria-current="true" aria-labelledby="c1">
+              <span class="mk idx" aria-hidden="true">01</span>
+              <div>
+                <div class="top">
+                  <h2 id="c1"><a href="#comp-profile">Demo Print House 01</a></h2>
+                  <span class="claimed"><svg class="i"><use href="#i-key"/></svg>Owner claimed</span>
+                </div>
+                <p class="where">Ghent · 9000 · city-level location</p>
+                <ul class="caps">
+                  <li class="cap"><svg class="pv" aria-hidden="true"><use href="#pv-in"/></svg><b>Offset (sheetfed)</b><span class="prov">In-house</span><span class="ev">Editor checked · 03 Sep 2026</span></li>
+                  <li class="cap"><svg class="pv" aria-hidden="true"><use href="#pv-in"/></svg><b>Digital</b><span class="prov">In-house</span><span class="ev">Owner reported · 12 Oct 2026</span></li>
+                </ul>
+                <div class="acts"><a href="#comp-profile">View profile<svg class="i i-sm" aria-hidden="true"><use href="#i-arrow"/></svg></a><a href="#" rel="noopener noreferrer"><span class="dom">demo-print-house-01.example</span><span class="short">Website</span><svg class="i i-sm" aria-hidden="true"><use href="#i-ext"/></svg><span class="sr-only">(opens demo-print-house-01.example)</span></a><span class="none">+3 more capabilities</span></div>
+              </div>
+            </article>
+          </li>
+          <li>
+            <article class="card" aria-labelledby="c2">
+              <span class="mk idx" aria-hidden="true">02</span>
+              <div>
+                <div class="top"><h2 id="c2"><a href="#">Demo Copy Shop 07</a></h2></div>
+                <p class="where">Ghent · 9000 · city-level location</p>
+                <ul class="caps">
+                  <li class="cap"><svg class="pv" aria-hidden="true"><use href="#pv-in"/></svg><b>Digital</b><span class="prov">In-house</span><span class="ev">Imported · demo fixture · 01 Aug 2026</span></li>
+                </ul>
+                <div class="acts"><a href="#">View profile<svg class="i i-sm" aria-hidden="true"><use href="#i-arrow"/></svg></a><span class="none">Website not listed</span></div>
+              </div>
+            </article>
+          </li>
+          <li>
+            <article class="card" aria-labelledby="c3">
+              <span class="mk idx" aria-hidden="true">03</span>
+              <div>
+                <div class="top"><h2 id="c3"><a href="#">Demo Print Hub 09</a></h2><span class="claimed"><svg class="i"><use href="#i-key"/></svg>Owner claimed</span></div>
+                <p class="where">Ghent · 9000 · city-level location</p>
+                <ul class="caps">
+                  <li class="cap"><svg class="pv" aria-hidden="true"><use href="#pv-in"/></svg><b>Digital</b><span class="prov">In-house</span><span class="ev">Owner reported · 05 Oct 2026</span></li>
+                </ul>
+                <div class="acts"><a href="#">View profile<svg class="i i-sm" aria-hidden="true"><use href="#i-arrow"/></svg></a><span class="none">Website not listed · +1 more capability</span></div>
+              </div>
+            </article>
+          </li>
+          <li>
+            <article class="card" aria-labelledby="c4">
+              <span class="mk idx" aria-hidden="true">04</span>
+              <div>
+                <div class="top"><h2 id="c4"><a href="#">Demo Offset Works 03</a></h2></div>
+                <p class="where">Ghent · 9000 · city-level location</p>
+                <ul class="caps">
+                  <li class="cap"><svg class="pv" aria-hidden="true"><use href="#pv-out"/></svg><b>Offset (sheetfed)</b><span class="prov">Outsourced</span><span class="ev">Imported · demo fixture · 01 Aug 2026</span></li>
+                </ul>
+                <div class="acts"><a href="#">View profile<svg class="i i-sm" aria-hidden="true"><use href="#i-arrow"/></svg></a><span class="none">Website not listed</span></div>
+              </div>
+            </article>
+          </li>
+          <li>
+            <article class="card" aria-labelledby="c5">
+              <span class="mk idx" aria-hidden="true">05</span>
+              <div>
+                <div class="top"><h2 id="c5"><a href="#">Demo Quick Print 10</a></h2></div>
+                <p class="where">Ghent · 9000 · city-level location</p>
+                <ul class="caps">
+                  <li class="cap"><svg class="pv" aria-hidden="true"><use href="#pv-unk"/></svg><b>Digital</b><span class="prov">Not confirmed</span><span class="ev">Imported · demo fixture · 01 Aug 2026</span></li>
+                </ul>
+                <div class="acts"><a href="#">View profile<svg class="i i-sm" aria-hidden="true"><use href="#i-arrow"/></svg></a><span class="none">Website not listed</span></div>
+              </div>
+            </article>
+          </li>
+        </ol>
+        <div class="nominate"><b>Know a shop we missed?</b><a class="btn btn-secondary btn-sm" href="#">Add it</a></div>
+        <p class="pager">Showing 5 of 5 demo results</p>
+      </div>
+
+      <div class="panel-map">
+        <div class="map" style="--z:.85;--cx:0px;--cy:42px" aria-label="Map of results" role="region">
+          <div class="canvas">
+            <svg class="basemap" viewBox="0 0 1600 1100" aria-hidden="true"><use href="#basemap"/></svg>
+            <a class="mk is-selected" href="#c1" style="left:770px;top:520px" aria-label="01, Demo Print House 01, selected" aria-current="true">01</a>
+            <a class="mk" href="#c2" style="left:720px;top:650px" aria-label="02, Demo Copy Shop 07">02</a>
+            <a class="mk is-focus" href="#c3" style="left:650px;top:440px" aria-label="03, Demo Print Hub 09">03</a>
+            <a class="cluster" href="#" style="left:1010px;top:330px" aria-label="Cluster of 2 shops: 04 and 05. Zoom in">2</a>
+            <div class="popover" role="group" aria-labelledby="pop1" style="left:770px;top:520px">
+              <button class="close" type="button" aria-label="Close shop preview"><svg class="i"><use href="#i-x"/></svg></button>
+              <p class="kick">01 · Ghent · city-level</p>
+              <h3 id="pop1">Demo Print House 01</h3>
+              <ul>
+                <li class="cap"><svg class="pv" aria-hidden="true"><use href="#pv-in"/></svg><b>Offset (sheetfed)</b><span class="prov">In-house</span></li>
+                <li class="cap"><svg class="pv" aria-hidden="true"><use href="#pv-in"/></svg><b>Digital</b><span class="prov">In-house</span></li>
+              </ul>
+              <a class="btn btn-secondary btn-sm" href="#comp-profile">View profile</a>
+            </div>
+          </div>
+          <label class="map-ui follow"><input type="checkbox" checked>Update results when the map moves</label>
+          <div class="map-ui tools">
+            <div class="grp"><button type="button" aria-label="Zoom in"><svg class="i"><use href="#i-plus"/></svg></button><button type="button" aria-label="Zoom out"><svg class="i"><use href="#i-minus"/></svg></button></div>
+            <button class="solo" type="button" aria-label="Use my location (asks permission)"><svg class="i"><use href="#i-locate"/></svg></button>
+          </div>
+          <div class="map-ui scale" aria-hidden="true"><span class="bar"></span><span>500 m</span><span class="note">Illustrative basemap</span></div>
+          <p class="map-ui attrib">Map data © provider · attribution placeholder</p>
+        </div>
+      </div>
+
+      <div class="sheet" role="region" aria-label="Selected shop">
+        <div class="handle" aria-hidden="true"></div>
+        <p class="sheet-meta"><span>Selected · 1 of 5</span><span>Drag up for details</span></p>
+        <article class="card is-selected" aria-labelledby="s1">
+          <span class="mk idx" aria-hidden="true">01</span>
+          <div>
+            <div class="top"><h2 id="s1"><a href="#comp-profile">Demo Print House 01</a></h2><span class="claimed"><svg class="i"><use href="#i-key"/></svg>Owner claimed</span></div>
+            <p class="where">Ghent · 9000 · city-level location</p>
+            <ul class="caps">
+              <li class="cap"><svg class="pv" aria-hidden="true"><use href="#pv-in"/></svg><b>Offset (sheetfed)</b><span class="prov">In-house</span></li>
+              <li class="cap"><svg class="pv" aria-hidden="true"><use href="#pv-in"/></svg><b>Digital</b><span class="prov">In-house</span></li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== 03 PROFILE ===================================================== -->
+<section class="comp" id="comp-profile" aria-label="Comp 03: shop profile">
+  <p class="comp-label"><span><b>Illustrative concept · demo data</b></span><span>Concept A — The Printed Atlas · 03 Shop profile</span></p>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="#comp-home" aria-label="Print Shop Atlas, home"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="word">Print Shop Atlas</span><span class="tag">BE · Pilot</span></a>
+      <nav class="nav" aria-label="Primary"><ul><li><a href="#comp-explore">Explore</a></li><li><a href="#">About</a></li><li><a href="#">Add a shop</a></li></ul></nav>
+      <a class="btn btn-secondary btn-sm owner-btn" href="#">For shop owners</a>
+      <button class="btn btn-secondary btn-sm menu-btn" type="button" aria-expanded="false"><svg class="i"><use href="#i-menu"/></svg>Menu</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="#comp-explore">Explore</a></li><li><a href="#">Ghent</a></li><li aria-current="page">Demo Print House 01</li></ol></nav>
+
+    <div class="masthead">
+      <div class="mast-main">
+        <svg class="crop tl" aria-hidden="true"><use href="#crop"/></svg><svg class="crop tr" aria-hidden="true"><use href="#crop"/></svg><svg class="crop br" aria-hidden="true"><use href="#crop"/></svg><svg class="crop bl" aria-hidden="true"><use href="#crop"/></svg>
+        <p class="overline">No. 001 · Ghent · Commercial printer · Demo fixture</p>
+        <h1>Demo Print House 01</h1>
+        <p class="where"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>Ghent, 9000 · Belgium <span class="muted">— shown at city level, exact address not public</span></p>
+        <p class="desc">Demo fixture: a fictional commercial printer used to test layouts. Not a real business.</p>
+        <div class="mast-actions">
+          <a class="btn btn-primary" href="#" rel="noopener noreferrer">Visit website<svg class="i" aria-hidden="true"><use href="#i-ext"/></svg><span class="sr-only">(opens demo-print-house-01.example)</span></a>
+          <button class="btn btn-secondary" type="button"><svg class="i"><use href="#i-share"/></svg>Share</button>
+          <a class="btn btn-ghost" href="#">Suggest a correction</a>
+        </div>
+      </div>
+
+      <div class="signals">
+        <section class="signal" aria-labelledby="sig1">
+          <div class="sig-head"><span class="ico" aria-hidden="true"><svg class="i"><use href="#i-key"/></svg></span><div><h2 id="sig1">Owner claimed</h2><p class="sig-k">Since 14 Aug 2026</p></div></div>
+          <p>An approved account manages this profile. <strong>Claiming is not a quality seal</strong> and doesn’t verify capabilities.</p>
+          <a href="#">Not you? Report a claim problem</a>
+        </section>
+        <section class="signal" aria-labelledby="sig2">
+          <div class="sig-head"><span class="ico alt" aria-hidden="true"><svg class="i"><use href="#i-doc"/></svg></span><div><h2 id="sig2">Capabilities reviewed</h2><p class="sig-k">1 of 5 checked by an editor</p></div></div>
+          <p>Offset (sheetfed) was checked against documented evidence on <strong>03 Sep 2026</strong>. The rest are owner reported or imported.</p>
+          <a href="#">How we check capabilities</a>
+        </section>
+      </div>
+    </div>
+
+    <div class="pbody">
+      <div class="pmain">
+        <section aria-labelledby="h-sheet">
+          <div class="block-head"><h2 id="h-sheet">Capability sheet</h2><p>What the shop offers, who does the work, and how we know.</p></div>
+          <table class="sheet-table">
+            <caption class="sr-only">Capabilities of Demo Print House 01 with provision and evidence</caption>
+            <thead><tr><th scope="col">Capability</th><th scope="col">Group</th><th scope="col">Provision</th><th scope="col">Evidence</th></tr></thead>
+            <tbody>
+              <tr><td><span class="no">01</span>Offset (sheetfed)</td><td>Process</td><td><span class="prov"><svg class="pv" aria-hidden="true"><use href="#pv-in"/></svg>In-house</span></td><td><span class="ev" style="color:var(--ink)">Editor checked · 03 Sep 2026</span></td></tr>
+              <tr><td><span class="no">02</span>Digital</td><td>Process</td><td><span class="prov"><svg class="pv" aria-hidden="true"><use href="#pv-in"/></svg>In-house</span></td><td><span class="ev">Owner reported · 12 Oct 2026</span></td></tr>
+              <tr><td><span class="no">03</span>Binding</td><td>Finishing</td><td><span class="prov"><svg class="pv" aria-hidden="true"><use href="#pv-in"/></svg>In-house</span></td><td><span class="ev">Owner reported · 12 Oct 2026</span></td></tr>
+              <tr><td><span class="no">04</span>Foil</td><td>Finishing</td><td><span class="prov"><svg class="pv" aria-hidden="true"><use href="#pv-out"/></svg>Outsourced</span></td><td><span class="ev">Owner reported · 12 Oct 2026</span></td></tr>
+              <tr><td><span class="no">05</span>Die cutting</td><td>Finishing</td><td><span class="prov"><svg class="pv" aria-hidden="true"><use href="#pv-unk"/></svg>Not confirmed</span></td><td><span class="ev">Imported · demo fixture · 01 Aug 2026</span></td></tr>
+            </tbody>
+          </table>
+          <div class="glossary">
+            <p><span><svg class="pv" aria-hidden="true"><use href="#pv-in"/></svg><b>In-house</b> done on site</span><span><svg class="pv" aria-hidden="true"><use href="#pv-out"/></svg><b>Outsourced</b> arranged with a partner</span><span><svg class="pv" aria-hidden="true"><use href="#pv-unk"/></svg><b>Not confirmed</b> nobody has confirmed who does the work</span></p>
+            <p><b>Editor checked</b> — an editor reviewed documented evidence on that date. <b>Owner reported</b> — stated by the business, not independently checked. <b>Imported</b> — recorded from a data source, not checked by us.</p>
+          </div>
+        </section>
+
+        <section aria-labelledby="h-more">
+          <div class="block-head"><h2 id="h-more">Products &amp; clients</h2><p>Missing details are shown as missing — never guessed.</p></div>
+          <dl class="defs">
+            <div><dt>Products</dt><dd>Business cards, brochures, books<span class="ev">Owner reported · 12 Oct 2026</span></dd></div>
+            <div><dt>Client types</dt><dd>Business, trade<span class="ev">Owner reported · 12 Oct 2026</span></dd></div>
+            <div><dt>Minimum order</dt><dd class="missing">Not provided</dd></div>
+            <div><dt>Languages</dt><dd class="missing">Not provided</dd></div>
+          </dl>
+        </section>
+
+        <section aria-labelledby="h-src">
+          <div class="block-head"><h2 id="h-src">Sources &amp; freshness</h2><p>Every change is recorded with its source and date.</p></div>
+          <ol class="log">
+            <li><time datetime="2026-10-12">12 Oct 2026</time><span><b>Owner reported</b> Digital, binding, foil, products and client types.</span></li>
+            <li><time datetime="2026-09-03">03 Sep 2026</time><span><b>Editor checked</b> Offset (sheetfed) against documented evidence.</span></li>
+            <li><time datetime="2026-08-14">14 Aug 2026</time><span><b>Claim approved</b> An editor approved the owner’s claim.</span></li>
+            <li><time datetime="2026-08-01">01 Aug 2026</time><span><b>Imported</b> Listing created from the demo fixture (die cutting).</span></li>
+          </ol>
+          <p class="fresh"><span><strong>Last checked 03 Sep 2026</strong> · last owner update 12 Oct 2026</span><span>Something wrong or out of date? <a href="#">Suggest a correction</a></span></p>
+        </section>
+      </div>
+
+      <div class="paside">
+        <section class="box mini" aria-labelledby="h-loc">
+          <h2 id="h-loc">Location</h2>
+          <figure class="plate">
+            <div class="plate-frame">
+              <div class="map" style="--z:.58;--cx:0px;--cy:-10px" role="img" aria-label="Approximate area in Ghent; exact address not shown">
+                <div class="canvas">
+                  <svg class="basemap" viewBox="0 0 1600 1100" aria-hidden="true"><use href="#basemap"/></svg>
+                  <span class="area" style="left:790px;top:530px;width:300px;height:300px"></span>
+                </div>
+              </div>
+            </div>
+          </figure>
+          <p>Approximate area only — this shop chose not to show its exact address.</p>
+          <a href="#comp-explore">Open in Explore</a>
+        </section>
+
+        <section class="box" aria-labelledby="h-contact">
+          <h2 id="h-contact">Contact</h2>
+          <dl class="contact">
+            <div><dt>Website</dt><dd><a href="#" rel="noopener noreferrer">demo-print-house-01.example ↗</a></dd></div>
+            <div><dt>Phone</dt><dd class="np">Not public</dd></div>
+            <div><dt>Email</dt><dd class="np">Not public</dd></div>
+          </dl>
+          <p class="note">Contact details appear only when the business allows public display.</p>
+        </section>
+
+        <section class="box" aria-labelledby="h-media">
+          <h2 id="h-media">Photos</h2>
+          <div class="placeholder">
+                        <div class="inner">
+              <svg class="target" aria-hidden="true"><use href="#target"/></svg>
+              <b>No photos yet</b>
+              <span>The shop can add rights-cleared photos after claiming. We never use stock or invented shop photography.</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="box" aria-labelledby="h-share">
+          <h2 id="h-share">Share this profile</h2>
+          <div class="share-row">
+            <div class="share-btns">
+              <button class="btn btn-secondary" type="button"><svg class="i"><use href="#i-copy"/></svg>Copy link</button>
+              <button class="btn btn-secondary" type="button"><svg class="i"><use href="#i-share"/></svg>Share…</button>
+              <a class="btn btn-secondary" href="#" download><svg class="i"><use href="#i-download"/></svg>Share image (PNG)</a>
+            </div>
+            <div>
+              <div class="thumb" aria-hidden="true">
+                <p class="t1">The Print Map · No. 001</p>
+                <p class="t2">Demo Print House 01</p>
+                <p class="t3">Ghent · offset, digital in-house</p>
+                <div class="tm"><i></i></div>
+                <p class="t4">Print Shop Atlas · built by PREPTA</p>
+              </div>
+              <p class="thumb-cap">Preview · 1080×1350</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="actionbar">
+    <a class="btn btn-primary" href="#" rel="noopener noreferrer">Visit website<svg class="i" aria-hidden="true"><use href="#i-ext"/></svg></a>
+    <button class="btn btn-secondary" type="button"><svg class="i"><use href="#i-share"/></svg>Share</button>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="stripe" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="footer-brand"><a class="brand" href="#comp-home"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="word">Print Shop Atlas</span></a></div>
+      <p class="maker"><strong>Print Shop Atlas is a free print-industry resource built by PREPTA.</strong> Listings are never ranked by commercial affiliation.</p>
+      <nav class="footer-nav" aria-label="Footer"><ul><li><a href="#">Methodology</a></li><li><a href="#">Privacy</a></li><li><a href="#">Terms</a></li><li><a href="#">Corrections</a></li><li><a href="#">Contact</a></li></ul></nav>
+      <p class="fine">“PREPTA” becomes a link only when <code>NEXT_PUBLIC_PREPTA_URL</code> is configured — none is set in this concept.</p>
+    </div>
+  </footer>
+</section>
+
+<!-- ===================================================== 04 STATES ===================================================== -->
+<section class="comp" id="comp-states" aria-label="Comp 04: component states">
+  <p class="comp-label"><span><b>Illustrative concept · demo data</b></span><span>Concept A — The Printed Atlas · 04 Component states</span></p>
+  <div class="wrap states">
+    <h1>Component states</h1>
+    <p class="intro">Hover, focus and pressed are shown statically. Provision and evidence never rely on colour alone — glyph and words always travel together.</p>
+
+    <div class="sgrid">
+      <section class="spec wide" aria-labelledby="st-btn">
+        <h2 id="st-btn">Buttons</h2>
+        <div class="scroll-x" role="region" aria-label="Button states table" tabindex="0"><table class="matrix">
+          <thead><tr><th scope="col"><span class="sr-only">Variant</span></th><th scope="col">Default</th><th scope="col">Hover</th><th scope="col">Focus-visible</th><th scope="col">Pressed</th><th scope="col">Disabled</th><th scope="col">Loading</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" class="cap-label">Primary</th>
+              <td><button class="btn btn-primary" type="button">Explore the atlas</button></td><td><button class="btn btn-primary is-hover" type="button">Explore the atlas</button></td>
+              <td><button class="btn btn-primary is-focus" type="button">Explore the atlas</button></td><td><button class="btn btn-primary is-pressed" type="button">Explore the atlas</button></td>
+              <td><button class="btn btn-primary" type="button" aria-disabled="true">Explore the atlas</button></td><td><button class="btn btn-primary is-loading" type="button" aria-busy="true"><span class="spin" aria-hidden="true"></span>Searching…</button></td></tr>
+            <tr><th scope="row" class="cap-label">Secondary</th>
+              <td><button class="btn btn-secondary" type="button">Share</button></td><td><button class="btn btn-secondary is-hover" type="button">Share</button></td>
+              <td><button class="btn btn-secondary is-focus" type="button">Share</button></td><td><button class="btn btn-secondary is-pressed" type="button">Share</button></td>
+              <td><button class="btn btn-secondary" type="button" aria-disabled="true">Share</button></td><td><button class="btn btn-secondary" type="button" aria-busy="true"><span class="spin" aria-hidden="true"></span>Copying…</button></td></tr>
+            <tr><th scope="row" class="cap-label">Ghost</th>
+              <td><button class="btn btn-ghost" type="button">Suggest a correction</button></td><td><button class="btn btn-ghost is-hover" type="button">Suggest a correction</button></td>
+              <td><button class="btn btn-ghost is-focus" type="button">Suggest a correction</button></td><td><button class="btn btn-ghost is-pressed" type="button">Suggest a correction</button></td>
+              <td><button class="btn btn-ghost" type="button" aria-disabled="true">Suggest a correction</button></td><td><span class="cap-label">n/a</span></td></tr>
+            <tr><th scope="row" class="cap-label">Danger · admin</th>
+              <td><button class="btn btn-danger" type="button">Suppress listing</button></td><td><button class="btn btn-danger is-hover" type="button">Suppress listing</button></td>
+              <td><button class="btn btn-danger is-focus" type="button">Suppress listing</button></td><td><button class="btn btn-danger is-pressed" type="button">Suppress listing</button></td>
+              <td><button class="btn btn-danger" type="button" aria-disabled="true">Suppress listing</button></td><td><button class="btn btn-danger" type="button" aria-busy="true"><span class="spin" aria-hidden="true"></span>Suppressing…</button></td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <section class="spec" aria-labelledby="st-chip">
+        <h2 id="st-chip">Filter chips · applied pill</h2>
+        <p class="sub">Toggle chips use <code>aria-pressed</code>; zero-result facets are disabled with a reason.</p>
+        <div class="stage">
+          <div class="cell"><span class="cap-label">Off</span><button class="chip" type="button" aria-pressed="false">Letterpress <span class="n">1</span></button></div>
+          <div class="cell"><span class="cap-label">Hover</span><button class="chip is-hover" type="button" aria-pressed="false">Letterpress <span class="n">1</span></button></div>
+          <div class="cell"><span class="cap-label">Focus</span><button class="chip is-focus" type="button" aria-pressed="false">Letterpress <span class="n">1</span></button></div>
+          <div class="cell"><span class="cap-label">On</span><button class="chip" type="button" aria-pressed="true"><svg class="i i-sm"><use href="#i-check"/></svg>Digital <span class="n">4</span></button></div>
+          <div class="cell"><span class="cap-label">Disabled</span><button class="chip" type="button" aria-disabled="true" title="No published shops yet">Gravure <span class="n">0</span></button></div>
+          <div class="cell"><span class="cap-label">Applied pill</span><span class="pill">Offset (sheetfed)<button type="button" aria-label="Remove filter: Offset (sheetfed)"><svg class="i i-sm"><use href="#i-x"/></svg></button></span></div>
+        </div>
+      </section>
+
+      <section class="spec" aria-labelledby="st-prov">
+        <h2 id="st-prov">Provision · evidence · claim</h2>
+        <p class="sub">Separate signals. No aggregate trust score, no bare “verified” icon.</p>
+        <div class="stack">
+          <p class="cap"><svg class="pv" aria-hidden="true"><use href="#pv-in"/></svg><b>In-house</b><span class="ev">Editor checked · 03 Sep 2026</span></p>
+          <p class="cap"><svg class="pv" aria-hidden="true"><use href="#pv-out"/></svg><b>Outsourced</b><span class="ev">Owner reported · 12 Oct 2026</span></p>
+          <p class="cap"><svg class="pv" aria-hidden="true"><use href="#pv-unk"/></svg><b>Not confirmed</b><span class="ev">Imported · demo fixture · 01 Aug 2026</span></p>
+          <p><span class="claimed"><svg class="i"><use href="#i-key"/></svg>Owner claimed</span> <span class="muted" style="font-size:14px">— account association approved; not a quality seal</span></p>
+        </div>
+      </section>
+
+      <section class="spec" aria-labelledby="st-mk">
+        <h2 id="st-mk">Map markers · clusters</h2>
+        <p class="sub">Numbers carry meaning, so colour is never the only cue. Cluster counts are real server counts.</p>
+        <div class="mstage" style="--z:1">
+          <span class="mk" style="left:12%;top:50%">01</span><span class="cap-label" style="position:absolute;left:12%;top:76%;transform:translateX(-50%)">Default</span>
+          <span class="mk is-focus" style="left:30%;top:50%">02</span><span class="cap-label" style="position:absolute;left:30%;top:76%;transform:translateX(-50%)">Focus</span>
+          <span class="mk is-selected" style="left:48%;top:46%">03</span><span class="cap-label" style="position:absolute;left:48%;top:76%;transform:translateX(-50%)">Selected</span>
+          <span class="cluster s32" style="left:66%;top:48%">2</span>
+          <span class="cluster" style="left:78%;top:48%">7</span>
+          <span class="cluster s48" style="left:91%;top:48%">24</span><span class="cap-label" style="position:absolute;left:79%;top:76%;transform:translateX(-50%)">Clusters 32/40/48</span>
+        </div>
+      </section>
+
+      <section class="spec" aria-labelledby="st-card">
+        <h2 id="st-card">Directory card</h2>
+        <p class="sub">Default · selected (<code>aria-current</code>) · loading skeleton.</p>
+        <div class="stack">
+          <article class="card" aria-label="Default card example"><span class="mk idx" aria-hidden="true">04</span><div><h3 style="font-size:18px">Demo Offset Works 03</h3><p class="where">Ghent · 9000</p><ul class="caps"><li class="cap"><svg class="pv" aria-hidden="true"><use href="#pv-out"/></svg><b>Offset (sheetfed)</b><span class="prov">Outsourced</span></li></ul></div></article>
+          <article class="card is-selected" aria-current="true" aria-label="Selected card example"><span class="mk idx" aria-hidden="true">01</span><div><h3 style="font-size:18px">Demo Print House 01</h3><p class="where">Ghent · 9000</p><ul class="caps"><li class="cap"><svg class="pv" aria-hidden="true"><use href="#pv-in"/></svg><b>Offset (sheetfed)</b><span class="prov">In-house</span></li></ul></div></article>
+          <div class="card" aria-busy="true"><span class="sr-only">Loading result</span><span class="mk idx" style="background:var(--line);color:transparent" aria-hidden="true">00</span><div class="skel"><i></i><i></i><i></i></div></div>
+        </div>
+      </section>
+
+      <section class="spec" aria-labelledby="st-input">
+        <h2 id="st-input">Inputs</h2>
+        <p class="sub">Visible labels; errors are text + icon, linked with <code>aria-describedby</code>.</p>
+        <div class="stack">
+          <div class="fieldset"><label for="s-a">Search a city, print shop or specialty</label><div class="field"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="s-a" type="search" placeholder="e.g. Ghent, risograph, foil"></div></div>
+          <div class="fieldset"><label for="s-b">Search (focus)</label><div class="field is-focus"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="s-b" type="search" value="risog"></div></div>
+          <div class="fieldset"><label for="s-c">Shop website (optional)</label><div class="field is-error"><input id="s-c" type="url" value="shop dot example" aria-invalid="true" aria-describedby="s-c-err"></div><p class="err" id="s-c-err"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Enter a full web address, like https://shop.example</p></div>
+        </div>
+      </section>
+
+      <section class="spec" aria-labelledby="st-empty">
+        <h2 id="st-empty">Empty · error</h2>
+        <p class="sub">Zero results keep filters and offer a way out. Tile failure never blocks discovery.</p>
+        <div class="stack">
+          <div class="empty" role="status">
+            <svg class="target" aria-hidden="true"><use href="#target"/></svg>
+            <b>No perfect match.</b>
+            <p>Try fewer filters — or suggest a printer.</p>
+            <div class="row"><button class="btn btn-secondary btn-sm" type="button">Reset filters</button><a class="btn btn-ghost btn-sm" href="#">Add a shop</a></div>
+          </div>
+          <div class="tile-error">
+            <div class="msg" role="alert"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><div><b>Map unavailable — the list still works.</b><span>Your filters are kept. We’ll retry the map in the background.</span></div></div>
+            <div class="row" style="display:flex;gap:10px"><button class="btn btn-secondary btn-sm" type="button">Retry map</button><button class="btn btn-ghost btn-sm" type="button">Show list</button></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="spec" aria-labelledby="st-claim">
+        <h2 id="st-claim">Claim progress · owner area</h2>
+        <p class="sub">Pending at editor review. No automatic approval, no marketing opt-in.</p>
+        <ol class="steps">
+          <li class="done"><b>Requested</b><span>12 Oct 2026</span></li>
+          <li class="done"><b>Evidence</b><span>2 documents, private</span></li>
+          <li class="now" aria-current="step"><b>Editor review</b><span>In progress</span></li>
+          <li><b>Approved</b><span>—</span></li>
+        </ol>
+        <p class="claim-note">An editor will review your evidence. You’ll get one email when there’s a decision.</p>
+      </section>
+
+      <section class="spec" aria-labelledby="st-admin">
+        <h2 id="st-admin">Moderation · suppression (admin only)</h2>
+        <p class="sub">Public visitors only ever get a generic 404 for suppressed listings.</p>
+        <div class="stack">
+          <p class="stage" style="margin:0"><span class="badge-mod pending">Pending review</span><span class="badge-mod published">Published</span><span class="badge-mod rejected">Rejected · duplicate</span></p>
+          <p class="suppress"><svg class="i" aria-hidden="true"><use href="#i-eye-off"/></svg><b>Hidden from public</b><span>Privacy request</span><span class="ev">21 Oct 2026 · editors only</span></p>
+        </div>
+      </section>
+
+      <section class="spec" aria-labelledby="st-toast">
+        <h2 id="st-toast">Toast · live status</h2>
+        <p class="sub"><code>role="status"</code> for counts, <code>role="alert"</code> for failures.</p>
+        <div class="stack">
+          <p class="toast" role="status"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Link copied</p>
+          <p class="toast" role="status">5 shops in this area</p>
+          <p class="toast bad" role="alert"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Couldn’t load results. <button type="button">Retry</button></p>
+        </div>
+      </section>
+
+      <section class="spec" aria-labelledby="st-ph">
+        <h2 id="st-ph">Image placeholder</h2>
+        <p class="sub">Clearly generic. Never fake shop photography.</p>
+        <div class="placeholder" style="max-width:360px">
+          <div class="inner"><svg class="target" aria-hidden="true"><use href="#target"/></svg><b>No photos yet</b><span>Rights-cleared photos can be added after claiming.</span></div>
+        </div>
+      </section>
+
+      <section class="spec wide" aria-labelledby="st-prepta">
+        <h2 id="st-prepta">PREPTA maker credit</h2>
+        <p class="sub">Text only — no PREPTA logo until official assets are supplied. Subordinate to the product name; never on markers or in ranking.</p>
+        <ul class="credit-list">
+          <li><span class="cap-label">Footer · About · methodology</span><span><strong>Print Shop Atlas is a free print-industry resource built by PREPTA.</strong> Listings are never ranked by commercial affiliation.</span></li>
+          <li><span class="cap-label">Homepage hero line</span><span class="muted">A free print-industry resource <strong style="color:var(--ink)">built by PREPTA</strong>.</span></li>
+          <li><span class="cap-label">Social lockup</span><span class="lock">Print Shop Atlas · built by PREPTA</span></li>
+          <li><span class="cap-label">Link state</span><span>Unlinked by default · becomes an ordinary labelled outbound link (“PREPTA ↗”) only when <code>NEXT_PUBLIC_PREPTA_URL</code> is set.</span></li>
+          <li><span class="cap-label">Owner resource panel (owners only, optional)</span>
+            <div class="resource"><span class="ev">Provided by PREPTA · optional</span><b>Prepress check for your print files</b><span class="muted" style="font-size:14px">Hidden until a verified PREPTA URL and approved product copy exist. Never required to claim, edit or publish.</span></div>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== 05 INSTAGRAM 4:5 ===================================================== -->
+<section class="comp" id="comp-ig" aria-label="Comp 05: Instagram 4:5 cover">
+  <p class="comp-label"><span><b>Illustrative concept · demo data</b></span><span>Concept A — The Printed Atlas · 05 Instagram 4:5 cover (1080×1350)</span></p>
+  <div class="ig-wrap">
+    <div class="ig" role="img" aria-label="Instagram cover concept. The Print Map, number 01: Where do people print in Ghent? 10 demo shops mapped; 3 print offset or digital in-house. Print Shop Atlas, built by PREPTA. Illustrative concept with demo data.">
+      <svg class="ig-marks" viewBox="0 0 1080 1350" aria-hidden="true">
+        <g style="fill:none;stroke:#192126;stroke-width:2">
+          <path d="M18 56H48M56 18V48M1032 56H1062M1024 18V48M18 1294H48M56 1302V1332M1032 1294H1062M1024 1302V1332"/>
+          <g transform="translate(28 675)"><circle r="10"/><path d="M-17 0H17M0 -17V17"/></g>
+          <g transform="translate(1052 675)"><circle r="10"/><path d="M-17 0H17M0 -17V17"/></g>
+        </g>
+      </svg>
+      <p class="ig-demo" aria-hidden="true">Illustrative concept · demo data</p>
+      <div class="ig-body" aria-hidden="true">
+        <div class="ig-top">
+          <p class="series">The Print Map — <b>No. 01</b></p>
+          <span class="brand"><svg class="mark"><use href="#mark"/></svg><span class="word">Print Shop Atlas</span></span>
+        </div>
+        <h2>Where do<br>people print<br>in <em>Ghent?</em></h2>
+        <figure class="plate">
+          <div class="plate-frame">
+            <svg class="crop tl"><use href="#crop"/></svg><svg class="crop tr"><use href="#crop"/></svg>
+            <svg class="crop br"><use href="#crop"/></svg><svg class="crop bl"><use href="#crop"/></svg>
+            <ol class="refs refs-x"><li>A</li><li>B</li><li>C</li><li>D</li><li>E</li></ol>
+            <ol class="refs refs-y"><li>1</li><li>2</li><li>3</li><li>4</li></ol>
+            <div class="map" style="--z:.62;--cx:0px;--cy:-13px">
+              <div class="canvas">
+                <svg class="basemap" viewBox="0 0 1600 1100"><use href="#basemap"/></svg>
+                <span class="mk is-selected" style="left:770px;top:520px">01</span>
+                <span class="mk" style="left:585px;top:690px">02</span>
+                <span class="mk" style="left:1180px;top:760px">04</span>
+                <span class="mk" style="left:850px;top:382px">05</span>
+                <span class="mk" style="left:420px;top:560px">06</span>
+                <span class="mk" style="left:720px;top:650px">07</span>
+                <span class="mk" style="left:980px;top:812px">08</span>
+                <span class="mk" style="left:650px;top:440px">09</span>
+                <span class="cluster" style="left:1010px;top:330px">2</span>
+              </div>
+              <div class="gridlines"></div>
+            </div>
+          </div>
+        </figure>
+        <div class="ig-data">
+          <span class="num">10</span>
+          <span class="txt"><b>demo shops mapped</b><span>3 print offset or digital in-house</span></span>
+        </div>
+        <div class="ig-foot">
+          <p class="cta"><b>Explore the map · nominate a shop</b><br>Link in bio</p>
+          <div>
+            <div class="stripe"><span></span><span></span><span></span><span></span></div>
+            <p class="lock">Print Shop Atlas<br>built by PREPTA</p>
+          </div>
+        </div>
+      </div>
+      <p class="ig-foot-note" aria-hidden="true">Fictional shops for layout testing — not a real directory</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+  // Tiny interactions for live review: toggle chips, list/map view. Static screenshots don't depend on this.
+  (function () {
+    var d = document.documentElement;
+    function syncView() {
+      document.querySelectorAll('.seg button').forEach(function (b) {
+        b.setAttribute('aria-pressed', String((d.dataset.state === 'map') === (b.dataset.view === 'map')));
+      });
+    }
+    syncView();
+    document.addEventListener('click', function (e) {
+      var seg = e.target.closest('.seg button');
+      if (seg) { if (seg.dataset.view === 'map') d.dataset.state = 'map'; else delete d.dataset.state; syncView(); return; }
+      var chip = e.target.closest('button.chip[aria-pressed]');
+      if (chip && chip.getAttribute('aria-disabled') !== 'true') chip.setAttribute('aria-pressed', String(chip.getAttribute('aria-pressed') !== 'true'));
+    });
+  })();
+</script>
+</body>
+</html>
