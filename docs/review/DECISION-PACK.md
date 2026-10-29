@@ -5,6 +5,14 @@ Each item lists the choice, the recommendation, the alternatives and their effec
 
 ## A. Your choices needed now (Gate A)
 
+**Owner decisions, 2026-10-29:**
+- DP-01 → **Direction A** with conditions (ADR-0003).
+- DP-02 → **Mark 1**, subject to final visual validation.
+- DP-AM → **approved**, applied as spec v1.1.
+- Landing → **land after green checks** (ADR-0002 amendment).
+
+Still open: AM-16, AM-17 and the validation designs (DECISIONS D-023…D-025).
+
 | ID | Decision | Recommendation | Alternatives | Effect | Reversibility |
 |---|---|---|---|---|---|
 | **DP-01** | Brand direction | See `docs/brand/BRAND-DECISION.md` (recommendation + side-by-side) | A Printed Atlas · B Workshop Index · a hybrid (rejected: the spec forbids mixing) | Sets tokens, type, components, social templates, OG renderer fonts | Costly after the SL3 brand slice ships; cheap now |

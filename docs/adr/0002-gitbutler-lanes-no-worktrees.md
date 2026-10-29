@@ -16,7 +16,7 @@
 2. **No git worktrees.** No `git worktree`, no `but worktree`, no agent `isolation: "worktree"`, no `EnterWorktree`.
 3. Use **`/implement` per ticket** instead of `/implement-spec`. Parallelism comes from independent lanes in the single workspace, not worktrees.
 4. All VCS writes go through `but` (the `gitbutler` skill). Read-only `git log`/`git show` are fine.
-5. `but land` (moving the target) happens only with explicit human approval, because it is "direct and not easily reversible".
+5. `but land` (moving the target) happens only with explicit human approval, because it is "direct and not easily reversible". **Amended 2026-10-29: see below.**
 
 ## Alternatives considered
 - **`/implement-spec` as shipped:** fastest fan-out, but violates the rule. Rejected.
@@ -34,3 +34,15 @@ Process only. Supports FR traceability (spec §12) and `docs/06` "Git changes ar
 
 ## Revisit trigger
 The owner allows worktrees or stacking, or a forge remote with PR review is added (then lanes go through `but pr new`).
+
+## Amendment — 2026-10-29: durable landing authorisation
+**Status:** Accepted. Project owner answer to the landing question ("Option 1 — Land after green checks"), 2026-10-29.
+
+- Claude may land completed, independent lanes without asking. Required beforehand:
+  - acceptance criteria and relevant tests, lint, typecheck and build pass;
+  - `/code-review` has no unresolved critical/high findings;
+  - compatibility with the latest `main` is verified.
+- Never bypass failing checks or weaken tests. Failures are fixed on the same lane and rerun. Blocked tickets are documented while independent work continues.
+- Every landed lane is recorded in `docs/review/LANE-LOG.md` with ticket IDs, verification results, review findings and commit references.
+- **Still requires the owner:** major changes to branding, logo, visual identity or positioning; major architecture changes; irreversible database migrations; production deployment. Landing never authorises deployment.
+- The first application was `starter-pack-import` then `gate-a-review`, landed as `383949f` and `e673a41`/`d14c4b9`.

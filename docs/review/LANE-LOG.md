@@ -11,6 +11,7 @@ One entry per lane: what it contains, how it was verified and reviewed, which fi
 | Tickets | none (pre-ticket phase) |
 | Checks | No code. Nothing to lint, typecheck or build. |
 | Review basis | Owner approvals in session ("write as-is"; GitButler setup; lane rule). Both Gate A reviewers read these files as their standards and spec sources. The issues they found in them (CLAUDE.md skill-flow contradiction) are fixed in `gate-a-review`. |
+| Landed | `383949f` on `gb-local/main`, 2026-10-29 (`but land starter-pack-import --yes`, after `but pull --check` was ok) |
 | History note | It first shared a lane with the Gate A commit. The standards reviewer flagged that as a breach of "one change per lane", so it was split into its own stacked branch (`but branch new starter-pack-import --below nvw`) and lands first. |
 
 ## gate-a-review
@@ -22,6 +23,7 @@ One entry per lane: what it contains, how it was verified and reviewed, which fi
 | Tickets | none (pre-ticket phase) |
 | Checks (2026-10-29) | `node docs/brand/tools/contrast.mjs` exit 0 · `node docs/brand/tools/axe-check.mjs` (both prototypes, 32 views) exit 0 · same harness on `docs/brand/marks/index.html` exit 0 · PNG signature/dimension script: all screenshots valid, IG covers 1080×1350 |
 | Review | Matt Pocock `/code-review`, two axes in parallel sub-agents, fixed point `383949f` |
+| Landed | `e673a41` + `d14c4b9` on `gb-local/main`, 2026-10-29 (`but land gate-a-review --yes`) |
 
 ### Findings and resolutions
 
@@ -53,3 +55,17 @@ One entry per lane: what it contains, how it was verified and reviewed, which fi
 | 24 | Spec | CLAUDE.md VC wording loosened ("follow-up commits") | Low | Kept: review fixes for the same change belong on its lane, as the owner's landing conditions require ("fix and rerun before landing") |
 
 Unresolved critical/high findings: **none**.
+
+## gate-a-decisions
+
+| Field | Value |
+|---|---|
+| Content | The owner's Gate A decisions recorded and applied:
+- ADR-0003 (Direction A + Mark 1, with conditions) and ADR-0002 amendment (landing policy), plus CLAUDE.md;
+- spec v1.1 (DP-AM: AM-01…AM-15 + FR-051…054);
+- doc syncs in 02–06 and GLOSSARY, `COPY.md`, and `CONSISTENCY-AUDIT.md` (focus areas, K-01…K-14, FR-051…054 acceptance criteria, FR→slice→seam→scenario matrix);
+- DECISIONS / DECISION-PACK / BRAND-DECISION / SPEC-AUDIT / TEST-SEAMS / STATUS updates. |
+| Tickets | none (pre-ticket phase) |
+| Checks (2026-10-29) | FR coverage script: spec has 54 MUST FRs (001–054), traceability matrix has 54 rows, exit 0. Stale-term scan (`claim_source`, "Sponsor link", "Owner confirmed", …) is clean outside intentional history notes. One unapproved wording drift (FR-021 "optional evidence URL") was caught and reverted. |
+| Review | pending: two-axis `/code-review` |
+| Landed | recorded by the next lane |

@@ -20,10 +20,10 @@
 
 | Seam | Boundary (one deep module each) | FRs | Test kind | Without vendor keys? |
 |---|---|---|---|---|
-| **S1 Discovery** | `lib/discovery`: `parseQuery(params) → {query, warnings}`, `serializeQuery(query)`, `searchShops(query) → {items, total, cursor, aggregates?}` | 005–011, 032, 046 | unit (parse) + integration (DB) | ✓ |
-| **S2 Listing workflow** | `lib/listings`: `submitNomination`, `submitCorrection`, `decideSubmission`, `publish`, `suppress`, `restore`, `merge` | 013, 019–023, 034–035, 038 | integration | ✓ |
+| **S1 Discovery** | `lib/discovery`: `parseQuery(params) → {query, warnings}`, `serializeQuery(query)`, `searchShops(query) → {items, total, cursor, aggregates?}` | 005–011, 032, 046, **054** (place parsing) | unit (parse) + integration (DB) | ✓ |
+| **S2 Listing workflow** | `lib/listings`: `submitNomination`, `submitCorrection`, `decideSubmission`, `publish`, `suppress`, `restore`, `merge` | 013, 019–023, 034–035, 038, **052** | integration | ✓ |
 | **S3 Claim & owner workflow** | `lib/claims`: `requestClaim`, `decideClaim`, `proposeEdit`, `decideProposal`, `unclaim` | 024–029, 031 | integration | ✓ (local inbox) |
-| **S4 Authorization boundary** | Postgres RLS + public projection views + server actions, called as anon / stranger / owner / editor JWTs | 024, 026, 049 | integration (supabase-js with real JWTs) | ✓ |
+| **S4 Authorization boundary** | Postgres RLS + public projection views + server actions, called as anon / stranger / owner / editor JWTs (editor with and without MFA) | 024, 026, 049, **053** | integration (supabase-js with real JWTs) | ✓ |
 | **S5 Media & export** | `lib/media`: `ingestUpload`, `decideMedia`, `renderShareAsset(template, shopId, format)`, `/api/og/*` | 016–018, 027, 040–041 | integration + byte-level checks | ✓ |
 | **S6 Public surface & SEO** | HTTP against `next start`: profile, places, capabilities, sitemap, robots, JSON-LD, redirects, cache-invalidation adapter | 001, 003, 014–015, 019, 029, 039, 042, 045, 048–049 | integration (HTTP) | ✓ |
 | **S7 Browser journeys** | Playwright: desktop 1440×900, mobile 390×844 and 360×780, reduced motion, JS disabled, tiles aborted | 001–013, 045, 047 | e2e + axe | ✓ |
@@ -171,7 +171,7 @@ Ghent coordinates are placed so the distance order from the Ghent centroid is D0
 | J5 keyboard only | desktop | Skip link → search → filters → first card → profile → website, each with a visible focus indicator (computed outline ≥ 2px) |
 | J6 axe | all | 0 serious/critical violations on `/`, `/explore`, profile, `/add-shop`, `/about`, `/methodology` |
 | J7 no cookies / no third parties | desktop | `context.cookies()` is empty after visiting public routes; every request origin is in the allowlist (scenario 12) |
-| J8 attribution + maker credit | 360, 1440 | Map attribution visible; the maker credit is visible on home, footer, about, methodology, **privacy** and press (spec §0.2). The canonical string is set by DECISION-PACK DP-03. |
+| J8 attribution + maker credit | 360, 1440 | Map attribution visible; the maker credit is visible on home, footer, about, methodology, **privacy** and press (spec §0.2). The canonical string is "A project by PREPTA" (ADR-0003). |
 | J9 reduced motion | desktop | No CSS animations/transitions longer than 0.01s on markers, sheets or skeletons |
 
 ### S8 Content & config
@@ -203,6 +203,15 @@ Ghent coordinates are placed so the distance order from the Ghent centroid is D0
 - Contract suite runs against `LocalInbox` and `FakeTransport`.
 - With `FakeTransport(fail)`: the claim UI says the email could not be sent and **does not** mark it sent.
 - Magic-link e2e: request → read the latest message from the local mail catcher's HTTP API (confirm the endpoint for the installed Supabase CLI version) → open the link → signed in.
+
+### FR-051 … FR-054 (spec v1.1)
+The binding acceptance criteria are in `docs/review/CONSISTENCY-AUDIT.md` §3. Seams:
+- **FR-051:** S9 `purge(clock)`.
+- **FR-052:** S2 request types and priority queue; S6 identical 404 under temporary suppression.
+- **FR-053:** S4 MFA assurance and no role API; S8 role-grant CLI.
+- **FR-054:** S1 parser table (`Gand`/`9000` → ghent); S8 gazetteer seed and alias-collision check; S10 import rejects postal mismatch, out-of-Belgium points and swapped coordinates.
+
+Spec scenarios 14–17 are their end-to-end evidence.
 
 ## 4. Local vs staging-only
 

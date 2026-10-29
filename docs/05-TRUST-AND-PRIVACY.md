@@ -64,7 +64,7 @@
 
 ## Moderation and trust UI
 - Every public profile includes a non-alarming data freshness note and correction affordance.
-- `This listing was imported from [source]` is visibly different from `Shop owner confirmed its details on [date]`.
+- `This listing was imported from [source]` is visibly different from `Owner reported · [date]` (labels per spec §6 v1.1).
 - Editorial verification label only after actual evidence check with timestamp and audit record.
 - Public explainers answer: how shops are included, whether listings are free, how sorting works, who built PSA, and whether PREPTA can see buyers' searches.
 

@@ -1,0 +1,129 @@
+# Copy Deck — Print Shop Atlas
+
+**Status:** Final for validation designs and implementation (ADR-0003, 2026-10-29). Strings ship from one message catalogue; this file is the source.
+Changing the tone, attribution or positioning lines needs owner approval. Fixing typos or placeholders doesn't.
+**Language:** English UI. Dates are written `12 Oct 2026` in UI and ISO in data. NL/FR appear only as **search aliases** (DP-24).
+
+## 1. Voice
+- Candid, knowledgeable, compact, design-literate, welcoming. Print makers are the protagonists. PREPTA is credited, not celebrated.
+- Say what we know and how we know it. Show uncertainty plainly ("Not confirmed", "Not provided").
+- Know process vs product vs finishing. Never call a finishing a process.
+- Write **"we checked"** only when an editor checked evidence on a date.
+
+## 2. Name and attribution
+| Use | String |
+|---|---|
+| Product (working name) | **Print Shop Atlas** ("Printed Atlas" is the internal design-direction name and never appears in UI) |
+| Short attribution (lockups, hero line, social, emails) | **A project by PREPTA** |
+| Long attribution (footer, About, press) | **Print Shop Atlas is a free print-industry resource, a project by PREPTA. Listings are never ranked by commercial affiliation.** |
+| Methodology one-liner | Listings are free, sorted by relevance, distance and name, and never by payment or by whether a shop uses PREPTA. |
+
+## 3. Landing (the 3-second test)
+Within 3 seconds a visitor must know: **you can find print shops here, by place and by what they make, for free.**
+
+| Slot | Copy |
+|---|---|
+| Eyebrow (mono) | `A FIELD GUIDE TO PRINT SHOPS — STARTING IN BELGIUM` |
+| H1 | **Find the right print shop, not just the nearest one.** |
+| Subhead | Search by city, process or finishing. See who prints in-house, and go straight to the shop. |
+| Search label | Search a city, print shop or specialty |
+| Search placeholder | Ghent, risograph, foil… |
+| Primary button | Search the atlas |
+| Map CTA (on the live map) | Explore the map |
+| Quick chips label | Popular processes |
+| Reassurance line | Free. No account. Links go straight to each shop. |
+| Attribution line | A project by PREPTA · Listings are never ranked by commercial affiliation |
+| Count (records exist, FR-003) | `{n} print shops mapped in {region} · last updated {date}` |
+| Count (no records) | Building the atlas, one shop at a time. |
+| Coverage honesty | We're starting in Belgium. Help us map what we're missing. **Add a shop** |
+| Editorial line (secondary, not H1) | Great print starts with the right people. |
+
+## 4. Navigation and footer
+- Nav: **Explore** · **About** · **Add a shop** · **For shop owners** (sign in). **Stories** appears only when editorial content exists.
+- Footer links: Methodology · Privacy · Terms · Corrections · Contact.
+- Footer note when no PREPTA URL is configured: "PREPTA" stays plain text (no link).
+
+## 5. Explore
+| Slot | Copy |
+|---|---|
+| Filter groups | Process · Product · Finishing · Region · In-house only · Serves the trade (as reported) |
+| AND/OR hint | Any selected **process** · **all** selected groups must match |
+| In-house toggle help | Only shops that do this work themselves. Outsourced and unconfirmed are hidden. |
+| Result count | `{n} shops match in {place}`, plus `· demo data` in fixtures |
+| Sort note | Sorted by relevance, then distance and name, never by payment. **How sorting works** |
+| Follow map | Update results when the map moves |
+| Locate button | Use my location (asks permission; nothing is stored) |
+| Zero results | **No perfect match.** Try fewer filters, or suggest a printer we've missed. [Clear filters] [Add a shop] |
+| Tiles unavailable | **Map unavailable right now.** The list still works and shows every result. |
+| Loading | Finding shops… (status message for screen readers) |
+| Malformed link | Some filters in this link weren't recognised and were skipped. |
+
+## 6. Evidence and provision labels (canonical, AM-07)
+| Label | Tooltip |
+|---|---|
+| **In-house** | Production happens at this shop, as reported. |
+| **Outsourced** | The shop arranges this through a partner. |
+| **Not confirmed** | No source says who does this work. |
+| **Editor checked · {date}** | An editor reviewed documented evidence for this capability on {date}. Not a quality guarantee. |
+| **Owner reported · {date}** | The shop's representative reported this. Not independently checked. |
+| **Imported from {source} · {date}** | Recorded by a data source. Not checked by us. |
+| **Owner claimed · since {date}** | An editor approved this account's link to the business. Not a seal of quality or capability. |
+| **Capabilities reviewed: {n} of {m}** | How many listed capabilities an editor has checked. |
+Never show a bare "Verified" or a check icon without one of these strings.
+
+## 7. Shop profile
+- Location precision: "Shown at city level. The exact address isn't public."
+- Contact visibility: "Not public" (phone/email); "Website not listed".
+- Missing data: **Not provided** (never inferred).
+- Freshness: "Last checked {date} · last owner update {date}. Something wrong or out of date? **Suggest a correction**"
+- Unclaimed CTA: **Is this your shop? Claim this profile.** Free, and reviewed by an editor.
+- Claimed note: "This profile is managed by its owner. Owner edits and public corrections are reviewed before they change what you see here."
+- Share: **Share this profile** · Copy link · Share… · Download share image (PNG). Help text: "Made only from public listing data. No logo unless the shop allows it."
+- No photos: **No photos yet.** The shop can add rights-cleared photos after claiming. We never use stock or invented shop photography.
+
+## 8. Claim flow
+| Step | Copy |
+|---|---|
+| Entry | **Claim {shop name}.** Claiming links your account to this business so you can keep its details accurate. It isn't a quality seal, and it doesn't verify capabilities. |
+| Sign in | Enter your work email. We'll email you a one-time sign-in link. No password. |
+| Link sent | **Check your inbox.** We sent a sign-in link to {email}. It expires in 60 minutes. Didn't get it? [Send again] |
+| Send failed (truthful) | **We couldn't send the email.** Nothing was sent. Try again in a minute. |
+| Evidence intro | Help an editor confirm you represent {shop name}. Pick what you can share. More signals mean a faster review. |
+| Evidence options | Your role at the business · An email address at the shop's website domain (signal only) · A document (optional, private) · A phone callback to the shop's public number |
+| Private upload note | Documents are private. Only editors see them, and we delete them 90 days after a decision. |
+| Consent | ☐ Email me about this claim (required for updates). Separate and **unchecked**: ☐ Occasional news from Print Shop Atlas (optional) |
+| Submitted | **Claim received.** An editor will review it. You'll get an email when there's a decision. Stepper: Requested → Evidence → Editor review → Decision |
+| Competing claim | Another request for this business is under review. An editor will contact both parties. Nothing changes publicly until then. |
+| Approved | **You manage {shop name}.** Your edits are reviewed before they go live. |
+| Rejected | **Claim not approved.** Reason: {editor reason}. You can reply with more evidence. |
+
+## 9. PREPTA: transparent attribution and contextual discovery
+**Wording rule:** never write "independent", "sponsored by", "powered by PREPTA", "partner", "verified by PREPTA" or "PREPTA customer". Independence shows through **behaviour**: neutral ranking, no PREPTA in search, map or profiles.
+
+| Placement | Copy | Condition |
+|---|---|---|
+| Footer | Long attribution (§2) | Always |
+| Landing | Attribution line (§3) | Always |
+| About → "Who builds Print Shop Atlas" | PREPTA makes prepress software for print businesses. We built Print Shop Atlas as a free, editorially neutral resource. Listings don't depend on using PREPTA, and PREPTA can't see what you search. *(Product description to be confirmed by PREPTA before launch.)* | Always (approved copy pending) |
+| Owner dashboard: resource panel, labelled **Provided by PREPTA** | Preparing files for print? PREPTA's preflight checks can help. Optional, and never needed to claim, edit or publish your listing. [Open PREPTA ↗] | Only when `NEXT_PUBLIC_PREPTA_URL` + approved claims exist (FR-031) |
+| Transactional email footer | Print Shop Atlas is a free resource, a project by PREPTA. You're receiving this because of your listing request. | Transactional emails only |
+| Press page | Long attribution + "Made by the PREPTA team" in the creator credit | Always |
+| Social / OG | "A project by PREPTA" (small, bottom) | Always |
+| **Never** | Search results, map, markers, profiles' main content, ranking, nomination forms, any banner | — |
+
+## 10. Social and preview templates
+- **The Print Map:** `The Print Map — No. {nn}` / `Where do people print in {City}?` / `{n} shops mapped · {m} print {process} in-house` / footer: `Counts from Print Shop Atlas, {date} · A project by PREPTA`
+- **Finishing Finder:** `Finishing Finder: {Finishing}` / one-line definition / "Shops that report it in-house" (with evidence labels).
+- **Story / Reel cover:** `{City}: where people print` / CTA `Explore the map · link in bio`.
+- **OG titles:**
+  - home: `Print Shop Atlas: find print shops by place, process and craft`
+  - city: `Print shops in {City}: Print Shop Atlas`
+  - shop: `{Shop}: {City} · Print Shop Atlas`
+  - Description: real fields only, no contact data.
+- Demo watermark until real data: `ILLUSTRATIVE · DEMO DATA`.
+
+## 11. Transactional email subjects
+Your Print Shop Atlas sign-in link · We received your claim for {shop} · Your claim for {shop} was approved · About your claim for {shop} · We received your correction for {shop} · Your print shop profile is live on Print Shop Atlas
+
+## 12. Never say
+`#1 printer marketplace` · `every print shop` · `verified quality` · `instant quotes` · `powered by AI` · `independent` (about ownership) · `trusted partner` · `best printers` · claims that a shop uses PREPTA · any number not computed from the database (or labelled demo data).

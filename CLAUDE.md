@@ -50,7 +50,18 @@ Update `docs/STATUS.md` with branch, FR coverage, ticket IDs, completed commands
 
 ## Version control (GitButler)
 - Use `but` for all writes (see the `gitbutler` skill); no `git add/commit/checkout/merge/rebase/stash`.
-- **Every change goes in a NEW GitButler lane (branch).** Start each new change (task/ticket) with `but commit -b <new-branch-name> -m "<msg>" <ids>`, using a fresh descriptive name. Follow-up commits for that same change go on its own lane. Never put work on a lane that belongs to a different change, on `lh-branch-1`, or on `main`. Landing (`but land`) needs explicit human approval.
+- **Every change goes in a NEW GitButler lane (branch).** Start each new change (task/ticket) with `but commit -b <new-branch-name> -m "<msg>" <ids>`, using a fresh descriptive name. Follow-up commits for that same change go on its own lane. Never put work on a lane that belongs to a different change, or on `main`.
+- **Landing (owner authorisation, 2026-10-29).** Land a completed, independent lane yourself with `but land <lane> --yes` once all of these hold:
+  - its acceptance criteria and relevant tests, lint, typecheck and build pass;
+  - `/code-review` has run, with no unresolved critical/high findings;
+  - `but pull --check` shows it is compatible with the latest `main`.
+  Never bypass a failing check or weaken a test to pass. If checks fail, fix them on the same lane and rerun. Record every landed lane (tickets, checks, review findings, commit refs) in `docs/review/LANE-LOG.md`. Keep lanes small enough to revert safely. If a ticket is blocked, document it and continue with independent tickets.
+- **Still needs the owner:**
+  - major changes to the approved branding, logo, visual identity or product positioning;
+  - major architecture changes;
+  - irreversible database migrations;
+  - any production deployment.
+  Landing a lane never authorises deployment.
 - `/implement-spec` uses one worktree per implementer. That conflicts with this rule, so use `/implement` per ticket, one lane per ticket (see `docs/adr/0002-gitbutler-lanes-no-worktrees.md`).
 - **NEVER use git worktrees.** No `EnterWorktree`, no `git worktree add`, no Agent `isolation: "worktree"`. Parallel work = parallel GitButler lanes in this one workspace.
 

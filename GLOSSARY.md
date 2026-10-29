@@ -15,7 +15,11 @@ Use these terms consistently in code, tickets, specs and UI.
 | Nomination | Proposal for a new public listing | Automatically published shop |
 | Correction | Proposed edit to an existing listing | Direct public modification |
 | Moderation | Human decision to accept, reject or change submission | Algorithmic trust score |
-| Editor verified | A specific claim checked against recorded evidence on a date | Guaranteed ongoing quality |
+| Evidence level | Per-capability source strength: `imported` < `owner_declared` < `editor_verified` (public: Imported / Owner reported / Editor checked) | A Claim (ownership) or a ranking input |
+| Editor checked | `evidence_level=editor_verified`: a specific capability checked against recorded evidence on a date | Guaranteed ongoing quality |
+| Location precision | `exact` / `city` / `hidden` display rule for a shop's point | Data accuracy |
+| Place (gazetteer) | Authoritative municipality/postal record with aliases used for search and pages (FR-054) | A shop's address text |
+| Attribution | The disclosure "A project by PREPTA" (ADR-0003) | Sponsorship or endorsement |
 | Freshness | Last checked / self-confirmed timestamp | Proof data remains accurate now |
 | Published | Publicly visible listing after approval | Eligible for paid ranking |
 | Suppressed | Listing intentionally invisible publicly | Permanently deleted underlying audit record |

@@ -3,7 +3,7 @@
 ## Standard Claude Code workflow
 1. Read `CLAUDE.md` and canonical spec + linked docs.
 2. Configure Matt Pocock skills **once**, choosing a local Markdown issue tracker; skills may control its issue directory. Record setup details in `docs/STATUS.md` and link its ticket files.
-3. Use `/to-tickets` on the prepared spec (the spec already exists; don't replace it with a vague PRD), then `/implement-spec` or `/implement` in smaller waves depending available worktrees/environment.
+3. Use `/to-tickets` on the prepared spec (the spec already exists; don't replace it with a vague PRD), then `/implement` per ticket, each in a new GitButler lane (no worktrees, so not `/implement-spec`; ADR-0002).
 4. For each ticket: scope/test seam → failing behavior-focused test → minimal implementation → browser verification → quality checks → document evidence → update Markdown status.
 5. `/code-review` is invoked by implement skills where supported; otherwise use the installed review skill explicitly. Address findings and record in Markdown.
 6. Before each deploy: run security, accessibility, privacy and brand gates; report blockers truthfully.

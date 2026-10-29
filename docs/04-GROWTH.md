@@ -3,7 +3,7 @@
 **Objective:** Product-led distribution for a public utility. Awareness for PREPTA is a secondary outcome of useful, transparent work—not the purpose of every interaction.
 
 ## Brand disclosure and commercial boundaries
-- Use `Print Shop Atlas — a free print-industry resource by PREPTA` in footer, About, press and wherever project origin matters. On Reddit and launch posts, say outright that PREPTA made the project.
+- Use `Print Shop Atlas — a free print-industry resource, a project by PREPTA` (short: `A project by PREPTA`, ADR-0003) in footer, About, press and wherever project origin matters. On Reddit and launch posts, say outright that PREPTA made the project.
 - Do not claim affiliation with any listed shop or sponsor just because it appears in the directory. A claim badge means account/business association was approved, not that PSA or PREPTA endorses the shop.
 - Avoid tracking identifiable shop visitors to sell PREPTA; never export public listing email addresses to a sales CRM without a separate lawful basis and appropriate consent/notice.
 - PREPTA resource: optional in shop-owner tools, or in a clearly bounded educational sidebar; no forced PREPTA CTA in search, no PREPTA banners beside every map marker, no pay-for-rank.
@@ -60,13 +60,13 @@ Never use this without verifying actual launch data and applicable rules.
 
 ### Instagram launch caption (replace placeholders)
 
-> Great print starts with the right people. 🗺️ We're building a free atlas of print shops in [area]—from offset and digital to specialty finishing. Explore shops by location, process and craft. Is your favorite local printer missing? Tell us. Made by the team behind PREPTA. [link in bio]
+> Great print starts with the right people. 🗺️ We're building a free atlas of print shops in [area]—from offset and digital to specialty finishing. Explore shops by location, process and craft. Is your favorite local printer missing? Tell us. A project by PREPTA. [link in bio]
 
 ### Owner onboarding / share email
 
 **Subject:** Your print shop profile is live on Print Shop Atlas
 
-> Your listing has been published. You can review your location, check the capabilities we have recorded, and suggest corrections or claim the shop profile. Share your profile if you'd like people to find you. Print Shop Atlas is a free print-industry resource by PREPTA; participation does not require using PREPTA. [secure links]
+> Your listing has been published. You can review your location, check the capabilities we have recorded, and suggest corrections or claim the shop profile. Share your profile if you'd like people to find you. Print Shop Atlas is a free print-industry resource, a project by PREPTA; participation does not require using PREPTA. [secure links]
 
 Only send transactional messages justified by direct participation or other lawful basis; no unsolicited bulk marketing.
 

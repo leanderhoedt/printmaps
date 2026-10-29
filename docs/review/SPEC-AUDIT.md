@@ -199,7 +199,7 @@ Legend: ✓ clear and testable as written · ◐ testable once the referenced ru
 
 Scenarios 1, 2 and 7 also double as the first demo milestones (`IMPLEMENTATION-PATH.md`).
 
-## 8. Proposed amendments (exact text, NOT applied)
+## 8. Amendments: AM-01…AM-15 + FR-051…054 approved (DP-AM) and applied 2026-10-29 as spec v1.1. AM-16/AM-17 still need approval.
 
 These are applied to `docs/01-PRODUCT-SPEC.md` only after you approve them (DECISION-PACK DP-AM). Each applied amendment gets an entry in `docs/DECISIONS.md`. AM-10 and AM-14 also get ADRs.
 

@@ -1,6 +1,6 @@
 # Brand Decision — Gate A
 
-**Status: AWAITING HUMAN APPROVAL.** No direction, mark or token set is approved. Until you decide, nothing here may be used as a public brand. The code may use the provisional direction only as documented (spec §10 Gate A).
+**Status: APPROVED 2026-10-29: Direction A (Printed Atlas) + Mark 1 (Sheet Point), with conditions (ADR-0003).** The mark is subject to final visual validation. The validation designs need owner approval before `/to-tickets`. This is not a public launch approval (Gate C).
 **Date prepared:** 2026-10-29 · **Prepared by:** Claude (brand/engineering lead role). This is a recommendation, not a decision.
 
 ## 1. How to review
@@ -107,9 +107,16 @@ Rejected-concept files stay in the repo as a record.
 
 ## 8. Approval record (filled in by a human)
 
-- Direction: ☐ A — Printed Atlas  ☐ B — Workshop Index  ☐ Revise (notes below)
-- Mark: ☐ 1 Sheet Point  ☐ 2 Quadrant Register  ☐ 3 Ruled Index  ☐ Text-only
-- Approved by: ____________ · Date: ____________
+- Direction: ☑ A — Printed Atlas  ☐ B — Workshop Index  ☐ Revise
+- Mark: ☑ 1 Sheet Point (subject to final visual validation)  ☐ 2  ☐ 3  ☐ Text-only
+- Approved by: project owner (in-session answer) · Date: 2026-10-29
 - Notes:
+  - accent `#C2381F`;
+  - premium, distinctive, contemporary, credible (not vintage, catalogue or SaaS);
+  - keep B's social ambition inside A;
+  - the interactive map is the hero, and the landing must pass a 3-second test;
+  - attribution "A project by PREPTA";
+  - validation designs required before implementation.
+  Full text: ADR-0003.
 
-**Current status: AWAITING HUMAN APPROVAL**
+**Current status: APPROVED WITH CONDITIONS. Validation designs pending.**

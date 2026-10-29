@@ -1,12 +1,12 @@
 # BRAND-SYSTEM — Print Shop Atlas
 
-**Status:** Proposed art direction; pre-implementation brand approval gate. **Role:** Binding visual/content requirements; do not claim these are PREPTA's existing colors or design assets.
+**Status:** Direction A (Printed Atlas) approved 2026-10-29 with conditions (ADR-0003). Final tokens: `docs/brand/DESIGN-TOKENS.md`; copy: `docs/brand/COPY.md`. Concept B is kept below as the Gate A record. **Role:** Binding visual/content requirements; do not claim these are PREPTA's existing colors or design assets.
 
 ## Brand architecture
 - **Master public brand:** `PRINT SHOP ATLAS` (provisional). This is the product users remember and share.
-- **Visible maker credit:** `A free print-industry resource by PREPTA` in footer, About and appropriately in homepage/press/owner areas. PREPTA is the maker, not a hidden sponsor, and not the headline brand.
+- **Visible maker credit:** `A project by PREPTA` (approved 2026-10-29, ADR-0003; long form in `docs/brand/COPY.md` §2) in footer, About and appropriately in homepage/press/owner areas. PREPTA is the maker, not a hidden sponsor, and not the headline brand.
 - **Do not imply:** print shops are PREPTA clients; PREPTA endorses each shop's quality; the atlas is legally or editorially operated by another independent organization.
-- **Allowed brand move:** a small `Made by PREPTA` lockup and contextual owner tool promotion. **Disallowed:** PREPTA logos covering marker pins, persistent SaaS trial CTA, fake partner badging, unmarked UTM lead capture, or pay-to-rank.
+- **Allowed brand move:** a small `A project by PREPTA` lockup and contextual owner tool promotion. **Disallowed:** PREPTA logos covering marker pins, persistent SaaS trial CTA, fake partner badging, unmarked UTM lead capture, or pay-to-rank.
 
 ## Brand strategy
 - **Audience:** print buyers and designers first; print-shop owners and production managers as active contributors.
@@ -32,7 +32,8 @@ More industrial/minimal. Cool white, carbon and bright signal-yellow; typography
 |---|---|---|---|
 | `--paper` | `#F7F4ED` | `#151A1D` | Primary page backdrop |
 | `--ink` | `#192126` | `#F7F4ED` | Main typography |
-| `--vermillion` | `#EC5037` | `#FF7A60` | Primary action, selected / registration motif |
+| `--vermillion` | `#EC5037` | `#FF7A60` | Graphics and display text ≥ 24px only: halo, stripe, registration motif (fails AA as body text: 3.31:1) |
+| `--vermillion-ink` | `#C2381F` | `#FF7A60` | **v1.1 (AM-14, ADR-0003):** brand accent for everything text-sized, primary button fill (white label 5.41:1), selected marker, logo point |
 | `--cobalt` | `#2B52CE` | `#89A2FF` | Map interaction and location accents |
 | `--sage` | `#C7D9CE` | `#31433A` | Secondary low-key backgrounds |
 | `--panel` | `#FFFEFB` | `#222B30` | Cards / sheets |
@@ -88,7 +89,7 @@ Create 3 original vector explorations. Prioritize simple wordmark `PRINT SHOP AT
 4. **City/capability landing:** editorial SEO page with map and curated explanatory paragraph; not a generic programmatic heading with no useful content.
 5. **Owner area:** calmer utilitarian design built on same typography/colors; actionable confirmation, no growth hacking.
 6. **Admin:** efficiency and distinction of pending/published/rejected; still same identity.
-7. **Social:** social card shares a distinctive brand motif, shop/city information and subtle `Print Shop Atlas / by PREPTA`, with excellent typography at 1080px width.
+7. **Social:** social card shares a distinctive brand motif, shop/city information and subtle `Print Shop Atlas · A project by PREPTA`, with excellent typography at 1080px width.
 
 ## Copy examples
 - H1: `Great print starts with the right people.`
@@ -99,7 +100,7 @@ Create 3 original vector explorations. Prioritize simple wordmark `PRINT SHOP AT
 - Nomination CTA: `Know a shop we missed? Add it`.
 - Evidence label: `Owner reported · updated 12 Oct 2026` (date from data).
 - Bad empty state: `No perfect match. Try fewer filters—or suggest a printer.`
-- Footer: `Print Shop Atlas is a free print-industry resource created by PREPTA. Listings are not ranked by commercial affiliation.`
+- Footer: `Print Shop Atlas is a free print-industry resource, a project by PREPTA. Listings are never ranked by commercial affiliation.`
 
 ## Brand QA and design vetoes
 - No generic dashboard hero with three floating KPI cards; no pointless charts on landing.

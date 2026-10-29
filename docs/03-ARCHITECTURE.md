@@ -35,17 +35,19 @@ Typed DB gateway / PostgreSQL PostGIS / Supabase Auth + Storage
 Only one module owns query semantics. UI filtering, SSR listings and map markers must use consistent search criteria. An admin-only service coordinates moderation; RLS blocks access even if a route handler is mistaken.
 
 ## Proposed schema (migrations define source of truth)
-- `shops`: id, slug, canonical_name, aliases, address fields, lat/lng `geography(Point,4326)` or `geometry`, geography visibility, website, description, public_email/phone with permission/source, website_domain, status, source/date, created/updated.
+- `shops`: id, slug, canonical_name, aliases, address fields + place_id, lat/lng `geography(Point,4326)` or `geometry`, location_precision (`exact`/`city`/`hidden`), coordinates_source, website, description, public_email/phone with permission/source, website_domain, status, source/date, created/updated.
 - `shop_locations`: optional multiple branches (MVP may start with one location if schema supports future); avoid duplicate pin geometry and keep clear canonical profile strategy.
 - `taxonomies`: id, type (`process`, `product`, `finishing`, `client_type`), slug, label, description, active, sort.
-- `shop_capabilities`: shop_id, taxonomy_id, provision (`in_house`, `outsourced`, `unknown`), evidence_type, source_id, confirmed_at, changed_at, unique composite.
+- `shop_capabilities`: shop_id, taxonomy_id, provision (`in_house`, `outsourced`, `unknown`), evidence_level (`imported`, `owner_declared`, `editor_verified`), source_id, confirmed_at, changed_at, unique composite.
+- `shop_slugs`: shop_id, slug, is_current (308 redirects after rename/merge, FR-019).
+- `places`: gazetteer (country, region, province, municipality, official names, English exonym, aliases, postal codes, centroid, slug, source_id), FR-054.
 - `sources`: id, source_type (`osm`, `shop_website`, `self_report`, `manual`, `other`), origin_url/identifier, license, attribution, capture timestamp, import_batch_id, parser notes.
 - `shop_sources`: join + field-level evidence optional; keep traceable origin for each imported record.
 - `users`: auth-backed profile, name optional, contact consent, terms acceptance.
 - `owner_memberships`: user_id, shop_id, role, approved_by, approval date, state.
 - `claims`: id, shop_id, user_id, evidence reference, status, reviewer, notes private, created/decided.
 - `submissions`: nominations/corrections, type, payload sanitized + validation, abuse fingerprint (short-lived), status, reviewed_by, created/decided.
-- `media_assets`: shop_id, storage path, status, uploader, license declaration, attribution, copyright holder, consent evidence, moderation state.
+- `media_assets`: shop_id, storage path, status, uploader, license declaration, attribution, copyright holder, consent evidence, allowed_uses (`profile`, `share_assets`, `press`), moderation state.
 - `imports`: batch id, uploader, origin, license, state, stats, errors, rollback pointer.
 - `shop_revisions`: before/after scoped change summary, actor, audit timestamp, reason.
 - `audit_events`: actor, action, entity type/id, metadata minimal and redacted, timestamp; tamper-evident policies as feasible.
@@ -98,7 +100,7 @@ tests/
 public/brand/
 docs/
   01-PRODUCT-SPEC.md ...
-  brand/, tickets/, adr/, decisions/, screenshots/, operations/
+  brand/, review/, adr/, agents/, operations/   (tickets live in .scratch/ per docs/agents/issue-tracker.md; ADR-0002)
 CLAUDE.md
 GLOSSARY.md
 ```
@@ -108,6 +110,7 @@ Use feature ownership rather than an endlessly layered `utils` folder. Do not in
 ## Config and environment
 - Required for real running mode: `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, server Supabase key (server-only where required), `NEXT_PUBLIC_MAP_STYLE_URL`, secure mail adapter credentials. Document names precisely in `.env.example` and README.
 - Optional until verified: `NEXT_PUBLIC_PREPTA_URL`, `NEXT_PUBLIC_PREPTA_DISPLAY_NAME`, geo-provider key, analytics provider key; never use an invented PREPTA URL in production.
+- Also: `CONTACT_EMAIL` (required for production, FR-002), `OWNER_AUTOPUBLISH_FIELDS` (empty until an ADR, FR-026), MFA settings for editor/admin (FR-053).
 - `DEMO_MODE=true` only local/test; must fail production build or deployment if fixture data or demo watermark are mistakenly enabled.
 
 ## State and failure handling
@@ -129,7 +132,7 @@ Use feature ownership rather than an endlessly layered `utils` folder. Do not in
 - Supabase vs self-hosted Postgres;
 - Map tile provider and data licensing;
 - Schema strategy for multiple branches and capability provenance;
-- Search implementation and caching;
-- Whether owner-approved edits auto-publish;
-- Consent/analytics vendor;
-- Image export renderer and watermark/brand rules.
+- Search implementation and caching (ranking fixed by FR-011 v1.1; data access ADR-0004 due at implementation start);
+- Whether owner-approved edits auto-publish (resolved: no, FR-026 v1.1);
+- Consent/analytics vendor (default: none, DP-13);
+- Image export renderer and watermark/brand rules (ADR-0005 due with the S9 slice; brand rules in ADR-0003).
