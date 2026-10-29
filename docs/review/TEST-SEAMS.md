@@ -38,7 +38,16 @@ Users: `U-ADMIN` (admin), `U-EDITOR` (editor), `U-OWNER1` (owns D01), `U-OWNER2`
 
 | ID | Shop (all `Demo …`, `is_demo=true`) | Purpose |
 |---|---|---|
-| D01–D10 | The ten Ghent shops used in the brand prototypes (see `docs/brand/CONCEPT-*.md` §9) | Facet AND/OR, provision variety, evidence variety, ranking |
+| D01 | Demo Print House 01, Ghent. Offset sheetfed in-house (editor checked 2026-09-03); digital in-house, binding in-house, foil outsourced (owner reported 2026-10-12); die cutting unknown (imported 2026-08-01). Claimed 2026-08-14. | Evidence and provision variety; claimed; ranking anchor |
+| D02 | Demo Riso Studio 02, Ghent. Risograph + screen print in-house (owner reported). Claimed. | Process facets |
+| D03 | Demo Offset Works 03, Ghent. Offset sheetfed **outsourced** (imported). | Excluded by in-house |
+| D04 | Demo Large Format 04, Ghent. Large format in-house (imported); UV print **unknown**. | Unknown provision |
+| D05 | Demo Letterpress 05, Ghent. Letterpress in-house (editor checked 2026-09-10); foil + emboss in-house (owner reported). Claimed. | Finishing facets |
+| D06 | Demo Packaging 06, Ghent. Flexography in-house (imported). | Packaging products |
+| D07 | Demo Copy Shop 07, Ghent. Digital in-house (imported). | Digital OR offset |
+| D08 | Demo Screen Print 08, Ghent. Screen print in-house; DTF outsourced (owner reported). Claimed. | Mixed provision |
+| D09 | Demo Print Hub 09, Ghent. Digital in-house; large format outsourced (owner reported). Claimed. | Digital in-house |
+| D10 | Demo Quick Print 10, Ghent. Digital **unknown** (imported). | Excluded by in-house; included without it |
 | D11 | Demo Imprimerie 11, Liège 4000, alias "Démo Imprimerie" | Accent folding, other region |
 | D12 | Demo Drukkerij 12, Antwerp 2000, screen print in-house | NL taxonomy alias ("zeefdruk") and place alias ("Antwerpen") |
 | D13 | Demo Brussels Print 13, Brussels 1000 | Bilingual place aliases (Bruxelles/Brussel) |
@@ -48,6 +57,9 @@ Users: `U-ADMIN` (admin), `U-EDITOR` (editor), `U-OWNER1` (owns D01), `U-OWNER2`
 | D17 | Demo Draft 17 | Never public |
 | D18, D19 | Demo Twin 18/19, identical coordinates | Co-located cluster at max zoom |
 | D20 | Demo Merged 20 (merged into D01) | 308 redirect, slug history |
+| D21 | Demo Proximity 21, Ghent, point 80 m from D01, different name and domain | Proximity duplicate signal (FR-022) |
+| D22 | Demo Print House 01 (NL), Rotterdam, same normalised name as D01, `country=NL`, unpublished fixture | Country signal: **not** a duplicate of D01 |
+| D23 | Demo Rights 23, Ghent. One media asset with rights fields incomplete; one approved with `allowed_uses=[profile]` only. | Media rights gates (scenario 11, FR-016/018) |
 | D24 | Demo Contested 24 with two pending claims (U-STRANGER and a second test user) | Competing claims |
 
 Submissions:
@@ -93,6 +105,8 @@ Ghent coordinates are placed so the distance order from the Ghent centroid is D0
 ### S2 Listing workflow
 - `submitNomination(valid)` → `status=pending`, an audit event `submission.created`, and it is absent from S1 and S6 (scenario 3).
 - `N-DUP` → `duplicateCandidates=[D01]` with reasons `website_domain` and `normalized_name`. Still `pending` (human decides).
+- A nomination at D21's point with a new name → `duplicateCandidates` includes D01 with reason `proximity` (≤ 150 m when coordinates exist; same postal code when only a city is given).
+- A nomination named like D01 but `country=NL` → D22 is a candidate, **D01 is not** (the country signal filters).
 - The 6th nomination from the same IP-hash within an hour → `429` with a human-readable cooldown.
 - `C-XSS` → the website is rejected (`must be http(s)`). The description is stored as text. The public profile is byte-identical before and after. Audit event recorded (scenario 4).
 - `decideSubmission` by `U-STRANGER` → `Forbidden`. By `U-EDITOR` → applied, a `shop_revisions` row with before/after, and an audit event.
@@ -122,6 +136,8 @@ Ghent coordinates are placed so the distance order from the Ghent centroid is D0
   - `M-ANIM.gif` → `animated_not_allowed`
 - `M-OK.jpg` → the stored derivative has **no GPS EXIF tags** (parsed).
 - Pending or rejected media: no object in the public bucket; the profile renders the branded placeholder.
+- D23 media with incomplete rights fields → `decideMedia(approve)` fails with `rights_incomplete`.
+- D23 media with `allowed_uses=[profile]` appears on the profile, but `renderShareAsset` omits it (text-only card). Its render model contains no media reference.
 - `renderShareAsset('ig_cover_4x5', D01, 'png')`:
   - Bytes start `89 50 4E 47 0D 0A 1A 0A`; IHDR = **1080×1350**; no `tEXt/iTXt/zTXt/eXIf` chunks.
   - The render model contains only allowlisted public fields, truthful labels, and the maker credit string.
@@ -155,11 +171,12 @@ Ghent coordinates are placed so the distance order from the Ghent centroid is D0
 | J5 keyboard only | desktop | Skip link → search → filters → first card → profile → website, each with a visible focus indicator (computed outline ≥ 2px) |
 | J6 axe | all | 0 serious/critical violations on `/`, `/explore`, profile, `/add-shop`, `/about`, `/methodology` |
 | J7 no cookies / no third parties | desktop | `context.cookies()` is empty after visiting public routes; every request origin is in the allowlist (scenario 12) |
-| J8 attribution + maker credit | 360, 1440 | Map attribution visible; "built by PREPTA" visible on home, footer, about, methodology, press |
+| J8 attribution + maker credit | 360, 1440 | Map attribution visible; the maker credit is visible on home, footer, about, methodology, **privacy** and press (spec §0.2). The canonical string is set by DECISION-PACK DP-03. |
 | J9 reduced motion | desktop | No CSS animations/transitions longer than 0.01s on markers, sheets or skeletons |
 
 ### S8 Content & config
 - `content:sync` is idempotent (run twice → no diff), IDs are stable, and an unknown YAML key fails with a message.
+- The press kit and the community-post templates (`content/press/*.md`) contain the maker disclosure sentence. Reddit templates also contain the first-person affiliation line from `docs/04` (R-21).
 - PREPTA panel:
   - Env unset → absent.
   - Env set to the **test-only** `https://prepta.example` + approved content → present with the label "Provided by PREPTA".

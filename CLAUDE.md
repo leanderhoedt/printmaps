@@ -30,7 +30,7 @@ If documents disagree, stop, explain the inconsistency and write an ADR before i
 1. Human installs plugin and invokes `/setup-matt-pocock-skills`, selects **local Markdown issues** and docs folder.
 2. Human pastes `prompts/01-SPEC-REVIEW.md` and reviews output. Product spec already exists; `/to-spec` is optional for major rewrites, not required to re-create it.
 3. Human calls `/to-tickets` referencing canonical spec; confirm all 50 FRs are covered in a valid DAG of Markdown issues.
-4. Human invokes `/implement-spec` to drive integrated development, or `/implement` for a ticket when reduced parallelism is safer. The skill will use TDD/review per its contract.
+4. Human invokes `/implement` per ticket, each ticket in a new GitButler lane. Not `/implement-spec`: it uses one worktree per implementer, which ADR-0002 forbids. The skill uses TDD/review per its contract.
 5. Human pastes `prompts/02-IMPLEMENT.md` for build-level constraints, especially when starting or resuming implementation.
 6. Record real results, blockers, design signoffs and release status in `docs/STATUS.md`.
 

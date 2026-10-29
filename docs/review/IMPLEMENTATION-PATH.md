@@ -1,63 +1,65 @@
 # Implementation Path — proposed vertical slices
 
 **Date:** 2026-10-29 · **Status:** Proposal to feed `/to-tickets`. **Not a task tracker.** Tickets live only in `.scratch/` once `/to-tickets` runs.
-Every slice is UI → service → DB → tests, demoable on its own, and traced to FR IDs (FR-051–054 are the proposed additions in `SPEC-AUDIT.md` §4).
+Every slice is UI → service → DB → tests, demoable on its own, and traced to FR IDs.
+- Slices are **SL0–SL14**. Test seams are **S1–S11** (`TEST-SEAMS.md`); the IDs are deliberately different.
+- FR-051–054 are the proposed additions in `SPEC-AUDIT.md` §4.
 
 ## 1. Slice graph
 
 ```mermaid
 graph TD
-  S0[S0 Walking skeleton] --> S1[S1 Discovery list SSR]
-  S1 --> S2[S2 Map enhancement]
-  S0 --> S4[S4 Auth & roles]
-  GA{{Gate A brand approval}} --> S3[S3 Brand foundation]
-  S0 --> S3
-  S4 --> S5[S5 Nominations & corrections + moderation]
-  S5 --> S6[S6 Claims & owner dashboard]
-  S5 --> S7[S7 Publishing lifecycle & visibility]
-  S6 --> S8[S8 Media & rights]
-  S3 --> S9[S9 OG & social exports]
-  S7 --> S9
-  S8 --> S9
-  S1 --> S10[S10 Places & capability pages + SEO]
-  S3 --> S10
-  S7 --> S10
-  S3 --> S11[S11 Transparency pages + PREPTA panel]
-  S6 --> S11
-  S5 --> S12[S12 CSV import]
-  S7 --> S12
-  S12 --> S13[S13 Admin reporting, stale queue, retention]
-  S6 --> S13
-  S2 & S9 & S10 & S11 & S13 --> S14[S14 Hardening & release readiness]
+  SL0[SL0 Walking skeleton] --> SL1[SL1 Discovery list SSR]
+  SL1 --> SL2[SL2 Map enhancement]
+  SL0 --> SL4[SL4 Auth & roles]
+  GA{{Gate A brand approval}} --> SL3[SL3 Brand foundation]
+  SL0 --> SL3
+  SL4 --> SL5[SL5 Nominations & corrections + moderation]
+  SL5 --> SL6[SL6 Claims & owner dashboard]
+  SL5 --> SL7[SL7 Publishing lifecycle & visibility]
+  SL6 --> SL8[SL8 Media & rights]
+  SL3 --> SL9[SL9 OG & social exports]
+  SL7 --> SL9
+  SL8 --> SL9
+  SL1 --> SL10[SL10 Places & capability pages + SEO]
+  SL3 --> SL10
+  SL7 --> SL10
+  SL3 --> SL11[SL11 Transparency pages + PREPTA panel]
+  SL6 --> SL11
+  SL5 --> SL12[SL12 CSV import]
+  SL7 --> SL12
+  SL12 --> SL13[SL13 Admin reporting, stale queue, retention]
+  SL6 --> SL13
+  SL2 & SL9 & SL10 & SL11 & SL13 --> SL14[SL14 Hardening & release readiness]
 ```
 
-| Slice | Demonstrable behaviour | FRs | Seams | Blocked by |
+| Slice | Demonstrable behaviour | FRs | Seams / journeys | Blocked by |
 |---|---|---|---|---|
-| **S0 Walking skeleton** | `pnpm dev` from clean checkout. Migrations + `db:seed:demo`. `/shops/demo-print-house-01` renders SSR with capability rows, provision and evidence labels, and "Not provided". `pnpm check` green. Demo-mode guard fails a production build. | 014 (part), 015, 037, 049 (part), 050, FR-054 (gazetteer table) | S4 (part), S6 (part), S8 | — |
-| **S1 Discovery list** | `/explore` SSR list with a native GET filter form (works with JS off): parser chips, AND/OR facets, in-house, ranking, URL round-trip, zero-result state with reset + nominate CTA, capped `/api/shops` | 006–008, 010, 011, 045, 046 | S1, S7 J4 | S0 |
-| **S2 Map enhancement** | MapLibre lazy-loaded. List ↔ map sync. Server aggregates when > 500. Mobile list/map toggle + sheet. Opt-in geolocation (rounded). Tiles-down banner, list unaffected. | 005, 009, 012, 047 | S1, S7 J2/J3/J8 | S1 |
-| **S3 Brand foundation** | Approved tokens/fonts (self-hosted), components with all states, header/nav/footer, maker credit, home hero with honest counts, applied to S0–S2 screens | 001–004, 030 | S7 J5/J6/J9, contrast script | S0, **Gate A** |
-| **S4 Auth & roles** | Magic link via local mail catcher, server-verified sessions, role grant CLI, protected routes, RLS policies + public projection views, no account enumeration | 024, 049, FR-053 (part) | S3 (part), S4, S11 | S0 |
-| **S5 Nominations & corrections** | `/add-shop`, `/report/[id]` (correction / problem / privacy-removal types), dedupe candidates, rate limits, editor queue, decisions with notes, revisions, audit | 013 (write), 020–023, 034 (part), 035 (part), FR-052 | S2, S9 (part) | S4 |
-| **S6 Claims & owner dashboard** | Claim with evidence (private storage), competing-claim handling, editor decision, `/dashboard` proposals, truthful label downgrade, unclaim/delete request | 025–029 | S3, S4 | S5 |
-| **S7 Publishing lifecycle** | Publish/suppress/restore/merge. 308/410/404 matrix. Slug history. Cache-tag invalidation. Sitemap and robots. Suppressed listing gone everywhere. | 019, 035, 042 (part), 048, 049 | S6 | S5 |
-| **S8 Media & rights** | Upload → magic-byte/size/dimension checks → EXIF strip → rights fields + allowed uses → moderation → public bucket only after approval → branded placeholder otherwise | 016, 034 (media) | S5 (part) | S6 |
-| **S9 OG & social exports** | `/api/og/*` for home/city/capability/shop. Owner/editor export of 1080×1350, 1080×1920, 1200×630 PNG/JPEG. Public text-only share card. Copy link / Web Share. | 017, 018, 027, 040, 041 | S5 | S3, S7, S8 |
-| **S10 Places & capabilities** | `/places/be/[city]` and `/capabilities/[slug]` with query-backed lists, approved intros from `content/`, thresholds, JSON-LD, sitemap entries, alias redirects | 039, 042 | S6 | S1, S3, S7 |
-| **S11 Transparency & PREPTA** | `/about`, `/methodology` (ranking formula + label meanings), `/press` kit, `/privacy` + `/terms` stubs marked "pending legal review", `/contact`, owner-only PREPTA panel behind config + approved content | 030–033, 043, 044 | S8, S9 | S3, S6 |
-| **S12 CSV import** | Upload → mapping → dry-run preview → per-row errors and dedupe → approve with source/licence → rollback by batch | 036 | S10 | S5, S7 |
-| **S13 Ops reporting & retention** | Admin reporting (totals, unclaimed, latency, provenance coverage), stale queue, privacy-request SLA view, retention purge job | 034 (stale), 038, FR-051, FR-052 (SLA) | S2, S9 | S6, S12 |
-| **S14 Hardening** | Full axe + keyboard + VoiceOver notes, perf budgets measured on fixtures, security tests (XSS/SSRF/open redirect/role escalation), runbook, `.env.example`, deployment checklist, CI workflow file | 004, 045–050 | all | S2, S9, S10, S11, S13 |
+| **SL0 Walking skeleton** | `pnpm dev` from a clean checkout. Migrations + `db:seed:demo`. `/shops/demo-print-house-01` renders SSR with capability rows, provision and evidence labels, "Not provided", and a **safe website link** (`rel`, validated scheme). `pnpm check` green. The demo-mode guard fails a production build. | 013 (render), 014 (SSR core), 015, 037, 049 (part), 050, FR-054 (gazetteer table) | S4 (part), S6 (part), S8 | — |
+| **SL1 Discovery list** | `/explore` SSR list with a native GET filter form (works with JS off): parser chips, AND/OR facets, in-house, ranking, URL round-trip, zero-result state with reset + nominate CTA, capped `/api/shops`. Owns journey **J1** (Ghent → offset → profile → safe website). | 006–008, 010, 011, 013 (cards), 045, 046 | S1, S7 J1/J4 | SL0 |
+| **SL2 Map enhancement** | MapLibre lazy-loaded behind the static plate. List ↔ map sync. Server aggregates above 500 points. Phone map-first + results sheet. Opt-in geolocation (rounded). Tiles-down banner, list unaffected. Profile mini-map (FR-014 map location). | 005, 009, 012, 014 (map), 047 | S1, S7 J2/J3/J8 | SL1 |
+| **SL3 Brand foundation** | Approved tokens/fonts (self-hosted), components with all states, header/nav/footer, maker credit, home hero with honest counts, applied to SL0–SL2 screens | 001–004, 030 | S7 J5/J6/J9, contrast script | SL0, **Gate A** |
+| **SL4 Auth & roles** | Magic link via the local mail catcher, server-verified sessions, role-grant CLI, MFA for editor/admin, protected routes, RLS policies + public projection views, no account enumeration | 024, 049, FR-053 | S3 (part), S4, S11 | SL0 |
+| **SL5 Nominations & corrections** | `/add-shop`, `/report/[id]` (correction / problem / privacy-removal types), dedupe candidates (domain, name, proximity, country), URL write validation, rate limits, editor queue, decisions with notes, revisions, audit | 013 (write), 020–023, 034 (part), 035 (part), FR-052 | S2, S9 (part) | SL4 |
+| **SL6 Claims & owner dashboard** | Claim with evidence (private storage), competing-claim handling, editor decision, `/dashboard` proposals, truthful label downgrade, unclaim/delete request. Profile claim action (FR-014). | 014 (claim action), 025–029 | S3, S4 | SL5 |
+| **SL7 Publishing lifecycle** | Publish/suppress/restore/merge. The 308/410/404 matrix with identical suppressed/non-existent responses. Slug history. Cache-tag invalidation. Sitemap and robots. A suppressed listing is gone everywhere. | 019, 035, 042 (part), 048, 049 | S6 | SL5 |
+| **SL8 Media & rights** | Upload → magic-byte/size/dimension checks → EXIF strip → rights fields + `allowed_uses` → moderation → public bucket only after approval → branded placeholder otherwise | 016, 034 (media) | S5 (part) | SL6 |
+| **SL9 OG & social exports** | `/api/og/*` for home/city/capability/shop. Owner/editor export of 1080×1350, 1080×1920 and 1200×630 PNG/JPEG. Public text-only share card. Copy link / Web Share. Profile share action (FR-014 complete). | 014 (share action), 017, 018, 027, 040, 041 | S5 | SL3, SL7, SL8 |
+| **SL10 Places & capabilities** | `/places/be/[city]` and `/capabilities/[slug]` with query-backed lists, approved intros from `content/`, thresholds, JSON-LD, sitemap entries, alias redirects | 039, 042 | S6 | SL1, SL3, SL7 |
+| **SL11 Transparency & PREPTA** | `/about`, `/methodology` (ranking formula, label meanings, spotlight rules), `/press` kit, `/privacy` + `/terms` stubs marked "pending legal review" (with the maker credit), `/contact`, owner-only PREPTA panel behind config + approved content | 030–033, 043, 044 | S8, S9 | SL3, SL6 |
+| **SL12 CSV import** | Upload → mapping → dry-run preview → per-row errors (incl. gazetteer/coordinate validation) and dedupe → approve with source/licence → rollback by batch | 036 | S10 | SL5, SL7 |
+| **SL13 Ops reporting & retention** | Admin reporting (totals, unclaimed, latency, provenance coverage), stale queue, privacy-request SLA view, retention purge job | 034 (stale), 038, FR-051, FR-052 (SLA) | S2, S9 | SL6, SL12 |
+| **SL14 Hardening** | Full axe + keyboard + VoiceOver notes, perf budgets measured on fixtures, security tests (XSS/SSRF/open redirect/role escalation), runbook, `.env.example`, deployment checklist, CI workflow file | 004, 045–050 | all | SL2, SL9, SL10, SL11, SL13 |
 
-Coverage: every FR-001–050 appears in at least one slice. Scenario mapping is in `SPEC-AUDIT.md` §7.
+Coverage: every FR-001–050 (and the proposed FR-051–054) appears in at least one slice. Multi-slice FRs list their part in each slice: FR-013 render/cards/write, and FR-014 SSR core/map/claim/share. **FR-014 is done only when SL9 lands.** Scenario mapping is in `SPEC-AUDIT.md` §7.
 
-## 2. Suggested first demo (S0 + S1, brand-independent)
+## 2. Suggested first demo (SL0 + SL1, brand-independent)
 
 > With **JavaScript disabled**, open `http://localhost:3000/explore?q=Ghent&process=offset_sheetfed&inHouse=1`.
 > - You see exactly **Demo Print House 01**, marked *In-house · Editor checked · 03 Sep 2026*.
 > - Remove `inHouse=1` and Demo Offset Works 03 appears marked *Outsourced · Imported*.
 > - The suppressed fixture D15 never appears.
-> - Open the profile. Missing fields say "Not provided".
+> - Open the profile. Missing fields say "Not provided", and the website link carries `rel="noopener noreferrer"`.
 > - `pnpm test:integration` (S1) passes. Its exit code is recorded in `docs/STATUS.md`.
 
 This proves the hardest invariants first: query semantics, neutrality, provenance labels, visibility and SSR. It needs no brand approval and no vendor keys.
@@ -78,7 +80,7 @@ This proves the hardest invariants first: query semantics, neutrality, provenanc
 
 ## 4. Working method under ADR-0002 (GitButler lanes, no worktrees)
 
-- One ticket = one **new** lane: `but commit -b <ticket-slug> …`. Follow-up commits for that ticket stay on its lane.
+- One ticket = one **new** lane: `but commit -b <ticket-slug> …`. Follow-up commits for that ticket (for example review fixes) stay on its lane.
 - Run `/implement <ticket>` per ticket (not `/implement-spec`). TDD at the seams above, then `/code-review`.
-- **Dependent tickets need their parent landed.** A child ticket that touches the parent's files would otherwise be forced to stack onto the parent's lane. So the rhythm is: finish ticket → review → `but land <lane>` (**your approval**) → next ticket on a fresh lane.
-- Independent tickets on the frontier (for example S2 and S4 once S1 and S0 are landed) can run as parallel lanes in the same workspace.
+- **Dependent tickets need their parent landed.** A child ticket that touches the parent's files would otherwise be forced to stack onto the parent's lane. So the rhythm is: finish ticket → checks + review → `but land <lane>` (per the owner's landing policy) → next ticket on a fresh lane.
+- Independent tickets on the frontier (for example SL2 and SL4 once SL1 and SL0 are landed) can run as parallel lanes in the same workspace.

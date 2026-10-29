@@ -36,7 +36,9 @@
   .maker-a { font:400 13px/1.3 "IBM Plex Sans", sans-serif; color:var(--muted); }
   .maker-b { font:500 11px/1.3 "Martian Mono", monospace; letter-spacing:.04em; text-transform:uppercase; color:var(--steel); }
   .b-dark .maker-b { color:#97A1A9; }
+  .inverse .label, .b-dark .label { color:#BAC5CB; }
   @media (max-width: 900px) { .mark-row { grid-template-columns:1fr 1fr; } .lockups { grid-template-columns:1fr; } }
+  @media (max-width: 600px) { header { padding:20px 16px 8px; } .mark-row { grid-template-columns:1fr; margin:0 16px; } .cell + .cell { border-left:0; border-top:1px solid var(--line); } .lockups { margin:20px 16px 32px; } .lockup { padding:20px; } .wm-a { font-size:24px; } .wm-b { font-size:28px; } }
 </style>
 </head>
 <body>
@@ -81,9 +83,9 @@
 
 <script>
   const marks = [
-    { id: 'm1', mono: 'm1mono', fav: 'm1fav', name: 'Mark 1 — Sheet Point', why: 'A press sheet (doubling as a map tile) inside crop marks, with one located shop. Best fit: Concept A.' },
-    { id: 'm2', mono: 'm2', name: 'Mark 2 — Quadrant Register', why: 'Registration target whose filled quadrant reads as a map grid reference. Works with A or B.' },
-    { id: 'm3', mono: 'm3', name: 'Mark 3 — Ruled Index', why: 'Index rail with ruler ticks; the boxed square is the indexed shop and the selected marker. Best fit: Concept B.' },
+    { id: 'm1', mono: 'm1mono', fav: 'm1fav', accent: '#EC5037', name: 'Mark 1 — Sheet Point', why: 'A press sheet (doubling as a map tile) inside crop marks, with one located shop. Best fit: Concept A.' },
+    { id: 'm2', mono: 'm2', accent: '#EC5037', name: 'Mark 2 — Quadrant Register', why: 'Registration target whose filled quadrant reads as a map grid reference. Works with A or B.' },
+    { id: 'm3', mono: 'm3', accent: '#FFD400', name: 'Mark 3 — Ruled Index', why: 'Index rail with ruler ticks; the boxed square is the indexed shop and the selected marker. Best fit: Concept B.' },
   ];
   const tpl = (id, size) => { const s = document.getElementById(id).content.firstElementChild.cloneNode(true); s.setAttribute('width', size); s.setAttribute('height', size); return s; };
   const sizesCell = (cls, id, label, style = '') => {
@@ -113,7 +115,7 @@
       const svg = tpl(m.fav || m.id, px); svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
       svg.style.color = '#192126';
       const src = new XMLSerializer().serializeToString(svg)
-        .replace('var(--mark-accent, #EC5037)', '#EC5037').replace('var(--mark-accent, currentColor)', m.id === 'm3' ? '#FFD400' : '#EC5037')
+        .replace('var(--mark-accent, #EC5037)', m.accent).replace('var(--mark-accent, currentColor)', m.accent)
         .replaceAll('currentColor', '#192126');
       const img = new Image(); img.onload = () => cv.getContext('2d').drawImage(img, 0, 0, px, px);
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src);

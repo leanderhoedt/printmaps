@@ -146,7 +146,7 @@ The axe cases are home, explore, profile and states at 1440×900 and 390×844; e
 - 200% zoom and reflow beyond the widths shot;
 - forced-colours mode.
 
-An axe run and VoiceOver/TalkBack checks belong to the implementation phase.
+Screen-reader checks (VoiceOver/TalkBack) belong to the implementation phase. Automated axe results are above (0 violations), re-verified with the committed `docs/brand/tools/axe-check.mjs`.
 
 ## Brand-director notes from the actual renders
 

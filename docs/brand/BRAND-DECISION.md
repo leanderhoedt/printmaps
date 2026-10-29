@@ -43,7 +43,7 @@ These scores are judgment (1–5), weighted by the spec's priorities. Measured e
 | Audience fit: buyers and designers first, owners and production second (02 strategy) **×3** | 5 | 3 | B's codes, uppercase and density favour production managers. A reads naturally to everyone. |
 | Provenance and capability legibility (FR-014/015/029) **×2** | 5 | 4 | Both always pair a glyph/box with words. A's mixed-case evidence lines ("Owner reported · 12 Oct 2026") read faster for non-specialists. |
 | Social shareability (04 Instagram) **×2** | 3 | 5 | B's yellow cover wins in a feed. A's cover is elegant but quieter. |
-| Accessibility evidence (FR-004) **×2** | 5 | 4 | Both pass `contrast.mjs` and have no overflow at 360–1440. axe-core 4.10.2, same harness, 13 views each: **both 0 violations** (B after a markup-only fix; A on the first run). B scores lower for the readability cost of dense condensed uppercase, which automated checks don't measure. |
+| Accessibility evidence (FR-004) **×2** | 5 | 4 | Both pass `contrast.mjs` and have no overflow at 360–1440. axe-core 4.10.2, same harness, 13 views each: **both 0 violations** at the parity check (A's builder had already fixed 5 axe findings during its own iterations; B needed a markup-only fix after the first parity run). Reproduce with `docs/brand/tools/axe-check.mjs`. B scores lower for the readability cost of dense condensed uppercase, which automated checks don't measure. |
 | Scales to owner/admin and long-form pages (02 pages 5–6) **×2** | 5 | 3 | Condensed uppercase gets tiring in forms, dashboards and the methodology page. |
 | Localisation: long NL/FR words **×1** | 5 | 3 | B needed hyphenation for ZEEFDRUKKERIJ / GROOTFORMAATDRUK. |
 | Implementation risk **×1** | 4 | 4 | A: three static OFL families, but the warm palette needs a custom tile style. B: variable-font static instances for the OG renderer; square geometry is easy. |
@@ -88,7 +88,7 @@ Implemented identically in both prototypes. No PREPTA logo exists in this repo a
 |---|---|
 | Long form | "Print Shop Atlas is a free print-industry resource built by PREPTA. Listings are never ranked by commercial affiliation." (DP-03) |
 | Short lockup | "built by PREPTA". A: Plex Sans 13–14px, muted. B: Martian Mono 11–12px, uppercase, steel. |
-| Placements | Footer (long form). Home hero, under the search (one line). About and methodology (paragraph). Press page. Owner area "Provided by PREPTA" label on the optional panel. Social lockup "Print Shop Atlas · built by PREPTA". |
+| Placements | Footer (long form). Home hero, under the search (one line). About, methodology and **privacy policy** (paragraph; spec §0.2). Press page. Owner area "Provided by PREPTA" label on the optional panel. Social lockup "Print Shop Atlas · built by PREPTA". |
 | Hierarchy | Always subordinate. Credit cap height ≤ 40% of the wordmark's. Never above or before the product name. |
 | Never | On map markers, in search results, inside ranking, as a sponsor badge, as a persistent trial CTA, or as a hidden UTM capture |
 | Link | Only when `NEXT_PUBLIC_PREPTA_URL` is configured (unset in both prototypes, with a visible note). Plain labelled outbound link. |
@@ -99,7 +99,9 @@ Implemented identically in both prototypes. No PREPTA logo exists in this repo a
 On approval, Claude will:
 1. Write **ADR-0003** (brand direction + mark).
 2. Create `DESIGN-TOKENS.md`, `COMPONENT-STATES.md` and `COPY.md` for the chosen concept (02 deliverables).
-3. Start the S3 brand-foundation slice after `/to-tickets` (`docs/review/IMPLEMENTATION-PATH.md`).
+3. Start the SL3 brand-foundation slice after `/to-tickets` (`docs/review/IMPLEMENTATION-PATH.md`).
+
+The 02 deliverables (DESIGN-TOKENS, COMPONENT-STATES, COPY) are direction-specific. They are written for the chosen concept right after approval, not for both concepts, which would be speculative work. Modal, pagination and file-upload states are specified there.
 
 Rejected-concept files stay in the repo as a record.
 

@@ -9,7 +9,7 @@ The initial baseline is a proposal. Record actual human approval and nontrivial 
 | D-003 | PREPTA disclosure | Explicit, subordinate maker credit; neutral search | Proposed policy | Confirm the canonical strings in DECISION-PACK DP-03 |
 | D-004 | Launch region | Belgium pilot, extensible to Benelux | Proposed | Approve sourced starting region |
 | D-005 | UI language | English first, NL/FR ready | Proposed | Confirm; DP-24 adds NL/FR search aliases |
-| D-006 | DB/auth/storage | Supabase PostgreSQL/PostGIS/Auth/Storage | Proposed | DP-26 recommends keeping it; ADR-0003 (data access, DP-18) at implementation start |
+| D-006 | DB/auth/storage | Supabase PostgreSQL/PostGIS/Auth/Storage | Proposed | DP-26 recommends keeping it; ADR-0004 (data access, DP-18) at implementation start |
 | D-007 | Map tech | MapLibre + compliant hosted tiles | Proposed | Choose tile provider and legal terms (DP-16, before Gate C) |
 | D-008 | PREPTA URL/assets | Supplied by owner, never guessed | Blocked | Provide verified URL and approved logo/assets |
 | D-009 | Initial real dataset | Licensed, manually moderated | Blocked | Provenance/license and source approval; DP-25 recommends no OSM import in pilot |

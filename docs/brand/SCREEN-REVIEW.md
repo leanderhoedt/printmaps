@@ -17,8 +17,11 @@
 | Check | Command / harness | Concept A | Concept B |
 |---|---|---|---|
 | Token contrast | `node docs/brand/tools/contrast.mjs` | exit 0 | exit 0 (yellow-on-white fails by design; never used without a carbon edge) |
-| Horizontal overflow | Each concept agent's harness (`scrollWidth` vs viewport) at 360/390/768/1280/1440 | none | none |
-| axe-core 4.10.2 (wcag2a/aa, 21a/aa, 22aa, best-practice), same harness for both: playwright-core + Chrome, 13 views each | scratch `pw/axe-both.mjs` (not committed) | **0 violations** | **0 violations** after a markup-only fix. The first run found 24 violation types: landmark nesting from the comp-board wrapper, 1 serious marker contrast in the states sheet, an empty table header, and a missing phone h1. Re-verified by Claude with the same harness on 2026-10-29. Only `states-1440.png` changed pixels. |
+| Horizontal overflow | `docs/brand/tools/axe-check.mjs` (committed) measures `scrollWidth` vs viewport for every view below | none | none |
+| axe-core 4.10.2 (wcag2a/aa, 21a/aa, 22aa, best-practice), same harness for both: playwright-core + Chrome, 16 views each including dark state sheets and 360/768 | `docs/brand/tools/axe-check.mjs` (committed; usage in its header). Run 2026-10-29: **exit 0**, 32/32 views ok | **0 violations** | **0 violations** after a markup-only fix. The first run found 24 violation types: landmark nesting from the comp-board wrapper, 1 serious marker contrast in the states sheet, an empty table header, and a missing phone h1. Re-verified by Claude with the same harness on 2026-10-29. Only `states-1440.png` changed pixels. |
+
+| Dark-theme danger button hover | contrast pairs added to `contrast.mjs` | fixed: 7.10:1 (was 2.03:1) | fixed: 7.56:1 (was 2.29:1) |
+| `?comp` parameter handling | code review | allowlisted | allowlisted (was passed unvalidated to `querySelector`) |
 
 ## 3. Director review of the actual renders
 
@@ -54,7 +57,7 @@
 | Lorem ipsum, fake testimonials, made-up metrics, sample logos posing as real shops | none (all counts computed from labelled demo fixtures) | none |
 | Stock gradient blobs, three-column feature-card fatigue, unconsidered rounded corners | none (numbered editorial list) | none (numbered rows, square geometry) |
 | Emoji as UI icons | none (inline SVG) | none (inline SVG) |
-| Checked at 1440/1280/768/390/360 against intended hierarchy | yes | yes |
+| Responsive check | Overflow measured at 360/390/768/1280/1440 for every comp. Screenshots at the widths listed in §1 (profile 1440/390, states 1440). | same |
 | Map attribution visible; illustrative basemap labelled | yes | yes |
 | Maker disclosure visible (hero, footer) | yes | yes |
 
@@ -66,4 +69,5 @@
 - Real tile styles.
 - Production fonts (both previews load Google Fonts; production must self-host).
 
-All of these belong to S3/S7 in `docs/review/TEST-SEAMS.md`.
+All of these belong to slices SL3/SL14 (`IMPLEMENTATION-PATH.md`) and seam S7 (`TEST-SEAMS.md`).
+- Concept B (not chosen) still uses 8.5–10.5px text in places, including one error message, below its own 11px floor. It is recorded here and not fixed, because B was not selected.

@@ -2,7 +2,7 @@
 
 **Updated:** 2026-10-29
 **Current phase:** Gate A review complete. **AWAITING HUMAN APPROVAL** of the brand direction and spec amendments.
-**Branch:** GitButler workspace (`gitbutler/workspace`). This work is on lane **`gate-a-review`**. Target `gb-local/main`, local only (no forge remote). `lh-branch-1` is an empty placeholder lane created by setup.
+**Branch:** GitButler workspace (`gitbutler/workspace`). The starter import is on **`starter-pack-import`**; the Gate A work is on **`gate-a-review`**. Target `gb-local/main`, local only (no forge remote). `lh-branch-1` is an empty placeholder lane created by setup.
 **Issue tracker:** configured. Local Markdown under `.scratch/<feature>/` (`docs/agents/issue-tracker.md`). No tickets yet.
 **Brand gate:** two concepts rendered and reviewed, recommendation made, **no approval recorded** (`docs/brand/BRAND-DECISION.md`).
 **Production launch:** Not authorized.
@@ -21,7 +21,7 @@
   - `docs/review/SPEC-AUDIT.md`. All 50 FRs audited: 16 clear, 33 need a rule, 1 conflict (FR-037). Also 7 contradictions, 19 ambiguities, 16 gaps (proposed FR-051–054) and 20 legal/privacy risks with acceptance measures.
   - `docs/review/DECISION-PACK.md`. 3 choices needed now, 7 pre-launch decisions, 24 defaults (with alternatives) that apply unless you object.
   - `docs/review/TEST-SEAMS.md`. Seams S1–S11, fixture set D01–D24, deterministic success/failure assertions, and the local vs staging-only split.
-  - `docs/review/IMPLEMENTATION-PATH.md`. Slices S0–S14 as a DAG, the first demo, provider blockers, and the lane workflow.
+  - `docs/review/IMPLEMENTATION-PATH.md`. Slices SL0–SL14 as a DAG, the first demo, provider blockers, and the lane workflow.
   - `docs/brand/CONCEPT-A-PRINTED-ATLAS.md`, `docs/brand/CONCEPT-B-WORKSHOP-INDEX.md`. Tokens, type, rights review, motifs, map language, component states, mobile strategy.
   - Prototypes `docs/brand/prototypes/concept-{a,b}-*.html`. Each shows home hero, explore map/list (desktop + phone list/map), shop profile, a state sheet and an Instagram 4:5 cover, all labelled ILLUSTRATIVE CONCEPT · DEMO DATA.
   - Marks: `docs/brand/marks/` (3 original SVG explorations + favicon variant + board).
@@ -36,7 +36,9 @@
 | `node docs/brand/tools/contrast.mjs` | exit 0: all required pairs pass. Found: spec `--vermillion #EC5037` fails AA text (3.31:1), so `--vermillion-ink #C2381F` is proposed. |
 | Playwright CLI 1.56.1 + Chrome screenshots | 15 per concept + mark board. PNG signatures and dimensions verified; both IG covers exactly 1080×1350. |
 | Overflow checks at 360/390/768/1280/1440 | no page-level horizontal overflow (both concepts) |
-| axe-core 4.10.2, identical harness, 13 views per concept | A: 0 violations. B: 0 violations after a markup fix (was 24 types). Re-verified by Claude. |
+| `node docs/brand/tools/axe-check.mjs` (both prototypes, 16 views each incl. dark state sheets; axe-core 4.10.2 + overflow) | **exit 0**: 32/32 ok (B needed a markup fix first; it was 24 violation types) |
+| `node docs/brand/tools/axe-check.mjs docs/brand/marks/index.html` | **exit 0** after fixing label contrast and 360px overflow |
+| Two-axis `/code-review` (Matt Pocock) of `gate-a-review` | Standards and spec findings fixed in this lane; see `docs/review/LANE-LOG.md` |
 | Application tests | **None. No application code exists yet.** |
 
 ## Visual QA artifacts

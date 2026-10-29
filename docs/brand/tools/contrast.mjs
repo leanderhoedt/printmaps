@@ -1,5 +1,5 @@
 // WCAG 2.x contrast check for the Gate A concept tokens.
-// Run: node docs/brand/tools/contrast.mjs   (exits 1 if a pair marked as text fails its threshold)
+// Run: node docs/brand/tools/contrast.mjs   (exits 1 if any pair misses its threshold, unless it is marked expect: 'fail')
 // Thresholds: text = 4.5 (normal body), large = 3 (>=24px or >=18.66px bold), ui = 3 (non-text UI / graphics).
 
 const lum = (hex) => {
@@ -13,7 +13,7 @@ const ratio = (a, b) => {
 };
 const NEED = { text: 4.5, large: 3, ui: 3 };
 
-// [foreground, background, use, note]
+// [foreground, background, use, note, expect='pass'|'fail']
 const concepts = {
   'Concept A — Printed Atlas (light)': {
     t: { paper: '#F7F4ED', panel: '#FFFEFB', ink: '#192126', muted: '#59636A', line: '#D9D7CF', vermillion: '#EC5037', 'vermillion-ink': '#C2381F', cobalt: '#2B52CE', sage: '#C7D9CE', focus: '#205CCB', error: '#B72626', white: '#FFFFFF' },
@@ -31,6 +31,7 @@ const concepts = {
       ['ink', 'vermillion', 'large', 'ink on vermilion: large text only'],
       ['cobalt', 'paper', 'text', 'links, map accents'],
       ['white', 'cobalt', 'text', 'cobalt buttons / cluster labels'],
+      ['panel', 'error', 'text', 'danger button hover label'],
       ['focus', 'paper', 'ui', 'focus ring'],
       ['focus', 'panel', 'ui', 'focus ring on cards'],
       ['error', 'paper', 'text', 'error text'],
@@ -48,6 +49,7 @@ const concepts = {
       ['cobalt', 'paper', 'text', 'links'],
       ['focus', 'paper', 'ui', 'focus ring'],
       ['error', 'paper', 'text', 'error text'],
+      ['panel', 'error', 'text', 'danger button hover label (dark)'],
       ['ink', 'sage', 'text', 'copy on sage band'],
     ],
   },
@@ -63,7 +65,8 @@ const concepts = {
       ['carbon', 'signal', 'text', 'labels on signal yellow'],
       ['white', 'carbon', 'text', 'primary button label'],
       ['signal', 'carbon', 'text', 'yellow on carbon rail'],
-      ['signal', 'sheet', 'ui', 'yellow alone on white: expected FAIL, always pair with carbon edge'],
+      ['signal', 'sheet', 'ui', 'yellow alone on white: always pair with carbon edge', 'fail'],
+      ['panel', 'error', 'text', 'danger button hover label'],
       ['carbon', 'sheet', 'ui', 'focus ring (carbon)'],
       ['error', 'sheet', 'text', 'error text'],
     ],
@@ -78,6 +81,7 @@ const concepts = {
       ['signal', 'sheet', 'text', 'yellow text / focus'],
       ['ink', 'signal', 'text', 'primary button label (dark)'],
       ['error', 'sheet', 'text', 'error text'],
+      ['panel', 'error', 'text', 'danger button hover label (dark)'],
     ],
   },
 };
@@ -85,10 +89,10 @@ const concepts = {
 let failed = 0;
 for (const [name, { t, pairs }] of Object.entries(concepts)) {
   console.log(`\n#### ${name}\n\n| Foreground | Background | Ratio | Use | Needs | Result | Note |\n|---|---|---|---|---|---|---|`);
-  for (const [fg, bg, use, note] of pairs) {
+  for (const [fg, bg, use, note, expect = 'pass'] of pairs) {
     const r = ratio(t[fg], t[bg]);
     const pass = r >= NEED[use];
-    const expectedFail = note.includes('expected FAIL');
+    const expectedFail = expect === 'fail';
     if (!pass && !expectedFail) failed++;
     console.log(`| \`${fg}\` ${t[fg]} | \`${bg}\` ${t[bg]} | ${r.toFixed(2)}:1 | ${use} | ${NEED[use]}:1 | ${pass ? 'pass' : expectedFail ? 'fail (by design)' : 'FAIL'} | ${note} |`);
   }

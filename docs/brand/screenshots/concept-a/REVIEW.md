@@ -74,7 +74,9 @@ Every PNG was verified for the PNG signature and IHDR dimensions after the final
     All fixed (see the deviation below for the marker).
 13. A stray partial crop mark in the photo placeholder was removed. Crop marks were added around the profile masthead (≥1024px only), as the spec's motif budget allows.
 
-## Deviation from the concept doc (needs a doc fix, not made here)
+## Deviation from the concept doc (resolved: CONCEPT-A §3/§7 corrected 2026-10-29)
+
+Re-verified later with the committed harness `docs/brand/tools/axe-check.mjs`: 16 views, 0 violations. This replaces the earlier scratch iframe harness described above.
 
 - **Selected marker / selected card index / current claim step.**
   - Doc §7 says `--vermillion` fill with an ink number. That pair is 4.48:1, which fails WCAG AA for text at marker sizes.

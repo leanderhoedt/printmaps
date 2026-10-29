@@ -11,7 +11,7 @@
 <script>
   // ?comp=home|explore|profile|states|ig  ·  ?theme=dark|light  ·  ?state=map (mobile explore)
   (function (p, r) {
-    p.get('comp') && (r.dataset.comp = p.get('comp'));
+    /^(home|explore|profile|states|ig)$/.test(p.get('comp')) && (r.dataset.comp = p.get('comp'));
     p.get('theme') && (r.dataset.theme = p.get('theme'));
     p.get('state') && (r.dataset.state = p.get('state'));
   })(new URLSearchParams(location.search), document.documentElement);
@@ -139,8 +139,8 @@ time{white-space:nowrap}
 .btn.ghost:hover,.btn.ghost.is-hover{background:none;text-decoration-color:var(--signal);text-decoration-thickness:4px}
 .btn.ghost:active,.btn.ghost.is-pressed{background:none;color:var(--carbon);box-shadow:none;text-underline-offset:3px}
 .btn.danger{border-color:var(--error);color:var(--error);background:var(--panel)}
-.btn.danger:hover,.btn.danger.is-hover{background:var(--error);color:#fff}
-.btn.danger:active,.btn.danger.is-pressed{background:var(--error);color:#fff;box-shadow:inset 0 0 0 2px var(--panel)}
+.btn.danger:hover,.btn.danger.is-hover{background:var(--error);color:var(--panel)}
+.btn.danger:active,.btn.danger.is-pressed{background:var(--error);color:var(--panel);box-shadow:inset 0 0 0 2px var(--panel)}
 .btn:disabled,.btn.is-disabled{background:var(--tint);color:var(--steel);border-style:dashed;border-color:var(--steel);cursor:not-allowed;text-decoration:none;box-shadow:none}
 .btn.ghost:disabled{background:none;border-color:transparent}
 .btn.is-loading{font-family:var(--f-mono);font-size:11px;font-weight:600;cursor:progress}

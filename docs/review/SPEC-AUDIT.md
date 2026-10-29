@@ -13,7 +13,7 @@ The spec is **strong and implementable**. It has testable FRs, clear non-goals, 
 | ✗ Contradiction | 7 | 1 FR-level (FR-037 taxonomy source of truth), 1 workflow-level (worktrees vs your GitButler rule, resolved by ADR-0002), 1 token-vs-WCAG, 4 vocabulary/copy/doc-tree conflicts |
 | ◐ Needs a rule | 19 | Mostly search semantics, labels, HTTP policy, thresholds |
 | ＋ Gap | 16 | Retention, data-subject requests, analytics consent, admin hardening, gazetteer, slug history, location precision… |
-| ⚠ Legal/privacy risk | 20 | Each has a concrete acceptance measure in §5 |
+| ⚠ Legal/privacy risk | 21 | Each has a concrete acceptance measure in §5 |
 
 **Fix before `/to-tickets`.** These change ticket content:
 
@@ -25,7 +25,7 @@ The spec is **strong and implementable**. It has testable FRs, clear non-goals, 
 | 4 | Search parsing | A-03 |
 | 5 | Taxonomy source of truth | C-02, AM-10 |
 | 6 | Removed-listing HTTP policy | A-05, AM-04 |
-| 7 | New FR-051…FR-055 adopted or folded | §4 |
+| 7 | New FR-051…FR-054 adopted or folded (FR-055 only if counsel requires it) | §4 |
 | 8 | Brand direction | `BRAND-DECISION.md` |
 
 FR-by-FR verdicts (§6): **16 ✓ clear**, **33 ◐ needs a rule or acceptance addition**, **1 ✗ conflict** (FR-037).
@@ -120,6 +120,7 @@ You decide whether these become **new FR IDs** (recommended: keeps traceability 
 | R-18 | Magic-link abuse and account enumeration | Single-use, short-lived links. Identical response whether or not the address exists. Rate limits (G-12). | B |
 | R-19 | Abuse-signal retention | IP stored only as an HMAC with a daily-rotated secret, deleted after 24h (G-01). | B |
 | R-20 | Accessibility obligations | WCAG 2.2 AA target, axe in CI, a manual VoiceOver pass before Gate C. | B/C |
+| R-21 | Community posting (Reddit/Instagram): disclosure, anti-spam, platform rules (`docs/04`) | No code path posts to Reddit or Instagram. Reddit or social tools in the agent environment are never used to post without the owner's explicit per-post authorisation. Templates carry the maker disclosure, plus the first-person affiliation line on Reddit (TEST-SEAMS S8). A human checks each community's current self-promotion rules before posting, and never posts identical content across subreddits (`docs/04` §Reddit launch policy). | C |
 
 ## 6. FR-by-FR audit (all 50)
 
@@ -148,7 +149,7 @@ Legend: ✓ clear and testable as written · ◐ testable once the referenced ru
 | 019 | ◐ | Policy undefined | A-05 + G-06 | S6 | ✓ |
 | 020 | ◐ | URL requirement; bot defence | A-09; honeypot + min-fill-time + rate limit; no CAPTCHA unless abuse is observed | S2 | ✓ |
 | 021 | ◐ | No removal/privacy type | G-02; evidence URL optional | S2 | ✓ |
-| 022 | ✓ | — | Dedupe signals: website domain, normalised name (case/diacritics/legal suffixes BV, BVBA, SRL, NV, SA stripped), same postal code, optional enterprise number (KBO/BCE). Ambiguous cases go to a human. | S2 | ✓ |
+| 022 | ✓ | — | Dedupe signals as the FR states: canonical URL (website domain), normalised name (case/diacritics/legal suffixes BV, BVBA, SRL, NV, SA stripped), **proximity** (≤ 150 m when coordinates exist, same postal code when only a city is given) and **country**. Optional enterprise number (KBO/BCE) is an extra signal. Ambiguous cases go to a human. | S2 | ✓ |
 | 023 | ◐ | Notification consent storage/retention | Separate `notify_email` with consent timestamp; purged per G-01 | S2, S9 | ✓ |
 | 024 | ◐ | Server-verified session; enumeration; admin strength | Verify on the server every request (confirm the current Supabase SSR API at build time); R-18; G-04 | S3, S4, S11 | ✓ (local inbox) |
 | 025 | ◐ | Evidence types and conflict handling | Evidence: role statement + optional private document + email-at-domain signal + editor callback note. A competing claim freezes auto-paths and notifies existing owners. | S3 | ✓ |
@@ -228,6 +229,10 @@ These are applied to `docs/01-PRODUCT-SPEC.md` only after you approve them (DECI
 - **AM-14 (02 tokens):** add `--vermillion-ink #C2381F` (dark `#FF7A60`), restrict `--vermillion` to graphics and ≥ 24px display, and add the map tokens (if Concept A is chosen; Concept B has its own table).
 - **AM-15 (03 tree):** remove `tickets/` and `decisions/` from the docs tree; reference `.scratch/` and ADR-0002.
 - **New FR-051…FR-054** as in §4 (FR-055 only if counsel requires an Art. 14 flow).
+- **AM-16 (FR-006), not in the DP-AM batch:** append the A-03 parser rule (place → taxonomy alias → text, shown as removable chips; NL/FR aliases). Needs your approval.
+- **AM-17 (FR-020), not in the DP-AM batch:** "name, city, and a public URL **or** a short note on how you know the shop; optional context" (A-09). Needs your approval.
+
+The G-items marked "Amend FR-0xx" in §4 carry no amendment text here. The spec consistency pass resolves them when the amendments are applied.
 
 ## 9. Deliberately unchanged
 
