@@ -1,0 +1,28 @@
+# Print Shop Atlas — Ubiquitous Language
+
+Use these terms consistently in code, tickets, specs and UI.
+
+| Term | Precise meaning | Do NOT confuse with |
+|---|---|---|
+| Atlas | Free public product/directory built by PREPTA | PREPTA's own SaaS app |
+| Listing / Shop | The public directory record of a print business | A user account or paid customer |
+| Location | Physical business point that can be mapped when publicly appropriate | Service area / user location |
+| Capability | A specific print process/product/finishing a shop reports or which an editor checked | Certified print quality |
+| Provision | In-house / outsourced / unknown production relationship for a capability | Whether the business offers it at all |
+| Source | Origin and timestamp of a data point (site, shop, OSM, manual) | Fact verification |
+| Claim | Request to associate authenticated account with a shop | Independent verification of processes |
+| Owner membership | Approved user-to-shop permission | Ownership proof beyond the scope reviewed |
+| Nomination | Proposal for a new public listing | Automatically published shop |
+| Correction | Proposed edit to an existing listing | Direct public modification |
+| Moderation | Human decision to accept, reject or change submission | Algorithmic trust score |
+| Editor verified | A specific claim checked against recorded evidence on a date | Guaranteed ongoing quality |
+| Freshness | Last checked / self-confirmed timestamp | Proof data remains accurate now |
+| Published | Publicly visible listing after approval | Eligible for paid ranking |
+| Suppressed | Listing intentionally invisible publicly | Permanently deleted underlying audit record |
+| Filter facet | Process, product, finishing, place, provision, trade | Free-text search |
+| Ranking | Transparent relevance/geography deterministic order | Commercial placement |
+| Maker disclosure | Clear statement PSA was built by PREPTA | Vague 'community project' camouflage |
+| Shop share asset | Downloadable graphic representing a real listing with rights-cleared data | Fabricated testimonial or endorsement |
+| Production dataset | Real rights-cleared moderated business records | Demo fixtures |
+| Integration branch | Work branch joining ticket implementations | Automatically authorized deploy |
+| Release gate | Explicit sign-off/verification before public launch | Automatic after a passing unit test |

@@ -1,0 +1,16 @@
+node_modules/
+.next/
+dist/
+build/
+coverage/
+test-results/
+playwright-report/
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+supabase/.branches/
+supabase/.temp/
+# Preserve any local Markdown issues created by Matt Pocock skills;
+# do NOT add .scratch/ to gitignore blindly: check configured tracker path.

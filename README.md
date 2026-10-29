@@ -1,0 +1,65 @@
+# Print Shop Atlas — Claude Code Starter Pack
+
+A **spec-first, brand-first** project kit for building a high-quality print shop directory as a transparent industry resource by PREPTA.
+
+This ZIP contains **planning documents and Claude prompts—not a finished application**. The specification covers 50 concrete functional requirements; the two prompts guide Claude Code through design approval and full implementation.
+
+## Begin from scratch
+
+```bash
+mkdir print-shop-atlas && cd print-shop-atlas
+# Extract the contents of this starter ZIP here (not in a nested directory)
+git init
+# Check current Claude Code/plugin docs if commands have changed.
+claude plugin install mattpocock-skills@claude-plugins-official
+claude
+```
+
+Inside Claude Code:
+
+1. Run **`/setup-matt-pocock-skills`** once. Configure **local Markdown issue tracking** and docs path (`docs/` preferred). If the skill generates its own tracker in `.scratch/` or another location, **use it**; don't duplicate tickets. Do not install Matt's skills with `npx skills` as well as the plugin.
+2. Paste **the full contents of `prompts/01-SPEC-REVIEW.md`**. Claude reads the entire spec and produces two distinctly rendered design proposals, a test-seam audit and unresolved decisions. It stops for your design signoff.
+3. Review the proposed brand comps and mark your chosen visual direction as **approved** in `docs/brand/BRAND-DECISION.md`. Confirm important changes to `docs/DECISIONS.md` if needed. This is essential—branding is not left to an unreviewed code generator.
+4. Run **`/to-tickets`** (in Claude Code): tell it to break down `docs/01-PRODUCT-SPEC.md` and companion docs into testable vertical Markdown tickets with blocking edges; cover `FR-001`–`FR-050`. Review the graph for omissions and overly broad tickets.
+5. Paste **the full contents of `prompts/02-IMPLEMENT.md`**, then invoke **`/implement-spec`** to orchestrate the ticket graph. If multi-agent parallelism is not viable, use **`/implement`** in ticket-sized chunks. The installed skills use TDD/review discipline as documented by their author.
+6. Run checks and inspect real browser screenshots. The app can be functionally complete locally with obviously fictional fixtures, but public launch requires source/licensing, legal, privacy, real shops, email, map tile and brand approvals.
+
+**Important distinction:** Matt Pocock's slash skills include user-invoked commands; pasting ordinary text does not necessarily execute them. Run `/setup-matt-pocock-skills`, `/to-tickets` and `/implement-spec` explicitly in the Claude Code interface. The current reference is [Matt Pocock's skills repository](https://github.com/mattpocock/skills).
+
+### Alternate installation
+If you want to **edit the skill files in your repository** rather than get the managed Claude plugin, use `npx skills@latest add mattpocock/skills` **instead** of the plugin, select `setup-matt-pocock-skills`, and follow the prompts. Don't install both routes for one agent.
+
+## Files you received
+
+```text
+CLAUDE.md                        Claude agent operating contract
+GLOSSARY.md                      Shared print-industry domain language
+prompts/
+  01-SPEC-REVIEW.md              First prompt: audit + brand concepts, no app implementation
+  02-IMPLEMENT.md                Second prompt: build all MUST requirements
+
+docs/
+  01-PRODUCT-SPEC.md             Canonical comprehensive PRD/spec; FR-001..FR-050
+  02-BRAND-SYSTEM.md             Premium identity, 2 concepts, design tokens and pages
+  03-ARCHITECTURE.md             Stack, domain model, API, auth and security
+  04-GROWTH.md                   Reddit/Instagram, sharing, SEO and PREPTA boundaries
+  05-TRUST-AND-PRIVACY.md        Rights, GDPR, OSM, provenance and neutrality
+  06-QUALITY-AND-OPERATIONS.md  Tests, deploy gates, incident operations
+  DECISIONS.md                  Choices and approvals
+  STATUS.md                     Single current state/handoff
+  adr/0001-project-baseline.md  Initial ADR
+```
+
+## Why this approach
+- Brand is part of the product architecture, not an afterthought.
+- Every requirement has an ID and high-level acceptance behavior.
+- Free utility for print buyers/shops precedes PREPTA marketing.
+- Site ownership is transparent, and organic listing order is never tied to PREPTA.
+- Markdown files, local Markdown tickets and ADRs survive context resets.
+- Gated public launch prevents synthetic data, unknown rights or missing compliance from being mistaken for finished production readiness.
+
+## Important unverified inputs
+- The **Print Shop Atlas** name, domain, typography and palette are proposals, not trademark-cleared or approved.
+- PREPTA's official logo and design system are not included. The official PREPTA link must be verified and configured; no hardcoded guess.
+- No real print-shop database or licensed shop media is bundled. Only local synthetic dev fixtures are authorized until a real data source is approved.
+- Legal/data-controller and map/email/hosting contracts require human confirmation.
