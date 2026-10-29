@@ -8,12 +8,12 @@
 
 | Result | Count |
 |---|---|
-| Behaviour-changing contradictions needing an owner decision | **0** |
-| Tensions resolved by documented interpretation (owner may veto) | 4 (K-01, K-02, K-03, K-04) |
+| Behaviour-affecting items that **need an owner decision** | **3**, presented with the validation designs: K-04 mobile default (map-first vs list-first), AM-16 search parser, AM-17 nomination URL |
+| Tensions resolved by documented interpretation (owner may veto) | 4 (K-01, K-02, K-03, K-15) |
 | Terminology/doc-sync fixes applied | 10 (K-05 … K-14) |
 | New FRs with independently testable acceptance criteria | FR-051, FR-052, FR-053, FR-054 (§3) |
 
-Tickets can be generated once the validation designs are approved (ADR-0003 §6).
+Tickets can be generated once the validation designs are approved. The owner set this order on 2026-10-29: "Once the specifications are consistent and the remaining brand/landing approvals are completed, use the Matt Pocock skills workflow to generate dependency-ordered implementation tickets."
 
 ## 2. Findings by focus area
 
@@ -33,7 +33,7 @@ Tickets can be generated once the validation designs are approved (ADR-0003 §6)
 - **K-05 (applied, terminology).** The capability field `claim_source` collides with the domain term **Claim** (ownership request, GLOSSARY). It is renamed **`evidence_level`** ∈ `imported | owner_declared | editor_verified` in spec §3/§6, AM-07 and 03. Behaviour is unchanged.
 - **K-08 (applied).** Spec §3's "data quality hierarchy" used non-canonical names (`editor_verified_with_evidence`, `source_reported`, `unknown`). It is aligned to `editor_verified > owner_declared > imported`. "Unknown" belongs to **provision**, not evidence.
 - **K-09 (applied).** Approved owner edits to a capability set `evidence_level=owner_declared`. Only an editor evidence check sets `editor_verified` (added to FR-026, matching R-08 and TEST-SEAMS S3).
-- **K-02 (interpretation).** Scenario 1 says "selects `offset`", but the taxonomy has `offset_sheetfed` and `offset_web`. The search alias **"offset" expands to both** (OR within the facet, per A-01). The filter UI lists both under an "Offset" group header.
+- **K-02 (interpretation).** Scenario 1 says "selects `offset`", but the taxonomy has `offset_sheetfed` and `offset_web`. The filter UI groups both under **"Offset"**; selecting the group selects both (OR within the facet, per A-01). This needs no search parser, so it is independent of AM-16.
 - Public labels: AM-07 / COPY §6 ("Editor checked · date", "Owner reported · date", "Imported from source · date", In-house / Outsourced / Not confirmed). The validation designs use exactly these.
 
 ### 2.3 GDPR-conscious retention, correction, removal
@@ -46,7 +46,7 @@ Tickets can be generated once the validation designs are approved (ADR-0003 §6)
 ### 2.5 Geographic data quality and authoritative taxonomy
 - The new FR-054 (gazetteer) backs FR-006/007/039 and import validation.
 - AM-10 makes `content/taxonomy/*.yaml` authoritative and synced to the DB. Activation needs an approved definition (spec §3 "activates only those represented and correctly understood").
-- **K-10 (applied).** Sync fails if a taxonomy alias collides with a place alias (e.g. a token that is both a process and a town), so the parser stays unambiguous.
+- **K-10 (applied, conditional).** **If AM-16 is approved** (taxonomy aliases used in search parsing), sync fails when a taxonomy alias collides with a place alias, so the parser stays unambiguous. Without AM-16 the check isn't needed.
 - Local fixtures use Natural Earth populated places (public domain) for city centroids. The production gazetteer source licence is still to be verified (D-009/DP-15).
 
 ### 2.6 Redirect, 404 and 410
@@ -60,11 +60,11 @@ Tickets can be generated once the validation designs are approved (ADR-0003 §6)
 - **K-13 (applied, doc sync).** Attribution strings in 02 (brand architecture, footer example) and 04 (disclosure line, Instagram caption) are updated to "A project by PREPTA". The Reddit post's first-person disclosure is unchanged.
 
 ### 2.8 Brand ↔ spec tensions
-- **K-04 (interpretation).** "The interactive map is the hero" (ADR-0003) meets FR-045 (useful HTML without JS), FR-010 (list without tiles) and the LCP ≤ 2.5s budget (03). Resolution:
+- **K-04 (needs owner decision, behaviour-affecting).** "The interactive map is the hero" (ADR-0003) meets FR-045 (useful HTML without JS), FR-010 (list without tiles) and the LCP ≤ 2.5s budget (03). The proposal below changes the phone default on `/explore` from **list-first** (CONCEPT-A §10; SPEC-AUDIT FR-005 row) to **map-first with a results sheet**. That is a behaviour change, so it is shown in the validation designs for an explicit decision. List-first stays in force until then. Proposal:
   - The landing renders a server-side **static atlas plate** (SVG) as the LCP element.
   - The live MapLibre map hydrates on idle or interaction.
   - Tiles-down and no-JS keep the static plate plus the search form and city links.
-  - Mobile `/explore` opens **map-first with a results sheet at half height**. The list is one swipe or tap away and comes first in focus order, so the map stays the hero and 05's "list is an equivalent path" still holds.
+  - *(proposed)* Mobile `/explore` opens **map-first with a results sheet at half height**. The list is one swipe or tap away and comes first in focus order, so the map stays the hero and 05's "list is an equivalent path" still holds.
 - **K-14 (applied, doc sync).** SPEC-AUDIT gap items whose behaviour another canonical doc already required are folded into the FR text:
   - G-07 location precision → FR-014 (05 §Data subject rights; 03 "geography visibility");
   - G-09 `/contact` → FR-002 (footer "contact");
@@ -72,51 +72,19 @@ Tickets can be generated once the validation designs are approved (ADR-0003 §6)
   - G-16 demo guard → FR-050 (03 §Config "DEMO_MODE … must fail production build");
   - G-06 slug history → FR-019 via AM-04;
   - G-15 NL/FR aliases → AM-10 + FR-054.
+  - `coordinates_source` → spec §3 (03 §Compliance "maintain license provenance" applied to coordinates);
+  - media alt text required → FR-016 (02 §Visual assets "only display media with rights recorded and alt text").
   G-12 rate-limit numbers stay implementation defaults in TEST-SEAMS. G-11 (Art. 14 notice) stays with counsel.
+- **K-15 (interpretation).** FR-039 slug rule: canonical slugs use the English exonym where established, and NL/FR aliases 308 to it. This is consistent with English-first UI (§0.4) and FR-054. The owner may veto.
 - The spec §7 "example hero" ("Great print starts with the right people.") is an example, not binding. For the 3-second test, COPY uses the spec's primary promise as H1 and keeps the editorial line as secondary.
 
-## 3. New requirements: independently testable acceptance criteria
+## 3. New requirements: acceptance criteria
 
-**FR-051 MUST — Data retention and purge**
-1. `docs/operations/RETENTION.md` lists every personal-data class with a period. Defaults:
-   - pending claim evidence: 90 days after decision;
-   - rejected submissions: 180 days;
-   - abuse fingerprints (salted HMAC): 24 hours;
-   - notify-emails: 30 days after the last notice;
-   - media drafts not approved: 30 days;
-   - inactive owner accounts: 24 months after notice;
-   - audit events: kept, pseudonymised.
-2. `purge(now)` removes or pseudonymises **exactly** the expired items, DB rows **and** storage objects. Test with an injected clock: items at `period − 1s` survive and items at `period + 1s` are gone.
-3. `purge` is idempotent: a second run changes nothing.
-4. Audit events remain with the actor replaced by a stable pseudonym. A test shows no email or IP remains in purged rows.
-5. Each run writes a count-only log (no PII). The scheduled job definition is in the repo.
-
-**FR-052 MUST — Public correction, removal and privacy requests**
-1. From every published profile, "Report a problem or request removal" is ≤ 2 interactions away. It is also linked from footer/contact. No account is needed.
-2. Request types are `correction`, `report_problem` and `removal_privacy`. `removal_privacy` enters a **priority queue** with a visible due date (default: one month from receipt, the GDPR Art. 12(3) baseline; internal target 7 days).
-3. An editor can apply **temporary suppression** in one action. The listing then behaves as suppressed (404, gone from search/sitemap/OG) until a decision (FR-019/049).
-4. The requester (if they gave an email) gets an acknowledgement and a decision notice that never contains internal notes.
-5. Every decision records the reason and an audit event.
-6. **Access requests:** an admin action produces a JSON export of all personal data linked to an email (account, claims, submissions, consents). The test asserts it includes that person's rows and nothing about others.
-
-**FR-053 MUST — Administrator and editor account security**
-1. `editor`/`admin` roles can be granted or revoked **only** by a documented CLI/SQL procedure. A test proves no API route or server action can change roles, including via user metadata.
-2. Every editor/admin page, server action and RLS-protected admin RPC requires an MFA-verified session (TOTP; assurance level checked server-side). Test: editor without a second factor gets 403 on moderation; with it, the action is allowed.
-3. A TOTP enrolment and challenge flow exists. Lost-factor recovery is a documented admin procedure, never an email-only reset.
-4. Admin sessions expire after ≤ 12 hours.
-5. Sign-ins, factor changes and role changes create audit events.
-6. Local and CI tests use a fixture TOTP secret (no external service).
-
-**FR-054 MUST — Authoritative place gazetteer**
-1. A `places` table carries: country, region, province, municipality, official names (nl/fr/de as applicable), English exonym, aliases, postal codes, centroid (`geography(Point,4326)`) and canonical slug. It is seeded from a source whose licence, version and attribution are stored in `sources`.
-2. **Slug rule:** English exonym where established, otherwise the official name. Aliases 308 to the canonical place URL (FR-039).
-3. The parser resolves names, aliases and postal codes. Table test: `Gent`/`Gand`/`Ghent`/`9000` → `ghent`; `Bruxelles`/`Brussel`/`Brussels`/`1000` → `brussels`; ambiguous input → no auto-match, suggestions shown.
-4. Shop writes and imports must reference a gazetteer place. Validation rejects:
-   - a postal code that doesn't match the place;
-   - coordinates outside Belgium's bounding box;
-   - swapped lat/lng (with a clear message).
-5. A taxonomy/place alias collision fails `content:sync` (K-10).
-6. A documented, versioned update procedure exists. Fixtures use a small public-domain city set (Natural Earth) labelled as fixtures.
+**Canonical location:** `docs/01-PRODUCT-SPEC.md` §4.10. They moved there after review so the binding criteria live in the canonical spec, not in this audit.
+Review fixes made at the same time:
+- FR-051 defines the inactivity-notice trigger.
+- FR-053 uses a DB-privilege test instead of an unprovable "no API path" claim.
+- FR-054 uses a coverage-country polygon check instead of a Belgium bounding box, which wrongly included Lille, Maastricht, Aachen and Luxembourg and would block NL/LU expansion.
 
 ## 4. Traceability: FR → slice → seam → scenario
 

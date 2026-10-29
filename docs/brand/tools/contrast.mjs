@@ -1,4 +1,4 @@
-// WCAG 2.x contrast check for the Gate A concept tokens.
+// WCAG 2.x contrast check: Gate A concept tokens (record) + the approved Direction A tokens (DESIGN-TOKENS.md).
 // Run: node docs/brand/tools/contrast.mjs   (exits 1 if any pair misses its threshold, unless it is marked expect: 'fail')
 // Thresholds: text = 4.5 (normal body), large = 3 (>=24px or >=18.66px bold), ui = 3 (non-text UI / graphics).
 
@@ -51,6 +51,31 @@ const concepts = {
       ['error', 'paper', 'text', 'error text'],
       ['panel', 'error', 'text', 'danger button hover label (dark)'],
       ['ink', 'sage', 'text', 'copy on sage band'],
+    ],
+  },
+  'Approved A — final tokens (light)': {
+    t: { paper: '#F7F4ED', panel: '#FFFEFB', 'panel-2': '#FBF1EA', ink: '#192126', muted: '#59636A', 'vermillion-ink': '#C2381F', vermillion: '#EC5037', cobalt: '#2B52CE', sage: '#C7D9CE', focus: '#205CCB', error: '#B72626', 'on-accent': '#FFFFFF', 'map-land': '#F1ECE2', 'map-label': '#59636A', 'cobalt-dark': '#89A2FF' },
+    pairs: [
+      ['ink', 'paper', 'text', 'body'], ['muted', 'paper', 'text', 'secondary'], ['muted', 'panel', 'text', 'secondary on cards'],
+      ['ink', 'panel-2', 'text', 'selected card text'], ['muted', 'panel-2', 'text', 'selected card secondary'],
+      ['on-accent', 'vermillion-ink', 'text', 'primary button / selected marker label'], ['on-accent', 'cobalt', 'text', 'cluster count'],
+      ['vermillion-ink', 'paper', 'text', 'accent text'], ['cobalt', 'paper', 'text', 'links'], ['ink', 'sage', 'text', 'applied pill'],
+      ['map-label', 'map-land', 'text', 'map place labels'], ['focus', 'paper', 'ui', 'focus ring'], ['error', 'paper', 'text', 'error text'],
+      ['panel', 'error', 'text', 'danger hover label'], ['ink', 'vermillion-ink', 'ui', 'ink outline around selected marker'],
+      ['paper', 'ink', 'text', 'social: ink plate type'], ['vermillion', 'ink', 'large', 'social: ink plate display accent'],
+      ['cobalt-dark', 'ink', 'text', 'social: ink plate secondary accent'], ['paper', 'vermillion-ink', 'text', 'social: vermilion field type'],
+      ['on-accent', 'vermillion-ink', 'text', 'social: vermilion field white type'], ['ink', 'vermillion-ink', 'large', 'social: ink display on vermilion field'],
+    ],
+  },
+  'Approved A — final tokens (dark)': {
+    t: { paper: '#151A1D', panel: '#222B30', 'panel-2': '#2A2422', ink: '#F7F4ED', muted: '#BAC5CB', 'vermillion-ink': '#FF7A60', cobalt: '#89A2FF', sage: '#31433A', focus: '#B7C5FF', error: '#FF9A9A', 'on-accent': '#151A1D', 'map-land': '#1C2226', 'map-label': '#BAC5CB' },
+    pairs: [
+      ['ink', 'paper', 'text', 'body'], ['muted', 'paper', 'text', 'secondary'], ['muted', 'panel', 'text', 'secondary on cards'],
+      ['ink', 'panel-2', 'text', 'selected card text'], ['muted', 'panel-2', 'text', 'selected card secondary'],
+      ['on-accent', 'vermillion-ink', 'text', 'primary button / selected marker label'], ['on-accent', 'cobalt', 'text', 'cluster count'],
+      ['vermillion-ink', 'paper', 'text', 'accent text'], ['cobalt', 'paper', 'text', 'links'], ['ink', 'sage', 'text', 'applied pill'],
+      ['map-label', 'map-land', 'text', 'map place labels'], ['focus', 'paper', 'ui', 'focus ring'], ['error', 'paper', 'text', 'error text'],
+      ['panel', 'error', 'text', 'danger hover label'],
     ],
   },
   'Concept B — Workshop Index (light)': {

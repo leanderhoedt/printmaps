@@ -132,7 +132,7 @@ Use feature ownership rather than an endlessly layered `utils` folder. Do not in
 - Supabase vs self-hosted Postgres;
 - Map tile provider and data licensing;
 - Schema strategy for multiple branches and capability provenance;
-- Search implementation and caching (ranking fixed by FR-011 v1.1; data access ADR-0004 due at implementation start);
+- Search implementation and caching (ranking fixed by FR-011 v1.1; data-access ADR due at implementation start);
 - Whether owner-approved edits auto-publish (resolved: no, FR-026 v1.1);
 - Consent/analytics vendor (default: none, DP-13);
-- Image export renderer and watermark/brand rules (ADR-0005 due with the S9 slice; brand rules in ADR-0003).
+- Image export renderer and watermark/brand rules (ADR due with the SL9 slice; brand rules in ADR-0003).

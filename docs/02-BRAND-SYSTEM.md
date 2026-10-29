@@ -42,6 +42,8 @@ More industrial/minimal. Cool white, carbon and bright signal-yellow; typography
 | `--focus` | `#205CCB` | `#B7C5FF` | Accessible visible focus outline |
 | `--error` | `#B72626` | `#FF9A9A` | Error states only |
 
+**AM-14 (v1.1):** `--panel-2`, `--on-accent` (dark `#151A1D` labels on dark accents) and the map tokens `--map-land/water/park/street/arterial/rail/boundary/label` are defined in `docs/brand/DESIGN-TOKENS.md` §1. That file is authoritative for implementation, and `docs/brand/tools/contrast.mjs` checks it.
+
 These are proposed brand colors, **not verified PREPTA colors**. Test WCAG text contrast per use; adjust token pairs, not per-component random tweaks. Avoid making body copy vermilion on paper if it fails contrast. Background noise and halftone must remain low contrast and never interfere with content.
 
 ### Type

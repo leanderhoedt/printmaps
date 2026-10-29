@@ -19,13 +19,12 @@ Use these terms consistently in code, tickets, specs and UI.
 | Editor checked | `evidence_level=editor_verified`: a specific capability checked against recorded evidence on a date | Guaranteed ongoing quality |
 | Location precision | `exact` / `city` / `hidden` display rule for a shop's point | Data accuracy |
 | Place (gazetteer) | Authoritative municipality/postal record with aliases used for search and pages (FR-054) | A shop's address text |
-| Attribution | The disclosure "A project by PREPTA" (ADR-0003) | Sponsorship or endorsement |
-| Freshness | Last checked / self-confirmed timestamp | Proof data remains accurate now |
+| Freshness | Last editor check and last owner update timestamps | Proof data remains accurate now |
 | Published | Publicly visible listing after approval | Eligible for paid ranking |
 | Suppressed | Listing intentionally invisible publicly | Permanently deleted underlying audit record |
 | Filter facet | Process, product, finishing, place, provision, trade | Free-text search |
 | Ranking | Transparent relevance/geography deterministic order | Commercial placement |
-| Maker disclosure | Clear statement PSA was built by PREPTA | Vague 'community project' camouflage |
+| Maker disclosure | Clear statement that PSA is a project by PREPTA (canonical short form "A project by PREPTA", ADR-0003) | Vague 'community project' camouflage; map/source attribution |
 | Shop share asset | Downloadable graphic representing a real listing with rights-cleared data | Fabricated testimonial or endorsement |
 | Production dataset | Real rights-cleared moderated business records | Demo fixtures |
 | Integration branch | `main`, reached by landing approved GitButler lanes (ADR-0002) | Automatically authorized deploy |

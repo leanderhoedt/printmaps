@@ -58,14 +58,55 @@ Unresolved critical/high findings: **none**.
 
 ## gate-a-decisions
 
+Content: the owner's Gate A decisions, recorded and applied.
+- ADR-0003 (Direction A + Mark 1, with conditions), ADR-0004 (taxonomy source of truth), ADR-0002 amendment (landing policy), and CLAUDE.md.
+- Spec v1.1 (DP-AM: AM-01…AM-15 + FR-051…054, with acceptance criteria in §4.10).
+- Doc syncs in 02–06 and GLOSSARY.
+- `CONSISTENCY-AUDIT.md`, `DESIGN-TOKENS.md`, `COMPONENT-STATES.md`, `COPY.md`.
+- DECISIONS / DECISION-PACK / BRAND-DECISION / SPEC-AUDIT / TEST-SEAMS / STATUS updates, and `docs/review/tools/check-fr-coverage.py`.
+
 | Field | Value |
 |---|---|
-| Content | The owner's Gate A decisions recorded and applied:
-- ADR-0003 (Direction A + Mark 1, with conditions) and ADR-0002 amendment (landing policy), plus CLAUDE.md;
-- spec v1.1 (DP-AM: AM-01…AM-15 + FR-051…054);
-- doc syncs in 02–06 and GLOSSARY, `COPY.md`, and `CONSISTENCY-AUDIT.md` (focus areas, K-01…K-14, FR-051…054 acceptance criteria, FR→slice→seam→scenario matrix);
-- DECISIONS / DECISION-PACK / BRAND-DECISION / SPEC-AUDIT / TEST-SEAMS / STATUS updates. |
+| Commits | `5aa69fb` + review-fix commit |
 | Tickets | none (pre-ticket phase) |
-| Checks (2026-10-29) | FR coverage script: spec has 54 MUST FRs (001–054), traceability matrix has 54 rows, exit 0. Stale-term scan (`claim_source`, "Sponsor link", "Owner confirmed", …) is clean outside intentional history notes. One unapproved wording drift (FR-021 "optional evidence URL") was caught and reverted. |
-| Review | pending: two-axis `/code-review` |
+| Checks (2026-10-30) | `python3 docs/review/tools/check-fr-coverage.py` exit 0 (54/54) · `node docs/brand/tools/contrast.mjs` exit 0 (including the "Approved A" light/dark pairs) · stale-term grep (STATUS handoff log) clean except intentional history notes |
+| Review | Two-axis `/code-review` on `d14c4b9...gate-a-decisions`; findings below |
 | Landed | recorded by the next lane |
+
+### Findings and resolutions: spec axis
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| S1 | AM-10 promised an ADR; none existed | Medium | ADR-0004 (taxonomy and content source of truth). Future ADRs are no longer pre-numbered. |
+| S2 | FR-051–054 criteria lived outside the canonical spec and differed from it | High | Moved verbatim into spec §4.10. CONSISTENCY-AUDIT §3 now points there. |
+| S3 | ADR-0003 paraphrased the owner's PREPTA-discovery requirement; the 04 educational sidebar was unreconciled | Medium | Verbatim quote. COPY §9 adds the bounded "From PREPTA" educational sidebar (LATER, approved content only). |
+| S4 | AM-16 (parser) assumed in COMPONENT-STATES/COPY while still pending | Medium | Marked as AM-16-dependent, with the fallback behaviour stated |
+| S5 | Spec text beyond AM-01/AM-03/AM-02 scope (FR-007 trade/counts, FR-008 URL schema/history/view, FR-011 other sorts, FR-014 split dates, FR-037 admin read-only, §3 enterprise number) | High | Reverted to the approved text. Remaining doc-syncs are listed in K-14/K-15 (owner may veto). |
+| S6 | Phone default switched to map-first while the audit claimed 0 behaviour changes | High | K-04 is now a behaviour-affecting item needing the owner (D-026). List-first stays in force; map-first is shown in the validation designs for a decision. |
+| S7 | Landing H1 and long attribution recorded as approved | High | Marked as proposals (D-027) in spec §7, FR-030, ADR-0003 and COPY |
+| S8 | Validation gate before `/to-tickets` said to be "moved" | Not a defect | Matches the owner's words ("Once … the remaining brand/landing approvals are completed, use … to generate … tickets"), now quoted in ADR-0003 and the audit |
+| S9 | FR-054 "Belgium bbox" wrong (includes Lille, Maastricht, Aachen, Luxembourg) and blocks NL/LU; FR-051 notice trigger undefined; FR-053 universal negative | High | Coverage-country polygon check; 23-month notice + 30-day deletion; DB-privilege test on role grants |
+| S10 | FR-019 slug-history 308 could reveal suppressed listings | High | Redirects resolve only to published listings; historical slugs of suppressed/archived listings return that listing's own status |
+| S11 | Dark-mode labels white on `#FF7A60` (2.56:1) and `#89A2FF` (2.42:1); new tokens missing from `contrast.mjs` | High | `--on-accent` token (dark `#151A1D`: 6.85 / 7.25:1). The "Approved A" light+dark sections cover every semantic and social pair: exit 0. The design-system builder was told before it finished `atlas.css`. |
+| S12 | COPY banned "independent" in §9 but only about ownership in §12 | Low | §12 now bans any use in UI copy |
+
+### Findings and resolutions: standards axis (new items only; overlaps with the spec axis are resolved above)
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| T1 | AM-16 leaks: spec §3 `offset` search alias; FR-037 and FR-054 alias-collision rule | High | §3 now uses filter-UI grouping (K-02 needs no parser). Collision checks are conditional on AM-16. |
+| T2 | AM-14 map tokens not added to 02 | Medium | 02 adds `--panel-2`, `--on-accent` and the map tokens by reference to DESIGN-TOKENS §1 (authoritative, checked by `contrast.mjs`) |
+| T3 | False refs: K-06 (S1 view columns), K-12 (S9 href), K-05 (AM-07 rename), seam pointers for FR-051–054 | High | Assertions added to TEST-SEAMS S1, S9, S6, S8, S10; SPEC-AUDIT AM-07 renamed to `evidence_level` |
+| T4 | STATUS lost "Visual QA artifacts" and the handoff "append" rule | Medium | Restored verbatim. New entry appended. |
+| T5 | Stale text: CLAUDE.md "50" FRs; IMPLEMENTATION-PATH "proposed"; DECISION-PACK header; "built by PREPTA" in DP-03, D-008, BRAND-DECISION | Medium | Updated |
+| T6 | String drift ("Capabilities reviewed · date", tooltip wording, "Made by the PREPTA team", missing methodology/privacy placements) | Medium | One string everywhere. COPY §6 mirrors spec §6. COPY §9 adds methodology and privacy rows and drops the variant. |
+| T7 | GLOSSARY "Attribution" collided with map/source attribution; Freshness wording | Low | Merged into "Maker disclosure"; Freshness aligned with COPY |
+| T8 | Dangling paths to `system/`, `logo/`, `validation/` | Low | Marked as arriving in the `brand-system-validation` lane |
+| T9 | LANE-LOG table broken by a multi-line cell | Low | Content moved above the table |
+| T10 | OG safe area 1080×566 vs 60px margins; 12px floor vs 11px grid refs | Low | 1080×510; floor applies to readable text, decorative `aria-hidden` refs may be 11px |
+| T11 | "Final" labels before the mark validation | Low | DESIGN-TOKENS: logo tokens provisional until D-025 |
+| T12 | `starter-pack-import` landed without its own `/code-review` | Judgement | Kept as documented: owner-provided verbatim content plus owner-approved setup. Reported to the owner, who can request a retro review. |
+| T13 | One lane mixes several decision records (06 "atomic") | Judgement | Kept: one change, "record the owner's Gate A decisions". Splitting would leave the spec and ADRs inconsistent between lanes. |
+| T14 | Duplicated rules across docs (decisions, labels, attribution, FR maps) | Judgement | Canonical homes named: spec §6 (labels), COPY §2 (strings), CONSISTENCY-AUDIT §4 (FR matrix), DECISIONS.md (decisions). The others point to them. |
+
+Unresolved critical/high findings: **none**.

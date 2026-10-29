@@ -74,7 +74,7 @@
   - Visible address with country/region/postal code/city, referencing a gazetteer place (FR-054).
   - Optional map point with coordinates, `location_precision` (`exact` | `city` | `hidden`) and `coordinates_source` (`manual_pin` | `official_registry` | `provider:<name>`).
   - Business website; phone and contact email **only when permission/provenance allows public display**.
-  - Business category; optional enterprise number (KBO/BCE), internal by default.
+  - Business category.
   - Logo and media rights info.
 - Operational traits: print processes; products and specialties; finishing services; materials/substrates; client type (`consumer`, `business`, `trade`); minimum-order / large-run note **when confirmed**; language(s) spoken as optional self-reported field; `service_area` optional (do not confuse with physical shop address).
 - Capability joins: each has `process_id`, `provision` (`in_house`, `outsourced`, `unknown`), `evidence_level` (`imported`, `owner_declared`, `editor_verified`), evidence/source record, last-confirmed timestamp. `editor_verified` requires documented evidence checked by an editor, not merely a claimed account. (Renamed from `claim_source` in v1.1 because "Claim" means an ownership request; see GLOSSARY.)
@@ -87,7 +87,7 @@
 - Product tags: `business_cards`, `brochures`, `books`, `posters`, `banners`, `signage`, `stickers_labels`, `folding_cartons`, `corrugated_packaging`, `textiles`, `mailing`, `trade_print`.
 - Finishing tags: `foil`, `emboss_deboss`, `die_cutting`, `lamination`, `spot_uv`, `binding`, `folding`, `laser_cutting`, `white_ink`.
 - Additional facets: city/region, radius near manually entered location, `in_house_only` (exclude unknown), print buyer vs trade, listed languages if known. Do not provide guaranteed capability or delivery-time claims absent evidence.
-- Taxonomy (ids, labels, definitions, aliases including NL/FR search aliases, sort order, active flag) is canonical in version-controlled `content/taxonomy/*.yaml` and synced to the database by a tested script (FR-037). A taxonomy value is active only with an approved definition. Search alias `offset` expands to `offset_sheetfed` + `offset_web` (OR within the facet). Distinguish a company's specialty from generic equipment descriptions.
+- Taxonomy (ids, labels, definitions, aliases including NL/FR search aliases, sort order, active flag) is canonical in version-controlled `content/taxonomy/*.yaml` and synced to the database by a tested script (FR-037). A taxonomy value is active only with an approved definition. The filter UI groups `offset_sheetfed` and `offset_web` under "Offset"; selecting the group selects both (OR within the facet). Distinguish a company's specialty from generic equipment descriptions.
 
 ### Data quality hierarchy
 `editor_verified` > `owner_declared` > `imported` **for evidence labels, never for advertiser benefits and never as a ranking input**. `unknown` is a *provision* value, not an evidence level. A source with a date is not inherently true. New listings default to unverified capability status. Never infer a service simply because a page contains the term.
@@ -105,22 +105,17 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
 ### 4.2 Discover map + list
 - **FR-005 MUST:** `/explore` has split map/list desktop layout; single prominent tab or toggle for compact mobile. Viewport changes update results without inaccessible map trapping.
 - **FR-006 MUST:** Search by shop name, alias, city or postal code, with debounced requests; allow zero-result state with clear/reset filter and nominate-shop CTA.
-- **FR-007 MUST:** Filters are combinable: multi-select process/product/finishing, region, provision, and optionally trade-only. Document `AND` across dimensions and `OR` within one facet in the UI. Counts are total matches, not page size.
-  - **`in_house_only` excludes both `outsourced` and `unknown`.** If a capability facet has selections, at least one selected capability in **each** such facet must be `in_house`. With no capability selected, the shop must have ≥ 1 `in_house` capability. Evidence level is never a filter input.
-  - **Region** = Belgian regions and provinces from the gazetteer (FR-054).
-  - **Trade-only** = `client_type` contains `trade` (as reported), labelled "Serves the trade (as reported)".
-- **FR-008 MUST:** Search state is URL-serializable and deep-linkable. Refreshing, back and forward restore filters, selected shop, viewport, view (list/map) and list sort. Malformed URL params fail gracefully.
-  - URL keys: `q, place, process, product, finishing, region, inHouse, trade, sort, view, sel, bbox`.
-  - `bbox` is rounded to 3 decimals.
-  - Filter changes `pushState`; map pans `replaceState`.
-  - Unknown or invalid keys are dropped with a dismissible notice, never a 500.
-  - A `sel` pointing at a suppressed or non-existent listing is handled identically: ignored, with the same notice.
+- **FR-007 MUST:** Filters are combinable: multi-select process/product/finishing, region, provision, and optionally trade-only. Document `AND` across dimensions, `OR` within one facet, in UI; count results accurately.
+  - **`in_house_only` (AM-01) excludes both `outsourced` and `unknown`.** If a capability facet has selections, at least one selected capability in **each** such facet must be `in_house`. With no capability selected, the shop must have ≥ 1 `in_house` capability. Evidence level is never a filter input.
+  - Region values come from the gazetteer (FR-054).
+- **FR-008 MUST:** Search state is URL-serializable and deep-linkable; refreshing/back/forward restores filters, selected shop, viewport and list sort; malformed URL params fail gracefully.
+  - Viewport coordinates in the URL are rounded to 3 decimals (AM-03).
+  - A selected-shop parameter that points at a suppressed or non-existent listing is handled identically (CONSISTENCY-AUDIT K-11).
 - **FR-009 MUST:** Dynamic map markers use clustering for high density, appropriate bounds, safe popovers, attribution and no dead zoom/selection. On marker select, synchronize card/list highlight and mobile sheet.
 - **FR-010 MUST:** List mode is fully functional if map tiles are unavailable or user prefers reduced data use; provide meaningful no-JS / slow connection fallback for primary discovery paths where practical.
 - **FR-011 MUST:** Default sort is relevant match, then consistent geography/name-based deterministic tie-breakers. No PREPTA or paying-customer boosting. Document the exact query ranking and use the same backend for map and list.
   - **With text:** exact name/alias match > name/alias prefix > trigram similarity ≥ 0.3 on name/alias, then distance to the search anchor (place centroid or map centre), then normalised name, then `id`.
   - **Without text:** distance to anchor, then name, then `id`.
-  - Other sorts: `distance`, `name`.
   - **This input list is exhaustive.** Claim status, PREPTA relationship, media, completeness, number of declared capabilities and recency are never inputs. Adding an input requires an ADR.
   - The ranking function reads a projection view that does not contain those columns (enforced by test).
 - **FR-012 MUST:** Geolocation is entirely optional, initiated by a clear user gesture and permission. Manual city input works without it. Do not store precise location in analytics. A geolocated "near me" anchor is rounded to 2 decimals (~1 km) before it reaches the URL or the server, and coordinates are never logged.
@@ -130,7 +125,7 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
 - **FR-014 MUST:** Canonical `/shops/[slug]` SSR/SEO profile with:
   - shop name, location and map location, respecting `location_precision` (`city` shows an approximate area and no pin; `hidden` shows no map);
   - capability chips with `in-house / outsourced / not confirmed` labels;
-  - trust/source status, with "Editor checked" and "Owner updated" dates shown separately;
+  - trust/source status, last checked;
   - direct website, claim/correction action, share action.
 - **FR-015 MUST:** Missing data is stated as missing, never auto-invented. Capabilities cannot be displayed as verified when owner-declared only.
 - **FR-016 MUST:** Profile can show allowed logo/photography with credit. Absent media gets a tasteful branded illustration, not fabricated shop photography. Each media asset records `allowed_uses` (`profile`, `share_assets`, `press`), and every render path checks it. Alt text is required before publication.
@@ -142,7 +137,7 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
   - Archived (closed/withdrawn) → **410** with a generic "no longer listed" page that shows no name.
   - Suppressed (moderation/privacy) and never-published → **404** generic.
   - Privacy-driven erasure → 404, never 410.
-  - Suppressed and non-existent slugs/IDs return **identical** responses, so nothing can be enumerated.
+  - Suppressed and non-existent slugs/IDs return **identical** responses, so nothing can be enumerated. Slug-history redirects resolve **only to published listings**. A historical slug of a suppressed or archived listing returns that listing's own status (404/410), never a 308.
   - All of these are excluded from sitemap, search, OG and API.
 
 ### 4.4 Nominate a shop / corrections
@@ -162,7 +157,7 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
 - **FR-029 MUST:** Public profiles visibly label `Owner claimed` separately from `Capabilities reviewed`. No aggregate trust score. "Capabilities reviewed" is a fact count ("{n} of {m} checked by an editor · {date}"), never a badge, percentage or stars (labels per §6).
 
 ### 4.6 Transparent PREPTA integration
-- **FR-030 MUST:** Footer and About: `A free print-industry resource built by PREPTA` (or approved equivalent). **Approved equivalent (ADR-0003):** short "A project by PREPTA"; long "Print Shop Atlas is a free print-industry resource, a project by PREPTA. Listings are never ranked by commercial affiliation." The maker link points to an externally configurable PREPTA URL, not a guessed domain.
+- **FR-030 MUST:** Footer and About: `A free print-industry resource built by PREPTA` (or approved equivalent). **Approved equivalent (ADR-0003):** "A project by PREPTA". The long form for footer/About is proposed in `docs/brand/COPY.md` §2 and is approved with the validation designs. The maker link points to an externally configurable PREPTA URL, not a guessed domain.
 - **FR-031 MUST:** Optional owner-only resource panel links to a PREPTA preflight experience **only after verified working URL and product claims are supplied**. Clearly labeled `Provided by PREPTA`. It is not required for claiming, editing or publishing.
 - **FR-032 MUST:** No sponsor-based algorithm rank adjustments, automatic PREPTA newsletter subscription, obscured tracking, lead resale, fake case studies or emails implying editorial neutrality while hiding maker identity.
 - **FR-033 MUST:** Any PREPTA referral events **and all site analytics** are privacy-safe and aggregate by default. No non-essential cookies without consent. Outbound PREPTA links carry only static, documented UTM parameters, never user or shop identifiers. Site operations cannot be conditioned on a separate PREPTA account.
@@ -172,8 +167,8 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
 - **FR-035 MUST:** Reviewers can approve/reject with notes and timestamp, merge duplicates, restore/suppress listings, and publish corrections with revision history; all actions enforced server-side and audited.
 - **FR-036 MUST:** Bulk CSV import preview/validate/dedupe/approve workflow with field mapping, source/attribution capture and dry run; rollback by batch ID or compensating action. No scraping service is part of MVP.
 - **FR-037 MUST:** Taxonomy definitions (ids, labels, aliases including NL/FR, descriptions, sort, active) and editorial copy (city intros, pages, site copy) are canonical in version-controlled files under `content/`.
-  - A tested, idempotent sync script upserts the taxonomy into the database with stable IDs. In the MVP the admin UI shows the taxonomy read-only.
-  - Sync fails on unknown keys or on alias collisions with gazetteer places.
+  - A tested, idempotent sync script upserts the taxonomy into the database with stable IDs (ADR-0004).
+  - Sync fails on unknown keys. If taxonomy aliases are used in search parsing (AM-16, pending), it also fails on collisions with gazetteer place aliases.
   - Business records live in the database.
 - **FR-038 MUST:** Admin reporting includes active listing totals, unclaimed counts, moderation latency and provenance coverage; no fabricated engagement metrics.
 
@@ -202,24 +197,47 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
 - **FR-049 MUST:** Public pages and exports do not expose hidden fields or unpublished records, including via API, OG, SSR and search indexing.
 - **FR-050 MUST:** Reproducible local setup with documented env vars, demo fixtures, development mode, migrations, CI, seed script and deployment checklist. A production build or start fails if `DEMO_MODE=true`, or if any `is_demo` row is published in a non-demo environment (CI test).
 
-### 4.10 Data rights, security and geography (added in v1.1)
+### 4.10 Data rights, security and geography (added in v1.1, DP-AM)
 
-Acceptance criteria are in `docs/review/CONSISTENCY-AUDIT.md` §3 and are binding.
+Each criterion below is independently testable. The seams are in `docs/review/TEST-SEAMS.md`.
+
 - **FR-051 MUST: Data retention and purge.**
-  - A documented retention schedule covers every personal-data class (`docs/operations/RETENTION.md`).
-  - `purge(now)` removes or pseudonymises exactly the expired DB rows and storage objects. It is idempotent and keeps audit events with pseudonymous actors. It logs counts only.
+  1. `docs/operations/RETENTION.md` lists every personal-data class with a period. Defaults:
+     - claim evidence: 90 days after decision;
+     - rejected submissions: 180 days;
+     - abuse fingerprints (salted HMAC): 24 hours;
+     - notification emails: 30 days after the last notice;
+     - unapproved media drafts: 30 days;
+     - audit events: kept, pseudonymised.
+  2. **Inactive owner accounts:** a notice email is sent after 23 months without sign-in. The account's personal data is deleted 30 days after the notice unless the owner signs in. Memberships end, and audit actors are pseudonymised.
+  3. `purge(now)` removes or pseudonymises **exactly** the expired items, DB rows **and** storage objects. Test with an injected clock: `period − 1s` survives, `period + 1s` is gone.
+  4. `purge` is idempotent: a second run changes nothing.
+  5. Purged rows keep a stable pseudonym. A test asserts no email or IP remains in them.
+  6. Each run logs counts only (no PII). The scheduled job definition lives in the repo.
 - **FR-052 MUST: Public correction, removal and privacy requests.**
-  - Every profile offers a removal/privacy request within 2 interactions, with no account needed.
-  - Requests go to a priority queue with a due date (default one month, internal target 7 days).
-  - One-action temporary suppression; acknowledgement and decision notices without internal notes; audited decisions.
-  - An admin access export lists all personal data linked to an email.
+  1. From every published profile, a removal/privacy request is ≤ 2 interactions away. It is also linked from the footer and `/contact`. No account is needed.
+  2. Request types are `correction`, `report_problem` and `removal_privacy`. `removal_privacy` enters a priority queue with a visible due date (default one month from receipt; internal target 7 days).
+  3. One editor action applies **temporary suppression**: the listing behaves as suppressed (FR-019/049) until a decision.
+  4. The requester's acknowledgement and decision notices never contain internal notes.
+  5. Every decision records a reason and an audit event.
+  6. **Access requests:** an admin export returns all personal data linked to an email (account, claims, submissions, consents) and nothing about other people (test).
 - **FR-053 MUST: Administrator and editor account security.**
-  - Roles are granted only via a documented CLI/SQL procedure, with no API path.
-  - TOTP MFA (server-checked assurance level) is required for every editor/admin capability.
-  - Lost-factor recovery is a documented admin procedure. Admin sessions last ≤ 12 hours. Sign-in, factor and role changes are audited.
+  1. Role assignments live in a table that the application's database roles (`anon`, `authenticated`, and the request-handling server role) cannot insert, update or delete. A DB-privilege test asserts these grants.
+  2. Roles change only through a documented CLI using a separate privileged connection. A test asserts user metadata never confers a role.
+  3. Every editor/admin page, server action and admin RPC requires an MFA-verified session (TOTP; assurance level checked server-side). Test: an editor without a second factor gets 403; with it, the action is allowed.
+  4. TOTP enrolment and challenge flows exist. Lost-factor recovery is a documented admin procedure, never an email-only reset.
+  5. Admin sessions expire after ≤ 12 hours.
+  6. Sign-ins, factor changes and role changes create audit events.
+  7. Tests use a fixture TOTP secret (no external service).
 - **FR-054 MUST: Authoritative place gazetteer.**
-  - Versioned, licence-recorded places (official names, English exonym, aliases incl. NL/FR, postal codes, centroid, canonical slug) back search parsing, region facets, city pages and import validation.
-  - Writes reject postal/place mismatches, out-of-Belgium points and swapped coordinates.
+  1. A `places` record holds: country, region, province, municipality, official names (nl/fr/de as applicable), English exonym, aliases, postal codes, centroid and canonical slug. It is seeded from a source whose licence, version and attribution are stored in `sources`. The schema covers NL/LU without change (§0.3).
+  2. Search parsing resolves names, aliases and postal codes. Table test: `Gent`/`Gand`/`Ghent`/`9000` → `ghent`; `Bruxelles`/`Brussel`/`Brussels`/`1000` → `brussels`; ambiguous input → suggestions, no auto-match.
+  3. Shop writes and imports must reference a place. They are rejected for:
+     - a postal code that doesn't match the place;
+     - a point outside the configured **coverage countries** (country-polygon check; pilot coverage = BE);
+     - swapped latitude/longitude (with a clear message).
+  4. If AM-16 is approved, `content:sync` fails when a taxonomy alias collides with a place alias.
+  5. A documented, versioned update procedure exists. Local fixtures use a small, labelled, public-domain city set.
 
 ## 5. Page map / route inventory
 
@@ -241,7 +259,7 @@ Acceptance criteria are in `docs/review/CONSISTENCY-AUDIT.md` §3 and are bindin
 | `/login`, `/auth/callback` | Public/session | Magic link flow | No |
 | `/dashboard` | Claimed owner | Manage shops/claim/share | No |
 | `/dashboard/claims/[id]` | Signed-in owner | Claim status | No |
-| `/admin` + subroutes | Admin/editor with MFA (FR-053) | Moderation, import, taxonomy (read-only), reporting, privacy queue | No |
+| `/admin` + subroutes | Admin/editor with MFA (FR-053) | Moderation, import, taxonomy, reporting, privacy queue | No |
 | `/api/*` | Scoped | Search, geocoding proxy, actions, uploads, exports | No |
 
 ## 6. Key interaction specifics
@@ -276,9 +294,9 @@ Acceptance criteria are in `docs/review/CONSISTENCY-AUDIT.md` §3 and are bindin
 | `evidence_level=imported` | **Imported from {source} · {date}** | Recorded by a data source. Not checked by us. |
 | `provision=in_house` / `outsourced` / `unknown` | **In-house** / **Outsourced** / **Not confirmed** | Where production happens, as reported. Outsourced means the company arranges the service but does not assert in-house production. |
 | `claim_status=approved` | **Owner claimed · since {date}** | An editor approved this account's association with the business. Not a seal of quality or capability. |
-| (count) | **Capabilities reviewed: {n} of {m}** | How many listed capabilities an editor has checked. |
+| (count) | **Capabilities reviewed: {n} of {m} · {date}** | How many listed capabilities an editor has checked; {date} is the latest editor check. |
 
-Never show a generic `verified` icon without one of these strings. Full copy lives in `docs/brand/COPY.md`.
+Never show a generic `verified` icon without one of these strings. This table is canonical; `docs/brand/COPY.md` §6 mirrors it.
 
 ## 7. Editorial voice and branding contract
 
@@ -286,7 +304,7 @@ See `docs/02-BRAND-SYSTEM.md` for binding requirements. Product work must not st
 
 - Tone: candid, knowledgeable, compact, design-literate and welcoming; print makers are protagonists; PREPTA is credited, not worshipped.
 - Example hero: `Great print starts with the right people.` Supporting: `Explore local print shops and specialists by place, process and craft.` Alternate functional H1 for SEO: `Find print shops by location and specialty.`
-- **v1.1:** the landing must pass a 3-second comprehension test (ADR-0003). The approved landing H1 is the primary promise "Find the right print shop, not just the nearest one." The editorial line becomes secondary (`docs/brand/COPY.md` §3).
+- **v1.1:** the landing must pass a 3-second comprehension test (ADR-0003). **Proposed** H1, to be approved with the validation designs: the primary promise "Find the right print shop, not just the nearest one.", with the editorial line as secondary (`docs/brand/COPY.md` §3).
 - Avoid: `#1 printer marketplace`, `every print shop`, `verified quality`, `instant quotes`, `powered by AI`, claims that shops are PREPTA customers, and any invented numbers.
 - Make the brand feel like **a well-designed printed field guide crossed with an atlas**: typography, editorial grids, paper/ink contrast, precise cartographic UI, sparing halftone/registration motifs.
 - PREPTA maker relationship is disclosed at minimum on homepage, About, methodology, footer, owner-resource panel and press/launch copy.

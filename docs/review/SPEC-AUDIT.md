@@ -209,13 +209,13 @@ These are applied to `docs/01-PRODUCT-SPEC.md` only after you approve them (DECI
 - **AM-04 (FR-019):** append the A-05 matrix and G-06 slug history.
 - **AM-05 (FR-021):** add request types per G-02 (or adopt FR-052).
 - **AM-06 (FR-026):** replace "harmless updates may be auto-published only after policy signoff" with "In the MVP every owner edit is a reviewed proposal. Auto-publishing requires a signed-off field allowlist recorded in an ADR."
-- **AM-07 (§6 + FR-029):** replace the label bullets with this table.
+- **AM-07 (§6 + FR-029):** replace the label bullets with this table (internal field renamed `evidence_level` per CONSISTENCY-AUDIT K-05).
 
 | Internal value | Public label | Tooltip (what was checked) |
 |---|---|---|
-| `claim_source=editor_verified` | **Editor checked · {date}** | An editor reviewed documented evidence for this capability on {date}. Not a quality guarantee. |
-| `claim_source=owner_declared` | **Owner reported · {date}** | The shop's representative reported this. Not independently checked. |
-| `claim_source=imported` | **Imported from {source} · {date}** | Recorded by a data source. Not checked by us. |
+| `evidence_level=editor_verified` | **Editor checked · {date}** | An editor reviewed documented evidence for this capability on {date}. Not a quality guarantee. |
+| `evidence_level=owner_declared` | **Owner reported · {date}** | The shop's representative reported this. Not independently checked. |
+| `evidence_level=imported` | **Imported from {source} · {date}** | Recorded by a data source. Not checked by us. |
 | `provision=in_house` / `outsourced` / `unknown` | **In-house** / **Outsourced** / **Not confirmed** | Where production happens, as reported. |
 | `claim_status=approved` | **Owner claimed · since {date}** | An editor approved this account's association with the business. Not a seal of quality or capability. |
 | (count) | **Capabilities reviewed: {n} of {m}** | How many listed capabilities an editor has checked. |

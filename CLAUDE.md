@@ -6,7 +6,7 @@
 Build **Print Shop Atlas**, a distinctive capability-led public directory of print shops created by PREPTA. Users must get value without ever visiting PREPTA. Be openly transparent about PREPTA authorship while keeping organic listing/search unbiased.
 
 ## Authoritative Markdown source order
-1. `docs/01-PRODUCT-SPEC.md` — 50 requirements, journeys, non-goals, gates.
+1. `docs/01-PRODUCT-SPEC.md` — 54 requirements (FR-001–FR-054 since v1.1), journeys, non-goals, gates.
 2. `docs/02-BRAND-SYSTEM.md` — priority-one art direction and identity.
 3. `docs/05-TRUST-AND-PRIVACY.md` — non-negotiable data, disclosure and rights safeguards.
 4. `docs/03-ARCHITECTURE.md` — technical baseline and deep module seams.
@@ -29,7 +29,7 @@ If documents disagree, stop, explain the inconsistency and write an ADR before i
 ## Skill flow
 1. Human installs plugin and invokes `/setup-matt-pocock-skills`, selects **local Markdown issues** and docs folder.
 2. Human pastes `prompts/01-SPEC-REVIEW.md` and reviews output. Product spec already exists; `/to-spec` is optional for major rewrites, not required to re-create it.
-3. Human calls `/to-tickets` referencing canonical spec; confirm all 50 FRs are covered in a valid DAG of Markdown issues.
+3. Human calls `/to-tickets` referencing canonical spec; confirm all 54 FRs (FR-001–FR-054) are covered in a valid DAG of Markdown issues.
 4. Human invokes `/implement` per ticket, each ticket in a new GitButler lane. Not `/implement-spec`: it uses one worktree per implementer, which ADR-0002 forbids. The skill uses TDD/review per its contract.
 5. Human pastes `prompts/02-IMPLEMENT.md` for build-level constraints, especially when starting or resuming implementation.
 6. Record real results, blockers, design signoffs and release status in `docs/STATUS.md`.

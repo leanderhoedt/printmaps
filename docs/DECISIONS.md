@@ -9,7 +9,7 @@ The initial baseline is a proposal. Record actual human approval and nontrivial 
 | D-003 | PREPTA disclosure | Explicit, subordinate maker credit; neutral search | **Approved 2026-10-29: "A project by PREPTA"** (ADR-0003) | Strings in `docs/brand/COPY.md` §2/§9; never claim independence |
 | D-004 | Launch region | Belgium pilot, extensible to Benelux | Proposed | Approve sourced starting region |
 | D-005 | UI language | English first, NL/FR ready | Proposed | Confirm; DP-24 adds NL/FR search aliases |
-| D-006 | DB/auth/storage | Supabase PostgreSQL/PostGIS/Auth/Storage | Proposed | DP-26 recommends keeping it; ADR-0004 (data access, DP-18) at implementation start |
+| D-006 | DB/auth/storage | Supabase PostgreSQL/PostGIS/Auth/Storage | Proposed | DP-26 recommends keeping it; data-access ADR (DP-18) at implementation start |
 | D-007 | Map tech | MapLibre + compliant hosted tiles | Proposed | Choose tile provider and legal terms (DP-16, before Gate C) |
 | D-008 | PREPTA URL/assets | Supplied by owner, never guessed | Blocked | Provide verified URL and approved logo/assets |
 | D-009 | Initial real dataset | Licensed, manually moderated | Blocked | Provenance/license and source approval; DP-25 recommends no OSM import in pilot |
@@ -21,14 +21,16 @@ The initial baseline is a proposal. Record actual human approval and nontrivial 
 | D-015 | Brand mark/wordmark | 3 explorations in `docs/brand/marks/` | **Approved 2026-10-29: Mark 1 "Sheet Point", subject to final visual validation** (ADR-0003) | Validation in `docs/brand/logo/` (D-025) |
 | D-016 | Evidence/claim label vocabulary | Editor checked / Owner reported / Imported from [source] / Owner claimed / Capabilities reviewed n of m | **Approved via DP-AM** (AM-07, AM-13) | Field renamed `evidence_level` (CONSISTENCY-AUDIT K-05) |
 | D-017 | Search, ranking, in-house semantics | SPEC-AUDIT A-01…A-03 | **In-house + ranking approved via DP-AM** (AM-01, AM-02) | The search parser (A-03) is AM-16: needs approval (D-023) |
-| D-018 | Taxonomy + editorial copy source of truth | Repo `content/` files synced to DB | **Approved via DP-AM** (AM-10) | FR-037 conflict resolved |
+| D-018 | Taxonomy + editorial copy source of truth | Repo `content/` files synced to DB | **Approved via DP-AM** (AM-10) | ADR-0004; FR-037 conflict resolved |
 | D-019 | Analytics | No client analytics, zero anonymous cookies, server aggregates | FR-033 scope **approved via DP-AM** (AM-09); "no client analytics in MVP" is still a proposed default | Counsel to confirm no consent banner needed |
 | D-020 | Accessible vermilion token | Add `--vermillion-ink #C2381F`; `#EC5037` graphics/≥24px only | **Approved 2026-10-29** (owner approved `#C2381F`; AM-14) | `docs/brand/DESIGN-TOKENS.md` |
 | D-021 | Lane landing policy | Land after green checks + `/code-review`, no unresolved critical/high | **Approved 2026-10-29** | ADR-0002 amendment; log in `docs/review/LANE-LOG.md`; brand/architecture/irreversible/production still need the owner |
 | D-022 | Consistency-pass doc fixes | K-05…K-14 applied (terminology/doc sync); K-01…K-04 interpretations | Applied 2026-10-29; **owner may veto** | `docs/review/CONSISTENCY-AUDIT.md` |
 | D-023 | Search parser rule (AM-16) | place → taxonomy alias → text, as visible chips; NL/FR aliases | Proposed, needs owner approval | Until approved, FR-006 applies as written |
 | D-024 | Nomination website optional (AM-17) | URL **or** a note on how you know the shop | Proposed, needs owner approval | Until approved, FR-020 applies as written (URL required) |
-| D-025 | Brand validation designs | Landing (desktop/mobile, interactive map), shop page, IG 4:5 + 9:16, OG, claim flow, logo validation | Pending owner approval | Gate before `/to-tickets` (ADR-0003 §6) |
+| D-025 | Brand validation designs | Landing (desktop/mobile, interactive map), shop page, IG 4:5 + 9:16, OG, claim flow, logo validation | Pending owner approval | Gate before `/to-tickets` (owner's order, ADR-0003 "Order") |
+| D-026 | Phone default on `/explore` | Map-first with results sheet (K-04) vs list-first (CONCEPT-A §10) | Proposed, needs owner decision | Shown in the validation designs; list-first stays in force until decided |
+| D-027 | Landing H1 + long attribution sentence | COPY §2–3 proposals | Proposed, needs owner decision | Approved together with the validation designs |
 
 All proposals and defaults with alternatives: `docs/review/DECISION-PACK.md`.
 

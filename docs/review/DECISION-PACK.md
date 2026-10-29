@@ -1,6 +1,6 @@
 # Decision Pack — Gate A
 
-**Date:** 2026-10-29 · **Status:** Proposals. Only DP-22 is accepted, because it records your explicit instruction. **No other approval has been given and none is assumed.**
+**Date:** 2026-10-29 · **Status:** The owner's decisions of 2026-10-29 are recorded in §A (DP-01, DP-02, DP-AM, landing) along with DP-22. Everything else is a proposal, and no other approval is assumed.
 Each item lists the choice, the recommendation, the alternatives and their effect. Gate-level status lives in `docs/DECISIONS.md`; per-item status lives here. ADRs are written when a choice is approved.
 
 ## A. Your choices needed now (Gate A)
@@ -24,7 +24,7 @@ Still open: AM-16, AM-17 and the validation designs (DECISIONS D-023…D-025).
 | ID | Decision | Default until decided | Who |
 |---|---|---|---|
 | D-001 | Public name + domain + trademark | `siteName`/`siteUrl` config; working name only | You + counsel |
-| D-008 | PREPTA URL, display name, official assets | Text-only "built by PREPTA". Link omitted until `NEXT_PUBLIC_PREPTA_URL` is set. PREPTA panel hidden. | You |
+| D-008 | PREPTA URL, display name, official assets | Text-only "A project by PREPTA" (ADR-0003). Link omitted until `NEXT_PUBLIC_PREPTA_URL` is set. PREPTA panel hidden. | You |
 | D-009 | Licensed starter dataset (Belgium pilot city cluster) | Demo fixtures only; importer built and tested | You + editor |
 | D-010 | Data controller, contact email, privacy/terms text | `/privacy`, `/terms` stubs clearly marked "pending legal review"; production build fails without `CONTACT_EMAIL` | You + counsel |
 | DP-16 | Production map tiles | Provider-agnostic `NEXT_PUBLIC_MAP_STYLE_URL`; local minimal style in dev | You (cost/terms) |
@@ -37,7 +37,7 @@ Silence is **not** approval. Items that change canonical spec text (DP-04, DP-05
 
 | ID | Decision | Recommendation (default) | Alternatives considered | Effect |
 |---|---|---|---|---|
-| DP-03 | Maker credit strings | **Long:** "Print Shop Atlas is a free print-industry resource built by PREPTA. Listings are never ranked by commercial affiliation." **Short lockup:** "built by PREPTA". Text only; no PREPTA logo until official assets arrive. | "by PREPTA", "created by", "Made by the team behind PREPTA" | One canonical wording everywhere. The Gate A prototypes vary casing and typography by concept; final strings live in the copy deck after the brand choice. Satisfies FR-030 / 043 / 044 and 02 §Brand architecture. |
+| DP-03 | Maker credit strings | **Superseded 2026-10-29:** the short form is "A project by PREPTA" (owner-approved, ADR-0003); the long form is proposed in `COPY.md` §2 (D-027). Originally proposed: long "…resource built by PREPTA…", short "built by PREPTA". Text only; no PREPTA logo until official assets arrive. | "by PREPTA", "created by", "Made by the team behind PREPTA" | One canonical wording everywhere. The Gate A prototypes vary casing and typography by concept; final strings live in the copy deck after the brand choice. Satisfies FR-030 / 043 / 044 and 02 §Brand architecture. |
 | DP-04 | Evidence and claim labels | SPEC-AUDIT AM-07 table: **Editor checked**, **Owner reported**, **Imported from [source]**, **Owner claimed**, **Capabilities reviewed: n of m** | Keep "Owner confirmed" / "Editorially checked" / "Business claimed" | Removes overclaiming wording; one vocabulary in code, UI and docs. |
 | DP-05 | `in_house_only` semantics | SPEC-AUDIT A-01 (excludes outsourced and unknown; per selected facet; ≥ 1 in-house with no selection) | Disable the toggle until a capability is selected (breaks scenario 2 as written) · exclude unknown only | Deterministic tests (TEST-SEAMS S1). |
 | DP-06 | Search parsing + ranking | A-03 parser (place → taxonomy alias → text, shown as chips) + A-02 formula with an exhaustive input list | Plain full-text only (fails "city, shop or specialty") · weighting by evidence/completeness (rewards over-declaring, invites gaming) | Neutral, explainable ranking; methodology page can quote it. |
@@ -51,8 +51,8 @@ Silence is **not** approval. Items that change canonical spec text (DP-04, DP-05
 | DP-14 | URL state and geolocation privacy | SPEC-AUDIT A-04 (bbox to 3 decimals; geolocated anchor to 2 decimals; never logged; push vs replace history) | Store exact lat/lng in the URL | Shared links don't leak precise user location. |
 | DP-15 | Places and "near" search | Licensed, versioned **gazetteer** (municipalities, postal codes, regions, NL/FR/EN aliases); public search never calls a third-party geocoder | Public geocoding proxy (cost, privacy, ToS, outage dependency) | FR-012 / 047 simpler and more private. Data source licence to be verified (candidates: Statbel, bpost, GeoNames). |
 | DP-17 | Shop coordinates provenance | Editors place pins manually (or use an official address registry if its licence allows), recorded in `coordinates_source` | Bulk third-party geocoding (storage often prohibited) | Licence-clean coordinates for a 100–200 shop pilot. |
-| DP-18 | Data access approach (03 asks for an ADR) | SQL migrations as source of truth. `supabase-js` with generated types. Discovery as one SQL function behind `lib/discovery`. Public projection views. No ORM. | Drizzle/Prisma (a second schema source, harder RLS) | One typed path; RLS stays primary. ADR-0004 at implementation start. |
-| DP-19 | Image export renderer (03 asks for an ADR) | Next `ImageResponse` (Satori + resvg) for PNG. `sharp` for JPEG and EXIF stripping. Bundled TTF fonts. Template = brand-approved component. | Headless browser screenshots (heavy, slower, flakier) | Real bytes; deterministic; testable (seam S5). ADR-0005 with the OG/export slice. |
+| DP-18 | Data access approach (03 asks for an ADR) | SQL migrations as source of truth. `supabase-js` with generated types. Discovery as one SQL function behind `lib/discovery`. Public projection views. No ORM. | Drizzle/Prisma (a second schema source, harder RLS) | One typed path; RLS stays primary. An ADR at implementation start. |
+| DP-19 | Image export renderer (03 asks for an ADR) | Next `ImageResponse` (Satori + resvg) for PNG. `sharp` for JPEG and EXIF stripping. Bundled TTF fonts. Template = brand-approved component. | Headless browser screenshots (heavy, slower, flakier) | Real bytes; deterministic; testable (seam S5). An ADR with the OG/export slice. |
 | DP-20 | Admin/editor hardening | Role grants only via documented CLI/SQL; TOTP MFA for editor/admin required before Gate C | Magic link only | Closes email-compromise-equals-admin. |
 | DP-21 | Retention schedule | SPEC-AUDIT G-01 periods | Keep everything (GDPR risk) | Purge job + tests (FR-051). |
 | **DP-22** | Version control | **GitButler: one new lane per change; never worktrees; `/implement` per ticket instead of `/implement-spec`; `but land` only with your approval** | `/implement-spec` with worktrees (conflicts with your rule) | **ACCEPTED. Your instruction 2026-10-29. ADR-0002.** |

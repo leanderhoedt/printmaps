@@ -7,7 +7,7 @@
 ## Context
 Gate A required two differentiated directions with real compositions (spec §10, `docs/02` §Two visual territories). Both were rendered, screenshot-verified and axe-checked (`docs/brand/BRAND-DECISION.md`, `docs/brand/SCREEN-REVIEW.md`). The recommendation was A + Mark 1 (weighted 106/115 vs 82/115). B's main risk was its Yellow Pages / paid-directory association.
 
-## Decision (owner's words, condensed; nothing added)
+## Decision (owner's words, condensed; phrases in quotes are verbatim)
 1. **Direction A, "Printed Atlas"**: ivory / ink / vermilion, including the `#C2381F` accent.
    - It must feel premium, distinctive, contemporary and credible: not a vintage newspaper, traditional print catalogue or generic SaaS dashboard.
    - "Printed Atlas" names the visual direction only. The working product name stays **Print Shop Atlas**.
@@ -25,7 +25,7 @@ Gate A required two differentiated directions with real compositions (spec §10,
    - Print Shop Atlas must feel like an independent, trustworthy industry resource.
    - Tasteful, transparent **"A project by PREPTA"** attribution.
    - No aggressive advertising or PREPTA visual takeover.
-   - Contextual PREPTA discovery only where it doesn't cost credibility.
+   - "Design opportunities for contextual PREPTA discovery without sacrificing the atlas's credibility." The proposed surfaces are listed in `COPY.md` §9.
 5. **Mark 1 "Sheet Point"**, preferred, subject to final visual validation:
    - contemporary, premium and distinctive;
    - crop marks and point recognisable at 16/32/64px;
@@ -47,7 +47,9 @@ Gate A required two differentiated directions with real compositions (spec §10,
 
 ## Interpretation notes (flagged, not silently resolved)
 - **"Feel independent" vs. transparency.** The spec forbids claiming independent *ownership* (FR-043; §0.2 "not described as independent of PREPTA in corporate ownership"). Resolution: independence is expressed through **editorial neutrality and restraint** (no PREPTA in search, map, ranking or profiles; neutral methodology). Copy never says "independent". The wording rule is in `COPY.md` §9.
-- **Attribution wording.** "A project by PREPTA" replaces "built by PREPTA" as the canonical short form. It is an "approved equivalent" under FR-030.
+- **Attribution wording.** "A project by PREPTA" (owner-approved) replaces "built by PREPTA" as the canonical short form. It is an "approved equivalent" under FR-030. The long footer/About sentence in `COPY.md` §2 is a **proposal**, approved together with the validation designs.
+- **Landing H1.** The owner required a 3-second comprehension test but did not approve specific wording. The H1 in `COPY.md` §3 is a **proposal** shown in the validation designs.
+- **Order.** Owner, 2026-10-29: "Once the specifications are consistent and the remaining brand/landing approvals are completed, use the Matt Pocock skills workflow to generate dependency-ordered implementation tickets." So validation-design approval comes before `/to-tickets`.
 - **Accent.** `#C2381F` (`--vermillion-ink`) is the brand accent for everything text-sized and for the logo point. `#EC5037` remains for graphics and display text ≥ 24px only (contrast evidence: `docs/brand/tools/contrast.mjs`).
 
 ## Alternatives considered
@@ -55,7 +57,7 @@ Gate A required two differentiated directions with real compositions (spec §10,
 - Hybrid A+B: rejected. The spec says implement one concept consistently.
 
 ## Consequences
-- Tokens: `docs/brand/DESIGN-TOKENS.md` (final). Shared implementation: `docs/brand/system/atlas.css`. Logo: `docs/brand/logo/`.
+- Tokens: `docs/brand/DESIGN-TOKENS.md`. Shared implementation `docs/brand/system/atlas.css` and logo `docs/brand/logo/` arrive in the `brand-system-validation` lane.
 - Validation designs live in `docs/brand/validation/`. The owner approves them before `/to-tickets`.
 - The OG/social renderer embeds static TTF instances of Space Grotesk and IBM Plex. The production map style is built from the map tokens.
 

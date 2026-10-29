@@ -3,7 +3,7 @@
 **Date:** 2026-10-29 · **Status:** Proposal to feed `/to-tickets`. **Not a task tracker.** Tickets live only in `.scratch/` once `/to-tickets` runs.
 Every slice is UI → service → DB → tests, demoable on its own, and traced to FR IDs.
 - Slices are **SL0–SL14**. Test seams are **S1–S11** (`TEST-SEAMS.md`); the IDs are deliberately different.
-- FR-051–054 are the proposed additions in `SPEC-AUDIT.md` §4.
+- FR-051–054 were added in spec v1.1 (owner-approved via DP-AM). The canonical FR→slice→seam→scenario matrix is `CONSISTENCY-AUDIT.md` §4.
 
 ## 1. Slice graph
 

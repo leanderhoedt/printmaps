@@ -1,8 +1,8 @@
 # Design Tokens — Print Shop Atlas (Direction A: Printed Atlas)
 
-**Status:** Direction A approved by the project owner on 2026-10-29 (ADR-0003). Validation designs are pending, so these tokens are **final for validation designs and implementation**. Changing them changes the approved identity: that needs an ADR and owner approval.
+**Status:** Direction A approved by the project owner on 2026-10-29 (ADR-0003). The colour, type, space and signature tokens are final for validation designs and implementation; changing them needs an ADR and owner approval. **Logo tokens (§6) stay provisional until the mark validation is approved (D-025).**
 **Not PREPTA's identity.** These are Print Shop Atlas tokens, not verified PREPTA colours.
-**Contrast evidence:** `node docs/brand/tools/contrast.mjs` (exit 0). Every new pair added here must be added to that script.
+**Contrast evidence:** `node docs/brand/tools/contrast.mjs` (exit 0) checks every semantic and social pair in this file, light and dark (section "Approved A"). Any new pair must be added there.
 
 "Printed Atlas" is the name of the visual direction. The product's working name stays **Print Shop Atlas**.
 
@@ -22,7 +22,7 @@
 | `--sage` | `#C7D9CE` | `#31433A` | Applied-filter pills, calm bands, parks. Ink text only on sage. |
 | `--focus` | `#205CCB` | `#B7C5FF` | Focus ring |
 | `--error` | `#B72626` | `#FF9A9A` | Errors only |
-| `--white` | `#FFFFFF` | `#FFFFFF` | Labels on `--vermillion-ink` / `--cobalt` |
+| `--on-accent` | `#FFFFFF` | `#151A1D` | Labels on `--vermillion-ink` / `--cobalt` fills. Dark is a **dark** label: white on the dark accents would be 2.56:1 / 2.42:1. |
 
 ### Map tokens (MapLibre style source)
 | Token | Light | Dark | Layer |
@@ -47,7 +47,7 @@ These keep B's ambition inside A's language. They are the **only** places full-b
 
 ## 2. Semantic aliases (what components use)
 
-`--color-page: var(--paper)` · `--color-surface: var(--panel)` · `--color-surface-selected: var(--panel-2)` · `--color-text: var(--ink)` · `--color-text-secondary: var(--muted)` · `--color-border: var(--line)` · `--color-border-strong: var(--ink)` · `--color-action: var(--vermillion-ink)` · `--color-action-label: var(--white)` · `--color-link: var(--cobalt)` · `--color-focus: var(--focus)` · `--color-danger: var(--error)` · `--marker-bg: var(--ink)` · `--marker-fg: var(--paper)` · `--marker-selected-bg: var(--vermillion-ink)` · `--marker-selected-fg: var(--white)` · `--marker-selected-halo: var(--vermillion)` · `--cluster-bg: var(--cobalt)` · `--cluster-fg: var(--white)`.
+`--color-page: var(--paper)` · `--color-surface: var(--panel)` · `--color-surface-selected: var(--panel-2)` · `--color-text: var(--ink)` · `--color-text-secondary: var(--muted)` · `--color-border: var(--line)` · `--color-border-strong: var(--ink)` · `--color-action: var(--vermillion-ink)` · `--color-action-label: var(--on-accent)` · `--color-link: var(--cobalt)` · `--color-focus: var(--focus)` · `--color-danger: var(--error)` · `--marker-bg: var(--ink)` · `--marker-fg: var(--paper)` · `--marker-selected-bg: var(--vermillion-ink)` · `--marker-selected-fg: var(--on-accent)` · `--marker-selected-halo: var(--vermillion)` · `--cluster-bg: var(--cobalt)` · `--cluster-fg: var(--on-accent)`. Danger hover label: `var(--panel)` (both themes).
 
 ## 3. Typography
 
@@ -63,7 +63,7 @@ These keep B's ambition inside A's language. They are the **only** places full-b
 | `--fs-body` | 17px desktop / 16px ≤ 767px · lh 1.5 |
 | `--fs-small` | 14–15px · lh 1.45 |
 | `--fs-label` | 12–13px mono, uppercase, tracking +0.06em |
-| `--fs-caption` | 13px; never below 12px anywhere |
+| `--fs-caption` | 13px. Readable text never goes below 12px. Decorative `aria-hidden` grid references (S4) may use 11px. |
 
 Numerals: `font-variant-numeric: tabular-nums` for counts, dates and catalogue numbers.
 Licences: all SIL OFL 1.1. Production self-hosts (`next/font/local` or `next/font/google` self-hosting). The social and OG renderer embeds static TTF instances.
@@ -100,7 +100,7 @@ These are the identity. Use them consistently, and only from data.
 
 ## 6. Logo tokens
 
-See `docs/brand/logo/` once validated.
+See `docs/brand/logo/` (added in the `brand-system-validation` lane) once validated.
 
 | Token | Value |
 |---|---|
@@ -116,6 +116,6 @@ See `docs/brand/logo/` once validated.
 |---|---|---|---|
 | Instagram 4:5 feature | 1080×1350 | 64px margins | Ink plate or vermilion field for impact. Paper plate for calm editorial. |
 | Instagram 9:16 story / Reel cover | 1080×1920 | 250px top + 250px bottom kept clear of key text; centre 1080×1420 | The Reel cover's profile-grid crop shows the centre ~1080×1350. Keep the headline inside it. |
-| Open Graph / link preview | 1200×630 | 60px margins; key content inside the centre 1080×566 | Reddit and chat apps may crop thumbnails toward the centre. No text in the outer 60px. |
+| Open Graph / link preview | 1200×630 | 60px margins → key content inside the centre 1080×510 | Reddit and chat apps may crop thumbnails toward the centre. No text in the outer 60px. |
 
 Every artboard carries: the source of any number ("Counts from …"), `A project by PREPTA` (small), and **no** contact data. Until real data exists, artboards say `ILLUSTRATIVE · DEMO DATA`.

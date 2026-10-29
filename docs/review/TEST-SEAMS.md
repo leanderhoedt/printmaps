@@ -86,6 +86,7 @@ Ghent coordinates are placed so the distance order from the Ghent centroid is D0
 - `{place:'ghent', inHouse:true}` (no capability selected) → every result has ≥ 1 `in_house` capability. D10 (only `unknown`) and D03 (only `outsourced`) are excluded.
 - For **every** query in the S1 table, D15, D16, D17 and D20 never appear (FR-049).
 - Ranking invariance: approving a claim on D07, adding approved media to D10, or adding 5 owner-declared capabilities to D03 leaves the order unchanged (FR-011/032).
+- The ranking function's source view exposes **exactly** the allowlisted columns. The assertion on its column list proves claim, media, completeness and commercial columns cannot be ranking inputs (FR-011, CONSISTENCY-AUDIT K-06).
 - `bbox=[3.65,51.00,3.80,51.10]` (lng,lat order) returns Ghent shops and no Liège ones. A swapped-order bbox returns 0 rows. This is the regression test for PostGIS axis order.
 - Keyset pagination with `pageSize:2` → pages concatenate to the full list with no duplicates or skips.
 - Limits → `400` with a field message:
@@ -160,6 +161,7 @@ Ghent coordinates are placed so the distance order from the Ghent centroid is D0
   - `/places/be/gent` → `308` to `/places/be/ghent`.
 - Profile JSON-LD: `@type=LocalBusiness`, no `aggregateRating`, no `telephone` when not public. D14 has no `geo`.
 - `robots.txt` disallows `/admin`, `/dashboard`, `/api`, `/report`.
+- Temporary suppression from a `removal_privacy` request (FR-052) makes the profile return the same 404 as a never-existing slug. Its historical slugs return 404, never a 308 (FR-019).
 
 ### S7 Browser journeys
 | Journey | Viewport/project | Pass condition |
@@ -183,6 +185,8 @@ Ghent coordinates are placed so the distance order from the Ghent centroid is D0
   - Approved content missing → absent.
 - `DEMO_MODE=true` with a production env → build/start exits non-zero with a clear message (G-16).
 - Clean-checkout install script → exit 0 (scenario 13).
+- The role-grant CLI (FR-053) grants and revokes `editor`/`admin` through its privileged connection. The same change attempted with the app's database roles fails on grants.
+- The gazetteer seed (FR-054) records its source, licence and version. If AM-16 is approved, a taxonomy/place alias collision fails `content:sync`.
 
 ### S9 Privacy & analytics
 - `recordEvent('search_performed', {resultCount, hasQuery})` → a daily aggregate counter. Passing a raw `query` or `lat` is a type error and is dropped at runtime.
@@ -192,10 +196,11 @@ Ghent coordinates are placed so the distance order from the Ghent centroid is D0
   - +91d after a decision deletes claim evidence objects.
   - Audit rows survive with pseudonymous IDs (FR-051).
 - Every admin export's column set ⊆ the allowlist (no emails; R-15).
+- The owner-panel PREPTA link `href` carries only the documented static UTM parameters, with no user, shop or session identifiers (FR-033, K-12).
 
 ### S10 Import
 - Dry run → a preview with row-level results and **zero writes** (row counts unchanged).
-- `invalid.csv` → per-row errors: missing name, URL, swapped coordinates detected, outside Belgium. The formula cell is stored as text.
+- `invalid.csv` → per-row errors: missing name, bad URL, postal code not matching the place, swapped coordinates detected, point outside the coverage countries (pilot: BE polygon). The formula cell is stored as text (FR-036, FR-054).
 - Approve → each created shop has a `source_id` with licence and attribution.
 - Rollback → untouched rows are suppressed; claimed or edited rows are flagged, not touched (A-14).
 
@@ -205,11 +210,11 @@ Ghent coordinates are placed so the distance order from the Ghent centroid is D0
 - Magic-link e2e: request → read the latest message from the local mail catcher's HTTP API (confirm the endpoint for the installed Supabase CLI version) → open the link → signed in.
 
 ### FR-051 … FR-054 (spec v1.1)
-The binding acceptance criteria are in `docs/review/CONSISTENCY-AUDIT.md` §3. Seams:
+The binding acceptance criteria are in `docs/01-PRODUCT-SPEC.md` §4.10. Seams:
 - **FR-051:** S9 `purge(clock)`.
 - **FR-052:** S2 request types and priority queue; S6 identical 404 under temporary suppression.
-- **FR-053:** S4 MFA assurance and no role API; S8 role-grant CLI.
-- **FR-054:** S1 parser table (`Gand`/`9000` → ghent); S8 gazetteer seed and alias-collision check; S10 import rejects postal mismatch, out-of-Belgium points and swapped coordinates.
+- **FR-053:** S4 MFA assurance and DB-privilege test on role assignments; S8 role-grant CLI.
+- **FR-054:** S1 parser table (`Gand`/`9000` → ghent); S8 gazetteer seed and alias-collision check; S10 import rejects postal mismatch, points outside the coverage countries (pilot: BE polygon) and swapped coordinates.
 
 Spec scenarios 14–17 are their end-to-end evidence.
 

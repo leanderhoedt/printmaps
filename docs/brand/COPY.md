@@ -15,7 +15,7 @@ Changing the tone, attribution or positioning lines needs owner approval. Fixing
 |---|---|
 | Product (working name) | **Print Shop Atlas** ("Printed Atlas" is the internal design-direction name and never appears in UI) |
 | Short attribution (lockups, hero line, social, emails) | **A project by PREPTA** |
-| Long attribution (footer, About, press) | **Print Shop Atlas is a free print-industry resource, a project by PREPTA. Listings are never ranked by commercial affiliation.** |
+| Long attribution (footer, About, press) | **Print Shop Atlas is a free print-industry resource, a project by PREPTA. Listings are never ranked by commercial affiliation.** *(Proposed; approved with the validation designs, D-027)* |
 | Methodology one-liner | Listings are free, sorted by relevance, distance and name, and never by payment or by whether a shop uses PREPTA. |
 
 ## 3. Landing (the 3-second test)
@@ -24,10 +24,10 @@ Within 3 seconds a visitor must know: **you can find print shops here, by place 
 | Slot | Copy |
 |---|---|
 | Eyebrow (mono) | `A FIELD GUIDE TO PRINT SHOPS — STARTING IN BELGIUM` |
-| H1 | **Find the right print shop, not just the nearest one.** |
+| H1 | **Find the right print shop, not just the nearest one.** *(Proposed, D-027)* |
 | Subhead | Search by city, process or finishing. See who prints in-house, and go straight to the shop. |
 | Search label | Search a city, print shop or specialty |
-| Search placeholder | Ghent, risograph, foil… |
+| Search placeholder | Ghent, risograph, foil… *(needs AM-16; without it: "Ghent, 9000 or a shop name")* |
 | Primary button | Search the atlas |
 | Map CTA (on the live map) | Explore the map |
 | Quick chips label | Popular processes |
@@ -58,7 +58,7 @@ Within 3 seconds a visitor must know: **you can find print shops here, by place 
 | Loading | Finding shops… (status message for screen readers) |
 | Malformed link | Some filters in this link weren't recognised and were skipped. |
 
-## 6. Evidence and provision labels (canonical, AM-07)
+## 6. Evidence and provision labels (mirrors spec §6, the canonical table; provision tooltips are refined per value)
 | Label | Tooltip |
 |---|---|
 | **In-house** | Production happens at this shop, as reported. |
@@ -67,8 +67,8 @@ Within 3 seconds a visitor must know: **you can find print shops here, by place 
 | **Editor checked · {date}** | An editor reviewed documented evidence for this capability on {date}. Not a quality guarantee. |
 | **Owner reported · {date}** | The shop's representative reported this. Not independently checked. |
 | **Imported from {source} · {date}** | Recorded by a data source. Not checked by us. |
-| **Owner claimed · since {date}** | An editor approved this account's link to the business. Not a seal of quality or capability. |
-| **Capabilities reviewed: {n} of {m}** | How many listed capabilities an editor has checked. |
+| **Owner claimed · since {date}** | An editor approved this account's association with the business. Not a seal of quality or capability. |
+| **Capabilities reviewed: {n} of {m} · {date}** | How many listed capabilities an editor has checked; {date} is the latest editor check. |
 Never show a bare "Verified" or a check icon without one of these strings.
 
 ## 7. Shop profile
@@ -107,8 +107,11 @@ Never show a bare "Verified" or a check icon without one of these strings.
 | About → "Who builds Print Shop Atlas" | PREPTA makes prepress software for print businesses. We built Print Shop Atlas as a free, editorially neutral resource. Listings don't depend on using PREPTA, and PREPTA can't see what you search. *(Product description to be confirmed by PREPTA before launch.)* | Always (approved copy pending) |
 | Owner dashboard: resource panel, labelled **Provided by PREPTA** | Preparing files for print? PREPTA's preflight checks can help. Optional, and never needed to claim, edit or publish your listing. [Open PREPTA ↗] | Only when `NEXT_PUBLIC_PREPTA_URL` + approved claims exist (FR-031) |
 | Transactional email footer | Print Shop Atlas is a free resource, a project by PREPTA. You're receiving this because of your listing request. | Transactional emails only |
-| Press page | Long attribution + "Made by the PREPTA team" in the creator credit | Always |
+| Methodology page | "Who builds Print Shop Atlas" paragraph + how ranking stays independent of commercial affiliation (never "independent" as a claim) | Always |
+| Privacy policy | Controller identity (PREPTA legal entity, pending D-010) + the short attribution | Always |
+| Press page | Long attribution; creator credit "A project by PREPTA" | Always |
 | Social / OG | "A project by PREPTA" (small, bottom) | Always |
+| Educational sidebar (`docs/04` "clearly bounded educational sidebar") | A boxed "From PREPTA" note on editorial pages about preparing print files, linking to PREPTA's material | LATER with Stories, approved content only, and never on search, map or profiles |
 | **Never** | Search results, map, markers, profiles' main content, ranking, nomination forms, any banner | — |
 
 ## 10. Social and preview templates
@@ -126,4 +129,4 @@ Never show a bare "Verified" or a check icon without one of these strings.
 Your Print Shop Atlas sign-in link · We received your claim for {shop} · Your claim for {shop} was approved · About your claim for {shop} · We received your correction for {shop} · Your print shop profile is live on Print Shop Atlas
 
 ## 12. Never say
-`#1 printer marketplace` · `every print shop` · `verified quality` · `instant quotes` · `powered by AI` · `independent` (about ownership) · `trusted partner` · `best printers` · claims that a shop uses PREPTA · any number not computed from the database (or labelled demo data).
+`#1 printer marketplace` · `every print shop` · `verified quality` · `instant quotes` · `powered by AI` · `independent` (any use in UI copy) · `trusted partner` · `best printers` · claims that a shop uses PREPTA · any number not computed from the database (or labelled demo data).
