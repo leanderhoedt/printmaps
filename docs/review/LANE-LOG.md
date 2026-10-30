@@ -427,3 +427,37 @@ Content: ticket 01 (`.scratch/atlas-v1/issues/01-walking-skeleton.md`).
 | low | Cache tags inline; evidence data clump; label module location; repeated "missing" markup; per-prefetch queries; ADR-0007 missing from DECISIONS and template sections; only one capability asserted; empty capability table; invented "a data source" copy; branch note; stale README, docs/03 and STATUS lines; canonical metadata and `fixture` source type outside scope | Low | Cache-tag module with TEST-SEAMS S6 names; `evidenceLabel(capability)`; `lib/shops/capability-labels.ts`; `Missing` component; prefetch skip; D-006 points to ADR-0007, which has "Requirements affected" and "Revisit"; all five D01 rows asserted; "Not provided" when a shop has no capabilities; imported evidence needs a source (DB constraint, no invented copy); migration notes single location; docs fixed; canonical left to ticket 09; `other` source type |
 
 Unresolved critical/high findings: **none**.
+
+## adr-0007-security-review
+
+Content: the owner-requested security review of ADR-0007 before it becomes the pattern for later database-backed features (`docs/review/ADR-0007-SECURITY-REVIEW.md`, D-034). It also fixes ticket 01 (`.scratch/atlas-v1/issues/01-walking-skeleton.md`, follow-up comment).
+- Migration `20261031100000_public_read_hardening`: least-privilege projection owner `projection_reader`; write privileges revoked; deny-by-default privileges.
+- Public client with a 2 s timeout and no retries. Proxy: a `no-store` 503, and a matcher for every path under a listing.
+- Tests: pgTAP (`pnpm test:db`), REST boundary as `anon` and `authenticated`, Proxy unavailability, e2e request matrix and client navigation.
+- `pnpm db:advisors` with evaluated exceptions.
+- ADR-0007 dated amendment; TEST-SEAMS S4/S6, docs/03, docs/06, README, CLAUDE.md commands.
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude, Node 24.14.1) | First commit (security-invoker draft): `pnpm check` exit 0 (43 unit) · `pnpm test:integration` exit 0 (14) · `pnpm test:db` PASS (6) · `pnpm test:e2e` exit 0 (126 passed). After the review fixes (definer views owned by `projection_reader`): `pnpm check` exit 0 (40 unit) · `pnpm test:integration` exit 0 (15) · `pnpm test:db` PASS (13) · `pnpm db:advisors` exit 0 (two evaluated lint-0010 exceptions) · `pnpm test:e2e` exit 0 (126 passed, 42 skipped server-only duplicates) · the client navigation test 120/120 over 12 repeats · `check-tickets.py` exit 0. Red check: the first privilege tests failed on the ticket 01 schema for F1–F3; the final suite is red there too but aborts once `projection_reader` is missing, so its count is not evidence; the function tripwires caught a deliberately bad function in a rolled-back transaction |
+| Review | Two-axis `/code-review` of `9d7ba6b...c85fbea`. Standards: 5 medium, 5 low, plus judgement smells. Spec: 3 medium, 5 low. Both re-checked `f851447`. Spec: 1 new medium (F9, SQL functions) and 2 lows. Standards: every earlier finding resolved, 8 new lows (R1–R8). All fixed (below) |
+| Landed | **yes**, 2026-10-31: `but land adr-0007-security-review --yes` after `but pull --check` (up to date). The next lane records the landed commit in STATUS |
+
+### Findings and resolutions (two-axis code review of the security lane)
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| P5 | Security-invoker views made `shops` directly readable over REST, against the owner's "Public roles cannot directly read restricted underlying tables" and TEST-SEAMS S4; the review doc claimed the tables exposed only the view columns | Medium (spec) | Design reversed: owner-rights views owned by the least-privilege `projection_reader`; the public roles have no privilege on the listing tables; S4 back to main plus additions |
+| P6 | Column grants to `authenticated` apply to every row any policy exposes, which collides with owner workflows (ticket 10) | Medium (spec) | Public data stays in the projections; a rule for ticket 10 is in the ADR-0007 amendment |
+| S8 | postgrest-js retried refused GETs with a backoff, so the "refused" 503 test equalled the hang test, and an outage would delay every request to the timeout | Medium (standards) | `db: { timeout: 2000, retry: false }` on the public client; refused asserted < 1 s (F8) |
+| S9 | e2e prefetch test: fixed sleep, never checked the prefetch, async listener race | Medium (standards) | Starts on `/`; `page.route` reads each body before fulfilling; `expect.poll` for the prefetch; the document is checked after the full-page fallback |
+| S7 | The GraphQL test could not fail | Medium (standards) | Pins the "not enabled" response; enabling GraphQL needs its own boundary test |
+| S2 | ADR §2 rewritten in place, losing the original text; §1 and the client docstring went stale | Medium (standards) | Original restored; dated amendment section (ADR-0002 pattern) |
+| S3 | "At most a wrong status" contradicted F7 (warm cached data) | Medium (standards) | Corrected in the ADR amendment and the review doc |
+| S1 / P1 | The review doc claimed every check was automated; LANE-LOG and STATUS had no entry | Medium | Automated or manual marked per row; forged `Next-Action` added to e2e; this entry and STATUS |
+| N1 | SQL functions planned in ADR §1 had no rule; a `postgres`-owned definer function would bypass RLS | Medium (spec re-check) | Rule in the amendment; pgTAP allowlist of executable functions and no RLS-bypassing definer functions (F9); both shown to catch a bad function |
+| low | Global PUBLIC execute revoke and supabase_admin defaults described too broadly; wrong rollback note; scripts missing from docs/06, docs/03 and CLAUDE.md; mixed role names; `member` vs the glossary; `URL` shadowing; thunks in `describe.each`; hard-coded counts; network I/O in unit tests and a private Next import; INFO lints hidden by `db:advisors`; only drafts tested; the derived-values rule decided the map design in advance; supabase_admin defaults; page reads without a timeout; the DB-fails-after-check case unstated | Low | All fixed: comments and docs corrected; `signedIn` and "public roles"; before/after row snapshot; Proxy tests moved to integration with a setup file; `scripts/db-advisors.mjs` prints INFO; pgTAP covers draft, pending, suppressed and archived; the derived-values rule removed; residuals stated |
+| N2 | CLAUDE.md commands line edited without a request (spec re-check) | Low | Kept: the standards review asked for it, and it documents the two new commands only |
+| R1–R8 | Standards re-check lows: rollback note did not revoke the role's grants; misleading red-check count; `no-store` asserted on 404s only; embedding test accepted any error and skipped the reachable projection path; no-retry trade-off undocumented for page reads; Proxy test vacuous without the anon key and with no lower bound on the hang; no pin for `projection_reader` CREATE; ticket numbers 39–40 vs 40–41 | Low | All fixed: rollback revokes first; wording corrected; e2e asserts `no-store` on the profile; exact 42501 and the `taxonomy_terms → public_shop_capabilities` path asserted; trade-off documented; the test sets its own key and bounds the hang at ≥ 1.9 s; pgTAP pins no CREATE; the amendment notes the correction |
+
+Unresolved critical/high findings: **none**.

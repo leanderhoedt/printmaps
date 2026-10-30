@@ -12,6 +12,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.mts",
+    "test:db": "supabase test db",
     "test:e2e": "playwright test",
     "test:e2e:evidence": "STACK_EVIDENCE=1 playwright test",
     "contrast": "node docs/brand/tools/contrast.mjs",
@@ -20,7 +21,8 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:env": "node scripts/db-env.mjs",
-    "db:types": "supabase gen types typescript --local > lib/db/types.ts"
+    "db:types": "supabase gen types typescript --local > lib/db/types.ts",
+    "db:advisors": "node scripts/db-advisors.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.118.0",

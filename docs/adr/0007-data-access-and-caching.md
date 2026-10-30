@@ -1,6 +1,6 @@
 # ADR-0007: Data access, caching and HTTP status for public pages
 
-**Status:** Accepted by Claude for ticket 01 (2026-10-30), within the locked stack (D-032). The owner may veto it; changing it needs a new ADR. Recorded in DECISIONS (D-006 row).
+**Status:** Accepted by Claude for ticket 01 (2026-10-30), within the locked stack (D-032). **Amended 2026-10-31** after the owner-requested security review (section "Amendment" below, D-034); the original text stands except where the amendment says otherwise. The owner may veto it; any further change needs a new ADR or a dated amendment. Recorded in DECISIONS (D-006 and D-034 rows).
 **Context tickets:** `.scratch/atlas-v1/issues/01-walking-skeleton.md`; docs/03 "Decision points" (data access, Next.js caching model).
 
 ## Context
@@ -32,3 +32,35 @@ No FR text changes. Constrains FR-014, FR-019, FR-045, FR-046, FR-048 and FR-049
 ## Revisit
 Revisit on a Next.js major (when Cache Components and Partial Prefetching become mandatory), when Proxy latency shows up in the performance audit, or when a public read needs a column outside the projections' allowlist (that needs a migration and a review).
 
+## Amendment (2026-10-31): security review
+The owner asked for a focused security review before ADR-0007 becomes the pattern for later database-backed features. Findings, probes and tests: `docs/review/ADR-0007-SECURITY-REVIEW.md` (D-034). §1–§4 stand, with these changes:
+- **§2: the projection owner.**
+  - The projections still run with their owner's rights, but the owner is now `projection_reader`, not `postgres` (which bypasses RLS). `projection_reader` cannot log in and has no `BYPASSRLS`.
+  - Its column grants and its own RLS policies are the most any projection can publish: published rows only, and never the stored point or the timestamps. A view that forgot the published filter, or selected `location`, would still show no more (pgTAP).
+  - The public roles (`anon`, `authenticated`) keep no privilege on the listing tables, so TEST-SEAMS S4 is unchanged.
+- **Why not security-invoker views.**
+  - An invoker view needs the caller to hold `SELECT` on the underlying columns. In `public` that makes the listing tables directly readable over REST, against TEST-SEAMS S4.
+  - Column grants to `authenticated` would also apply to every row any policy shows that role, which collides with the owner workflows of ticket 10.
+  - Invoker views over tables in a schema the API does not expose would meet the contract, but they move every table and change how owner and editor workflows reach their data. That is an architecture change outside this review; reconsider it with ticket 10 if needed.
+- **§2: deny by default.**
+  - The public roles hold only `SELECT` on reference data and on the two projections.
+  - Tables, views, sequences and functions that later migrations create as `postgres` in `public` grant them nothing, and new functions are not executable by `PUBLIC`.
+  - Each migration grants what its policies need and updates the allowlist in `supabase/tests/public_access.test.sql`.
+- **§4: fail fast.**
+  - The public client has a 2-second timeout and no retries, so a refused or hanging database gives Proxy's 503 within 2 seconds, and the 503 carries `Cache-Control: no-store`.
+  - The matcher covers every path under a listing (`/shops/:slug/:path*`).
+- **§4: what Proxy protects.**
+  - Proxy sets the status; §2 decides what can be read. A path that skipped Proxy would still read only published rows from the database.
+  - A page served from warm `"use cache"` data runs no query, though. Until tag invalidation exists (ticket 25), and whenever it lags, the live check in Proxy is what stops a just-unpublished listing from being served. So every route that renders listing data stays under the matcher, and the check is never cached.
+- **Supabase advisor.** Lint 0010 ("security definer view") on both projections is an evaluated exception. `pnpm db:advisors` prints every finding and fails on any other WARN or ERROR.
+- **Rule for ticket 10 and later.** Column grants to `authenticated` apply to every row that a policy shows that role. So base-table policies for `authenticated` may show only rows the user may see in full (their own or assigned listings), never published rows in general. Public data stays in the projections.
+- **SQL functions for public reads (§1).**
+  - A function that the public roles may call runs with the caller's rights (`security invoker`, the default), and reads the projections.
+  - If a function must read the listing tables, for example for distance from the stored point (ticket 14), it is `security definer`, owned by `projection_reader`, with `set search_path = ''`. It is never owned by `postgres` or any other role that bypasses RLS.
+  - `projection_reader` then needs the extra column grant, and the function needs a security review.
+  - pgTAP pins both rules: the list of functions the public roles may execute (empty today), and no `security definer` function owned by a role that bypasses RLS.
+- **New columns in a projection.** A projection that needs a column `projection_reader` cannot read, for example a public map point (D-028), needs a migration that grants it and a security review.
+- **Consequences, added:**
+  - `pnpm test:db` (pgTAP) and `pnpm db:advisors` run next to `pnpm test:integration` (CI from ticket 02).
+  - The status lookup takes about 2.4 ms per request on the local stack (the unique slug index plus the places primary key).
+  - Correction: city and capability pages, which add their own checks, are tickets 40 and 41. The original Consequences say 39–40, but ticket 39 is claim decisions.

@@ -52,3 +52,8 @@
   - Branded 404 page (approved copy from `gone.html`) and error page (COPY §13). The 404 search form and Explore link arrive with /explore (ticket 08).
 - **Review:** two-axis `/code-review`; findings and resolutions are in LANE-LOG.
 
+- **Follow-up, 2026-10-31 (owner-requested ADR-0007 security review, lane `adr-0007-security-review`):**
+  - No exploitable issue was found. Eight latent weaknesses were fixed, for example write privileges on the views, grant-all default privileges, and a status check that could hang.
+  - The projections now run as the least-privilege role `projection_reader` (D-034).
+  - Public reads time out after 2 s; Proxy covers sub-paths and its 503 is `no-store`.
+  - Report: `docs/review/ADR-0007-SECURITY-REVIEW.md`. The status stays `done`.

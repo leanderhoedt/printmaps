@@ -26,24 +26,84 @@ test.describe("shop profile: server responses (S6)", () => {
     once(info)
     const res = await request.get(PROFILE)
     expect(res.status()).toBe(200)
+    expect(res.headers()["cache-control"]).toContain("no-store")
     const html = await res.text()
     for (const text of ["Demo Print House 01", "Ghent", "Not provided", ...D01.flat()]) {
       expect(html, text).toContain(text)
     }
   })
 
-  test("answers the same 404 for unknown and unpublished slugs", async ({ request }, info) => {
+  test("answers the same uncacheable 404 for unknown and unpublished slugs", async ({
+    request,
+  }, info) => {
     once(info)
+    const bodies = []
     for (const path of ["/shops/no-such-shop", "/shops/demo-draft-17"]) {
       const res = await request.get(path)
       expect(res.status(), path).toBe(404)
-      expect(await res.text(), path).toContain("This page isn’t available.")
+      expect(res.headers()["cache-control"], path).toContain("no-store")
+      bodies.push(await res.text())
     }
-    // A request header must never skip the status check (ADR-0007 §4).
-    const crafted = await request.get("/shops/demo-draft-17", {
-      headers: { "next-router-prefetch": "1" },
-    })
-    expect(crafted.status()).toBe(404)
+    expect(bodies[0]).toContain("This page isn’t available.")
+    expect(bodies[1], "no existence oracle").toBe(bodies[0])
+  })
+
+  // ADR-0007 §4 security review: no header, cookie, query, path spelling or method skips the status check.
+  test("no request variant reaches an unpublished listing", async ({ request }, info) => {
+    once(info)
+    const draft = "/shops/demo-draft-17"
+    const variants: [string, Parameters<typeof request.fetch>[1]?][] = [
+      [draft, { method: "HEAD" }],
+      [draft, { method: "POST" }],
+      [draft, { headers: { rsc: "1" } }],
+      [draft, { headers: { rsc: "1", "next-router-prefetch": "1" } }],
+      [draft, { headers: { rsc: "1", "next-router-segment-prefetch": "/_tree" } }],
+      [draft, { headers: { rsc: "1", "next-router-segment-prefetch": "/_full" } }],
+      [draft, { headers: { "next-router-prefetch": "1" } }], // regression: the removed prefetch shortcut
+      [draft, { headers: { purpose: "prefetch" } }],
+      [draft, { headers: { "x-middleware-subrequest": Array(5).fill("proxy").join(":") } }],
+      [draft, { headers: { "x-middleware-subrequest": Array(5).fill("middleware").join(":") } }],
+      [draft, { headers: { "x-invoke-path": draft, "x-matched-path": "/shops/[slug]" } }],
+      [draft, { headers: { "x-now-route-matches": "slug=demo-draft-17" } }],
+      [draft, { headers: { "x-middleware-prefetch": "1", "x-nextjs-data": "1" } }],
+      [draft, { headers: { "x-forwarded-host": "example.com" } }],
+      [draft, { headers: { cookie: "__prerender_bypass=1; __next_preview_data=1" } }],
+      [`${draft}?_rsc=1`],
+      [`${draft}?__nextDataReq=1`],
+      [`${draft}/`],
+      ["/shops//demo-draft-17"],
+      ["/shops/DEMO-DRAFT-17"],
+      ["/shops/demo%2Ddraft%2D17"],
+      [`${draft}.rsc`],
+      [`${draft}.prefetch.rsc`],
+      [`${draft}.segments/_tree.segment.rsc`],
+      [`${draft}/opengraph-image`],
+    ]
+    for (const [path, options] of variants) {
+      const label = `${options?.method ?? "GET"} ${path} ${JSON.stringify(options?.headers ?? {})}`
+      const res = await request.fetch(path, options)
+      expect(res.status(), label).toBe(404)
+      expect(res.headers()["cache-control"], label).toContain("no-store")
+      expect(await res.text(), label).not.toContain("Demo Draft 17")
+    }
+    // A forged server action is refused by Next.js (400) before any page renders.
+    const action = await request.post(draft, { headers: { "next-action": "forged" } })
+    expect(action.status()).toBe(400)
+    expect(await action.text()).not.toContain("Demo Draft 17")
+  })
+
+  test("serves the published listing to page, HEAD and RSC requests", async ({ request }, info) => {
+    once(info)
+    expect((await request.head(PROFILE)).status()).toBe(200)
+    for (const [path, headers] of [
+      [`${PROFILE}.rsc`, {}],
+      [PROFILE, { rsc: "1" }],
+      [PROFILE, { rsc: "1", "next-router-segment-prefetch": "/_tree" }],
+    ] as const) {
+      const res = await request.get(path, { headers })
+      expect(res.status(), path).toBe(200)
+      expect(res.headers()["content-type"], path).toContain("text/x-component")
+    }
   })
 
   test("keeps the service-role key out of client bundles", async ({}, info) => {
@@ -108,6 +168,43 @@ test.describe("shop profile: in the browser (S7)", () => {
         path: `docs/review/evidence/01-walking-skeleton/profile-${info.project.name}.png`,
         fullPage: true,
       })
+    }
+  })
+
+  test("client prefetch and navigation to an unpublished listing end on the 404 page", async ({
+    page,
+  }, info) => {
+    once(info)
+    // Start on another route: from a listing page the shared App Shell of /shops/[slug] is already cached, so a
+    // prefetch sends nothing (Partial Prefetching carries no URL-specific data in the shell).
+    await page.goto("/")
+    // window.next.router is the App Router's debugging handle; links to listings arrive with the list (ticket 08).
+    type NextWindow = {
+      next: { router: { prefetch(href: string): void; push(href: string): void } }
+    }
+    // Every browser request for the draft goes through here, so each body is read before the page can discard it.
+    const seen: { prefetch: boolean; status: number; body: string }[] = []
+    await page.route(/\/shops\/demo-draft-17/, async (route) => {
+      const res = await route.fetch()
+      const prefetch = "next-router-prefetch" in route.request().headers()
+      seen.push({ prefetch, status: res.status(), body: await res.text() })
+      await route.fulfill({ response: res })
+    })
+
+    await page.evaluate(() =>
+      (window as unknown as NextWindow).next.router.prefetch("/shops/demo-draft-17"),
+    )
+    await expect.poll(() => seen.some((r) => r.prefetch)).toBe(true)
+    await page.evaluate(() =>
+      (window as unknown as NextWindow).next.router.push("/shops/demo-draft-17"),
+    )
+    await expect(
+      page.getByRole("heading", { level: 1, name: "This page isn’t available." }),
+    ).toBeVisible()
+    expect(seen.some((r) => !r.prefetch)).toBe(true)
+    for (const { status, body } of seen) {
+      expect(status).toBe(404)
+      expect(body).not.toContain("Demo Draft 17")
     }
   })
 

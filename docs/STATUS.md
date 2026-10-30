@@ -1,8 +1,8 @@
 # Project Status — Print Shop Atlas
 
-**Updated:** 2026-10-30
-**Current phase:** **D-025 approved and landed (2026-10-30).** The brand and validation set are implementation baselines. D-028 is confirmed with clarifications and the landscape side panel decided (D-031); both are in spec v1.3, and the side panel is validated in prototype renders. The frontend stack is locked (D-032, ADR-0006) and landed. **The ticket backlog is published** (`.scratch/atlas-v1/`, 78 tickets: P0 68 · P1 2 · P2 8; owner approved the breakdown with revisions on 2026-10-30, D-033). Next: ticket 01, then the frontier in `.scratch/atlas-v1/spec.md` §4.
-**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`, then the D-025 stack `0a76790`, `5d2af8c`, `578f612`, `b363aef`, `5735eb4`, `b8cfb98`, `c122241`, `1b43bbc`, `5f81c25`, `fc0b40f`, then `arch-stack-nextjs-shadcn` `c32b355` … `bd16f73`. then `tickets-atlas-v1` `037270c`. then `t01-walking-skeleton` (ticket 01). Nothing unlanded.
+**Updated:** 2026-10-31
+**Current phase:** **D-025 approved and landed (2026-10-30).** The brand and validation set are implementation baselines. D-028 is confirmed with clarifications and the landscape side panel decided (D-031); both are in spec v1.3, and the side panel is validated in prototype renders. The frontend stack is locked (D-032, ADR-0006) and landed. **The ticket backlog is published** (`.scratch/atlas-v1/`, 78 tickets: P0 68 · P1 2 · P2 8; owner approved the breakdown with revisions on 2026-10-30, D-033). Ticket 01 landed (`9d7ba6b`); the owner-requested ADR-0007 security review landed as lane `adr-0007-security-review` (D-034). Next: tickets 02, 03 and 04 (`.scratch/atlas-v1/spec.md` §4).
+**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`, then the D-025 stack `0a76790`, `5d2af8c`, `578f612`, `b363aef`, `5735eb4`, `b8cfb98`, `c122241`, `1b43bbc`, `5f81c25`, `fc0b40f`, then `arch-stack-nextjs-shadcn` `c32b355` … `bd16f73`. then `tickets-atlas-v1` `037270c`, then `t01-walking-skeleton` `9d7ba6b` (ticket 01), then `adr-0007-security-review` (its landed commit is recorded by the next lane).
 **Issue tracker:** local Markdown (`docs/agents/issue-tracker.md`): `.scratch/atlas-v1/spec.md` (milestones, dependency graph, rules) and `.scratch/atlas-v1/issues/01-…78-…`. Consistency check: `python3 docs/review/tools/check-tickets.py`.
 **Brand gate:** Direction A + Mark 1 **approved with conditions** (ADR-0003). Small-size mark approved (D-029). Validation designs **approved** (D-025, 2026-10-30).
 **Production launch:** Not authorized. Landing a lane never authorises deployment.
@@ -38,6 +38,7 @@
 | `but land visual-review-d025 / d025-p1-revision / d025-approval-records / d031-landscape-validation --yes` | landed, main at `fc0b40f` |
 | Next.js baseline, Node 24.14.1 (lane `arch-stack-nextjs-shadcn`, after the rebase): `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm build`, `pnpm test:e2e` | all exit 0; 35 unit tests, 88 e2e (11 tests × 8 projects) |
 | Ticket 01 (Node 24.14.1, local Supabase), after the review fixes: `pnpm check`, `pnpm test:integration`, `pnpm test:e2e` | exit 0 (40 unit), exit 0 (4 passed), exit 0 (123 passed) |
+| ADR-0007 security review (Node 24.14.1, local Supabase), after the review fixes: `pnpm check`, `pnpm test:integration`, `pnpm test:db`, `pnpm db:advisors`, `pnpm test:e2e` | exit 0 (40 unit), exit 0 (15), PASS (13 pgTAP), exit 0 (only the two evaluated lint-0010 exceptions), exit 0 (126 passed, 42 skipped server-only duplicates) |
 | Application tests | Stack baseline plus ticket 01: label and link units, the anon read boundary (S4 part), the profile over HTTP (S6 part) and in the browser with axe (S7). |
 
 ## Validation set (approved, D-025, 2026-10-30)
@@ -166,3 +167,15 @@ Approved name/domain (D-001), PREPTA URL and brand assets (D-008), licensed star
 - **Migration state:** `20261030120000_walking_skeleton` applied to the local stack only; no hosted database exists.
 - **Next unblocked tickets:** 02, 03, 04.
 - **Blockers:** none locally. Production inputs are listed in `.scratch/atlas-v1/spec.md` §8.
+
+### 2026-10-31 — ADR-0007 security review (lane `adr-0007-security-review`)
+- **Asked by the owner** before ADR-0007 becomes the pattern for later database-backed features. Report: `docs/review/ADR-0007-SECURITY-REVIEW.md`; decision D-034; ADR-0007 has a dated amendment.
+- **Result:** no exploitable issue in ticket 01; nine latent weaknesses fixed or closed by a rule (F1–F9), the worst Medium.
+  - Write privileges on the views and grant-all default privileges are revoked; new objects start closed.
+  - The projections run as the least-privilege role `projection_reader` instead of `postgres` (which bypasses RLS).
+  - Public reads time out after 2 s without retries; Proxy covers sub-paths and its 503 is `no-store`.
+- **Security-invoker views** were tried and rejected: in `public` they make the listing tables readable over REST.
+- **New gates:** `pnpm test:db` (pgTAP, 13), `pnpm db:advisors` (fails outside the two evaluated lint-0010 exceptions), the e2e request matrix, and client prefetch and navigation.
+- **GitButler:** the stale `tests/unit/labels.test.ts` entry was removed with two `but discard` calls. `but status` is clean. The raw git index still differs from HEAD; GitButler does not use it, and fixing it would need a git write.
+- **Unresolved high-severity findings:** none.
+

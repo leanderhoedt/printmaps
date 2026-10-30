@@ -31,6 +31,7 @@
 | Types | `pnpm typecheck` | Every PR |
 | Unit | `pnpm test` | Every PR |
 | DB/integration | `pnpm test:integration` | DB changes + nightly |
+| DB grants and RLS | `pnpm test:db` (pgTAP) and `pnpm db:advisors` (security advisor) | DB changes + nightly |
 | Browser e2e | `pnpm test:e2e` | Main and release |
 | Build | `pnpm build` | Main and release |
 | Accessibility | Playwright + axe + manual keyboard | Every main UX surface |

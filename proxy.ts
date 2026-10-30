@@ -17,11 +17,16 @@ export async function proxy(request: NextRequest) {
       "Print Shop Atlas is temporarily unavailable. Please try again in a minute.",
       {
         status: 503,
-        headers: { "retry-after": "60", "content-type": "text/plain; charset=utf-8" },
+        headers: {
+          "retry-after": "60",
+          "cache-control": "no-store",
+          "content-type": "text/plain; charset=utf-8",
+        },
       },
     )
   }
   return NextResponse.rewrite(new URL("/_listing-not-found", request.url))
 }
 
-export const config = { matcher: "/shops/:slug" }
+// Every path under a listing, so a later sub-route (share card, Open Graph image) cannot skip the check.
+export const config = { matcher: "/shops/:slug/:path*" }

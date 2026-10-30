@@ -15,7 +15,9 @@ pnpm db:reset      # empty database → migrations in supabase/migrations → la
 pnpm db:env        # writes .env.local (gitignored) with the local URL and keys
 pnpm dev           # http://localhost:3000/shops/demo-print-house-01
 pnpm check         # format, typecheck, lint, unit tests, contrast
-pnpm test:integration   # database seams against the local stack
+pnpm test:integration   # database seams against the local stack (REST as anon and as a signed-in user)
+pnpm test:db       # pgTAP: grants, RLS and the public column allowlist (supabase/tests)
+pnpm db:advisors   # Supabase security advisor; prints every finding, fails on WARN or ERROR outside the documented exceptions
 pnpm test:e2e      # production build on :3100, browser journeys + axe at five widths (needs the seeded stack)
 pnpm db:types      # regenerate lib/db/types.ts after a migration
 PROFILE_EVIDENCE=1 pnpm test:e2e   # also refresh the ticket 01 screenshots in docs/review/evidence/

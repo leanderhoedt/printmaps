@@ -1,12 +1,38 @@
 import { createClient } from "@supabase/supabase-js"
-import { describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
-// TEST-SEAMS S4 (part): what the public anon key can read and write. Owner and editor scopes follow in ticket 10.
-const anon = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-  { auth: { persistSession: false } },
-)
+// TEST-SEAMS S4 (part): what the public roles can read and write through REST and resource embedding (ADR-0007 §2 and
+// its amendment). Grants, RLS and the projection owner are tested in supabase/tests/public_access.test.sql.
+// Owner and editor scopes follow in ticket 10.
+const API_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
+const ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+const options = { auth: { persistSession: false, autoRefreshToken: false } }
+const anon = createClient(API_URL, ANON_KEY, options)
+const service = createClient(API_URL, process.env.SUPABASE_SERVICE_ROLE_KEY!, options)
+
+// A signed-in user with no role yet: `authenticated` must see no more than `anon`.
+const signedIn = createClient(API_URL, ANON_KEY, options)
+const credentials = {
+  email: `boundary-${Date.now()}@example.com`,
+  password: "boundary-test-password-1",
+}
+let userId = ""
+beforeAll(async () => {
+  const { data, error } = await service.auth.admin.createUser({
+    ...credentials,
+    email_confirm: true,
+  })
+  if (error) throw error
+  userId = data.user.id
+  const signIn = await signedIn.auth.signInWithPassword(credentials)
+  if (signIn.error) throw signIn.error
+})
+afterAll(async () => {
+  if (userId) await service.auth.admin.deleteUser(userId)
+})
+
+const D01 = "d0000000-0000-4000-8000-000000000001"
+const D17 = "d0000000-0000-4000-8000-000000000017" // draft, with one capability in the seed
 
 // The public projection's allowlist: everything a visitor may see about a published shop, nothing else.
 const PUBLIC_SHOP_COLUMNS = [
@@ -26,39 +52,114 @@ const PUBLIC_SHOP_COLUMNS = [
   "last_owner_update_at",
   "is_demo",
 ]
+const PUBLIC_CAPABILITY_COLUMNS = [
+  "shop_id",
+  "term_id",
+  "label",
+  "kind",
+  "sort",
+  "provision",
+  "evidence_level",
+  "confirmed_at",
+  "source_name",
+]
 
-describe("public read boundary (anon)", () => {
-  it("cannot select from the base shops table", async () => {
-    const { error } = await anon.from("shops").select("id").limit(1)
-    expect(error?.code).toBe("42501")
+// Every row of every relation, as the service role sees it: the before/after comparison for write attempts.
+const RELATIONS = ["shops", "shop_capabilities", "places", "taxonomy_terms", "sources"]
+const snapshot = async () =>
+  Promise.all(RELATIONS.map(async (r) => (await service.from(r).select("*")).data))
+
+describe.each([
+  ["anon", anon],
+  ["authenticated", signedIn],
+])("public read boundary (%s)", (_role, db) => {
+  it("cannot select from the listing tables", async () => {
+    for (const table of ["shops", "shop_capabilities"]) {
+      const { error } = await db.from(table).select("*").limit(1)
+      expect(error?.code, table).toBe("42501")
+    }
   })
 
-  it("reads published shops through public_shops, with exactly the allowlisted columns", async () => {
-    const { data, error } = await anon.from("public_shops").select("*").order("slug")
+  it("reads published shops through the projection, with exactly the allowlisted columns", async () => {
+    const { data, error, count } = await db.from("public_shops").select("*", { count: "exact" })
     expect(error).toBeNull()
     expect(data?.map((s) => s.slug)).toEqual(["demo-print-house-01"])
+    expect(count).toBe(1)
     expect(Object.keys(data![0]).sort()).toEqual([...PUBLIC_SHOP_COLUMNS].sort())
+    const capabilities = await db.from("public_shop_capabilities").select("*")
+    expect(Object.keys(capabilities.data![0]).sort()).toEqual([...PUBLIC_CAPABILITY_COLUMNS].sort())
+    expect(new Set(capabilities.data!.map((c) => c.shop_id))).toEqual(new Set([D01]))
   })
 
-  it("reads capabilities of published shops only", async () => {
-    const { data, error } = await anon.from("public_shop_capabilities").select("shop_id")
-    expect(error).toBeNull()
-    expect(new Set(data?.map((c) => c.shop_id))).toEqual(
-      new Set(["d0000000-0000-4000-8000-000000000001"]),
-    )
+  it("cannot find an unpublished shop by filtering the projections", async () => {
+    const queries = [
+      db.from("public_shops").select("slug").eq("slug", "demo-draft-17"),
+      db.from("public_shops").select("slug").eq("id", D17),
+      db.from("public_shops").select("slug").or("slug.like.*draft*,name.ilike.*draft*"),
+      db.from("public_shop_capabilities").select("term_id").eq("shop_id", D17),
+    ]
+    for (const { data, error } of await Promise.all(queries)) {
+      expect(error).toBeNull()
+      expect(data).toEqual([])
+    }
   })
 
-  it("cannot change data", async () => {
-    const { error } = await anon
-      .from("shops")
-      .update({ name: "Changed" })
-      .eq("slug", "demo-print-house-01")
-    expect(error?.code).toBe("42501")
-    const { data } = await anon
-      .from("public_shops")
-      .select("name")
-      .eq("slug", "demo-print-house-01")
-      .single()
-    expect(data?.name).toBe("Demo Print House 01")
+  it("cannot reach the listing tables or unpublished shops through resource embedding", async () => {
+    for (const [relation, select] of [
+      ["places", "slug, shops(slug)"],
+      ["taxonomy_terms", "id, shop_capabilities(shop_id)"],
+      ["sources", "name, shop_capabilities(shop_id)"],
+    ]) {
+      const { data, error } = await db.from(relation).select(select)
+      expect(data, relation).toBeNull()
+      expect(error?.code, relation).toBe("42501")
+    }
+    // The one embedding the public roles can reach goes through the projection, so only D01 comes back.
+    const terms = await db.from("taxonomy_terms").select("id, public_shop_capabilities(shop_id)")
+    expect(terms.error).toBeNull()
+    const embedded = terms.data!.flatMap((t) => t.public_shop_capabilities.map((c) => c.shop_id))
+    expect(new Set(embedded)).toEqual(new Set([D01]))
+  })
+
+  it("has no GraphQL endpoint (pg_graphql is not enabled; enabling it needs its own boundary test)", async () => {
+    const session = (await db.auth.getSession()).data.session
+    const res = await fetch(`${API_URL}/graphql/v1`, {
+      method: "POST",
+      headers: {
+        apikey: ANON_KEY,
+        authorization: `Bearer ${session?.access_token ?? ANON_KEY}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ query: "{ __typename }" }),
+    })
+    expect(await res.json()).toEqual({
+      errors: [{ message: "pg_graphql extension is not enabled." }],
+    })
+  })
+
+  it("cannot change any table or view", async () => {
+    const before = await snapshot()
+    // [relation, a real text column]: the tables refuse on privilege; the views are not updatable either.
+    for (const [relation, column] of [
+      ["shops", "name"],
+      ["shop_capabilities", "term_id"],
+      ["places", "name_en"],
+      ["taxonomy_terms", "label"],
+      ["sources", "name"],
+      ["public_shops", "name"],
+      ["public_shop_capabilities", "label"],
+    ]) {
+      const row: object = { [column]: "changed" }
+      const writes = await Promise.all([
+        db.from(relation).insert(row),
+        db.from(relation).update(row).neq(column, "changed"),
+        db.from(relation).delete().neq(column, "changed"),
+      ])
+      for (const { error } of writes) {
+        if (relation.startsWith("public_")) expect(error, relation).not.toBeNull()
+        else expect(error?.code, relation).toBe("42501")
+      }
+    }
+    expect(await snapshot()).toEqual(before)
   })
 })

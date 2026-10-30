@@ -150,6 +150,8 @@ Ghent coordinates are placed so the exact-shop distance order from the Ghent ref
 ### S4 Authorization boundary (scenario 5)
 - anon `select` on base table `shops` → no rows / permission denied.
 - anon `select` on `public_shops` → only published rows, and the **column set equals the allowlist exactly**.
+- anon and signed-in `authenticated`: filters and resource embedding never return an unpublished shop or reach the listing tables; GraphQL is not enabled (pinned); no write succeeds on any table or view (ADR-0007 amendment, 2026-10-31).
+- Database (pgTAP, `pnpm test:db`): RLS on every table; both projections owned by the least-privilege `projection_reader` with `security_barrier`; the exact readable-column allowlist per role; draft, pending, suppressed and archived shops hidden; a filterless or `location`-selecting view cannot widen a projection; new tables and functions start with no grant.
 - `U-STRANGER` `update shops set name=… where id=D01` → denied by RLS, even with a crafted request.
 - A user updating their own role or `user_metadata.role='admin'` gets no elevated access server-side.
 - anon `GET` on a private evidence object → denied. Public bucket objects exist only for approved media.
@@ -172,6 +174,7 @@ Ghent coordinates are placed so the exact-shop distance order from the Ghent ref
 - Golden-image diff (pixelmatch ≤ 0.1%) is added **after** the brand is approved (fonts bundled, so deterministic).
 
 ### S6 Public surface & SEO (scenario 7)
+- Unknown and unpublished listings → the same 404 body with `no-store` for every request variant (methods, RSC and prefetch headers, internal Next.js headers, draft-mode cookies, query strings, path spellings, sub-paths), and client prefetch and navigation end on the 404 page. The published listing answers 200 to page, HEAD and RSC requests. A database that refuses or hangs → generic 503 within 2 s (integration). Matrix: `docs/review/ADR-0007-SECURITY-REVIEW.md`.
 - `/sitemap.xml` lists exactly the published, indexable set (no D15–D17, D20; Liège city page absent because it is below the threshold).
 - `suppress(D01)` then:
   - `/api/shops?...` excludes D01
