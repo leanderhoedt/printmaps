@@ -30,3 +30,5 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+
+**2026-10-30, Claude:** ticket 01 created the first public projections (`public_shops`, `public_shop_capabilities`) because TEST-SEAMS S4 denies anon reads on the base tables. This ticket extends them to the full fixture set and keeps the column allowlist test.

@@ -8,3 +8,4 @@ playwright-report
 public
 docs
 *.md
+lib/db/types.ts

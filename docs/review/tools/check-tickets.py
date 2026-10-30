@@ -15,7 +15,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[3]
 BACKLOG = ROOT / ".scratch/atlas-v1"
 # Triage roles (docs/agents/triage-labels.md) plus the lifecycle defined in spec.md §6.
 STATUSES = {"needs-triage", "needs-info", "ready-for-agent", "ready-for-human", "wontfix", "in-progress", "blocked", "done"}
-SECTIONS = ["**What to build:**", "**Demo:**", "## Boundaries", "## Acceptance criteria", "## Verification", "## Definition of done"]
+SECTIONS = ["**What to build:**", "**Demo:**", "## Boundaries", "## Acceptance criteria", "## Verification",
+            "## Definition of done", "## Comments"]
 MILESTONES = {"A": "A · Technical foundation", "B": "B · Discoverable atlas", "C": "C · Organic distribution",
               "D": "D · Shop participation", "E": "E · Launch readiness"}
 

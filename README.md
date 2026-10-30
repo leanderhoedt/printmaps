@@ -2,7 +2,27 @@
 
 A **spec-first, brand-first** project kit for building a high-quality print shop directory as a transparent industry resource by PREPTA.
 
-This ZIP contains **planning documents and Claude prompts—not a finished application**. The specification covers 50 concrete functional requirements; the two prompts guide Claude Code through design approval and full implementation.
+This repository started as a starter pack of **planning documents and Claude prompts**. The specification now covers 54 functional requirements (spec v1.3), and the application is being built ticket by ticket (`.scratch/atlas-v1/`, `docs/STATUS.md`).
+
+## Local development (the application)
+
+Needs Node 24 (`.nvmrc`), pnpm and Docker (for the local Supabase stack). Every command and its expected result is recorded in `docs/STATUS.md`.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm db:start      # local Supabase: Postgres + PostGIS, API, Auth and the Mailpit inbox (first run pulls Docker images)
+pnpm db:reset      # empty database → migrations in supabase/migrations → labelled demo seed (supabase/seed.sql)
+pnpm db:env        # writes .env.local (gitignored) with the local URL and keys
+pnpm dev           # http://localhost:3000/shops/demo-print-house-01
+pnpm check         # format, typecheck, lint, unit tests, contrast
+pnpm test:integration   # database seams against the local stack
+pnpm test:e2e      # production build on :3100, browser journeys + axe at five widths (needs the seeded stack)
+pnpm db:types      # regenerate lib/db/types.ts after a migration
+PROFILE_EVIDENCE=1 pnpm test:e2e   # also refresh the ticket 01 screenshots in docs/review/evidence/
+pnpm db:stop
+```
+
+Demo data is synthetic and labelled (`Demo …`, `.example` domains). Data access and caching rules: `docs/adr/0007-data-access-and-caching.md`.
 
 ## Begin from scratch
 

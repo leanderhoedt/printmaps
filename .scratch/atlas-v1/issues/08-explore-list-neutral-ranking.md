@@ -33,3 +33,5 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+
+**2026-10-30, Claude:** ticket 01 added the branded 404 page. Once /explore exists, this ticket adds the approved search form and Explore link to it (`validation/profile/gone.html`, COPY §13).

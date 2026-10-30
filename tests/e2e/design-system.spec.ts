@@ -1,5 +1,6 @@
-import AxeBuilder from "@axe-core/playwright"
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test"
+
+import { expectAccessible, expectNoOverflow } from "./helpers"
 
 // Stack check (ADR-0006): the branded shadcn/ui screen renders from a fresh production build, in light and dark, at the widths
 // CLAUDE.md requires (360, 390, 768, 1280, 1440; one Playwright project each, see playwright.config.ts).
@@ -7,7 +8,6 @@ import { expect, test, type Locator, type Page, type TestInfo } from "@playwrigh
 // tracked evidence folder only with STACK_EVIDENCE=1 (pnpm test:e2e:evidence).
 const EVIDENCE = process.env.STACK_EVIDENCE === "1"
 const SHOTS = "docs/review/stack-validation"
-const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
 const expected = {
   light: {
     paper: "rgb(247, 244, 237)",
@@ -53,31 +53,6 @@ function shoot(page: Page, info: TestInfo, name: string, fullPage = false) {
     ? `${SHOTS}/${info.project.name}-${name}.png`
     : info.outputPath(`${name}.png`)
   return page.screenshot({ path, fullPage, animations: "disabled", caret: "hide" })
-}
-
-/** Waits for open and close transitions to finish, so axe never samples a half-faded overlay. Infinite spinners are skipped. */
-const settle = (page: Page) =>
-  page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-        .map((a) => a.finished.catch(() => undefined)),
-    ),
-  )
-
-/**
- * axe over the whole page, or over one portalled overlay (`within`). A listbox or tooltip is not a page landmark and
- * Radix hides the rest of the page while a select is open, so page-level rules do not apply inside such an overlay.
- */
-async function expectAccessible(page: Page, within?: string) {
-  await settle(page)
-  let axe = new AxeBuilder({ page }).withTags(WCAG)
-  if (within) axe = axe.include(within).disableRules("region")
-  const { violations } = await axe.analyze()
-  expect(
-    violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
-  ).toEqual([])
 }
 
 const zIndex = (locator: Locator) => locator.evaluate((el) => getComputedStyle(el).zIndex)
@@ -209,11 +184,7 @@ test("focus ring is 3px with a 2px offset and at least 3:1 against what is behin
 
 test("page: no overflow, no console errors, axe clean, screenshot", async ({ page }, info) => {
   const errors = await visit(page, info)
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    ),
-  ).toBe(0)
+  await expectNoOverflow(page)
   await expectAccessible(page)
   await shoot(page, info, "page", true)
   expect(errors).toEqual([])

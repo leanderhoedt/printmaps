@@ -1,4 +1,10 @@
+import { existsSync } from "node:fs"
+
 import { defineConfig, type PlaywrightTestConfig } from "@playwright/test"
+
+// Local Supabase credentials (`pnpm db:env`, gitignored) for tests that need them, such as the bundle secret scan.
+// next build and next start read .env.local themselves; CI sets the same variables directly.
+if (existsSync(".env.local")) process.loadEnvFile(".env.local")
 
 // Production build, served on :3100. It is always rebuilt and never reuses a running server, so a stale build cannot pass.
 // Uses the installed Google Chrome (no browser download, as docs/brand/tools/axe-check.mjs).

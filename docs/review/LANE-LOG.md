@@ -358,7 +358,7 @@ Known limits (subagent's report): toast roles sit on the message element because
 Unresolved critical/high findings: **none**.
 
 
-## tickets-atlas-v1 *(not landed yet)*
+## tickets-atlas-v1
 
 Content: the ticket backlog from `/to-tickets` (owner-invoked), after the owner approved the breakdown with revisions on 2026-10-30 (D-033):
 - `.scratch/atlas-v1/spec.md` (priorities, milestones A–E, dependency graph, waves, critical path, rules, status lifecycle, FR → ticket matrix, owner inputs, specification notes; its tables and graph are generated from the tickets) and 78 ticket files;
@@ -371,7 +371,7 @@ Content: the ticket backlog from `/to-tickets` (owner-invoked), after the owner 
 | Owner revisions applied | Every MUST in P0 (draft 52–58 and 61 moved, split into baselines where useful); analytics and the PREPTA owner panel in P0; landing, share assets and the editor generator no longer wait for the phone sheet or the media pipeline; the map-to-profile journey is the early slice 11; incremental gates from 02 in every ticket; milestones A–E |
 | Checks (2026-10-30, Claude) | `python3 docs/review/tools/check-tickets.py` exit 0 (78 tickets: P0 68, P1 2, P2 8; 54/54 MUST FRs in P0; launch gate depends on every P0 ticket; generated sections current). Negative tests on a scratch copy, each exit 1 with the expected error: a bare-number blocker pointing at a later ticket; a renamed ticket with a stale spec.md; a launch gate that skips P0 tickets (47 reported); a P2 ticket set to ready-for-agent. `python3 docs/review/tools/check-fr-coverage.py` exit 0 |
 | Review | Two-axis `/code-review` of `bd16f73...aa87667`: Standards 1 high, 8 medium, 5 low; Spec 2 high, 9 medium, several low. All high and medium findings fixed (below). Both reviewers re-verified the fixes on `7379c4f`: every finding resolved, no new high or medium. Their new lows were fixed before landing: nomination review after publishing; the claim-approved event wired by the owner dashboard (shorter path); WebKit/Firefox/budget lines only once 02 has landed; the D-033 resolution marked as vetoable; docs/06 step 3; TEST-SEAMS, docs/03 and IMPLEMENTATION-PATH preview paths; a status pointer in triage-labels; STATUS ticket range; FR references and title of the P1 polish ticket |
-| Landed | no |
+| Landed | **yes**, 2026-10-30: `but land tickets-atlas-v1 --yes` after `but pull --check` (up to date) → `037270c` |
 
 ### Findings and resolutions (two-axis code review of the backlog)
 
@@ -397,5 +397,33 @@ Content: the ticket backlog from `/to-tickets` (owner-invoked), after the owner 
 | SP8 | robots.txt disallows `/api` while link previews used `/api/og` | Medium | Previews use `opengraph-image` routes outside `/api`; noted in spec.md §9 |
 | SP10 | STATUS quoted "proceed with Ticket 01" | Medium | The quote is in the owner's message (its last paragraph); D-033 records it verbatim |
 | SP-low | Tablets, P2 references and criteria, the 500-point check, LCP wording, proximity threshold, card capability count, debounce, P3 polish, size definitions | Low | Tablet checks in the landscape ticket; provisional P2 criteria with FR/ADR references; the S1 aggregate check moves with the P2 clustering ticket; COMPONENT-STATES LCP wording; ≤ 150 m / same postal code; up to three capabilities; 250 ms debounce; a P1 consistency-polish ticket |
+
+Unresolved critical/high findings: **none**.
+
+## t01-walking-skeleton
+
+Content: ticket 01 (`.scratch/atlas-v1/issues/01-walking-skeleton.md`).
+- Local Supabase stack and the first migration (RLS and column grants), labelled demo seed, typed server-only data access.
+- `/shops/[slug]` profile, `proxy.ts` for real 404s, ADR-0007, README developer steps.
+- Unit, integration (S4 part) and e2e (S6 part, S7) tests.
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-30, Claude, Node 24.14.1) | First commit: `pnpm check` exit 0 · `pnpm test:integration` exit 0 (4) · `pnpm test:e2e` exit 0 (107). After the review fixes: `pnpm typecheck` and `pnpm lint` exit 0 (no warnings) · `pnpm test` exit 0 (40) · `pnpm test:integration` exit 0 (4) · `PROFILE_EVIDENCE=1 pnpm test:e2e` exit 0 (123 passed, 8 projects; screenshots in `docs/review/evidence/01-walking-skeleton/`) · `check-tickets.py` exit 0. After the re-check fixes: `pnpm check` exit 0 (40 unit) · `pnpm test:integration` exit 0 (4) · `pnpm test:e2e` exit 0 (123 passed) |
+| Review | Two-axis `/code-review` of `037270c...657ea40`: Standards 1 high, 5 medium, 6 low; Spec 1 high, 3 medium, 7 low. All fixed (below). Both reviewers re-checked `99066be`: every finding resolved, except one new medium they both found: the Proxy prefetch skip was dead code for real prefetches (Next hides the header) and a bypass for crafted requests. Fixed by removing it, with a regression test. Their lows were fixed too: one overflow helper, a shared system-page layout, accurate ADR-0007 §1 and client wording with the intentional owner-rights views noted (Supabase lint 0010), docs/03, COPY §13 drafts marked, STATUS counts |
+| Landed | **yes**, 2026-10-30: `but land t01-walking-skeleton --yes` after `but pull --check` (up to date). The commit is listed in STATUS |
+
+### Findings and resolutions (two-axis code review of ticket 01)
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| 1S / 3P | The bundle secret scan never loaded the key (Playwright doesn't read `.env.local`), so only the variable name was searched | High (standards) | `playwright.config.ts` loads `.env.local`; the test fails when the key is unset and searches for its value |
+| 1P / 7S | Anon could select the base `shops` table; TEST-SEAMS S4 requires a denial, with reads through `public_shops` | High (spec) | Published projections `public_shops` and `public_shop_capabilities` (allowlisted columns, `security_barrier`); no anon select on listing tables; S4 test asserts the denial and the exact column set |
+| 2S / 2P | Ticket file damaged (DoD item and `## Comments` lost, `Status: done` before landing) | Medium | Rebuilt from main; status `in-progress` until landing; the checker now requires `## Comments` |
+| 3S | axe failed only on serious or critical violations; axe and overflow helpers duplicated | Medium | Zero violations required; shared `tests/e2e/helpers.ts` used by both specs |
+| 4S / 4P | No error or not-found UI; Proxy failed open and could serve a cached profile | Medium | Branded `app/not-found.tsx` (approved `gone.html` copy) and `app/error.tsx` (COPY §13); Proxy fails closed with 503 and logs; prefetches skip the lookup |
+| 5S / 8P | Keyboard, focus-visible, touch targets and screenshots unproven | Medium | E2E: keyboard reaches the website link with a ≥ 2px focus ring, ≥ 44px tall on phones; screenshots at all eight projects |
+| 6S | `as` casts and value lists repeated across the migration and TypeScript | Medium | Postgres enums, so generated types are unions; `Record` label maps; view rows validated; ordering done in SQL |
+| low | Cache tags inline; evidence data clump; label module location; repeated "missing" markup; per-prefetch queries; ADR-0007 missing from DECISIONS and template sections; only one capability asserted; empty capability table; invented "a data source" copy; branch note; stale README, docs/03 and STATUS lines; canonical metadata and `fixture` source type outside scope | Low | Cache-tag module with TEST-SEAMS S6 names; `evidenceLabel(capability)`; `lib/shops/capability-labels.ts`; `Missing` component; prefetch skip; D-006 points to ADR-0007, which has "Requirements affected" and "Revisit"; all five D01 rows asserted; "Not provided" when a shop has no capabilities; imported evidence needs a source (DB constraint, no invented copy); migration notes single location; docs fixed; canonical left to ticket 09; `other` source type |
 
 Unresolved critical/high findings: **none**.

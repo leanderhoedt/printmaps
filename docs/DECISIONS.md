@@ -9,7 +9,7 @@ The initial baseline is a proposal. Record actual human approval and nontrivial 
 | D-003 | PREPTA disclosure | Explicit, subordinate maker credit; neutral search | **Approved 2026-10-29: "A project by PREPTA"** (ADR-0003) | Strings in `docs/brand/COPY.md` §2/§9; never claim independence |
 | D-004 | Launch region | Belgium pilot, extensible to Benelux | Proposed | Approve sourced starting region |
 | D-005 | UI language | English first, NL/FR ready | Proposed | Confirm; DP-24 adds NL/FR search aliases |
-| D-006 | DB/auth/storage | Supabase PostgreSQL/PostGIS/Auth/Storage | **Superseded by D-032 (2026-10-30)**: Supabase is part of the locked stack | Data-access ADR (DP-18) in ticket 01 (`.scratch/atlas-v1/issues/01-walking-skeleton.md`) |
+| D-006 | DB/auth/storage | Supabase PostgreSQL/PostGIS/Auth/Storage | **Superseded by D-032 (2026-10-30)**: Supabase is part of the locked stack | Data access and caching decided in ADR-0007 (ticket 01): typed `supabase-js` on the server, published projections, `"use cache"` with tags, HTTP status from `proxy.ts` |
 | D-007 | Map tech | MapLibre + compliant hosted tiles | Proposed | Choose tile provider and legal terms (DP-16, before Gate C) |
 | D-008 | PREPTA URL/assets | Supplied by owner, never guessed | Blocked | Provide verified URL and approved logo/assets |
 | D-009 | Initial real dataset | Licensed, manually moderated | Blocked | Provenance/license and source approval; DP-25 recommends no OSM import in pilot |

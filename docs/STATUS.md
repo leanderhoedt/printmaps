@@ -2,7 +2,7 @@
 
 **Updated:** 2026-10-30
 **Current phase:** **D-025 approved and landed (2026-10-30).** The brand and validation set are implementation baselines. D-028 is confirmed with clarifications and the landscape side panel decided (D-031); both are in spec v1.3, and the side panel is validated in prototype renders. The frontend stack is locked (D-032, ADR-0006) and landed. **The ticket backlog is published** (`.scratch/atlas-v1/`, 78 tickets: P0 68 · P1 2 · P2 8; owner approved the breakdown with revisions on 2026-10-30, D-033). Next: ticket 01, then the frontier in `.scratch/atlas-v1/spec.md` §4.
-**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`, then the D-025 stack `0a76790`, `5d2af8c`, `578f612`, `b363aef`, `5735eb4`, `b8cfb98`, `c122241`, `1b43bbc`, `5f81c25`, `fc0b40f`, then `arch-stack-nextjs-shadcn` `c32b355` … `bd16f73`. Unlanded: `tickets-atlas-v1` (this backlog; lands under D-021).
+**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`, then the D-025 stack `0a76790`, `5d2af8c`, `578f612`, `b363aef`, `5735eb4`, `b8cfb98`, `c122241`, `1b43bbc`, `5f81c25`, `fc0b40f`, then `arch-stack-nextjs-shadcn` `c32b355` … `bd16f73`. then `tickets-atlas-v1` `037270c`. then `t01-walking-skeleton` (ticket 01). Nothing unlanded.
 **Issue tracker:** local Markdown (`docs/agents/issue-tracker.md`): `.scratch/atlas-v1/spec.md` (milestones, dependency graph, rules) and `.scratch/atlas-v1/issues/01-…78-…`. Consistency check: `python3 docs/review/tools/check-tickets.py`.
 **Brand gate:** Direction A + Mark 1 **approved with conditions** (ADR-0003). Small-size mark approved (D-029). Validation designs **approved** (D-025, 2026-10-30).
 **Production launch:** Not authorized. Landing a lane never authorises deployment.
@@ -37,7 +37,8 @@
 | `but land starter-pack-import --yes`, `but land gate-a-review --yes` | landed `383949f`, then `e673a41` + `d14c4b9` |
 | `but land visual-review-d025 / d025-p1-revision / d025-approval-records / d031-landscape-validation --yes` | landed, main at `fc0b40f` |
 | Next.js baseline, Node 24.14.1 (lane `arch-stack-nextjs-shadcn`, after the rebase): `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm build`, `pnpm test:e2e` | all exit 0; 35 unit tests, 88 e2e (11 tests × 8 projects) |
-| Application tests | Only the stack baseline above (tokens, hygiene, `/design-system` states, axe). No product features yet. |
+| Ticket 01 (Node 24.14.1, local Supabase), after the review fixes: `pnpm check`, `pnpm test:integration`, `pnpm test:e2e` | exit 0 (40 unit), exit 0 (4 passed), exit 0 (123 passed) |
+| Application tests | Stack baseline plus ticket 01: label and link units, the anon read boundary (S4 part), the profile over HTTP (S6 part) and in the browser with axe (S7). |
 
 ## Validation set (approved, D-025, 2026-10-30)
 - Brand validation set (ADR-0003 §6):
@@ -148,3 +149,20 @@ Approved name/domain (D-001), PREPTA URL and brand assets (D-008), licensed star
 - **First executable tickets:** 01 (no blockers); then 02, 03 and 04 in parallel.
 - **Migration state:** none yet (ticket 01 adds the first migrations).
 - **Blockers:** owner inputs for production only (`.scratch/atlas-v1/spec.md` §8). No deployment is authorised.
+
+### 2026-10-30 — Ticket 01 walking skeleton (lane `t01-walking-skeleton`)
+- **Built:**
+  - local Supabase (CLI 2.122.0 pinned) with the first migration (places, sources, taxonomy, shops, capabilities; RLS and column grants);
+  - the labelled demo seed (D01 published, D17 draft);
+  - typed server-only data access;
+  - `/shops/[slug]` with provision and dated evidence labels, COPY §7 gaps and a safe website link;
+  - `proxy.ts` for real 404s;
+  - ADR-0007 (data access, caching, HTTP status).
+- **FR states:**
+  - FR-013 render part done;
+  - FR-014 SSR core done for name, place and capabilities; trust and source status, last checked, map, claim and share parts follow in tickets 09, 21, 33 and 24;
+  - FR-015 profile part done.
+- **Commands (after the review fixes):** `pnpm check` exit 0 (40 unit); `pnpm test:integration` exit 0 (4 passed); `pnpm test:e2e` exit 0 (123 passed). Two-axis review: 2 high, 8 medium, all fixed and re-checked (LANE-LOG).
+- **Migration state:** `20261030120000_walking_skeleton` applied to the local stack only; no hosted database exists.
+- **Next unblocked tickets:** 02, 03, 04.
+- **Blockers:** none locally. Production inputs are listed in `.scratch/atlas-v1/spec.md` §8.

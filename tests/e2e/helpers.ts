@@ -1,0 +1,39 @@
+import AxeBuilder from "@axe-core/playwright"
+import { expect, type Page } from "@playwright/test"
+
+export const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
+
+/** Waits for open and close transitions to finish, so axe never samples a half-faded overlay. Infinite spinners are skipped. */
+export const settle = (page: Page) =>
+  page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  )
+
+/**
+ * axe over the whole page, or over one portalled overlay (`within`). A listbox or tooltip is not a page landmark and
+ * Radix hides the rest of the page while a select is open, so page-level rules do not apply inside such an overlay.
+ * Every violation fails, whatever its impact (docs/02 rule 6, ADR-0006 "axe clean").
+ */
+export async function expectAccessible(page: Page, within?: string) {
+  await settle(page)
+  let axe = new AxeBuilder({ page }).withTags(WCAG)
+  if (within) axe = axe.include(within).disableRules("region")
+  const { violations } = await axe.analyze()
+  expect(
+    violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
+  ).toEqual([])
+}
+
+/** No horizontal page scroll at the current viewport. */
+export async function expectNoOverflow(page: Page) {
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBe(0)
+}

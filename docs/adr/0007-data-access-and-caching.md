@@ -1,0 +1,34 @@
+# ADR-0007: Data access, caching and HTTP status for public pages
+
+**Status:** Accepted by Claude for ticket 01 (2026-10-30), within the locked stack (D-032). The owner may veto it; changing it needs a new ADR. Recorded in DECISIONS (D-006 row).
+**Context tickets:** `.scratch/atlas-v1/issues/01-walking-skeleton.md`; docs/03 "Decision points" (data access, Next.js caching model).
+
+## Context
+- docs/03 asks for "a single consistent typed approach in an ADR" for database access, with RLS as defence in depth and the service-role key never in browser bundles.
+- ADR-0006 kept the template's `cacheComponents` and `partialPrefetching` and left the decision to this ADR.
+- FR-019 needs real HTTP statuses: 404 for unknown, unpublished and suppressed listings (identical), later 308 and 410. FR-045 wants useful server HTML and caching without a database scan on every request. FR-048 wants changes to invalidate cached public data.
+
+## Decision
+1. **Typed `supabase-js`, server-side only.** Public reads use a server-only client with the public anon key, so every query has exactly an anonymous visitor's rights: the published projections and public reference data, nothing else (§2). Types are generated from the local schema (`pnpm db:types`, committed). Complex public reads (search, ranking, geospatial) become further projections or SQL functions in migrations; owner and editor workflows use the caller's session with RLS on the base tables. The service-role key is reserved for server-only system jobs (import, purge) and is never used for public pages. No ORM.
+2. **Published projections, not base tables.** Visitors (anon and authenticated keys) cannot select from the listing tables at all (TEST-SEAMS S4). They read `public_shops` and `public_shop_capabilities`: views with an allowlist of columns and the published filter, run with their owner's rights with `security_barrier`. A stored point is not in them, so city-level privacy holds even for direct REST calls with the public key (D-028). The listing tables keep RLS with no public policy; places, the active taxonomy and source attribution stay public reference data. Enums for the closed value sets keep the generated types exact. The Supabase advisor flags such owner-rights views (lint 0010, "security definer view"); here that is intentional, because the views are the allowlist and the published filter.
+3. **Keep `cacheComponents` and `partialPrefetching`.** They are the framework defaults and become mandatory in the next major version. Public data reads use `"use cache"` with `cacheLife` and `cacheTag` (per listing, per slug and per collection). The publishing service invalidates those tags on publish, suppress, restore and edits (ticket 25, FR-048).
+4. **HTTP status comes from Proxy.** With Cache Components a dynamic page builds as a partial prerender: its static shell streams before the page runs, so `notFound()` in the page can no longer turn the response into a 404 (verified in ticket 01: an unknown slug returned 200). `proxy.ts` therefore decides the status of `/shops/:slug` with one indexed lookup before rendering. Anything that is not a published listing is rewritten to a path with no route, so Next.js answers with its 404 page and status, identical for every non-public slug. Ticket 31 adds 308 (slug history) and 410 (archived) in the same place. The page still calls `notFound()` as defence in depth and exports `instant = false`, because it resolves the listing before rendering instead of serving a shared App Shell. If the lookup fails, Proxy fails closed with a 503 and logs the error, so a cached profile whose status was not checked is never served (FR-048). No request header can skip the check: Next.js hides its prefetch headers from Proxy, and trusting one would let a crafted request bypass the status (review finding, regression-tested).
+
+## Consequences
+- Every public page that has a status depending on data (profiles now; places and capabilities in tickets 39–40) adds its check to Proxy.
+- Proxy does one indexed query per profile request, client prefetches included. At pilot scale that is acceptable; the performance audit measures it, and a cache can be added if needed.
+- Errors and missing pages use the branded `app/error.tsx` and `app/not-found.tsx`.
+- Integration tests run against the local Supabase stack (`pnpm db:start`, `pnpm db:reset`, `pnpm db:env`); HTTP-level checks (TEST-SEAMS S6) run in Playwright against the production server it builds.
+
+## Alternatives considered
+- **Direct Postgres client (postgres.js) or an ORM:** bypasses RLS unless roles are switched per query, and adds a second access path. Rejected.
+- **Turning off `partialPrefetching` or Cache Components:** both will become mandatory, and the static shell would still stream first. Rejected.
+- **`generateStaticParams` with `dynamicParams = false`:** real 404s, but a newly published shop would need a redeploy, against FR-048. Rejected.
+- **Wrapping the profile in `<Suspense>`:** faster first byte, but the status would always be 200. Rejected for status-bearing routes.
+
+## Requirements affected
+No FR text changes. Constrains FR-014, FR-019, FR-045, FR-046, FR-048 and FR-049 for every public read, and TEST-SEAMS S4 and S6.
+
+## Revisit
+Revisit on a Next.js major (when Cache Components and Partial Prefetching become mandatory), when Proxy latency shows up in the performance audit, or when a public read needs a column outside the projections' allowlist (that needs a migration and a review).
+

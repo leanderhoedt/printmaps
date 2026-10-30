@@ -143,3 +143,16 @@ Your Print Shop Atlas sign-in link · We received your claim for {shop} · Your 
 
 ## 12. Never say
 `#1 printer marketplace` · `every print shop` · `verified quality` · `instant quotes` · `powered by AI` · `independent` as a claim about Print Shop Atlas or its ownership ("not independently checked" in evidence tooltips is fine) · `trusted partner` · `best printers` · claims that a shop uses PREPTA · any number not computed from the database (or labelled demo data).
+
+## 13. System pages
+| Slot | Copy |
+|---|---|
+| 404 eyebrow | 404 · Page not available |
+| 404 heading | This page isn’t available. |
+| 404 lede | The link may be wrong, or the page may have moved. You can search the atlas or start from Explore. *(approved validation set, `validation/profile/gone.html`; the second sentence shows once /explore exists)* |
+| Error eyebrow | Error *(the error and 503 strings below are Claude's draft, 2026-10-30; the owner may change them)* |
+| Error heading | Something went wrong on our side. |
+| Error lede | Nothing you did caused this. Please try again. |
+| Error action | Try again |
+| Temporarily unavailable (503, plain text) | Print Shop Atlas is temporarily unavailable. Please try again in a minute. |
+
