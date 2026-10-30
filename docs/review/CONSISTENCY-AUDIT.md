@@ -60,7 +60,7 @@ Tickets can be generated once the validation designs are approved. The owner set
 - **K-13 (applied, doc sync).** Attribution strings in 02 (brand architecture, footer example) and 04 (disclosure line, Instagram caption) are updated to "A project by PREPTA". The Reddit post's first-person disclosure is unchanged.
 
 ### 2.8 Brand ↔ spec tensions
-- **K-04 (needs owner decision, behaviour-affecting).** "The interactive map is the hero" (ADR-0003) meets FR-045 (useful HTML without JS), FR-010 (list without tiles) and the LCP ≤ 2.5s budget (03). The proposal below changes the phone default on `/explore` from **list-first** (CONCEPT-A §10; SPEC-AUDIT FR-005 row) to **map-first with a results sheet**. That is a behaviour change, so it is shown in the validation designs for an explicit decision. List-first stays in force until then. Proposal:
+- **K-04 (decided 2026-10-30: map-first, D-026).** "The interactive map is the hero" (ADR-0003) meets FR-045 (useful HTML without JS), FR-010 (list without tiles) and the LCP ≤ 2.5s budget (03). The proposal below changes the phone default on `/explore` from **list-first** (CONCEPT-A §10; SPEC-AUDIT FR-005 row) to **map-first with a results sheet**. That is a behaviour change, so it is shown in the validation designs for an explicit decision. List-first stays in force until then. Proposal:
   - The landing renders a server-side **static atlas plate** (SVG) as the LCP element.
   - The live MapLibre map hydrates on idle or interaction.
   - Tiles-down and no-JS keep the static plate plus the search form and city links.

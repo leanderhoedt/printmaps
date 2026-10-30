@@ -26,7 +26,7 @@
 
 | Component | States and behaviour |
 |---|---|
-| Search combobox | Visible label above. The compact `/explore` bar keeps a **visible** inline label ("Search") at the left of the field. There is no visually-hidden-only label. 1.5px ink border, 56px tall (hero 60px). Parsed parts render as removable chips inside the field (`Ghent ✕`). Debounce 250ms. **Suggestions** list places, processes and shops with type labels. *Process chips and suggestions depend on AM-16 (D-023, pending). Without it, suggestions cover shops, places and postal codes only.* Arrow keys move; Enter selects; Esc closes. **Empty:** "No match. Add a shop?". **Error:** inline message linked via `aria-describedby`. `role="combobox"` + `aria-expanded` + `aria-activedescendant`. |
+| Search combobox | Visible label above. The compact `/explore` bar keeps a **visible** inline label ("Search") at the left of the field. There is no visually-hidden-only label. 1.5px ink border, 56px tall (hero 60px). Parsed parts render as removable chips inside the field (`Ghent ✕`). Debounce 250ms. **Suggestions** list places, processes and shops with type labels. *Process/finishing chips and suggestions per AM-16 (approved 2026-10-30): EN/NL/FR terms and synonyms map to canonical taxonomy IDs. A match filters by recorded capability and never implies verification.* Arrow keys move; Enter selects; Esc closes. **Empty:** "No match. Add a shop?". **Error:** inline message linked via `aria-describedby`. `role="combobox"` + `aria-expanded` + `aria-activedescendant`. |
 | Filter chip (facet value) | Off: panel + 1px line, capsule. On: ink fill, paper label, ✓ glyph, `aria-pressed="true"`. Disabled: dashed border + "No shops yet". Count shown when known. |
 | Applied pill | Sage fill, ink label, ✕ button named "Remove {value} filter". "Clear all" is a text button. |
 | In-house switch | `role="switch"` + `aria-checked`, with the label "In-house only" and help text (COPY §5). |
@@ -43,13 +43,30 @@
 | Approximate marker (`location_precision=city`, FR-014) | No point pin. A **dashed-outline** numbered label at the place centroid plus a faint dashed approximate-area circle. Popover and card say "Shown at city level. The exact address isn't public." `hidden` shops appear in the list only. |
 | Cluster | Cobalt circle 32/40/48 with the real count. Activating zooms to its expansion. At max zoom it opens a list popover, so co-located shops stay reachable. |
 | Popover | Panel, `--e-1`, 280px: name, city, top 2 capabilities, "View profile". Escaped text only. Esc closes and returns focus to the marker. |
-| Bottom sheet (phone map) | Detents: peek (120px) · half (≈ 50vh; *proposed* phone default for `/explore` and landing, D-026 / CONSISTENCY-AUDIT K-04. Until approved, `/explore` opens list-first) · full. Drag handle plus explicit buttons ("Show list", "Show map"). Focus order: search → filters → sheet list → map. |
+| Bottom sheet (phone map) | Detents: peek (120px) · half (≈ 50vh; the phone default for `/explore` and landing, D-026 approved; full spec in §3a) · full. Drag handle plus explicit buttons ("Show list", "Show map"). Focus order: search → filters → sheet list → map. |
 | Map controls | Zoom +/− (44px), "Use my location" (permission requested only on press), "Update results when the map moves" checkbox, scale bar, **attribution always visible** (provider text). MapLibre `.maplibregl-ctrl*` is restyled to these tokens. |
 | Map loading | The static atlas plate (SVG) shows immediately as the LCP element. The live map fades in when ready (instant under reduced motion), with a status message "Loading map…". |
 | Map unavailable | Banner "Map unavailable right now. The list still works…" over the static plate. The list keeps working. |
 | Empty results | Contour-field illustration, "No perfect match.", plus [Clear filters] [Add a shop]. |
 | Result count / live status | `role="status"`: "{n} shops match in {place}". Updates are announced once per settle. |
 | Pagination | "Show more" button (cursor), and the count of shown vs total. |
+
+## 3a. Map-first phone experience (D-026, approved 2026-10-30)
+
+| Topic | Required behaviour |
+|---|---|
+| Default | `/explore` and the landing open on the live map with the results sheet at **half**. The sheet header shows the result count, and the first cards preview nearby shops. Search and the essential filters (process chips, In-house only, Filters) sit above the map and stay reachable. |
+| Snap positions | **Peek** (collapsed preview: count + first card edge), **half**, **near-full** (map still visible as a strip under the header). Respect `env(safe-area-inset-bottom)`. |
+| Gestures | Natural drag/swipe on the handle and sheet header with velocity-based snapping. Non-gesture alternative: "Show map" / "Show list" buttons in the sheet header, and a focusable handle (Enter/Space cycles; arrow keys move between snaps). |
+| Scroll containment | Scrolling the list never pans the map (`overscroll-behavior: contain`; map gestures disabled under the sheet). The map pans with one finger only outside the sheet. Page scroll is never trapped. |
+| Sync | Tapping a marker scrolls its card into view in the sheet (opening the sheet to at least half) and marks it `aria-current`. Tapping a card highlights its marker and recentres only if the marker is off-screen. |
+| Controls | Zoom, locate and attribution are always above the sheet's current top edge (they move with the snaps), never covered. |
+| View switch | A visible Map/List switch keeps query, filters, selection and map position. The map instance is never re-initialised. The `view` lives in the URL, and session memory (`sessionStorage`) restores it unless the URL sets `view` explicitly. |
+| States | Loading (static plate + "Loading map…"), empty ("No perfect match." + Clear filters / Add a shop), map unavailable (full list + banner), slow network (list first, map later), location denied (manual city input). |
+| Motion | Snaps animate over 200ms with the brand easing. With reduced motion they jump instantly, and the selected marker has no pulse. |
+| Accessibility | Focus order: search → filters → view switch → results list → map. Every map action has a list equivalent. Live-region count. Markers have accessible names. |
+| Landscape / short height | Landscape phones (≥ 640px wide, ≤ 500px high) use a left side sheet (≈ 45% width) instead of a bottom sheet. Short portrait heights (< 600px) open at peek with the count visible. |
+| Validation matrix | 320, 375, 390, 430 widths; 375×560 short height; 844×390 landscape; safe-area insets simulated; gesture, transition, loading, empty and error states (TEST-SEAMS S7). |
 
 ## 4. Profile and provenance
 

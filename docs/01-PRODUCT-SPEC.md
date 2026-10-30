@@ -1,7 +1,7 @@
 # PRINT SHOP ATLAS — Product Requirements & Acceptance Specification
 
 **Document ID:** PSA-SPEC-001  
-**Version:** 1.1 | 2026-10-29. Amended per DP-AM (owner-approved 2026-10-29) and `docs/review/CONSISTENCY-AUDIT.md`. FR-051–FR-054 were added.  
+**Version:** 1.2 | 2026-10-30. v1.1: DP-AM (owner-approved 2026-10-29), FR-051–FR-054 added. v1.2: owner-approved D-026 (map-first phones), AM-16 (unified search), AM-17 (nomination URL optional), D-027 (headline + attribution), D-028 (precision-aware distance, ADR-0005).  
 **Status:** Baseline. Brand Direction A approved (ADR-0003); validation designs pending. Launch approval required before production release.  
 **Owner:** PREPTA  
 **Implementation:** Claude Code + Matt Pocock engineering skills, local Markdown issue tracker  
@@ -104,12 +104,23 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
 
 ### 4.2 Discover map + list
 - **FR-005 MUST:** `/explore` has split map/list desktop layout; single prominent tab or toggle for compact mobile. Viewport changes update results without inaccessible map trapping.
+  - **D-026 (approved 2026-10-30):** phones open `/explore` and the landing map **map-first**, with a results bottom sheet at half height that shows the result count and a preview of nearby shops. Search and the essential filters stay reachable.
+  - **Sheet:** three snap positions (collapsed preview, half, near-full). Swipe gestures plus an accessible non-gesture alternative. Scrolling the list never pans the map. Map controls are never hidden behind the sheet.
+  - **Sync:** selecting a marker reveals its shop in the sheet; selecting a shop in the list highlights its marker.
+  - **Switching:** a clearly visible map/list switch preserves search, filters and map position, with no map re-initialisation. Deep links restore filtered results including the view. The chosen view persists for the session but never overrides an explicit deep-link view.
+  - **Accessibility:** results come early in keyboard and screen-reader order. Every map action has a list equivalent. Reduced motion is respected. Keyboard, touch and assistive technologies are supported.
+  - **Validation:** 320/375/390/430px widths, short heights, landscape, browser safe areas. Covers gestures, sheet transitions, and loading/empty/error states. The list works when the map cannot load. Interaction spec: `docs/brand/COMPONENT-STATES.md` §3a.
 - **FR-006 MUST:** Search by shop name, alias, city or postal code, with debounced requests; allow zero-result state with clear/reset filter and nominate-shop CTA.
+  - **AM-16 (approved 2026-10-30):** one search box understands print processes, finishing techniques, shop names and places, in English, Dutch and French terminology plus common industry synonyms.
+  - Canonical taxonomy IDs are used internally, with translated labels and normalised aliases (FR-037). Recognised specialties appear as removable chips.
+  - A keyword match only *filters* by recorded capabilities and shows their existing evidence labels. It never invents, upgrades or implies verified production capability.
+  - Ambiguous or unrecognised input stays usable: it falls back to name/alias text search with suggestions, so no taxonomy knowledge is needed.
 - **FR-007 MUST:** Filters are combinable: multi-select process/product/finishing, region, provision, and optionally trade-only. Document `AND` across dimensions, `OR` within one facet, in UI; count results accurately.
   - **`in_house_only` (AM-01) excludes both `outsourced` and `unknown`.** If a capability facet has selections, at least one selected capability in **each** such facet must be `in_house`. With no capability selected, the shop must have ≥ 1 `in_house` capability. Evidence level is never a filter input.
   - Region values come from the gazetteer (FR-054).
 - **FR-008 MUST:** Search state is URL-serializable and deep-linkable; refreshing/back/forward restores filters, selected shop, viewport and list sort; malformed URL params fail gracefully.
   - Viewport coordinates in the URL are rounded to 3 decimals (AM-03).
+  - The map/list view is part of deep-link state (D-026).
   - A selected-shop parameter that points at a suppressed or non-existent listing is handled identically (CONSISTENCY-AUDIT K-11).
 - **FR-009 MUST:** Dynamic map markers use clustering for high density, appropriate bounds, safe popovers, attribution and no dead zoom/selection. On marker select, synchronize card/list highlight and mobile sheet.
 - **FR-010 MUST:** List mode is fully functional if map tiles are unavailable or user prefers reduced data use; provide meaningful no-JS / slow connection fallback for primary discovery paths where practical.
@@ -118,6 +129,12 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
   - **Without text:** distance to anchor, then name, then `id`.
   - **This input list is exhaustive.** Claim status, PREPTA relationship, media, completeness, number of declared capabilities and recency are never inputs. Adding an input requires an ADR.
   - The ranking function reads a projection view that does not contain those columns (enforced by test).
+  - **D-028 (approved 2026-10-30, ADR-0005), precision-aware distance.**
+    - Listings with `location_precision=exact` use their published point.
+    - Listings with `city` use the public, documented reference point of their place (FR-054), never a hidden exact point, in ranking, markers, clustering, distance and API responses.
+    - A city-level listing's ranking distance is its **expected distance** under uniform uncertainty within its municipality: `√(d² + R²/2)`, where `d` is the distance from the anchor to the place reference point and `R = √(area/π)` is the radius of the municipality's area-equivalent disc. It never gets a free distance of 0.
+    - Displayed distances for city-level listings are labelled approximate ("≈ 3 km from the city centre").
+    - Tie-breakers are unchanged (normalised name, then `id`). The same geographic logic applies across map, list, search and profile.
 - **FR-012 MUST:** Geolocation is entirely optional, initiated by a clear user gesture and permission. Manual city input works without it. Do not store precise location in analytics. A geolocated "near me" anchor is rounded to 2 decimals (~1 km) before it reaches the URL or the server, and coordinates are never logged.
 - **FR-013 MUST:** Direct contact and website actions open validated external destinations, safely, with accessible labels and no forced lead form.
 
@@ -142,6 +159,9 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
 
 ### 4.4 Nominate a shop / corrections
 - **FR-020 MUST:** Free, non-authenticated `Add a shop` nomination: name, public URL, city, optional context; clear notice that submission is moderated, and no promise of inclusion. Bot and abuse protections without hostile UX.
+  - **AM-17 (approved 2026-10-30):** the public website URL is **optional**. A nomination needs name + city + either a URL or business-identifying details sufficient for moderation (street or area, what they print, how the submitter knows them).
+  - Duplicate detection (FR-022), rate limiting and spam protection apply.
+  - Nominated businesses stay unpublished until moderation. Submitter notes and personal data are never public.
 - **FR-021 MUST:** Free `Suggest a correction` for existing listings, including field and suggested value, evidence URL, optional safe contact channel. No direct public overwrite. The same form offers `report a problem` and `removal / privacy request` types (handled per FR-052).
 - **FR-022 MUST:** Server-side validation, rate limiting and submissions moderation; duplicate checks via canonical URL, normalized name, proximity and country (heuristic, human decision for ambiguous cases).
 - **FR-023 MUST:** Confirmation screen and optional notification consent; never expose moderation/internal notes publicly.
@@ -157,9 +177,10 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
 - **FR-029 MUST:** Public profiles visibly label `Owner claimed` separately from `Capabilities reviewed`. No aggregate trust score. "Capabilities reviewed" is a fact count ("{n} of {m} checked by an editor · {date}"), never a badge, percentage or stars (labels per §6).
 
 ### 4.6 Transparent PREPTA integration
-- **FR-030 MUST:** Footer and About: `A free print-industry resource built by PREPTA` (or approved equivalent). **Approved equivalent (ADR-0003):** "A project by PREPTA". The long form for footer/About is proposed in `docs/brand/COPY.md` §2 and is approved with the validation designs. The maker link points to an externally configurable PREPTA URL, not a guessed domain.
+- **FR-030 MUST:** Footer and About: `A free print-industry resource built by PREPTA` (or approved equivalent). **Approved equivalent (ADR-0003):** "A project by PREPTA". **Long form approved 2026-10-30 (D-027):** "Print Shop Atlas is a free print-industry resource, a project by PREPTA. Listings are never ranked by commercial affiliation." The maker link points to an externally configurable PREPTA URL, not a guessed domain.
 - **FR-031 MUST:** Optional owner-only resource panel links to a PREPTA preflight experience **only after verified working URL and product claims are supplied**. Clearly labeled `Provided by PREPTA`. It is not required for claiming, editing or publishing.
 - **FR-032 MUST:** No sponsor-based algorithm rank adjustments, automatic PREPTA newsletter subscription, obscured tracking, lead resale, fake case studies or emails implying editorial neutrality while hiding maker identity.
+  - **D-027:** the public neutrality statement ("never ranked by commercial affiliation") must be backed by the FR-011 implementation and by automated ranking-invariance tests running in CI (TEST-SEAMS S1). No paid ranking, PREPTA-customer advantage or misleading verification claim may be introduced.
 - **FR-033 MUST:** Any PREPTA referral events **and all site analytics** are privacy-safe and aggregate by default. No non-essential cookies without consent. Outbound PREPTA links carry only static, documented UTM parameters, never user or shop identifiers. Site operations cannot be conditioned on a separate PREPTA account.
 
 ### 4.7 Admin / moderation
@@ -230,7 +251,7 @@ Each criterion below is independently testable. The seams are in `docs/review/TE
   6. Sign-ins, factor changes and role changes create audit events.
   7. Tests use a fixture TOTP secret (no external service).
 - **FR-054 MUST: Authoritative place gazetteer.**
-  1. A `places` record holds: country, region, province, municipality, official names (nl/fr/de as applicable), English exonym, aliases, postal codes, centroid and canonical slug. It is seeded from a source whose licence, version and attribution are stored in `sources`. The schema covers NL/LU without change (§0.3).
+  1. A `places` record holds: country, region, province, municipality, official names (nl/fr/de as applicable), English exonym, aliases, postal codes, a public **reference point** (documented: the centroid or official town-centre point), **area (km²)** for D-028, and canonical slug. It is seeded from a source whose licence, version and attribution are stored in `sources`. The schema covers NL/LU without change (§0.3).
   2. Search parsing resolves names, aliases and postal codes. Table test: `Gent`/`Gand`/`Ghent`/`9000` → `ghent`; `Bruxelles`/`Brussel`/`Brussels`/`1000` → `brussels`; ambiguous input → suggestions, no auto-match.
   3. Shop writes and imports must reference a place. They are rejected for:
      - a postal code that doesn't match the place;
@@ -304,7 +325,7 @@ See `docs/02-BRAND-SYSTEM.md` for binding requirements. Product work must not st
 
 - Tone: candid, knowledgeable, compact, design-literate and welcoming; print makers are protagonists; PREPTA is credited, not worshipped.
 - Example hero: `Great print starts with the right people.` Supporting: `Explore local print shops and specialists by place, process and craft.` Alternate functional H1 for SEO: `Find print shops by location and specialty.`
-- **v1.1:** the landing must pass a 3-second comprehension test (ADR-0003). **Proposed** H1, to be approved with the validation designs: the primary promise "Find the right print shop, not just the nearest one.", with the editorial line as secondary (`docs/brand/COPY.md` §3).
+- **v1.1:** the landing must pass a 3-second comprehension test (ADR-0003). **Approved H1 (D-027, 2026-10-30):** "Find the right print shop, not just the nearest one.", with the editorial line as secondary (`docs/brand/COPY.md` §3).
 - Avoid: `#1 printer marketplace`, `every print shop`, `verified quality`, `instant quotes`, `powered by AI`, claims that shops are PREPTA customers, and any invented numbers.
 - Make the brand feel like **a well-designed printed field guide crossed with an atlas**: typography, editorial grids, paper/ink contrast, precise cartographic UI, sparing halftone/registration motifs.
 - PREPTA maker relationship is disclosed at minimum on homepage, About, methodology, footer, owner-resource panel and press/launch copy.

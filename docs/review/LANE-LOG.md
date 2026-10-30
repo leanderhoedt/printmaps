@@ -123,11 +123,11 @@ Content: the Direction A validation set the owner requested (ADR-0003 §6).
 
 | Field | Value |
 |---|---|
-| Commits | recorded at landing |
+| Commits | `58966ae` + `ce1ecd7` (review fixes) |
 | Tickets | none (pre-ticket phase) |
 | Checks (2026-10-30, after review fixes, run by Claude) | `landing-interaction-check.mjs` exit 0 (24/24) · `axe-check.mjs`: 18 product pages × 7 distinct views = 126/126 ok, review boards 6/6 desktop · `contrast.mjs` exit 0 · `check-fr-coverage.py` exit 0 · 115 PNGs valid, social sizes exact · `logo/export-png.mjs` exit 0 (builder) |
 | Review | Two-axis `/code-review` on `f55b9c3...brand-system-validation`; findings below |
-| Landed | recorded by the next lane |
+| Landed | `58966ae` + `ce1ecd7` on `gb-local/main`, 2026-10-30 |
 
 ### Findings and resolutions (both axes, condensed)
 
@@ -148,3 +148,25 @@ Content: the Direction A validation set the owner requested (ADR-0003 §6).
 | B13 | New product question surfaced: ranking point for city-precision shops (privacy vs fairness) | Owner | D-028 raised with a recommendation |
 
 Unresolved critical/high findings: **none**.
+
+## spec-v1-2-decisions *(not landed yet)*
+
+Content: the owner's 2026-10-30 approvals recorded.
+- D-026 map-first (FR-005, COMPONENT-STATES §3a, TEST-SEAMS J10), AM-16 unified search (FR-006), AM-17 optional nomination URL (FR-020), D-027 headline + attribution (FR-030/032, COPY), D-028 precision-aware distance (FR-011, ADR-0005, FR-054 area).
+- DECISIONS, CONSISTENCY-AUDIT, IMPLEMENTATION-PATH, STATUS updates. D-025 is recorded as not approved.
+
+| Field | Value |
+|---|---|
+| Checks | `check-fr-coverage.py` exit 0 · `contrast.mjs` exit 0 |
+| Review | pending: two-axis `/code-review` |
+| Landed | after review |
+
+## visual-review-d025 *(not landed; awaiting the owner's D-025 review)*
+
+Content: consolidated visual review board (`docs/brand/review/`, 63 renders + 46 PREPTA crops + reality table), `docs/brand/VISUAL-REVIEW.md` (independent + Claude critique, improvement plan), prototype fixes (map-first default, AM-16 copy, zero-result bug, stale footers, phone-menu attribution), harness updates.
+
+| Field | Value |
+|---|---|
+| Checks | `landing-interaction-check.mjs` 24/24 · board axe 0 violations (desktop) |
+| Review | independent critical visual review done; code review before landing |
+| Landed | not yet: the owner reviews first |

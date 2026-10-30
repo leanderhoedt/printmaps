@@ -15,7 +15,7 @@ Changing the tone, attribution or positioning lines needs owner approval. Fixing
 |---|---|
 | Product (working name) | **Print Shop Atlas** ("Printed Atlas" is the internal design-direction name and never appears in UI) |
 | Short attribution (lockups, hero line, social, emails) | **A project by PREPTA** |
-| Long attribution (footer, About, press) | **Print Shop Atlas is a free print-industry resource, a project by PREPTA. Listings are never ranked by commercial affiliation.** *(Proposed; approved with the validation designs, D-027)* |
+| Long attribution (footer, About, press) | **Print Shop Atlas is a free print-industry resource, a project by PREPTA. Listings are never ranked by commercial affiliation.** *(Approved 2026-10-30, D-027)* |
 | Methodology one-liner | Listings are free, sorted by relevance, distance and name, and never by payment or by whether a shop uses PREPTA. |
 
 ## 3. Landing (the 3-second test)
@@ -24,10 +24,10 @@ Within 3 seconds a visitor must know: **you can find print shops here, by place 
 | Slot | Copy |
 |---|---|
 | Eyebrow (mono) | `A FIELD GUIDE TO PRINT SHOPS — STARTING IN BELGIUM` |
-| H1 | **Find the right print shop, not just the nearest one.** *(Proposed, D-027)* |
+| H1 | **Find the right print shop, not just the nearest one.** *(Approved 2026-10-30, D-027)* |
 | Subhead | Search by city, process or finishing. See who prints in-house, and go straight to the shop. |
 | Search label | Search a city, print shop or specialty |
-| Search placeholder | Ghent, risograph, foil… *(needs AM-16; without it: "Ghent, 9000 or a shop name")* |
+| Search placeholder | Ghent, risograph, foil… *(AM-16 approved 2026-10-30)* |
 | Primary button | Search the atlas |
 | Map CTA (on the live map) | Explore the map |
 | Quick chips label | Popular processes |
@@ -52,11 +52,20 @@ Within 3 seconds a visitor must know: **you can find print shops here, by place 
 | Result count | `{n} shops match in {place}`, plus `· demo data` in fixtures |
 | Sort note | Sorted by relevance, then distance and name, never by payment. **How sorting works** |
 | Follow map | Update results when the map moves |
+| Approximate distance (city-level listing, D-028) | ≈ {km} km from the city centre |
 | Locate button | Use my location (asks permission; nothing is stored) |
 | Zero results | **No perfect match.** Try fewer filters, or suggest a printer we've missed. [Clear filters] [Add a shop] |
 | Tiles unavailable | **Map unavailable right now.** The list still works and shows every result. |
 | Loading | Finding shops… (status message for screen readers) |
 | Malformed link | Some filters in this link weren't recognised and were skipped. |
+
+## 5a. Add a shop (AM-17, approved 2026-10-30)
+| Slot | Copy |
+|---|---|
+| Website field | Website (optional) |
+| Identification field (required without a website) | How can an editor identify this shop? Street or area, what they print, how you know them. |
+| Notice | Every nomination is checked by an editor before anything is published. Your notes and contact details are never shown publicly. |
+| Duplicate hint | This might already be listed: {shop}. Is it the same business? |
 
 ## 6. Evidence and provision labels (mirrors spec §6, the canonical table; provision tooltips are refined per value)
 | Label | Tooltip |

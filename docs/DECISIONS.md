@@ -26,12 +26,12 @@ The initial baseline is a proposal. Record actual human approval and nontrivial 
 | D-020 | Accessible vermilion token | Add `--vermillion-ink #C2381F`; `#EC5037` graphics/≥24px only | **Approved 2026-10-29** (owner approved `#C2381F`; AM-14) | `docs/brand/DESIGN-TOKENS.md` |
 | D-021 | Lane landing policy | Land after green checks + `/code-review`, no unresolved critical/high | **Approved 2026-10-29** | ADR-0002 amendment; log in `docs/review/LANE-LOG.md`; brand/architecture/irreversible/production still need the owner |
 | D-022 | Consistency-pass doc fixes | K-05…K-14 applied (terminology/doc sync); K-01…K-04 interpretations | Applied 2026-10-29; **owner may veto** | `docs/review/CONSISTENCY-AUDIT.md` |
-| D-023 | Search parser rule (AM-16) | place → taxonomy alias → text, as visible chips; NL/FR aliases | Proposed, needs owner approval | Until approved, FR-006 applies as written |
-| D-024 | Nomination website optional (AM-17) | URL **or** a note on how you know the shop | Proposed, needs owner approval | Until approved, FR-020 applies as written (URL required) |
-| D-025 | Brand validation designs | Landing (desktop/mobile, interactive map), shop page, IG 4:5 + 9:16, OG, claim flow, logo validation incl. Mark 1 refinements | **Ready for owner approval:** `docs/brand/BRAND-VALIDATION.md` | Gate before `/to-tickets` (owner's order, ADR-0003 "Order") |
-| D-026 | Phone default on `/explore` | Map-first with results sheet (K-04) vs list-first (CONCEPT-A §10) | Proposed, needs owner decision | Shown in the validation designs; list-first stays in force until decided |
-| D-027 | Landing H1 + long attribution sentence | COPY §2–3 proposals | Proposed, needs owner decision | Approved together with the validation designs |
-| D-028 | Distance ranking for city-precision shops | Public centroid (privacy-safe) vs private point (leaks location via order) | Proposed, needs owner decision | Recommendation (a) public centroid; `docs/brand/BRAND-VALIDATION.md` §8 |
+| D-023 | Unified search (AM-16) | processes, finishing, names, places; EN/NL/FR + synonyms; chips; never implies verification | **Approved 2026-10-30 with refinements** | Spec FR-006 v1.2 |
+| D-024 | Nomination website optional (AM-17) | URL **or** identifying details; dedupe, rate limits, spam protection; unpublished until moderated; no public submitter data | **Approved 2026-10-30 with refinements** | Spec FR-020 v1.2 |
+| D-025 | Brand validation designs | Landing (desktop/mobile, interactive map), shop page, IG 4:5 + 9:16, OG, claim flow, logo validation incl. Mark 1 refinements | **Not yet approved.** The owner asked for a consolidated critical visual review first (2026-10-30). | Gate before `/to-tickets` (owner's order, ADR-0003 "Order") |
+| D-026 | Phone default on `/explore` + landing | Map-first with half-height results sheet | **Approved 2026-10-30 with UX requirements** | Spec FR-005 v1.2; COMPONENT-STATES §3a; TEST-SEAMS J10 |
+| D-027 | Landing H1 + long attribution sentence | "Find the right print shop, not just the nearest one." + COPY §2 long form | **Approved 2026-10-30** | The neutrality statement must be backed by ranking tests (FR-032 v1.2) |
+| D-028 | Distance ranking for city-precision shops | Public reference point; expected distance `√(d² + R²/2)` so there's no advantage; "≈" labels | **Approved 2026-10-30** (rule per owner's requirement 5) | ADR-0005; spec FR-011 v1.2 |
 
 All proposals and defaults with alternatives: `docs/review/DECISION-PACK.md`.
 

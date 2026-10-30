@@ -1,8 +1,8 @@
 # Project Status — Print Shop Atlas
 
 **Updated:** 2026-10-29
-**Current phase:** Brand validation set **ready for owner approval** (`docs/brand/BRAND-VALIDATION.md`). No implementation tickets yet.
-**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`. In flight: `brand-system-validation`.
+**Current phase:** D-025 **under owner review**. A consolidated visual review board and a critical review are ready (`docs/brand/review/`, `docs/brand/VISUAL-REVIEW.md`). D-023/024/026/027/028 are approved (spec v1.2). No implementation tickets yet.
+**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`. Unlanded: `spec-v1-2-decisions` (review pending), `visual-review-d025` (owner review pending).
 **Issue tracker:** local Markdown, `.scratch/<feature>/` (`docs/agents/issue-tracker.md`). No tickets yet.
 **Brand gate:** Direction A + Mark 1 **approved with conditions** (ADR-0003). Validation designs **pending owner approval** (D-025).
 **Production launch:** Not authorized. Landing a lane never authorises deployment.
@@ -49,7 +49,8 @@
 
 ## Next actions
 - [x] Claude: validation set built and checked; evaluation in `docs/brand/BRAND-VALIDATION.md`. Lane `brand-system-validation` lands after its review.
-- [ ] **You:** approve the validation designs (D-025) and decide D-023 (AM-16 search parser), D-024 (AM-17 nomination URL), D-026 (phone map-first), D-027 (H1 + long attribution), D-028 (ranking point for city-precision shops).
+- [x] **You:** decided D-023, D-024, D-026, D-027, D-028 (2026-10-30, spec v1.2, ADR-0005).
+- [ ] **You:** review `docs/brand/review/index.html` + `docs/brand/VISUAL-REVIEW.md`, then decide D-025: fix the P1 items first, or approve the identity and hold the map-first execution.
 - [ ] **You:** run `/to-tickets` on `docs/01-PRODUCT-SPEC.md` v1.1 + `docs/review/IMPLEMENTATION-PATH.md` + `CONSISTENCY-AUDIT.md` §4 (FR-001–054).
 - [ ] **You:** paste `prompts/02-IMPLEMENT.md`, then run `/implement <ticket>` per ticket (lanes land per D-021).
 
@@ -87,3 +88,8 @@ Approved name/domain (D-001), PREPTA URL and brand assets (D-008), licensed star
 - Fixes: demo claim dates no longer in the future (13 re-shots); page-local notice patches replaced by `atlas.css` fixes (35 re-shots).
 - Review: two-axis `/code-review` found 13 issue groups (6 high), all fixed. Final checks by Claude: interaction 24/24; axe 126/126 + 6/6; contrast, coverage and PNG checks exit 0.
 - Blockers: owner decisions D-023…D-028 (in BRAND-VALIDATION §8), then `/to-tickets`.
+
+### 2026-10-30 — Owner decisions + visual review
+- Approved: D-026 map-first (with UX requirements), AM-16, AM-17, D-027, D-028 (rule: expected distance `√(d² + R²/2)`). Recorded in spec v1.2, ADR-0005, COMPONENT-STATES §3a, COPY and TEST-SEAMS.
+- D-025 held. The visual review board was built (63 renders at 1440/390/375 + reality table). An independent critical review found the identity close to sign-off but the map-first phone execution weak, with 6 P1 improvements (VISUAL-REVIEW.md).
+- Checks: interaction 24/24; board axe 0 violations; FR coverage 54/54; contrast exit 0.

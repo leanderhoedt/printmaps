@@ -98,10 +98,21 @@ Ghent coordinates are placed so the distance order from the Ghent centroid is D0
 - More than 500 points in the bbox → the response has `aggregates` (grid cells with real counts), not points.
 - `parseQuery` on a malformed URL (`process=offset_sheetfed&process=<script>&inHouse=maybe&bbox=a,b`) → `{process:['offset_sheetfed']}` plus 3 warnings. It never throws.
 - Table-driven round trip: `parseQuery(serializeQuery(q))` equals `q` for 25 representative queries.
-- Parser cases:
+- Parser cases (AM-16):
   - `"zeefdruk antwerpen"` → `place=antwerp, process=[screen_print]`
+  - `"sérigraphie liège"` → `place=liege, process=[screen_print]`
+  - `"riso"` / `"risografie"` → `process=[risograph]`
+  - `"foil gent"` → `finishing=[foil], place=ghent`
   - `"9000"` → `place=ghent`
   - `"demo print house"` → text only
+  - an unrecognised word → text search + suggestions, never a 0-result dead end
+- AM-16 never upgrades evidence: a query for `foil` returns D01 with its foil row still `Outsourced · Owner reported`. Filtering does not change labels.
+- **D-028 / ADR-0005:**
+  - `effectiveDistance(anchor=Ghent ref, D10)` equals `√(0 + R²/2)` with R from the fixture area (unit test).
+  - The order of D10 relative to the exact shops follows the formula.
+  - **Perturbation test:** moving D10's private stored point changes no public output (order, markers, clusters, API payloads).
+  - Map and list endpoints return the same order.
+  - D10 payloads carry only the place reference point and an `approximate: true` distance ("≈ … km from the city centre").
 
 ### S2 Listing workflow
 - `submitNomination(valid)` → `status=pending`, an audit event `submission.created`, and it is absent from S1 and S6 (scenario 3).
@@ -109,6 +120,10 @@ Ghent coordinates are placed so the distance order from the Ghent centroid is D0
 - A nomination at D21's point with a new name → `duplicateCandidates` includes D01 with reason `proximity` (≤ 150 m when coordinates exist; same postal code when only a city is given).
 - A nomination named like D01 but `country=NL` → D22 is a candidate, **D01 is not** (the country signal filters).
 - The 6th nomination from the same IP-hash within an hour → `429` with a human-readable cooldown.
+- AM-17:
+  - a nomination without a URL but with identifying details → `pending`;
+  - without either → a validation error;
+  - submitter notes and email never appear in any public payload, page, OG or sitemap.
 - `C-XSS` → the website is rejected (`must be http(s)`). The description is stored as text. The public profile is byte-identical before and after. Audit event recorded (scenario 4).
 - `decideSubmission` by `U-STRANGER` → `Forbidden`. By `U-EDITOR` → applied, a `shop_revisions` row with before/after, and an audit event.
 - `merge(D20 → D01)` → `GET /shops/demo-merged-20` is `308` to `/shops/demo-print-house-01`, and memberships/capabilities are moved with provenance kept.
@@ -175,6 +190,7 @@ Ghent coordinates are placed so the distance order from the Ghent centroid is D0
 | J7 no cookies / no third parties | desktop | `context.cookies()` is empty after visiting public routes; every request origin is in the allowlist (scenario 12) |
 | J8 attribution + maker credit | 360, 1440 | Map attribution visible; the maker credit is visible on home, footer, about, methodology, **privacy** and press (spec §0.2). The canonical string is "A project by PREPTA" (ADR-0003). |
 | J9 reduced motion | desktop | No CSS animations/transitions longer than 0.01s on markers, sheets or skeletons |
+| J10 map-first phone (D-026) | 320/375/390/430, 375×560, 844×390 landscape | Opens on the map with the sheet at half (peek at short heights, side sheet in landscape). Drag and the buttons reach all three snaps. Scrolling the list doesn't move the map centre. Marker tap scrolls its card into view; card tap highlights the marker. Controls never sit under the sheet. Switching view keeps URL state and the map instance (no re-init). Session restores the view unless the URL sets it. Loading, empty and map-failure states render. |
 
 ### S8 Content & config
 - `content:sync` is idempotent (run twice → no diff), IDs are stable, and an unknown YAML key fails with a message.
