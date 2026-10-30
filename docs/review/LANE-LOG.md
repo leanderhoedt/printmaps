@@ -276,5 +276,20 @@ Records: DECISIONS, ADR-0003, ADR-0005, spec v1.3 (FR-005, FR-009, FR-011), TEST
 | C16 | Smells: dead cobalt `.cl` CSS, stale contrast pair, unused `SHARE.note`, `$1${body}$2` replacer | Judgement | Fixed. Accepted as prototype code (the production stack replaces it): duplicated `mercY`/`esc`/bbox literals, short names, `atlas-map.js` divergent change |
 | C17 | Scope: P2 items built in the P1 round (velocity snaps, one-finger pan, Esc, 44px targets); scale bar and "Update results" hidden on phones | Low | Accepted: directly related to P1 #3 (sheet) and owner priority 6 (accessibility). The phone list always follows the view |
 
+| C18 | Segmented control (Map \| List) focus ring drawn inside the ink-filled pressed segment, below 3:1 (found by the stack-lane review; inherited from `atlas.css`) | High (accessibility) | Ring moved outside the button: 3px, 2px offset, `z-index` on focus. Verified in light and dark (`d025-p1-revision`) |
+
 Unresolved critical/high findings: **none** once `d031-landscape-validation` lands with the stack.
+
+## d031-landscape-validation *(not landed yet; stacked on `d025-approval-records`)*
+
+Content: the D-031 landscape side panel, built in the landing and `/explore` validation prototype and checked in browser renders at 844×390, 667×375 and 740×360. The owner asked: "Validate the landscape behavior in actual browser renders". Also in this lane:
+- the board re-captured with the landscape renders and a selected-shop state;
+- the reality table moves landscape to WORKING (prototype);
+- docs: VISUAL-REVIEW, BRAND-VALIDATION §9, COMPONENT-STATES §3a reference values.
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-30, Claude) | `landing-interaction-check.mjs` exit 0, 62/62. Landscape at all three sizes: panel present, map ≥ 60% of the width (66.0 / 62.8 / 66.0%), no overlap, panel scroll keeps the map centre, one-finger pan, Map \| List in four states, rotation keeps camera, selection, filters, query and map instance; axe on two live landscape states. · `axe-check.mjs` 125/125 · `capture.mjs` exit 0 (128 PNGs) · board axe 3/3 · 397 PNGs valid |
+| Review | Two-axis `/code-review` of this lane: RESULT-D031 |
+| Landed | no |
 

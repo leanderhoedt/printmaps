@@ -20,8 +20,12 @@ const ATTRIBUTION = '<span class="lp-attr-ne">Natural Earth · </span><a href="h
 const root = document.querySelector('[data-atlas]');
 const page = root && root.getAttribute('data-atlas');          // 'landing' | 'explore'
 const params = new URLSearchParams(location.search);
-const phone = window.matchMedia('(max-width: 767px)');
-const compact = window.matchMedia('(max-width: 374px), (max-height: 700px)');   // landing.css: controls join the switch row
+// Three shells (landing.css mirrors these queries): landscape phones (D-031: side panel, any width while ≤ 500px tall),
+// portrait phones (bottom sheet) and desktop/tablet (floating panel).
+const land = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
+const phone = window.matchMedia('(max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 501px)');
+const compact = window.matchMedia('(max-width: 374px), (max-height: 700px)');   // within phone: controls join the switch row
+const touch = () => phone.matches || land.matches;   // map-first shells: one-finger pan, cards instead of popovers
 const $ = (s, el) => (el || document).querySelector(s);
 const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
 const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(COMBINING_MARKS, '').trim();
@@ -87,6 +91,11 @@ function topReserve() {
   if (!phone.matches || page !== 'landing' || !mapRoot || !form) return 0;
   return Math.max(0, Math.round(form.getBoundingClientRect().bottom - mapRoot.getBoundingClientRect().top));
 }
+// Landscape: the results panel starts below the overlay in the panel column (landing H1 + search, or the explore bar).
+function panelTop() {
+  const o = page === 'landing' ? form : $('.ex-bar');
+  return land.matches && o && mapRoot ? Math.max(0, Math.round(o.getBoundingClientRect().bottom - mapRoot.getBoundingClientRect().top)) : 0;
+}
 function snaps() {   // sheet heights in px for peek / half / near-full
   return { peek: cssPx(mapRoot, '--sheet-peek'), half: cssPx(mapRoot, '--sheet-half'), full: mapRoot.clientHeight - topReserve() - cssPx(mapRoot, '--sheet-gap') };
 }
@@ -100,6 +109,10 @@ const viewSheet = () => (phone.matches ? snaps().half : 0);
 // so the box keeps that much clear of the switch row and the stack. Framing (pads) and "in this view" both use it.
 function visibleBox() {
   const w = mapRoot.clientWidth, h = mapRoot.clientHeight;
+  if (land.matches) {   // right of the panel (in every view, so Map | List keeps the same shops), below the Filters + switch row
+    const sw = $('.lp-switch'), at = $('.maplibregl-ctrl-attrib', mapRoot);
+    return { left: cssPx(mapRoot, '--panel-w'), top: (sw && sw.offsetHeight ? sw.offsetTop + sw.offsetHeight : 52) + 28, right: w - 70, bottom: h - (at ? at.offsetHeight : 20) - 4 };
+  }
   if (phone.matches) {
     const sw = $('.lp-switch'), at = $('.maplibregl-ctrl-attrib', mapRoot);
     return { left: 0, top: (sw && sw.offsetHeight ? sw.offsetTop + sw.offsetHeight : topReserve()) + 28, right: compact.matches ? w : w - 74, bottom: h - viewSheet() - (at ? at.offsetHeight : 20) - 4 };
@@ -109,9 +122,9 @@ function visibleBox() {
 }
 // Map padding = where framing happens (map.setPadding): the visible box minus breathing room and the controls.
 function pads() {
-  if (phone.matches) {
+  if (touch()) {
     const b = visibleBox();
-    return { top: b.top + 8, right: Math.max(16, mapRoot.clientWidth - b.right + 8), bottom: mapRoot.clientHeight - b.bottom + 8, left: 16 };
+    return { top: b.top + 8, right: Math.max(16, mapRoot.clientWidth - b.right + 8), bottom: mapRoot.clientHeight - b.bottom + 8, left: b.left + 16 };
   }
   const p = { top: cssPx(mapRoot, '--pad-top') || 64, right: cssPx(mapRoot, '--pad-right') || 76, bottom: cssPx(mapRoot, '--pad-bottom') || 64, left: cssPx(mapRoot, '--pad-left') || 364 };
   if (resultsEl && resultsEl.classList.contains('is-collapsed')) p.left = 16;
@@ -134,6 +147,7 @@ function syncSheet(duration) {
   if (!mapRoot) return;
   mapRoot.style.setProperty('--sheet-h', sheetHeight() + 'px');
   mapRoot.style.setProperty('--sheet-top-reserve', topReserve() + 'px');
+  mapRoot.style.setProperty('--panel-top', panelTop() + 'px');
   const at = $('.maplibregl-ctrl-attrib', mapRoot);
   if (at) mapRoot.style.setProperty('--attr-h', at.offsetHeight + 'px');   // the zoom/locate stack sits on top of it
   syncPadding(duration);
@@ -262,7 +276,7 @@ function setPlace(key, opts) {
 }
 // Cameras: cameraForBounds honours the map padding (set from the sheet / panel), so framing lands in the visible box.
 // Phones: the box already clears a marker's body at the top; the sides and bottom keep room for a cluster's radius (24px).
-const camFor = (b, maxZoom) => map.cameraForBounds(b, { padding: phone.matches ? { top: 4, right: 24, bottom: 24, left: 24 } : 12, maxZoom: maxZoom || 13.2 });
+const camFor = (b, maxZoom) => map.cameraForBounds(b, { padding: touch() ? { top: 4, right: 24, bottom: 24, left: 24 } : 12, maxZoom: maxZoom || 13.2 });
 // City framing keeps some surroundings in view, and never goes below zoom 9.5 (where the street plate starts): on short phones
 // a few outlying shops then start outside the view, and the count says so.
 const cityCam = (c) => { const cam = camFor(c.bounds, 12.4); if (cam) cam.zoom = Math.min(Math.max(cam.zoom, 9.5), includeZoom(c, cam.center)); return cam; };
@@ -285,7 +299,7 @@ function frame(animate) {
   const c = state.place && state.cfg.cities[state.place], d = animate === false ? 0 : 700, v = state.cfg.view;
   if (c && c.bounds) moveTo(cityCam(c), d);
   else if (c) moveTo(camFor([c.center, c.center], 11.6), d);
-  else if (phone.matches && filtered().length) moveTo(camFor(bboxOf(filtered().map((s) => s.c)), 8), d);   // phones: the shops, clear of the controls
+  else if (touch() && filtered().length) moveTo(camFor(bboxOf(filtered().map((s) => s.c)), 8), d);   // phones: the shops, clear of the controls
   else moveTo(camFor([[v.w, v.s], [v.e, v.n]]), d);
 }
 function syncUrl() {
@@ -323,7 +337,12 @@ function setupResults() {
     const p = $('p', d).getBoundingClientRect(), sheet = resultsEl.getBoundingClientRect();
     if (p.bottom > sheet.bottom - 4) setDetent('full');
   }));
-  $$('[data-view-set]').forEach((b) => b.addEventListener('click', () => { const v = b.getAttribute('data-view-set'); store.set('psa-view', v); setDetent(v === 'list' ? 'full' : 'half'); }));
+  $$('[data-view-set]').forEach((b) => b.addEventListener('click', () => {
+    const v = b.getAttribute('data-view-set'), d = resultsEl.getAttribute('data-detent');
+    store.set('psa-view', v);
+    if (land.matches) setDetent(v === 'list' ? (d === 'full' ? 'half' : 'full') : (d === 'peek' ? 'half' : 'peek'));   // expand a view, or back to both
+    else setDetent(v === 'list' ? 'full' : 'half');
+  }));
   $$('[data-zoom-out]').forEach((b) => b.addEventListener('click', () => map && map.zoomOut({ duration: 400 })));
   $$('[data-show-all]').forEach((b) => b.addEventListener('click', () => {
     const pts = filtered().filter(inPlace).map((s) => s.c);   // the current search: place + filters
@@ -336,15 +355,18 @@ function setupResults() {
     e.preventDefault();
     focusShop(a.closest('[data-shop]').getAttribute('data-shop'));
   });
-  window.addEventListener('resize', () => { fitSnaps(); syncSheet(); });
-  phone.addEventListener('change', () => { if (map) map.cooperativeGestures[phone.matches ? 'disable' : 'enable'](); fitSnaps(); syncSheet(); });
+  // Rotation keeps the same map instance, camera, selection, filters and query: only the shell geometry changes.
+  const reshell = () => { if (map) { map.resize(); map.cooperativeGestures[touch() ? 'disable' : 'enable'](); } fitSnaps(); setDetent(resultsEl.getAttribute('data-detent') || 'half'); };
+  window.addEventListener('resize', () => { if (map) map.resize(); fitSnaps(); syncSheet(); });
+  phone.addEventListener('change', reshell);
+  land.addEventListener('change', reshell);
 }
 function setDetent(d) {
   if (!resultsEl) return;
   resultsEl.setAttribute('data-detent', d);
   const h = $('.lp-results .sheet__handle');
   if (h) h.setAttribute('aria-expanded', String(d === 'full'));
-  $$('[data-view-set]').forEach((b) => b.setAttribute('aria-pressed', String((b.getAttribute('data-view-set') === 'list') === (d === 'full'))));
+  $$('[data-view-set]').forEach((b) => { const list = b.getAttribute('data-view-set') === 'list'; b.setAttribute('aria-pressed', String(land.matches ? (list ? d === 'full' : d === 'peek') : list === (d === 'full'))); });
   syncSheet(200);   // COMPONENT-STATES §3a: 200ms snaps; MapLibre skips non-essential easing under reduced motion
   syncUrl();   // the Map | List choice is part of the URL (`view=`)
 }
@@ -387,7 +409,7 @@ function setupSheetGestures() {
   // A drag on the sheet never scrolls the page or the map: the list scrolls (overscroll-behavior: contain) and the handle and
   // header move the sheet. Where nothing can scroll, a non-passive guard stops the gesture: always on the notice, and on the
   // whole sheet only while the list can't scroll (short or empty list), so a scrolling list stays on the compositor.
-  const stop = (e) => { if (phone.matches && e.cancelable) e.preventDefault(); };
+  const stop = (e) => { if (touch() && e.cancelable) e.preventDefault(); };
   $$('.lp-notice', resultsEl).forEach((el) => el.addEventListener('touchmove', stop, { passive: false }));
   let guarded = false;
   syncGuard = () => {
@@ -534,7 +556,7 @@ function createMap() {
   map = new maplibregl.Map({
     container: $('#map'), style: style(), center: [(v.w + v.e) / 2, (v.s + v.n) / 2], zoom: 6.3,
     maxBounds: state.cfg.maxBounds, minZoom: 5.4, maxZoom: 15, attributionControl: false,
-    cooperativeGestures: !phone.matches,   // desktop: Ctrl/⌘ + scroll; phones: one-finger pan in the full-bleed shell
+    cooperativeGestures: !touch(),   // desktop: Ctrl/⌘ + scroll; phone shells: one-finger pan (the page doesn't scroll there)
     dragRotate: false, pitchWithRotate: false, touchPitch: false, renderWorldCopies: false,
     locale: { 'GeolocateControl.FindMyLocation': 'Use my location', 'GeolocateControl.LocationNotAvailable': 'Location not available' }   // COPY §5
   });
@@ -602,7 +624,7 @@ function declutter() {
   if (!map) return;
   const box = map.getContainer().getBoundingClientRect(), gap = mapRoot.getAttribute('data-z') === 'city' ? 28 : 4;
   const cx = (box.left + box.right) / 2, cy = (box.top + box.bottom) / 2;
-  const hits = $$('.marker, .cluster', map.getCanvasContainer()).concat($$('.maplibregl-ctrl', map.getContainer()), $$('.lp-results, .lp-cta, .lp-plate-chip, .lp-search, .lp-h1, .lp-switch'))
+  const hits = $$('.marker, .cluster', map.getCanvasContainer()).concat($$('.maplibregl-ctrl', map.getContainer()), $$('.lp-results, .lp-cta, .lp-plate-chip, .lp-search, .lp-h1, .lp-switch, .ex-bar, .lp-filters-btn, .ex-tools'))
     .map((el) => el.getBoundingClientRect()).filter((h) => h.width && h.height);
   const clash = (r, h, m) => r.left < h.right + m && r.right > h.left - m && r.top < h.bottom + m && r.bottom > h.top - m;
   const placed = [];
@@ -691,11 +713,11 @@ function select(id, opts) {
   if (!s) return;
   state.selected = id;
   syncUrl();
-  if (phone.matches && resultsEl.getAttribute('data-detent') !== 'full') setDetent('half');   // marker → card revealed in the sheet
+  if (touch() && resultsEl.getAttribute('data-detent') !== 'full') setDetent('half');   // marker → card revealed in the sheet / panel
   refresh();
   const card = listEl && listEl.querySelector(`[data-shop="${CSS.escape(id)}"]`);
   if (card) card.scrollIntoView({ block: 'nearest', behavior: 'auto' });
-  if (phone.matches) { closePopup(); return; }
+  if (touch()) { closePopup(); return; }
   if (!map) return;
   openPopup(s);
   if (opts && opts.from === 'marker') { const m = markers.get(id); if (m) m.getElement().focus({ preventScroll: true }); }
@@ -730,7 +752,7 @@ function clearSelection(opts) {
 }
 // Esc in the popover (or on its marker) closes it and returns focus to the marker (COMPONENT-STATES §3).
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || !state.selected || !popup || phone.matches) return;
+  if (e.key !== 'Escape' || !state.selected || !popup || touch()) return;
   if (popup.getElement().contains(e.target) || (e.target.closest && e.target.closest('#map .marker'))) clearSelection({ focusMarker: true });
 });
 

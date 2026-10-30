@@ -103,9 +103,13 @@ async function capture() {
   for (const [w, h, tag] of PHONES) {
     await shoot(`explore-${tag}-default.png`, L + 'explore.html', w, h, { group: 'mapfirst', state: `Default (map-first): one-row Search + Filters, Map | List switch, sheet at half${h < 600 ? ' (short height)' : ''}` }, { live: true });
   }
-  for (const [file, tag] of [['index.html', 'landing'], ['explore.html', 'explore']]) {
-    await shoot(`${tag}-844x390-landscape.png`, L + file, 844, 390, { group: 'mapfirst', state: 'Phone landscape 844×390 (D-026 matrix): above 767px the tablet layout applies, so there is no bottom sheet yet. The D-031 landscape side panel is decided; its renders come in the next pass' }, { live: true });
+  // D-031 landscape side panel (approved 2026-10-30): compact results panel left, map right, one compact header row.
+  for (const [w, h] of [[844, 390], [667, 375], [740, 360]]) {
+    for (const [file, tag] of [['index.html', 'landing'], ['explore.html', 'explore']]) {
+      await shoot(`${tag}-${w}x${h}-landscape.png`, L + file, w, h, { group: 'mapfirst', state: `Landscape ${w}×${h} (D-031 side panel): panel with ${tag === 'landing' ? 'H1, ' : ''}search and results on the left, Filters and Map | List beside the search row, map on the right` }, { live: true });
+    }
   }
+  await shoot('explore-844x390-landscape-selected.png', L + 'explore.html', 844, 390, { group: 'mapfirst', state: 'Landscape 844×390, marker tapped: its card highlighted in the panel, no popover' }, { live: true, prep: tapMarker });
   await shoot('explore-375-peek.png', L + 'explore.html', 375, 812, { group: 'mapfirst', state: 'Sheet at peek (handle, ↓)' }, { live: true, prep: handle('ArrowDown') });
   await shoot('explore-375-full.png', L + 'explore.html', 375, 812, { group: 'mapfirst', state: 'Sheet at near-full (handle, ↑): switch and controls stay on the map strip' }, { live: true, prep: handle('ArrowUp') });
   for (const [w, h, tag] of [[375, 812, '375'], [320, 640, '320'], [430, 932, '430']]) {
@@ -372,7 +376,8 @@ function writeBoard() {
       R('WORKING', 'A drag on the sheet scrolls the list (<code>overscroll-behavior: contain</code>) or moves the sheet (handle, header), never the map or the page; where nothing can scroll (short list, empty states) the gesture stops at the sheet', 'phones', 'touch guard in <code>setupSheetGestures()</code> (on the notice, and on the sheet only while the list can’t scroll, so list scrolling stays on the compositor); checks “A · …”, “list drag leaves the map still”. The bottom-90px page scroll in review 2 was a harness artefact (headless window shorter than the emulated viewport); the check grows the window.'),
       R('WORKING', 'Map | List switch on the map: keeps query, place, filters, selection and camera (same map instance); <code>view=</code> in the URL, <code>sessionStorage</code> memory', 'landing, explore (phones)', 'check “Map | List switch …”; shots <code>explore-375-list.png</code>, <code>explore-320-list.png</code>, <code>explore-430-list.png</code>'),
       R('WORKING', 'Plate signatures on the live map: grid-reference rulers, crop corners, “Plate 02 — Ghent” chip (subtle on phones; the chip gives way to the controls on narrow or short screens)', 'landing, explore', 'landing.css; DESIGN-TOKENS S3/S4'),
-      R('NOT BUILT', 'Landscape phones (844×390 shows the tablet layout, no bottom sheet); location-denied manual city input', 'phones', 'COMPONENT-STATES §3a'),
+      R('WORKING', 'Landscape phones (D-031, prototype): landscape and ≤ 500px tall at any width → compact header, results panel left (search, count, list; scrolls on its own), map right with Filters and Map | List beside the search row; Map / List expand one side; rotation keeps camera, selection, filters, query and the map instance', 'landing, explore', 'landing.css landscape block, atlas-map.js <code>land</code>; checks “D-031 · …” at 844×390, 667×375, 740×360; real-device safe areas not tested'),
+      R('NOT BUILT', 'Location-denied manual city input', 'phones', 'COMPONENT-STATES §3a'),
       R('NOT BUILT', 'Process chips and In-house only above the map on phones (COMPONENT-STATES §3a); “Update results when the map moves” toggle', 'landing, explore (phones)', 'This round follows the P1 brief (Search + Filters in one row); the chips are in the Filters sheet'),
       R('WORKING', 'Shop share templates (4:5 and 9:16 story, “Listed on Print Shop Atlas”) as artboards with exact-size exports', 'social', '<code>validation/social/social.html?asset=share-d01-4x5</code> and <code>share-d01-story</code>; <code>screenshots/social/share-*.png</code>'),
       R('NOT BUILT', 'Share templates wired into the profile and owner-dashboard share kit; per-shop generation', 'profile, claim dashboard', 'The share kit still links the pre-rendered og-shop PNG; nothing is generated per shop'),
@@ -482,7 +487,7 @@ function writeBoard() {
     <div class="rv-meta">
       <p><b>Status.</b> D-025 was approved by the owner on 2026-10-30. Also approved (2026-10-30): D-026 map-first (FR-005 v1.2, COMPONENT-STATES §3a), AM-16 unified search (FR-006), AM-17 optional nomination URL (FR-020), D-027 headline + long attribution, D-028 precision-aware distance with the 25% rule and the owner’s clarifications (FR-011, ADR-0005), D-031 landscape side panel.</p>
       <p><b>How this was made.</b> <code>node docs/brand/review/capture.mjs</code> (playwright-core 1.56.1, installed Chrome, WebGL via SwiftShader, <code>python3 -m http.server</code>, reduced motion, device scale 1). Captured ${esc(man.captured.slice(0, 16).replace('T', ' '))} UTC. ${fileCount} PNGs in <code>review/shots/</code>, ${(allBytes / 1048576).toFixed(2)} MB. Social PNGs and logo files are reused from <code>screenshots/social/</code> and <code>logo/</code>.</p>
-      <p><b>Viewports.</b> 1440×900, 1280×800 and 768×1024; phones 320×640, 375×812, 390×844, 430×932 and 375×560 (short). Viewport shots unless captioned as a crop. Captions: file · viewport · state, then the measured PNG size and the page URL. “Before” shots are the read-only renders in <code>review/before/</code>.</p>
+      <p><b>Viewports.</b> 1440×900, 1280×800 and 768×1024; phones 320×640, 375×812, 390×844, 430×932 and 375×560 (short); landscape 844×390, 667×375 and 740×360 (D-031 side panel). Viewport shots unless captioned as a crop. Captions: file · viewport · state, then the measured PNG size and the page URL. “Before” shots are the read-only renders in <code>review/before/</code>.</p>
       <p><b>Data.</b> Every shop is a fictional demo fixture (D01–D13). The basemap is Natural Earth (public domain) plus, for Ghent, a small OpenStreetMap extract (© OpenStreetMap contributors, ODbL) from one Overpass query. No tile server.</p>
     </div>
     <p class="rv-note"><b>Live pages</b> (same files as the shots): <a href="../validation/landing/index.html">landing</a> · <a href="../validation/landing/explore.html">explore</a> · <a href="../validation/landing/d026-board.html">D-026 board</a> · <a href="../validation/profile/profile-claimed.html">profile (claimed)</a> · <a href="../validation/profile/profile-unclaimed.html">profile (unclaimed)</a> · <a href="../validation/claim/claim.html?step=entry">claim flow</a> · <a href="../validation/social/social.html">social artboards</a> · <a href="../logo/logo-board.html">logo board</a> · <a href="../system/components.html">design-system gallery</a></p>
@@ -518,8 +523,11 @@ function writeBoard() {
     ${row(fig('landing-320-initial.png', 'rv-phone'), fig('explore-320-default.png', 'rv-phone'), fig('explore-320-list.png', 'rv-phone'))}
     ${row(fig('landing-430-initial.png', 'rv-phone'), fig('explore-430-default.png', 'rv-phone'), fig('explore-430-list.png', 'rv-phone'))}
     ${row(fig('landing-375x560-initial.png', 'rv-phone'), fig('explore-375x560-default.png', 'rv-phone'))}
-    <h3 class="t-label">Phone landscape (844×390)</h3>
+    <h3 class="t-label">Landscape phones (D-031 side panel): 844×390, 667×375, 740×360</h3>
     ${row(fig('landing-844x390-landscape.png', 'rv-og'), fig('explore-844x390-landscape.png', 'rv-og'))}
+    ${row(fig('landing-667x375-landscape.png', 'rv-og'), fig('explore-667x375-landscape.png', 'rv-og'))}
+    ${row(fig('landing-740x360-landscape.png', 'rv-og'), fig('explore-740x360-landscape.png', 'rv-og'))}
+    ${row(fig('explore-844x390-landscape-selected.png', 'rv-og'))}
   </section>
 
   <section class="rv-section" id="s3" aria-labelledby="h3s">

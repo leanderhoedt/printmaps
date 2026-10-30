@@ -146,7 +146,7 @@ After approval:
 | Mark 1 "Sheet Point" with responsive variants (tickless at ≤ 24px) | `logo/LOGO-SPEC.md`, D-029 |
 | PREPTA attribution policy | `COPY.md` §2, ADR-0003, §6 above |
 | Portrait map-first interaction (sheet, switch, sync, padding, counts) | `COMPONENT-STATES.md` §3 and §3a, spec FR-005/FR-009 |
-| Landscape side panel (decided, not yet built) | D-031, `COMPONENT-STATES.md` §3a |
+| Landscape side panel (D-031), validated in prototype renders at 844×390, 667×375 and 740×360 | D-031, `COMPONENT-STATES.md` §3a |
 | Ghent basemap prototype (cartographic style reference, not production data) | D-030, `validation/landing/data/osm-ghent/README.md` |
 | Precision-aware distance and the city-level viewport rule | D-028, ADR-0005, spec FR-011 |
 
@@ -166,7 +166,7 @@ The full list is in `VISUAL-REVIEW.md` → "Reality check, round 2" (WORKING / S
 - auth, the claim flow and moderation;
 - card and "View profile" links (the selected-shop journey is release-critical);
 - share-kit downloads and per-shop image generation;
-- landscape, Back/forward, camera in the URL, location-denied input;
+- Back/forward, camera in the URL, location-denied input; safe-area insets and real devices for landscape;
 - production tiles with street labels (DP-16);
 - real-device testing.
 

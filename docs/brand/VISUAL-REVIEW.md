@@ -26,7 +26,7 @@
   - `Map | List` keeps the place, filters, selection and camera.
 - **Small and short phones, 320×568 and 375×560:** the map band went from 31–39% to 42–44%. Usable, but tight.
 - **Not yet at the "dedicated consumer mapping app" bar:**
-  - landscape is not built;
+  - landscape was not built (it was built after the approval: see Remaining weaknesses);
   - a selected card has no actions;
   - there are no street names;
   - gestures are untested on real phones.
@@ -86,7 +86,7 @@ P1-build numbers are the reviewer's. Final numbers are the builder's, taken with
 ### Remaining weaknesses (honest)
 | Pri | Weakness | Proposed handling |
 |---|---|---|
-| P1 | **Landscape (844×390):** the tablet layout applies, with no sheet. The landing shows no map on the first screen, and one-finger pan is blocked. | Your decision (question 3), then SL2 |
+| P2 | **Landscape (D-031):** after the approval the side panel was built and rendered at 844×390, 667×375 and 740×360. The map takes 66%, 63% and 66% of the width, the panel scrolls on its own, and rotation keeps state (62 interaction checks). Safe-area insets and real devices are untested. | SL2, SL14 |
 | P2 | On phones a selected card leads nowhere: the profile, website and directions links are simulated | SL3 |
 | P2 | No street or water names (no glyph server). The extract edge shows at peek and on wide desktop. | Production tiles (DP-16) |
 | P2 | Not tested on real phones: gestures, momentum, dynamic toolbars, notches, scroll smoothness with the touch guard. Software WebGL only. No screen-reader pass. | SL2 / SL14 |
@@ -99,9 +99,9 @@ P1-build numbers are the reviewer's. Final numbers are the builder's, taken with
 ### Reality check, round 2
 | Status | Features |
 |---|---|
-| **WORKING** | <ul><li>Portrait phone shell and one-finger pan.</li><li>Three snaps: drag with velocity, handle tap, arrows/Enter/Space; instant under reduced motion.</li><li>List scrolling never pans the map.</li><li>Marker ↔ card sync with `aria-current` and 44px targets.</li><li>`Map \| List` keeps place, filters, selection and camera, with the view kept in the URL and the session.</li><li>"In this view" count, padding and the viewport empty state.</li><li>OSM basemap with labels.</li><li>D-028 ranking and labels, plus the proposed street-zoom rule.</li><li>Loading plate, map-failure banner and bad-parameter notice.</li><li>Bottom safe area.</li><li>Esc closes the menu, suggestions and filter sheet, and returns focus.</li><li>Focus order: search → Filters → switch → list → map.</li><li>Social artboards rendered from fixtures.</li></ul> |
+| **WORKING** | <ul><li>Portrait phone shell and one-finger pan.</li><li>Landscape side panel (D-031, added after the approval): Map \| List split, list and map states; rotation keeps state.</li><li>Three snaps: drag with velocity, handle tap, arrows/Enter/Space; instant under reduced motion.</li><li>List scrolling never pans the map.</li><li>Marker ↔ card sync with `aria-current` and 44px targets.</li><li>`Map \| List` keeps place, filters, selection and camera, with the view kept in the URL and the session.</li><li>"In this view" count, padding and the viewport empty state.</li><li>OSM basemap with labels.</li><li>D-028 ranking and labels, plus the proposed street-zoom rule.</li><li>Loading plate, map-failure banner and bad-parameter notice.</li><li>Bottom safe area.</li><li>Esc closes the menu, suggestions and filter sheet, and returns focus.</li><li>Focus order: search → Filters → switch → list → map.</li><li>Social artboards rendered from fixtures.</li></ul> |
 | **SIMULATED** | The shops (fixtures); search (places and shop names only); card and "View profile" links; chip counts; social and OG PNG exports and share-kit downloads; the whole claim flow; favicon tab strips |
-| **NOT BUILT** | Landscape; Back/forward; camera in the URL; street names; street detail outside Ghent; AM-16 specialty search; location-denied city input; selected-card actions; templates in the share kit; production tiles (DP-16) |
+| **NOT BUILT** | Back/forward; camera in the URL; street names; street detail outside Ghent; AM-16 specialty search; location-denied city input; selected-card actions; templates in the share kit; production tiles (DP-16) |
 
 Nowhere is there genuine product functionality yet: search backend, ranking service, auth, moderation and exports are implementation slices SL0–SL14.
 

@@ -807,9 +807,91 @@ await check('H · Filters is ≥ 44×44 and named “Filters” at 320 (landing 
   return out.join(', ');
 });
 
+// ---------- D-031 landscape side panel (COMPONENT-STATES §3a): landscape and ≤ 500px tall, any width ----------
+const LAND = [[844, 390], [667, 375], [740, 360]];
+// Rects of the shell's furniture; any two that intersect are an overlap (the Filters button and switch sit side by side).
+const landGeom = (page) => page.evaluate(() => {
+  const r = (sel) => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(); return b.width && getComputedStyle(e).display !== 'none' ? { l: b.left, t: b.top, r: b.right, b: b.bottom } : null; };
+  const parts = { header: r('.site-header'), panel: r('.lp-results'), search: r('.ex-bar') || r('.lp-search'), h1: document.querySelector('.lp-hero') ? r('.lp-h1') : null, filters: r('[data-filters-open]'), switch: r('.lp-switch'),
+    zoom: r('#map .maplibregl-ctrl-top-right > .maplibregl-ctrl-group:nth-child(1)'), locate: r('#map .maplibregl-ctrl-top-right > .maplibregl-ctrl-group:nth-child(2)'), attribution: r('#map .maplibregl-ctrl-attrib'), chip: r('.lp-plate-chip') };
+  const hit = (a, b) => a.l < b.r - 0.5 && a.r > b.l + 0.5 && a.t < b.b - 0.5 && a.b > b.t + 0.5;
+  const names = Object.keys(parts).filter((k) => parts[k]), overlaps = [];
+  names.forEach((a, i) => names.slice(i + 1).forEach((b) => { if (hit(parts[a], parts[b])) overlaps.push(`${a}×${b}`); }));
+  const map = document.querySelector('.lp-map').getBoundingClientRect(), panel = parts.panel;
+  return { overlaps, panelW: panel ? Math.round(panel.r - panel.l) : 0, mapPct: panel ? (100 * (map.right - panel.r)) / innerWidth : 0, detent: document.querySelector('.lp-results').getAttribute('data-detent'),
+    coop: window.__psa.map.cooperativeGestures.isEnabled(), sheetHandle: getComputedStyle(document.querySelector('.lp-results .sheet__handle')).display };
+});
+for (const [w, h] of LAND) {
+  await check(`D-031 · ${w}×${h} landscape: side panel + map ≥ 60% of the width, no overlaps, panel scroll keeps the map, one-finger pan (explore + landing)`, async () => {
+    const notes = [];
+    for (const url of ['explore.html', 'index.html']) {
+      const page = await open(url, w, h, { touch: true });
+      const g = await landGeom(page);
+      assert(g.detent === 'half' && g.panelW >= 240 && g.sheetHandle === 'none', `${url}: ${JSON.stringify(g)}`);
+      assert(g.mapPct >= 60, `${url}: map ${g.mapPct.toFixed(1)}% of the width`);
+      assert(!g.overlaps.length, `${url}: overlaps ${g.overlaps.join(', ')}`);
+      assert(!g.coop, `${url}: cooperative gestures still on`);
+      // the panel scrolls on its own: the map centre doesn't move
+      const center = () => page.evaluate(() => window.__psa.map.getCenter().toArray().map((v) => +v.toFixed(5)).join());
+      const c0 = await center(), lb = await page.locator('#results-list').boundingBox();
+      const r = await touchDrag(page, lb.x + lb.width / 2, lb.y + lb.height - 30, -90);
+      const c1 = await center();
+      assert(r.list > 0 && r.page === 0 && c1 === c0, `${url}: panel drag → list ${r.list}px, page ${r.page}px, map ${c0} → ${c1}`);
+      // one-finger pan on bare map
+      const p = await page.evaluate(() => { const b = window.__psa.visibleBox(), m = document.querySelector('.lp-map').getBoundingClientRect(); for (let y = m.top + b.top + 10; y < m.top + b.bottom - 10; y += 10) for (let x = m.left + b.left + 10; x < m.left + b.right - 10; x += 10) if (document.elementFromPoint(x, y)?.matches('canvas.maplibregl-canvas')) return [x, y]; return null; });
+      assert(p, `${url}: no bare map point`);
+      await touchDrag(page, p[0], p[1], 60);
+      const c2 = await center();
+      await page.context().close();
+      assert(c2 !== c1, `${url}: one-finger swipe did not pan the map`);
+      notes.push(`${url.replace('.html', '')}: panel ${g.panelW}px, map ${g.mapPct.toFixed(1)}%`);
+    }
+    return notes.join('; ') + '; no overlaps; panel scroll keeps the map; one-finger pan';
+  });
+}
+await check('D-031 · Map | List expands either view and returns to both (explore 844×390)', async () => {
+  const page = await open('explore.html', 844, 390, { touch: true });
+  const st = () => page.evaluate(() => ({ d: document.querySelector('.lp-results').getAttribute('data-detent'), w: Math.round(document.querySelector('.lp-results').getBoundingClientRect().width), p: [...document.querySelectorAll('[data-view-set]')].map((b) => b.getAttribute('aria-pressed')).join('/'), view: new URLSearchParams(location.search).get('view') }));
+  const seq = [await st()];
+  for (const v of ['list', 'list', 'map', 'map']) { await page.click(`[data-view-set="${v}"]`); await settle(page); seq.push(await st()); }
+  await page.context().close();
+  const [split, list, back, map, back2] = seq;
+  assert(split.d === 'half' && split.p === 'false/false' && list.d === 'full' && list.w >= 840 && list.p === 'false/true' && list.view === 'list', `List: ${JSON.stringify([split, list])}`);
+  assert(back.d === 'half' && map.d === 'peek' && map.w === 0 && map.p === 'true/false' && back2.d === 'half', `Map: ${JSON.stringify([back, map, back2])}`);
+  return `split (${split.w}px panel) → List: panel ${list.w}px, view=list → split → Map: panel hidden → split`;
+});
+await check('D-031 · rotating 390×844 → 844×390 → 390×844 keeps camera, selection, filters, query and the map instance', async () => {
+  const page = await open('explore.html', 390, 844, { touch: true });
+  await page.evaluate(() => { window.__psa.map.__probe = 'rotation'; });
+  await page.click('[data-filters-open]');
+  await page.waitForSelector('#ex-filters[open]');
+  await page.click('#ex-filters [data-process="digital"]');
+  await page.click('#ex-filters [data-filters-apply]');
+  await page.waitForFunction(() => !document.querySelector('#ex-filters').open && document.activeElement?.hasAttribute('data-filters-open'));
+  await page.evaluate(() => { document.querySelector('#q').value = 'Demo'; window.__psa.select('D01'); });
+  await idle(page);
+  const snap = () => page.evaluate(() => { const m = window.__psa.map, c = m.getCenter(); return { probe: m.__probe, c: [c.lng, c.lat], z: m.getZoom(), sel: window.__psa.state.selected, digital: document.querySelector('#ex-filters [data-process="digital"]').getAttribute('aria-pressed'), q: document.querySelector('#q').value, panel: !!document.querySelector('.lp-results').getBoundingClientRect().width, w: innerWidth }; });
+  const a = await snap();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForTimeout(700);
+  await idle(page);
+  const b = await snap();
+  const land = await landGeom(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(700);
+  await idle(page);
+  const c = await snap();
+  await page.context().close();
+  const same = (x, y) => Math.abs(x.c[0] - y.c[0]) < 1e-4 && Math.abs(x.c[1] - y.c[1]) < 1e-4 && Math.abs(x.z - y.z) < 0.01 && x.sel === y.sel && x.digital === y.digital && x.q === y.q && x.probe === y.probe;
+  assert(same(a, b) && same(b, c), `portrait ${JSON.stringify(a)} → landscape ${JSON.stringify(b)} → portrait ${JSON.stringify(c)}`);
+  assert(land.panelW >= 240 && !land.overlaps.length, `landscape after rotation: ${JSON.stringify(land)}`);
+  return `same map instance; camera ${a.c.map((v) => v.toFixed(4)).join(',')} z${a.z.toFixed(2)}, D01 selected, Digital on, “Demo” kept through both rotations; side panel ${land.panelW}px in landscape`;
+});
+
 // axe-core on the live states (markers, popover, controls, sheet, filter sheet) that the static axe-check.mjs pass may not reach.
 for (const [url, w, h, label, prep] of [['index.html?city=ghent&select=D01', 1440, 900, 'landing live + popover @1440'], ['index.html', 375, 812, 'landing phone shell @375'],
   ['explore.html', 390, 844, 'explore map-first @390'], ['explore.html?view=list', 390, 844, 'explore list view @390'], ['explore.html', 320, 640, 'explore phone shell @320'],
+  ['explore.html', 844, 390, 'explore landscape side panel @844×390'], ['index.html', 667, 375, 'landing landscape side panel @667×375'],
   ['explore.html?city=ghent', 390, 844, 'explore filter sheet open @390', async (p) => { await p.click('[data-filters-open]'); await p.waitForSelector('#ex-filters[open]'); }],
   ['index.html?theme=dark&city=ghent&select=D01', 1440, 900, 'landing live dark @1440'], ['explore.html?city=ghent&select=D10', 1440, 900, 'explore + approximate popover @1440'],
   ['d026-board.html', 1440, 1200, 'D-026 board (frames tested above)']]) {
