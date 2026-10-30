@@ -250,8 +250,8 @@ await check('phone filter sheet: live “Show {n} shops”, Esc returns focus to
 });
 
 // D-026: the two phone /explore defaults, and the board that shows them side by side.
-await check('explore default (no mode, 390): list first; Map → sheet peeks, map on top, view=map in URL', async () => {
-  const page = await open('explore.html', 390, 844);
+await check('explore ?mode=list (390): list first; Map → sheet peeks, map on top, view=map in URL', async () => {
+  const page = await open('explore.html?mode=list', 390, 844);
   const before = await page.evaluate(() => ({ mode: document.querySelector('[data-atlas]').getAttribute('data-mode'), detent: document.querySelector('.lp-results').getAttribute('data-detent'), list: document.querySelector('[data-detent-set="full"]').getAttribute('aria-pressed') }));
   await page.click('[data-detent-set="peek"]');
   await page.waitForTimeout(500);
@@ -264,8 +264,8 @@ await check('explore default (no mode, 390): list first; Map → sheet peeks, ma
   assert(after.detent === 'peek' && after.map === 'true' && after.onMap && after.url.includes('view=map'), `after Map ${JSON.stringify(after)}`);
   return 'mode=list, full/List → peek/Map, map visible, view=map';
 });
-await check('explore ?mode=map (390): map first, sheet at half, no List|Map switch', async () => {
-  const page = await open('explore.html?mode=map', 390, 844);
+await check('explore default (no mode, 390): map first per D-026, sheet at half', async () => {
+  const page = await open('explore.html', 390, 844);
   const s = await page.evaluate(() => ({ detent: document.querySelector('.lp-results').getAttribute('data-detent'), seg: getComputedStyle(document.querySelector('.ex-mode')).display, toggle: document.querySelector('.lp-results__toggle').textContent,
     approx: !!document.querySelector('#map .marker--approx[data-shop="D10"]') }));
   await page.context().close();
@@ -285,7 +285,7 @@ await check('D-026 board: both phone frames go live', async () => {
 
 // axe-core on the live states (markers, popover, controls, sheet, filter sheet) that the static axe-check.mjs pass may not reach.
 for (const [url, w, h, label, prep] of [['index.html?city=ghent&select=D01', 1440, 900, 'landing live + popover @1440'], ['index.html', 390, 844, 'landing live @390'],
-  ['explore.html?mode=map', 390, 844, 'explore map-first @390'], ['explore.html', 390, 844, 'explore list-first @390'],
+  ['explore.html?mode=map', 390, 844, 'explore map-first @390'], ['explore.html?mode=list', 390, 844, 'explore list-first @390'],
   ['explore.html?city=ghent', 390, 844, 'explore filter sheet open @390', async (p) => { await p.click('[data-filters-open]'); await p.waitForSelector('#ex-filters[open]'); }],
   ['index.html?theme=dark&city=ghent&select=D01', 1440, 900, 'landing live dark @1440'], ['explore.html?city=ghent&select=D10', 1440, 900, 'explore + approximate popover @1440'],
   ['d026-board.html', 1440, 1200, 'D-026 board (frames tested above)']]) {

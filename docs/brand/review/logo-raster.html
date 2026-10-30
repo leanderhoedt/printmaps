@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logo rasters</title>
+<meta name="description" content="Capture helper for the review board: the sprite marks the pages use (logo-mark-small 16px, logo-mark 32px, logo-mark-lg 64px), rendered by the browser at 1×. ?theme=dark|light.">
+<script>(function () { var t = new URLSearchParams(location.search).get('theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; })();</script>
+<link rel="stylesheet" href="../system/atlas.css">
+<style>
+  main { display: flex; gap: 24px; align-items: flex-end; padding: 24px; }
+  main svg { display: block; color: var(--color-text); }
+</style>
+</head>
+<body>
+<main>
+  <h1 class="sr-only">Logo marks at 16, 32 and 64 pixels</h1>
+  <svg id="m16" width="16" height="16" role="img" aria-label="Logo mark, 16px"><use href="../system/icons.svg#logo-mark-small"/></svg>
+  <svg id="m32" width="32" height="32" role="img" aria-label="Logo mark, 32px"><use href="../system/icons.svg#logo-mark"/></svg>
+  <svg id="m64" width="64" height="64" role="img" aria-label="Logo mark, 64px"><use href="../system/icons.svg#logo-mark-lg"/></svg>
+</main>
+</body>
+</html>

@@ -1,0 +1,25 @@
+ok   canvas renders, MapLibre loaded with SRI (1440) — canvas 874×690, 337 rendered features, 4 markers/clusters, js+css integrity sha384 + crossorigin
+ok   cluster click increases zoom; marker click → popover + aria-current list item (1440) — zoom 6.24 → 9.30; D08 selected, popover “Demo Screen Print 08”
+ok   Tab reaches a marker, Enter selects it; Esc in the popover returns focus to the marker (1440) — 26 Tabs to marker D10; Enter → popover + aria-current; Esc in popover → focus back on marker D10
+ok   Enter on a list card keeps focus on that card (1440) — card D07: Enter → selected + popover, focus still on its card link
+ok   no-JS: H1, search form, city links, static plate, static list — H1 “Find the right print shop, not just the nearest one.”; form ok; cities Ghent, Antwerp, Brussels, Liège; plate 434px wide; 13 list items
+ok   CDN blocked: static plate + “Map unavailable right now…” banner — reason=cdn; banner “Map unavailable right now. The list still works and shows every result.”; plate visible; 13 list items
+ok   malformed params: notice, valid filters kept, no false “Map unavailable” (1440) — notice shown; digital kept; map live; URL now “?process=digital”; “5 shops match in this view · demo data”
+ok   ?city=constructor on explore: no false “Map unavailable” — map live, notice shown, falls back to the default place: “10 shops match in Ghent · demo data”
+ok   attribution visible (1440) — “Natural Earth (public domain) · demo data” on top; “A project by PREPTA” visible
+ok   attribution visible (390) — “Natural Earth (public domain) · demo data” on top; “A project by PREPTA” visible
+ok   in-house switch changes the count (explore 1440) — “10 shops match in Ghent · demo data” → “8 shops match in Ghent · demo data” (D03 outsourced, D10 not confirmed hidden); URL inhouse=1
+ok   phone filter sheet: live “Show {n} shops”, Esc returns focus to Filters (390) — “Show 8 shops”; Esc closed the sheet, focus back on Filters (badge 1)
+ok   explore ?mode=list (390): list first; Map → sheet peeks, map on top, view=map in URL — mode=list, full/List → peek/Map, map visible, view=map
+ok   explore default (no mode, 390): map first per D-026, sheet at half — detent=half, toggle “Show map”, D10 approximate marker
+ok   D-026 board: both phone frames go live — 2 live frames: map | list
+ok   axe live: landing live + popover @1440 — landing live + popover @1440: 0 violations, 47 rules passed
+ok   axe live: landing live @390 — landing live @390: 0 violations, 47 rules passed
+ok   axe live: explore map-first @390 — explore map-first @390: 0 violations, 47 rules passed
+ok   axe live: explore list-first @390 — explore list-first @390: 0 violations, 47 rules passed
+ok   axe live: explore filter sheet open @390 — explore filter sheet open @390: 0 violations, 25 rules passed
+ok   axe live: landing live dark @1440 — landing live dark @1440: 0 violations, 47 rules passed
+ok   axe live: explore + approximate popover @1440 — explore + approximate popover @1440: 0 violations, 47 rules passed
+ok   axe live: D-026 board (frames tested above) — D-026 board (frames tested above): 0 violations, 26 rules passed
+ok   no uncaught page errors
+All 24 checks passed.

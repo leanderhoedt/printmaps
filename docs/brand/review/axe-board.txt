@@ -1,0 +1,4 @@
+ok   index.html ?theme=light @1440: 0 axe violations, overflow 0px
+ok   index.html ?theme=light @1280: 0 axe violations, overflow 0px
+ok   index.html ?theme=dark @1440: 0 axe violations, overflow 0px
+All pages: 0 axe violations, no horizontal overflow.

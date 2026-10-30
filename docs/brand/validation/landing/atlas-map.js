@@ -24,7 +24,7 @@ const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(COMBINING_M
 const SPRITE = esc((root && root.getAttribute('data-sprite')) || '../../system/icons.svg');
 
 const state = { cfg: null, shops: [], byId: new Map(), num: new Map(), selected: null, place: null, processes: new Set(), inhouse: false, live: false };
-let map = null, maplibregl = null, popup = null, suppressClose = false, lastList = '';
+let map = null, maplibregl = null, popup = null, suppressClose = false, lastList = null; // null so a first empty result still re-renders
 const markers = new Map();
 const listEl = $('#results-list'), countEl = $('#results-count'), resultsEl = $('.lp-results'), statusEl = $('#map-status');
 const input = $('#q'), field = $('#q-field'), sugg = $('#q-suggest'), form = input && input.form;
@@ -49,10 +49,10 @@ const ready = !root ? Promise.resolve() : Promise.all([getJSON('data/view.json')
   })
   .catch(() => fail('data'));
 
-// Phone sheet default is D-026 (pending): half height is the proposal (landing, and /explore?mode=map);
-// /explore without `mode` renders the current list-first default (`view=map` reopens it on the map).
+// D-026 (decided 2026-10-30): phones open the landing and /explore map-first with the results sheet at half height.
+// /explore?mode=list keeps the list-first layout (List | Map switch; `view=map` reopens it on the map).
 if (root) {
-  if (page === 'explore') root.setAttribute('data-mode', params.get('mode') === 'map' ? 'map' : 'list');
+  if (page === 'explore') root.setAttribute('data-mode', params.get('mode') === 'list' ? 'list' : 'map');
   setDetent(root.getAttribute('data-mode') === 'list' ? (params.get('view') === 'map' ? 'peek' : 'full') : 'half');
 }
 
@@ -195,7 +195,7 @@ function setPlace(key, opts) {
     chip.querySelector('button').addEventListener('click', () => { setPlace(null); input.focus(); });
     field.insertBefore(chip, input);
   }
-  if (input) input.placeholder = c ? 'Add a shop name' : 'Ghent, 9000 or a shop name';
+  if (input) input.placeholder = c ? 'Add a shop name' : 'Ghent, risograph, foil…';   // COPY §3 (AM-16 approved)
   const cap = $('.plate-caption__title');   // S3: the plate caption names what is framed (city-level coordinates)
   if (cap) {
     const plates = { ghent: '02', antwerp: '03', brussels: '04', liege: '05' }, ctr = c && cityCenter(state.place);

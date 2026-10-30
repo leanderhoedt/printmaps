@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>D-026 decision board — phone /explore default</title>
-<meta name="description" content="Decision board for D-026: phone /explore opens map-first with a results sheet at half height (proposed) or list-first (current). Both phones run the same live validation page.">
+<meta name="description" content="Decision board for D-026, decided 2026-10-30: Option 1, phone /explore and the landing open map-first with the results sheet at half height. Both phones run the same live validation page.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
@@ -42,19 +42,19 @@
 <main class="bd">
   <header class="bd-head">
     <div>
-      <p class="t-label">Decision board · D-026 · needs owner decision</p>
+      <p class="t-label">Decision board · D-026 · Decided 2026-10-30: Option 1</p>
       <h1>Phone /explore: map first or list first?</h1>
-      <p class="lede">CONSISTENCY-AUDIT K-04 proposes opening on the map with the results sheet at half height. CONCEPT-A §10 opens on the list, and stays in force until you decide. Both phones below run the same live page, map and demo data; only what opens first differs. Tap, pan and switch views inside each one.</p>
+      <p class="lede"><b>Decided 2026-10-30: Option 1.</b> Phones open map-first with the results sheet at half height (spec FR-005 v1.2, COMPONENT-STATES §3a). Option 2, list-first (CONCEPT-A §10), was not chosen and stays reachable as <code>explore.html?mode=list</code>. Both phones below run the same live page, map and demo data. Tap, pan and switch views inside each one.</p>
     </div>
     <div class="notice">
       <svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-info"/></svg>
-      <p><b>Your call:</b> pick the phone default for /explore. <b>The landing’s phone map falls under D-026 too:</b> it uses the proposed half-height results sheet until you decide. We record the answer in <code>docs/DECISIONS.md</code>.</p>
+      <p><b>Decided 2026-10-30: Option 1 (map-first).</b> The landing’s phone map follows the same decision: it opens with the results sheet at half height. Recorded as D-026 in <code>docs/DECISIONS.md</code>.</p>
     </div>
   </header>
 
   <div class="bd-grid">
     <section class="bd-option" aria-labelledby="opt1">
-      <p class="t-label bd-tag bd-tag--proposed">Option 1 · Proposed (K-04)</p>
+      <p class="t-label bd-tag bd-tag--proposed">Option 1 · Decided 2026-10-30</p>
       <h2 id="opt1">Map first, results sheet at half height</h2>
       <ul>
         <li>Opens on the map with the sheet at half height. Numbered markers and their cards are visible together.</li>
@@ -62,13 +62,13 @@
         <li><b>For:</b> the map stays the hero, as on the landing (ADR-0003). <b>Against:</b> fewer cards are visible at once.</li>
       </ul>
       <figure class="bd-phone">
-        <div class="crop-frame"><iframe src="explore.html?mode=map&amp;city=ghent" title="Option 1, proposed: phone /explore opening map first with the results sheet at half height" width="390" height="844"></iframe></div>
-        <figcaption class="plate-caption"><span class="plate-caption__title">Option 1 — explore.html?mode=map · 390 × 844</span></figcaption>
+        <div class="crop-frame"><iframe src="explore.html?city=ghent" title="Option 1, decided: phone /explore opening map first with the results sheet at half height" width="390" height="844"></iframe></div>
+        <figcaption class="plate-caption"><span class="plate-caption__title">Option 1 — explore.html (default) · 390 × 844</span></figcaption>
       </figure>
     </section>
 
     <section class="bd-option" aria-labelledby="opt2">
-      <p class="t-label bd-tag">Option 2 · Current (in force until decided)</p>
+      <p class="t-label bd-tag">Option 2 · Not chosen</p>
       <h2 id="opt2">List first, map one tap away</h2>
       <ul>
         <li>Opens on the list (CONCEPT-A §10). The List | Map control is always visible.</li>
@@ -76,16 +76,16 @@
         <li><b>For:</b> the most cards at once, in a familiar list. <b>Against:</b> the place context is one tap away.</li>
       </ul>
       <figure class="bd-phone">
-        <div class="crop-frame"><iframe src="explore.html?city=ghent" title="Option 2, current: phone /explore opening list first with a List and Map switch" width="390" height="844"></iframe></div>
-        <figcaption class="plate-caption"><span class="plate-caption__title">Option 2 — explore.html (default) · 390 × 844</span></figcaption>
+        <div class="crop-frame"><iframe src="explore.html?mode=list&amp;city=ghent" title="Option 2, not chosen: phone /explore opening list first with a List and Map switch" width="390" height="844"></iframe></div>
+        <figcaption class="plate-caption"><span class="plate-caption__title">Option 2 — explore.html?mode=list · 390 × 844</span></figcaption>
       </figure>
     </section>
   </div>
 
   <div class="bd-notes">
     <p><b>Same in both.</b> Focus order runs search → filters (and the List | Map switch) → list → map, so the list stays the accessible equivalent. Filters open in a full-height sheet with a live “Show {n} shops”. Without JS or map tiles, the static plate and the list remain (K-04). D10 is a city-level shop: dashed marker and approximate area (FR-014).</p>
-    <p><b>AM-16 proposal (D-023, pending).</b> The search label would become “Search a city, print shop or specialty”, and typing a process or finish such as “risograph” or “foil” would add a process chip and process suggestions. Not built: the label follows FR-006 (“Search a city, postal code or print shop”), suggestions cover places, postal codes and shop names, and the process chips are plain filters.</p>
-    <p><b>D-027 (pending).</b> The landing H1 and the long footer attribution are COPY §2–3 proposals. <b>AM-17 (pending)</b> would make the shop website optional in nominations.</p>
+    <p><b>AM-16 (approved 2026-10-30).</b> The label and placeholder now follow COPY §3 (“Search a city, print shop or specialty”, “Ghent, risograph, foil…”). The prototype does not parse processes or finishes yet: its suggestions cover places, postal codes and shop names, and the process chips are separate filters.</p>
+    <p><b>D-027 (approved 2026-10-30).</b> The landing H1 and the long footer attribution. <b>AM-17 (approved 2026-10-30):</b> the shop website is optional in nominations.</p>
     <p><b>Data.</b> 13 fictional demo shops (D01–D13) at synthetic demo positions; D10 is published at city level only. Base geography: Natural Earth (public domain), no tile server. Production uses licensed tiles.</p>
   </div>
 </main>

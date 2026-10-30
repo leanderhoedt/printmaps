@@ -36,7 +36,7 @@ const browser = await chromium.launch({ channel: 'chrome' });
 let failures = 0;
 for (const file of pages) {
   const url = /^https?:/.test(file) ? file : pathToFileURL(path.join(repo, file)).href;
-  for (const [query, width, height] of (/(logo-board|social)\.html/.test(file) ? boardCases : /\/(validation|system|logo)\//.test(file) ? genericCases : cases)) {
+  for (const [query, width, height] of (/(logo-board|social)\.html|\/review\//.test(file) ? boardCases : /\/(validation|system|logo)\//.test(file) ? genericCases : cases)) {
     const page = await browser.newPage({ viewport: { width, height } });
     await page.goto(`${url}${url.includes('?') ? '&' : '?'}${query}`);
     await page.waitForTimeout(1200);
