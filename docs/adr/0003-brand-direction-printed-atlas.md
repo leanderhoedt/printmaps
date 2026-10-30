@@ -47,8 +47,8 @@ Gate A required two differentiated directions with real compositions (spec §10,
 
 ## Interpretation notes (flagged, not silently resolved)
 - **"Feel independent" vs. transparency.** The spec forbids claiming independent *ownership* (FR-043; §0.2 "not described as independent of PREPTA in corporate ownership"). Resolution: independence is expressed through **editorial neutrality and restraint** (no PREPTA in search, map, ranking or profiles; neutral methodology). Copy never says "independent". The wording rule is in `COPY.md` §9.
-- **Attribution wording.** "A project by PREPTA" (owner-approved) replaces "built by PREPTA" as the canonical short form. It is an "approved equivalent" under FR-030. The long footer/About sentence in `COPY.md` §2 is a **proposal**, approved together with the validation designs.
-- **Landing H1.** The owner required a 3-second comprehension test but did not approve specific wording. The H1 in `COPY.md` §3 is a **proposal** shown in the validation designs.
+- **Attribution wording.** "A project by PREPTA" (owner-approved) replaces "built by PREPTA" as the canonical short form. It is an "approved equivalent" under FR-030. The long footer/About sentence in `COPY.md` §2 was **approved on 2026-10-30 (D-027)**.
+- **Landing H1.** The owner required a 3-second comprehension test but did not approve specific wording. The H1 in `COPY.md` §3 was **approved on 2026-10-30 (D-027)**.
 - **Order.** Owner, 2026-10-29: "Once the specifications are consistent and the remaining brand/landing approvals are completed, use the Matt Pocock skills workflow to generate dependency-ordered implementation tickets." So validation-design approval comes before `/to-tickets`.
 - **Accent.** `#C2381F` (`--vermillion-ink`) is the brand accent for everything text-sized and for the logo point. `#EC5037` remains for graphics and display text ≥ 24px only (contrast evidence: `docs/brand/tools/contrast.mjs`).
 

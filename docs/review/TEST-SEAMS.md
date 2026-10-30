@@ -10,7 +10,7 @@
 
 | Rule | How |
 |---|---|
-| Deterministic data | Fixed fixture UUIDs and coordinates designed so distance ties never occur. The `Clock` is injected (`2026-10-29T10:00:00Z` in tests). Ranking always ends in an `id` tie-breaker. |
+| Deterministic data | Fixed fixture UUIDs and coordinates designed so exact fixtures never tie on distance. City-level fixtures in the same place tie on ranking distance and resolve by name, then `id`. The `Clock` is injected (`2026-10-29T10:00:00Z` in tests). Ranking always ends in an `id` tie-breaker. |
 | Deterministic DB | `supabase db reset` + `db:seed:demo` once per integration suite. Tests that mutate create their own rows (fixture-ID prefix `T-`) or run inside a SQL transaction where the seam is SQL-level. |
 | No ambient network | Playwright aborts every non-localhost request except the configured tile host (which can also be aborted). Vitest has no network adapter unless a test injects a fake. |
 | Labelled fixtures only | Every fixture shop: `is_demo=true`, name starts with `Demo`, website `https://<slug>.example`, email `*@demo.example`. Never real businesses. |
@@ -76,12 +76,12 @@ Import:
 - `import/valid.csv`: 6 rows.
 - `import/invalid.csv`: missing name, bad URL, swapped lat/lng, out-of-Belgium point, formula cell `=HYPERLINK(...)`.
 
-Ghent coordinates are placed so the distance order from the Ghent centroid is D01 < D07 < D09 < D03 < D10 (makes the A-02 ranking deterministic). D01–D13 are `exact` with synthetic points, labelled as demo positions. D10 and D14 are `city`.
+Ghent coordinates are placed so the exact-shop distance order from the Ghent reference point is D01 < D07 < D09 < D03, all within 2.5 km. D01–D13 are `exact` with synthetic points, labelled as demo positions. D10 and D14 are `city`. Fixture land areas (documented fixture values; production uses the licensed gazetteer): Ghent 156 km² (R ≈ 7.05 km), Antwerp 204 km², Brussels 32.6 km², Liège 69 km².
 
 ## 3. Assertions per seam (success **and** failure)
 
 ### S1 Discovery
-- `searchShops({place:'ghent', process:['offset_sheetfed','digital']})` → exact shops in order `D01, D07, D09, D03`, `total=5` (scenario 1, FR-007/011). D10 is city precision: its position depends on **D-028**. Under the recommended public-centroid rule it sorts first, and no response ever reveals its private point.
+- `searchShops({place:'ghent', process:['offset_sheetfed','digital']})` → exact shops in order `D01, D07, D09, D03`, `total=5` (scenario 1, FR-007/011). D10 is city precision: ranking distance = R·f(0) = 7.05 × 2/3 ≈ 4.70 km (ADR-0005), so it sorts **after** the four exact shops. Full order `[D01, D07, D09, D03, D10]`.
 - Same query with `inHouse:true` → `[D01, D07, D09]` (A-01).
 - `{place:'ghent', inHouse:true}` (no capability selected) → every result has ≥ 1 `in_house` capability. D10 (only `unknown`) and D03 (only `outsourced`) are excluded.
 - For **every** query in the S1 table, D15, D16, D17 and D20 never appear (FR-049).
@@ -108,11 +108,14 @@ Ghent coordinates are placed so the distance order from the Ghent centroid is D0
   - an unrecognised word → text search + suggestions, never a 0-result dead end
 - AM-16 never upgrades evidence: a query for `foil` returns D01 with its foil row still `Outsourced · Owner reported`. Filtering does not change labels.
 - **D-028 / ADR-0005:**
-  - `effectiveDistance(anchor=Ghent ref, D10)` equals `√(0 + R²/2)` with R from the fixture area (unit test).
-  - The order of D10 relative to the exact shops follows the formula.
+  - The ranking-distance SQL function matches the oracle table from `docs/review/tools/expected-distance.py` at u = 0, 1, 3 (within 0.1%).
+  - `places.land_area_km2 > 0` is enforced; a city-level listing on a place without area is rejected.
+  - D14 and D10 (same place, same distance) resolve by name: D14 "Demo Home Studio 14" before D10.
+  - A `hidden` listing ranks by the same model and has no marker or coordinates in any payload.
+  - A city-level listing is in a bbox only when its reference point is. The radius facet compares the ranking distance.
   - **Perturbation test:** moving D10's private stored point changes no public output (order, markers, clusters, API payloads).
   - Map and list endpoints return the same order.
-  - D10 payloads carry only the place reference point and an `approximate: true` distance ("≈ … km from the city centre").
+  - D10 payloads carry only the place reference point and `approximate: true`. The displayed distance equals the ranking distance ("≈ 4.7 km · approximate (city-level location)"), so displayed numbers are in sort order.
 
 ### S2 Listing workflow
 - `submitNomination(valid)` → `status=pending`, an audit event `submission.created`, and it is absent from S1 and S6 (scenario 3).
@@ -121,6 +124,7 @@ Ghent coordinates are placed so the distance order from the Ghent centroid is D0
 - A nomination named like D01 but `country=NL` → D22 is a candidate, **D01 is not** (the country signal filters).
 - The 6th nomination from the same IP-hash within an hour → `429` with a human-readable cooldown.
 - AM-17:
+  - a duplicate hint only ever names **published** listings; a nomination resembling a pending or suppressed record shows no hint (FR-049);
   - a nomination without a URL but with identifying details → `pending`;
   - without either → a validation error;
   - submitter notes and email never appear in any public payload, page, OG or sitemap.
@@ -190,7 +194,7 @@ Ghent coordinates are placed so the distance order from the Ghent centroid is D0
 | J7 no cookies / no third parties | desktop | `context.cookies()` is empty after visiting public routes; every request origin is in the allowlist (scenario 12) |
 | J8 attribution + maker credit | 360, 1440 | Map attribution visible; the maker credit is visible on home, footer, about, methodology, **privacy** and press (spec §0.2). The canonical string is "A project by PREPTA" (ADR-0003). |
 | J9 reduced motion | desktop | No CSS animations/transitions longer than 0.01s on markers, sheets or skeletons |
-| J10 map-first phone (D-026) | 320/375/390/430, 375×560, 844×390 landscape | Opens on the map with the sheet at half (peek at short heights, side sheet in landscape). Drag and the buttons reach all three snaps. Scrolling the list doesn't move the map centre. Marker tap scrolls its card into view; card tap highlights the marker. Controls never sit under the sheet. Switching view keeps URL state and the map instance (no re-init). Session restores the view unless the URL sets it. Loading, empty and map-failure states render. |
+| J10 map-first phone (D-026) | 320/360/375/390/430, 375×560, 844×390 landscape, safe-area test hook | Opens on the map with the sheet at half (peek at short heights, side sheet in landscape). Drag and the buttons reach all three snaps. Scrolling the list doesn't move the map centre. Marker tap scrolls its card into view; card tap highlights the marker. Controls never sit under the sheet. Switching view keeps URL state and the map instance (no re-init). Session restores the view unless the URL sets it. Loading, empty, map-failure and results-fetch-error states render. Phone keyboard and screen-reader order: search → filters → view switch → results → map. |
 
 ### S8 Content & config
 - `content:sync` is idempotent (run twice → no diff), IDs are stable, and an unknown YAML key fails with a message.
@@ -202,7 +206,8 @@ Ghent coordinates are placed so the distance order from the Ghent centroid is D0
 - `DEMO_MODE=true` with a production env → build/start exits non-zero with a clear message (G-16).
 - Clean-checkout install script → exit 0 (scenario 13).
 - The role-grant CLI (FR-053) grants and revokes `editor`/`admin` through its privileged connection. The same change attempted with the app's database roles fails on grants.
-- The gazetteer seed (FR-054) records its source, licence and version. If AM-16 is approved, a taxonomy/place alias collision fails `content:sync`.
+- The gazetteer seed (FR-054) records its source, licence, version, reference point and land area (> 0). A taxonomy/place alias collision fails `content:sync`.
+- `/methodology` contains the ranking formula (FR-011), the precision-aware distance explanation and its limitations (D-028, ADR-0005).
 
 ### S9 Privacy & analytics
 - `recordEvent('search_performed', {resultCount, hasQuery})` → a daily aggregate counter. Passing a raw `query` or `lat` is a type error and is dropped at runtime.

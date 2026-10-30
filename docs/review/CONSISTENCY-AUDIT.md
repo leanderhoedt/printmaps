@@ -8,7 +8,7 @@
 
 | Result | Count |
 |---|---|
-| Behaviour-affecting items that **need an owner decision** | **3**, presented with the validation designs: K-04 mobile default (map-first vs list-first), AM-16 search parser, AM-17 nomination URL |
+| Behaviour-affecting items that **need an owner decision** | Decided on 2026-10-30: K-04 → map-first (D-026), AM-16 and AM-17 approved. Open: confirmation of the D-028 formula (ADR-0005) at the D-025 re-review. |
 | Tensions resolved by documented interpretation (owner may veto) | 4 (K-01, K-02, K-03, K-15) |
 | Terminology/doc-sync fixes applied | 10 (K-05 … K-14) |
 | New FRs with independently testable acceptance criteria | FR-051, FR-052, FR-053, FR-054 (§3) |
@@ -46,7 +46,7 @@ Tickets can be generated once the validation designs are approved. The owner set
 ### 2.5 Geographic data quality and authoritative taxonomy
 - The new FR-054 (gazetteer) backs FR-006/007/039 and import validation.
 - AM-10 makes `content/taxonomy/*.yaml` authoritative and synced to the DB. Activation needs an approved definition (spec §3 "activates only those represented and correctly understood").
-- **K-10 (applied, conditional).** **If AM-16 is approved** (taxonomy aliases used in search parsing), sync fails when a taxonomy alias collides with a place alias, so the parser stays unambiguous. Without AM-16 the check isn't needed.
+- **K-10 (applied).** AM-16 was approved on 2026-10-30, so sync fails when a taxonomy alias collides with a place alias. That keeps the parser unambiguous.
 - Local fixtures use Natural Earth populated places (public domain) for city centroids. The production gazetteer source licence is still to be verified (D-009/DP-15).
 
 ### 2.6 Redirect, 404 and 410

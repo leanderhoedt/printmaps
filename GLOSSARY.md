@@ -19,6 +19,8 @@ Use these terms consistently in code, tickets, specs and UI.
 | Editor checked | `evidence_level=editor_verified`: a specific capability checked against recorded evidence on a date | Guaranteed ongoing quality |
 | Location precision | `exact` / `city` / `hidden` display rule for a shop's point | Data accuracy |
 | Place (gazetteer) | Authoritative municipality/postal record with aliases used for search and pages (FR-054) | A shop's address text |
+| Reference point | A place's public, documented town-centre point. The marker position and distance origin for city-level listings (ADR-0005). | A shop's hidden location |
+| Ranking distance | Distance used for ordering: exact listings use the true distance; city-level/hidden listings use the expected distance over the municipality, R·f(d/R) (ADR-0005) | A claim about where the shop is |
 | Freshness | Last editor check and last owner update timestamps | Proof data remains accurate now |
 | Published | Publicly visible listing after approval | Eligible for paid ranking |
 | Suppressed | Listing intentionally invisible publicly | Permanently deleted underlying audit record |

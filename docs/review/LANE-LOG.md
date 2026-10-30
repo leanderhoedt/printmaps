@@ -157,16 +157,23 @@ Content: the owner's 2026-10-30 approvals recorded.
 
 | Field | Value |
 |---|---|
-| Checks | `check-fr-coverage.py` exit 0 · `contrast.mjs` exit 0 |
-| Review | pending: two-axis `/code-review` |
-| Landed | after review |
+| Checks | `check-fr-coverage.py` exit 0 · `expected-distance.py` self-check ok · `contrast.mjs` exit 0 |
+| Review | Two-axis `/code-review`; findings below |
+| Landed | recorded by the next lane |
 
-## visual-review-d025 *(not landed; awaiting the owner's D-025 review)*
+### Findings and resolutions
 
-Content: consolidated visual review board (`docs/brand/review/`, 63 renders + 46 PREPTA crops + reality table), `docs/brand/VISUAL-REVIEW.md` (independent + Claude critique, improvement plan), prototype fixes (map-first default, AM-16 copy, zero-result bug, stale footers, phone-menu attribution), harness updates.
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| V1 | `√(d²+R²/2)` is the RMS, not the expected distance: a systematic penalty of up to ~10%; label wrong | High | True mean distance R·f(d/R), tabulated + self-checked (`expected-distance.py`); ADR-0005 revised |
+| V2 | Formula and §3a details recorded as owner-approved; owner text not in repo | High | Owner requirements quoted verbatim (ADR-0005, COMPONENT-STATES §3a); formula flagged as Claude's design awaiting confirmation |
+| V3 | Stale "pending" AM-16 text (FR-037, FR-054.4, D-017, TEST-SEAMS S8, CONSISTENCY-AUDIT, DECISION-PACK, BRAND-DECISION, ADR-0003) | High | Updated to approved |
+| V4 | TEST-SEAMS contradicted ADR-0005 (D10 "sorts first"); no fixture areas; D10/D14 tie vs "no ties" | High | Fixture areas; pinned order `[D01, D07, D09, D03, D10]`; same-place ties resolve by name |
+| V5 | `hidden` precision, bbox/radius inclusion, displayed-vs-ranking distance, reference-point definition, area > 0 undefined | High | Defined in FR-011/FR-054 + ADR-0005; tests added |
+| V6 | §3a added a landscape side sheet and short-height peek (not asked); J10 missing 360/safe-area/keyboard/fetch-error | Medium | Removed; bottom sheet at half everywhere; J10 extended |
+| V7 | Duplicate hint could probe pending/suppressed records | Medium | Published listings only (FR-020, COPY, TEST-SEAMS) |
+| V8 | Methodology (FR-043) not updated for D-028; A-03 precedence dropped; 04 footer ≠ D-027 | Medium | FR-043 + S8 check; precedence in FR-006; 04 updated |
+| V9 | STATUS/LANE-LOG carried the visual-review lane's work (one change per lane) | Medium | Moved out; that lane records its own entries |
+| V10 | Approximate area circle (2 km) inconsistent with R (≈ 7 km) | Medium | No area circle; dashed marker + "exact location not public" |
 
-| Field | Value |
-|---|---|
-| Checks | `landing-interaction-check.mjs` 24/24 · board axe 0 violations (desktop) |
-| Review | independent critical visual review done; code review before landing |
-| Landed | not yet: the owner reviews first |
+Unresolved critical/high findings: **none**.

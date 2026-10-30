@@ -3,7 +3,7 @@
 **Objective:** Product-led distribution for a public utility. Awareness for PREPTA is a secondary outcome of useful, transparent work—not the purpose of every interaction.
 
 ## Brand disclosure and commercial boundaries
-- Use `Print Shop Atlas — a free print-industry resource, a project by PREPTA` (short: `A project by PREPTA`, ADR-0003) in footer, About, press and wherever project origin matters. On Reddit and launch posts, say outright that PREPTA made the project.
+- Use the approved footer `Print Shop Atlas is a free print-industry resource, a project by PREPTA. Listings are never ranked by commercial affiliation.` (D-027; short: `A project by PREPTA`, ADR-0003) in footer, About, press and wherever project origin matters. On Reddit and launch posts, say outright that PREPTA made the project.
 - Do not claim affiliation with any listed shop or sponsor just because it appears in the directory. A claim badge means account/business association was approved, not that PSA or PREPTA endorses the shop.
 - Avoid tracking identifiable shop visitors to sell PREPTA; never export public listing email addresses to a sales CRM without a separate lawful basis and appropriate consent/notice.
 - PREPTA resource: optional in shop-owner tools, or in a clearly bounded educational sidebar; no forced PREPTA CTA in search, no PREPTA banners beside every map marker, no pay-for-rank.

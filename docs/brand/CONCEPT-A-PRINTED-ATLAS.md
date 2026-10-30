@@ -154,7 +154,7 @@ All comps are labelled **ILLUSTRATIVE CONCEPT · DEMO DATA**. All shops are fict
 
 ## 10. Mobile strategy
 
-- Results first. `/explore` opens on **List** on phones (the list is the accessible equivalent). The map is one tap away and the segmented control is always visible.
+- *(Superseded 2026-10-30 by D-026: phones open map-first with a half-height results sheet; results stay first in focus order.)* Results first. `/explore` opens on **List** on phones (the list is the accessible equivalent). The map is one tap away and the segmented control is always visible.
 - The search + filter bar is sticky, 56px tall, with ≥ 44px touch targets.
 - The filter drawer is a full-height sheet with grouped chips, a live count on the apply button ("Show 5 shops"), and Reset. Focus is trapped while open and returns to the trigger.
 - Map: cooperative gestures (two-finger pan) so the page never gets trapped. The bottom sheet has three detents (peek 120px / half / full). The sheet content is a normal list item, so the same focus order applies.

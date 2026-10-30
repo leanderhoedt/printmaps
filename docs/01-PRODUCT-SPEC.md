@@ -115,6 +115,7 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
   - Canonical taxonomy IDs are used internally, with translated labels and normalised aliases (FR-037). Recognised specialties appear as removable chips.
   - A keyword match only *filters* by recorded capabilities and shows their existing evidence labels. It never invents, upgrades or implies verified production capability.
   - Ambiguous or unrecognised input stays usable: it falls back to name/alias text search with suggestions, so no taxonomy knowledge is needed.
+  - **Parse precedence:** place → taxonomy alias → name text. When a token is both a shop name and a taxonomy term, the shop-name match is offered as a suggestion next to the specialty chip.
 - **FR-007 MUST:** Filters are combinable: multi-select process/product/finishing, region, provision, and optionally trade-only. Document `AND` across dimensions, `OR` within one facet, in UI; count results accurately.
   - **`in_house_only` (AM-01) excludes both `outsourced` and `unknown`.** If a capability facet has selections, at least one selected capability in **each** such facet must be `in_house`. With no capability selected, the shop must have ≥ 1 `in_house` capability. Evidence level is never a filter input.
   - Region values come from the gazetteer (FR-054).
@@ -125,15 +126,20 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
 - **FR-009 MUST:** Dynamic map markers use clustering for high density, appropriate bounds, safe popovers, attribution and no dead zoom/selection. On marker select, synchronize card/list highlight and mobile sheet.
 - **FR-010 MUST:** List mode is fully functional if map tiles are unavailable or user prefers reduced data use; provide meaningful no-JS / slow connection fallback for primary discovery paths where practical.
 - **FR-011 MUST:** Default sort is relevant match, then consistent geography/name-based deterministic tie-breakers. No PREPTA or paying-customer boosting. Document the exact query ranking and use the same backend for map and list.
-  - **With text:** exact name/alias match > name/alias prefix > trigram similarity ≥ 0.3 on name/alias, then distance to the search anchor (place centroid or map centre), then normalised name, then `id`.
+  - **With text:** exact name/alias match > name/alias prefix > trigram similarity ≥ 0.3 on name/alias, then distance to the search anchor (place reference point or map centre; precision-aware per D-028), then normalised name, then `id`.
   - **Without text:** distance to anchor, then name, then `id`.
   - **This input list is exhaustive.** Claim status, PREPTA relationship, media, completeness, number of declared capabilities and recency are never inputs. Adding an input requires an ADR.
   - The ranking function reads a projection view that does not contain those columns (enforced by test).
   - **D-028 (approved 2026-10-30, ADR-0005), precision-aware distance.**
     - Listings with `location_precision=exact` use their published point.
     - Listings with `city` use the public, documented reference point of their place (FR-054), never a hidden exact point, in ranking, markers, clustering, distance and API responses.
-    - A city-level listing's ranking distance is its **expected distance** under uniform uncertainty within its municipality: `√(d² + R²/2)`, where `d` is the distance from the anchor to the place reference point and `R = √(area/π)` is the radius of the municipality's area-equivalent disc. It never gets a free distance of 0.
-    - Displayed distances for city-level listings are labelled approximate ("≈ 3 km from the city centre").
+    - A city-level (or `hidden`) listing's ranking distance is its **expected (mean) distance** under uniform uncertainty within its municipality: `R·f(d/R)`.
+      - `d` is the distance from the anchor to the place's public reference point. `R = √(land area/π)` (land area > 0, required).
+      - `f` is the mean distance from a point to a uniform unit disc: f(0) = 2/3, f(1) = 32/(9π), f(u) ≈ u + 1/(8u) for u > 3. Tabulated and self-checked in `docs/review/tools/expected-distance.py`.
+      - This is unbiased in expectation and gives no free distance of 0.
+      - *The formula is Claude's rule implementing the owner's requirement 5. Owner confirmation is requested at the D-025 re-review (ADR-0005).*
+    - Displayed distance equals the ranking distance. For city-level listings it reads "≈ X km · approximate (city-level location)" and never implies the shop's own position.
+    - **Inclusion:** a city-level listing is in a viewport when its reference point is, and the radius facet uses the ranking distance. `hidden` listings rank by the same model but get no marker.
     - Tie-breakers are unchanged (normalised name, then `id`). The same geographic logic applies across map, list, search and profile.
 - **FR-012 MUST:** Geolocation is entirely optional, initiated by a clear user gesture and permission. Manual city input works without it. Do not store precise location in analytics. A geolocated "near me" anchor is rounded to 2 decimals (~1 km) before it reaches the URL or the server, and coordinates are never logged.
 - **FR-013 MUST:** Direct contact and website actions open validated external destinations, safely, with accessible labels and no forced lead form.
@@ -160,7 +166,7 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
 ### 4.4 Nominate a shop / corrections
 - **FR-020 MUST:** Free, non-authenticated `Add a shop` nomination: name, public URL, city, optional context; clear notice that submission is moderated, and no promise of inclusion. Bot and abuse protections without hostile UX.
   - **AM-17 (approved 2026-10-30):** the public website URL is **optional**. A nomination needs name + city + either a URL or business-identifying details sufficient for moderation (street or area, what they print, how the submitter knows them).
-  - Duplicate detection (FR-022), rate limiting and spam protection apply.
+  - Duplicate detection (FR-022), rate limiting and spam protection apply. A public duplicate hint may only name **published** listings (never pending or suppressed ones, FR-049).
   - Nominated businesses stay unpublished until moderation. Submitter notes and personal data are never public.
 - **FR-021 MUST:** Free `Suggest a correction` for existing listings, including field and suggested value, evidence URL, optional safe contact channel. No direct public overwrite. The same form offers `report a problem` and `removal / privacy request` types (handled per FR-052).
 - **FR-022 MUST:** Server-side validation, rate limiting and submissions moderation; duplicate checks via canonical URL, normalized name, proximity and country (heuristic, human decision for ambiguous cases).
@@ -189,7 +195,7 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
 - **FR-036 MUST:** Bulk CSV import preview/validate/dedupe/approve workflow with field mapping, source/attribution capture and dry run; rollback by batch ID or compensating action. No scraping service is part of MVP.
 - **FR-037 MUST:** Taxonomy definitions (ids, labels, aliases including NL/FR, descriptions, sort, active) and editorial copy (city intros, pages, site copy) are canonical in version-controlled files under `content/`.
   - A tested, idempotent sync script upserts the taxonomy into the database with stable IDs (ADR-0004).
-  - Sync fails on unknown keys. If taxonomy aliases are used in search parsing (AM-16, pending), it also fails on collisions with gazetteer place aliases.
+  - Sync fails on unknown keys and on collisions between taxonomy aliases and gazetteer place aliases (AM-16).
   - Business records live in the database.
 - **FR-038 MUST:** Admin reporting includes active listing totals, unclaimed counts, moderation latency and provenance coverage; no fabricated engagement metrics.
 
@@ -206,6 +212,7 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
   - how ranking works, quoting the FR-011 formula and its exhaustive input list;
   - verification limits and label meanings (§6);
   - how editorial spotlights are chosen: editor choice, shop opt-in, commercial relationship never considered;
+  - how distance works for listings whose exact location is private (D-028, ADR-0005), with its limitations (municipality approximated as a disc; large rural municipalities have large uncertainty);
   - PREPTA ownership, and how to suggest corrections or request removal.
   No marketing claim of independent ownership.
 - **FR-044 MUST:** Linkable `/press` page with social kit, one-sentence description, maker disclosure, images and attribution guidance for creators. Editorial content managed in Markdown.
@@ -251,13 +258,13 @@ Each criterion below is independently testable. The seams are in `docs/review/TE
   6. Sign-ins, factor changes and role changes create audit events.
   7. Tests use a fixture TOTP secret (no external service).
 - **FR-054 MUST: Authoritative place gazetteer.**
-  1. A `places` record holds: country, region, province, municipality, official names (nl/fr/de as applicable), English exonym, aliases, postal codes, a public **reference point** (documented: the centroid or official town-centre point), **area (km²)** for D-028, and canonical slug. It is seeded from a source whose licence, version and attribution are stored in `sources`. The schema covers NL/LU without change (§0.3).
+  1. A `places` record holds: country, region, province, municipality, official names (nl/fr/de as applicable), English exonym, aliases, postal codes, a public **reference point** (the documented town-centre point, falling back to the centroid only when the source has none; also used as the marker position for city-level listings), **land area (km², > 0)** for D-028, and canonical slug. It is seeded from a source whose licence, version and attribution are stored in `sources`. The schema covers NL/LU without change (§0.3).
   2. Search parsing resolves names, aliases and postal codes. Table test: `Gent`/`Gand`/`Ghent`/`9000` → `ghent`; `Bruxelles`/`Brussel`/`Brussels`/`1000` → `brussels`; ambiguous input → suggestions, no auto-match.
   3. Shop writes and imports must reference a place. They are rejected for:
      - a postal code that doesn't match the place;
      - a point outside the configured **coverage countries** (country-polygon check; pilot coverage = BE);
      - swapped latitude/longitude (with a clear message).
-  4. If AM-16 is approved, `content:sync` fails when a taxonomy alias collides with a place alias.
+  4. `content:sync` fails when a taxonomy alias collides with a place alias (AM-16).
   5. A documented, versioned update procedure exists. Local fixtures use a small, labelled, public-domain city set.
 
 ## 5. Page map / route inventory
@@ -295,7 +302,7 @@ Each criterion below is independently testable. The seams are in `docs/review/TE
 
 ### Discovery mobile
 - Search + filter bar always easy to reach; map/list toggle; mobile cards / bottom sheet avoid tiny click targets.
-- Prevent map gestures from trapping page scroll; accessible results-first experience.
+- Prevent map gestures from trapping page scroll; accessible results-first experience (results come first in focus order; the visual default is map-first per D-026).
 - Filter drawer/sheet clearly reports applied filter count and offers Apply/Reset.
 
 ### Owner verification

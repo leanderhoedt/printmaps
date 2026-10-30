@@ -1,8 +1,8 @@
 # Project Status — Print Shop Atlas
 
-**Updated:** 2026-10-29
-**Current phase:** D-025 **under owner review**. A consolidated visual review board and a critical review are ready (`docs/brand/review/`, `docs/brand/VISUAL-REVIEW.md`). D-023/024/026/027/028 are approved (spec v1.2). No implementation tickets yet.
-**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`. Unlanded: `spec-v1-2-decisions` (review pending), `visual-review-d025` (owner review pending).
+**Updated:** 2026-10-30
+**Current phase:** D-023/024/026/027/028 approved and recorded (spec v1.2, ADR-0005). **D-025 is held:** the owner asked for the six P1 visual fixes and a re-review first. No implementation tickets yet.
+**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`. Unlanded: `spec-v1-2-decisions` (this lane), `visual-review-d025` (owner review pending).
 **Issue tracker:** local Markdown, `.scratch/<feature>/` (`docs/agents/issue-tracker.md`). No tickets yet.
 **Brand gate:** Direction A + Mark 1 **approved with conditions** (ADR-0003). Validation designs **pending owner approval** (D-025).
 **Production launch:** Not authorized. Landing a lane never authorises deployment.
@@ -50,8 +50,9 @@
 ## Next actions
 - [x] Claude: validation set built and checked; evaluation in `docs/brand/BRAND-VALIDATION.md`. Lane `brand-system-validation` lands after its review.
 - [x] **You:** decided D-023, D-024, D-026, D-027, D-028 (2026-10-30, spec v1.2, ADR-0005).
-- [ ] **You:** review `docs/brand/review/index.html` + `docs/brand/VISUAL-REVIEW.md`, then decide D-025: fix the P1 items first, or approve the identity and hold the map-first execution.
-- [ ] **You:** run `/to-tickets` on `docs/01-PRODUCT-SPEC.md` v1.1 + `docs/review/IMPLEMENTATION-PATH.md` + `CONSISTENCY-AUDIT.md` §4 (FR-001–054).
+- [ ] Claude: implement the six P1 visual fixes (owner, 2026-10-30), re-render the validation board, and give a critical before/after assessment. *(Tracked in the `visual-review-d025` lane.)*
+- [ ] **You:** re-review D-025 and confirm the D-028 formula (ADR-0005).
+- [ ] **You (after D-025):** run `/to-tickets` on `docs/01-PRODUCT-SPEC.md` v1.2 + `docs/review/IMPLEMENTATION-PATH.md` + `CONSISTENCY-AUDIT.md` §4 (FR-001–054).
 - [ ] **You:** paste `prompts/02-IMPLEMENT.md`, then run `/implement <ticket>` per ticket (lanes land per D-021).
 
 ## Human input required before public deployment
@@ -89,7 +90,6 @@ Approved name/domain (D-001), PREPTA URL and brand assets (D-008), licensed star
 - Review: two-axis `/code-review` found 13 issue groups (6 high), all fixed. Final checks by Claude: interaction 24/24; axe 126/126 + 6/6; contrast, coverage and PNG checks exit 0.
 - Blockers: owner decisions D-023…D-028 (in BRAND-VALIDATION §8), then `/to-tickets`.
 
-### 2026-10-30 — Owner decisions + visual review
-- Approved: D-026 map-first (with UX requirements), AM-16, AM-17, D-027, D-028 (rule: expected distance `√(d² + R²/2)`). Recorded in spec v1.2, ADR-0005, COMPONENT-STATES §3a, COPY and TEST-SEAMS.
-- D-025 held. The visual review board was built (63 renders at 1440/390/375 + reality table). An independent critical review found the identity close to sign-off but the map-first phone execution weak, with 6 P1 improvements (VISUAL-REVIEW.md).
-- Checks: interaction 24/24; board axe 0 violations; FR coverage 54/54; contrast exit 0.
+### 2026-10-30 — Owner decisions recorded (lane `spec-v1-2-decisions`)
+- Approved: D-026 map-first (UX requirements quoted in COMPONENT-STATES §3a), AM-16, AM-17, D-027, and the D-028 principle. Claude's D-028 formula (expected distance R·f(d/R), ADR-0005, revised after review from an RMS draft) awaits owner confirmation.
+- Two-axis review of this lane: all findings fixed (LANE-LOG). Checks: `check-fr-coverage.py` exit 0; `expected-distance.py` self-check ok; `contrast.mjs` exit 0.

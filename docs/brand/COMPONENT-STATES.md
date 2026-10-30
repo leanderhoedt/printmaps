@@ -40,10 +40,10 @@
 |---|---|
 | Directory card | Default: panel, 1px line, `--r-card`, list-position number badge, name (display 20px), city line, ≤ 3 capabilities with provision mark + word + evidence label, actions. Hover: ink border. **Selected:** `--panel-2` + 4px `--vermillion-ink` left rule + `aria-current="true"`. Whole card is one link target with a nested website link. **Skeleton:** 3 bars, no shimmer under reduced motion. |
 | Marker (S1) | Default ink label 28×22. Hover/focus: paper inner ring + focus ring. **Selected:** 34×26 `--vermillion-ink`, white numeral, ink outline, `--vermillion` halo (pulse only without reduced motion). Accessible name: "{n}. {shop name}, {city}". |
-| Approximate marker (`location_precision=city`, FR-014) | No point pin. A **dashed-outline** numbered label at the place centroid plus a faint dashed approximate-area circle. Popover and card say "Shown at city level. The exact address isn't public." `hidden` shops appear in the list only. |
+| Approximate marker (`location_precision=city`, FR-014) | No point pin. A **dashed-outline** numbered label at the place's reference point. **No area circle**: its size would imply a precision we don't have. Popover and card say "Shown at city level. The exact address isn't public." plus "≈ X km · approximate". `hidden` shops appear in the list only. |
 | Cluster | Cobalt circle 32/40/48 with the real count. Activating zooms to its expansion. At max zoom it opens a list popover, so co-located shops stay reachable. |
 | Popover | Panel, `--e-1`, 280px: name, city, top 2 capabilities, "View profile". Escaped text only. Esc closes and returns focus to the marker. |
-| Bottom sheet (phone map) | Detents: peek (120px) · half (≈ 50vh; the phone default for `/explore` and landing, D-026 approved; full spec in §3a) · full. Drag handle plus explicit buttons ("Show list", "Show map"). Focus order: search → filters → sheet list → map. |
+| Bottom sheet (phone map) | Detents: peek (120px) · half (≈ 50vh; the phone default for `/explore` and landing, D-026 approved; full spec in §3a) · near-full. Drag handle plus explicit buttons ("Show list", "Show map"). Focus order: search → filters → view switch → results list → map. Snap names: peek · half · near-full (§3a). |
 | Map controls | Zoom +/− (44px), "Use my location" (permission requested only on press), "Update results when the map moves" checkbox, scale bar, **attribution always visible** (provider text). MapLibre `.maplibregl-ctrl*` is restyled to these tokens. |
 | Map loading | The static atlas plate (SVG) shows immediately as the LCP element. The live map fades in when ready (instant under reduced motion), with a status message "Loading map…". |
 | Map unavailable | Banner "Map unavailable right now. The list still works…" over the static plate. The list keeps working. |
@@ -52,6 +52,8 @@
 | Pagination | "Show more" button (cursor), and the count of shown vs total. |
 
 ## 3a. Map-first phone experience (D-026, approved 2026-10-30)
+
+> Owner, 2026-10-30 (excerpt, verbatim): "Open directly on the interactive map with a half-height results bottom sheet. … Support three snap positions: collapsed preview, half-height and nearly full-screen. Allow natural swipe gestures and provide an accessible non-gesture alternative. Scrolling the shop list must not accidentally pan the map. … Avoid hiding important map controls behind the sheet. … Provide a clearly visible option to switch between map and list views. Preserve the current search, filters and map position when switching. … Test at 320px, 375px, 390px and 430px widths, including short-height devices, landscape orientation and browser safe areas."
 
 | Topic | Required behaviour |
 |---|---|
@@ -65,8 +67,8 @@
 | States | Loading (static plate + "Loading map…"), empty ("No perfect match." + Clear filters / Add a shop), map unavailable (full list + banner), slow network (list first, map later), location denied (manual city input). |
 | Motion | Snaps animate over 200ms with the brand easing. With reduced motion they jump instantly, and the selected marker has no pulse. |
 | Accessibility | Focus order: search → filters → view switch → results list → map. Every map action has a list equivalent. Live-region count. Markers have accessible names. |
-| Landscape / short height | Landscape phones (≥ 640px wide, ≤ 500px high) use a left side sheet (≈ 45% width) instead of a bottom sheet. Short portrait heights (< 600px) open at peek with the count visible. |
-| Validation matrix | 320, 375, 390, 430 widths; 375×560 short height; 844×390 landscape; safe-area insets simulated; gesture, transition, loading, empty and error states (TEST-SEAMS S7). |
+| Landscape / short height | Still a bottom sheet opening at half. Snap heights scale with the viewport. At every snap the count and at least one card row stay visible, and controls stay above the sheet edge. |
+| Validation matrix | 320, 360, 375, 390, 430 widths; 375×560 short height; 844×390 landscape; safe-area insets (test hook); gesture, transition, loading, empty, error (map and results fetch) states; phone keyboard and screen-reader order (TEST-SEAMS J10). |
 
 ## 4. Profile and provenance
 

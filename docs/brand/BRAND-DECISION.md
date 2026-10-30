@@ -86,7 +86,7 @@ Implemented identically in both prototypes. No PREPTA logo exists in this repo a
 
 | Rule | Spec |
 |---|---|
-| Long form | Proposed in `COPY.md` §2 (D-027): "Print Shop Atlas is a free print-industry resource, a project by PREPTA. Listings are never ranked by commercial affiliation." |
+| Long form | **Approved 2026-10-30 (D-027):** "Print Shop Atlas is a free print-industry resource, a project by PREPTA. Listings are never ranked by commercial affiliation." |
 | Short lockup | **"A project by PREPTA"** (owner-approved 2026-10-29, ADR-0003). Plex Sans 13–14px, muted. *(The Gate A prototypes predate this and say "built by PREPTA".)* |
 | Placements | Footer (long form). Home hero, under the search (one line). About, methodology and **privacy policy** (paragraph; spec §0.2). Press page. Owner area "Provided by PREPTA" label on the optional panel. Social lockup "Print Shop Atlas · A project by PREPTA". |
 | Hierarchy | Always subordinate. Credit cap height ≤ 40% of the wordmark's. Never above or before the product name. |

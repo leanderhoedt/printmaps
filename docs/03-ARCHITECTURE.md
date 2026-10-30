@@ -40,7 +40,7 @@ Only one module owns query semantics. UI filtering, SSR listings and map markers
 - `taxonomies`: id, type (`process`, `product`, `finishing`, `client_type`), slug, label, description, active, sort.
 - `shop_capabilities`: shop_id, taxonomy_id, provision (`in_house`, `outsourced`, `unknown`), evidence_level (`imported`, `owner_declared`, `editor_verified`), source_id, confirmed_at, changed_at, unique composite.
 - `shop_slugs`: shop_id, slug, is_current (308 redirects after rename/merge, FR-019).
-- `places`: gazetteer (country, region, province, municipality, official names, English exonym, aliases, postal codes, centroid, slug, source_id), FR-054.
+- `places`: gazetteer (country, region, province, municipality, official names, English exonym, aliases, postal codes, reference point, land_area_km2 > 0, slug, source_id), FR-054. The ranking-distance function per ADR-0005.
 - `sources`: id, source_type (`osm`, `shop_website`, `self_report`, `manual`, `other`), origin_url/identifier, license, attribution, capture timestamp, import_batch_id, parser notes.
 - `shop_sources`: join + field-level evidence optional; keep traceable origin for each imported record.
 - `users`: auth-backed profile, name optional, contact consent, terms acceptance.

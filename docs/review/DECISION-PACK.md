@@ -11,7 +11,7 @@ Each item lists the choice, the recommendation, the alternatives and their effec
 - DP-AM → **approved**, applied as spec v1.1.
 - Landing → **land after green checks** (ADR-0002 amendment).
 
-Still open: AM-16, AM-17 and the validation designs (DECISIONS D-023…D-025).
+**2026-10-30:** AM-16, AM-17, D-026, D-027 and D-028 approved (spec v1.2). Still open: the validation designs (D-025) and confirmation of the D-028 formula (ADR-0005).
 
 | ID | Decision | Recommendation | Alternatives | Effect | Reversibility |
 |---|---|---|---|---|---|

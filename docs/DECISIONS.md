@@ -20,7 +20,7 @@ The initial baseline is a proposal. Record actual human approval and nontrivial 
 | D-014 | Spec amendment batch (AM-01…AM-15) + new FR-051…FR-054 | `docs/review/SPEC-AUDIT.md` §4, §8 | **Approved 2026-10-29 and applied** (spec v1.1) | Consistency pass: `docs/review/CONSISTENCY-AUDIT.md` |
 | D-015 | Brand mark/wordmark | 3 explorations in `docs/brand/marks/` | **Approved 2026-10-29: Mark 1 "Sheet Point", subject to final visual validation** (ADR-0003) | Validation in `docs/brand/logo/` (D-025) |
 | D-016 | Evidence/claim label vocabulary | Editor checked / Owner reported / Imported from [source] / Owner claimed / Capabilities reviewed n of m | **Approved via DP-AM** (AM-07, AM-13) | Field renamed `evidence_level` (CONSISTENCY-AUDIT K-05) |
-| D-017 | Search, ranking, in-house semantics | SPEC-AUDIT A-01…A-03 | **In-house + ranking approved via DP-AM** (AM-01, AM-02) | The search parser (A-03) is AM-16: needs approval (D-023) |
+| D-017 | Search, ranking, in-house semantics | SPEC-AUDIT A-01…A-03 | **Approved:** in-house + ranking via DP-AM (AM-01, AM-02); parser via AM-16 (D-023, 2026-10-30) | — |
 | D-018 | Taxonomy + editorial copy source of truth | Repo `content/` files synced to DB | **Approved via DP-AM** (AM-10) | ADR-0004; FR-037 conflict resolved |
 | D-019 | Analytics | No client analytics, zero anonymous cookies, server aggregates | FR-033 scope **approved via DP-AM** (AM-09); "no client analytics in MVP" is still a proposed default | Counsel to confirm no consent banner needed |
 | D-020 | Accessible vermilion token | Add `--vermillion-ink #C2381F`; `#EC5037` graphics/≥24px only | **Approved 2026-10-29** (owner approved `#C2381F`; AM-14) | `docs/brand/DESIGN-TOKENS.md` |
@@ -31,7 +31,7 @@ The initial baseline is a proposal. Record actual human approval and nontrivial 
 | D-025 | Brand validation designs | Landing (desktop/mobile, interactive map), shop page, IG 4:5 + 9:16, OG, claim flow, logo validation incl. Mark 1 refinements | **Not yet approved.** The owner asked for a consolidated critical visual review first (2026-10-30). | Gate before `/to-tickets` (owner's order, ADR-0003 "Order") |
 | D-026 | Phone default on `/explore` + landing | Map-first with half-height results sheet | **Approved 2026-10-30 with UX requirements** | Spec FR-005 v1.2; COMPONENT-STATES §3a; TEST-SEAMS J10 |
 | D-027 | Landing H1 + long attribution sentence | "Find the right print shop, not just the nearest one." + COPY §2 long form | **Approved 2026-10-30** | The neutrality statement must be backed by ranking tests (FR-032 v1.2) |
-| D-028 | Distance ranking for city-precision shops | Public reference point; expected distance `√(d² + R²/2)` so there's no advantage; "≈" labels | **Approved 2026-10-30** (rule per owner's requirement 5) | ADR-0005; spec FR-011 v1.2 |
+| D-028 | Distance ranking for city-precision shops | Public reference point; expected (mean) distance R·f(d/R); "≈ … · approximate" labels | **Principle approved 2026-10-30**; Claude's formula awaits owner confirmation at the D-025 re-review | ADR-0005 (owner requirements quoted); spec FR-011 v1.2 |
 
 All proposals and defaults with alternatives: `docs/review/DECISION-PACK.md`.
 

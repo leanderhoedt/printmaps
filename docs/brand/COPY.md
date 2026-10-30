@@ -52,7 +52,7 @@ Within 3 seconds a visitor must know: **you can find print shops here, by place 
 | Result count | `{n} shops match in {place}`, plus `· demo data` in fixtures |
 | Sort note | Sorted by relevance, then distance and name, never by payment. **How sorting works** |
 | Follow map | Update results when the map moves |
-| Approximate distance (city-level listing, D-028) | ≈ {km} km from the city centre |
+| Approximate distance (city-level listing, D-028) | ≈ {km} km · approximate (city-level location) |
 | Locate button | Use my location (asks permission; nothing is stored) |
 | Zero results | **No perfect match.** Try fewer filters, or suggest a printer we've missed. [Clear filters] [Add a shop] |
 | Tiles unavailable | **Map unavailable right now.** The list still works and shows every result. |
@@ -65,7 +65,7 @@ Within 3 seconds a visitor must know: **you can find print shops here, by place 
 | Website field | Website (optional) |
 | Identification field (required without a website) | How can an editor identify this shop? Street or area, what they print, how you know them. |
 | Notice | Every nomination is checked by an editor before anything is published. Your notes and contact details are never shown publicly. |
-| Duplicate hint | This might already be listed: {shop}. Is it the same business? |
+| Duplicate hint | This might already be listed: {shop}. Is it the same business? *(only published listings are ever suggested)* |
 
 ## 6. Evidence and provision labels (mirrors spec §6, the canonical table; provision tooltips are refined per value)
 | Label | Tooltip |
