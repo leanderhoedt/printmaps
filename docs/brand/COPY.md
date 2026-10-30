@@ -51,7 +51,7 @@ Within 3 seconds a visitor must know: **you can find print shops here, by place 
 | In-house toggle help | Only shops that do this work themselves. Outsourced and unconfirmed are hidden. |
 | Result count | `{n} shops match in this view` (`1 shop matches in this view`): it counts the shops in the visible map area (D-025 P1 #3). Plus `· demo data` in fixtures. Sheet title: **In this view** |
 | Sort note | Sorted by relevance, then distance from {anchor} and name, never by payment. City-level shops use the average distance across their municipality. **How sorting works** ({anchor} names the real anchor: "Ghent centre" for a place search, "the centre of the map view" without one. On phones the note is behind the ⓘ button "How results are sorted" in the sheet header.) |
-| City-level shops outside the zoom (ADR-0005 §5, proposed) | 1 more shop in {place} is listed at city level. Zoom out to include it. / {n} more shops in {place} are listed at city level. Zoom out to include them. [Zoom out] |
+| City-level shops outside the zoom (ADR-0005 §5, confirmed 2026-10-30) | 1 more shop in {place} is listed at city level. Zoom out to include it. / {n} more shops in {place} are listed at city level. Zoom out to include them. [Zoom out] |
 | Follow map | Update results when the map moves |
 | Approximate distance (city-level listing, D-028) | ≈ {km} km · approximate (city-level location) |
 | Locate button | Use my location (asks permission; nothing is stored) |

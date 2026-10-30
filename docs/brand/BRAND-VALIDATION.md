@@ -101,7 +101,7 @@ On phones the landing opens on the full-bleed live map with a compact H1 and the
 ## 6. PREPTA relationship
 
 Every PREPTA mention (verified by grep after the review fixes):
-- **Attribution:** "A project by PREPTA" in the landing hero line, every footer (COPY §2 long form, a D-027 proposal), the phone menu sheet, and the small credit inside share and social artwork (DESIGN-TOKENS §7).
+- **Attribution:** "A project by PREPTA" in the landing hero line, every footer (COPY §2 long form, approved D-027), and the small credit inside share and social artwork (DESIGN-TOKENS §7: cap height ≤ 40% of the wordmark's, after it). It was removed from the phone menus (LOGO-SPEC §5).
 - **Neutrality line** on the claim entry step: "You never need PREPTA to claim, edit or be listed." (FR-031).
 - **Contextual discovery:** only the owner-dashboard panel labelled "Provided by PREPTA". It is optional and renders nothing when not configured. The bounded educational sidebar is LATER, with Stories.
 - **Never in:** search, the results panel, map, markers, result cards or the profile's main content. These were removed from the results panel and unclaimed profile during review. No copy claims independence.
@@ -112,11 +112,11 @@ Every PREPTA mention (verified by grep after the review fixes):
 |---|---|
 | Street detail only for Ghent (OSM extract, prototype only, D-030); street names are not drawn (no glyph server), only neighbourhood names; elsewhere the map stays sparse | Production tile provider (DP-16, Gate C) |
 | LCP not measured; canvas contrast not machine-checkable; only headless Chrome with software WebGL tested, no real phones | SL2/SL14 (Lighthouse, real devices) |
-| Phone landscape (844×390) gets the tablet layout without a bottom sheet; COMPONENT-STATES §3a wants the sheet at half | SL2 |
+| Phone landscape: the D-031 side panel is decided. Its prototype renders are in lane `d031-landscape-validation`; real-device checks are in SL14 | SL2, SL14 |
 | Digital vs Large-format pictograms too similar | SL3 |
-| Social assets use tokens, not `atlas.css`; share-kit thumbnails are HTML stand-ins | SL9 (server renderer, real PNG exports) |
-| Small-size mark (D-029): the 1×/1.25×/1.5×/2× tab captures are simulated, because headless Chrome can't capture the native tab strip. `logo/favicon-test.html` is the real-tab check. Trademark clearance. | Owner check at the D-025 re-review + Gate C |
-| The D-028 formula (mean distance, ADR-0005) is Claude's design. The prototype applies it: D10 is now 8th of 10 in Ghent at "≈ 4.7 km · approximate (city-level location)" | Owner confirmation (§8) |
+| Social assets use tokens, not `atlas.css`. The share kit shows the exported PNGs, but downloads are pre-rendered files, not generated per shop | SL9 (server renderer, real PNG exports) |
+| Small-size mark (D-029): the 1×/1.25×/1.5×/2× tab captures are simulated, because headless Chrome can't capture the native tab strip. `logo/favicon-test.html` is the real-tab check. Trademark clearance. | Optional owner real-tab check + Gate C |
+| The D-028 formula and the 25% viewport rule were confirmed on 2026-10-30, with six clarifications (ADR-0005). The prototype applies them: D10 is 8th of 10 in Ghent at "≈ 4.7 km · approximate (city-level location)" | Spec FR-011 v1.3, TEST-SEAMS S1 |
 | Landing H1 uses `--fs-h1` capped to fit its 476px column at 1440 | SL3 layout |
 | Review boards (social, logo) are desktop-only sheets with fixed-size artboards | By design; artboards verified as exact-size PNGs |
 
@@ -150,7 +150,7 @@ After approval:
 | Ghent basemap prototype (cartographic style reference, not production data) | D-030, `validation/landing/data/osm-ghent/README.md` |
 | Precision-aware distance and the city-level viewport rule | D-028, ADR-0005, spec FR-011 |
 
-**Validated as working in the prototype.** These behaved correctly in real browser renders, and the production build must match them. They were all re-implemented and checked in the standalone HTML prototype, which is not production code:
+**Validated as working in the prototype.** These behaved correctly in real Chrome renders: headless, with touch emulated, tab strips simulated and no real devices. The production build must match them. They were all re-implemented and checked in the standalone HTML prototype, which is not production code:
 - portrait phone shell; three sheet snaps (drag, flick, tap, keys); list scroll that never pans the map;
 - marker ↔ card sync with `aria-current` and 44px targets;
 - `Map | List` switch that keeps place, filters, selection and camera, with the view in the URL and session;

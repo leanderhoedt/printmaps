@@ -37,7 +37,7 @@
 | `but land starter-pack-import --yes`, `but land gate-a-review --yes` | landed `383949f`, then `e673a41` + `d14c4b9` |
 | Application tests | **None. No application code exists yet.** |
 
-## Validation set (built and revised; awaiting the owner's re-review)
+## Validation set (approved, D-025, 2026-10-30)
 - Brand validation set (ADR-0003 §6):
   - desktop landing with an interactive map, and mobile landing;
   - shop detail page;
@@ -120,4 +120,5 @@ Approved name/domain (D-001), PREPTA URL and brand assets (D-008), licensed star
   - D-031: landscape side panel, with ten refinements.
 - **Recorded in:** DECISIONS, ADR-0003, ADR-0005, spec v1.3 (FR-005 landscape and real devices, FR-009 selected-shop journey and map quality, FR-011 viewport inclusion), TEST-SEAMS S1 and J10, COMPONENT-STATES §3a, IMPLEMENTATION-PATH (follow-ups, release classification), BRAND-VALIDATION §9 (baselines, validated vs prototype-only).
 - **Next:** the owner also asked to lock the frontend stack (Next.js/shadcn) before tickets; that work runs in its own lane.
+- **Commands:** `python3 docs/review/tools/check-fr-coverage.py` exit 0 (54/54) after the spec v1.3 edits.
 

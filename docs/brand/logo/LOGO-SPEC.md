@@ -2,8 +2,8 @@
 
 **Status:**
 - 2026-10-29: the owner approved the preferred logo direction, "subject to final visual validation".
-- 2026-10-30 (D-025): the owner chose **"Tickless at ≤ 24px"** for small sizes.
-- This file and the boards are the validation evidence; final sign-off is the owner's.
+- 2026-10-30 (D-029): the owner chose **"Tickless at ≤ 24px"** for small sizes.
+- 2026-10-30 (D-025): the owner approved the validation set, including these variants. This file and the boards are the evidence.
 - The name is a working name, not trademark-cleared (Gate C).
 
 **Boards:**

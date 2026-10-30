@@ -51,7 +51,62 @@ graph TD
 | **SL13 Ops reporting & retention** | Admin reporting (totals, unclaimed, latency, provenance coverage), stale queue, privacy-request SLA view, retention purge job | 034 (stale), 038, FR-051, FR-052 (SLA) | S2, S9 | SL6, SL12 |
 | **SL14 Hardening** | Full axe + keyboard + VoiceOver notes, perf budgets measured on fixtures, security tests (XSS/SSRF/open redirect/role escalation), runbook, `.env.example`, deployment checklist, CI workflow file. **Real iOS and Android browser validation** (D-025): sheet gestures, panning, pinch zoom, search, filters, marker selection, map/list switching, landscape. Responsive screenshots and accessibility checks; observed limitations documented, never reported as passed. | 004, 045–050 | all | SL2, SL9, SL10, SL11, SL13 |
 
-### Release classification (owner, D-025, 2026-10-30)
+### Owner's ticket instructions (D-025, verbatim, 2026-10-30)
+> ### 2. Convert remaining issues into implementation tickets
+> Ensure the ticket system explicitly covers:
+> **Landscape responsiveness**
+> - Functional landscape layout for phones and tablets.
+> - Map and results must remain accessible without overlapping controls.
+> - Test short viewports and device safe areas.
+> **Selected shop interaction**
+> - A selected map marker reveals its corresponding shop.
+> - The selected shop card offers a clear "View profile" action.
+> - Where a verified public website is available, provide a separate external website action.
+> - Synchronize marker and list selection.
+> - Ensure keyboard and screen-reader accessibility.
+> - Treat completing the map-to-shop journey as release-critical.
+> **Map quality**
+> - Display appropriately readable street and neighborhood labels where supported by the production basemap.
+> - Maintain Print Shop Atlas's custom cartographic style.
+> - Keep location markers visually prominent.
+> - Preserve required geographic data attribution.
+> - Do not confuse prototype data with production listing data.
+> **Real-device validation**
+> - Test on actual iOS and Android browsers before public launch.
+> - Validate bottom-sheet gestures, map panning, pinch zoom, search, filters, marker selection and map/list switching.
+> - Include responsive screenshot and accessibility checks.
+> - Document observed limitations rather than claiming unperformed tests passed.
+> ### 3. Generate implementation tickets
+> … Requirements:
+> - Preserve full FR-to-ticket traceability.
+> - Establish dependency ordering.
+> - Identify release-blocking functionality versus nonessential polish.
+> - Include automated tests, security, SEO, privacy, moderation, data quality and performance in the implementation plan.
+> - Keep all planning, decisions, ticket status and implementation evidence in Markdown.
+> - Use the installed Matt Pocock skills for the established implementation and review workflow.
+> ### 4. Execution principles
+> - Prioritize complete, working user journeys over isolated UI components.
+> - The landing page, map discovery, shop profile and shop claiming must work end-to-end.
+> - Ensure PREPTA attribution remains transparent but unobtrusive.
+> - Do not substitute static mockups for working functionality.
+> - Do not perform production deployment without explicit approval.
+> - Do not reopen approved brand decisions for minor implementation details.
+
+### Remaining prototype weaknesses → slices (VISUAL-REVIEW round 2)
+| Weakness | Slice / FR |
+|---|---|
+| Selected card has no actions (release-critical journey) | SL1 cards, SL2 map (FR-009, FR-013) |
+| Landscape side panel (D-031) | SL2 (FR-005), real devices SL14 |
+| `select=` deep link drops filters; camera and Back/forward not in the URL | SL1/SL2 (FR-008) |
+| Markers outside the unobstructed box drawn as "··" and unlisted | SL2 (FR-009) |
+| No street, water or short-phone labels; extract edge visible | SL2 with production tiles (DP-16, FR-009 map quality) |
+| Page weight: explore 293 KB + 1.15 MB of prototype GeoJSON | SL2/SL14 performance budgets (FR-045–047) |
+| Plate numbering differs; marker numbers mean list rank on explore but shop numbers elsewhere; placeholder truncates next to a chip | SL3 brand foundation |
+| Real-tab favicon check at 1×/1.25×/1.5×/2× | SL3 (owner check meanwhile: `docs/brand/logo/favicon-test.html`) |
+| Sparse share card for shops without confirmed capabilities | SL9; Claude's proposal for the owner: offer the share kit once ≥ 1 capability is confirmed |
+| Real-device gestures, momentum, toolbars, notches; screen readers | SL14 |
+
+### Release classification (Claude's proposal from the owner's D-025 instruction "Identify release-blocking functionality versus nonessential polish.")
 - **Release-blocking:** every MUST in the spec (Gate B).
 - **End-to-end first:** these journeys get end-to-end coverage before anything else. Owner: "The landing page, map discovery, shop profile and shop claiming must work end-to-end."
   - landing → map discovery → shop profile → claim (FR-001, 005–011, 014, 024–029);

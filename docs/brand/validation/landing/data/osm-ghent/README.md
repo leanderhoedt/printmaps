@@ -5,6 +5,32 @@
 - **Not production data.** It does not decide the production map stack, which stays a separate decision (DP-16). Nothing here locks in a provider, a tile format or a style.
 - **Geography only.** No shop, business or point-of-interest data was taken from OpenStreetMap. The demo shops in `../shops-demo.geojson` are fictional fixtures at synthetic positions, kept in a separate file.
 
+## Owner requirements (D-030, verbatim, 2026-10-30)
+> I approve **Option 1 — OpenStreetMap extract for the Ghent prototype only**.
+> 1. Use a small, appropriately licensed OSM-derived geographic extract covering Ghent, with sufficient street and neighborhood detail for realistic map validation.
+> 2. Apply the approved Printed Atlas visual identity, including ivory, ink and vermilion. The basemap should feel distinctive and editorial, not like a generic Google Maps clone.
+> 3. Ensure streets, waterways, parks, neighborhoods and labels are readable at relevant zoom levels.
+> 4. Keep print-shop markers visually dominant over the basemap.
+> 5. Maintain visible OpenStreetMap attribution, including a link to the applicable licensing information.
+> 6. Do not bulk-download tiles from public OpenStreetMap tile servers.
+> 7. Keep geographic data separate from shop listings and avoid fabricating real business locations.
+> 8. Validate actual mobile map usability, not only static screenshots.
+> 9. Ensure the prototype data source does not create architectural lock-in. The production tile provider remains a separate decision under DP-16.
+> 10. Document the extract's source, license, generation process and limitations in Markdown.
+
+| # | Status in the prototype |
+|---|---|
+| 1 | Met: one Overpass query, streets, water, parks, rail, 50 place names (see Source) |
+| 2 | Met: map tokens, editorial hairlines (VISUAL-REVIEW round 2, independent reviewer) |
+| 3 | **Partly met.** Streets, waterways and parks are readable; district and neighbourhood names show. Street and water names are not drawn (no glyph server), and short phones show no names at the city view. Production labels: DP-16, FR-009 map quality. |
+| 4 | Met: HTML markers above the canvas, ink clusters |
+| 5 | Met: "© OpenStreetMap contributors" linked to /copyright at every width |
+| 6 | Met: no tiles downloaded |
+| 7 | Met: demo shops are fictional fixtures in a separate file |
+| 8 | **Partly met.** Live map driven in headless Chrome with touch emulation at 320–430px, not on real phones. Real devices: SL14. |
+| 9 | Met: GeoJSON in the prototype only; DP-16 open |
+| 10 | Met: this file |
+
 ## Source and licence
 
 | | |

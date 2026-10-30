@@ -117,7 +117,7 @@ Ghent coordinates are placed so the exact-shop distance order from the Ghent ref
     - a 30 km² bbox excludes D10, and the response carries `cityLevelOutside: [{place: ghent, count: 1}]` so the UI can show the note;
     - a 50 km² bbox that does not contain the reference point excludes D10.
   - **Zoom transitions:** zooming in past the threshold removes D10 from the "in this view" count and shows the note. The note's Zoom out restores D10 in one step, and the count equals the listed cards before and after.
-  - **Consistent search:** a place or text search without a bbox (`?q=Ghent`) returns D10 at every zoom, in the same order as the map and list endpoints.
+  - **Consistent search:** a place or text search without a bbox (`?q=Ghent`) returns D10 at every zoom, in the same order as the map and list endpoints. On phones, a new search, a `select=D10` link or picking D10 frames the map so D10 is included.
   - The radius facet compares the ranking distance.
   - **Perturbation test:** moving D10's private stored point changes no public output (order, markers, clusters, API payloads).
   - Map and list endpoints return the same order.
@@ -200,7 +200,17 @@ Ghent coordinates are placed so the exact-shop distance order from the Ghent ref
 | J7 no cookies / no third parties | desktop | `context.cookies()` is empty after visiting public routes; every request origin is in the allowlist (scenario 12) |
 | J8 attribution + maker credit | 360, 1440 | Map attribution visible; the maker credit is visible on home, footer, about, methodology, **privacy** and press (spec §0.2). The canonical string is "A project by PREPTA" (ADR-0003). |
 | J9 reduced motion | desktop | No CSS animations/transitions longer than 0.01s on markers, sheets or skeletons |
-| J10 map-first phone (D-026, D-031) | 320/360/375/390/430, 375×560, landscape 844×390 / 667×375 / 740×360, safe-area test hook | Portrait opens on the map with the sheet at half, also at short heights. Landscape uses the side panel (D-031): the map is ≥ 60% of the content width where feasible, the panel scrolls independently, there are no overlaps, and rotation keeps the map position, selection, filters and query. The selected card offers View profile, plus a separate website action when a verified website exists (release-critical). Real iOS and Android browsers are checked before launch, with observed limitations recorded. Drag, flick, handle tap and arrow keys reach all three snaps. The `Map | List` switch keeps query, filters, selection and camera. Map controls stay above the sheet at every snap and cover no marker in the default framings. A drag on any part of the sheet never scrolls the page. At half the map band (below the search overlay, above the sheet) is ≥ 40% of the screen at 320×568 and 375×560. Gesture tests also run on real devices. Scrolling the list doesn't move the map centre. Marker tap scrolls its card into view; card tap highlights the marker. Controls never sit under the sheet. Switching view keeps URL state and the map instance (no re-init). Session restores the view unless the URL sets it. Loading, empty, map-failure and results-fetch-error states render. Phone keyboard and screen-reader order: search → filters → view switch → results → map. |
+| J10 map-first phone (D-026, D-031) | 320/360/375/390/430, 375×560, landscape 844×390 / 667×375 / 740×360, safe-area test hook | Portrait opens on the map with the sheet at half, also at short heights. Map band at half: ≥ 45% of the screen at 812px tall and up, ≥ 40% at 700px tall and below. Landscape uses the side panel (D-031):
+- it triggers on landscape orientation with height ≤ 500px; short portrait keeps the sheet;
+- the map is ≥ 60% of the content width where feasible;
+- the header is compact, with search and filters in one row;
+- the `Map | List` switch can expand either view;
+- the panel scrolls independently without moving the map;
+- no control, card or navigation overlaps another;
+- rotation keeps the map position, selection, filters and query;
+- when both panels can't stay usable, accessible full-map and full-list views take over.
+
+The layout is validated in browser renders at 844×390, 667×375 and 740×360. The selected card offers View profile, plus a separate website action when a verified website exists (release-critical). Real iOS and Android browsers are checked before launch, with observed limitations recorded. Drag, flick, handle tap and arrow keys reach all three snaps. The `Map | List` switch keeps query, filters, selection and camera. Map controls stay above the sheet at every snap and cover no marker in the default framings. A drag on any part of the sheet never scrolls the page. At half the map band (below the search overlay, above the sheet) is ≥ 40% of the screen at 320×568 and 375×560. Gesture tests also run on real devices. Scrolling the list doesn't move the map centre. Marker tap scrolls its card into view; card tap highlights the marker. Controls never sit under the sheet. Switching view keeps URL state and the map instance (no re-init). Session restores the view unless the URL sets it. Loading, empty, map-failure and results-fetch-error states render. Phone keyboard and screen-reader order: search → filters → view switch → results → map. |
 
 ### S8 Content & config
 - `content:sync` is idempotent (run twice → no diff), IDs are stable, and an unknown YAML key fails with a message.

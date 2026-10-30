@@ -116,7 +116,8 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
     - Rotating keeps the map position, selected shop, filters and query.
     - Supported sizes include 844×390, 667×375 and 740×360, with safe areas and browser chrome.
     - Map controls, cards and navigation never overlap.
-    - The layout uses the actual viewport size, not only a tablet breakpoint. If both panels cannot stay usable, accessible full-map and full-list views take over.
+    - The layout uses the actual viewport size, not only a tablet breakpoint: landscape orientation with a short height (≤ 500px). Short portrait phones keep the bottom sheet. If both panels cannot stay usable, accessible full-map and full-list views take over.
+    - Validated in browser renders at those sizes; real-device checks follow under "Real devices".
   - **Validation:** 320/375/390/430px widths, short heights, landscape (844×390, 667×375, 740×360), browser safe areas. Covers gestures, sheet transitions, and loading/empty/error states. The list works when the map cannot load. Interaction spec: `docs/brand/COMPONENT-STATES.md` §3a.
   - **Real devices (D-025):** before public launch, test on actual iOS and Android browsers: bottom-sheet gestures, map panning, pinch zoom, search, filters, marker selection and map/list switching. Responsive screenshot and accessibility checks are part of this. Observed limitations are documented; untested cases are never reported as passed.
 - **FR-006 MUST:** Search by shop name, alias, city or postal code, with debounced requests; allow zero-result state with clear/reset filter and nominate-shop CTA.
@@ -159,7 +160,7 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
     - Displayed distance equals the ranking distance. For city-level listings it reads "≈ X km · approximate (city-level location)" and never implies the shop's own position.
     - **Viewport inclusion (confirmed 2026-10-30):** a city-level or `hidden` listing joins viewport-specific results, the map and the "in this view" count only while (1) its reference point is inside the unobstructed visible map and (2) that area is ≥ 25% of its land area.
       - Closer in, the list shows an accessible note: "1 more shop in {place} is listed at city level. Zoom out to include it." Its one-tap Zoom out restores the listing. Counts never drop it silently.
-      - **Normal search results** (place or text search not limited to the viewport, list fallbacks, the API without a bbox) always include matching city-level listings, at every zoom level.
+      - **Normal search results** (place or text search not limited to the viewport, list fallbacks, the API without a bbox) always include matching city-level listings, at every zoom level. On phones, where the list follows the view, a new search or a selected city-level shop frames the map to include it.
       - The radius facet uses the ranking distance. `hidden` listings rank by the same model but get no marker.
       - City-level listings never gain a ranking advantage from approximation. Ranking stays deterministic and independent of PREPTA affiliation, payment and ownership.
     - Tie-breakers are unchanged (normalised name, then `id`). The same geographic logic applies across map, list, search and profile.
