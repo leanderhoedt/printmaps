@@ -1,8 +1,8 @@
 # Project Status — Print Shop Atlas
 
 **Updated:** 2026-10-30
-**Current phase:** **D-025 approved (2026-10-30).** The brand and validation set are implementation baselines. D-028 is confirmed with clarifications and the landscape side panel decided (D-031); both are recorded in spec v1.3. Next: review and land the D-025 lanes, record the frontend stack clarification (owner, in progress), then `/to-tickets`. No implementation tickets yet.
-**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`. Unlanded, stacked: `visual-review-d025` → `d025-p1-revision` → `d025-approval-records` → `d031-landscape-validation`. They land after `/code-review` under D-021. The stack-clarification lane is in progress.
+**Current phase:** **D-025 approved and landed (2026-10-30).** The brand and validation set are implementation baselines. D-028 is confirmed with clarifications and the landscape side panel decided (D-031); both are in spec v1.3, and the side panel is validated in prototype renders. The frontend stack is locked (D-032, ADR-0006) and validated in lane `arch-stack-nextjs-shadcn`. Next: you run `/to-tickets`. No implementation tickets yet.
+**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`, then the D-025 stack `0a76790`, `5d2af8c`, `578f612`, `b363aef`, `5735eb4`, `b8cfb98`, `c122241`, `1b43bbc`, `5f81c25`, `fc0b40f`. Unlanded: `arch-stack-nextjs-shadcn` (lands after its records commit, D-021).
 **Issue tracker:** local Markdown, `.scratch/<feature>/` (`docs/agents/issue-tracker.md`). No tickets yet.
 **Brand gate:** Direction A + Mark 1 **approved with conditions** (ADR-0003). Small-size mark approved (D-029). Validation designs **approved** (D-025, 2026-10-30).
 **Production launch:** Not authorized. Landing a lane never authorises deployment.
@@ -35,7 +35,9 @@
 | `node docs/brand/tools/axe-check.mjs docs/brand/marks/index.html` | exit 0 |
 | `python3 docs/review/tools/check-fr-coverage.py` | 54/54, exit 0 |
 | `but land starter-pack-import --yes`, `but land gate-a-review --yes` | landed `383949f`, then `e673a41` + `d14c4b9` |
-| Application tests | **None. No application code exists yet.** |
+| `but land visual-review-d025 / d025-p1-revision / d025-approval-records / d031-landscape-validation --yes` | landed, main at `fc0b40f` |
+| Next.js baseline, Node 24.14.1 (lane `arch-stack-nextjs-shadcn`, after the rebase): `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm build`, `pnpm test:e2e` | all exit 0; 35 unit tests, 88 e2e (11 tests × 8 projects) |
+| Application tests | Only the stack baseline above (tokens, hygiene, `/design-system` states, axe). No product features yet. |
 
 ## Validation set (approved, D-025, 2026-10-30)
 - Brand validation set (ADR-0003 §6):
@@ -52,10 +54,10 @@
 - [x] **You:** decided D-023, D-024, D-026, D-027, D-028 (2026-10-30, spec v1.2, ADR-0005).
 - [x] Claude: the six P1 visual fixes (owner, 2026-10-30), an independent re-review with a fix pass, the re-rendered board and the before/after assessment (`docs/brand/VISUAL-REVIEW.md` round 2; lane `d025-p1-revision`).
 - [x] **You:** approved D-025, confirmed D-028 with clarifications, chose the landscape side panel (D-031), 2026-10-30.
-- [ ] Claude: two-axis `/code-review` on the D-025 lanes, fix findings, land them (D-021).
-- [ ] Claude: record the frontend stack clarification (Next.js App Router, strict TypeScript, Tailwind v4, shadcn/ui, MapLibre, Supabase, pnpm, Vitest + Playwright): ADR-0006, architecture and brand docs, CLAUDE.md, and a rendered branded validation screen.
+- [x] Claude: two-axis `/code-review` on the D-025 lanes and the D-031 landscape lane, findings fixed, all four lanes landed (D-021, LANE-LOG).
+- [x] Claude: recorded the frontend stack clarification (D-032, ADR-0006, docs/03, docs/02, CLAUDE.md) with a rendered branded validation screen (`/design-system`, `docs/review/stack-validation/`); lane `arch-stack-nextjs-shadcn` reviewed and re-checked after the rebase.
 - [ ] **You (optional):** open `docs/brand/logo/favicon-test.html` in your browsers for the real-tab favicon check.
-- [ ] **You (after the lanes land):** run `/to-tickets` on `docs/01-PRODUCT-SPEC.md` v1.3 + `docs/review/IMPLEMENTATION-PATH.md` (owner's ticket instructions, slices, release classification, remaining weaknesses) + `CONSISTENCY-AUDIT.md` §4 (FR-001–054) + `docs/brand/VISUAL-REVIEW.md` round 2 + `docs/brand/BRAND-VALIDATION.md` §9 + the stack ADR (Next.js/shadcn).
+- [ ] **You:** run `/to-tickets` on `docs/01-PRODUCT-SPEC.md` v1.3 + `docs/review/IMPLEMENTATION-PATH.md` (owner's ticket instructions, slices, stack baseline, release classification, remaining weaknesses) + `CONSISTENCY-AUDIT.md` §4 (FR-001–054) + `docs/brand/VISUAL-REVIEW.md` round 2 + `docs/brand/BRAND-VALIDATION.md` §9 + `docs/adr/0006-frontend-stack-nextjs-shadcn-tailwind.md`.
 - [ ] **You:** paste `prompts/02-IMPLEMENT.md`, then run `/implement <ticket>` per ticket (lanes land per D-021).
 
 ## Human input required before public deployment
@@ -64,7 +66,8 @@ Approved name/domain (D-001), PREPTA URL and brand assets (D-008), licensed star
 ## Visual QA artifacts
 - Gate A concepts: `docs/brand/screenshots/concept-a/`, `docs/brand/screenshots/concept-b/` (each with `REVIEW.md`), `docs/brand/screenshots/marks-board-1440.png`.
 - Validation set (lane `brand-system-validation`): `docs/brand/screenshots/{system,logo,social,landing,profile,claim}/`, each with `REVIEW.md`. Evaluation: `docs/brand/BRAND-VALIDATION.md`.
-- D-025 review board: `docs/brand/review/index.html` (renders in `review/shots/`, round-1 renders in `review/before/`). Critique: `docs/brand/VISUAL-REVIEW.md`. `screenshots/landing/` is superseded by the board.
+- D-025 review board: `docs/brand/review/index.html` (renders in `review/shots/`, including the D-031 landscape renders at 844×390, 667×375 and 740×360; round-1 renders in `review/before/`). Critique: `docs/brand/VISUAL-REVIEW.md`. `screenshots/landing/` is superseded by the board.
+- Stack validation (D-032): `/design-system` renders, 44 PNGs in `docs/review/stack-validation/` (README there).
 
 ## Handoff log (append after each development session)
 
@@ -121,4 +124,19 @@ Approved name/domain (D-001), PREPTA URL and brand assets (D-008), licensed star
 - **Recorded in:** DECISIONS, ADR-0003, ADR-0005, spec v1.3 (FR-005 landscape and real devices, FR-009 selected-shop journey and map quality, FR-011 viewport inclusion), TEST-SEAMS S1 and J10, COMPONENT-STATES §3a, IMPLEMENTATION-PATH (follow-ups, release classification), BRAND-VALIDATION §9 (baselines, validated vs prototype-only).
 - **Next:** the owner also asked to lock the frontend stack (Next.js/shadcn) before tickets; that work runs in its own lane.
 - **Commands:** `python3 docs/review/tools/check-fr-coverage.py` exit 0 (54/54) after the spec v1.3 edits.
+
+### 2026-10-30 — D-031 validated, D-025 stack landed, stack locked (D-032)
+- **D-031 landscape side panel** (lane `d031-landscape-validation`): built in the landing and `/explore` prototypes and rendered at 844×390, 667×375 and 740×360 (map 66 / 63 / 66% of the width). A two-axis review found no critical or high issues; its 20 findings were fixed in pass 3:
+  - shell from CSS;
+  - safe-area hook (`?insets=`);
+  - full map/list views at browser-chrome heights;
+  - compact cards;
+  - focus halo;
+  - live count in Map view.
+  - Claude also restored the evidence labels and city-level notes in the compact cards (P11).
+- **Checks by Claude:** interaction 73/73 exit 0; axe 125/125 + board 3/3; `capture.mjs` exit 0 (128 PNGs); 397 PNGs valid.
+- **Landed:** `visual-review-d025`, `d025-p1-revision`, `d025-approval-records`, `d031-landscape-validation` (main at `fc0b40f`).
+- **Stack (D-032):** the owner's architecture clarification is recorded in ADR-0006, docs/03, docs/02, CLAUDE.md and DECISIONS. Lane `arch-stack-nextjs-shadcn` holds the Next.js 16 + shadcn/ui baseline (built by a Sonnet subagent). The review's two highs are resolved: the hidden dependency by landing the D-025 stack first, the focus ring by an outside ring with a halo. After the rebase, Node 24.14.1: install, `pnpm check` (35 unit), build and e2e (88) all exit 0.
+- **Migration state:** none (no DB yet).
+- **Blockers:** none for `/to-tickets`. The production items above still need the owner. No deployment is authorised.
 

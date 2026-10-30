@@ -178,7 +178,7 @@ Content: the owner's 2026-10-30 approvals recorded.
 
 Unresolved critical/high findings: **none**.
 
-## visual-review-d025 *(not landed yet: lands with the D-025 stack)*
+## visual-review-d025
 
 Content: the consolidated critical visual review the owner asked for before deciding D-025 (2026-10-30).
 - Board `docs/brand/review/`: `capture.mjs`, `index.html`, `shots/`, axe and interaction results.
@@ -195,9 +195,9 @@ Content: the consolidated critical visual review the owner asked for before deci
 | Tickets | none (pre-ticket phase) |
 | Checks (2026-10-30) | `landing-interaction-check.mjs` exit 0 (24/24) · `axe-check.mjs` over the validation pages, 0 violations (`review/axe-results.txt` in that commit) |
 | Review | Two-axis `/code-review` over the whole D-025 stack (`c22973a...71a2761`, 2026-10-30). Findings C1–C17 are under `d025-approval-records`. |
-| Landed | no |
+| Landed | **yes**, 2026-10-30: `but land visual-review-d025 --yes` (fast-forward) → `0a76790`, `5d2af8c`. `but pull --check` up to date before the stack landed |
 
-## d025-p1-revision *(not landed yet; stacked on `visual-review-d025`)*
+## d025-p1-revision *(stacked on `visual-review-d025`)*
 
 Content: the owner-approved P1 round (D-025 Option 1), the Ghent basemap (D-030) and the small-size mark (D-029), re-reviewed independently and fixed in the same round.
 - **Landing and `/explore`:**
@@ -218,7 +218,7 @@ Content: the owner-approved P1 round (D-025 Option 1), the Ghent basemap (D-030)
 | Tickets | none (pre-ticket phase) |
 | Checks (2026-10-30, run by Claude) | `landing-interaction-check.mjs` exit 0 (54/54) · `axe-check.mjs` 125/125 views + board 3/3, 0 violations · `contrast.mjs` exit 0 · `check-fr-coverage.py` 54/54 · `expected-distance.py` ok · `logo/export-png.mjs` exit 0 · `logo/favicon-compare.mjs` exit 0 · `review/capture.mjs` exit 0 (123 PNGs) · 392 PNGs valid, social sizes exact |
 | Review | Independent design review of the live pages (round 2) with a fix pass, then a targeted re-verification (round 3) with a final small pass (findings R1–R12 below). Two-axis `/code-review` over the stack: findings C1–C17 under `d025-approval-records`, fixed in this lane's commit `ylq` and the top lane. |
-| Landed | no |
+| Landed | **yes**, 2026-10-30: `but land d025-p1-revision --yes` → `578f612`, `b363aef`, `5735eb4` |
 
 ### Findings and resolutions (independent design review)
 
@@ -239,7 +239,7 @@ Content: the owner-approved P1 round (D-025 Option 1), the Ghent basemap (D-030)
 
 Unresolved critical/high findings in the built scope: **none**. Landscape is an open owner decision.
 
-## d025-approval-records *(not landed yet; stacked on `d025-p1-revision`)*
+## d025-approval-records *(stacked on `d025-p1-revision`)*
 
 Content: the owner's 2026-10-30 approvals recorded.
 - D-025 approved (validation set as implementation baselines);
@@ -252,7 +252,7 @@ Records: DECISIONS, ADR-0003, ADR-0005, spec v1.3 (FR-005, FR-009, FR-011), TEST
 |---|---|
 | Checks | `check-fr-coverage.py` exit 0 (54/54) · `contrast.mjs` exit 0 · after the review fixes: interaction 55/55, axe 125/125 (`d025-p1-revision` commit `ylq`) |
 | Review | Two-axis `/code-review` over the D-025 stack `c22973a...71a2761` (2026-10-30); findings below |
-| Landed | no |
+| Landed | **yes**, 2026-10-30: `but land d025-approval-records --yes` → `b8cfb98`, `c122241`, `1b43bbc` |
 
 ### Findings and resolutions (two-axis code review of the D-025 stack)
 
@@ -277,9 +277,9 @@ Records: DECISIONS, ADR-0003, ADR-0005, spec v1.3 (FR-005, FR-009, FR-011), TEST
 | C17 | Scope: P2 items built in the P1 round (velocity snaps, one-finger pan, Esc, 44px targets); scale bar and "Update results" hidden on phones | Low | Accepted: directly related to P1 #3 (sheet) and owner priority 6 (accessibility). The phone list always follows the view |
 | C18 | Segmented control (Map \| List) focus ring drawn inside the ink-filled pressed segment, below 3:1 (found by the stack-lane review; inherited from `atlas.css`) | High (accessibility) | Ring moved outside the button: 3px, 2px offset, `z-index` on focus (`d025-p1-revision`). The d031 review found the unpressed-focused state still over ink (S1), so a page-coloured halo now sits under the ring (`d031-landscape-validation`). Lowest ring contrast against either side, measured from pixels by `landing-interaction-check.mjs` (375×812 / 844×390): light pressed 5.5 / 5.2:1, unpressed 4.4 / 5.3:1; dark pressed 10.4 / 10.4:1, unpressed 8.3 / 9.6:1 |
 
-Unresolved critical/high findings: **none** once `d031-landscape-validation` lands with the stack.
+Unresolved critical/high findings: **none**. C18 was completed in `d031-landscape-validation`, which landed with the stack.
 
-## d031-landscape-validation *(not landed yet; stacked on `d025-approval-records`)*
+## d031-landscape-validation *(stacked on `d025-approval-records`)*
 
 Content: the D-031 landscape side panel, built in the landing and `/explore` validation prototype and checked in browser renders at 844×390, 667×375 and 740×360. The owner asked: "Validate the landscape behavior in actual browser renders". Also in this lane:
 - the board re-captured with the landscape renders and a selected-shop state;
@@ -290,7 +290,7 @@ Content: the D-031 landscape side panel, built in the landing and `/explore` val
 |---|---|
 | Checks (2026-10-30, Claude) | First pass: `landing-interaction-check.mjs` exit 0, 62/62. After the review fixes (pass 3 + P11), run by Claude: `landing-interaction-check.mjs` exit 0, **73/73**. Landscape at all three sizes: panel present, map ≥ 60% of the width (66.0 / 62.8 / 66.0%), no overlap, panel scroll keeps the map centre, one-finger pan, Map \| List in four states, rotation keeps camera, selection, filters, query and map instance, compact cards with evidence labels and city-level notes, focus-ring contrast, safe-area hook, full views at 844×340 / 667×325 / 740×304 / 568×270, map failure, session view, no-JS; axe on two live landscape states. · `axe-check.mjs` 125/125, 0 violations · `capture.mjs` exit 0 (128 PNGs, 8.75 MB) · board axe 3/3 · 397 PNGs valid |
 | Review | Two-axis `/code-review` of this lane (5f81c25 + the focus fix 5735eb4): no critical or high findings. Ten Standards and ten Spec findings, fixed in pass 3 (below). Claude verified the fixes with the checks above and renders; they had no separate re-review. Claude also added P11 and a guard against no-op `replaceState` calls on resize (Safari throws after 100 calls in 10 s) |
-| Landed | no |
+| Landed | **yes**, 2026-10-30: `but land d031-landscape-validation --yes` → `5f81c25`, `fc0b40f` (main at `fc0b40f`) |
 
 ### Findings and resolutions (two-axis code review of d031)
 
@@ -319,4 +319,41 @@ Content: the D-031 landscape side panel, built in the landing and `/explore` val
 | P11 | Found after pass 3 (Claude): the compact card hid the evidence labels and the city-level note, against D-028 clarification 2 ("Clearly distinguish approximate city-level locations…"), FR-006 ("shows their existing evidence labels") and the spec's card rule ("capability confidence"). It came from Claude's pass-3 brief | Medium | Compact cards keep the first capability's evidence label (on its own line) and the city-level note. To keep the split at 740×360, the threshold counts the first card down to its capability and provision, not the whole card. The interaction check asserts the labels and notes |
 
 Not fixed, accepted: at 568×270 (below the owner's sizes) one unlisted "··" marker outside the counted area can sit under the switch; listed markers stay clear. Safe areas are checked through the emulation hook only, not on devices (SL2 real-device ticket).
+
+## arch-stack-nextjs-shadcn *(not landed yet; lands after its records commit)*
+
+Content: the owner's "Mandatory architecture clarification" (2026-10-30), recorded and validated (D-032, ADR-0006):
+- a Next.js 16 App Router app, scaffolded with the official CLIs;
+- shadcn/ui components restyled through the brand tokens, plus the brand components;
+- the `/design-system` validation screen, Vitest and Playwright + axe;
+- docs: ADR-0006, docs/03 "Locked frontend stack", docs/02 "Tailwind and shadcn/ui integration", CLAUDE.md "Implementation stack".
+
+A Sonnet subagent built it at the owner's request; Claude reviewed, rebased and recorded it.
+
+| Field | Value |
+|---|---|
+| Commits (after the rebase onto `fc0b40f`) | `c32b355` scaffold (generated) · `04b8f55` brand the stack · `1275e2c` ADR-0006 and docs · `fd2c58d` shadcn add `native-select` `toggle` (generated) · `c97af5a`, `9e651c2`, `4ee44b7` review fixes · then the records commit (D-032, STATUS, this entry, COMPONENT-STATES §1, IMPLEMENTATION-PATH, 02 split-state note) |
+| Checks (2026-10-30, Claude, Node 24.14.1, after the rebase) | `pnpm install --frozen-lockfile` 0 · `pnpm check` 0 (format:check, typecheck, lint, 35 unit tests, contrast) · `pnpm build` 0 · `pnpm test:e2e` 0 (88 = 11 tests × 8 projects). Before the rebase the subagent also ran `test:e2e:evidence` 0 (44 PNGs in `docs/review/stack-validation/`) |
+| Review | Two-axis `/code-review` (`c22973a..222b027`): Standards 2 high, 4 medium, 3 low + smells; Spec 0 high, 2 medium, 9 low. Findings below |
+| Landed | no |
+
+### Findings and resolutions (two-axis code review of the stack lane)
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| A1 | Hidden dependency on the unlanded D-025 lanes: `tokens.css` ink clusters, the `public/brand` favicon files and the tickless rule in `logo.tsx` came from `d025-p1-revision` | High (standards) | Resolved by order: the D-025 stack landed first, then this lane was rebased onto `fc0b40f`. The `public/brand` files are byte-identical to `docs/brand/logo/`, and the token parity test passes |
+| A2 | Segmented-tab focus ring inside the ink-filled active tab: about 2.7:1 light, 1.5:1 dark | High (standards) | Ring outside the control (3px, 2px offset), with a page-coloured halo on joined segments. A test measures ten control types in both themes (≥ 3:1). It also caught `transition-colors` fading the ring in. The prototype's `.segmented` got the same fix (C18) |
+| A3 | COMPONENT-STATES breaches: segmented control as a Radix tablist; Sort as a Radix Select; `disabled` without reason text; Sonner default toasts | Medium | `aria-pressed` buttons from shadcn `toggle`. Sort is shadcn `native-select`. `aria-disabled` + reason text, activation blocked. `lib/toast.tsx` is the only toast API (5 s, errors persist, `status`/`alert` roles); ESLint blocks direct `sonner` imports |
+| A4 | Arbitrary colours and shadows in `button.tsx` and `input.tsx` | Medium | Derived tokens in `app/tokens.css`. `token-hygiene.test.ts` fails on raw or arbitrary values |
+| A5 | D-032 not recorded, no STATUS update, ADR without the owner text verbatim | Medium | ADR-0006 quotes the owner's message verbatim and marks 14 Claude choices as not owner-accepted. D-032, STATUS and this entry are in the records commit |
+| A6 | Ticket widths dropped 360 and 1280 | Medium (both axes) | e2e at 360, 390, 768, 1280 and 1440; docs fixed |
+| A7 | Button follows atlas.css over COMPONENT-STATES §1 without recording it | Low | COMPONENT-STATES §1 now carries the atlas.css values (records commit) |
+| A8 | Leftover shadcn defaults: durations, `sm:` breakpoint, radii, text scale | Low | Reset in `globals.css`; durations, radii, type and z-layers come from tokens |
+| A9 | Hygiene: `pnpm dlx shadcn@latest`, e2e rewrote tracked PNGs, `reuseExistingServer`, no `format:check` | Low | `pnpm exec shadcn add`. Evidence PNGs only via `test:e2e:evidence`. `reuseExistingServer: false`. Prettier + `format:check` in `pnpm check` |
+| A10 | Spec lows: unrequested theme toggle and `next-themes`; docs/03 rule 9 loosened the second-UI-library rule; "all copy is approved" claim; unseen choices shown as owner-accepted; deferred components unrecorded | Low | Theme toggle and `next-themes` removed (dark mode follows the system). Rule 9 limited to the CLI's declared dependencies. Claim dropped. 14 choices marked. Deferred components listed for SL3 |
+| A11 | Smells: pass-through theme provider and `utils`; repeated class strings; versions tabled in three places | Judgement | Theme provider gone with `next-themes`. `lib/field-control.ts`, `t-fade` and `SegmentedControl` extracted. Accepted: `lib/utils.ts` (shadcn's `cn`), repeated overlay header and close-button classes, the version tables |
+
+Known limits (subagent's report): toast roles sit on the message element because Sonner has no per-toast role, so a screen reader may announce an error twice (no screen-reader test yet). The nested-overlay rule relies on shadcn `data-slot` names. Fonts still need the network at build time (SL3, `next/font/local`).
+
+Unresolved critical/high findings: **none**.
 

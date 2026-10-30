@@ -33,6 +33,8 @@ graph TD
   SL2 & SL9 & SL10 & SL11 & SL13 --> SL14[SL14 Hardening & release readiness]
 ```
 
+> **Stack baseline (ADR-0006, D-032).** SL0 starts from the committed Next.js 16 + shadcn/ui app (lane `arch-stack-nextjs-shadcn`): scripts, Vitest, Playwright + axe, `app/tokens.css`, 13 restyled shadcn components (including `native-select` for Sort and `toggle` for the `Map | List` switch) and the brand components. It adds the DB, migrations, demo seed and the demo shop page; it does not re-scaffold. SL2 loads MapLibre with `next/dynamic` in a Client Component. SL3 extends the baseline: checkbox, radio, switch, badge, skeleton, dropdown menu, combobox, textarea, form, pagination, alert, `next/font/local` fonts, the real nav and footer. Then it removes or replaces `/design-system`. No theme switch: dark mode follows the system.
+
 | Slice | Demonstrable behaviour | FRs | Seams / journeys | Blocked by |
 |---|---|---|---|---|
 | **SL0 Walking skeleton** | `pnpm dev` from a clean checkout. Migrations + `db:seed:demo`. `/shops/demo-print-house-01` renders SSR with capability rows, provision and evidence labels, "Not provided", and a **safe website link** (`rel`, validated scheme). `pnpm check` green. The demo-mode guard fails a production build. | 013 (render), 014 (SSR core), 015, 037, 049 (part), 050, FR-054 (gazetteer table) | S4 (part), S6 (part), S8 | — |

@@ -16,11 +16,13 @@
 
 | Component | Default | Hover | Pressed / selected | Loading | Error / empty | A11y |
 |---|---|---|---|---|---|---|
-| Primary button | `--vermillion-ink` fill, white 15px/600 label, `--r-control` | 8% darker | inset 1px ink | "Searching…" + spinner | — | `<button>`; one primary per view |
-| Secondary button | panel fill, 1.5px ink border | paper fill | ink fill, paper label | same | — | — |
-| Ghost / text link | ink, underline on hover | underline | — | — | — | Links that navigate are `<a>` |
-| Danger (admin) | `--error` border + label | error fill, white label | — | — | Confirm dialog for destructive actions | — |
-| Icon button (map, close) | 44px square, panel, 1px line | ink border | ink fill | — | — | `aria-label` required |
+| Primary button | `--vermillion-ink` fill, `--on-accent` label 16px/600, `--r-control`; 48px (sm 40, lg 56) | 14% `--ink` mixed into the fill | 22% `--ink` mix plus a 2px inset `rgb(0 0 0 / .24)` top shadow | "Searching…" + 16px spinner, `aria-busy="true"` | — | `<button>`; one primary per view |
+| Secondary button | panel fill, 1px `--ink` border and label | `--hover-tint` fill | ink fill, paper label (also `aria-pressed="true"`) | same | — | — |
+| Ghost / text link | ink label, always underlined (1px, 4px offset), 8px side padding | underline 2px | label turns `--vermillion-ink` | — | — | Links that navigate are `<a>` |
+| Danger (admin) | panel fill, 1px `--error` border and label | `--error` fill, `--panel` label | 18% `--ink` mixed into `--error`, `--panel` label | — | Confirm dialog for destructive actions | — |
+| Icon button (map, close) | 44px square, panel, 1px `--line` | `--hover-tint` fill, `--ink` border | ink fill, ink border, paper icon | — | — | `aria-label` required |
+
+Values follow `docs/brand/system/atlas.css`, which D-025 approved (02-BRAND-SYSTEM "Tailwind and shadcn/ui integration", rule 7). Disabled (all buttons): `aria-disabled="true"` plus visible reason text, 40% opacity, no hover, still focusable, activation blocked. `sm` grows to 44px on coarse pointers and at ≤767px.
 
 ## 2. Search and filters
 

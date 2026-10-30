@@ -119,7 +119,7 @@ The approved Printed Atlas brand is the single design source of truth. The app i
 | `input`, `label` | Search and forms §2, §5 | Visible label always. 48px, 1.5px ink border. Invalid: `aria-invalid` plus a message linked by `aria-describedby`. Disabled: dashed border. |
 | `native-select` | Sort select §2 (`size="sm"`), form select | The **Sort** control is a native `<select>` (COMPONENT-STATES §2): 40px, hairline border, 15px/500. The default size is a form field like `input`. |
 | `select` | Form fields (Radix listbox) | The trigger shares the form field box (`lib/field-control.ts`). Not for Sort. The listbox is the suggestions list: 48px rows, selected tint plus a 3px vermilion rule. |
-| `toggle` | Segmented control §2 | `components/brand/segmented-control.tsx` builds the List \| Map switch from `Toggle` buttons: a `group` of `aria-pressed` buttons, one pressed, **not** a tablist and not shadcn `toggle-group` (Radix gives that radio semantics). |
+| `toggle` | Segmented control §2 | `components/brand/segmented-control.tsx` builds the List \| Map switch from `Toggle` buttons: a `group` of `aria-pressed` buttons, one pressed (none in the D-031 landscape split view, where both views show: COMPONENT-STATES §2 and §3a), **not** a tablist and not shadcn `toggle-group` (Radix gives that radio semantics). |
 | `tabs` | Real tabbed content | Nav underline only: the active tab carries a 2px `--vermillion-ink` rule. |
 | `dialog` | Modal §6 | Focus trap, Esc, focus returns to the trigger (Radix). |
 | `sheet` | Filter sheet §2, mobile menu §6 | Page-coloured, ink edge, `rounded-xl` on free corners. |
