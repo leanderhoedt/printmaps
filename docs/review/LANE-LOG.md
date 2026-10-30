@@ -178,7 +178,7 @@ Content: the owner's 2026-10-30 approvals recorded.
 
 Unresolved critical/high findings: **none**.
 
-## visual-review-d025 *(not landed: waits for the owner's D-025 decision)*
+## visual-review-d025 *(not landed yet: lands with the D-025 stack)*
 
 Content: the consolidated critical visual review the owner asked for before deciding D-025 (2026-10-30).
 - Board `docs/brand/review/`: `capture.mjs`, `index.html`, `shots/`, axe and interaction results.
@@ -194,10 +194,10 @@ Content: the consolidated critical visual review the owner asked for before deci
 | Commit | `0a76790` |
 | Tickets | none (pre-ticket phase) |
 | Checks (2026-10-30) | `landing-interaction-check.mjs` exit 0 (24/24) · `axe-check.mjs` over the validation pages, 0 violations (`review/axe-results.txt` in that commit) |
-| Review | Two-axis `/code-review` runs before landing. Not run yet, because the lane waits for the owner's D-025 decision. |
+| Review | Two-axis `/code-review` over the whole D-025 stack (`c22973a...71a2761`, 2026-10-30). Findings C1–C17 are under `d025-approval-records`. |
 | Landed | no |
 
-## d025-p1-revision *(not landed: waits for the owner's D-025 re-review; stacked on `visual-review-d025`)*
+## d025-p1-revision *(not landed yet; stacked on `visual-review-d025`)*
 
 Content: the owner-approved P1 round (D-025 Option 1), the Ghent basemap (D-030) and the small-size mark (D-029), re-reviewed independently and fixed in the same round.
 - **Landing and `/explore`:**
@@ -217,7 +217,7 @@ Content: the owner-approved P1 round (D-025 Option 1), the Ghent basemap (D-030)
 |---|---|
 | Tickets | none (pre-ticket phase) |
 | Checks (2026-10-30, run by Claude) | `landing-interaction-check.mjs` exit 0 (54/54) · `axe-check.mjs` 125/125 views + board 3/3, 0 violations · `contrast.mjs` exit 0 · `check-fr-coverage.py` 54/54 · `expected-distance.py` ok · `logo/export-png.mjs` exit 0 · `logo/favicon-compare.mjs` exit 0 · `review/capture.mjs` exit 0 (123 PNGs) · 392 PNGs valid, social sizes exact |
-| Review | Independent design review of the live pages (round 2) with a fix pass, then a targeted re-verification (round 3) with a final small pass. Findings below. Two-axis `/code-review` runs before landing. |
+| Review | Independent design review of the live pages (round 2) with a fix pass, then a targeted re-verification (round 3) with a final small pass (findings R1–R12 below). Two-axis `/code-review` over the stack: findings C1–C17 under `d025-approval-records`, fixed in this lane's commit `ylq` and the top lane. |
 | Landed | no |
 
 ### Findings and resolutions (independent design review)
@@ -226,10 +226,10 @@ Content: the owner-approved P1 round (D-025 Option 1), the Ghent basemap (D-030)
 |---|---|---|---|
 | R1 | A list drag from the bottom ~90px scrolled the page | P1 (reviewer) | Headless-Chrome input artefact: touch input stops about 88px above the emulated viewport bottom. The reviewer reproduced it on a plain page and retracted the finding. The real gap (drags on non-scrollable sheet parts) is fixed with a touchmove guard. Check A runs with a taller window. |
 | R2 | Small and short screens: map 18–27% unobstructed | P1 | 42–44% band, 32–34% unobstructed; re-measured by the reviewer |
-| R3 | Landscape (844×390) not built | P1 (reviewer) / P2 (approved plan) | Open: owner decision on side panel vs bottom sheet (VISUAL-REVIEW question 3) |
+| R3 | Landscape (844×390) not built | P1 (reviewer) / P2 (approved plan) | Decided 2026-10-30: D-031 side panel. Prototype renders are in lane `d031-landscape-validation`. |
 | R4 | Floating controls covered markers | Regression | Framing and count use the unobstructed box, including the marker height. Controls on the right edge, or in the switch row on narrow or short screens. |
 | R5 | No labels at the default zoom; collisions; peripheral homonym hamlets | P2 | District names from z10, inner-city names only below z11.5, greedy collision pass |
-| R6 | City-level marker at street zoom implied a location and gave downtown visibility | P2 | Proposed rule (ADR-0005 §5) in the prototype; note row with a one-tap Zoom out; awaits the owner |
+| R6 | City-level marker at street zoom implied a location and gave downtown visibility | P2 | Rule (ADR-0005 §5) in the prototype, with a note row and one-tap Zoom out. Confirmed by the owner on 2026-10-30. |
 | R7 | Short phones opened at z9, below the OSM minzoom, so the blank basemap was back | P1 (round 3) | City framing never goes below z9.5 (the OSM minzoom), so water, parks and major roads always draw. One outlying shop starts outside the view, and the count says so. |
 | R8 | Clusters named "Map marker"; Filters 42px; "Show all 13" with the Ghent chip; anchor unnamed; ⓘ note clipped on short screens | P2/P3 | Fixed |
 | R9 | Dark favicon.svg lost the ink square; the 32px PNG showed ticks in the 2× tab | P2 | One tickless paper-tile composition for dark tabs and the 16/32 PNGs |
@@ -238,3 +238,43 @@ Content: the owner-approved P1 round (D-025 Option 1), the Ghent basemap (D-030)
 | R12 | Open: selected card has no actions, extract edge, no street names, camera not in the URL, plate numbering, `select=` drops filters, "··" markers outside the box, no names on short phones, scroll smoothness on real devices (the touch guard now runs only while the list can't scroll) | P2/P3 | Listed in VISUAL-REVIEW "Remaining weaknesses" |
 
 Unresolved critical/high findings in the built scope: **none**. Landscape is an open owner decision.
+
+## d025-approval-records *(not landed yet; stacked on `d025-p1-revision`)*
+
+Content: the owner's 2026-10-30 approvals recorded.
+- D-025 approved (validation set as implementation baselines);
+- D-028 formula and 25% viewport rule confirmed with six clarifications;
+- D-031 landscape side panel.
+
+Records: DECISIONS, ADR-0003, ADR-0005, spec v1.3 (FR-005, FR-009, FR-011), TEST-SEAMS S1 and J10, COMPONENT-STATES §3a, IMPLEMENTATION-PATH (owner's ticket instructions verbatim, follow-ups, release classification, remaining weaknesses → slices), BRAND-VALIDATION §9 (baselines; validated vs prototype-only), VISUAL-REVIEW, STATUS.
+
+| Field | Value |
+|---|---|
+| Checks | `check-fr-coverage.py` exit 0 (54/54) · `contrast.mjs` exit 0 · after the review fixes: interaction 55/55, axe 125/125 (`d025-p1-revision` commit `ylq`) |
+| Review | Two-axis `/code-review` over the D-025 stack `c22973a...71a2761` (2026-10-30); findings below |
+| Landed | no |
+
+### Findings and resolutions (two-axis code review of the D-025 stack)
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| C1 | "A project by PREPTA" at 26px mono caps on social artboards, about 80–90% of the wordmark's cap height (BRAND-DECISION §6: ≤ 40%) | High (standards) | `credit()` in Plex Sans, sentence case, ≤ 40%. Wordmarks resized; og-shop, og-city and story layouts adjusted; all artboards re-shot (`ylq`) |
+| C2 | D-031 "Validate the landscape behavior in actual browser renders" not done | High (spec) | Side panel built and rendered at 844×390 / 667×375 / 740×360 in lane `d031-landscape-validation` |
+| C3 | Stale "proposed/awaiting" statuses after the approvals; board text "D-025 not approved" | Medium | Updated: COMPONENT-STATES, COPY, BRAND-VALIDATION §6/§7/§9, STATUS, LOGO-SPEC, board, LANE-LOG |
+| C4 | Owner texts not verbatim: D-030 ten requirements, D-031 ten refinements, D-025 ticket instructions | Medium | Quoted verbatim: osm README, COMPONENT-STATES §3a, IMPLEMENTATION-PATH |
+| C5 | Remaining P2/P3 not mapped to tickets | Medium | IMPLEMENTATION-PATH "Remaining prototype weaknesses → slices" |
+| C6 | D-030 requirements 3 and 8 partly met, not stated | Medium | Status table in the osm README |
+| C7 | Phone list follows the view, so the 25% rule could hide city-level shops from normal results (D-028 clarification 1) | Medium | A search, `select=` link or pick frames city-level shops in; checks added. ADR-0005 §5, FR-011, S1 updated |
+| C8 | Map-share thresholds inconsistent (45 / 44 / 40%) | Medium | ≥ 45% at 812px tall and up, ≥ 40% at 700px and below, everywhere |
+| C9 | Landscape trigger also matched a short portrait phone | Low | Landscape orientation with height ≤ 500px |
+| C10 | BRAND-VALIDATION §9 "real browser renders" overstated | Low | Says headless, emulated touch, simulated tabs |
+| C11 | Stale share-image alt text (unclaimed profile) | Low | Fixed |
+| C12 | Release classification credited to the owner | Low | Labelled as Claude's proposal; the owner's instructions quoted verbatim |
+| C13 | OG disclosures 20px vs "≥ 26px" | Low | Rationale recorded: OG shown at about 0.42× |
+| C14 | OSM link `noopener` without `noreferrer`; ⓘ 32px; snaps 320/250ms; ad-hoc map colours and shadows | Low | Fixed: `noopener noreferrer`, 40/44px, 200ms token, plate colours, `--e-1` |
+| C15 | Favicon pages: 11px labels, "(ticks)" label; STATUS handoff without commands | Low | Fixed |
+| C16 | Smells: dead cobalt `.cl` CSS, stale contrast pair, unused `SHARE.note`, `$1${body}$2` replacer | Judgement | Fixed. Accepted as prototype code (the production stack replaces it): duplicated `mercY`/`esc`/bbox literals, short names, `atlas-map.js` divergent change |
+| C17 | Scope: P2 items built in the P1 round (velocity snaps, one-finger pan, Esc, 44px targets); scale bar and "Update results" hidden on phones | Low | Accepted: directly related to P1 #3 (sheet) and owner priority 6 (accessibility). The phone list always follows the view |
+
+Unresolved critical/high findings: **none** once `d031-landscape-validation` lands with the stack.
+

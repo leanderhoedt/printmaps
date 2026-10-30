@@ -55,7 +55,7 @@
 - [ ] Claude: two-axis `/code-review` on the D-025 lanes, fix findings, land them (D-021).
 - [ ] Claude: record the frontend stack clarification (Next.js App Router, strict TypeScript, Tailwind v4, shadcn/ui, MapLibre, Supabase, pnpm, Vitest + Playwright): ADR-0006, architecture and brand docs, CLAUDE.md, and a rendered branded validation screen.
 - [ ] **You (optional):** open `docs/brand/logo/favicon-test.html` in your browsers for the real-tab favicon check.
-- [ ] **You (after the lanes land):** run `/to-tickets` on `docs/01-PRODUCT-SPEC.md` v1.3 + `docs/review/IMPLEMENTATION-PATH.md` + `CONSISTENCY-AUDIT.md` §4 (FR-001–054).
+- [ ] **You (after the lanes land):** run `/to-tickets` on `docs/01-PRODUCT-SPEC.md` v1.3 + `docs/review/IMPLEMENTATION-PATH.md` (owner's ticket instructions, slices, release classification, remaining weaknesses) + `CONSISTENCY-AUDIT.md` §4 (FR-001–054) + `docs/brand/VISUAL-REVIEW.md` round 2 + `docs/brand/BRAND-VALIDATION.md` §9 + the stack ADR (Next.js/shadcn).
 - [ ] **You:** paste `prompts/02-IMPLEMENT.md`, then run `/implement <ticket>` per ticket (lanes land per D-021).
 
 ## Human input required before public deployment
