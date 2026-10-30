@@ -106,6 +106,12 @@ Visual review by Claude (final PNGs read, light and dark, phone and desktop; the
 6. Tailwind's `transition-colors` includes `outline-color`, so the focus ring faded in from `currentColor` (white on the primary button) for 120ms. All state transitions now use the `t-fade` utility, and the hygiene test bans `transition-colors`.
 7. A warm Turbopack build once served CSS without a just-edited `@utility` property (a clean `.next` fixed it; a repeat edit did not reproduce it). The evidence above is from clean builds. If CSS looks stale locally, delete `.next`.
 
+## shadcn components: how they were added and customised
+The CLI is pinned in `package.json` (shadcn 4.23.0), so use `pnpm exec shadcn`, not `pnpm dlx shadcn@latest`.
+- Added with `pnpm exec shadcn add <name>` (13 components: button, input, label, select, tabs, dialog, sheet, tooltip, popover, table, sonner, native-select, toggle). `shadcn init --base radix --preset nova` ran once; never run `init` or `apply` again, they overwrite `app/globals.css`.
+- The lane commits each CLI output unmodified first (`kyt`, `vyy`), then restyles it in later commits, so `git diff` between them shows every customisation. `pnpm exec shadcn add <name> --diff` compares a component with the registry.
+- Restyled through brand tokens only: `button` (atlas.css variants, derived hover and pressed tokens, `aria-disabled` guard), `input`, `label`, `native-select` (Sort), `select` (trigger and listbox), `toggle` (segment variant), `tabs` (underline), `dialog`, `sheet`, `popover`, `tooltip`, `table` (no `"use client"`: no hooks), `sonner` (ink toast, responsive placement, only through `lib/toast.tsx`). Mapping tables: `docs/02-BRAND-SYSTEM.md`, "Tailwind and shadcn/ui integration".
+
 ## Known gaps and decisions needing a human look
 - **COMPONENT-STATES §1** still describes the button differently from the approved rendering (atlas.css). Reword it; the app follows atlas.css.
 - **Fonts need network at build time** (`next/font/google`, self-hosted output). TEST-SEAMS wants bundled fonts for offline runs: `next/font/local` in SL3.
