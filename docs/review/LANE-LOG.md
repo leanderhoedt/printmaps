@@ -275,8 +275,7 @@ Records: DECISIONS, ADR-0003, ADR-0005, spec v1.3 (FR-005, FR-009, FR-011), TEST
 | C15 | Favicon pages: 11px labels, "(ticks)" label; STATUS handoff without commands | Low | Fixed |
 | C16 | Smells: dead cobalt `.cl` CSS, stale contrast pair, unused `SHARE.note`, `$1${body}$2` replacer | Judgement | Fixed. Accepted as prototype code (the production stack replaces it): duplicated `mercY`/`esc`/bbox literals, short names, `atlas-map.js` divergent change |
 | C17 | Scope: P2 items built in the P1 round (velocity snaps, one-finger pan, Esc, 44px targets); scale bar and "Update results" hidden on phones | Low | Accepted: directly related to P1 #3 (sheet) and owner priority 6 (accessibility). The phone list always follows the view |
-
-| C18 | Segmented control (Map \| List) focus ring drawn inside the ink-filled pressed segment, below 3:1 (found by the stack-lane review; inherited from `atlas.css`) | High (accessibility) | Ring moved outside the button: 3px, 2px offset, `z-index` on focus. Verified in light and dark (`d025-p1-revision`) |
+| C18 | Segmented control (Map \| List) focus ring drawn inside the ink-filled pressed segment, below 3:1 (found by the stack-lane review; inherited from `atlas.css`) | High (accessibility) | Ring moved outside the button: 3px, 2px offset, `z-index` on focus (`d025-p1-revision`). The d031 review found the unpressed-focused state still over ink (S1), so a page-coloured halo now sits under the ring (`d031-landscape-validation`). Lowest ring contrast against either side, measured from pixels by `landing-interaction-check.mjs` (375×812 / 844×390): light pressed 5.5 / 5.2:1, unpressed 4.4 / 5.3:1; dark pressed 10.4 / 10.4:1, unpressed 8.3 / 9.6:1 |
 
 Unresolved critical/high findings: **none** once `d031-landscape-validation` lands with the stack.
 
@@ -289,7 +288,35 @@ Content: the D-031 landscape side panel, built in the landing and `/explore` val
 
 | Field | Value |
 |---|---|
-| Checks (2026-10-30, Claude) | `landing-interaction-check.mjs` exit 0, 62/62. Landscape at all three sizes: panel present, map ≥ 60% of the width (66.0 / 62.8 / 66.0%), no overlap, panel scroll keeps the map centre, one-finger pan, Map \| List in four states, rotation keeps camera, selection, filters, query and map instance; axe on two live landscape states. · `axe-check.mjs` 125/125 · `capture.mjs` exit 0 (128 PNGs) · board axe 3/3 · 397 PNGs valid |
-| Review | Two-axis `/code-review` of this lane: RESULT-D031 |
+| Checks (2026-10-30, Claude) | First pass: `landing-interaction-check.mjs` exit 0, 62/62. After the review fixes (pass 3 + P11), run by Claude: `landing-interaction-check.mjs` exit 0, **73/73**. Landscape at all three sizes: panel present, map ≥ 60% of the width (66.0 / 62.8 / 66.0%), no overlap, panel scroll keeps the map centre, one-finger pan, Map \| List in four states, rotation keeps camera, selection, filters, query and map instance, compact cards with evidence labels and city-level notes, focus-ring contrast, safe-area hook, full views at 844×340 / 667×325 / 740×304 / 568×270, map failure, session view, no-JS; axe on two live landscape states. · `axe-check.mjs` 125/125, 0 violations · `capture.mjs` exit 0 (128 PNGs, 8.75 MB) · board axe 3/3 · 397 PNGs valid |
+| Review | Two-axis `/code-review` of this lane (5f81c25 + the focus fix 5735eb4): no critical or high findings. Ten Standards and ten Spec findings, fixed in pass 3 (below). Claude verified the fixes with the checks above and renders; they had no separate re-review. Claude also added P11 and a guard against no-op `replaceState` calls on resize (Safari throws after 100 calls in 10 s) |
 | Landed | no |
+
+### Findings and resolutions (two-axis code review of d031)
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| S1 | Focus ring of the *unpressed* segment next to the pressed one paints over ink: 2.7:1 light, about 1.5:1 dark. C18's "Verified in light and dark" covered only the pressed state | Medium | Page-coloured halo under the ring (`box-shadow: 0 0 0 7px var(--color-page)`); the redundant offset is gone. Pixel contrast, see C18 |
+| S2 | The ⓘ focus ring is clipped by the landscape panel head (`overflow: hidden`, 0/4px padding) | Medium | Head padding 6px top and right |
+| S3 | Landscape Map view hides the only `role="status"` count (`display: none`) | Medium | Visually hidden, kept in the accessibility tree |
+| S4 | 48px landscape search row not recorded (§2 says 56px) | Low | Recorded in COMPONENT-STATES §3a prototype choices |
+| S5 | Landscape block copies the portrait declarations; JS repeats the CSS media queries and has drifted (compact query), so at 700×600 the count box runs under the controls | Medium (judgement) | One shared map-first block. CSS sets `--shell` per media query and JS reads it on resize. `visibleBox()` uses the controls' measured rects |
+| S6 | Landscape H1 is a raw `18px` | Low | `min(var(--fs-h3), 2.3vw)` |
+| S7 | Repeated shell switches; detent names stand for views | Low (judgement) | Shell checks go through `phoneShell()`, `landShell()`, `mapFirst()`. Detent-as-view accepted as prototype code (C16) |
+| S8 | `touch()` and `land` are misleading names | Low (judgement) | Renamed `mapFirst()` and `landShell()` |
+| S9 | Split view with neither button pressed contradicts §2 "the active one ink-filled" | Medium | COMPONENT-STATES §2 notes the landscape split state (prototype choice, §3a). 02-BRAND-SYSTEM "one pressed" is on the arch lane: reconciled there |
+| S10 | LANE-LOG blank line before C18; RESULT placeholder; STATUS stack list | Low | Fixed |
+| P1 | Refinement 7 safe areas: no test hook. At 47/47/21 insets the count box runs under the controls, rulers under zoom and attribution, logo and Filters dialog inside the inset | Medium | `?insets=L,R,B` emulates the insets (`--inset-l/-r/-b`, from `env()`). Box, rulers, logo and dialog clear them. Check added |
+| P2 | Refinement 10: browser-chrome heights untested; at 568×270 the landing opens on "0 shops" with a 0px list | Medium | Full views below a threshold: the panel must show the count plus the first card down to its capability and provision, and the map ≥ 150px. Map \| List switches full views. Checks at 844×340, 667×325, 740×304, 568×270 |
+| P3 | Remaining verification not in tickets | Medium | IMPLEMENTATION-PATH SL2: safe areas, browser chrome, failure states, real devices, seam J10 |
+| P4 | Explore panel fits 0 whole cards; the landing stacks header → H1 → search (133px map box at 740×360) | Low–medium | Compact cards in the split panel (one whole card at the three sizes, except the landing at 740×360, where the evidence label needs a scroll); search, Filters and the switch in one row, then the compact H1 |
+| P5 | The landscape trigger also turns off cooperative gestures in a 1280×480 mouse window | Low | One-finger pan only for touch pointers; the layout trigger is unchanged |
+| P6 | Claude's choices written into the owner's D-031 row | Low | Relabelled "Prototype reference: Claude's implementation choices, not owner decisions" |
+| P7 | Map unavailable at 667×375: Filters and the switch cover the banner title | Medium | Banner below the Filters + switch row |
+| P8 | Back to the split view leaves the session at `list`; reload opens List | Low–medium | The session stores the view shown |
+| P9 | JS `compact` not portrait-only (see S5) | Low | Same fix as S5 |
+| P10 | No-JS landscape: the 64px `--panel-top` fallback hides the count row | Low | Static per-page fallback: 112px landing, 64px explore |
+| P11 | Found after pass 3 (Claude): the compact card hid the evidence labels and the city-level note, against D-028 clarification 2 ("Clearly distinguish approximate city-level locations…"), FR-006 ("shows their existing evidence labels") and the spec's card rule ("capability confidence"). It came from Claude's pass-3 brief | Medium | Compact cards keep the first capability's evidence label (on its own line) and the city-level note. To keep the split at 740×360, the threshold counts the first card down to its capability and provision, not the whole card. The interaction check asserts the labels and notes |
+
+Not fixed, accepted: at 568×270 (below the owner's sizes) one unlisted "··" marker outside the counted area can sit under the switch; listed markers stay clear. Safe areas are checked through the emulation hook only, not on devices (SL2 real-device ticket).
 

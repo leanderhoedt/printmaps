@@ -1,6 +1,12 @@
 /* Landing + explore validation designs — page layout only. Every component comes from ../../system/atlas.css (not forked). */
 
 @property --panel-w { syntax: "<length>"; inherits: true; initial-value: 312px; }   /* computed, so atlas-map.js can read it in px */
+@property --inset-l { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --inset-r { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --inset-b { syntax: "<length>"; inherits: true; initial-value: 0px; }
+/* --shell names the layout for atlas-map.js (the media queries below are the single source). Safe-area insets go through
+   --inset-*, so ?insets=L,R,B can emulate a notch in a desktop browser. */
+:root { --shell: desktop; --inset-l: env(safe-area-inset-left, 0px); --inset-r: env(safe-area-inset-right, 0px); --inset-b: env(safe-area-inset-bottom, 0px); }
 
 .demo-ribbon { margin: 0; padding: 6px var(--margin); background: var(--ink); color: var(--paper); font: 500 12px/1.4 var(--font-mono); letter-spacing: .07em; text-transform: uppercase; text-align: center; }
 
@@ -200,7 +206,7 @@ html:not(.js) .lp-results__toggle, html:not(.js) .sheet__handle, html:not(.js) .
 .ex-filters__body { flex: 1; overflow: auto; padding: 16px; display: grid; align-content: start; gap: 24px; }
 .ex-filters__group { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; }
 .ex-filters__group legend { padding: 0; margin-bottom: 10px; color: var(--color-text-secondary); }
-.ex-filters__foot { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: var(--bw-hair) solid var(--color-border); background: var(--color-page); }
+.ex-filters__foot { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 12px 16px calc(12px + var(--inset-b)); border-top: var(--bw-hair) solid var(--color-border); background: var(--color-page); }
 
 /* ---------- Tablet (768–1023): intro above, plate below ---------- */
 @media (max-width: 1023px) {
@@ -233,38 +239,46 @@ html:not(.js) [data-needs-js] { display: none; }
   html:not(.js) .lp-intro [data-needs-js] { display: none; }
 }
 
+/* ---------- Map-first shells (portrait phones and D-031 landscape phones): what the two share ---------- */
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 501px), (orientation: landscape) and (max-height: 500px) {
+  .lp-eyebrow, .lp-sub, .lp-contour, .lp-intro .lp-processes, .lp-intro .lp-reassure, .lp-search__actions { display: none; }   /* chips: in the Filters sheet */
+  .lp-search .suggestions { top: 100%; }
+  .lp-frame.crop-frame::before, .lp-plate .plate-caption, .lp-map .lp-cta { display: none; }
+  .lp-frame.plate__frame { border: 0; }
+  .lp-hero .lp-crop, .lp-hero .lp-plate-chip { display: block; }
+  .lp-hero .lp-ruler { display: grid; }
+  .ex-search { flex: 1 1 0; min-width: 0; }
+  .ex-search .search-field { padding-left: 12px; }
+  .ex-search__label { padding-right: 10px; }
+  .ex-chips, .ex-bar .ex-inhouse { display: none; }   /* chips and In-house only live in the Filters sheet */
+  .query-chip__kind { display: none; }   /* compact bars: "Ghent ✕"; the button still says "Remove place Ghent" */
+  :is(.ex-search, .lp-search) .search-field__input { flex-basis: 4ch; min-width: 4ch; font-size: 16px; }   /* one row with the chip and Filters */
+  .lp-results__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* kept for the heading outline (h2 before the card h3s) */
+  .lp-results__toggle { display: none; }
+  .lp-sortinfo summary { width: 44px; height: 44px; }
+}
+
 /* ---------- Phone (≤ 767, portrait or taller than 500px): fixed 100dvh map shell, full-bleed live map, results sheet
    (D-026, COMPONENT-STATES §3a). Landscape phones get the side panel at the end of this file. ---------- */
 @media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 501px) {
-  :root { --chrome-h: 90px; }   /* demo ribbon 29px + header 61px: the shell fills the rest of the first screen */
+  :root { --chrome-h: 90px; --shell: phone; }   /* demo ribbon 29px + header 61px: the shell fills the rest of the first screen */
   .demo-ribbon { padding-inline: var(--margin); }
   .demo-ribbon__more { display: none; }
 
   /* Landing: H1 + search float over the top of the full-bleed map; the rest of the landing follows below the shell. */
   .lp-hero { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
-  .lp-eyebrow, .lp-sub, .lp-contour, .lp-intro .lp-processes, .lp-intro .lp-reassure, .lp-search__actions { display: none; }   /* chips: in the Filters sheet */
   .lp-h1 { grid-row: 1; grid-column: 1; z-index: 4; align-self: start; margin: 0; padding: 8px var(--margin) 4px; background: var(--color-page); font-size: min(var(--fs-h1), 6.2cqi); line-height: 1.08; }
   .lp-search { grid-row: 2; grid-column: 1; z-index: 4; align-self: start; margin: 0; padding: 0 var(--margin) 8px; gap: 4px; background: var(--color-page); border-bottom: var(--bw-hair) solid var(--color-border); box-shadow: var(--e-1); }
   .lp-search .search-field { min-height: 56px; }   /* COMPONENT-STATES §2: 56px (the 60px hero size is for the desktop intro) */
-  .lp-search .suggestions { top: 100%; }
   .lp-filters-btn { display: inline-flex; }
   .lp-plate-wrap { grid-row: 1 / 4; grid-column: 1; height: calc(100dvh - var(--chrome-h)); min-height: 0; margin: 0; padding: 0; }
-  .lp-frame.crop-frame::before, .lp-plate .plate-caption { display: none; }
-  .lp-frame.plate__frame { border: 0; }
   .lp-cities { grid-row: 4; margin-top: var(--s-5); }
   .lp-facts { grid-row: 5; margin-top: var(--s-5); margin-bottom: var(--s-6); }
-  .lp-hero .lp-crop, .lp-hero .lp-ruler, .lp-hero .lp-plate-chip { display: block; }
-  .lp-hero .lp-ruler { display: grid; }
-  .lp-map .lp-cta { display: none; }
   .lp-cities a { min-height: 44px; }
 
   /* Explore: one bar row (Search + Filters), then the map shell. */
   .ex-main { height: calc(100dvh - var(--chrome-h)); min-height: 0; }
   .ex-bar { display: flex; flex-wrap: nowrap; gap: 8px; padding: 8px 16px; }
-  .ex-search { flex: 1 1 0; min-width: 0; }
-  .ex-search .search-field { padding-left: 12px; }
-  .ex-search__label { padding-right: 10px; }
-  .ex-chips, .ex-bar .ex-inhouse { display: none; }   /* chips and the switch live in the filter sheet */
   .ex-tools { display: flex; }
   .ex-stage { flex: 1; min-height: 0; }
 
@@ -296,7 +310,7 @@ html:not(.js) [data-needs-js] { display: none; }
   .lp-map:has(> .lp-results[data-detent="full"]) :is(.lp-ruler--y, .lp-crop, .lp-plate-chip) { display: none; }
 
   /* The sheet: peek (count + first card edge), half (one full card), near-full (map strip + controls stay visible). */
-  .lp-results { z-index: var(--z-sheet); top: auto; left: 0; right: 0; bottom: 0; width: auto; height: var(--sheet-half); padding-bottom: env(safe-area-inset-bottom); border-width: 1px 0 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; transition: height var(--t-base) var(--ease); }
+  .lp-results { z-index: var(--z-sheet); top: auto; left: 0; right: 0; bottom: 0; width: auto; height: var(--sheet-half); padding-bottom: var(--inset-b); border-width: 1px 0 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; transition: height var(--t-base) var(--ease); }
   .lp-results[data-detent="peek"] { height: var(--sheet-peek); }
   .lp-results[data-detent="half"] { height: var(--sheet-half); }
   .lp-results[data-detent="full"] { height: calc(100% - var(--sheet-top-reserve, 0px) - var(--sheet-gap)); }
@@ -306,13 +320,8 @@ html:not(.js) [data-needs-js] { display: none; }
   .lp-results .sheet__handle { display: grid; place-items: start center; position: absolute; z-index: 2; top: 0; left: 50%; width: 96px; height: 44px; padding-top: 8px; margin-left: -48px; touch-action: none; }
   .lp-results__head { grid-template-columns: minmax(0, 1fr) auto; padding: 12px 8px 0 16px; touch-action: none; }
   .lp-list { padding-top: 8px; }
-  .lp-results__toggle { display: none; }
-  .lp-results__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* kept for the heading outline (h2 before the card h3s) */
   .lp-results__count { grid-column: 1; grid-row: 1; letter-spacing: .02em; }
-  .query-chip__kind { display: none; }   /* compact bars: "Ghent ✕"; the button still says "Remove place Ghent" */
-  :is(.ex-search, .lp-search) .search-field__input { flex-basis: 4ch; min-width: 4ch; font-size: 16px; }   /* one row with the chip and Filters */
   .lp-sortinfo { grid-column: 2; grid-row: 1; }
-  .lp-sortinfo summary { width: 44px; height: 44px; }
   .lp-sortinfo p { right: 0; width: min(280px, calc(100vw - 32px)); }   /* opens leftwards, inside the sheet */
   /* The Map | List switch floats at the top of the visible map, so it stays put at every snap. */
   .lp-switch { display: inline-grid; position: absolute; z-index: var(--z-map-controls); top: calc(var(--sheet-top-reserve, 0px) + 22px); left: 12px; box-shadow: var(--e-1); }
@@ -331,11 +340,15 @@ html:not(.js) [data-needs-js] { display: none; }
 /* Narrow or short phones (atlas-map.js `compact`): zoom and locate join the Map | List row, the plate chip gives them its
    place, and the landing search uses the compact inline "Search" label (COMPONENT-STATES §2), so the map band stays ≥ 40%. */
 @media (max-width: 374px), (max-width: 767px) and (max-height: 700px) and (orientation: portrait) {
+  :root { --shell: phone-compact; }
   .lp-map .maplibregl-ctrl-top-right { top: calc(var(--sheet-top-reserve, 0px) + 22px); bottom: auto; flex-direction: row; align-items: flex-start; gap: 6px; padding-right: 10px; transition: none; }
   .lp-map .maplibregl-ctrl-top-right .maplibregl-ctrl-group { display: flex; }
   .lp-map .maplibregl-ctrl-top-right .maplibregl-ctrl-group button + button { border-top: 0; border-left: var(--bw-hair) solid var(--color-border); }
   .lp-map .lp-plate-chip { display: none; }   /* rulers and crop corners stay */
-  .lp-search .search__label { position: absolute; z-index: 1; top: 1.5px; left: calc(var(--margin) + 1.5px); width: 76px; height: 53px; display: flex; align-items: center; padding: 0 10px 0 12px; border-right: var(--bw-hair) solid var(--color-border); font: 600 15px/1 var(--font-text); color: var(--color-text); white-space: nowrap; overflow: hidden; }
+}
+/* The compact inline "Search" label (COMPONENT-STATES §2) on narrow or short portrait phones and in landscape. */
+@media (max-width: 374px), (max-width: 767px) and (max-height: 700px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
+  .lp-search .search__label { position: absolute; z-index: 1; top: var(--label-top, 1.5px); left: calc(var(--label-left, var(--margin)) + 1.5px); width: 76px; height: calc(var(--field-h, 56px) - 3px); display: flex; align-items: center; padding: 0 10px 0 12px; border-right: var(--bw-hair) solid var(--color-border); font: 600 15px/1 var(--font-text); color: var(--color-text); white-space: nowrap; overflow: hidden; }
   .lp-search .lp-label-long, .lp-search .search-field > .icon { display: none; }
   .lp-search .lp-label-short { display: inline; }
   .lp-search .search-field { padding-left: 84px; }
@@ -347,86 +360,84 @@ html:not(.js) [data-needs-js] { display: none; }
 }
 
 /* ---------- Landscape phones (D-031, approved 2026-10-30): a compact results panel on the left, the live map on the right,
-   one compact header row. Trigger: landscape and at most 500px tall, whatever the width (atlas-map.js `land`). Short
-   portrait phones keep the bottom sheet; desktop and tablet are untouched. ---------- */
+   one compact header row. Trigger: landscape and at most 500px tall, whatever the width (--shell: land). Short portrait
+   phones keep the bottom sheet; desktop and tablet are untouched. When the panel can't show the count plus one whole card,
+   or the map keeps < 150px of height, atlas-map.js opens the full map and Map | List switches full views. ---------- */
 @media (orientation: landscape) and (max-height: 500px) {
-  :root { --chrome-h: 70px; }   /* ribbon 21px + header 48px + hairline: the shell fills the rest of the screen */
+  :root { --chrome-h: 70px; --shell: land; }   /* ribbon 21px + header 48px + hairline: the shell fills the rest */
   .demo-ribbon { padding-block: 2px; }
   .demo-ribbon__more { display: none; }
   .site-header__inner { min-height: 48px; }
+  .site-header .container { padding-inline: calc(16px + var(--inset-l)) calc(16px + var(--inset-r)); }   /* logo and Menu clear of the notch */
   .mobile-nav a:not(.btn) { min-height: 48px; }
-  .lp-hero, .ex-main, .lp-map { --panel-w: clamp(248px, 34vw, 320px); }   /* the map keeps ≥ 60% of the width at 667–844 */
+  .ex-filters { padding: 0 var(--inset-r) 0 var(--inset-l); }
+  .ex-filters__foot { padding-bottom: calc(12px + var(--inset-b)); }
+  .lp-hero, .ex-main, .lp-map { --panel-w: clamp(248px, 34vw, 320px); --col-w: calc(var(--panel-w) + var(--inset-l)); }   /* map ≥ 60% at 667–844 */
 
-  /* Landing: the H1 and search head the panel column over the full-screen map; cities and facts follow below the shell. */
-  .lp-hero { display: grid; grid-template-columns: var(--panel-w) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); min-height: 0; }
+  /* Landing: search heads the panel column (one row with Filters and the switch), then the compact H1, then the results; the
+     map fills the first screen; cities and facts follow below the shell. */
+  .lp-hero { display: grid; grid-template-columns: var(--col-w) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); min-height: 0; }
   .lp-intro { display: contents; }
-  .lp-eyebrow, .lp-sub, .lp-contour, .lp-intro .lp-processes, .lp-intro .lp-reassure, .lp-search__actions { display: none; }   /* chips: in the Filters sheet */
-  .lp-h1 { grid-row: 1; grid-column: 1; z-index: calc(var(--z-map-controls) + 2); align-self: start; margin: 0; padding: 8px 12px 4px calc(12px + env(safe-area-inset-left)); background: var(--color-page); font-size: 18px; line-height: 1.12; }
-  .lp-search { grid-row: 2; grid-column: 1; z-index: calc(var(--z-map-controls) + 2); align-self: start; margin: 0; padding: 0 8px 8px calc(8px + env(safe-area-inset-left)); gap: 0; background: var(--color-page); }
-  .lp-search .suggestions { top: 100%; }
+  .lp-search { grid-row: 1; grid-column: 1; z-index: calc(var(--z-map-controls) + 2); align-self: start; margin: 0; padding: 8px 8px 8px calc(8px + var(--inset-l)); gap: 0; background: var(--color-page);
+    --label-top: 9.5px; --label-left: calc(8px + var(--inset-l)); --field-h: 48px; }
+  .lp-h1 { grid-row: 2; grid-column: 1; z-index: calc(var(--z-map-controls) + 2); align-self: start; margin: 0; padding: 0 12px 8px calc(12px + var(--inset-l)); background: var(--color-page); font-size: min(var(--fs-h3), 2.3vw); line-height: 1.12; }
   .lp-plate-wrap { grid-row: 1 / 4; grid-column: 1 / 3; height: calc(100dvh - var(--chrome-h)); min-height: 0; margin: 0; padding: 0; }
-  .lp-frame.crop-frame::before, .lp-plate .plate-caption, .lp-map .lp-cta { display: none; }
-  .lp-frame.plate__frame { border: 0; }
   .lp-cities { grid-row: 4; grid-column: 1 / 3; margin-top: var(--s-5); }
   .lp-facts { grid-row: 5; grid-column: 1 / 3; margin-top: var(--s-5); margin-bottom: var(--s-6); }
-  .lp-hero .lp-crop, .lp-hero .lp-plate-chip { display: block; }
-  .lp-hero .lp-ruler { display: grid; }
 
   /* Explore: the search bar heads the panel column; there is no full-width bar row. */
-  .ex-main { display: grid; grid-template-columns: var(--panel-w) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); height: calc(100dvh - var(--chrome-h)); min-height: 0; }
-  .ex-bar { grid-area: 1 / 1 / 2 / 2; flex-wrap: nowrap; gap: 8px; padding: 8px 8px 8px calc(8px + env(safe-area-inset-left)); border-bottom: 0; }
-  .ex-search { flex: 1 1 0; min-width: 0; }
-  .ex-chips, .ex-bar .ex-inhouse { display: none; }   /* in the Filters sheet, as on phones */
+  .ex-main { display: grid; grid-template-columns: var(--col-w) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); height: calc(100dvh - var(--chrome-h)); min-height: 0; }
+  .ex-bar { grid-area: 1 / 1 / 2 / 2; flex-wrap: nowrap; gap: 8px; padding: 8px 8px 8px calc(8px + var(--inset-l)); border-bottom: 0; }
   .ex-stage { grid-area: 1 / 1 / 3 / 3; min-height: 0; }
 
-  /* One compact search row (48px; the landing uses the inline "Search" label, COMPONENT-STATES §2). Filters (icon, named
-     "Filters") and the Map | List switch sit on the map beside it, so nothing stacks. */
+  /* One 48px search row; Filters (icon, named "Filters") and the Map | List switch sit on the map beside it. */
   :is(.ex-search, .lp-search) .search-field { min-height: 48px; }
-  :is(.ex-search, .lp-search) .search-field__input { height: 44px; flex-basis: 4ch; min-width: 4ch; font-size: 16px; }
-  .ex-search .search-field { padding-left: 12px; }
-  .ex-search__label { padding-right: 10px; }
-  .query-chip__kind { display: none; }
-  .lp-search .search__label { position: absolute; z-index: 1; top: 1.5px; left: calc(8px + env(safe-area-inset-left) + 1.5px); width: 76px; height: 45px; display: flex; align-items: center; padding: 0 10px 0 12px; border-right: var(--bw-hair) solid var(--color-border); font: 600 15px/1 var(--font-text); color: var(--color-text); white-space: nowrap; overflow: hidden; }
-  .lp-search .lp-label-long, .lp-search .search-field > .icon { display: none; }
-  .lp-search .lp-label-short { display: inline; }
-  .lp-search .search-field { padding-left: 84px; }
-  .lp-filters-btn { display: inline-flex; position: absolute; left: calc(100% + 12px); top: 2px; box-shadow: var(--e-1); }
+  :is(.ex-search, .lp-search) .search-field__input { height: 44px; }
+  .lp-filters-btn { display: inline-flex; position: absolute; left: calc(100% + 12px); top: 10px; box-shadow: var(--e-1); }
   .ex-tools { display: flex; position: absolute; left: calc(100% + 12px); top: 10px; }
   .ex-filters-btn { box-shadow: var(--e-1); }
   :is(.lp-filters-btn, .ex-filters-btn) .lp-filters-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   :is(.lp-filters-btn, .ex-filters-btn) .count-badge { position: absolute; top: -6px; right: -6px; }
-  .lp-switch { display: inline-grid; position: absolute; z-index: calc(var(--z-map-controls) + 1); top: calc(var(--panel-top, 64px) - 54px); left: calc(var(--panel-w) + 64px); box-shadow: var(--e-1); }
+  .lp-switch { display: inline-grid; position: absolute; z-index: calc(var(--z-map-controls) + 1); top: 10px; left: calc(var(--col-w) + 64px); box-shadow: var(--e-1); }
   .lp-switch button { padding: 0 12px; gap: 6px; }
 
-  /* The panel: below the search row, full height, scrolls on its own. Map | List expands one side: Map hides the panel,
-     List widens it over the map; the switch and Filters stay on top. */
-  .lp-map { --pad-top: 16px; --pad-right: 64px; --pad-bottom: 28px; --pad-left: calc(var(--panel-w) + 16px); }
-  .lp-results { top: var(--panel-top, 64px); left: 0; bottom: 0; width: var(--panel-w); padding: 0 0 env(safe-area-inset-bottom) env(safe-area-inset-left); border-width: 1px 1px 0 0; border-radius: 0; box-shadow: none; }
-  .lp-results__head { grid-template-columns: minmax(0, 1fr) auto; padding: 0 4px 0 12px; }
-  .lp-results__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* The panel: below the search row (and the landing H1), full height, scrolls on its own. Compact cards in the split view:
+     name, place and distance, first capability. Map hides the panel but keeps the live count for screen readers; List widens
+     the panel over the map; the switch and Filters stay on top. */
+  .lp-map { --pad-top: 16px; --pad-right: calc(64px + var(--inset-r)); --pad-bottom: calc(28px + var(--inset-b)); --pad-left: calc(var(--col-w) + 16px); --panel-top: 64px; }
+  .lp-hero .lp-map { --panel-top: 112px; }   /* without JS: search row + two-line H1 (atlas-map.js measures it) */
+  .lp-results { top: var(--panel-top); left: 0; bottom: 0; width: var(--col-w); padding: 0 0 var(--inset-b) var(--inset-l); border-width: 1px 1px 0 0; border-radius: 0; box-shadow: none; }
+  .lp-results__head { grid-template-columns: minmax(0, 1fr) auto; padding: 6px 6px 0 12px; }   /* ≥ 6px: the ⓘ focus ring isn't clipped */
   .lp-results__count { grid-column: 1; grid-row: 1; }
-  .lp-results__toggle { display: none; }
-  .lp-sortinfo summary { width: 44px; height: 44px; }
   .lp-sortinfo p { right: 0; width: min(280px, calc(var(--panel-w) - 16px)); }
   .lp-list { padding: 8px; }
-  .lp-results[data-detent="peek"] { display: none; }
-  .lp-results[data-detent="full"] { top: 0; width: auto; right: 0; padding-top: var(--panel-top, 64px); border-top: 0; }   /* covers the map, search row included */
+  :is(.lp-results[data-detent="half"], .lp-map[data-cramped] .lp-results) .shop-card { grid-template-columns: 30px minmax(0, 1fr); column-gap: 8px; padding: 10px 10px 10px 8px; }
+  :is(.lp-results[data-detent="half"], .lp-map[data-cramped] .lp-results) .shop-card__caps li:nth-child(n + 2) { display: none; }
+  :is(.lp-results[data-detent="half"], .lp-map[data-cramped] .lp-results) .shop-card__caps { margin-top: 4px; }
+  /* Name and place one line each; the first capability keeps its evidence label (FR-006) and city-level shops keep their note
+     (D-028 clarification 2). The roomy List shows full cards. */
+  :is(.lp-results[data-detent="half"], .lp-map[data-cramped] .lp-results) :is(.shop-card__title, .shop-card__where, .cap-line > b) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* capability (shrinks with an ellipsis) and provision on one line, the evidence label below */
+  :is(.lp-results[data-detent="half"], .lp-map[data-cramped] .lp-results) .cap-line > b { flex: 1 1 0; min-width: 0; max-width: max-content; }
+  :is(.lp-results[data-detent="half"], .lp-map[data-cramped] .lp-results) .cap-line .evidence { flex-basis: 100%; }
+  .lp-results[data-detent="peek"] { top: 0; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+  .lp-results[data-detent="peek"] > :not(.lp-results__head), .lp-results[data-detent="peek"] .lp-sortinfo { display: none; }
+  .lp-results[data-detent="full"] { top: 0; width: auto; right: 0; padding-top: var(--panel-top); padding-right: var(--inset-r); border-top: 0; }   /* covers the map, search row included */
   .lp-results[data-detent="full"] .lp-list { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
   .lp-map:has(> .lp-results[data-detent="full"]) :is(.maplibregl-control-container, .lp-crop, .lp-ruler, .lp-plate-chip) { display: none; }   /* the map is covered */
-  .lp-banner { top: 64px; left: calc(var(--panel-w) + 12px); right: 64px; }
+  .lp-banner { top: 64px; left: calc(var(--col-w) + 12px); right: calc(64px + var(--inset-r)); }   /* below the Filters + switch row */
 
   /* Map furniture: zoom and locate top right, attribution bottom right, clear of the notch and home-indicator insets; the
-     scale bar steps aside; signatures frame the map, not the panel. */
-  .lp-map .maplibregl-ctrl-top-right { right: env(safe-area-inset-right); }
-  .lp-map .maplibregl-ctrl-bottom-right { right: env(safe-area-inset-right); bottom: env(safe-area-inset-bottom); }
+     scale bar steps aside; signatures frame the map, not the panel, and stay off the controls. */
+  .lp-map .maplibregl-ctrl-top-right { right: var(--inset-r); }
+  .lp-map .maplibregl-ctrl-bottom-right { right: var(--inset-r); bottom: var(--inset-b); }
   .lp-map .maplibregl-ctrl-bottom-left { display: none; }
-  .lp-crop { inset: 28px 28px 28px calc(var(--panel-w) + 28px); opacity: .7; }
+  .lp-crop { inset: 28px calc(28px + var(--inset-r)) calc(28px + var(--inset-b)) calc(var(--col-w) + 28px); opacity: .7; }
   .lp-ruler { opacity: .7; }
-  .lp-ruler--x { top: auto; bottom: 26px; left: calc(var(--panel-w) + 40px); right: 84px; }
-  .lp-ruler--y { top: 64px; bottom: 48px; right: 64px; }
-  .lp-plate-chip { top: calc(var(--panel-top, 64px) - 44px); left: calc(var(--panel-w) + 230px); bottom: auto; padding: 4px 7px 3px; }   /* in the switch row */
+  .lp-ruler--x { top: auto; bottom: calc(28px + var(--inset-b)); left: calc(var(--col-w) + 40px); right: calc(84px + var(--inset-r)); }
+  .lp-ruler--y { top: 64px; bottom: calc(48px + var(--inset-b)); right: calc(64px + var(--inset-r)); }
+  .lp-plate-chip { top: 20px; left: calc(var(--col-w) + 230px); bottom: auto; padding: 4px 7px 3px; }   /* in the switch row */
 }
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 700px) {
   .lp-map .lp-plate-chip { display: none; }   /* no room beside the switch before the controls; rulers and crop corners stay */
 }
-

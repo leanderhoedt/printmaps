@@ -857,7 +857,7 @@ await check('D-031 · Map | List expands either view and returns to both (explor
   await page.context().close();
   const [split, list, back, map, back2] = seq;
   assert(split.d === 'half' && split.p === 'false/false' && list.d === 'full' && list.w >= 840 && list.p === 'false/true' && list.view === 'list', `List: ${JSON.stringify([split, list])}`);
-  assert(back.d === 'half' && map.d === 'peek' && map.w === 0 && map.p === 'true/false' && back2.d === 'half', `Map: ${JSON.stringify([back, map, back2])}`);
+  assert(back.d === 'half' && map.d === 'peek' && map.w <= 1 && map.p === 'true/false' && back2.d === 'half', `Map: ${JSON.stringify([back, map, back2])}`);   // the panel stays in the a11y tree, visually hidden
   return `split (${split.w}px panel) → List: panel ${list.w}px, view=list → split → Map: panel hidden → split`;
 });
 await check('D-031 · rotating 390×844 → 844×390 → 390×844 keeps camera, selection, filters, query and the map instance', async () => {
@@ -886,6 +886,179 @@ await check('D-031 · rotating 390×844 → 844×390 → 390×844 keeps camera, 
   assert(same(a, b) && same(b, c), `portrait ${JSON.stringify(a)} → landscape ${JSON.stringify(b)} → portrait ${JSON.stringify(c)}`);
   assert(land.panelW >= 240 && !land.overlaps.length, `landscape after rotation: ${JSON.stringify(land)}`);
   return `same map instance; camera ${a.c.map((v) => v.toFixed(4)).join(',')} z${a.z.toFixed(2)}, D01 selected, Digital on, “Demo” kept through both rotations; side panel ${land.panelW}px in landscape`;
+});
+
+// ---------- Landscape review fixes (pass 3) ----------
+// Pixel colours from a screenshot (decoded in the page); WCAG contrast between two hex colours.
+const pixels = async (page, pts) => { const png = (await page.screenshot()).toString('base64'); return page.evaluate(async ({ png, pts }) => {
+  const img = new Image(); img.src = 'data:image/png;base64,' + png; await img.decode();
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  return pts.map(([x, y]) => Array.from(g.getImageData(Math.round(x), Math.round(y), 1, 1).data.slice(0, 3))); }, { png, pts }); };
+const contrast = (a, b) => { const L = (c) => { const [r, g, bb] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * bb; }; const [x, y] = [L(a), L(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+// 1: the Map | List focus ring keeps ≥ 3:1 against both neighbours (gap and outside), pressed or not, light and dark.
+await check('Focus ring on Map | List: ≥ 3:1 against both sides, pressed and unpressed, light + dark (375×812, 844×390)', async () => {
+  const out = [];
+  for (const theme of ['light', 'dark']) for (const [w, h] of [[375, 812], [844, 390]]) {
+    const page = await open(`explore.html?theme=${theme}`, w, h, { touch: true });
+    if (w > h) { await page.click('[data-view-set="list"]'); await settle(page); }   // landscape: List pressed, so Map is the unpressed neighbour
+    for (const which of ['pressed', 'unpressed']) {
+      const sel = await page.evaluate((wh) => { const b = [...document.querySelectorAll('[data-view-set]')].find((e) => (e.getAttribute('aria-pressed') === 'true') === (wh === 'pressed')); return `[data-view-set="${b.getAttribute('data-view-set')}"]`; }, which);
+      await page.keyboard.press('Shift');
+      const r = await page.evaluate((s) => { const e = document.querySelector(s); e.focus(); const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, fv: e.matches(':focus-visible') }; }, sel);
+      const my = (r.t + r.b) / 2, mx = (r.l + r.r) / 2;
+      const px = await pixels(page, [[r.r + 3.5, my], [r.r + 1, my], [r.r + 6.5, my], [r.l - 3.5, my], [r.l - 1, my], [r.l - 6.5, my], [mx, r.t - 3.5], [mx, r.t - 1], [mx, r.t - 6.5], [mx, r.b + 3.5], [mx, r.b + 1], [mx, r.b + 6.5]]);
+      let min = Infinity;
+      for (let i = 0; i < 12; i += 3) min = Math.min(min, contrast(px[i], px[i + 1]), contrast(px[i], px[i + 2]));
+      assert(r.fv && min >= 3, `${theme} ${w}×${h} ${which}: min ${min.toFixed(2)}:1`);
+      out.push(`${theme} ${w}×${h} ${which} ${min.toFixed(1)}:1`);
+    }
+    await page.context().close();
+  }
+  return 'lowest ring contrast per state: ' + out.join(', ');
+});
+
+// 2 + 3 + 7: the ⓘ ring has room inside the clipped panel; Map view keeps the live count in the accessibility tree; the first
+// compact card is in view down to its capability, with evidence labels and city-level notes kept; the landing's search, Filters
+// and switch share one row.
+for (const [w, h] of LAND) {
+  await check(`D-031 · ${w}×${h}: ⓘ ring not clipped, first compact card in view down to its capability, evidence labels and city-level notes shown, search + Filters + switch in one row, live count kept in Map view`, async () => {
+    const notes = [];
+    for (const url of ['explore.html', 'index.html']) {
+      const page = await open(url, w, h, { touch: true });
+      const g = await page.evaluate(() => {
+        const R = (e) => e.getBoundingClientRect(), p = R(document.querySelector('.lp-results')), s = R(document.querySelector('.lp-sortinfo summary')), l = R(document.querySelector('#results-list'));
+        const whole = [...document.querySelectorAll('#results-list .shop-card')].filter((c) => { const b = R(c); return b.height && b.top >= l.top - 0.5 && b.bottom <= l.bottom + 0.5; }).length;
+        const field = R(document.querySelector('#q-field')), f = R(document.querySelector('[data-filters-open]')), sw = R(document.querySelector('.lp-switch'));
+        // compact cards keep the first capability's evidence label (FR-006) and the city-level note (D-028 clarification 2)
+        const shown = (e) => !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0, cards = [...document.querySelectorAll('#results-list .shop-card')];
+        const evidence = cards.every((c) => shown(c.querySelector('.cap-line .evidence'))), note = cards.filter((c) => c.querySelector('.marker--approx')).every((c) => shown(c.querySelector('.shop-card__precision')));
+        const head = cards[0] && R(cards[0]).top >= l.top - 0.5 && R(cards[0].querySelector('.cap-line .prov')).bottom <= l.bottom + 0.5;   // name → capability + provision in view
+        return { ring: s.top - 5 >= p.top && s.right + 5 <= p.right, whole, head, row: Math.max(Math.abs(f.top - field.top), Math.abs(sw.top - field.top)) <= 6, evidence, note, cardH: Math.round(R(cards[0]).height) };
+      });
+      await page.click('[data-view-set="map"]');
+      await settle(page);
+      const before = await count(page);
+      await page.evaluate(() => window.__psa.map.jumpTo({ center: [3.72, 51.06], zoom: 14.5 }));
+      await page.waitForFunction((b) => document.querySelector('#results-count').textContent.trim() !== b, before, { timeout: 5000 });
+      const live = await page.evaluate(() => { const c = document.querySelector('#results-count'); let e = c, shown = true; for (; e; e = e.parentElement) if (getComputedStyle(e).display === 'none') shown = false; return { shown, role: c.getAttribute('role'), w: c.getBoundingClientRect().width, text: c.textContent.trim() }; });
+      await page.context().close();
+      assert(g.ring && g.head && g.row && g.evidence && g.note, `${url}: ${JSON.stringify(g)}`);
+      assert(live.shown && live.role === 'status' && live.w <= 1, `${url} Map view count: ${JSON.stringify(live)}`);
+      notes.push(`${url.replace('.html', '')}: ${g.whole} whole card (${g.cardH}px), first card in view to its capability`);
+    }
+    return notes.join('; ') + '; ⓘ ring clear; one row; Map view count stays a live region';
+  });
+}
+
+// 4: CSS is the single source for the shell; where zoom and locate stack on the right, the box stops left of them.
+await check('Shell from CSS: --shell drives JS; the count/framing box excludes the measured controls (700×600, 760×560, 720×540)', async () => {
+  const out = [];
+  for (const [w, h] of [[700, 600], [760, 560], [720, 540]]) {
+    const page = await open('explore.html', w, h, { touch: true });
+    const r = await page.evaluate(() => {
+      const shell = getComputedStyle(document.documentElement).getPropertyValue('--shell').trim(), ctl = document.querySelector('#map .maplibregl-ctrl-top-right');
+      const loc = document.querySelector('#map .maplibregl-ctrl-top-right > .maplibregl-ctrl-group:last-child').getBoundingClientRect(), m = document.querySelector('.lp-map').getBoundingClientRect(), b = window.__psa.visibleBox();
+      return { shell, col: getComputedStyle(ctl).flexDirection === 'column', right: b.right, locLeft: loc.left - m.left, w: m.width };
+    });
+    await page.context().close();
+    assert(r.shell.startsWith('phone') && (r.col ? r.right <= r.locLeft - 14 + 0.5 : r.right === r.w), `${w}×${h}: ${JSON.stringify(r)}`);
+    out.push(`${w}×${h} ${r.shell}: box right ${Math.round(r.right)} (controls at ${Math.round(r.locLeft)})`);
+  }
+  return out.join('; ');
+});
+
+// 5: safe areas through the ?insets=L,R,B hook (47/47/21 at 844×390).
+await check('D-031 · insets 47/47/21 at 844×390: box excludes the controls, rulers clear of zoom/attribution, logo and Filters dialog inside the insets', async () => {
+  const notes = [];
+  for (const url of ['explore.html?insets=47,47,21', 'index.html?insets=47,47,21']) {
+    const page = await open(url, 844, 390, { touch: true });
+    const r = await page.evaluate(() => {
+      const R = (e) => e && e.getBoundingClientRect(), m = R(document.querySelector('.lp-map')), b = window.__psa.visibleBox();
+      const zoom = R(document.querySelector('#map .maplibregl-ctrl-top-right > .maplibregl-ctrl-group:first-child')), loc = R(document.querySelector('#map .maplibregl-ctrl-top-right > .maplibregl-ctrl-group:last-child')), at = R(document.querySelector('#map .maplibregl-ctrl-attrib'));
+      const hit = (a, c) => a && c && a.left < c.right && a.right > c.left && a.top < c.bottom && a.bottom > c.top;
+      const rulers = [...document.querySelectorAll('.lp-ruler')].map(R).filter((x) => x.width);
+      return { boxOk: m.left + b.right <= loc.left - 14 + 0.5 && m.top + b.bottom <= at.top + 0.5, rulerHits: rulers.filter((x) => hit(x, zoom) || hit(x, loc) || hit(x, at)).length, ctlRight: Math.round(innerWidth - loc.right), attrRight: Math.round(innerWidth - at.right), attrBottom: Math.round(innerHeight - at.bottom), logo: Math.round(R(document.querySelector('.site-header .brand')).left) };
+    });
+    await page.click('[data-filters-open]');
+    await page.waitForSelector('#ex-filters[open]');
+    const d = await page.evaluate(() => { const rs = [...document.querySelectorAll('#ex-filters .chip, #ex-filters [data-filters-close], #ex-filters .switch')].map((e) => e.getBoundingClientRect()).filter((x) => x.width); return { minL: Math.round(Math.min(...rs.map((x) => x.left))), maxR: Math.round(Math.max(...rs.map((x) => x.right))) }; });
+    await page.context().close();
+    assert(r.boxOk && !r.rulerHits && r.ctlRight >= 47 && r.attrRight >= 47 && r.attrBottom >= 21 && r.logo >= 47 && d.minL >= 47 && d.maxR <= 844 - 47, `${url}: ${JSON.stringify(r)} dialog ${JSON.stringify(d)}`);
+    notes.push(`${url.split('?')[0].replace('.html', '')}: logo x${r.logo}, controls ${r.ctlRight}px from the right, attribution ${r.attrRight}/${r.attrBottom}px in, dialog ${d.minL}–${d.maxR}`);
+  }
+  return notes.join('; ') + '; box clear of controls; rulers clear';
+});
+
+// 6: where both panels can't stay usable (browser chrome, small phones) landscape opens on the full map; List gives the
+// full list and Map returns, with the camera kept; no "0 shops" at open and no marker under the switch or controls.
+for (const [w, h] of [[844, 340], [667, 325], [740, 304], [568, 270]]) {
+  await check(`D-031 · ${w}×${h}: split only while the panel shows the count + the first card to its capability and the map ≥ 150px, else full views`, async () => {
+    const notes = [];
+    for (const url of ['explore.html', 'index.html']) {
+      const page = await open(url, w, h, { touch: true });
+      const st = () => page.evaluate(() => {
+        const R = (e) => e.getBoundingClientRect(), l = R(document.querySelector('#results-list')), sheet = document.querySelector('.lp-results');
+        const whole = [...document.querySelectorAll('#results-list .shop-card')].filter((c) => { const b = R(c); return b.height && b.top >= l.top - 0.5 && b.bottom <= l.bottom + 0.5; }).length;
+        const obst = [...document.querySelectorAll('.lp-switch, .lp-plate-chip, [data-filters-open], #map .maplibregl-ctrl-group, #map .maplibregl-ctrl-attrib')].map(R).filter((b) => b.width);
+        const b = window.__psa.visibleBox(), c = window.__psa.map.getCenter(), m = R(document.querySelector('.lp-map'));
+        // markers whose point is in the counted box (listed shops and their clusters); unlisted "··" markers outside it may sit under the overlays
+        const inBox = (e) => { const r = R(e), x = (r.left + r.right) / 2 - m.left, y = (e.classList.contains('cluster') ? (r.top + r.bottom) / 2 : r.bottom + 6) - m.top; return x >= b.left && x <= b.right && y >= b.top && y <= b.bottom; };
+        const under = [...document.querySelectorAll('#map .marker, #map .cluster')].filter((e) => { const r = R(e); return r.width && inBox(e) && obst.some((o) => r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top); }).length;
+        const first = document.querySelector('#results-list .shop-card'), row = !!first && R(first).top + 36 <= l.bottom + 0.5 && R(document.querySelector('#results-count')).bottom <= innerHeight;
+        const head = !!first && R(first).top >= l.top - 0.5 && R(first.querySelector('.cap-line .prov')).bottom <= l.bottom + 0.5;   // name → capability + provision in view
+        return { d: sheet.getAttribute('data-detent'), whole, head, row, n: document.querySelectorAll('#results-list [data-shop]').length, mapBoxH: Math.round(b.bottom - b.top), under, cam: `${c.lng.toFixed(4)},${c.lat.toFixed(4)}`, pressed: [...document.querySelectorAll('[data-view-set]')].map((e) => e.getAttribute('aria-pressed')).join('/') };
+      });
+      const a = await st();
+      assert(a.n > 0 && !a.under, `${url} at open: ${JSON.stringify(a)}`);
+      if (a.d === 'half') {
+        assert(a.head && a.mapBoxH >= 150, `${url} split: ${JSON.stringify(a)}`);
+        notes.push(`${url.replace('.html', '')}: split (first card in view to its capability, ${a.whole} whole, map box ${a.mapBoxH}px)`);
+      } else {
+        assert(a.d === 'peek' && a.pressed === 'true/false', `${url} full map: ${JSON.stringify(a)}`);
+        await page.click('[data-view-set="list"]'); await settle(page);
+        const b = await st();
+        await page.click('[data-view-set="map"]'); await settle(page);
+        const c = await st();
+        assert(b.d === 'full' && b.row && b.pressed === 'false/true' && c.d === 'peek' && c.cam === a.cam, `${url} full views: ${JSON.stringify([b, c])}`);
+        notes.push(`${url.replace('.html', '')}: full map (${a.n} shops) ↔ full list (count + first title row, ${b.whole} whole cards), camera kept`);
+      }
+      await page.context().close();
+    }
+    return notes.join('; ');
+  });
+}
+
+// 8 + 9 + 10: map failure without overlaps; returning to both views drops the session's "list"; no-JS keeps the count visible.
+await check('D-031 · 667×375: “Map unavailable” banner clear of Filters and the switch; List twice → session back to map; no-JS count below the search', async () => {
+  const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  const notes = [];
+  for (const url of ['index.html', 'explore.html']) {
+    const page = await open(url, 667, 375, { blockMapLibre: true, touch: true });
+    await page.waitForSelector('.lp-map.is-failed', { timeout: 15000 });
+    const r = await page.evaluate(() => ['.lp-banner', '[data-filters-open]', '.lp-switch'].map((s) => { const b = document.querySelector(s).getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, w: b.width }; }));
+    await page.context().close();
+    assert(r[0].w && !hit(r[0], r[1]) && !hit(r[0], r[2]), `${url} failure: banner ${JSON.stringify(r)}`);
+  }
+  notes.push('banner clear (landing, explore)');
+  let page = await open('explore.html', 844, 390, { touch: true });
+  await page.click('[data-view-set="list"]'); await settle(page);
+  await page.click('[data-view-set="list"]'); await settle(page);
+  const stored = await page.evaluate(() => sessionStorage.getItem('psa-view'));
+  await page.goto(BASE + 'explore.html?city=ghent', { waitUntil: 'load' });
+  await page.waitForSelector('.lp-map.is-live', { timeout: 30000 });
+  const after = await page.evaluate(() => ({ d: document.querySelector('.lp-results').getAttribute('data-detent'), view: new URLSearchParams(location.search).get('view') }));
+  await page.context().close();
+  assert(stored === 'map' && after.d === 'half' && after.view === null, `session ${stored}, reload ${JSON.stringify(after)}`);
+  notes.push('List twice → session “map”, reload opens both, no view=list');
+  for (const url of ['index.html', 'explore.html']) {
+    page = await open(url, 667, 375, { js: false });
+    const r = await page.evaluate(() => { const c = document.querySelector('#results-count').getBoundingClientRect(), over = [document.querySelector('.ex-bar') || document.querySelector('.lp-search'), document.querySelector('.lp-hero') ? document.querySelector('.lp-h1') : null].filter(Boolean).map((e) => e.getBoundingClientRect().bottom); return { top: c.top, h: c.height, overlay: Math.max(...over), hit: document.elementFromPoint(c.left + 4, c.top + c.height / 2) === document.querySelector('#results-count') }; });
+    await page.context().close();
+    assert(r.h && r.top >= r.overlay - 0.5 && r.hit, `${url} no-JS: ${JSON.stringify(r)}`);
+  }
+  notes.push('no-JS count below the search (landing, explore)');
+  return notes.join('; ');
 });
 
 // axe-core on the live states (markers, popover, controls, sheet, filter sheet) that the static axe-check.mjs pass may not reach.

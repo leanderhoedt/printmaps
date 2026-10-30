@@ -2,7 +2,7 @@
 
 **Updated:** 2026-10-30
 **Current phase:** **D-025 approved (2026-10-30).** The brand and validation set are implementation baselines. D-028 is confirmed with clarifications and the landscape side panel decided (D-031); both are recorded in spec v1.3. Next: review and land the D-025 lanes, record the frontend stack clarification (owner, in progress), then `/to-tickets`. No implementation tickets yet.
-**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`. Unlanded, stacked: `visual-review-d025` → `d025-p1-revision` → `d025-approval-records`. They land after `/code-review` under D-021. The stack-clarification lane is in progress.
+**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`. Unlanded, stacked: `visual-review-d025` → `d025-p1-revision` → `d025-approval-records` → `d031-landscape-validation`. They land after `/code-review` under D-021. The stack-clarification lane is in progress.
 **Issue tracker:** local Markdown, `.scratch/<feature>/` (`docs/agents/issue-tracker.md`). No tickets yet.
 **Brand gate:** Direction A + Mark 1 **approved with conditions** (ADR-0003). Small-size mark approved (D-029). Validation designs **approved** (D-025, 2026-10-30).
 **Production launch:** Not authorized. Landing a lane never authorises deployment.

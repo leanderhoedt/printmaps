@@ -20,19 +20,26 @@ const ATTRIBUTION = '<span class="lp-attr-ne">Natural Earth · </span><a href="h
 const root = document.querySelector('[data-atlas]');
 const page = root && root.getAttribute('data-atlas');          // 'landing' | 'explore'
 const params = new URLSearchParams(location.search);
-// Three shells (landing.css mirrors these queries): landscape phones (D-031: side panel, any width while ≤ 500px tall),
-// portrait phones (bottom sheet) and desktop/tablet (floating panel).
-const land = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
-const phone = window.matchMedia('(max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 501px)');
-const compact = window.matchMedia('(max-width: 374px), (max-height: 700px)');   // within phone: controls join the switch row
-const touch = () => phone.matches || land.matches;   // map-first shells: one-finger pan, cards instead of popovers
+// The shell comes from landing.css (--shell, set by its media queries), so CSS and JS never disagree: phone (bottom sheet),
+// phone-compact (narrow or short portrait: controls in the switch row), land (D-031 landscape side panel) or desktop.
+// It is re-read on resize; a change re-lays the shell out.
+let shell = 'desktop';
+const readShell = () => (shell = getComputedStyle(document.documentElement).getPropertyValue('--shell').trim() || 'desktop');
+const phoneShell = () => shell.startsWith('phone');
+const landShell = () => shell === 'land';
+const mapFirst = () => shell !== 'desktop';   // phone or landscape shell: cards instead of popovers, framing in the unobstructed box
+const coarse = window.matchMedia('(pointer: coarse)');   // one-finger pan for touch; a mouse keeps cooperative gestures, so the wheel scrolls the page
+// Test hook (D-031 refinement 7): ?insets=L,R,B emulates safe-area insets in px; landing.css reads --inset-l, -r and -b.
+const insets = /^(\d{1,3}),(\d{1,3}),(\d{1,3})$/.exec(params.get('insets') || '');
+if (insets) ['l', 'r', 'b'].forEach((k, i) => document.documentElement.style.setProperty('--inset-' + k, insets[i + 1] + 'px'));
+readShell();
 const $ = (s, el) => (el || document).querySelector(s);
 const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
 const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(COMBINING_MARKS, '').trim();
 const SPRITE = esc((root && root.getAttribute('data-sprite')) || '../../system/icons.svg');
 const store = { get: (k) => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* private mode */ } } };
 
-const state = { cfg: null, shops: [], byId: new Map(), num: new Map(), km: new Map(), hidden: new Set(), selected: null, place: null, processes: new Set(), inhouse: false, live: false };
+const state = { cfg: null, shops: [], byId: new Map(), num: new Map(), km: new Map(), hidden: new Set(), cramped: false, autoMap: false, selected: null, place: null, processes: new Set(), inhouse: false, live: false };
 let map = null, maplibregl = null, popup = null, suppressClose = false, lastList = null, syncGuard = () => {};   // null so a first empty result still re-renders
 const markers = new Map();
 const mapRoot = $('.lp-map');
@@ -88,41 +95,45 @@ const cityCenter = (key) => { const c = state.cfg.cities[key]; return c.center |
 const cssPx = (el, n) => parseFloat(getComputedStyle(el).getPropertyValue(n)) || 0;
 // Part of the map covered from the top: the landing's H1 + search overlay on phones (explore's bar sits above the map).
 function topReserve() {
-  if (!phone.matches || page !== 'landing' || !mapRoot || !form) return 0;
+  if (!phoneShell() || page !== 'landing' || !mapRoot || !form) return 0;
   return Math.max(0, Math.round(form.getBoundingClientRect().bottom - mapRoot.getBoundingClientRect().top));
 }
-// Landscape: the results panel starts below the overlay in the panel column (landing H1 + search, or the explore bar).
+// Landscape: the results panel starts below the overlay in the panel column (landing search + H1, or the explore bar).
 function panelTop() {
-  const o = page === 'landing' ? form : $('.ex-bar');
-  return land.matches && o && mapRoot ? Math.max(0, Math.round(o.getBoundingClientRect().bottom - mapRoot.getBoundingClientRect().top)) : 0;
+  if (!landShell() || !mapRoot) return 0;
+  const els = (page === 'landing' ? [form, $('.lp-h1')] : [$('.ex-bar')]).filter(Boolean), top = mapRoot.getBoundingClientRect().top;
+  return Math.max(0, ...els.map((e) => Math.round(e.getBoundingClientRect().bottom - top)));
 }
+const inset = (k) => cssPx(document.documentElement, '--inset-' + k);
+const colW = () => cssPx(mapRoot, '--panel-w') + inset('l');   // landscape: the panel column, notch inset included
 function snaps() {   // sheet heights in px for peek / half / near-full
   return { peek: cssPx(mapRoot, '--sheet-peek'), half: cssPx(mapRoot, '--sheet-half'), full: mapRoot.clientHeight - topReserve() - cssPx(mapRoot, '--sheet-gap') };
 }
-const sheetHeight = () => (phone.matches && resultsEl ? snaps()[resultsEl.getAttribute('data-detent')] || 0 : 0);
+const sheetHeight = () => (phoneShell() && resultsEl ? snaps()[resultsEl.getAttribute('data-detent')] || 0 : 0);
 // "This view" on phones is the map view's geometry (the sheet at half), whatever the current snap: switching Map ↔ List or
 // dragging the sheet keeps the same shops, order and map position.
-const viewSheet = () => (phone.matches ? snaps().half : 0);
-// The unobstructed map in container px. Desktop: right of the floating panel. Phones, in the map-view geometry (sheet at
-// half): below the Map | List row, above the attribution on the sheet edge, left of the zoom/locate stack (on narrow or short
-// screens those controls sit in the switch row instead). A marker's body stands 28px above its point and 14px to each side,
-// so the box keeps that much clear of the switch row and the stack. Framing (pads) and "in this view" both use it.
+const viewSheet = () => (phoneShell() ? snaps().half : 0);
+// The unobstructed map in container px. Desktop: right of the floating panel. Map-first shells, in the map-view geometry:
+// below the Map | List row, above the attribution, left of the zoom/locate column (measured: the locate group is its
+// rightmost item in every layout; in the compact phone shell those controls sit in the switch row instead). Phones measure the
+// attribution on the sheet edge at half; landscape is right of the panel column (or the notch inset when the panels can't
+// share the screen). A marker's body stands 28px above its point and 14px to each side, so the box keeps that much clear.
+// Framing (pads) and "in this view" both use it.
 function visibleBox() {
-  const w = mapRoot.clientWidth, h = mapRoot.clientHeight;
-  if (land.matches) {   // right of the panel (in every view, so Map | List keeps the same shops), below the Filters + switch row
-    const sw = $('.lp-switch'), at = $('.maplibregl-ctrl-attrib', mapRoot);
-    return { left: cssPx(mapRoot, '--panel-w'), top: (sw && sw.offsetHeight ? sw.offsetTop + sw.offsetHeight : 52) + 28, right: w - 70, bottom: h - (at ? at.offsetHeight : 20) - 4 };
-  }
-  if (phone.matches) {
-    const sw = $('.lp-switch'), at = $('.maplibregl-ctrl-attrib', mapRoot);
-    return { left: 0, top: (sw && sw.offsetHeight ? sw.offsetTop + sw.offsetHeight : topReserve()) + 28, right: compact.matches ? w : w - 74, bottom: h - viewSheet() - (at ? at.offsetHeight : 20) - 4 };
+  const w = mapRoot.clientWidth, h = mapRoot.clientHeight, m = mapRoot.getBoundingClientRect();
+  if (mapFirst()) {
+    const sw = $('.lp-switch'), at = $('.maplibregl-ctrl-attrib', mapRoot), loc = $('.maplibregl-ctrl-top-right > .maplibregl-ctrl-group:last-child', mapRoot);
+    const top = (sw && sw.offsetHeight ? sw.offsetTop + sw.offsetHeight : topReserve()) + 28;
+    const right = shell === 'phone-compact' || !loc || !loc.offsetWidth ? w - inset('r') : loc.getBoundingClientRect().left - m.left - 14;
+    if (landShell()) return { left: state.cramped ? inset('l') : colW(), top, right, bottom: (at && at.offsetHeight ? at.getBoundingClientRect().top - m.top : h - 20 - inset('b')) - 4 };
+    return { left: 0, top, right, bottom: h - viewSheet() - (at ? at.offsetHeight : 20) - 4 };
   }
   const panel = resultsEl && !resultsEl.classList.contains('is-collapsed') ? resultsEl.getBoundingClientRect().right - mapRoot.getBoundingClientRect().left : 0;
   return { left: Math.max(0, panel), top: 0, right: w, bottom: h };
 }
 // Map padding = where framing happens (map.setPadding): the visible box minus breathing room and the controls.
 function pads() {
-  if (touch()) {
+  if (mapFirst()) {
     const b = visibleBox();
     return { top: b.top + 8, right: Math.max(16, mapRoot.clientWidth - b.right + 8), bottom: mapRoot.clientHeight - b.bottom + 8, left: b.left + 16 };
   }
@@ -135,13 +146,34 @@ function syncPadding(duration) { if (map) map.easeTo({ padding: pads(), duration
 // screen to the map band; on short screens it shrinks to the count + the first card's title row. Peek is the count + that
 // title row, or just the card's top edge when half is already that small. All include the safe-area inset.
 function fitSnaps() {
-  if (!phone.matches || !resultsEl || !mapRoot) return;
+  if (landShell() && resultsEl && mapRoot) return fitLandscape();
+  if (!phoneShell() || !resultsEl || !mapRoot) return;
   const card = listEl && listEl.querySelector('.shop-card'), top = resultsEl.getBoundingClientRect().top, inset = parseFloat(getComputedStyle(resultsEl).paddingBottom) || 0;
   const head = $('.lp-results__head', resultsEl).getBoundingClientRect().bottom - top, cardTop = card ? card.getBoundingClientRect().top - top : head + 8;
   const want = (card ? card.getBoundingClientRect().bottom - top : head + 132) + 12 + inset, title = cardTop + 40 + inset;
   const half = Math.round(Math.max(title, Math.min(want, mapRoot.clientHeight - topReserve() - 0.44 * innerHeight)));
   mapRoot.style.setProperty('--sheet-half', half + 'px');
   mapRoot.style.setProperty('--sheet-peek', Math.round(Math.max(cardTop + 14 + inset, Math.min(title, half - 48))) + 'px');
+}
+// D-031 refinement 10: the two panels share the screen only while the panel shows the count plus the first card down to its
+// capability and provision (the evidence label may need a scroll) and the map keeps ≥ 150px of unobstructed height. Below
+// that (browser chrome, small phones) landscape opens on the full map and Map | List switches between full views. Heights are
+// measured in the split panel and remembered for the other views.
+const dims = { head: 46, card: 100 };
+function fitLandscape() {
+  const head = $('.lp-results__head', resultsEl), card = listEl && listEl.querySelector('.shop-card'), prov = card && $('.cap-line .prov', card);
+  if (resultsEl.getAttribute('data-detent') === 'half') {
+    if (head && head.offsetHeight) dims.head = head.offsetHeight;
+    if (card && card.offsetHeight) dims.card = prov ? Math.round(prov.getBoundingClientRect().bottom - card.getBoundingClientRect().top) + 8 : card.offsetHeight;
+  }
+  const sw = $('.lp-switch'), at = $('.maplibregl-ctrl-attrib', mapRoot), h = mapRoot.clientHeight;
+  const mapBox = h - (sw && sw.offsetHeight ? sw.offsetTop + sw.offsetHeight : 54) - 28 - (at && at.offsetHeight ? at.offsetHeight : 20) - inset('b') - 4;
+  const was = state.cramped;
+  state.cramped = h - panelTop() - dims.head - 16 - inset('b') < dims.card || mapBox < 150;
+  mapRoot.toggleAttribute('data-cramped', state.cramped);   // landing.css: compact cards in the full list too
+  const d = resultsEl.getAttribute('data-detent');
+  if (state.cramped && d === 'half') { state.autoMap = true; setDetent('peek'); }
+  else if (!state.cramped && was && state.autoMap && d === 'peek') setDetent('half');
 }
 function syncSheet(duration) {
   if (!mapRoot) return;
@@ -276,7 +308,7 @@ function setPlace(key, opts) {
 }
 // Cameras: cameraForBounds honours the map padding (set from the sheet / panel), so framing lands in the visible box.
 // Phones: the box already clears a marker's body at the top; the sides and bottom keep room for a cluster's radius (24px).
-const camFor = (b, maxZoom) => map.cameraForBounds(b, { padding: touch() ? { top: 4, right: 24, bottom: 24, left: 24 } : 12, maxZoom: maxZoom || 13.2 });
+const camFor = (b, maxZoom) => map.cameraForBounds(b, { padding: mapFirst() ? { top: 4, right: 24, bottom: 24, left: 24 } : 12, maxZoom: maxZoom || 13.2 });
 // City framing keeps some surroundings in view, and never goes below zoom 9.5 (where the street plate starts): on short phones
 // a few outlying shops then start outside the view, and the count says so.
 const cityCam = (c) => { const cam = camFor(c.bounds, 12.4); if (cam) cam.zoom = Math.min(Math.max(cam.zoom, 9.5), includeZoom(c, cam.center)); return cam; };
@@ -299,7 +331,7 @@ function frame(animate) {
   const c = state.place && state.cfg.cities[state.place], d = animate === false ? 0 : 700, v = state.cfg.view;
   if (c && c.bounds) moveTo(cityCam(c), d);
   else if (c) moveTo(camFor([c.center, c.center], 11.6), d);
-  else if (touch() && filtered().length) moveTo(camFor(bboxOf(filtered().map((s) => s.c)), 8), d);   // phones: the shops, clear of the controls
+  else if (mapFirst() && filtered().length) moveTo(camFor(bboxOf(filtered().map((s) => s.c)), 8), d);   // phones: the shops, clear of the controls
   else moveTo(camFor([[v.w, v.s], [v.e, v.n]]), d);
 }
 function syncUrl() {
@@ -311,8 +343,9 @@ function syncUrl() {
   if (state.processes.size) q.set('process', Array.from(state.processes).join(','));
   if (state.inhouse) q.set('inhouse', '1');
   if (resultsEl && resultsEl.getAttribute('data-detent') === 'full') q.set('view', 'list');
-  const s = q.toString();
-  history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + location.hash);
+  const s = q.toString(), url = location.pathname + (s ? '?' + s : '') + location.hash;
+  // resize runs this too: skip no-op replaces (Safari throws after 100 replaceState calls in 10 s)
+  if (url !== location.pathname + location.search + location.hash) history.replaceState(null, '', url);
 }
 
 /* ---------- results: floating panel (desktop) / sheet with Map | List switch (phones) ---------- */
@@ -333,15 +366,18 @@ function setupResults() {
     });
   }
   $$('.lp-sortinfo').forEach((d) => d.addEventListener('toggle', () => {   // the note must be readable in full: raise the sheet if it would be clipped
-    if (!d.open || !phone.matches) return;
+    if (!d.open || !phoneShell()) return;
     const p = $('p', d).getBoundingClientRect(), sheet = resultsEl.getBoundingClientRect();
     if (p.bottom > sheet.bottom - 4) setDetent('full');
   }));
   $$('[data-view-set]').forEach((b) => b.addEventListener('click', () => {
-    const v = b.getAttribute('data-view-set'), d = resultsEl.getAttribute('data-detent');
-    store.set('psa-view', v);
-    if (land.matches) setDetent(v === 'list' ? (d === 'full' ? 'half' : 'full') : (d === 'peek' ? 'half' : 'peek'));   // expand a view, or back to both
-    else setDetent(v === 'list' ? 'full' : 'half');
+    const list = b.getAttribute('data-view-set') === 'list', d = resultsEl.getAttribute('data-detent');
+    // Landscape with room for both: expand one side, or return to both. Otherwise Map shows the map (sheet at half, or the
+    // full map in a cramped landscape) and List the list.
+    const next = landShell() && !state.cramped ? (list ? (d === 'full' ? 'half' : 'full') : (d === 'peek' ? 'half' : 'peek')) : list ? 'full' : 'half';
+    store.set('psa-view', next === 'full' ? 'list' : 'map');   // the session keeps what is shown, so returning to both drops "list"
+    state.autoMap = false;
+    setDetent(next);
   }));
   $$('[data-zoom-out]').forEach((b) => b.addEventListener('click', () => map && map.zoomOut({ duration: 400 })));
   $$('[data-show-all]').forEach((b) => b.addEventListener('click', () => {
@@ -356,17 +392,28 @@ function setupResults() {
     focusShop(a.closest('[data-shop]').getAttribute('data-shop'));
   });
   // Rotation keeps the same map instance, camera, selection, filters and query: only the shell geometry changes.
-  const reshell = () => { if (map) { map.resize(); map.cooperativeGestures[touch() ? 'disable' : 'enable'](); } fitSnaps(); setDetent(resultsEl.getAttribute('data-detent') || 'half'); };
-  window.addEventListener('resize', () => { if (map) map.resize(); fitSnaps(); syncSheet(); });
-  phone.addEventListener('change', reshell);
-  land.addEventListener('change', reshell);
+  window.addEventListener('resize', () => {
+    const was = shell;
+    readShell();
+    if (map) map.resize();
+    if (was !== shell) {
+      if (map) map.cooperativeGestures[mapFirst() && coarse.matches ? 'disable' : 'enable']();
+      if (was === 'land' && resultsEl.getAttribute('data-detent') === 'peek' && state.autoMap) resultsEl.setAttribute('data-detent', 'half');   // the auto full map was landscape-only
+      state.cramped = false;
+      mapRoot.removeAttribute('data-cramped');
+    }
+    fitSnaps();
+    setDetent(resultsEl.getAttribute('data-detent') || 'half');
+  });
 }
 function setDetent(d) {
   if (!resultsEl) return;
+  if (landShell() && state.cramped && d === 'half') d = 'peek';   // no room for both panels: Map is the full map
   resultsEl.setAttribute('data-detent', d);
   const h = $('.lp-results .sheet__handle');
   if (h) h.setAttribute('aria-expanded', String(d === 'full'));
-  $$('[data-view-set]').forEach((b) => { const list = b.getAttribute('data-view-set') === 'list'; b.setAttribute('aria-pressed', String(land.matches ? (list ? d === 'full' : d === 'peek') : list === (d === 'full'))); });
+  const both = landShell() && !state.cramped;   // landscape split: Map and List each expand one side
+  $$('[data-view-set]').forEach((b) => { const list = b.getAttribute('data-view-set') === 'list'; b.setAttribute('aria-pressed', String(list ? d === 'full' : both ? d === 'peek' : d !== 'full')); });
   syncSheet(200);   // COMPONENT-STATES §3a: 200ms snaps; MapLibre skips non-essential easing under reduced motion
   syncUrl();   // the Map | List choice is part of the URL (`view=`)
 }
@@ -375,7 +422,7 @@ function setupSheetGestures() {
   const zones = [$('.lp-results .sheet__handle'), $('.lp-results__head')].filter(Boolean);
   let drag = null, swallowClick = false;
   const begin = (e) => {
-    if (!phone.matches || e.button > 0 || e.target.closest('.lp-switch, .lp-sortinfo, .lp-results__toggle, a')) return;
+    if (!phoneShell() || e.button > 0 || e.target.closest('.lp-switch, .lp-sortinfo, .lp-results__toggle, a')) return;
     drag = { id: e.pointerId, y0: e.clientY, h0: resultsEl.getBoundingClientRect().height, samples: [[e.timeStamp, e.clientY]], moved: false, zone: e.currentTarget };
   };
   const moveDrag = (e) => {
@@ -409,7 +456,7 @@ function setupSheetGestures() {
   // A drag on the sheet never scrolls the page or the map: the list scrolls (overscroll-behavior: contain) and the handle and
   // header move the sheet. Where nothing can scroll, a non-passive guard stops the gesture: always on the notice, and on the
   // whole sheet only while the list can't scroll (short or empty list), so a scrolling list stays on the compositor.
-  const stop = (e) => { if (touch() && e.cancelable) e.preventDefault(); };
+  const stop = (e) => { if (mapFirst() && e.cancelable) e.preventDefault(); };
   $$('.lp-notice', resultsEl).forEach((el) => el.addEventListener('touchmove', stop, { passive: false }));
   let guarded = false;
   syncGuard = () => {
@@ -556,7 +603,7 @@ function createMap() {
   map = new maplibregl.Map({
     container: $('#map'), style: style(), center: [(v.w + v.e) / 2, (v.s + v.n) / 2], zoom: 6.3,
     maxBounds: state.cfg.maxBounds, minZoom: 5.4, maxZoom: 15, attributionControl: false,
-    cooperativeGestures: !touch(),   // desktop: Ctrl/⌘ + scroll; phone shells: one-finger pan (the page doesn't scroll there)
+    cooperativeGestures: !(mapFirst() && coarse.matches),   // desktop and mice: Ctrl/⌘ + wheel; touch in the map-first shells: one finger
     dragRotate: false, pitchWithRotate: false, touchPitch: false, renderWorldCopies: false,
     locale: { 'GeolocateControl.FindMyLocation': 'Use my location', 'GeolocateControl.LocationNotAvailable': 'Location not available' }   // COPY §5
   });
@@ -568,7 +615,8 @@ function createMap() {
   map.on('error', () => { if (!state.live) fail('map'); });
   map.on('load', () => {
     addLabels();
-    syncSheet();   // padding from the live controls (attribution height included)
+    fitSnaps();   // with the live controls measured (attribution height included)
+    syncSheet();
     frame(false);
     map.once('idle', () => {
       state.live = true;
@@ -713,11 +761,11 @@ function select(id, opts) {
   if (!s) return;
   state.selected = id;
   syncUrl();
-  if (touch() && resultsEl.getAttribute('data-detent') !== 'full') setDetent('half');   // marker → card revealed in the sheet / panel
+  if (mapFirst() && resultsEl.getAttribute('data-detent') !== 'full') setDetent('half');   // marker → card revealed in the sheet / panel
   refresh();
   const card = listEl && listEl.querySelector(`[data-shop="${CSS.escape(id)}"]`);
   if (card) card.scrollIntoView({ block: 'nearest', behavior: 'auto' });
-  if (touch()) { closePopup(); return; }
+  if (mapFirst()) { closePopup(); return; }
   if (!map) return;
   openPopup(s);
   if (opts && opts.from === 'marker') { const m = markers.get(id); if (m) m.getElement().focus({ preventScroll: true }); }
@@ -752,8 +800,8 @@ function clearSelection(opts) {
 }
 // Esc in the popover (or on its marker) closes it and returns focus to the marker (COMPONENT-STATES §3).
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || !state.selected || !popup || touch()) return;
+  if (e.key !== 'Escape' || !state.selected || !popup || mapFirst()) return;
   if (popup.getElement().contains(e.target) || (e.target.closest && e.target.closest('#map .marker'))) clearSelection({ focusMarker: true });
 });
 
-window.__psa = { ready, get map() { return map; }, state, select, focusShop, snaps, setDetent, visibleBox };
+window.__psa = { ready, get map() { return map; }, state, select, focusShop, snaps, setDetent, visibleBox, dims, panelTop };

@@ -37,6 +37,7 @@ python3 -m http.server 8765 -d docs/brand     # pages that use the icon sprite n
 | `node docs/brand/tools/contrast.mjs` (all approved light/dark/social pairs) | exit 0 |
 | `logo/export-png.mjs` (21 PNGs; alpha checked on transparent exports) and `logo/favicon-compare.mjs` (24 tab captures) | exit 0, exit 0 |
 | PNG signature + dimension script on every PNG under `docs/brand` | 392 valid. IG 1080×1350, story 1080×1920, OG 1200×630 exact. |
+| The same checks after the D-031 landscape pass and its review fixes | Interaction **exit 0, 73/73** (adds landscape layout, Map \| List in landscape, rotation, focus-ring contrast, safe-area hook, full views at browser-chrome heights, compact cards with evidence labels, map failure, no-JS). axe 125/125 + board 3/3. 397 PNGs valid. |
 
 ## 3. Evaluation against the owner's criteria
 
@@ -166,7 +167,7 @@ The full list is in `VISUAL-REVIEW.md` → "Reality check, round 2" (WORKING / S
 - auth, the claim flow and moderation;
 - card and "View profile" links (the selected-shop journey is release-critical);
 - share-kit downloads and per-shop image generation;
-- Back/forward, camera in the URL, location-denied input; safe-area insets and real devices for landscape;
+- Back/forward, camera in the URL, location-denied input; real devices for landscape (safe-area insets are only emulated, through `?insets=`);
 - production tiles with street labels (DP-16);
 - real-device testing.
 

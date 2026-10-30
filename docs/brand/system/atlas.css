@@ -264,8 +264,10 @@ p { margin: 0; text-wrap: pretty; }
 .segmented button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .segmented button:first-child { border-radius: calc(var(--r-control) - var(--bw-hair)) 0 0 calc(var(--r-control) - var(--bw-hair)); }
 .segmented button:last-child { border-radius: 0 calc(var(--r-control) - var(--bw-hair)) calc(var(--r-control) - var(--bw-hair)) 0; }
-/* The ring sits outside the button (DESIGN-TOKENS §4: 3px, 2px offset). Inside the ink-filled pressed segment it fell below 3:1 (code review). */
-.segmented button:focus-visible { position: relative; z-index: 1; outline-offset: 2px; }
+/* The ring sits outside the button (DESIGN-TOKENS §4: 3px, 2px offset, from :focus-visible). A page-coloured halo under it
+   (offset 2 + ring 3 + 2px) keeps page colour on both sides of the ring, even where it crosses the ink-filled pressed
+   neighbour (code review: 2.7:1 light, 1.5:1 dark without it). */
+.segmented button:focus-visible { position: relative; z-index: 1; box-shadow: 0 0 0 7px var(--color-page); }
 .segmented .icon { width: 18px; height: 18px; }
 .select { position: relative; display: inline-flex; align-items: center; }
 .select select { width: 100%; appearance: none; min-height: 40px; padding: 0 36px 0 12px; border: var(--bw-hair) solid var(--color-border); border-radius: var(--r-control); background: var(--color-surface); color: var(--color-text); font: 500 15px/1 var(--font-text); cursor: pointer; }

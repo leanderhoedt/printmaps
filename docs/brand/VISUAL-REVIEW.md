@@ -86,7 +86,7 @@ P1-build numbers are the reviewer's. Final numbers are the builder's, taken with
 ### Remaining weaknesses (honest)
 | Pri | Weakness | Proposed handling |
 |---|---|---|
-| P2 | **Landscape (D-031):** after the approval the side panel was built and rendered at 844×390, 667×375 and 740×360. The map takes 66%, 63% and 66% of the width, the panel scrolls on its own, and rotation keeps state (62 interaction checks). Safe-area insets and real devices are untested. | SL2, SL14 |
+| P2 | **Landscape (D-031):** after the approval the side panel was built and rendered at 844×390, 667×375 and 740×360. The map takes 66%, 63% and 66% of the width, the panel scrolls on its own, and rotation keeps state. After the lane review: compact cards that keep evidence labels and city-level notes, full map/list views at browser-chrome heights, safe areas checked through an emulation hook (`?insets=`). 73 interaction checks. Real devices are untested. | SL2, SL14 |
 | P2 | On phones a selected card leads nowhere: the profile, website and directions links are simulated | SL3 |
 | P2 | No street or water names (no glyph server). The extract edge shows at peek and on wide desktop. | Production tiles (DP-16) |
 | P2 | Not tested on real phones: gestures, momentum, dynamic toolbars, notches, scroll smoothness with the touch guard. Software WebGL only. No screen-reader pass. | SL2 / SL14 |
@@ -118,6 +118,7 @@ Nowhere is there genuine product functionality yet: search backend, ranking serv
 | `logo/favicon-compare.mjs` | exit 0, 24 captures size-verified |
 | `review/capture.mjs` | exit 0: 80 shots + 43 PREPTA crops = 123 PNGs, 8.07 MB, after the final pass |
 | PNG signature + size check on every PNG under `docs/brand` | 392 valid; IG 1080×1350, story 1080×1920, OG 1200×630 exact |
+| After the D-031 landscape pass and its review fixes (lane `d031-landscape-validation`) | interaction exit 0, **73/73**; axe 125/125 and board 3/3, 0 violations; `capture.mjs` exit 0, 128 PNGs (8.75 MB); 397 PNGs valid |
 
 ### Decisions for you (answered 2026-10-30)
 - **D-025:** approved. The identity, portrait map-first interaction, responsive logo variants and the Ghent basemap prototype are implementation baselines.
