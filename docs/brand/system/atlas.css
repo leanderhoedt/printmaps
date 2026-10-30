@@ -62,7 +62,7 @@
   --color-link: var(--cobalt); --color-focus: var(--focus); --color-danger: var(--error);
   --marker-bg: var(--ink); --marker-fg: var(--paper);
   --marker-selected-bg: var(--vermillion-ink); --marker-selected-fg: var(--on-accent); --marker-selected-halo: var(--vermillion);
-  --cluster-bg: var(--cobalt); --cluster-fg: var(--on-accent);
+  --cluster-bg: var(--ink); --cluster-fg: var(--paper);   /* ink clusters, paper count (D-025 P1 #5); was cobalt */
   --hover-tint: color-mix(in srgb, var(--ink) 6%, var(--panel));
 
   --font-display: "Space Grotesk", system-ui, sans-serif;
@@ -319,6 +319,7 @@ p { margin: 0; text-wrap: pretty; }
 .shop-card.is-focus::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-card); }
 .shop-card__where { margin-top: 3px; font-size: 14px; color: var(--color-text-secondary); }
 .shop-card__precision { margin-top: 2px; font-size: 13px; font-style: italic; color: var(--color-text-secondary); }   /* location_precision=city (FR-014) */
+.shop-card__dist { margin-top: 2px; font: 500 12px/1.35 var(--font-mono); letter-spacing: .04em; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }   /* ranking distance = shown distance (ADR-0005) */
 .shop-card__caps { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: var(--fs-small); }
 .shop-card__actions { position: relative; z-index: 1; margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; font-size: 14px; }
 .shop-card__actions a { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; color: var(--color-text); font-weight: 500; }
@@ -351,7 +352,7 @@ p { margin: 0; text-wrap: pretty; }
 .marker--approx:hover, .marker--approx.is-hover { box-shadow: 0 0 0 2px var(--map-land), 0 0 0 4px var(--color-border-strong); }
 .marker--approx.is-selected, .marker--approx[aria-current="true"] { box-shadow: 0 0 0 7px var(--marker-selected-halo); outline: 2px dashed var(--ink); outline-offset: 1px; }
 .marker--approx.is-selected::after, .marker--approx[aria-current="true"]::after { content: none; }
-.approx-area { position: absolute; border: 1.5px dashed color-mix(in srgb, var(--ink) 50%, transparent); border-radius: 50%; background: color-mix(in srgb, var(--ink) 5%, transparent); pointer-events: none; }
+
 .map-slot { position: absolute; z-index: var(--z-map-controls); display: grid; gap: var(--s-2); }
 .map-slot--tl { top: var(--s-4); left: var(--s-4); } .map-slot--tr { top: var(--s-4); right: var(--s-4); }
 .map-slot--bl { bottom: var(--s-4); left: var(--s-4); } .map-slot--br { bottom: 0; right: 0; }
@@ -600,10 +601,15 @@ p { margin: 0; text-wrap: pretty; }
 @media (pointer: coarse), (max-width: 767px) {
   .btn--sm { --btn-h: 44px; }
   .chip, .filter-btn, .select select, .switch { min-height: 44px; }
-  .query-chip button, .pill button { width: 44px; height: 44px; margin: -6px -2px -6px 0; }
+  .filter-btn { min-width: 44px; justify-content: center; }   /* icon-only Filters on narrow phones stays a 44px target */
+  .query-chip button, .pill button { position: relative; }
+  .query-chip button::after, .pill button::after { content: ""; position: absolute; inset: -8px; }   /* 28px glyph, 44px target, no extra width in the bar */
   .tip__btn { width: 44px; height: 44px; margin: -12px -8px; }
   .popover__close, .atlas-map .maplibregl-popup-close-button, .atlas-map .maplibregl-ctrl-attrib-button, .search-field__end { width: 44px; height: 44px; }
   .popover__title { padding-right: 40px; }
   .sheet__handle { height: 44px; }
+  /* Map markers keep their 28×22 look but take a 44×44 hit area (the selected pulse yields to it on phones). */
+  .atlas-map .marker::before, .atlas-map .marker.is-selected::before { content: ""; position: absolute; inset: -11px -8px; border: 0; border-radius: 0; opacity: 1; animation: none; background: transparent; }
+  .atlas-map .marker.is-selected::before { inset: -9px -5px; }
   .site-footer__nav a { display: inline-flex; align-items: center; min-height: 44px; }
 }

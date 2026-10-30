@@ -13,7 +13,7 @@
 /* ---------- Profile ---------- */
 .profile { padding-block: var(--s-6) var(--s-20); }
 .profile .breadcrumbs { margin-bottom: var(--s-8); }
-.masthead { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--s-12); align-items: center; }
+.masthead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-8); align-items: center; } /* plate ≥ 650px at 1440 so its labels read ≥ 12px */
 .masthead__sheet { position: relative; display: grid; gap: var(--s-5); padding: var(--s-8) var(--s-8) var(--s-8) 0; }
 .masthead__kicker { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .masthead__name { font: 700 clamp(44px, 5.6vw, 84px)/.96 var(--font-display); letter-spacing: -.035em; }
@@ -24,7 +24,7 @@
 .masthead__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
 .masthead__report { font-size: 14px; color: var(--color-text-secondary); }
 .masthead__report a { color: var(--color-text); }
-.masthead .plate__frame { aspect-ratio: 5 / 4; }
+.masthead .plate__frame { aspect-ratio: 720 / 693.7; container-type: inline-size; } /* plate-ghent.svg viewBox, so % pins map 1:1 */
 
 /* candidate: specimen strip — in-house capabilities as large pictograms (S9) */
 .specimens { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -67,16 +67,10 @@
 .share-preview { display: block; overflow: hidden; border: var(--bw-hair) solid var(--color-border-strong); border-radius: var(--r-control); }
 .share-preview img { width: 100%; height: auto; }
 .share-actions { display: grid; gap: 8px; }
-/* text-only public share card preview (no logo, public fields only) */
-.share-mini { display: grid; gap: 8px; padding: 18px; border-radius: var(--r-control); background: #192126; color: #F7F4ED; }
-.share-mini__kicker { font: 500 12px/1.3 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: #BAC5CB; }
-.share-mini__name { font: 700 24px/1.05 var(--font-display); letter-spacing: -.02em; }
-.share-mini__cap { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
-.share-mini__cap .prov { color: #F7F4ED; }
-.share-mini__cap > span + span { font: 500 12px/1.9 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: #BAC5CB; }
-.share-mini__demo { font: 500 12px/1.3 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: #BAC5CB; }
-.share-mini__foot { display: flex; align-items: center; gap: 6px; margin-top: 6px; padding-top: 10px; border-top: 1px solid rgb(247 244 237 / .2); font: 700 13px/1 var(--font-display); }
-.share-mini__foot span { margin-left: auto; font: 500 12px/1 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: #BAC5CB; }
+.share-thumbs { display: grid; grid-template-columns: 4fr 5fr; gap: 10px; align-items: start; }
+.share-thumbs--single { grid-template-columns: minmax(0, 220px); }
+.share-thumbs figure { display: grid; gap: 6px; margin: 0; min-width: 0; }
+.share-thumbs figcaption { font: 500 12px/1.3 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--color-text-secondary); }
 .share-actions .btn { justify-content: flex-start; }
 .unclaimed-card { position: relative; overflow: hidden; display: grid; gap: var(--s-3); padding: var(--s-6); border: 1.5px solid var(--color-border-strong); border-radius: var(--r-card); background: var(--color-surface); }
 .unclaimed-card > :not(.contour-field) { position: relative; }
@@ -176,11 +170,8 @@
 .kit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gutter); }
 .kit figure { display: grid; gap: 10px; margin: 0; }
 .kit .share-preview { aspect-ratio: 4 / 5; }
-.kit .share-preview { background: #192126; }
+.kit .share-preview { background: var(--color-page); }
 .kit .share-preview img { width: 100%; height: 100%; object-fit: contain; }
-.kit .share-mini { height: 100%; align-content: end; border-radius: 0; }
-.share-mini--story { align-content: center !important; justify-items: center; text-align: center; }
-.share-mini--story .share-mini__foot span { margin-left: 0; }
 .kit figcaption { display: grid; gap: 2px; font-size: 14px; }
 .kit figcaption b { font-weight: 600; }
 
@@ -209,3 +200,10 @@
 @media (max-width: 767px) {
   .btn--sm { --btn-h: 44px; }
 }
+
+/* ---------- Ghent street plate (referenced ../landing/data/plate-ghent.svg; OSM-derived, ODbL) ---------- */
+/* role="img" wraps only the plate + marker; the badge and the linked OSM credit stay outside it (axe nested-interactive) */
+.plate-art { position: absolute; inset: 0; }
+.plate-art > img.plate-img, .plate-art > .plate-svg, .plate-art > .plate-svg > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; display: block; }
+.plate-svg .pg-credit { display: none; } /* the linked "© OpenStreetMap contributors" in .map-attribution replaces the unlinked corner text */
+@container (max-width: 649px) { .plate-svg .pg-labels { display: none; } } /* labels read ≥ 12px only at ≥ 650px (plate README) */

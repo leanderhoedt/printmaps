@@ -1,91 +1,138 @@
 # Logo Spec: Mark 1 "Sheet Point"
 
-**Status:** Preferred logo direction approved by the owner on 2026-10-29, "subject to final visual validation". This file and `logo-board.html` are that validation evidence. The final sign-off is still the owner's. The name is a working name, not trademark-cleared (Gate C).
-**Board:** `logo-board.html` (append `?theme=dark` for dark; `?view=nav1440|nav390|favicon` for single views) → screenshots in `docs/brand/screenshots/logo/`.
+**Status:**
+- 2026-10-29: the owner approved the preferred logo direction, "subject to final visual validation".
+- 2026-10-30 (D-025): the owner chose **"Tickless at ≤ 24px"** for small sizes.
+- This file and the boards are the validation evidence; final sign-off is the owner's.
+- The name is a working name, not trademark-cleared (Gate C).
 
-## 1. Idea
-An ink **press sheet** with true **crop marks**: separate ticks that sit on the sheet's edge lines, outside the trim, and never touch it. The sheet doubles as a **map tile**. One **location point** marks the shop. Print × place, with no stock pin, no printer clip-art and no Lucide glyph.
+**Boards:**
+- `logo-board.html` (`?theme=dark`; `?view=nav1440|nav390|favicon`);
+- `favicon-compare.html` (tickless vs ticked at 1×/1.25×/1.5×/2×, light and dark);
+- `favicon-test.html` (real browser tab).
 
-**Point colour rule:** the point is **always `#C2381F`**. That covers light and dark themes; paper, ink and vermilion grounds; favicons; and every export. It is a fixed brand colour (owner instruction, DESIGN-TOKENS §6), not the theme-switching `--vermillion-ink` token, which becomes `#FF7A60` in dark UI. The only exception is the one-colour (mono) variants, where the point is knocked out rather than recoloured, for single-colour reproduction. Every file in this folder follows the rule (checked 2026-10-30).
+Screenshots are in `docs/brand/screenshots/logo/`.
 
-## 2. Construction (master, 64-unit grid)
+## 1. Idea and the point colour rule
+An ink **press sheet**, which doubles as a map tile, with one **location point**.
+- From 32px up the sheet carries true **crop marks**: separate ticks on the sheet's edge lines, outside the trim, never touching it.
+- At 24px and below the ticks are dropped: they can't stay clear there. The sheet and the point remain.
+
+No stock pin, no printer clip-art, no Lucide glyph.
+
+**Point colour rule:** the point is **always `#C2381F`**. That covers light and dark themes; paper, ink and vermilion grounds; favicons; and every export. It is a fixed brand colour (owner instruction, DESIGN-TOKENS §6), not the theme-switching `--vermillion-ink` token (which becomes `#FF7A60` in dark UI). The only exception is the one-colour (mono) variants: there the point is knocked out rather than recoloured, for single-colour reproduction. Every file in this folder follows the rule.
+
+## 2. Construction (master, 64-unit grid, with crop marks)
 | Element | Geometry |
 |---|---|
 | Sheet | 32 × 32 at (16, 16), half the canvas |
 | Crop marks | 8 ticks, each 10 × 3, flush with the sheet's edge lines, 4 units outside the trim |
 | Point | Circle r 5 (31% of the sheet) centred at (36, 29), which is (0.625, 0.406) of the sheet: inside, off-centre, away from the corner |
-| Clear space | ≥ one tick length (10 units) beyond the tick ends |
-| Colour | Sheet and ticks `#192126` (ink); point per the point colour rule (§1) |
+| Clear space | ≥ one tick length (10 units) beyond the tick ends; for the small mark, ≥ 25% of its width |
+| Colour | Sheet and ticks `#192126` (ink); point per §1 |
 
-The point position is deliberate. Centred, it reads as a camera "REC" dot. On the corner, it reads as an app-notification badge (see the board's misread check and don'ts).
+The point position is deliberate. Centred, it reads as a camera "REC" dot. On the corner, it reads as an app-notification badge.
 
-## 3. Pixel-hinted variants
-| Size | File | Geometry |
+## 3. Responsive usage (rendered size in CSS px)
+| Rendered symbol size | Variant | File | Notes |
+|---|---|---|---|
+| **16–24px** | **Small, tickless**: full-bleed sheet + point (r = 0.156 of the sheet at (0.625, 0.406)) | `psa-mark-small.svg` (16 grid), `psa-mark-small-24.svg` (24 grid); `psa-mark-small-reversed.svg` on dark grounds | Footer marks, map brand chip, small lockups, favicons |
+| 25–31px | Don't. Snap to 24 (small) or 32 (with ticks). | — | Keeps pixels crisp |
+| **32px** | Crop marks, pixel-hinted | `psa-mark-32.svg` (sheet 16, ticks 5 × 2, gap 2, 5 × 5 pixel-disc point) | **Navigation** (desktop and mobile) |
+| 33–63px | Crop marks, hinted 48 or master | `psa-mark-48.svg` (sheet 24, ticks 8 × 2, gap 3) at 48; master otherwise | |
+| **≥ 64px** | Master | `psa-mark.svg` | Social, press, app icons, avatars |
+
+**Minimum sizes:**
+- small mark 16px;
+- mark with crop marks 32px (never a downscaled master below 64 when a hinted file exists);
+- horizontal lockup ≥ 120px wide;
+- attribution under the wordmark only when the wordmark is ≥ 32px.
+
+**Tab icons:** the favicon slot is 16 CSS px, which is 16/20/24/32 device px at 1×/1.25×/1.5×/2×. `favicon.svg` uses the **small** geometry at every ratio. One SVG can't switch geometry by DPR, and three of the four common ratios are ≤ 24px. The comparison board shows tickless is clearer at 16/20/24 and equal at 32. The 32px PNG is the 2× icon for the same 16 CSS px slot, so it is tickless too: no file that can fill the tab slot carries crop marks (D-029, after the D-025 re-review).
+
+## 4. Files
+
+### Marks (SVG)
+| File | Use |
+|---|---|
+| `psa-mark.svg` | Master, ≥ 64px |
+| `psa-mark-48.svg` | Hinted 48 |
+| `psa-mark-32.svg` | Hinted 32 (navigation) |
+| `psa-mark-small.svg` | Small 16 grid |
+| `psa-mark-small-24.svg` | Small 24 grid |
+| `psa-mark-small-reversed.svg` | Small, paper sheet for dark grounds |
+| `psa-mark-mono-ink.svg`, `psa-mark-mono-paper.svg` | One colour, point knocked out |
+| `psa-mark-reversed.svg` | Paper sheet and ticks for ink and vermilion grounds |
+| `favicon.svg` | Small mark, full-bleed ink sheet. Under `prefers-color-scheme: dark` it becomes the paper-tile composition of the PNG fallbacks (paper tile, ink sheet inset 2px, point), so the ink square stays visible on dark tabs. The point never changes colour. |
+
+### Favicon, touch-icon and avatar set (PNG, `png/`)
+Every PNG is generated by `export-png.mjs`, which verifies size, colour type and corner alpha.
+
+| File | Size | What it is |
 |---|---|---|
-| ≥ 64px | `psa-mark.svg` | master (integer geometry, so pixel-exact at 64px) |
-| 32px | `psa-mark-32.svg` | sheet 16 at (8, 8); ticks 5 × 2; gap 2; point = 5 × 5 pixel disc at (16–20, 12–16); `crispEdges` |
-| 16px | `psa-mark-16.svg` | sheet 10 at (3, 3); ticks 2 × 1; gap 1; point 3 × 3 px at (8, 6); `crispEdges` |
-| Tab icon | `favicon.svg` | 16px geometry. Paper sheet and ticks under `prefers-color-scheme: dark`; the point does not change (§1). |
+| `psa-favicon-tile-16.png` | 16 | Paper tile + small (tickless) sheet, inset 2px. Visible on light and dark tabs. |
+| `psa-favicon-tile-32.png` | 32 | The 16 tile at 2×: paper tile + small (tickless) 24-grid sheet, inset 4px. Browsers use it for the 16 CSS px tab at 2×. |
+| `psa-favicon-tile-48.png` | 48 | Paper tile + hinted 48 with crop marks (Windows site icons) |
+| `psa-app-icon-180.png` | 180 | **Apple touch icon**: opaque paper tile + master (iOS fills transparency with black) |
+| `psa-app-icon-192.png`, `psa-app-icon-512.png` | 192, 512 | PWA / Android icons, opaque |
+| `psa-social-avatar-512.png` | 512 | Social avatar: paper ground, master at 78%, so every tick survives a circle crop |
+| `psa-mark-16.png`, `psa-mark-24.png` | 16, 24 | Small mark (opaque by design: full-bleed sheet) |
+| `psa-mark-{32,48,64,180,192,512}.png` | — | Mark with crop marks, transparent RGBA |
+| `psa-mark-reversed-{64,512}.png`, `psa-mark-mono-ink-512.png` | — | Colourways, transparent |
+| `psa-lockup-horizontal.png`, `-horizontal-reversed.png`, `-stacked.png` | — | Lockups with attribution, transparent |
 
-**16px choice.** Two candidates were rendered:
-- 16A: 8px sheet, 2px ticks, 2px point.
-- 16B: 10px sheet, 2px ticks, 3px point.
+**Consistency:** all of these share one geometry family and three colours (ink, paper, point `#C2381F`).
+- The SVG favicon is the only file that adapts to the theme: full-bleed on light UI, the paper-tile composition on dark UI.
+- Every PNG that may sit on an unknown background (favicon tiles, touch and PWA icons, avatar) is an opaque paper tile.
 
-16A was too light to hold a browser tab. **16B was chosen**: the sheet has weight, the ticks stay readable as separate ticks, and the point is visible on ink. A paper "halo" ring around the point was also tried and **rejected**, because it reads as a REC button or target.
+**Wiring (production):**
+```html
+<link rel="icon" type="image/svg+xml" href="/brand/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/brand/psa-favicon-tile-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/brand/psa-favicon-tile-16.png">
+<link rel="apple-touch-icon" href="/brand/psa-app-icon-180.png">
+```
 
-Never downscale the master below 64px when a hinted file exists.
-
-## 4. Colourways and files
-| Colourway | Use | Files |
-|---|---|---|
-| Full colour | Default on paper and light grounds | `psa-mark.svg`, `png/psa-mark-{16,32,48,64,180,192,512}.png` (transparent RGBA) |
-| Mono ink | One-colour print, embossing, fax | `psa-mark-mono-ink.svg`, `png/psa-mark-mono-ink-512.png` (point knocked out) |
-| Mono paper | One colour on dark grounds | `psa-mark-mono-paper.svg` |
-| Reversed | Ink and vermilion grounds: paper sheet and ticks (point per §1) | `psa-mark-reversed.svg`, `png/psa-mark-reversed-{64,512}.png` |
-| Favicon fallback | Browsers without SVG favicons; visible on light and dark tabs | `png/psa-favicon-tile-{16,32}.png` (hinted mark on an opaque paper tile) |
-| App icons | iOS/Android fill transparency with black, so these are opaque paper tiles | `png/psa-app-icon-{180,192,512}.png` |
-| Lockups | Horizontal, reversed, stacked (with attribution) | `png/psa-lockup-horizontal.png`, `-horizontal-reversed.png`, `-stacked.png` |
-
-PNGs are produced by `export-png.mjs` (Playwright + installed Chrome, `omitBackground`). The script verifies every file's size, colour type (6 = RGBA for transparent files) and corner alpha (0). The last run passed all 18 files.
+`superseded/` holds the earlier ticked 16px files (`psa-mark-16-ticked.svg`, `favicon-ticked.svg`). They are kept **only** for the comparison board. Don't use them.
 
 ## 5. Lockups
 - **Wordmark:** "Print Shop Atlas", Space Grotesk 700, −0.02em, mixed case.
-- **Horizontal:** symbol box = 1.62 × font size, so the sheet lines up with the cap height. The gap is 0.32 × font size.
-- **Stacked:** symbol box = 2.4 × font size, centred above the wordmark.
-- **Attribution:** "A project by PREPTA" sits under the wordmark only when the wordmark is ≥ 32px. That keeps the attribution ≥ 13px and its cap height ≤ 40% of the wordmark's. Text only, never before or above the product name, never a PREPTA logo.
-- **In navigation:** always **`psa-mark-32`** (pixel-hinted, rendered at 32 × 32):
-  - desktop: with a 20px wordmark;
-  - mobile: with an 18px wordmark;
-  - no attribution in the nav (the footer carries it);
-  - never a downscaled master.
-  See `screenshots/logo/nav-1440.png` and `nav-390.png`.
-- **Minimum:** horizontal lockup ≥ 120px wide; symbol alone ≥ 16px using the 16px file.
+- **Horizontal:** symbol box = 1.62 × font size; gap 0.32 × font size.
+- **Stacked:** symbol box = 2.4 × font size.
+- **Navigation:** always **`psa-mark-32`** at 32 × 32, with a 20px wordmark on desktop and 18px on mobile. No attribution in the nav; the footer carries it.
+- **Small lockups** (symbol ≤ 24px, e.g. the footer and the map brand chip): use the small mark.
+- **Attribution:** "A project by PREPTA" sits under the wordmark only when the wordmark is ≥ 32px (≥ 13px text, cap height ≤ 40% of the wordmark's). Text only, never before or above the product name, never a PREPTA logo.
 
 ## 6. Do / don't
-**Do:** keep the ticks separate and collinear with the sheet's edges. Keep the point inside the sheet at its fixed position. Use the reversed version on ink and vermilion. On busy maps, use the paper brand chip, and never cover provider attribution.
+**Do:**
+- keep the ticks separate and collinear with the sheet's edges (≥ 32px);
+- keep the point inside the sheet at its fixed position;
+- use the reversed version on ink and vermilion;
+- use the small mark at ≤ 24px;
+- on busy maps, use the paper brand chip, and never cover provider attribution.
 
 **Don't:**
-- join the ticks into corner brackets (it becomes a viewfinder);
+- join the ticks into corner brackets (viewfinder);
 - move the point to the corner (badge), centre it (REC), ring it (target), or recolour it;
 - round the sheet (app tile) or outline it;
 - rotate or skew it;
-- add text lines or decoration (document icon);
+- add text lines (document icon);
+- put ticks on a mark ≤ 24px;
 - put it on map markers or replace a tile provider's credits.
 
-## 7. Validation results (browser-rendered, 2026-10-29)
+## 7. Validation results
 | Owner condition | Result | Evidence |
 |---|---|---|
-| Contemporary, premium, distinctive; not a generic printing logo | Flat geometry, no clip-art presses or pins, a single precise accent | `board-1440.png` §1, §4 |
-| Crop marks and point recognisable at 16/32/64 | 16 and 32 hinted, 64 pixel-exact; 8× zooms show crisp separate ticks and a clear point | `favicon-tabs-zoom.png`, board §2 |
-| Works without the wordmark (favicon, avatar, map branding) | Browser tabs (light and dark), circle avatars (paper/ink/vermilion), map corner chip | board §5 |
-| Full colour, mono, reversed, transparent | All exported; transparency verified by script | board §3, `png/` |
-| Optically balanced; not a PDF crop tool or editor | Point at (0.625, 0.406). Misread check against crop tool, viewfinder, document, REC and badge. This is Claude's design analysis, **not a user test**. | board §1, §6 |
-| `#C2381F` accent | Point colour rule (§1) holds in every colourway and theme. Mono knocks the point out. | all files; `board-1440-dark.png` |
-| Wordmark tested in desktop nav, mobile nav, social | `nav-1440.png`, `nav-390.png`, IG cover and OG cards (`docs/brand/screenshots/social/`) | board §5 |
-| Real browser previews, light and dark | `board-1440.png`, `board-1440-dark.png` | — |
+| Preserve Sheet Point with crop marks for normal and large use | Master, 48 and 32 with ticks are unchanged in geometry | board §1–§3 |
+| Optimised small variant for 16 and 24px | Tickless full-bleed sheet + point. Crisp edges at 1×/1.25×/1.5×/2× because the sheet sits on whole pixels. | `favicon-compare-board.png`, board §2 |
+| Preserve the ink square and vermilion point | Kept in every variant. On dark tabs `favicon.svg` shows the ink sheet on a paper tile, as the PNG tiles do (the first version flipped the sheet to paper and lost the ink square; fixed after the D-025 re-review). | all files |
+| Favicon not a badge, generic app icon or stray symbol | Square-cornered full-bleed sheet; small off-centre point fully inside | board §6, small-variant row (Claude's design analysis, **not a user test**) |
+| Tested at 1×, 1.25×, 1.5×, 2× | Simulated Chrome-like tabs at 16/20/24/32 device px, all 24 captures size-verified. **Headless Chrome can't capture native tab UI**, so `favicon-test.html` is the real-tab check for the owner. | `screenshots/logo/compare/`, `favicon-test-page.png` |
+| Light and dark browser themes | Both themes, with `favicon.svg`'s own media query exercised under an emulated colour scheme | `favicon-compare-board.png` |
+| SVG, PNG favicons, Apple touch icon and avatar consistent | One geometry family, three colours, opaque paper tiles for unknown backgrounds. Every file that can fill the 16 CSS px tab (SVG, 16 and 32 PNG) is tickless; touch icon and avatar (≥ 180px) keep the crop marks. | §4, `export-png.mjs` exit 0 |
+| Minimum sizes and responsive rules documented | §3 | — |
 
 **Remaining weaknesses (honest):**
-- "Square + dot" is a simple form. Its distinctiveness rests on the crop marks plus the fixed point position, and a trademark search has to confirm it (Gate C).
-- At 16px the ticks are 2px. They read as "a framed square", and only print-literate viewers will name them as crop marks.
-- `favicon.svg`'s dark adaptation depends on the browser supporting SVG favicons with media queries. The paper-tile PNGs are the fallback.
-- Lockup SVGs with outlined text are not produced yet (the PNGs render live fonts). Generate them with fonttools when the brand ships.
+- The small mark is a square with a dot: simple. Its identity rests on the fixed point position, the ink/paper sheet and the `#C2381F` point, and a trademark search still has to confirm distinctiveness (Gate C).
+- PNG fallbacks at 1.25×/1.5× are downscaled 32px tiles, which blur, as any PNG favicon does. Browsers that support SVG favicons use `favicon.svg` instead.
+- Lockup SVGs with outlined text are not produced yet (the PNGs render live fonts).

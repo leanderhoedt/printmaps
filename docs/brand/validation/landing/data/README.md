@@ -56,7 +56,7 @@ node docs/brand/validation/landing/data/build-plate.mjs
 **ILLUSTRATIVE · DEMO DATA.** These are 13 fictional fixtures, D01–D13 (`docs/review/TEST-SEAMS.md` §2). Ten sit in Ghent, and one each in Antwerp, Brussels and Liège.
 
 - `precision: "exact"` shops have **synthetic demo positions**, not addresses. The UI says “demo position”.
-- **D10 is `precision: "city"`** (FR-014). It publishes no exact point: its only coordinate is the Ghent centroid from `view.json`. The map draws it as the approximate marker (dashed label, dashed 2 km area), and the card and popover say “Shown at city level. The exact address isn’t public.” D14 (also `city`) is not part of this demo.
+- **D10 is `precision: "city"`** (FR-014). It publishes no exact point: its only coordinate is the Ghent centroid from `view.json`. The map draws it as the approximate marker (dashed label, no area circle, ADR-0005), and the card and popover say “Shown at city level. The exact address isn’t public.” Its distance is the D-028 mean distance (Ghent land area 156 km²): “≈ 4.7 km · approximate (city-level location)” from the Ghent centroid. D14 (also `city`) is not part of this demo.
 - **D01 and D09 were moved** so the exact shops keep the TEST-SEAMS distance order from the Ghent centroid: D01 1.96 km < D07 2.21 km < D09 2.69 km < D03 4.35 km.
 - Names are visibly fake (“Demo …”). Websites use the reserved `.example` domain.
 - Capabilities, provenance (`owner`, `imported`, `editor`) and dates are invented, to exercise the UI states.

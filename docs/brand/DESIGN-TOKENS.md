@@ -18,7 +18,7 @@
 | `--line` | `#D9D7CF` | `#4A5458` | Decorative hairlines only |
 | `--vermillion` | `#EC5037` | `#FF7A60` | **Graphics only, plus display text ≥ 24px:** halo rings, stripe, headline accent words, registration motif |
 | `--vermillion-ink` | `#C2381F` | `#FF7A60` | **Brand accent for everything text-sized:** primary button fill (white label), selected marker fill (white numeral), current step, the logo point |
-| `--cobalt` | `#2B52CE` | `#89A2FF` | Links, cluster fill (white count), location accents |
+| `--cobalt` | `#2B52CE` | `#89A2FF` | Links, location accents. Clusters are ink since the D-025 P1 round (S1). |
 | `--sage` | `#C7D9CE` | `#31433A` | Applied-filter pills, calm bands, parks. Ink text only on sage. |
 | `--focus` | `#205CCB` | `#B7C5FF` | Focus ring |
 | `--error` | `#B72626` | `#FF9A9A` | Errors only |
@@ -47,7 +47,7 @@ These keep B's ambition inside A's language. They are the **only** places full-b
 
 ## 2. Semantic aliases (what components use)
 
-`--color-page: var(--paper)` · `--color-surface: var(--panel)` · `--color-surface-selected: var(--panel-2)` · `--color-text: var(--ink)` · `--color-text-secondary: var(--muted)` · `--color-border: var(--line)` · `--color-border-strong: var(--ink)` · `--color-action: var(--vermillion-ink)` · `--color-action-label: var(--on-accent)` · `--color-link: var(--cobalt)` · `--color-focus: var(--focus)` · `--color-danger: var(--error)` · `--marker-bg: var(--ink)` · `--marker-fg: var(--paper)` · `--marker-selected-bg: var(--vermillion-ink)` · `--marker-selected-fg: var(--on-accent)` · `--marker-selected-halo: var(--vermillion)` · `--cluster-bg: var(--cobalt)` · `--cluster-fg: var(--on-accent)`. Danger hover label: `var(--panel)` (both themes).
+`--color-page: var(--paper)` · `--color-surface: var(--panel)` · `--color-surface-selected: var(--panel-2)` · `--color-text: var(--ink)` · `--color-text-secondary: var(--muted)` · `--color-border: var(--line)` · `--color-border-strong: var(--ink)` · `--color-action: var(--vermillion-ink)` · `--color-action-label: var(--on-accent)` · `--color-link: var(--cobalt)` · `--color-focus: var(--focus)` · `--color-danger: var(--error)` · `--marker-bg: var(--ink)` · `--marker-fg: var(--paper)` · `--marker-selected-bg: var(--vermillion-ink)` · `--marker-selected-fg: var(--on-accent)` · `--marker-selected-halo: var(--vermillion)` · `--cluster-bg: var(--ink)` · `--cluster-fg: var(--paper)`. Danger hover label: `var(--panel)` (both themes).
 
 ## 3. Typography
 
@@ -88,10 +88,10 @@ These are the identity. Use them consistently, and only from data.
 
 | # | Signature | Spec |
 |---|---|---|
-| S1 | **Numbered label marker** | 4px rounded square with a 6px downward notch; mono numerals. Default 28×22 (`--marker-bg`). Selected 34×26 (`--marker-selected-bg`) + 3px ink outline + 4px `--vermillion` halo. Clusters are cobalt circles 32/40/48 with real counts. Never teardrops. |
+| S1 | **Numbered label marker** | 4px rounded square with a 6px downward notch; mono numerals. Default 28×22 (`--marker-bg`). Selected 34×26 (`--marker-selected-bg`) + 3px ink outline + 4px `--vermillion` halo. Clusters are ink circles 32/40/48 with real counts in paper (D-025 P1 #5). On touch screens the hit area grows to 44×44 while the drawn marker keeps its size. Never teardrops. |
 | S2 | **Crop-mark frame** | 12px marks, 8px outside each frame corner, 1.5px ink, never touching the frame. Frames map plates, profile mastheads and social artboards; one framed object per viewport. |
 | S3 | **Plate caption** | Mono 12px uppercase: `PLATE 01 — GHENT · 51.05° N 3.72° E`. Real coordinates are city-level (2 decimals). |
-| S4 | **Grid references** | A–F / 1–5 in the margins of map plates, mono 11px, `aria-hidden`. Desktop and social only. |
+| S4 | **Grid references** | A–F / 1–5 in the margins of map plates, mono 11px, `aria-hidden`. Desktop and social; on the phone map as subtle rulers at 70% opacity: A–F along the top, 1–5 along the left edge, the 1–5 ruler dropped on short maps (D-025 P1 #5). |
 | S5 | **Catalogue number** | `No. 001`, a stable per-listing number on profile and social. List and map use list position (01, 02…) for lookup. |
 | S6 | **Contour field** | A geographic pattern of 6–9 nested, slightly irregular closed paths, 1px `--line` (light) or 1px paper at 12% (dark), for heroes, empty states and social grounds. Generated deterministically per city (seeded by the city slug), so each city has its own fingerprint. |
 | S7 | **Halftone density** | A dot grid at 8px pitch with radius 0.6–2.2px scaled by real shop density. Social and OG only, and only from data. Decorative with no data → contour field instead. |
@@ -106,7 +106,7 @@ See `docs/brand/logo/` (added in the `brand-system-validation` lane) once valida
 |---|---|
 | Mark | Mark 1 "Sheet Point": ink sheet + outward crop marks + one location point, **always `#C2381F` in every theme** (owner instruction, ADR-0003; not the theme-switching `--vermillion-ink` token). Geometry and files: `docs/brand/logo/` (validated master; the nav uses `psa-mark-32`, the favicon uses `favicon.svg`). |
 | Clear space | ≥ the crop-mark length on all sides |
-| Minimum sizes | Full mark (with crop marks) ≥ 16px using the pixel-hinted variants. Lockup with wordmark ≥ 120px wide. |
+| Minimum sizes | **Owner decision 2026-10-30 (D-029):** full Sheet Point with crop marks at **≥ 32px**. At **16–24px**, the optically optimised **tickless** small-size variant (ink sheet + `#C2381F` point). Lockup with wordmark ≥ 120px wide. Responsive usage table: `docs/brand/logo/LOGO-SPEC.md`. |
 | Wordmark | "Print Shop Atlas", Space Grotesk 700, −0.02em, mixed case |
 | Attribution | **"A project by PREPTA"**: Plex Sans 13–14px `--muted`. Cap height ≤ 40% of the wordmark's. Never above or before the product name. Text only until official PREPTA assets are supplied. |
 

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Favicon Comparison</title>
+<!-- Preview only: production self-hosts these OFL fonts. -->
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=block" rel="stylesheet">
+<style>
+  :root { --paper:#F7F4ED; --panel:#FFFEFB; --ink:#192126; --muted:#59636A; --line:#D9D7CF; }
+  * { box-sizing:border-box; }
+  body { margin:0; }
+  /* Browser-UI simulation colours (Chrome light/dark tab strips) are not brand tokens: they show the favicon in its real context. */
+  .strip { display:flex; gap:4px; padding:8px 8px 0; width:max-content; font:12px/1 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .light .strip { background:#DEE1E6; } .dark .strip { background:#202124; }
+  .tab { display:flex; align-items:center; gap:8px; height:34px; padding:0 12px; border-radius:8px 8px 0 0; width:200px; }
+  .light .tab { background:#fff; color:#202124; } .dark .tab { background:#35363A; color:#E8EAED; }
+  .tab img { width:16px; height:16px; flex:none; }
+  #icon { position:absolute; left:0; top:0; width:16px; height:16px; display:block; }
+  /* board */
+  .board { background:var(--paper); color:var(--ink); font:15px/1.5 "IBM Plex Sans", system-ui, sans-serif; padding:40px 48px 56px; width:1500px; }
+  .board h1 { font:700 36px/1.05 "Space Grotesk", sans-serif; letter-spacing:-.02em; margin:0 0 8px; }
+  .board p.lede { color:var(--muted); margin:0 0 26px; max-width:110ch; }
+  .label { font:500 11px/1.35 "IBM Plex Mono", monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  table.grid { border-collapse:separate; border-spacing:6px; }
+  .grid th { text-align:left; vertical-align:middle; padding-right:12px; font:600 14px/1.3 "IBM Plex Sans", sans-serif; width:190px; }
+  .grid th small { display:block; font:400 12.5px/1.4 "IBM Plex Sans", sans-serif; color:var(--muted); }
+  .grid td { text-align:center; vertical-align:bottom; padding:10px 8px 8px; border-radius:8px; }
+  .grid td.light { background:#fff; } .grid td.dark { background:#35363A; color:#E8EAED; }
+  .grid td img.z { image-rendering:pixelated; display:block; margin:0 auto 6px; }
+  .grid td .n { font:500 11px/1 "IBM Plex Mono", monospace; letter-spacing:.04em; }
+  .grid thead td { background:none; font:500 11px/1.3 "IBM Plex Mono", monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); padding-bottom:0; }
+  .strips { display:grid; grid-template-columns:1fr; gap:16px; margin-top:30px; }
+  .strips figure { margin:0; }
+  .strips img { display:block; image-rendering:pixelated; }
+  .verdict { margin-top:28px; padding:16px 20px; border-left:4px solid #C2381F; background:var(--panel); border-radius:0 10px 10px 0; max-width:110ch; }
+  .verdict p { margin:0 0 8px; } .verdict p:last-child { margin:0; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+// Variants: the superseded ticked 16px favicon, the approved tickless favicon.svg, and the PNG fallback (paper tiles, 1x/2x).
+const V = {
+  ticked:   { label: 'Ticked 16 (superseded)', note: 'Crop marks at 16px', img: '<img data-v="ticked" src="superseded/favicon-ticked.svg" alt="">' },
+  tickless: { label: 'Tickless · favicon.svg', note: 'Small variant (D-029); paper tile on dark UI', img: '<img data-v="tickless" src="favicon.svg" alt="">' },
+  png:      { label: 'PNG fallback', note: 'Paper tiles, tickless at 16 and 32 (browser picks by DPR)', img: '<img data-v="png" src="png/psa-favicon-tile-16.png" srcset="png/psa-favicon-tile-16.png 1x, png/psa-favicon-tile-32.png 2x" alt="">' },
+};
+const DPR = ['1', '1.25', '1.5', '2'];
+const q = new URLSearchParams(location.search), mode = q.get('mode') || 'board', root = document.getElementById('root');
+if (mode === 'strip') {
+  document.body.className = q.get('theme') || 'light';
+  root.innerHTML = `<div class="strip">${Object.values(V).map((v) => `<div class="tab">${v.img}<span>${v.label}</span></div>`).join('')}</div>`;
+} else if (mode === 'icon') { // isolated at the origin so every DPR lands on whole device pixels; ground = the active tab colour
+  document.body.style.background = q.get('theme') === 'dark' ? '#35363A' : '#FFFFFF';
+  root.innerHTML = V[q.get('v')].img.replace('<img ', '<img id="icon" ');
+} else {
+  const cap = (f) => `../screenshots/logo/compare/${f}`;
+  const head = `<thead><tr><td></td>${['light', 'dark'].map((t) => DPR.map((d) => `<td>${t} · ${d}× = ${16 * d}px</td>`).join('')).join('')}</tr></thead>`;
+  const rows = Object.entries(V).map(([k, v]) => `<tr><th>${v.label}<small>${v.note}</small></th>${['light', 'dark'].map((t) => DPR.map((d) => {
+    const n = 16 * d; return `<td class="${t}"><img class="z" src="${cap(`icon-${k}-${t}-${d}x.png`)}" width="${n * 6}" height="${n * 6}" alt=""><span class="n">${n} device px</span></td>`;
+  }).join('')).join('')}</tr>`).join('');
+  root.innerHTML = `<div class="board">
+    <h1>Favicon: tickless vs ticked in browser tabs</h1>
+    <p class="lede">Each icon is drawn by Chrome at 16 CSS px with a device pixel ratio of 1, 1.25, 1.5 and 2 (16/20/24/32 device px), under an emulated light and dark colour scheme, so <code>favicon.svg</code>'s own media query is exercised. Captures are shown at 6× with no smoothing. <b>These are simulated Chrome-like tab strips: headless Chrome cannot capture the browser's native tab UI.</b> For the real tab, open <code>docs/brand/logo/favicon-test.html</code>.</p>
+    <table class="grid">${head}<tbody>${rows}</tbody></table>
+    <div class="strips">${['light', 'dark'].map((t) => DPR.map((d) => `<figure><figcaption class="label">${t} tab strip · ${d}× (1:1 device pixels)</figcaption><img src="${cap(`strip-${t}-${d}x.png`)}" alt=""></figure>`).join('')).join('')}</div>
+    <div class="verdict">
+      <p><b>Verdict: tickless is clearer at 16, 20 and 24 device px in both themes.</b> At 16 px the ticks shrink the sheet to 10 px and blur into dashes. At 1.25× and 1.5× they land on half pixels and turn grey. The full-bleed tickless sheet keeps crisp edges at every ratio, and the point stays #C2381F.</p>
+      <p>At 32 device px (2×) both versions read. <code>favicon.svg</code> stays tickless at every ratio, because one SVG can't switch geometry by DPR and three of the four common ratios are ≤ 24 px. The 32 px PNG is the 2× icon for the same 16 CSS px tab, so it is tickless too. On dark UI <code>favicon.svg</code> switches to the paper-tile composition of the PNG fallbacks, so the ink square stays visible.</p>
+    </div>
+  </div>`;
+}
+</script>
+</body>
+</html>

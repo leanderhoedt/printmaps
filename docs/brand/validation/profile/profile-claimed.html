@@ -60,18 +60,18 @@
       <div class="plate__frame crop-frame">
         <ol class="grid-refs grid-refs--x" aria-hidden="true"><li>A</li><li>B</li><li>C</li><li>D</li><li>E</li><li>F</li></ol>
         <ol class="grid-refs grid-refs--y" aria-hidden="true"><li>1</li><li>2</li><li>3</li><li>4</li><li>5</li></ol>
-        <div class="atlas-map" role="img" aria-label="Map of central Ghent with a pin at the shop’s synthetic demo position. Not a real address.">
-          <svg viewBox="470 240 680 544" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%;max-width:none" aria-hidden="true">
-            <use href="#demo-basemap" width="1600" height="1100"/>
-          </svg>
-          <div class="plate-pin" style="left:48.5%;top:42.3%"><span class="marker is-selected" aria-hidden="true">01</span></div>
+        <div class="atlas-map plate-map">
+          <div class="plate-art" role="img" aria-label="Street-level map of Ghent (OpenStreetMap data) with a pin at the shop’s synthetic demo position. Not a real address.">
+            <img class="plate-img" src="../landing/data/plate-ghent.svg" width="720" height="694" alt="">
+            <div class="plate-pin" style="left:43.33%;top:40.4%"><span class="marker is-selected" aria-hidden="true">01</span></div>
+          </div>
           <div class="map-slot map-slot--tl"><span class="claimed-badge">Demo position · synthetic point</span></div>
-          <div class="map-slot map-slot--br"><p class="map-attribution">Illustrative basemap · not real geography</p></div>
+          <div class="map-slot map-slot--br"><p class="map-attribution">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p></div>
         </div>
       </div>
       <figcaption class="plate-caption">
         <span class="plate-caption__title">Plate 01 — Ghent · 51.05° N 3.72° E</span>
-        <span class="plate-caption__note">The pin is a synthetic demo position for this fixture, not a real address. <a href="#main">Open in Explore</a></span>
+        <span class="plate-caption__note">Ghent street plate: OpenStreetMap-derived extract (ODbL), demo positions. The pin is a synthetic demo position for this fixture, not a real address. <a href="#main">Open in Explore</a></span>
       </figcaption>
     </figure>
   </section>
@@ -153,11 +153,15 @@
 
       <section class="side-card" aria-labelledby="share-title" id="share">
         <h2 class="side-card__title" id="share-title">Share this profile</h2>
-        <a class="share-preview" href="../../screenshots/social/og-shop-1200x630.png"><img src="../../screenshots/social/og-shop-1200x630.png" width="1200" height="630" alt="Share card preview: Demo Print House 01, Ghent, with offset (sheetfed), digital and binding in-house and their evidence labels. Illustrative demo data, a project by PREPTA."></a>
+        <div class="share-thumbs">
+          <figure><a class="share-preview" href="../../screenshots/social/share-d01-4x5-1080x1350.png"><img src="../../screenshots/social/share-d01-4x5-1080x1350.png" width="1080" height="1350" alt="Share image, Listed on Print Shop Atlas: Demo Print House 01, Ghent 9000. Prints in-house: offset (sheetfed), editor checked 03 Sep 2026; digital and binding, owner reported 12 Oct 2026. Owner claimed since 14 Aug 2026; capabilities reviewed 1 of 5. Mini map with the demo position, © OpenStreetMap contributors. Illustrative demo data, a project by PREPTA."></a><figcaption>Share image · 1080×1350</figcaption></figure>
+          <figure><a class="share-preview" href="../../screenshots/social/og-shop-1200x630.png"><img src="../../screenshots/social/og-shop-1200x630.png" width="1200" height="630" alt="Link preview: Demo Print House 01, Ghent, with offset (sheetfed), digital and binding in-house and their evidence labels. Illustrative demo data, a project by PREPTA."></a><figcaption>Link preview · 1200×630</figcaption></figure>
+        </div>
         <div class="share-actions">
           <button class="btn btn--secondary btn--sm" type="button"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-copy"/></svg>Copy link</button>
           <button class="btn btn--secondary btn--sm" type="button"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-share"/></svg>Share…</button>
-          <a class="btn btn--secondary btn--sm" href="../../screenshots/social/og-shop-1200x630.png" download><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-download"/></svg>Download share image (PNG)</a>
+          <a class="btn btn--secondary btn--sm" href="../../screenshots/social/share-d01-4x5-1080x1350.png" download><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-download"/></svg>Download share image (PNG)</a>
+          <a class="btn btn--secondary btn--sm" href="../../screenshots/social/share-d01-story-1080x1920.png" download><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-download"/></svg>Download story (PNG)</a>
         </div>
         <p class="t-caption">Made only from public listing data. No logo unless the shop allows it.</p>
       </section>
@@ -180,43 +184,20 @@
     <p class="site-footer__fine">“PREPTA” becomes a link only when <code>NEXT_PUBLIC_PREPTA_URL</code> is configured. “Print Shop Atlas” is a working name. Fictional demo shop for layout validation.</p>
   </div>
 </footer>
-
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-  <!-- Fictional basemap (copied from system/components.html; not real geography). Colours come from --map-* tokens. -->
-  <symbol id="demo-basemap" viewBox="0 0 1600 1100">
-    <rect width="1600" height="1100" style="fill:var(--map-land)"/>
-    <g style="fill:var(--map-park)">
-      <path d="M170 120 L470 86 Q500 84 506 112 L536 248 Q542 274 516 284 L340 336 Q318 342 304 326 L196 290 Q176 284 172 262 Z"/>
-      <path d="M1036 784 C1090 726 1214 728 1262 790 C1300 846 1250 924 1166 934 C1086 942 1022 886 1028 826 Z"/>
-      <rect x="752" y="300" width="96" height="70" rx="8"/><rect x="560" y="842" width="120" height="64" rx="8"/>
-      <path d="M112 640 L292 604 Q312 600 318 620 L340 752 Q344 772 324 778 L160 812 Q140 816 136 796 Z"/>
-      <path d="M1290 150 L1450 120 L1480 230 L1330 262 Z"/>
-    </g>
-    <g style="fill:none;stroke:var(--map-water);stroke-linecap:round;stroke-linejoin:round">
-      <path d="M-30 372 C170 352 300 466 430 516 S640 556 702 640 S772 820 904 862 S1182 902 1302 1002 S1500 1080 1650 1120" style="stroke-width:56"/>
-      <path d="M984 -30 C962 116 902 220 842 300 S716 420 690 520 S682 604 702 640" style="stroke-width:34"/>
-      <path d="M1650 296 L1310 356 L1176 404" style="stroke-width:20"/>
-    </g>
-    <rect x="1036" y="380" width="200" height="54" rx="4" transform="rotate(-14 1136 407)" style="fill:var(--map-water)"/>
-    <g style="fill:none;stroke-linecap:round;stroke-linejoin:round">
-      <g style="stroke:var(--line);stroke-width:9"><path d="M560 300 L1080 330M540 452 L1120 470M560 600 L1100 620M600 724 L1000 742M640 258 L620 762M760 228 L740 782M880 228 L900 792M1000 280 L1020 762M90 420 L484 440M110 902 L600 864M1180 204 L1570 162M1200 982 L1590 944M1300 520 L1340 1010M250 230 L292 1010M1180 640 L1590 690M420 140 L470 1000M150 520 L470 520M1110 820 L1580 800"/></g>
-      <g style="stroke:var(--map-street);stroke-width:6"><path d="M560 300 L1080 330M540 452 L1120 470M560 600 L1100 620M600 724 L1000 742M640 258 L620 762M760 228 L740 782M880 228 L900 792M1000 280 L1020 762M90 420 L484 440M110 902 L600 864M1180 204 L1570 162M1200 982 L1590 944M1300 520 L1340 1010M250 230 L292 1010M1180 640 L1590 690M420 140 L470 1000M150 520 L470 520M1110 820 L1580 800"/></g>
-      <g style="stroke:var(--line);stroke-width:17"><path d="M-30 560 L200 540 L520 520M800 -30 L820 222M1650 640 L1300 600 L1128 560M760 1130 L780 940 L820 792M300 -30 L420 200 L556 330M1330 1130 L1230 880 L1060 760"/></g>
-      <g style="stroke:var(--map-arterial);stroke-width:12"><path d="M-30 560 L200 540 L520 520M800 -30 L820 222M1650 640 L1300 600 L1128 560M760 1130 L780 940 L820 792M300 -30 L420 200 L556 330M1330 1130 L1230 880 L1060 760"/></g>
-      <path d="M520 380 C560 240 760 200 900 230 S1120 330 1130 480 S1060 760 900 790 S600 780 540 660 S480 470 520 380 Z" style="stroke:var(--line);stroke-width:21"/>
-      <path d="M520 380 C560 240 760 200 900 230 S1120 330 1130 480 S1060 760 900 790 S600 780 540 660 S480 470 520 380 Z" style="stroke:var(--map-arterial);stroke-width:14"/>
-      <path d="M-30 990 C300 946 600 902 760 866 S1100 768 1300 704 S1500 646 1650 606" style="stroke:var(--map-rail);stroke-width:4"/>
-      <path d="M-30 990 C300 946 600 902 760 866 S1100 768 1300 704 S1500 646 1650 606" style="stroke:var(--map-land);stroke-width:2;stroke-dasharray:12 12"/>
-    </g>
-    <g style="fill:var(--map-label);font-family:'IBM Plex Sans',sans-serif;font-weight:500;font-size:14px;letter-spacing:.14em">
-      <text x="842" y="282">CENTRE</text><text x="1110" y="352">OLD DOCK</text><text x="836" y="946">STATION</text><text x="262" y="196">NORTH PARK</text><text x="168" y="586">WEST WORKS</text><text x="1270" y="560">EAST END</text>
-    </g>
-  </symbol>
-</svg>
-
 <script src="../../system/signatures.js"></script>
 <script>
   document.querySelectorAll('[data-contour]').forEach(function (el) { var r = el.getBoundingClientRect(); el.innerHTML = psaSignatures.contour(el.dataset.contour, { width: Math.round(r.width) || 400, height: Math.round(r.height) || 300 }); });
+  // Plate: referenced as <img>; upgraded to an inline render of the same file so --map-* tokens (dark theme) apply and
+  // .pg-labels can hide below 650px (README: labels read ≥ 12px only at ≥ 650px). No copy of the plate lives in this page.
+  document.querySelectorAll('img.plate-img').forEach(function (img) {
+    fetch(img.src).then(function (r) { return r.ok ? r.text() : Promise.reject(r.status); }).then(function (t) {
+      var box = document.createElement('div'); box.className = 'plate-svg'; box.innerHTML = t;
+      var svg = box.querySelector('svg'); if (!svg) return;
+      svg.removeAttribute('role'); svg.removeAttribute('aria-labelledby'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+      var title = svg.querySelector('title'); if (title) title.remove();
+      img.replaceWith(box);
+    }).catch(function () { /* keep the <img> */ });
+  });
   var hdr = document.getElementById('top-header'), btn = hdr.querySelector('.site-header__menu');
   btn.addEventListener('click', function () { var open = hdr.classList.toggle('is-open'); btn.setAttribute('aria-expanded', String(open)); });
 </script>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print Shop Atlas favicon test</title>
+<!-- The real favicon set, wired exactly as production will be. -->
+<link rel="icon" type="image/svg+xml" href="favicon.svg" data-test>
+<link rel="icon" type="image/png" sizes="32x32" href="png/psa-favicon-tile-32.png" data-test>
+<link rel="icon" type="image/png" sizes="16x16" href="png/psa-favicon-tile-16.png" data-test>
+<link rel="apple-touch-icon" href="png/psa-app-icon-180.png">
+<!-- Preview only: production self-hosts these OFL fonts. -->
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#F7F4ED; --panel:#FFFEFB; --ink:#192126; --muted:#59636A; --line:#D9D7CF; --vermillion-ink:#C2381F; --focus:#205CCB; }
+  @media (prefers-color-scheme: dark) { :root { --paper:#151A1D; --panel:#222B30; --ink:#F7F4ED; --muted:#BAC5CB; --line:#4A5458; --focus:#B7C5FF; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:17px/1.55 "IBM Plex Sans", system-ui, sans-serif; }
+  main { max-width:880px; margin:0 auto; padding:48px 24px 64px; }
+  .over { font:500 12px/1.3 "IBM Plex Mono", monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0 0 10px; }
+  h1 { font:700 clamp(34px, 5vw, 52px)/1.02 "Space Grotesk", sans-serif; letter-spacing:-.025em; margin:0 0 14px; }
+  h2 { font:700 24px/1.15 "Space Grotesk", sans-serif; letter-spacing:-.015em; margin:36px 0 10px; }
+  .lede { color:var(--muted); margin:0 0 24px; }
+  .arrow { display:inline-block; font:500 13px/1 "IBM Plex Mono", monospace; letter-spacing:.06em; text-transform:uppercase; border:1.5px solid var(--ink); padding:8px 10px; border-radius:8px; }
+  .choices { display:flex; flex-wrap:wrap; gap:10px; margin:18px 0 6px; }
+  button { font:600 15px/1 "IBM Plex Sans", sans-serif; color:var(--ink); background:var(--panel); border:1.5px solid var(--ink); border-radius:8px; padding:12px 14px; cursor:pointer; min-height:44px; }
+  button[aria-pressed="true"] { background:var(--ink); color:var(--paper); }
+  button:focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+  #status { font:500 13px/1.4 "IBM Plex Mono", monospace; color:var(--muted); }
+  ol li, ul li { margin:6px 0; }
+  code { font:400 0.92em "IBM Plex Mono", monospace; }
+  .set { display:flex; flex-wrap:wrap; gap:18px; align-items:flex-end; padding:20px; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
+  .set figure { margin:0; text-align:center; }
+  .set figcaption { font:500 11px/1.3 "IBM Plex Mono", monospace; letter-spacing:.04em; color:var(--muted); margin-top:6px; }
+  .note { margin-top:28px; padding:14px 18px; border-left:4px solid var(--vermillion-ink); background:var(--panel); border-radius:0 10px 10px 0; }
+</style>
+</head>
+<body>
+<main>
+  <p class="over">Print Shop Atlas · logo validation · owner check</p>
+  <h1>Look at this browser tab.</h1>
+  <p class="lede">This page sets the real favicon files. The tab icon above is the actual test: Sheet Point "small" (tickless) at 16 px. Switch variants to compare them in your own browser, at your own display scaling, in light and dark.</p>
+  <span class="arrow">↑ The icon is in this tab</span>
+
+  <h2>Compare variants in this tab</h2>
+  <div class="choices" role="group" aria-label="Favicon variant">
+    <button type="button" data-href="favicon.svg" data-type="image/svg+xml" aria-pressed="true">Tickless · favicon.svg (approved)</button>
+    <button type="button" data-href="superseded/favicon-ticked.svg" data-type="image/svg+xml" aria-pressed="false">Ticked 16 (superseded)</button>
+    <button type="button" data-href="png/psa-favicon-tile-16.png" data-type="image/png" aria-pressed="false">PNG 16 tile</button>
+    <button type="button" data-href="png/psa-favicon-tile-32.png" data-type="image/png" aria-pressed="false">PNG 32 tile (ticks)</button>
+  </div>
+  <p id="status" role="status">Showing: tickless favicon.svg with PNG fallbacks.</p>
+
+  <h2>How to test</h2>
+  <ol>
+    <li><b>Open it over HTTP.</b> Some browsers don't show favicons for <code>file://</code> pages. From the repo root, run <code>python3 -m http.server 8765 --directory docs/brand/logo</code>, then open <code>http://localhost:8765/favicon-test.html</code>.</li>
+    <li><b>Light and dark.</b> Switch your OS or browser theme. Only <code>favicon.svg</code> adapts: the sheet flips ink ↔ paper and the point stays #C2381F. The PNG fallbacks are paper tiles so they show on any tab colour.</li>
+    <li><b>Display scaling 1× / 1.25× / 1.5× / 2×.</b> Browser zoom doesn't change the tab icon. Change the OS scale instead (Windows: Settings → Display → Scale 100/125/150/200 %; macOS: System Settings → Displays, a "Larger text" / "More space" option), or drag the window to a display with a different scale.</li>
+    <li><b>Caching.</b> Browsers cache favicons. If the icon doesn't change, reload without cache (⌘⇧R / Ctrl+Shift+R) or open the page in a new tab.</li>
+    <li><b>Other surfaces.</b> Bookmark or pin the tab to see the icon in the bookmarks bar and pinned tabs. On iPhone, "Add to Home Screen" uses <code>png/psa-app-icon-180.png</code>.</li>
+  </ol>
+
+  <h2>The set wired on this page</h2>
+  <div class="set">
+    <figure><img src="favicon.svg" width="16" height="16" alt="favicon.svg at 16px"><figcaption>favicon.svg · 16</figcaption></figure>
+    <figure><img src="favicon.svg" width="32" height="32" alt="favicon.svg at 32px"><figcaption>favicon.svg · 32</figcaption></figure>
+    <figure><img src="png/psa-favicon-tile-16.png" width="16" height="16" alt="16px PNG tile"><figcaption>tile 16</figcaption></figure>
+    <figure><img src="png/psa-favicon-tile-32.png" width="32" height="32" alt="32px PNG tile"><figcaption>tile 32</figcaption></figure>
+    <figure><img src="png/psa-favicon-tile-48.png" width="48" height="48" alt="48px PNG tile"><figcaption>tile 48</figcaption></figure>
+    <figure><img src="png/psa-app-icon-180.png" width="90" height="90" alt="Apple touch icon"><figcaption>apple-touch 180</figcaption></figure>
+    <figure><img src="png/psa-social-avatar-512.png" width="90" height="90" style="border-radius:50%" alt="Social avatar, circle crop"><figcaption>avatar 512 (circle)</figcaption></figure>
+  </div>
+
+  <p class="note">The screenshots in <code>docs/brand/screenshots/logo/compare/</code> simulate Chrome tab strips by drawing these icons at 1, 1.25, 1.5 and 2 device-pixel ratios in headless Chrome. <b>Headless Chrome can't capture the browser's native tab UI, so this page is the real check.</b> Working name, not trademark-cleared.</p>
+</main>
+<script>
+  const status = document.getElementById('status');
+  document.querySelectorAll('button[data-href]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('link[data-test]').forEach((l) => l.remove());
+    const l = document.createElement('link');
+    l.rel = 'icon'; l.type = b.dataset.type; l.href = b.dataset.href + '?v=' + Date.now(); l.dataset.test = '';
+    document.head.appendChild(l);
+    document.querySelectorAll('button[data-href]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    document.title = 'PSA favicon · ' + b.textContent;
+    status.textContent = 'Showing: ' + b.textContent + '. Look at the tab.';
+  }));
+</script>
+</body>
+</html>

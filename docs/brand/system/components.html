@@ -158,7 +158,7 @@
         <tr><td>--color-link · --color-focus · --color-danger</td><td>cobalt · focus · error</td></tr>
         <tr><td>--marker-bg / -fg</td><td>ink / paper</td></tr>
         <tr><td>--marker-selected-bg / -fg / -halo</td><td>vermillion-ink / white (dark: paper) / vermillion</td></tr>
-        <tr><td>--cluster-bg / -fg</td><td>cobalt / white (dark: paper)</td></tr>
+        <tr><td>--cluster-bg / -fg</td><td>ink / paper (both themes)</td></tr>
       </tbody></table>
     </div>
     <div class="g-spec">
@@ -488,7 +488,7 @@
 
 <!-- ============ 08 Map kit ============ -->
 <section class="g-section" id="map" aria-labelledby="h-map">
-  <header class="g-head"><span class="g-num">08</span><h2 id="h-map">Map kit — the hero</h2><p>S1 numbered label markers (never teardrops), cobalt clusters with real counts, controls in the brand, and overrides that make the real MapLibre engine look the same. Provider attribution stays visible at every width.</p></header>
+  <header class="g-head"><span class="g-num">08</span><h2 id="h-map">Map kit — the hero</h2><p>S1 numbered label markers (never teardrops), ink clusters with real counts, controls in the brand, and overrides that make the real MapLibre engine look the same. Provider attribution stays visible at every width.</p></header>
   <div class="g-grid">
     <div class="g-spec g-spec--full">
       <h3 class="g-label">Markers · default / hover / focus-visible / selected · approximate (city precision) · clusters 32 / 40 / 48 (example counts)</h3>
@@ -506,12 +506,11 @@
     </div>
 
     <div class="g-spec">
-      <h3 class="g-label">Approximate marker + area (FR-014)</h3>
-      <div class="g-stage g-stage--map" style="position:relative;height:220px">
-        <span class="approx-area" style="left:calc(50% - 90px);top:20px;width:180px;height:180px" aria-hidden="true"></span>
-        <div style="position:absolute;left:50%;top:110px;transform:translate(-50%,-50%)"><a class="marker marker--approx" href="#map" aria-label="05, Demo Quick Print 10, Ghent, shown at city level">05</a></div>
+      <h3 class="g-label">Approximate marker (FR-014, ADR-0005)</h3>
+      <div class="g-stage g-stage--map" style="position:relative;height:160px">
+        <div style="position:absolute;left:50%;top:80px;transform:translate(-50%,-50%)"><a class="marker marker--approx" href="#map" aria-label="05, Demo Quick Print 10, Ghent, shown at city level">05</a></div>
       </div>
-      <p class="g-note">No point pin: a dashed label at the place centroid plus a faint dashed approximate area. Card and popover say “Shown at city level. The exact address isn’t public.” <code>hidden</code> shops appear in the list only.</p>
+      <p class="g-note">A dashed label on the place’s reference point. No point pin and <strong>no area circle</strong>: its size would imply a precision we don’t have. Card and popover say “Shown at city level. The exact address isn’t public.” and “≈ X km · approximate (city-level location)”. <code>hidden</code> shops appear in the list only.</p>
     </div>
     <div class="g-spec g-spec--full">
       <h3 class="g-label">Composition · plate (S2 crop frame + S4 grid refs) · markers · popover · controls · attribution · S3 caption</h3>

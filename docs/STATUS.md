@@ -1,10 +1,10 @@
 # Project Status — Print Shop Atlas
 
 **Updated:** 2026-10-30
-**Current phase:** D-023/024/026/027/028 approved and recorded (spec v1.2, ADR-0005). **D-025 is held:** the owner asked for the six P1 visual fixes and a re-review first. No implementation tickets yet.
-**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`. Unlanded: `spec-v1-2-decisions` (this lane), `visual-review-d025` (owner review pending).
+**Current phase:** D-025 P1 round done and re-reviewed (`docs/brand/VISUAL-REVIEW.md`, round 2). **D-025 is not approved:** the revised validation set waits for the owner, with the D-028 formula, the proposed street-zoom rule (ADR-0005 §5) and the landscape pattern. No implementation tickets yet.
+**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`. Unlanded, both waiting for the owner's D-025 decision: `visual-review-d025` (round-1 review) and `d025-p1-revision` (P1 round, stacked on it).
 **Issue tracker:** local Markdown, `.scratch/<feature>/` (`docs/agents/issue-tracker.md`). No tickets yet.
-**Brand gate:** Direction A + Mark 1 **approved with conditions** (ADR-0003). Validation designs **pending owner approval** (D-025).
+**Brand gate:** Direction A + Mark 1 **approved with conditions** (ADR-0003). Small-size mark direction approved (D-029). Validation designs **pending the owner's re-review** (D-025).
 **Production launch:** Not authorized. Landing a lane never authorises deployment.
 
 ## Owner decisions (2026-10-29)
@@ -37,7 +37,7 @@
 | `but land starter-pack-import --yes`, `but land gate-a-review --yes` | landed `383949f`, then `e673a41` + `d14c4b9` |
 | Application tests | **None. No application code exists yet.** |
 
-## Validation set (built; awaiting owner approval)
+## Validation set (built and revised; awaiting the owner's re-review)
 - Brand validation set (ADR-0003 §6):
   - desktop landing with an interactive map, and mobile landing;
   - shop detail page;
@@ -50,8 +50,8 @@
 ## Next actions
 - [x] Claude: validation set built and checked; evaluation in `docs/brand/BRAND-VALIDATION.md`. Lane `brand-system-validation` lands after its review.
 - [x] **You:** decided D-023, D-024, D-026, D-027, D-028 (2026-10-30, spec v1.2, ADR-0005).
-- [ ] Claude: implement the six P1 visual fixes (owner, 2026-10-30), re-render the validation board, and give a critical before/after assessment. *(Tracked in the `visual-review-d025` lane.)*
-- [ ] **You:** re-review D-025 and confirm the D-028 formula (ADR-0005).
+- [x] Claude: the six P1 visual fixes (owner, 2026-10-30), an independent re-review with a fix pass, the re-rendered board and the before/after assessment (`docs/brand/VISUAL-REVIEW.md` round 2; lane `d025-p1-revision`).
+- [ ] **You:** re-review D-025 (board `docs/brand/review/index.html`); confirm the D-028 formula and the proposed street-zoom rule (ADR-0005 §2, §5); choose the landscape pattern (side panel or bottom sheet); open `docs/brand/logo/favicon-test.html` in your browsers for the real-tab favicon check.
 - [ ] **You (after D-025):** run `/to-tickets` on `docs/01-PRODUCT-SPEC.md` v1.2 + `docs/review/IMPLEMENTATION-PATH.md` + `CONSISTENCY-AUDIT.md` §4 (FR-001–054).
 - [ ] **You:** paste `prompts/02-IMPLEMENT.md`, then run `/implement <ticket>` per ticket (lanes land per D-021).
 
@@ -61,6 +61,7 @@ Approved name/domain (D-001), PREPTA URL and brand assets (D-008), licensed star
 ## Visual QA artifacts
 - Gate A concepts: `docs/brand/screenshots/concept-a/`, `docs/brand/screenshots/concept-b/` (each with `REVIEW.md`), `docs/brand/screenshots/marks-board-1440.png`.
 - Validation set (lane `brand-system-validation`): `docs/brand/screenshots/{system,logo,social,landing,profile,claim}/`, each with `REVIEW.md`. Evaluation: `docs/brand/BRAND-VALIDATION.md`.
+- D-025 review board: `docs/brand/review/index.html` (renders in `review/shots/`, round-1 renders in `review/before/`). Critique: `docs/brand/VISUAL-REVIEW.md`. `screenshots/landing/` is superseded by the board.
 
 ## Handoff log (append after each development session)
 
@@ -93,3 +94,19 @@ Approved name/domain (D-001), PREPTA URL and brand assets (D-008), licensed star
 ### 2026-10-30 — Owner decisions recorded (lane `spec-v1-2-decisions`)
 - Approved: D-026 map-first (UX requirements quoted in COMPONENT-STATES §3a), AM-16, AM-17, D-027, and the D-028 principle. Claude's D-028 formula (expected distance R·f(d/R), ADR-0005, revised after review from an RMS draft) awaits owner confirmation.
 - Two-axis review of this lane: all findings fixed (LANE-LOG). Checks: `check-fr-coverage.py` exit 0; `expected-distance.py` self-check ok; `contrast.mjs` exit 0.
+
+### 2026-10-30 — D-025 P1 round (lane `d025-p1-revision`)
+- Owner decisions recorded: D-025 Option 1 (fix six P1 issues, then re-review), D-029 small-size mark direction, D-030 OSM basemap for the Ghent prototype only.
+- Built:
+  - map-first phone shell for the landing and `/explore`;
+  - OSM-derived Ghent extract and plate (`validation/landing/data/osm-ghent/README.md`);
+  - sheet snaps, gestures and containment; padding and the "in this view" count;
+  - D-028 distances in the prototype, plus a proposed street-zoom rule (ADR-0005 §5);
+  - atlas signatures and ink clusters; district labels;
+  - shop-owned share templates; tickless 16/24 mark and a consistent favicon set;
+  - before/after board.
+- Review: an independent reviewer drove the live pages (320–1440, light/dark, touch) and rated the round "partly" there. A fix pass followed: controls vs markers, small and short screens, labels, street-zoom rule, favicons, social numbering and disclosure sizes. The reviewer re-checked the fixes, and a final small pass fixed what it found. Details: VISUAL-REVIEW round 2 and LANE-LOG.
+- Checks by Claude: interaction 54/54 exit 0; axe 125/125 + board 3/3 exit 0; 392 PNGs valid; contrast exit 0; FR coverage 54/54; `expected-distance.py` ok; `export-png.mjs` exit 0; `favicon-compare.mjs` exit 0; board re-captured.
+- Not built: landscape (owner decision pending), selected-card actions, street names, camera in the URL. No application code yet. Migration state: none.
+- Blockers: the owner's D-025 re-review, D-028 confirmation and the landscape pattern; then `/to-tickets`.
+

@@ -1,6 +1,6 @@
 # Brand Validation — Direction A "Printed Atlas"
 
-**Status: AWAITING OWNER APPROVAL (D-025).** Prepared 2026-10-30 by Claude. This is the validation set the owner asked for before implementation (ADR-0003 §6). Approving it, plus D-023…D-027 below, unblocks `/to-tickets`.
+**Status: AWAITING OWNER RE-REVIEW (D-025).** Prepared 2026-10-30 by Claude and revised the same day after the owner-approved P1 round (D-025 Option 1, D-029 logo, D-030 basemap). This is the validation set the owner asked for before implementation (ADR-0003 §6). Approving it unblocks `/to-tickets`. The before/after assessment is in `VISUAL-REVIEW.md`.
 Everything shown is **ILLUSTRATIVE · DEMO DATA**: fictional `Demo …` shops, city-level locations, `.example` domains.
 
 ## 1. How to review
@@ -11,31 +11,36 @@ python3 -m http.server 8765 -d docs/brand     # pages that use the icon sprite n
 
 | Design | Open | Screenshots |
 |---|---|---|
-| Desktop landing, **live interactive map** | `http://localhost:8765/validation/landing/` | `screenshots/landing/landing-1440.png`, `-ghent-selected`, `-1280`, `-768`, `-1440-dark`, `-nojs`, `-map-failure` |
-| Mobile landing | same page at phone width | `screenshots/landing/landing-390.png`, `-360` |
-| Phone `/explore` options (D-026) | `…/validation/landing/d026-board.html` | `screenshots/landing/d026-board.png` |
+| Desktop landing, **live interactive map** | `http://localhost:8765/validation/landing/` | `review/shots/landing-1440-initial.png`, `landing-1440-ghent-d01`, `landing-1440-ghent-d10`, `landing-1440-d10-card` |
+| Mobile landing (map-first, D-026) | same page at phone width | `review/shots/landing-{320,375,390,430}-initial.png`, `landing-375x560-initial`, `landing-375-sheet-{peek,full}`, `landing-375-marker-selected`, `landing-390-dark` |
+| Phone `/explore` (map-first, D-026) | `…/validation/landing/explore.html` | `review/shots/explore-*` (snaps, `Map \| List` switch, selection, zoom, empty states, filters, map unavailable) |
+| Ghent basemap (OSM extract, D-030) | `…/validation/landing/explore.html` | `review/shots/explore-1440-default.png`; source and licence: `validation/landing/data/osm-ghent/README.md` |
+| Phone `/explore` options board (history: D-026 decided map-first) | `…/validation/landing/d026-board.html` | `screenshots/landing/d026-board.png` |
 | Print shop detail | `…/validation/profile/profile-claimed.html`, `profile-unclaimed.html` | `screenshots/profile/*` (1440, 390, 360, dark) |
 | Instagram 4:5 editorial feature | `…/validation/social/social.html` | `screenshots/social/ig-cover-1080x1350.png`, `ig-feature-1080x1350.png` |
 | Instagram 9:16 story / Reel cover | same | `screenshots/social/story-1080x1920.png`, `story-guides-1080x1920.png` |
 | Open Graph card + Reddit/thumbnail crops | same | `screenshots/social/og-{home,city,shop}-1200x630.png`, `preview-crop-board.png` |
+| Shop-owned share templates, "Listed on Print Shop Atlas" (exact and city-level shop) | same | `screenshots/social/share-d01-{4x5,story,story-guides}-*.png`, `share-d10-{4x5,story}-*.png` |
 | Claim-your-shop flow (10 states) + owner dashboard | `…/validation/claim/claim.html?step=entry` … `dashboard` | `screenshots/claim/*` |
 | Logo validation (Mark 1) | `…/logo/logo-board.html` | `screenshots/logo/*`; spec `logo/LOGO-SPEC.md`; files `logo/*.svg`, `logo/png/*` |
+| Small-size mark (D-029): tickless 16/24 vs ticked, 1×/1.25×/1.5×/2×, light/dark | `…/logo/favicon-compare.html`, `…/logo/favicon-test.html` (sets the real favicon, so your own tab shows it) | `screenshots/logo/compare/*`, `favicon-compare-board.png` |
 | Shared design system | `…/system/components.html` (`?theme=dark`) | `screenshots/system/*` |
 
 ## 2. Verification (commands actually run)
 
 | Check | Result |
 |---|---|
-| `node docs/brand/tools/landing-interaction-check.mjs` | **exit 0, 24/24**, re-run independently by Claude after the review fixes. Covers: live canvas; cluster zoom; marker → popover + list `aria-current`; Tab/Enter; Enter keeps focus; Esc returns focus; malformed-link notice; in-house switch; list-first default; no-JS; CDN blocked; attribution at 390/1440; axe on the live map. |
-| `node docs/brand/tools/axe-check.mjs` over http, **18 product pages × 7 distinct views** (1440/1280/768/390/360 light + 1440/390 dark): landing, explore, D-026 board, components, 2 profiles, 2 gone pages, 10 claim states | **126/126 ok, 0 violations, no overflow** (Claude's run) |
-| same, the social and logo review boards (fixed-size artboards; desktop views 1440/1280 light + 1440 dark) | 6/6 ok (Claude's run, after fixing nav-mock landmarks) |
+| `node docs/brand/tools/landing-interaction-check.mjs` | **exit 0, 54/54** (Claude's run after the D-025 P1 round and its fix passes; 24/24 in round 1). Covers: live canvas with SRI; cluster zoom; marker → popover + list `aria-current`; Tab/Enter/Esc focus; malformed-link notice; in-house switch; map-first phone default; sheet snaps by drag, flick, tap and keys; touch containment; `Map \| List` state and URL/session; padding and the "in this view" count; viewport empty state; controls clear of markers; city-level street-zoom rule; map share at 320×568–430×932; no-JS; CDN blocked; attribution; axe on the live states. |
+| `node docs/brand/tools/axe-check.mjs` over http, **17 product pages × 7 distinct views** (1440/1280/768/390/360 light + 1440/390 dark): landing, explore, D-026 board, components, 2 profiles, gone page, 10 claim states | **119/119 ok, 0 violations, no overflow** (Claude's run) |
+| same, the social and logo review boards (fixed-size artboards; desktop views 1440/1280 light + 1440 dark) | 6/6 ok (Claude's run) |
+| same, the review board `review/index.html` | 3/3 ok |
 | `node docs/brand/tools/contrast.mjs` (all approved light/dark/social pairs) | exit 0 |
-| `logo/export-png.mjs` (18 PNGs; alpha checked on transparent exports) | exit 0 |
-| PNG signature + dimension script on every PNG under `docs/brand` | 115 valid. IG 1080×1350, story 1080×1920, OG 1200×630 exact. |
+| `logo/export-png.mjs` (21 PNGs; alpha checked on transparent exports) and `logo/favicon-compare.mjs` (24 tab captures) | exit 0, exit 0 |
+| PNG signature + dimension script on every PNG under `docs/brand` | 392 valid. IG 1080×1350, story 1080×1920, OG 1200×630 exact. |
 
 ## 3. Evaluation against the owner's criteria
 
-Claude's assessment (1–5), informed by the renders, not copied from the builders' self-scores.
+Claude's assessment (1–5) from the first validation pass, informed by the renders, not copied from the builders' self-scores. The P1 round's before/after assessment is in `VISUAL-REVIEW.md`.
 
 | Area | Originality | Consistency | Readability | Accessibility | Memorability | Print-industry relevance |
 |---|---|---|---|---|---|---|
@@ -52,7 +57,7 @@ Why, in brief:
   - The map really is the hero: real public-domain Belgium geography, a plate frame with grid references, numbered labels and a city-specific plate caption.
   - The H1, search and city links state the action in one scan. The provenance lines in the result cards prove the "right shop, not nearest" promise.
   - Weaknesses:
-    - The city zoom is sparse; Natural Earth has no streets, so production tiles are needed.
+    - Street detail exists only for Ghent (OpenStreetMap extract, prototype only, D-030). Other cities stay sparse until the production tiles (DP-16).
     - The canvas can't be axe-checked.
     - LCP is not measured yet.
 - **Profile.**
@@ -70,7 +75,7 @@ Why, in brief:
   - Crisp in nav at 1440 and 390, and pixel-hinted at 16/32/64.
   - Misread check: in the builder's design analysis (**not a user test**), it reads as a solid sheet with separate ticks and an off-centre point, not a crop tool, viewfinder or document.
   - After review, the nav and favicons on every page use the validated mark. The point is fixed `#C2381F` in every theme.
-  - Weaknesses: a square-with-dot is simple, so trademark clearance matters. At 16px it reads as "a framed square" to non-print viewers.
+  - Weaknesses: a square-with-dot is simple, so trademark clearance matters. At 16px the ticks were specks, so 16–24px now use the tickless small-size variant (D-029).
 - **System.**
   - 57 original symbols. The process pictograms are drawn from press mechanics, not stock.
   - Every page uses the same `atlas.css`, and the dark mode passes.
@@ -80,9 +85,9 @@ Why, in brief:
 
 | Signature | Seen in |
 |---|---|
-| S1 numbered label markers (vermilion selected, cobalt clusters) | landing, explore, profile share card, IG cover, OG |
-| S2 crop-mark frame | landing plate, profile masthead and plate, IG, story, OG |
-| S3 plate caption / S4 grid refs | landing ("Plate 01 — Belgium", "Plate 02 — Ghent"), profile, IG |
+| S1 numbered label markers (vermilion selected, ink clusters); identical unnumbered markers on promotional assets | landing, explore, profile share card; IG cover, OG, shop share templates |
+| S2 crop-mark frame | landing plate, explore map corners, profile masthead and plate, IG, story, OG |
+| S3 plate caption / S4 grid refs | landing ("Plate 01 — Belgium", "Plate 02 — Ghent"), explore (plate chip + rulers, also on phones), profile, IG |
 | S6 contour field | landing hero, empty states, claim screens, social grounds |
 | S7 halftone density (from data) | IG cover "shops per square" |
 | S8 sample stripe | footers, social |
@@ -90,7 +95,7 @@ Why, in brief:
 
 ## 5. Three-second test
 
-Above the fold, the landing shows the eyebrow "A field guide to print shops — starting in Belgium", the H1, a labelled search ("Search a city, postal code or print shop") with a primary button, popular-process chips, city links and the live map. It is **designed** so a visitor can tell at a glance that they can find print shops by place and process, for free. **It has not been tested with users yet.**
+On phones the landing opens on the full-bleed live map with a compact H1 and the search over it (D-026). On desktop, above the fold, the landing shows the eyebrow "A field guide to print shops — starting in Belgium", the H1, a labelled search ("Search a city, postal code or print shop") with a primary button, popular-process chips, city links and the live map. It is **designed** so a visitor can tell at a glance that they can find print shops by place and process, for free. **It has not been tested with users yet.**
 **Recommended before launch:** a moderated 5-second test with 5 print buyers or designers. It needs no tracking, so no consent issue. This checks the proposed H1 (D-027) against the editorial line.
 
 ## 6. PREPTA relationship
@@ -105,13 +110,13 @@ Every PREPTA mention (verified by grep after the review fixes):
 
 | Item | Where it gets fixed |
 |---|---|
-| City zoom is sparse (no streets in Natural Earth) | Production tile provider (DP-16, Gate C) |
-| LCP not measured; canvas contrast not machine-checkable; only headless Chrome with software WebGL tested | SL2/SL14 (Lighthouse, real devices) |
+| Street detail only for Ghent (OSM extract, prototype only, D-030); street names are not drawn (no glyph server), only neighbourhood names; elsewhere the map stays sparse | Production tile provider (DP-16, Gate C) |
+| LCP not measured; canvas contrast not machine-checkable; only headless Chrome with software WebGL tested, no real phones | SL2/SL14 (Lighthouse, real devices) |
+| Phone landscape (844×390) gets the tablet layout without a bottom sheet; COMPONENT-STATES §3a wants the sheet at half | SL2 |
 | Digital vs Large-format pictograms too similar | SL3 |
 | Social assets use tokens, not `atlas.css`; share-kit thumbnails are HTML stand-ins | SL9 (server renderer, real PNG exports) |
-| Logo 16px reads as "framed square" to non-print viewers; trademark clearance | Mark sign-off (D-025) + Gate C |
-| Sheet handle cycles peek/half/full on tap, no drag | SL2 |
-| D10 (city precision) ranks first in Ghent in the demo, because only its public centroid can be used | D-028 below |
+| Small-size mark (D-029): the 1×/1.25×/1.5×/2× tab captures are simulated, because headless Chrome can't capture the native tab strip. `logo/favicon-test.html` is the real-tab check. Trademark clearance. | Owner check at the D-025 re-review + Gate C |
+| The D-028 formula (mean distance, ADR-0005) is Claude's design. The prototype applies it: D10 is now 8th of 10 in Ghent at "≈ 4.7 km · approximate (city-level location)" | Owner confirmation (§8) |
 | Landing H1 uses `--fs-h1` capped to fit its 476px column at 1440 | SL3 layout |
 | Review boards (social, logo) are desktop-only sheets with fixed-size artboards | By design; artboards verified as exact-size PNGs |
 
@@ -119,14 +124,12 @@ Every PREPTA mention (verified by grep after the review fixes):
 
 | ID | Decision | Recommendation |
 |---|---|---|
-| **D-025** | Approve this validation set, including the **Mark 1 refinements**: point moved inward to (0.625, 0.406) so it doesn't read as a notification badge; 32px point drawn as a pixel disc | Approve |
-| **D-026** | Phone default for `/explore` **and** the phone landing: map-first with a results sheet (proposed) vs list-first (current; `explore.html` opens list-first until you decide) | **Map-first**. It honours "the map is the hero" while the list stays first in focus order and one tap away. |
-| **D-027** | Landing H1 "Find the right print shop, not just the nearest one." + long attribution sentence (COPY §2–3) | Approve, then validate with the 5-second test before launch |
-| **D-023** | AM-16 search parser: typed processes and finishing (e.g. "risograph", "foil") become chips; NL/FR aliases | Approve. Without it, the search label must drop "specialty". |
-| **D-024** | AM-17 nomination: public URL **or** a note on how you know the shop | Approve, because small shops often have no website |
-| **D-028** | Distance ranking for **city-precision** shops (FR-011 × FR-014). (a) Use the public place centroid: privacy-safe, but these shops can sort first for their city. (b) Use the private stored point: fair order, but the ordering itself leaks location. | **(a) public centroid**, plus a methodology note. Revisit when municipality polygons arrive (FR-054). |
+| **D-025** | Approve the revised validation set: the P1 round, the small-size mark (D-029) and the Ghent basemap (D-030), plus the earlier **Mark 1 refinements** (point moved inward to (0.625, 0.406); 32px point drawn as a pixel disc) | See the before/after assessment in `VISUAL-REVIEW.md` |
+| **D-028 formula** | Confirm the mean-distance rule `R·f(d/R)` for city-level listings (ADR-0005), which the prototype now applies | Confirm. It is unbiased in expectation under the disc model and gives no free distance of 0. |
+
+Decided on 2026-10-30: D-023 (AM-16), D-024 (AM-17), D-026 (map-first), D-027 (H1 + long attribution), the D-028 principle, the D-029 direction (tickless at ≤ 24px) and D-030 (OSM basemap for the Ghent prototype only).
 
 After approval:
 1. Claude records the ADR/decision updates.
-2. The owner runs `/to-tickets` on spec v1.1 + `IMPLEMENTATION-PATH.md` + `CONSISTENCY-AUDIT.md` §4.
+2. The owner runs `/to-tickets` on spec v1.2 + `IMPLEMENTATION-PATH.md` + `CONSISTENCY-AUDIT.md` §4.
 3. Implementation proceeds lane by lane under the landing policy.

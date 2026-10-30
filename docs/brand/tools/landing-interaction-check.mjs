@@ -5,6 +5,9 @@
 //   PW_CORE="$TMPDIR/pw/node_modules/playwright-core/index.mjs" node docs/brand/tools/landing-interaction-check.mjs
 // Serves docs/brand itself (`python3 -m http.server`, port 8794 or $PORT). Needs network for MapLibre GL JS 4.7.1 (unpkg),
 // Google Fonts and axe-core 4.10.2 (cdnjs), which runs on the live states the static axe-check.mjs pass cannot reach.
+// Touch contexts grow the real browser window by 120px: headless Chrome sizes the window to the viewport but keeps ~88px of
+// browser UI in it, so CDP touch input in the bottom ~88px of the emulated viewport falls outside the real view and scrolls
+// the page instead of hitting the element under the finger (Input.synthesizeScrollGesture says "Position out of bounds").
 
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -29,9 +32,10 @@ async function check(name, fn) {
 }
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 async function open(url, width, height, opts = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height }, javaScriptEnabled: opts.js !== false });
+  const ctx = await browser.newContext({ viewport: { width, height }, javaScriptEnabled: opts.js !== false, hasTouch: !!opts.touch });
   if (opts.blockMapLibre) await ctx.route(/unpkg\.com\/maplibre-gl/, (r) => r.abort());
   const page = await ctx.newPage();
+  if (opts.touch) { const cdp = await ctx.newCDPSession(page), { windowId } = await cdp.send('Browser.getWindowForTarget'); await cdp.send('Browser.setWindowBounds', { windowId, bounds: { height: height + 120 } }); }
   page.on('pageerror', (e) => pageErrors.push(`${url} @${width}: ${e.message}`));
   await page.goto(BASE + url, { waitUntil: 'load' });
   if (opts.live !== false && opts.js !== false && !opts.blockMapLibre) {
@@ -208,16 +212,16 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     const map = await page.evaluate(() => {
       const el = document.querySelector('.maplibregl-ctrl-attrib'), r = el.getBoundingClientRect();
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return { onTop: el.contains(hit), inView: r.top >= 0 && r.bottom <= innerHeight, text: el.textContent.trim() };
+      return { onTop: el.contains(hit), inView: r.top >= 0 && r.bottom <= innerHeight, text: el.textContent.trim(), osm: el.querySelector('a[href="https://www.openstreetmap.org/copyright"]')?.textContent.trim() };
     });
     const credit = page.locator('.lp-facts .attribution');
     await credit.scrollIntoViewIfNeeded();
     const prepta = (await credit.isVisible()) ? (await credit.textContent()).trim() : '';
     await page.context().close();
     assert(map.onTop && map.inView, `map attribution covered or off-screen (${JSON.stringify(map)})`);
-    assert(map.text.includes('Natural Earth (public domain)'), `map attribution text: ${map.text}`);
+    assert(map.text.includes('Natural Earth') && map.osm === '© OpenStreetMap contributors', `map attribution: ${map.text} (OSM link: ${map.osm})`);
     assert(prepta.startsWith('A project by PREPTA'), 'PREPTA credit not visible');
-    return `“${map.text}” on top; “${prepta.slice(0, 19)}” visible`;
+    return `“${map.text}” on top, OSM credit links the licence; “${prepta.slice(0, 19)}” visible`;
   });
 }
 
@@ -230,7 +234,7 @@ await check('in-house switch changes the count (explore 1440)', async () => {
   const after = await count(page);
   const s = await page.evaluate(() => ({ checked: document.querySelector('.ex-inhouse input').checked, url: location.search, d10: !!document.querySelector('#results-list [data-shop="D10"]') }));
   await page.context().close();
-  assert(before.startsWith('10 shops match in Ghent') && after.startsWith('8 shops match in Ghent'), `${before} → ${after}`);
+  assert(before.startsWith('10 shops match in this view') && after.startsWith('8 shops match in this view'), `${before} → ${after}`);
   assert(s.checked && s.url.includes('inhouse=1') && !s.d10, JSON.stringify(s));
   return `“${before}” → “${after}” (D03 outsourced, D10 not confirmed hidden); URL inhouse=1`;
 });
@@ -249,43 +253,521 @@ await check('phone filter sheet: live “Show {n} shops”, Esc returns focus to
   return `“${apply}”; Esc closed the sheet, focus back on Filters (badge 1)`;
 });
 
-// D-026: the two phone /explore defaults, and the board that shows them side by side.
-await check('explore ?mode=list (390): list first; Map → sheet peeks, map on top, view=map in URL', async () => {
-  const page = await open('explore.html?mode=list', 390, 844);
-  const before = await page.evaluate(() => ({ mode: document.querySelector('[data-atlas]').getAttribute('data-mode'), detent: document.querySelector('.lp-results').getAttribute('data-detent'), list: document.querySelector('[data-detent-set="full"]').getAttribute('aria-pressed') }));
-  await page.click('[data-detent-set="peek"]');
-  await page.waitForTimeout(500);
-  const after = await page.evaluate(() => {
-    const r = document.querySelector('#map').getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 3);
-    return { detent: document.querySelector('.lp-results').getAttribute('data-detent'), map: document.querySelector('[data-detent-set="peek"]').getAttribute('aria-pressed'), onMap: !!hit?.closest('#map'), url: location.search };
+// ---------- Phone shell (D-025 P1 round, COMPONENT-STATES §3a): map-first, snaps, Map | List switch, controls, D-028 ----------
+const detent = (page) => page.evaluate(() => document.querySelector('.lp-results').getAttribute('data-detent'));
+const settle = (page) => page.waitForTimeout(450);   // 250ms snap + the map padding ease
+const listed = (page) => page.evaluate(() => [...document.querySelectorAll('#results-list [data-shop]')].map((e) => e.getAttribute('data-shop')));
+// Geometry at the current snap. Map share = rows between the landing overlay (or the explore bar) and the sheet's top edge.
+const shell = (page) => page.evaluate(() => {
+  const r = (e) => e.getBoundingClientRect();
+  const on = (el) => { const b = r(el); return b.width > 0 && el.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)); };
+  const sheet = r(document.querySelector('.lp-results'));
+  const top = document.querySelector('.lp-hero') ? r(document.querySelector('.lp-search')).bottom : r(document.querySelector('.lp-map')).top;
+  const card = document.querySelector('#results-list .shop-card'), cb = card && r(card), count = r(document.querySelector('#results-count'));
+  const ctrls = [...document.querySelectorAll('#map .maplibregl-ctrl-group, #map .maplibregl-ctrl-attrib')];
+  return {
+    share: (sheet.top - top) / innerHeight,
+    card: cb && { top: Math.round(cb.top), bottom: Math.round(cb.bottom), full: cb.top >= sheet.top && cb.bottom <= Math.min(sheet.bottom, innerHeight), row: cb.top + 36 <= Math.min(sheet.bottom, innerHeight), edge: cb.top + 4 <= Math.min(sheet.bottom, innerHeight) },
+    countOk: count.top >= sheet.top && count.bottom <= innerHeight,
+    ctrls: ctrls.map((c) => ({ name: c.classList.contains('maplibregl-ctrl-attrib') ? 'attribution' : c.querySelector('.maplibregl-ctrl-geolocate') ? 'locate' : 'zoom', ok: r(c).bottom <= sheet.top + 0.5 && on(c) })),
+    switchOk: on(document.querySelector('.lp-switch')),
+    field: r(document.querySelector('#q-field')).height,
+    hscroll: document.documentElement.scrollWidth > innerWidth,
+  };
+});
+
+// P1 #2: both phone pages open on the live map, sheet at half; at 375×812 the map is ≥ 45% of the screen and one card is whole.
+for (const url of ['index.html', 'explore.html']) {
+  await check(`phone default ${url} (375×812): map-first at half, map ≥ 45% of the screen, one full card`, async () => {
+    const page = await open(url, 375, 812, { touch: true });
+    const d = await detent(page), g = await shell(page);
+    await page.context().close();
+    assert(d === 'half', `detent ${d}`);
+    assert(g.share >= 0.45, `map share ${(g.share * 100).toFixed(1)}%`);
+    assert(g.card && g.card.full, `first card ${JSON.stringify(g.card)}`);
+    return `half; map ${(g.share * 100).toFixed(1)}% of the screen; first card ${g.card.top}–${g.card.bottom}px whole`;
   });
+}
+
+// P1 #2/#3 at every phone size: one-row search, and at peek / half / near-full the switch, the count, the first card row,
+// zoom, locate and attribution all stay visible above the sheet's edge (never covered).
+for (const [w, h] of [[320, 640], [375, 812], [390, 844], [430, 932], [375, 560]]) {
+  await check(`phone shell ${w}×${h}: one-row search; switch, count, controls visible at peek/half/near-full; first card row at half and near-full`, async () => {
+    const notes = [];
+    for (const url of ['index.html', 'explore.html']) {
+      const page = await open(url, w, h, { touch: true });
+      const g0 = await shell(page);
+      assert(g0.field <= 64, `${url}: search field wraps (${Math.round(g0.field)}px tall)`);
+      assert(!g0.hscroll, `${url}: horizontal scroll`);
+      const shares = [];
+      for (const d of ['peek', 'half', 'full']) {
+        await page.evaluate((x) => window.__psa.setDetent(x), d);
+        await settle(page);
+        const g = await shell(page);
+        const bad = g.ctrls.filter((c) => !c.ok).map((c) => c.name);
+        assert(g.ctrls.length === 3 && !bad.length, `${url} @${d}: covered or below the sheet edge: ${bad.join(', ') || g.ctrls.length + ' controls'}`);
+        assert(g.switchOk, `${url} @${d}: Map | List switch covered`);
+        assert(g.countOk && g.card && (d === 'peek' ? g.card.edge : g.card.row), `${url} @${d}: count or first card ${d === 'peek' ? 'edge' : 'row'} hidden (${JSON.stringify(g.card)})`);
+        shares.push(Math.round(g.share * 100));
+      }
+      await page.context().close();
+      notes.push(`${url.replace('.html', '')} map ${shares.join('/')}%`);
+    }
+    return notes.join('; ') + ' (peek/half/near-full)';
+  });
+}
+
+// P1 #3: drag or swipe the sheet header with velocity snapping; the handle also works as a button and with arrow keys.
+await check('sheet: slow drag → nearest snap, flick → next snap, handle tap cycles (mouse pointer, 375)', async () => {
+  const page = await open('explore.html', 375, 812, { touch: true });
+  const s = await page.evaluate(() => window.__psa.snaps());
+  const grab = async () => { const b = await page.locator('.lp-results__head').boundingBox(); return [b.x + 40, b.y + b.height / 2]; };
+  let [x, y] = await grab();
+  const dy = (s.full - s.half) * 0.7;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 20; i++) { await page.mouse.move(x, y - (dy * i) / 20); await page.waitForTimeout(50); }   // ≈ 0.2 px/ms
+  await page.waitForTimeout(80);
+  await page.mouse.up();
+  await settle(page);
+  const a = await detent(page);
+  const flick = async () => { [x, y] = await grab(); await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y + 70, { steps: 3 }); await page.mouse.up(); await settle(page); return detent(page); };
+  const b = await flick(), c = await flick();
+  await page.click('.lp-results .sheet__handle');
+  await settle(page);
+  const d = await detent(page);
   await page.context().close();
-  assert(before.mode === 'list' && before.detent === 'full' && before.list === 'true', `initial ${JSON.stringify(before)}`);
-  assert(after.detent === 'peek' && after.map === 'true' && after.onMap && after.url.includes('view=map'), `after Map ${JSON.stringify(after)}`);
-  return 'mode=list, full/List → peek/Map, map visible, view=map';
+  assert(a === 'full' && b === 'half' && c === 'peek' && d === 'half', `slow drag → ${a}, flick → ${b}, flick → ${c}, tap → ${d}`);
+  return `slow drag up (${Math.round(dy)}px) → near-full; flick down → half; flick down → peek; handle tap → half`;
 });
-await check('explore default (no mode, 390): map first per D-026, sheet at half', async () => {
-  const page = await open('explore.html', 390, 844);
-  const s = await page.evaluate(() => ({ detent: document.querySelector('.lp-results').getAttribute('data-detent'), seg: getComputedStyle(document.querySelector('.ex-mode')).display, toggle: document.querySelector('.lp-results__toggle').textContent,
-    approx: !!document.querySelector('#map .marker--approx[data-shop="D10"]') }));
+await check('sheet handle keyboard: ArrowUp/ArrowDown move between snaps, Enter cycles (375)', async () => {
+  const page = await open('index.html', 375, 812, { touch: true });
+  await page.focus('.lp-results .sheet__handle');
+  const seq = [];
+  for (const k of ['ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter']) { await page.keyboard.press(k); await settle(page); seq.push(await detent(page)); }
+  const exp = await page.evaluate(() => document.querySelector('.lp-results .sheet__handle').getAttribute('aria-expanded'));
   await page.context().close();
-  assert(s.detent === 'half' && s.seg === 'none' && s.toggle === 'Show map', JSON.stringify(s));
-  assert(s.approx, 'D10 not drawn as an approximate marker');
-  return `detent=${s.detent}, toggle “${s.toggle}”, D10 approximate marker`;
+  assert(seq.join() === 'full,half,peek,peek,half', seq.join());
+  return `ArrowUp → full, ArrowDown → half → peek (stays at peek), Enter → half; aria-expanded=${exp}`;
 });
-await check('D-026 board: both phone frames go live', async () => {
+
+// P1 #2: the Map | List switch keeps query text, place chip, filters, selection and map position, with the same map instance.
+await check('Map | List switch keeps query, filters, selection and map position; same map instance; session memory (375)', async () => {
+  const page = await open('explore.html?city=ghent', 375, 812, { touch: true });
+  await page.evaluate(() => { window.__psa.map.__probe = 'first-instance'; });
+  await page.click('[data-filters-open]');
+  await page.waitForSelector('#ex-filters[open]');
+  await page.click('#ex-filters [data-process="digital"]');
+  await page.click('#ex-filters [data-filters-apply]');
+  await page.waitForFunction(() => !document.querySelector('#ex-filters').open && document.activeElement?.hasAttribute('data-filters-open'));   // focus back on Filters first
+  await page.evaluate(() => { document.querySelector('#q').value = 'Demo'; });   // unsubmitted query text (no suggestions open)
+  await page.click('[data-view-set="list"]');
+  await settle(page);
+  const id = (await listed(page))[1];
+  const where = await page.locator(`#results-list [data-shop="${id}"] .shop-card__where`).boundingBox();
+  await page.touchscreen.tap(where.x + 20, where.y + where.height / 2);   // a tap on the card body: the whole card is the target
+  await page.waitForFunction((i) => document.querySelector(`#results-list [data-shop="${i}"]`)?.getAttribute('aria-current') === 'true', id, { timeout: 5000 });
+  await page.waitForFunction(() => !window.__psa.map.isMoving());
+  await idle(page);
+  const snap = () => page.evaluate(() => {
+    const m = window.__psa.map, c = m.getCenter();
+    return { probe: m.__probe, camera: `${c.lng.toFixed(5)},${c.lat.toFixed(5)} z${m.getZoom().toFixed(3)}`, selected: window.__psa.state.selected,
+      chip: document.querySelector('#q-field .query-chip')?.textContent.trim(), q: document.querySelector('#q').value, digital: document.querySelector('#ex-filters [data-process="digital"]').getAttribute('aria-pressed'),
+      badge: document.querySelector('[data-filters-open] .count-badge').textContent, count: document.querySelector('#results-count').textContent,
+      detent: document.querySelector('.lp-results').getAttribute('data-detent'), view: new URLSearchParams(location.search).get('view'), pressed: document.querySelector('[data-view-set="list"]').getAttribute('aria-pressed') };
+  });
+  const list1 = await snap();
+  await page.click('[data-view-set="map"]');
+  await settle(page);
+  const map1 = await snap();
+  await page.click('[data-view-set="list"]');
+  await settle(page);
+  const list2 = await snap();
+  await page.goto(BASE + 'explore.html?city=ghent', { waitUntil: 'load' });   // no view= in the URL: the session remembers List
+  await page.waitForSelector('.lp-map.is-live', { timeout: 30000 });
+  const remembered = await detent(page);
+  await page.goto(BASE + 'explore.html?city=ghent&view=map', { waitUntil: 'load' });   // the URL wins over the session
+  await page.waitForSelector('.lp-map.is-live', { timeout: 30000 });
+  const urlWins = await detent(page);
+  await page.context().close();
+  assert(list1.detent === 'full' && list1.view === 'list' && list1.pressed === 'true', `List: ${JSON.stringify(list1)}`);
+  assert(map1.detent === 'half' && map1.view === null && map1.pressed === 'false', `Map: ${JSON.stringify(map1)}`);
+  for (const k of ['probe', 'camera', 'selected', 'chip', 'q', 'digital', 'badge', 'count']) assert(list1[k] === map1[k] && map1[k] === list2[k], `${k}: ${list1[k]} → ${map1[k]} → ${list2[k]}`);
+  assert(list1.selected === id && list1.digital === 'true' && list1.q === 'Demo', JSON.stringify(list1));
+  assert(remembered === 'full' && urlWins === 'half', `session memory ${remembered}, ?view=map ${urlWins}`);
+  return `List ↔ Map ↔ List: same map instance, camera ${map1.camera}, ${id} selected, chip “${map1.chip}”, “Demo” typed, Digital on, “${map1.count}”; reload → List (session), ?view=map → Map`;
+});
+
+// P1 #3: zooming with + / − never produces a false empty list; the viewport empty state offers Zoom out / Show all.
+await check('+/− zoom never shows a false empty state (explore Ghent, 375)', async () => {
+  const page = await open('explore.html?city=ghent', 375, 812, { touch: true });
+  const steps = [];
+  for (const sel of ['in', 'in', 'in', 'out', 'out', 'out', 'out']) {
+    await page.click(`.maplibregl-ctrl-zoom-${sel}`);
+    await page.waitForFunction(() => !window.__psa.map.isMoving(), null, { timeout: 5000 });
+    await idle(page);
+    const s = await page.evaluate(() => {
+      const o = document.querySelector('.lp-map').getBoundingClientRect(), v = window.__psa.visibleBox();
+      const seen = [...document.querySelectorAll('#map .marker, #map .cluster')].filter((m) => { const b = m.getBoundingClientRect(), x = (b.left + b.right) / 2, y = m.classList.contains('cluster') ? (b.top + b.bottom) / 2 : b.bottom + 6; return b.width && x > o.left + v.left && x < o.left + v.right && y > o.top + v.top && y < o.top + v.bottom; }).length;
+      return { n: document.querySelectorAll('#results-list [data-shop]').length, seen, vempty: !document.querySelector('.lp-vempty').hidden, note: !!document.querySelector('#results-list .lp-citynote'), empty: !document.querySelector('.lp-empty').hidden, z: window.__psa.map.getZoom() };
+    });
+    assert(!s.empty, `“No perfect match.” shown at z${s.z.toFixed(2)}`);
+    assert(!(s.seen > 0 && s.n === 0), `false empty at z${s.z.toFixed(2)}: ${s.seen} markers on screen, list empty`);
+    assert((s.n === 0) === (s.vempty || s.note) && !(s.vempty && s.note), `viewport empty ${s.vempty}, city-level note ${s.note}, with ${s.n} listed`);   // one empty message: the note replaces it
+    steps.push(`${sel === 'in' ? '+' : '−'} z${s.z.toFixed(1)}: ${s.n} listed/${s.seen} on map`);
+  }
+  await page.context().close();
+  return steps.join(', ');
+});
+await check('viewport empty state: “No shops in this view”, Zoom out and Show all {n} (explore Ghent, 375)', async () => {
+  const page = await open('explore.html?city=ghent', 375, 812, { touch: true });
+  await page.evaluate(() => window.__psa.map.jumpTo({ center: [3.66, 51.108], zoom: 14.5 }));   // north-west corner of the extract: no demo shop
+  await page.waitForFunction(() => !document.querySelector('.lp-vempty').hidden, null, { timeout: 5000 });
+  const a = await page.evaluate(() => ({ text: document.querySelector('.lp-vempty b').textContent, all: document.querySelector('.lp-vempty [data-show-all]').textContent.trim(), n: document.querySelectorAll('#results-list [data-shop]').length,
+    count: document.querySelector('#results-count').textContent, empty: !document.querySelector('.lp-empty').hidden }));
+  const z0 = await zoom(page);
+  await page.click('.lp-vempty [data-zoom-out]');
+  await page.waitForFunction((z) => window.__psa.map.getZoom() < z - 0.5 && !window.__psa.map.isMoving(), z0, { timeout: 5000 });
+  const z1 = await zoom(page);
+  await page.evaluate(() => window.__psa.map.jumpTo({ center: [3.66, 51.108], zoom: 14.5 }));
+  await page.waitForFunction(() => !document.querySelector('.lp-vempty').hidden, null, { timeout: 5000 });
+  await page.click('.lp-vempty [data-show-all]');
+  await page.waitForFunction(() => document.querySelector('.lp-vempty').hidden && !window.__psa.map.isMoving(), null, { timeout: 6000 });
+  const n2 = (await listed(page)).length;
+  await page.context().close();
+  assert(a.text === 'No shops in this view' && a.n === 0 && !a.empty && /^0 shops match in this view/.test(a.count), JSON.stringify(a));
+  assert(a.all === 'Show all 10', `button: “${a.all}”`);   // the current search: the Ghent shops that match the filters
+  assert(n2 === 10, `Show all → ${n2} listed`);
+  return `“${a.text}” (“${a.count}”), Zoom out z${z0.toFixed(1)} → z${z1.toFixed(1)}, “${a.all}” → ${n2} listed`;
+});
+
+// P1 #4 (D-028, ADR-0005): city-precision shops rank by the expected distance R·f(d/R), and the card shows that same number.
+await check('D-028: Ghent order from the reference point, shown distance = ranking distance, D10 “≈ … approximate” (explore 1440)', async () => {
+  const page = await open('explore.html?city=ghent', 1440, 900);
+  const s = await page.evaluate(() => ({
+    ids: [...document.querySelectorAll('#results-list [data-shop]')].map((e) => e.getAttribute('data-shop')),
+    dist: [...document.querySelectorAll('#results-list [data-shop]')].map((e) => e.querySelector('.shop-card__dist')?.textContent || ''),
+    approxMarker: !!document.querySelector('#map .marker--approx[data-shop="D10"]'),
+    circle: !!document.querySelector('.approx-area') || window.__psa.map.getStyle().layers.some((l) => /approx|area|circle/.test(l.id)),
+  }));
+  await page.evaluate(() => window.__psa.focusShop('D10'));
+  await page.waitForSelector('.maplibregl-popup .lp-pop__dist', { timeout: 6000 });
+  const pop = await page.locator('.maplibregl-popup .lp-pop__dist').textContent();
+  await page.context().close();
+  const km = s.dist.map((t) => parseFloat(t.replace('≈ ', '')));
+  const d10 = s.dist[s.ids.indexOf('D10')];
+  assert(s.ids.join() === 'D01,D07,D09,D02,D08,D03,D05,D10,D04,D06', `order ${s.ids.join()}`);
+  assert(km.every((v, i) => i === 0 || v >= km[i - 1]), `shown distances not ascending: ${s.dist.join(' | ')}`);
+  assert(/^≈ \d+\.\d km · approximate \(city-level location\)$/.test(d10) && pop === d10, `D10 card “${d10}”, popover “${pop}”`);
+  assert(s.dist.filter((t, i) => s.ids[i] !== 'D10').every((t) => /^\d+\.\d km$/.test(t)), `exact labels: ${s.dist.join(' | ')}`);
+  assert(s.approxMarker && !s.circle, `approx marker ${s.approxMarker}, area circle ${s.circle}`);
+  return `${s.ids.join(' ')}; ${s.dist.join(' · ')}; popover “${pop}”; dashed marker, no area circle`;
+});
+
+// P1 #3: one-finger pan on phones (no cooperative-gesture overlay); dragging the list never moves the map.
+await check('phones: one-finger touch pan moves the map, no gesture overlay; list drag leaves the map still (375)', async () => {
+  const page = await open('explore.html', 375, 812, { touch: true });
+  const cdp = await page.context().newCDPSession(page);
+  const swipe = async ([x0, y0], [x1, y1]) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0 }] });
+    for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + ((x1 - x0) * i) / 8, y: y0 + ((y1 - y0) * i) / 8 }] }); await page.waitForTimeout(16); }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(600);
+  };
+  const center = () => page.evaluate(() => window.__psa.map.getCenter().toArray().map((v) => +v.toFixed(5)).join());
+  // a point on bare map: between the switch row and the sheet, not on a marker or control
+  const p = await page.evaluate(() => {
+    const top = document.querySelector('.lp-switch').getBoundingClientRect().bottom + 16, bottom = document.querySelector('.lp-results').getBoundingClientRect().top - 90;
+    for (let y = top; y < bottom; y += 12) for (let x = 24; x < innerWidth - 120; x += 12) if (document.elementFromPoint(x, y)?.matches('canvas.maplibregl-canvas')) return [x, y];
+    return null;
+  });
+  assert(p, 'no bare map point found');
+  const c0 = await center();
+  await swipe(p, [p[0] + 70, p[1] + 50]);
+  const c1 = await center();
+  const coop = await page.evaluate(() => ({ enabled: window.__psa.map.cooperativeGestures.isEnabled(), overlay: !!document.querySelector('.maplibregl-cooperative-gesture-screen.maplibregl-show') }));
+  await page.evaluate(() => window.__psa.setDetent('full'));
+  await settle(page);
+  const lb = await page.locator('#results-list').boundingBox();
+  const c2 = await center();
+  await swipe([lb.x + lb.width / 2, lb.y + lb.height - 40], [lb.x + lb.width / 2, lb.y + 60]);
+  const c3 = await center();
+  const over = await page.evaluate(() => getComputedStyle(document.querySelector('#results-list')).overscrollBehaviorY);
+  await page.context().close();
+  assert(c1 !== c0, 'one-finger swipe did not pan the map');
+  assert(!coop.enabled && !coop.overlay, `cooperative gestures ${JSON.stringify(coop)}`);
+  assert(c3 === c2 && over === 'contain', `list drag moved the map (${c2} → ${c3}) or overscroll ${over}`);
+  return `swipe pans ${c0} → ${c1}; no cooperative overlay; list swipe keeps ${c3}; overscroll-behavior ${over}`;
+});
+
+// 44px marker hit areas on phones, the whole card is tappable, and keyboard order follows COMPONENT-STATES §3a.
+await check('phone markers: 44×44 hit area around the 28×22 label; tap at the edge selects (explore Ghent, 375)', async () => {
+  const page = await open('explore.html?city=ghent', 375, 812, { touch: true });
+  const m = await page.evaluate(() => {
+    for (const el of document.querySelectorAll('#map .marker')) {
+      const b = el.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+      const pts = [[cx - 20, cy], [cx + 20, cy], [cx, cy - 20], [cx, cy + 20]];
+      if (pts.every(([x, y]) => el.contains(document.elementFromPoint(x, y)))) return { id: el.getAttribute('data-shop'), w: Math.round(b.width), h: Math.round(b.height), x: cx + 19, y: cy };
+    }
+    return null;
+  });
+  assert(m, 'no marker answers taps 20px from its centre on all four sides');
+  await page.touchscreen.tap(m.x, m.y);
+  await page.waitForFunction((i) => document.querySelector(`#results-list [data-shop="${i}"]`)?.getAttribute('aria-current') === 'true', m.id, { timeout: 5000 });
+  await page.context().close();
+  return `${m.id}: ${m.w}×${m.h} label, taps ±20px all hit it; a tap 19px right of centre selected it`;
+});
+for (const url of ['index.html', 'explore.html']) {
+  await check(`phone focus order ${url} (375): search → filters → view switch → sheet → list → map`, async () => {
+    const page = await open(url, 375, 812, { touch: true });
+    await page.focus('#q');
+    const stops = [];
+    for (let i = 0; i < 40 && !stops.includes('map'); i++) {
+      await page.keyboard.press('Tab');
+      stops.push(await page.evaluate(() => {
+        const a = document.activeElement;
+        if (a.matches('[data-filters-open]')) return 'filters';
+        if (a.matches('[data-view-set]')) return 'switch';
+        if (a.matches('.sheet__handle')) return 'handle';
+        if (a.matches('.lp-sortinfo summary')) return 'sort-info';
+        if (a.closest('#results-list')) return 'list';
+        if (a.closest('#map')) return 'map';
+        return a.tagName.toLowerCase() + '.' + String(a.className).split(' ')[0];
+      }));
+    }
+    await page.context().close();
+    const seq = stops.filter((k, i) => k !== stops[i - 1]);
+    assert(seq.join() === 'filters,switch,handle,sort-info,list,map', `order: ${seq.join(' → ')}`);
+    return `#q → ${seq.join(' → ')} (${stops.length} Tabs)`;
+  });
+}
+await check('Esc closes the phone menu and returns focus to Menu (375)', async () => {
+  const page = await open('explore.html', 375, 812, { live: false });
+  await page.click('.site-header__menu');
+  const opened = await page.evaluate(() => document.getElementById('top-header').classList.contains('is-open'));
+  await page.keyboard.press('Escape');
+  const s = await page.evaluate(() => ({ open: document.getElementById('top-header').classList.contains('is-open'), focus: !!document.activeElement?.matches('.site-header__menu'), expanded: document.querySelector('.site-header__menu').getAttribute('aria-expanded') }));
+  await page.context().close();
+  assert(opened && !s.open && s.focus && s.expanded === 'false', `opened ${opened}, after Esc ${JSON.stringify(s)}`);
+  return 'Menu opens; Esc closes it, aria-expanded=false, focus on Menu';
+});
+await check('D-026 board: both phone frames go live (Option 1 map at half, Option 2 list)', async () => {
   const page = await open('d026-board.html', 1440, 1200, { live: false });
   const frames = page.frames().slice(1);
   for (const f of frames) await f.waitForSelector('.lp-map.is-live', { timeout: 30000 });
-  const modes = await Promise.all(frames.map((f) => f.evaluate(() => document.querySelector('[data-atlas]').getAttribute('data-mode'))));
+  const snapsNow = await Promise.all(frames.map((f) => f.evaluate(() => document.querySelector('.lp-results').getAttribute('data-detent'))));
   await page.context().close();
-  assert(frames.length === 2 && modes.join() === 'map,list', `frames ${frames.length}, modes ${modes}`);
-  return `2 live frames: ${modes.join(' | ')}`;
+  assert(frames.length === 2 && snapsNow.join() === 'half,full', `frames ${frames.length}, snaps ${snapsNow}`);
+  return `2 live frames: ${snapsNow.join(' | ')}`;
+});
+
+// ---------- Follow-up fix pass (independent review 2): A–H ----------
+// CDP touch drag (real gesture pipeline): returns where the scroll went.
+async function touchDrag(page, x, y0, dy) {
+  const cdp = await page.context().newCDPSession(page);
+  const t = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+  await page.evaluate(() => { scrollTo(0, 0); const l = document.querySelector('#results-list'); if (l) l.scrollTop = 0; });
+  await page.waitForTimeout(250);
+  await t('touchStart', y0);
+  for (let i = 1; i <= 8; i++) { await page.waitForTimeout(16); await t('touchMove', y0 + (dy * i) / 8); }
+  await t('touchEnd', y0 + dy);
+  await page.waitForTimeout(500);
+  return page.evaluate(() => ({ page: Math.round(scrollY), list: Math.round(document.querySelector('#results-list')?.scrollTop || 0) }));
+}
+
+// A: a drag anywhere on the sheet scrolls the list (never the page), including from the bottom 90px, at half and near-full;
+// where nothing can scroll (the viewport empty state) the page stays put too.
+await check('A · sheet drags from the bottom zone scroll the list, never the page (375×812 half + near-full, empty state)', async () => {
+  const page = await open('explore.html', 375, 812, { touch: true });
+  const out = [];
+  for (const d of ['half', 'full']) {
+    await page.evaluate((x) => window.__psa.setDetent(x), d);
+    await settle(page);
+    for (const y0 of [812 - 70, 812 - 20]) {
+      const r = await touchDrag(page, 150, y0, -80);
+      assert(r.page === 0 && r.list > 0, `${d}, drag from y=${y0}: page ${r.page}px, list ${r.list}px`);
+      out.push(`${d}@${y0}: list ${r.list}px`);
+    }
+  }
+  await page.evaluate(() => { window.__psa.setDetent('half'); window.__psa.map.jumpTo({ center: [3.66, 51.108], zoom: 14.5 }); });
+  await page.waitForFunction(() => !document.querySelector('.lp-vempty').hidden, null, { timeout: 5000 });
+  await settle(page);
+  const vb = await page.locator('.lp-vempty').boundingBox();
+  const e = await touchDrag(page, vb.x + 40, vb.y + vb.height / 2, -80);
+  await page.context().close();
+  assert(e.page === 0, `drag on the empty state scrolled the page by ${e.page}px`);
+  return out.join(', ') + '; empty state: page 0px';
+});
+
+// B + C: at the five phone sizes, the map band (overlay → sheet top) and the unobstructed share (canvas on top, sampled every
+// 4px over the whole screen), and no marker or cluster under the switch, plate chip, controls or attribution.
+for (const [w, h, band, unob] of [[320, 568, 40, 30], [375, 560, 40, 30], [375, 812, 45, 37], [390, 844, 45, 37], [430, 932, 45, 37]]) {
+  await check(`B+C · ${w}×${h}: map band ≥ ${band}%, unobstructed ≥ ${unob}%, no marker under the switch or controls (landing + explore)`, async () => {
+    const notes = [];
+    for (const url of ['index.html', 'explore.html']) {
+      const page = await open(url, w, h, { touch: true });
+      const m = await page.evaluate(() => {
+        let tot = 0, hit = 0;
+        for (let y = 2; y < innerHeight; y += 4) for (let x = 2; x < innerWidth; x += 4) { tot++; const el = document.elementFromPoint(x, y); if (el && (el.classList.contains('maplibregl-canvas') || el.closest('.maplibregl-canvas-container'))) hit++; }
+        const sheet = document.querySelector('.lp-results').getBoundingClientRect();
+        const top = document.querySelector('.lp-hero') ? document.querySelector('.lp-search').getBoundingClientRect().bottom : document.querySelector('.lp-map').getBoundingClientRect().top;
+        const obst = [...document.querySelectorAll('.lp-switch, .lp-plate-chip, #map .maplibregl-ctrl-group, #map .maplibregl-ctrl-attrib')].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+        const under = [...document.querySelectorAll('#map .marker, #map .cluster')].filter((el) => { const r = el.getBoundingClientRect(); return r.width && obst.some((o) => r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top); }).map((el) => el.textContent);
+        return { band: (100 * (sheet.top - top)) / innerHeight, unob: (100 * hit) / tot, under };
+      });
+      await page.context().close();
+      assert(m.band >= band && m.unob >= unob, `${url}: band ${m.band.toFixed(1)}%, unobstructed ${m.unob.toFixed(1)}%`);
+      assert(!m.under.length, `${url}: markers under the switch or controls: ${m.under.join(', ')}`);
+      notes.push(`${url.replace('.html', '')} ${m.band.toFixed(1)} / ${m.unob.toFixed(1)}%`);
+    }
+    return notes.join('; ') + ' (band / unobstructed); no marker under an overlay';
+  });
+}
+
+// D: clusters keep their own accessible name (MapLibre writes "Map marker" into aria-label on creation).
+await check('D · clusters are named “Cluster of {n} shops. Zoom in”, never “Map marker” (landing 1440 + 375)', async () => {
+  const names = [];
+  for (const [w, h] of [[1440, 900], [375, 812]]) {
+    const page = await open('index.html', w, h, { touch: w < 768 });
+    names.push(...(await page.evaluate(() => [...document.querySelectorAll('#map .cluster, #map .marker')].map((e) => e.getAttribute('aria-label')))));
+    await page.context().close();
+  }
+  const clusters = names.filter((n) => /^Cluster/.test(n || ''));
+  assert(clusters.length && clusters.every((n) => /^Cluster of \d+ shops\. Zoom in$/.test(n)), `cluster names: ${clusters.join(' | ')}`);
+  assert(!names.some((n) => !n || n === 'Map marker'), `unnamed or “Map marker”: ${names.filter((n) => !n || n === 'Map marker').length}`);
+  return `${clusters.length} clusters, e.g. “${clusters[0]}”; ${names.length - clusters.length} markers named “{n}. {shop}, {city}”`;
+});
+
+// E + F: the sort note names the real anchor; D10 (city level) counts at the default city zoom and leaves the map, the count
+// and the list at street zoom, where one note row offers to zoom out (ADR-0005 §5 proposal).
+await check('E+F · sort note names the anchor; D10 in view at the city zoom, replaced by the city-level note at z13+ (explore 375)', async () => {
+  const page = await open('explore.html', 375, 812, { touch: true });
+  const state = () => page.evaluate(() => ({ list: [...document.querySelectorAll('#results-list [data-shop]')].map((e) => e.getAttribute('data-shop')), marker: (() => { const m = document.querySelector('#map .marker[data-shop="D10"]'); return !!m && m.getBoundingClientRect().width > 0; })(),
+    note: document.querySelector('#results-list .lp-citynote p')?.textContent || '', btn: !!document.querySelector('#results-list .lp-citynote [data-zoom-out]'), count: document.querySelector('#results-count').textContent, z: window.__psa.map.getZoom(),
+    sort: document.querySelector('.lp-sortinfo__text').textContent }));
+  const a = await state();
+  await page.evaluate(() => window.__psa.map.jumpTo({ center: [3.7245, 51.0545], zoom: 13.2 }));   // the Ghent reference point (old town)
+  await page.waitForFunction(() => !!document.querySelector('#results-list .lp-citynote'), null, { timeout: 5000 });
+  const b = await state();
+  const sheetUi = await page.evaluate(() => {
+    const sheet = document.querySelector('.lp-results').getBoundingClientRect(), p = document.querySelector('#results-list .lp-citynote p').getBoundingClientRect();
+    const buttons = [...document.querySelectorAll('.lp-results [data-zoom-out]')].filter((e) => e.getBoundingClientRect().width > 0).length;
+    return { buttons, textVisible: p.top >= sheet.top && p.bottom <= Math.min(sheet.bottom, innerHeight) };
+  });
+  await page.click('#results-list .lp-citynote [data-zoom-out]');   // one tap: straight to a zoom that includes D10
+  await page.waitForFunction(() => !window.__psa.map.isMoving() && !!document.querySelector('#results-list [data-shop="D10"]'), null, { timeout: 6000 });
+  const zAfter = await zoom(page);
+  const back = await state();
+  await page.goto(BASE + 'index.html', { waitUntil: 'load' });
+  await page.waitForSelector('.lp-map.is-live', { timeout: 30000 });
+  const landingSort = await page.locator('.lp-sortinfo__text').textContent();
+  await page.context().close();
+  assert(a.list.includes('D10') && a.marker && !a.note, `city zoom z${a.z.toFixed(1)}: ${JSON.stringify(a)}`);
+  assert(!b.list.includes('D10') && !b.marker && b.btn && b.note === '1 more shop in Ghent is listed at city level. Zoom out to include it.', `z13.2: ${JSON.stringify(b)}`);
+  assert(sheetUi.buttons === 1 && sheetUi.textVisible, `z13.2 sheet: ${JSON.stringify(sheetUi)}`);
+  assert(back.list.includes('D10') && back.marker && !back.note, `after one Zoom out (z${zAfter.toFixed(1)}): ${JSON.stringify(back)}`);
+  assert(/^Sorted by relevance, then distance from Ghent centre and name, never by payment\. City-level shops use the average distance across their municipality\.$/.test(a.sort), `explore note: ${a.sort}`);
+  assert(landingSort.includes('distance from the centre of the map view'), `landing note: ${landingSort}`);
+  return `z${a.z.toFixed(1)}: D10 listed + drawn; z13.2: “${b.note}”, one Zoom out, text fully visible; one tap → z${zAfter.toFixed(1)}, D10 back; notes name Ghent centre / the map view centre`;
+});
+
+// G: labels at the default city zoom, and the greedy pass keeps them off each other and off markers at z12.5.
+await check('G · district names at the city zoom; no label overlaps a label or marker at z12.5 (explore 375 + 1440)', async () => {
+  const visible = (page) => page.evaluate(() => {
+    const els = [...document.querySelectorAll('.lp-hood')].filter((e) => !e.classList.contains('is-hidden') && getComputedStyle(e).display !== 'none'), ls = els.map((e) => e.getBoundingClientRect());
+    const far = els.filter((e) => !e.hasAttribute('data-near')).map((e) => e.textContent);
+    const ms = [...document.querySelectorAll('#map .marker, #map .cluster')].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+    const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    return { n: ls.length, far, clash: ls.some((a, i) => ls.some((b, j) => j > i && hit(a, b)) || ms.some((m) => hit(a, m))), z: window.__psa.map.getZoom() };
+  });
+  const p1 = await open('explore.html', 375, 812, { touch: true });
+  const a = await visible(p1);
+  await p1.context().close();
+  const p2 = await open('explore.html', 1440, 900);
+  await p2.evaluate(() => window.__psa.map.jumpTo({ center: [3.7245, 51.0545], zoom: 12.5 }));
+  await idle(p2);
+  await p2.waitForTimeout(300);
+  const b = await visible(p2);
+  await p2.context().close();
+  assert(a.n >= 3 && !a.clash && !a.far.length, `375 z${a.z.toFixed(1)}: ${a.n} names, clash ${a.clash}, far names ${a.far.join(', ')}`);
+  assert(b.n >= 3 && !b.clash, `1440 z12.5: ${b.n} names, clash ${b.clash}`);
+  return `375 z${a.z.toFixed(1)}: ${a.n} names, all within 3.5 km of the reference point; 1440 z12.5: ${b.n} names; no overlaps`;
+});
+
+// 1: every phone default framing shows the OSM street plate (zoom ≥ 9.5, where its layers start).
+const OSM_LAYERS = ['osm-water', 'osm-waterways', 'osm-green', 'osm-major', 'osm-mid', 'osm-rail', 'osm-minor'];
+await check('1 · phone default framings show the OSM street plate: zoom ≥ 9.5, water and major roads drawn (explore 320×568, 375×560, 375×812)', async () => {
+  const out = [];
+  for (const [w, h] of [[320, 568], [375, 560], [375, 812]]) {
+    const page = await open('explore.html', w, h, { touch: true });
+    const r = await page.evaluate((ids) => ({ z: window.__psa.map.getZoom(), layers: ids.filter((id) => window.__psa.map.queryRenderedFeatures({ layers: [id] }).length),
+      names: [...document.querySelectorAll('.lp-hood')].filter((e) => !e.classList.contains('is-hidden') && getComputedStyle(e).display !== 'none').length }), OSM_LAYERS);
+    await page.context().close();
+    assert(r.z >= 9.5 - 1e-6 && r.layers.includes('osm-water') && r.layers.includes('osm-major'), `${w}×${h}: z${r.z.toFixed(2)}, layers ${r.layers.join(', ')}`);
+    out.push(`${w}×${h} z${r.z.toFixed(2)}: ${r.layers.map((l) => l.slice(4)).join('/')}, ${r.names} names`);
+  }
+  return out.join('; ');
+});
+
+// 2: a listed shop's marker never tucks under the switch row, the plate chip, the controls or the attribution (the box keeps
+// a marker's 28px body clear), at street zooms too.
+await check('2 · listed markers stay clear of the switch and the controls at z10–12 (explore 375×812 z10.5 + z12, 320×568 z10)', async () => {
+  const out = [];
+  for (const [w, h, zs] of [[375, 812, [10.5, 12]], [320, 568, [10]]]) {
+    const page = await open('explore.html', w, h, { touch: true });
+    const c = await page.evaluate(() => window.__psa.map.getCenter().toArray());
+    for (const z of zs) {
+      await page.evaluate(([cc, zz]) => window.__psa.map.jumpTo({ center: cc, zoom: zz }), [c, z]);
+      await idle(page);
+      const r = await page.evaluate(() => {
+        const obst = [...document.querySelectorAll('.lp-switch, .lp-plate-chip, #map .maplibregl-ctrl-group, #map .maplibregl-ctrl-attrib')].map((e) => e.getBoundingClientRect()).filter((b) => b.width);
+        const ids = [...document.querySelectorAll('#results-list [data-shop]')].map((e) => e.getAttribute('data-shop'));
+        const under = ids.filter((id) => { const m = document.querySelector(`#map .marker[data-shop="${id}"]`), b = m && m.getBoundingClientRect(); return b && b.width && obst.some((o) => b.left < o.right && b.right > o.left && b.top < o.bottom && b.bottom > o.top); });
+        return { n: ids.length, under };
+      });
+      assert(!r.under.length, `${w}×${h} z${z}: listed but under an overlay: ${r.under.join(', ')}`);
+      out.push(`${w}×${h} z${z}: ${r.n} listed, all clear`);
+    }
+    await page.context().close();
+  }
+  return out.join('; ');
+});
+
+// 5: the ⓘ sort note opens fully readable, “How sorting works” included, on short phones too.
+await check('5 · the ⓘ sort note opens fully inside the sheet and the screen (explore 320×568, 375×560, 375×812)', async () => {
+  const out = [];
+  for (const [w, h] of [[320, 568], [375, 560], [375, 812]]) {
+    const page = await open('explore.html', w, h, { touch: true });
+    await page.click('.lp-sortinfo summary');
+    await settle(page);
+    const r = await page.evaluate(() => {
+      const link = document.querySelector('.lp-sortinfo p a'), p = document.querySelector('.lp-sortinfo p').getBoundingClientRect(), a = link.getBoundingClientRect(), f = link.getClientRects()[0], s = document.querySelector('.lp-results').getBoundingClientRect();
+      const inside = (b) => b.top >= s.top && b.bottom <= Math.min(s.bottom, innerHeight) && b.left >= 0 && b.right <= innerWidth;
+      return { note: inside(p), link: inside(a) && link.contains(document.elementFromPoint(f.left + f.width / 2, f.top + f.height / 2)), detent: document.querySelector('.lp-results').getAttribute('data-detent') };   // first line box: the link may wrap
+    });
+    await page.context().close();
+    assert(r.note && r.link, `${w}×${h}: ${JSON.stringify(r)}`);
+    out.push(`${w}×${h}: readable at ${r.detent}`);
+  }
+  return out.join('; ');
+});
+
+// H: the icon-only Filters button stays a 44×44 target and keeps its name.
+await check('H · Filters is ≥ 44×44 and named “Filters” at 320 (landing + explore)', async () => {
+  const out = [];
+  for (const url of ['index.html', 'explore.html']) {
+    const page = await open(url, 320, 568, { touch: true });
+    const b = await page.evaluate(() => { const e = document.querySelector('[data-filters-open]'), r = e.getBoundingClientRect(); return { w: r.width, h: r.height, name: e.textContent.trim() }; });
+    await page.context().close();
+    assert(b.w >= 44 && b.h >= 44 && b.name.startsWith('Filters'), `${url}: ${JSON.stringify(b)}`);
+    out.push(`${url.replace('.html', '')} ${Math.round(b.w)}×${Math.round(b.h)}`);
+  }
+  return out.join(', ');
 });
 
 // axe-core on the live states (markers, popover, controls, sheet, filter sheet) that the static axe-check.mjs pass may not reach.
-for (const [url, w, h, label, prep] of [['index.html?city=ghent&select=D01', 1440, 900, 'landing live + popover @1440'], ['index.html', 390, 844, 'landing live @390'],
-  ['explore.html?mode=map', 390, 844, 'explore map-first @390'], ['explore.html?mode=list', 390, 844, 'explore list-first @390'],
+for (const [url, w, h, label, prep] of [['index.html?city=ghent&select=D01', 1440, 900, 'landing live + popover @1440'], ['index.html', 375, 812, 'landing phone shell @375'],
+  ['explore.html', 390, 844, 'explore map-first @390'], ['explore.html?view=list', 390, 844, 'explore list view @390'], ['explore.html', 320, 640, 'explore phone shell @320'],
   ['explore.html?city=ghent', 390, 844, 'explore filter sheet open @390', async (p) => { await p.click('[data-filters-open]'); await p.waitForSelector('#ex-filters[open]'); }],
   ['index.html?theme=dark&city=ghent&select=D01', 1440, 900, 'landing live dark @1440'], ['explore.html?city=ghent&select=D10', 1440, 900, 'explore + approximate popover @1440'],
   ['d026-board.html', 1440, 1200, 'D-026 board (frames tested above)']]) {

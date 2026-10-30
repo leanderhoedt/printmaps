@@ -1,91 +1,88 @@
-# Social and preview assets: screenshot review
+# Social, share and preview assets: screenshot review
 
-**Source:** `docs/brand/validation/social/social.html`. One file. `?asset=ig-cover|ig-feature|story|story-guides|og-home|og-city|og-shop|preview-board`; with no parameter it shows a scaled board.
-**Status:** ILLUSTRATIVE · DEMO DATA. Fictional `Demo …` fixtures, city-level, no contact data. Every number carries "Counts from demo fixtures".
-**Tokens:** `docs/brand/DESIGN-TOKENS.md`. The values are inlined because `atlas.css` did not exist at build time. Only token colours are used, including the dark `--map-*` and dark marker tokens on dark plates. Space Grotesk uses 500 and 700 only. **S6/S7** come from the shared `docs/brand/system/signatures.js`, with no local generator. Copy templates follow `docs/brand/COPY.md` §10.
-**Rendered:** 2026-10-29, installed Google Chrome via Playwright 1.56.1.
+**Source:** `docs/brand/validation/social/social.html`. One file. `?asset=<name>`; with no parameter it shows a scaled board.
+**Status:** ILLUSTRATIVE · DEMO DATA. Fictional `Demo …` fixtures: positions are synthetic demo points, no street addresses, no contact data.
+**Map:** the landing's street-level `plate-ghent.svg` (OpenStreetMap data, © OpenStreetMap contributors, ODbL 1.0). It is copied in with the Ghent fixtures from `landing/data/shops-demo.geojson` by `sync-plate.mjs`, so the social assets show the same geography and demo positions as the landing. Every asset that shows the plate prints "© OpenStreetMap contributors".
+**Tokens:**
+- Values come from `docs/brand/DESIGN-TOKENS.md`, inlined. Dark plates use the dark `--map-*` and dark marker tokens.
+- Space Grotesk 500/700 only.
+- S6 and S7 come from `docs/brand/system/signatures.js`.
+- Copy follows `docs/brand/COPY.md` §10.
+**Rendered:** 2026-10-30, installed Google Chrome via Playwright 1.56.1.
 
-## Reproduce
+## Re-shoot (run from the repo root; needs network for fonts)
 ```sh
-cd <scratch dir>
-F="file://$REPO/docs/brand/validation/social/social.html"; O="$REPO/docs/brand/screenshots/social"
-pw(){ npx -y playwright@1.56.1 screenshot --channel=chrome "$@" --wait-for-timeout=2200; }
-pw --viewport-size=1080,1350 "$F?asset=ig-cover"     "$O/ig-cover-1080x1350.png"
-pw --viewport-size=1080,1350 "$F?asset=ig-feature"   "$O/ig-feature-1080x1350.png"
-pw --viewport-size=1080,1920 "$F?asset=story"        "$O/story-1080x1920.png"
-pw --viewport-size=1080,1920 "$F?asset=story-guides" "$O/story-guides-1080x1920.png"
-pw --viewport-size=1200,630  "$F?asset=og-home"      "$O/og-home-1200x630.png"
-pw --viewport-size=1200,630  "$F?asset=og-city"      "$O/og-city-1200x630.png"
-pw --viewport-size=1200,630  "$F?asset=og-shop"      "$O/og-shop-1200x630.png"
+node docs/brand/validation/social/sync-plate.mjs            # re-copy plate-ghent.svg + Ghent fixtures from the landing
+F="file://$PWD/docs/brand/validation/social/social.html"; O="$PWD/docs/brand/screenshots/social"
+cd "$(mktemp -d)"                                            # keeps npx files out of the repo
+pw(){ npx -y playwright@1.56.1 screenshot --channel=chrome "$@" --wait-for-timeout=2500; }
+for a in ig-cover:1080,1350 ig-feature:1080,1350 story:1080,1920 story-guides:1080,1920 \
+         share-d01-4x5:1080,1350 share-d01-story:1080,1920 share-d01-story-guides:1080,1920 \
+         share-d10-4x5:1080,1350 share-d10-story:1080,1920 og-home:1200,630 og-city:1200,630 og-shop:1200,630; do
+  n=${a%%:*}; v=${a##*:}; pw --viewport-size=$v "$F?asset=$n" "$O/$n-${v/,/x}.png"; done
 pw --full-page --viewport-size=1700,900 "$F?asset=preview-board" "$O/preview-crop-board.png"
+python3 -c "import struct,glob,re;[print(f,struct.unpack('>II',open(f,'rb').read(24)[16:24]),'ok' if not re.search(r'(\d+)x(\d+)\.png$',f) or struct.unpack('>II',open(f,'rb').read(24)[16:24])==tuple(map(int,re.search(r'(\d+)x(\d+)\.png$',f).groups())) else 'SIZE MISMATCH') for f in sorted(glob.glob('$O/*.png'))]"
 ```
 
-## Screenshots (signature and IHDR size checked by script; all exact)
-| File | Palette | Size |
+## Screenshots (exact sizes, verified)
+| File | What | Size |
 |---|---|---|
-| `ig-cover-1080x1350.png` | Vermilion field | 1080×1350 |
-| `ig-feature-1080x1350.png` | Ink plate | 1080×1350 |
-| `story-1080x1920.png` | Ink plate | 1080×1920 |
-| `story-guides-1080x1920.png` | same + 250px safe bands + 1080×1350 grid crop | 1080×1920 |
-| `og-home-1200x630.png` | Vermilion card on a dark map | 1200×630 |
-| `og-city-1200x630.png` | Ink card on a paper map | 1200×630 |
-| `og-shop-1200x630.png` | Paper card on a dark map | 1200×630 |
+| `ig-cover-1080x1350.png` | The Print Map No. 01, Vermilion field | 1080×1350 |
+| `ig-feature-1080x1350.png` | Finishing Finder: Foil, Ink plate | 1080×1350 |
+| `story-1080x1920.png`, `story-guides-…` | Ghent story / Reel cover (+ safe areas and 4:5 grid crop) | 1080×1920 |
+| `share-d01-4x5-1080x1350.png` | **Shop share, D01 (exact)**: "Listed on Print Shop Atlas" | 1080×1350 |
+| `share-d01-story-1080x1920.png`, `share-d01-story-guides-…` | D01 share story (+ safe areas and **sticker zone**) | 1080×1920 |
+| `share-d10-4x5-1080x1350.png` | **Shop share, D10 (city-level)** | 1080×1350 |
+| `share-d10-story-1080x1920.png` | D10 share story | 1080×1920 |
+| `og-home-1200x630.png`, `og-city-…`, `og-shop-…` | Open Graph cards | 1200×630 |
 | `preview-crop-board.png` | each OG at full size, 4:3 and 1:1 centre crops | 1700×1326 |
 
-## Recognisable without the logo
-Every asset carries the signatures from DESIGN-TOKENS §5:
-- crop-mark frame (S2), numbered label markers (S1), plate caption (S3), grid references (S4);
-- catalogue numbers (S5);
-- S6 contour field via `psaSignatures.contour('ghent', {width, height})` on the cover, feature and story. This is the same call convention as the landing (`atlas-map.js`), so Ghent keeps one fingerprint. The spec says 1px paper at 12%; it is drawn 2px because the artboards export at 2× display scale.
-- S7 halftone via `psaSignatures.halftone()` with the spec defaults (8px pitch, radius 0.6–2.2). It is fed by the 10 demo fixture points, laid out in a 150×96 UI-px panel and shown at 1.27× on the cover ("Shop density · demo"). Literal 1:1 dots would vanish at Instagram display scale.
+## What this round (D-025 P1) changed
+- **Shop share templates** ("Listed on Print Shop Atlas", 4:5 and 9:16):
+  - The shop name is the hero, with city and capabilities.
+  - Evidence labels are truthful and dated (Editor checked · 03 Sep 2026, Owner reported · 12 Oct 2026).
+  - D01 shows its separate "Owner claimed · since 14 Aug 2026" and "Capabilities reviewed: 1 of 5" lines (FR-029).
+  - **D10 is city-level:** "Ghent · exact location not public". It shows only the system's **dashed approximate marker** (atlas.css `.marker--approx`: dashed outline, no notch) at the Ghent reference point (3.725, 51.054). The inset is at city scale, so it implies no street position. **No pin and no area circle** (ADR-0005 revised: a circle's size would imply precision we don't have). Its only capability is Digital, *Not confirmed* (imported 01 Aug 2026).
+  - Story **sticker zone** at y 1340–1486 is kept empty in the clean file and marked in the guides file.
+  - Attribution is small ("A project by PREPTA").
+- **Identical markers on city/promo assets.** No vermilion "01" highlight anywhere. The cover, story and city/home OG markers are also **unnumbered**: numbers are list positions, and without a list they read as ranks. The feature keeps "05"/"01" because they key its list rows. The shop OG shows only that shop's own marker.
+- **Disclosures ≥ 26px** on 1080-wide artboards: ILLUSTRATIVE · DEMO DATA, "Counts from demo fixtures", "A project by PREPTA". OG cards (1200-wide, shown at about 0.4×) use 18–20px, up from 14–17px.
+- **Copy:** "3 shops print offset or digital in-house"; "10 demo shops listed" (9 pins + 1 city-level approximate marker, so "mapped" would overstate it).
+- **Street-level map:**
+  - All Ghent plates use the OSM plate with Web Mercator positions from the landing fixtures.
+  - Cover and story views are fitted so **every exact shop is visible**. The cover plate became near-square (546×528) beside a data column.
+  - OSM labels are hidden in close insets and OG backgrounds, where they would scale up to about 40px.
+  - OG views are capped at the plate width (no empty map edges).
 
-## Contrast (computed)
+## Fix, 2026-10-30: ADR-0005 revised (flagged by the profile builder)
+The dashed 2 km "city-level area" circle was removed from **every** asset that drew it. That was the D10 share 4:5 and story, but also the cover, story, story-guides and the home/city OG cards, which had drawn it for D10 too.
+- They now show only the dashed approximate marker at the Ghent reference point.
+- Captions read "Dashed marker: a shop shown at city level, not its address" (cover) and "dashed marker: city level" (story). The alt text was updated.
+- The `.area` CSS and `AREA_R` were deleted.
+- Re-shot at exact sizes: `share-d10-4x5`, `share-d10-story`, `ig-cover`, `story`, `story-guides`, `og-home`, `og-city`, `preview-crop-board`, plus the logo boards that embed the cover.
+
+## Fix, 2026-10-30: after the independent D-025 re-review
+- **No rank-like numbers on shop assets.** "No. 001 · Ghent" read as "#1 in Ghent", so the share templates now say "Print shop · Ghent" and the shop OG says "Ghent · demo data". Catalogue numbers stay on profiles. The series titles ("The Print Map — No. 01") are issue numbers and stay.
+- **D10 share card:** the negative line "No in-house capability confirmed yet" is gone. The capability row already says *Not confirmed* with its evidence label.
+- **Disclosure sizes:** the OSM credit and the precision line in share insets are 26px (were 20–22), the story credit is 26px (was 22), and the OG map credit is 20px (was 16).
+- "Find us on / Print Shop Atlas" breaks before the product name instead of leaving "Atlas" alone.
+- `social.html` was re-synced from the rebuilt `plate-ghent.svg` (`sync-plate.mjs`). All 12 artboards and the crop board were re-shot at exact sizes.
+
+## Earlier rounds
+- Fix pass 2026-10-30: tokens only; shared S6/S7; dated OG labels; D01 wording.
+- First build 2026-10-29: crop marks, palette rebalancing, crop-safe OG cards.
+
+## Contrast (all pairs already listed for `contrast.mjs`; nothing new this round)
 | Pair | Ratio | Use |
 |---|---|---|
-| paper / `#C2381F` | 4.93:1 | all text on the Vermilion field |
-| ink / `#C2381F` | 3.01:1 | display only (the 262px "?") |
-| paper / ink | 14.86:1 | Ink plate text |
-| `#BAC5CB` / ink | 9.28:1 | secondary text on Ink plate |
-| `#EC5037` / ink | 4.48:1 | display only (≥ 66px headlines) |
-| muted / panel | 6.09:1 | OG shop card secondary text |
-| `#151A1D` / `#FF7A60` | 6.85:1 | dark-plate selected marker numeral (dark marker tokens) |
-| `#151A1D` / `#F7F4ED` | 15.97:1 | dark-plate marker numeral |
-| `#151A1D` / `#89A2FF` | 7.25:1 | dark-plate cluster count |
-| `#FF7A60` / `#1C2226` | 6.28:1 | dark-plate selected marker vs map land (graphic) |
-
-## Iterations (issue in render → fix)
-1. `<use href="#basemap">` without width/height scaled to the cropped viewBox, so the plates rendered partial or empty → explicit 1600 × 1100 geometry.
-2. Cover: the halftone caption collided with the footer → caption above the dots; tighter vertical rhythm.
-3. Feature: the mini-plate crop marks ran into the list → shorter plate.
-4. Cover and story: the plate caption hit the bottom-left crop tick → shorter marks (22px, gap 12) and offset captions.
-5. Feature: the top label repeated the headline → geographic scope "Ghent — No. 01".
-6. Feature: the footnote crowded the footer → shortened.
-7. OG shop: the selected marker painted over the card text → card raised above the map; map reframed so marker 01 sits beside the card.
-8. OG home: the ink card disappeared into the dark map → vermilion card. City: ink card on a paper map. Shop: paper card on a dark map.
-9. OG mono text at 13–14px was illegible at feed scale → 15–17px.
-10. Story: the lockup crossed the profile-grid crop line → moved up 18px. Key text now sits inside 285–1635.
-
-**Fix pass, 2026-10-30 (after the two-axis review):**
-
-11. **Tokens only.**
-    - Dark plates use the dark `--map-*` tokens (water `#1F3044`, parks `#22302A`, casing `#4A5458`, labels `#BAC5CB`).
-    - Dark markers use the dark marker tokens: `#F7F4ED` with a `#151A1D` numeral; selected `#FF7A60` with a `#151A1D` numeral; cluster `#89A2FF` with `#151A1D`.
-    - The board background is paper. Space Grotesk 600 was removed (500 and 700 only).
-12. **Shared signatures.**
-    - Local contour and halftone code was deleted.
-    - S6 and S7 now come from `signatures.js`.
-    - The feature seed changed from `foil` to the city slug `ghent`.
-    - The cover's per-square dot matrix was replaced by the spec halftone. The plate caption was shortened to make room.
-13. **Labels.**
-    - All three OG cards carry the boxed `ILLUSTRATIVE · DEMO DATA` flag.
-    - The shop card's evidence labels are dated ("Editor checked · 03 Sep 2026", "Owner reported · 12 Oct 2026") on two-line rows.
-    - "city-level location" became "demo data", because D01 is now an exact-precision demo shop.
-14. All 8 social screenshots were re-shot and re-verified at exact sizes.
+| paper / `#C2381F` | 4.93:1 | "Listed on Print Shop Atlas" band, Vermilion field text |
+| ink / paper · muted / paper | 14.86 · 5.59:1 | share templates |
+| white / `#2B52CE` | 6.56:1 | sticker-zone label (guides file only) |
+| `#151A1D` on `#F7F4ED` / `#FF7A60` / `#89A2FF` | 15.97 / 6.85 / 7.25:1 | dark-plate marker numerals and counts |
 
 ## Limitations (honest)
-- These are HTML prototypes, not the production renderer. FR-040/041 require server-generated image bytes (Satori/`ImageResponse` with embedded TTF), and that pipeline is not built yet.
-- The basemap is the fictional illustration from Concept A. Production uses licensed tiles or a style with real attribution, and must check that tile terms allow social reuse.
-- The halftone density derives from demo marker positions on the illustrative plate; the generator bandwidth is 11 UI px.
-- Instagram safe areas (250px) and Reddit/chat crop behaviour are working conventions that change by client. The crop board assumes centre crops.
-- Fixture 05's owner-reported foil has no date in the shared fixtures, so the feature shows "Owner reported" without a date rather than inventing one.
-- Not tested: real Instagram upload compression, colour-profile handling (sRGB assumed), or a user test of scroll-stopping impact.
+- These are HTML prototypes, not the production renderer. FR-040/041 need server image bytes (Satori/`ImageResponse` with embedded TTF), which are not built yet.
+- Demo positions are synthetic points on real OSM geography (labelled ILLUSTRATIVE · DEMO DATA). The plate is a synced copy: re-run `sync-plate.mjs` whenever the landing rebuilds it.
+- Halftone density uses the 9 exact shops only. D10 has no exact point.
+- Instagram safe areas, sticker sizes and Reddit/chat crop behaviour are working conventions that change by client.
+- No user test of scroll-stopping impact or share uptake.

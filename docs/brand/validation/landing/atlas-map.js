@@ -3,29 +3,35 @@
    work without JS. On idle or first interaction this loads MapLibre GL JS 4.7.1 (pinned, SRI) and hydrates the live map.
    Contract with atlas.css: map container inside .atlas-map; AttributionControl({compact:false}); HTML markers are the
    .marker/.cluster buttons themselves, and MapLibre (not our CSS) writes their transform.
-   Data: Natural Earth (public domain) + labelled demo fixtures. No tile server, no glyph server (labels are DOM). */
-import { PRECISION_NOTE, esc, own, prov, rank, viewCenter, isApprox, whereLine, cardHtml } from './atlas-shared.mjs';
+   Data: Natural Earth (public domain) everywhere, an OpenStreetMap extract (ODbL) for Ghent street detail, and labelled demo
+   fixtures. No tile server, no glyph server (labels are DOM). */
+import { PRECISION_NOTE, esc, own, prov, km, rank, viewCenter, isApprox, whereLine, distLabel, cardHtml } from './atlas-shared.mjs';
 
 const MAPLIBRE = {
   js: ['https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js', 'sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj'],
   css: ['https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css', 'sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V'],
 };
 const COMBINING_MARKS = /[̀-ͯ]/g;   // accents left after NFD, so "liege" finds "Liège"
-const APPROX_RADIUS_KM = 2;                   // dashed approximate area of a location_precision=city shop (FR-014)
-const SHEET_HALF = 0.56;                      // landing.css: .lp-results[data-detent="half"] { height: 56% }
+// osm-ghent extract (data/osm-ghent/README.md): inside it the coarse Natural Earth roads, rivers and rail step aside.
+const OSM_BOX = { type: 'Polygon', coordinates: [[[3.620, 50.995], [3.830, 50.995], [3.830, 51.120], [3.620, 51.120], [3.620, 50.995]]] };
+const OSM_EDGE = [[3.620, 50.995], [3.620, 51.120], [3.830, 51.120], [3.830, 50.995], [3.620, 50.995]];   // clockwise: a hole
+const ATTRIBUTION = '<span class="lp-attr-ne">Natural Earth · </span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · demo data';
 
 const root = document.querySelector('[data-atlas]');
 const page = root && root.getAttribute('data-atlas');          // 'landing' | 'explore'
 const params = new URLSearchParams(location.search);
 const phone = window.matchMedia('(max-width: 767px)');
+const compact = window.matchMedia('(max-width: 374px), (max-height: 700px)');   // landing.css: controls join the switch row
 const $ = (s, el) => (el || document).querySelector(s);
 const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
 const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(COMBINING_MARKS, '').trim();
 const SPRITE = esc((root && root.getAttribute('data-sprite')) || '../../system/icons.svg');
+const store = { get: (k) => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* private mode */ } } };
 
-const state = { cfg: null, shops: [], byId: new Map(), num: new Map(), selected: null, place: null, processes: new Set(), inhouse: false, live: false };
-let map = null, maplibregl = null, popup = null, suppressClose = false, lastList = null; // null so a first empty result still re-renders
+const state = { cfg: null, shops: [], byId: new Map(), num: new Map(), km: new Map(), hidden: new Set(), selected: null, place: null, processes: new Set(), inhouse: false, live: false };
+let map = null, maplibregl = null, popup = null, suppressClose = false, lastList = null, syncGuard = () => {};   // null so a first empty result still re-renders
 const markers = new Map();
+const mapRoot = $('.lp-map');
 const listEl = $('#results-list'), countEl = $('#results-count'), resultsEl = $('.lp-results'), statusEl = $('#map-status');
 const input = $('#q'), field = $('#q-field'), sugg = $('#q-suggest'), form = input && input.form;
 let active = -1, options = [];
@@ -42,18 +48,21 @@ const ready = !root ? Promise.resolve() : Promise.all([getJSON('data/view.json')
     setupSearch();
     setupFilters();
     setupResults();
+    setupSheetGestures();
     const city = state.place || (page === 'explore' ? 'ghent' : null);
     if (city) setPlace(city, { move: false }); else syncUrl();
     refresh();
+    fitSnaps();
+    setDetent(resultsEl ? resultsEl.getAttribute('data-detent') : 'half');
     scheduleHydration();
   })
   .catch(() => fail('data'));
 
-// D-026 (decided 2026-10-30): phones open the landing and /explore map-first with the results sheet at half height.
-// /explore?mode=list keeps the list-first layout (List | Map switch; `view=map` reopens it on the map).
-if (root) {
-  if (page === 'explore') root.setAttribute('data-mode', params.get('mode') === 'list' ? 'list' : 'map');
-  setDetent(root.getAttribute('data-mode') === 'list' ? (params.get('view') === 'map' ? 'peek' : 'full') : 'half');
+// D-026 (decided 2026-10-30): phones open map-first with the results sheet at half height. The Map | List switch changes the
+// view; `view=` (or the legacy `mode=list`) in the URL wins, otherwise the session remembers the last view (COMPONENT-STATES §3a).
+if (root && resultsEl) {
+  const v = params.get('view') || (params.get('mode') === 'list' ? 'list' : null) || store.get('psa-view');
+  resultsEl.setAttribute('data-detent', v === 'list' ? 'full' : 'half');
 }
 
 // FR-008: malformed params fail gracefully. Valid values are kept; anything unknown is dropped with one notice (COPY §5).
@@ -61,24 +70,76 @@ function readParams() {
   let skipped = false;
   const known = new Set(state.shops.flatMap((s) => s.caps.map((c) => c[0])));
   for (const p of (params.get('process') || '').split(',').filter(Boolean)) { if (known.has(p)) state.processes.add(p); else skipped = true; }
-  const city = params.get('city'), sel = params.get('select'), ih = params.get('inhouse');
+  const city = params.get('city'), sel = params.get('select'), ih = params.get('inhouse'), view = params.get('view');
   if (city) { if (own(state.cfg.cities, city)) state.place = city; else skipped = true; }
   if (sel && !state.byId.has(sel)) skipped = true;
   if (ih) { if (ih === '1') state.inhouse = true; else skipped = true; }
+  if (view && view !== 'map' && view !== 'list') skipped = true;
   const notice = $('.lp-notice');
   if (notice) notice.hidden = !skipped;
 }
 
-/* ---------- helpers ---------- */
+/* ---------- geometry of the phone shell ---------- */
 const cityCenter = (key) => { const c = state.cfg.cities[key]; return c.center || [(c.bounds[0][0] + c.bounds[1][0]) / 2, (c.bounds[0][1] + c.bounds[1][1]) / 2]; };
+const cssPx = (el, n) => parseFloat(getComputedStyle(el).getPropertyValue(n)) || 0;
+// Part of the map covered from the top: the landing's H1 + search overlay on phones (explore's bar sits above the map).
+function topReserve() {
+  if (!phone.matches || page !== 'landing' || !mapRoot || !form) return 0;
+  return Math.max(0, Math.round(form.getBoundingClientRect().bottom - mapRoot.getBoundingClientRect().top));
+}
+function snaps() {   // sheet heights in px for peek / half / near-full
+  return { peek: cssPx(mapRoot, '--sheet-peek'), half: cssPx(mapRoot, '--sheet-half'), full: mapRoot.clientHeight - topReserve() - cssPx(mapRoot, '--sheet-gap') };
+}
+const sheetHeight = () => (phone.matches && resultsEl ? snaps()[resultsEl.getAttribute('data-detent')] || 0 : 0);
+// "This view" on phones is the map view's geometry (the sheet at half), whatever the current snap: switching Map ↔ List or
+// dragging the sheet keeps the same shops, order and map position.
+const viewSheet = () => (phone.matches ? snaps().half : 0);
+// The unobstructed map in container px. Desktop: right of the floating panel. Phones, in the map-view geometry (sheet at
+// half): below the Map | List row, above the attribution on the sheet edge, left of the zoom/locate stack (on narrow or short
+// screens those controls sit in the switch row instead). A marker's body stands 28px above its point and 14px to each side,
+// so the box keeps that much clear of the switch row and the stack. Framing (pads) and "in this view" both use it.
+function visibleBox() {
+  const w = mapRoot.clientWidth, h = mapRoot.clientHeight;
+  if (phone.matches) {
+    const sw = $('.lp-switch'), at = $('.maplibregl-ctrl-attrib', mapRoot);
+    return { left: 0, top: (sw && sw.offsetHeight ? sw.offsetTop + sw.offsetHeight : topReserve()) + 28, right: compact.matches ? w : w - 74, bottom: h - viewSheet() - (at ? at.offsetHeight : 20) - 4 };
+  }
+  const panel = resultsEl && !resultsEl.classList.contains('is-collapsed') ? resultsEl.getBoundingClientRect().right - mapRoot.getBoundingClientRect().left : 0;
+  return { left: Math.max(0, panel), top: 0, right: w, bottom: h };
+}
+// Map padding = where framing happens (map.setPadding): the visible box minus breathing room and the controls.
 function pads() {
-  const cs = getComputedStyle($('.lp-map') || root);
-  const px = (n) => parseFloat(cs.getPropertyValue(n)) || 16;
-  const p = { top: px('--pad-top'), right: px('--pad-right'), bottom: px('--pad-bottom'), left: px('--pad-left') };
-  if (resultsEl && resultsEl.classList.contains('is-collapsed') && !phone.matches) p.left = 16;
-  if (resultsEl && phone.matches && resultsEl.getAttribute('data-detent') === 'half') p.bottom = Math.round(resultsEl.parentNode.clientHeight * SHEET_HALF) + 16;
+  if (phone.matches) {
+    const b = visibleBox();
+    return { top: b.top + 8, right: Math.max(16, mapRoot.clientWidth - b.right + 8), bottom: mapRoot.clientHeight - b.bottom + 8, left: 16 };
+  }
+  const p = { top: cssPx(mapRoot, '--pad-top') || 64, right: cssPx(mapRoot, '--pad-right') || 76, bottom: cssPx(mapRoot, '--pad-bottom') || 64, left: cssPx(mapRoot, '--pad-left') || 364 };
+  if (resultsEl && resultsEl.classList.contains('is-collapsed')) p.left = 16;
   return p;
 }
+function syncPadding(duration) { if (map) map.easeTo({ padding: pads(), duration: duration || 0 }); }
+// Snap heights scale with the screen (COMPONENT-STATES §3a). Half shows one full card (P1) but leaves at least 44% of the
+// screen to the map band; on short screens it shrinks to the count + the first card's title row. Peek is the count + that
+// title row, or just the card's top edge when half is already that small. All include the safe-area inset.
+function fitSnaps() {
+  if (!phone.matches || !resultsEl || !mapRoot) return;
+  const card = listEl && listEl.querySelector('.shop-card'), top = resultsEl.getBoundingClientRect().top, inset = parseFloat(getComputedStyle(resultsEl).paddingBottom) || 0;
+  const head = $('.lp-results__head', resultsEl).getBoundingClientRect().bottom - top, cardTop = card ? card.getBoundingClientRect().top - top : head + 8;
+  const want = (card ? card.getBoundingClientRect().bottom - top : head + 132) + 12 + inset, title = cardTop + 40 + inset;
+  const half = Math.round(Math.max(title, Math.min(want, mapRoot.clientHeight - topReserve() - 0.44 * innerHeight)));
+  mapRoot.style.setProperty('--sheet-half', half + 'px');
+  mapRoot.style.setProperty('--sheet-peek', Math.round(Math.max(cardTop + 14 + inset, Math.min(title, half - 48))) + 'px');
+}
+function syncSheet(duration) {
+  if (!mapRoot) return;
+  mapRoot.style.setProperty('--sheet-h', sheetHeight() + 'px');
+  mapRoot.style.setProperty('--sheet-top-reserve', topReserve() + 'px');
+  const at = $('.maplibregl-ctrl-attrib', mapRoot);
+  if (at) mapRoot.style.setProperty('--attr-h', at.offsetHeight + 'px');   // the zoom/locate stack sits on top of it
+  syncPadding(duration);
+}
+
+/* ---------- filters ---------- */
 // FR-007 / AM-01: OR within the process facet; "in-house only" drops outsourced and unconfirmed. With processes selected,
 // at least one selected process must be in-house; with none selected, the shop needs any in-house capability.
 function matches(s) {
@@ -92,11 +153,6 @@ function mix(a, b, t) {
   const h = (x) => { x = x.replace('#', ''); return [0, 2, 4].map((i) => parseInt(x.substr(i, 2), 16)); };
   const A = h(a), B = h(b);
   return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
-}
-function circle([lon, lat], km, n = 64) {
-  const dy = km / 111.32, dx = dy / Math.cos((lat * Math.PI) / 180), ring = [];
-  for (let i = 0; i <= n; i++) { const a = (i / n) * 2 * Math.PI; ring.push([lon + dx * Math.cos(a), lat + dy * Math.sin(a)]); }
-  return ring;
 }
 
 /* ---------- intro, filters, search ---------- */
@@ -117,15 +173,15 @@ function setupFilters() {
   // Phone filter sheet: a native modal <dialog> traps focus, closes on Esc and hands focus back to the trigger.
   const dlg = $('#ex-filters'), opener = $('[data-filters-open]');
   if (dlg && opener) {
-    opener.addEventListener('click', () => { dlg.showModal(); opener.setAttribute('aria-expanded', 'true'); });
+    $$('[data-filters-open]').forEach((o) => o.addEventListener('click', () => { dlg.showModal(); o.setAttribute('aria-expanded', 'true'); dlg.opener = o; }));
     $$('[data-filters-close]', dlg).forEach((b) => b.addEventListener('click', () => dlg.close()));
-    dlg.addEventListener('close', () => { opener.setAttribute('aria-expanded', 'false'); opener.focus(); });
+    dlg.addEventListener('close', () => { const o = dlg.opener || opener; o.setAttribute('aria-expanded', 'false'); o.focus(); });
   }
   syncFilterUI();
 }
 function filtersChanged() {
   if (state.selected && !matches(state.byId.get(state.selected))) clearSelection();
-  if (map && map.getSource('shops')) { map.getSource('shops').setData(fc()); map.getSource('approx').setData(approxFc()); }
+  if (map && map.getSource('shops')) map.getSource('shops').setData(fc());
   syncFilterUI();
   syncUrl();
   refresh();
@@ -133,8 +189,8 @@ function filtersChanged() {
 function syncFilterUI() {
   $$('[data-process]').forEach((b) => b.setAttribute('aria-pressed', String(state.processes.has(b.getAttribute('data-process')))));
   $$('[data-inhouse]').forEach((el) => { el.checked = state.inhouse; });
-  const n = state.processes.size + (state.inhouse ? 1 : 0), badge = $('[data-filters-open] .count-badge');
-  if (badge) { badge.textContent = n; badge.hidden = !n; }
+  const n = state.processes.size + (state.inhouse ? 1 : 0);
+  $$('[data-filters-open] .count-badge').forEach((badge) => { badge.textContent = n; badge.hidden = !n; });
 }
 function setupSearch() {
   if (!input) return;
@@ -149,7 +205,7 @@ function setupSearch() {
   sugg.addEventListener('mousedown', (e) => { const o = e.target.closest('[role="option"]'); if (o) { e.preventDefault(); choose(options[+o.getAttribute('data-i')]); } });
   document.addEventListener('click', (e) => { if (!form.contains(e.target)) closeSuggest(); });
 }
-// FR-006 as written: places (with NL/FR aliases and postal codes) and shop names. Processes need AM-16 (pending).
+// Places (with NL/FR aliases and postal codes) and shop names. Process/finish terms (AM-16) are not parsed by this prototype.
 function candidates(q) {
   const n = norm(q), out = [];
   if (!n) return out;
@@ -196,87 +252,173 @@ function setPlace(key, opts) {
     field.insertBefore(chip, input);
   }
   if (input) input.placeholder = c ? 'Add a shop name' : 'Ghent, risograph, foil…';   // COPY §3 (AM-16 approved)
-  const cap = $('.plate-caption__title');   // S3: the plate caption names what is framed (city-level coordinates)
-  if (cap) {
-    const plates = { ghent: '02', antwerp: '03', brussels: '04', liege: '05' }, ctr = c && cityCenter(state.place);
-    cap.textContent = c ? `Plate ${plates[state.place]} — ${c.label.toUpperCase()} · ${ctr[1].toFixed(2)}° N ${ctr[0].toFixed(2)}° E` : 'Plate 01 — Belgium · 50.50° N 4.47° E';
-  }
+  const plates = { ghent: '02', antwerp: '03', brussels: '04', liege: '05' }, ctr = c && cityCenter(state.place);
+  // S3: the plate caption (and the map's caption chip) names what is framed, with city-level coordinates.
+  $$('.plate-caption__title').forEach((cap) => { cap.textContent = c ? `Plate ${plates[state.place]} — ${c.label.toUpperCase()} · ${ctr[1].toFixed(2)}° N ${ctr[0].toFixed(2)}° E` : 'Plate 01 — Belgium · 50.50° N 4.47° E'; });
+  $$('.lp-plate-chip .plate-caption__title').forEach((cap) => { cap.textContent = c ? `Plate ${plates[state.place]} — ${c.label}` : 'Plate 01 — Belgium'; });   // the chip stays short
   syncUrl();
   if (!opts || opts.move !== false) frame();
   if (!map) refresh();
 }
-// Cameras are computed with cameraForBounds (padding → offset centre) and applied without `padding`, so the
-// results panel / sheet never hides what we frame and the static plate (same padded box) lines up exactly.
-const camFor = (b, maxZoom) => map.cameraForBounds(b, { padding: pads(), maxZoom: maxZoom || 13.2 });
-const moveTo = (cam, duration) => { if (cam) map.easeTo({ center: cam.center, zoom: cam.zoom, duration }); };
+// Cameras: cameraForBounds honours the map padding (set from the sheet / panel), so framing lands in the visible box.
+// Phones: the box already clears a marker's body at the top; the sides and bottom keep room for a cluster's radius (24px).
+const camFor = (b, maxZoom) => map.cameraForBounds(b, { padding: phone.matches ? { top: 4, right: 24, bottom: 24, left: 24 } : 12, maxZoom: maxZoom || 13.2 });
+// City framing keeps some surroundings in view, and never goes below zoom 9.5 (where the street plate starts): on short phones
+// a few outlying shops then start outside the view, and the count says so.
+const cityCam = (c) => { const cam = camFor(c.bounds, 12.4); if (cam) cam.zoom = Math.max(cam.zoom, 9.5); return cam; };
+const bboxOf = (pts) => { const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); return [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]]; };
+const placeOf = (s) => Object.values(state.cfg.cities).find((c) => c.label === s.city);
+const inPlace = (s) => !state.place || norm(s.city) === norm(state.cfg.cities[state.place].label);
+const moveTo = (cam, duration) => { if (cam) map.easeTo({ center: cam.center, zoom: cam.zoom, padding: pads(), duration }); };
 function frame(animate) {
   if (!map) return;
   const c = state.place && state.cfg.cities[state.place], d = animate === false ? 0 : 700, v = state.cfg.view;
-  if (c && c.bounds) moveTo(camFor(c.bounds, 12), d);   // city framing keeps some surroundings in view
+  if (c && c.bounds) moveTo(cityCam(c), d);
   else if (c) moveTo(camFor([c.center, c.center], 11.6), d);
+  else if (phone.matches && filtered().length) moveTo(camFor(bboxOf(filtered().map((s) => s.c)), 8), d);   // phones: the shops, clear of the controls
   else moveTo(camFor([[v.w, v.s], [v.e, v.n]]), d);
 }
 function syncUrl() {
   if (!state.cfg) return;
   const q = new URLSearchParams(location.search);
-  ['city', 'select', 'process', 'inhouse', 'view'].forEach((k) => q.delete(k));
+  ['city', 'select', 'process', 'inhouse', 'view', 'mode'].forEach((k) => q.delete(k));
   if (state.place) q.set('city', state.place);
   if (state.selected) q.set('select', state.selected);
   if (state.processes.size) q.set('process', Array.from(state.processes).join(','));
   if (state.inhouse) q.set('inhouse', '1');
-  if (root.getAttribute('data-mode') === 'list' && resultsEl && resultsEl.getAttribute('data-detent') !== 'full') q.set('view', 'map');
+  if (resultsEl && resultsEl.getAttribute('data-detent') === 'full') q.set('view', 'list');
   const s = q.toString();
   history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + location.hash);
 }
 
-/* ---------- results (panel on desktop, sheet on phones) ---------- */
+/* ---------- results: floating panel (desktop) / sheet with Map | List switch (phones) ---------- */
 function setupResults() {
   const toggle = $('.lp-results__toggle'), handle = $('.lp-results .sheet__handle');
-  if (toggle) toggle.addEventListener('click', () => {
-    if (phone.matches) return setDetent(resultsEl.getAttribute('data-detent') === 'peek' ? 'half' : 'peek');
+  if (toggle) toggle.addEventListener('click', () => {   // desktop: collapse the floating panel
     const collapsed = resultsEl.classList.toggle('is-collapsed');
     toggle.setAttribute('aria-expanded', String(!collapsed));
     toggle.textContent = collapsed ? 'Show list' : 'Hide list';
+    syncPadding(300);
   });
-  if (handle) handle.addEventListener('click', () => {
-    const order = ['peek', 'half', 'full'], cur = resultsEl.getAttribute('data-detent') || 'peek';
-    setDetent(order[(order.indexOf(cur) + 1) % 3]);
-  });
-  $$('[data-detent-set]').forEach((b) => b.addEventListener('click', () => setDetent(b.getAttribute('data-detent-set'))));
+  if (handle) {
+    handle.addEventListener('click', () => { const order = ['peek', 'half', 'full'], cur = resultsEl.getAttribute('data-detent') || 'half'; setDetent(order[(order.indexOf(cur) + 1) % 3]); });
+    handle.addEventListener('keydown', (e) => {   // arrow keys move between snaps
+      const order = ['peek', 'half', 'full'], i = order.indexOf(resultsEl.getAttribute('data-detent'));
+      if (e.key === 'ArrowUp' && i < 2) { e.preventDefault(); setDetent(order[i + 1]); }
+      else if (e.key === 'ArrowDown' && i > 0) { e.preventDefault(); setDetent(order[i - 1]); }
+    });
+  }
+  $$('.lp-sortinfo').forEach((d) => d.addEventListener('toggle', () => {   // the note must be readable in full: raise the sheet if it would be clipped
+    if (!d.open || !phone.matches) return;
+    const p = $('p', d).getBoundingClientRect(), sheet = resultsEl.getBoundingClientRect();
+    if (p.bottom > sheet.bottom - 4) setDetent('full');
+  }));
+  $$('[data-view-set]').forEach((b) => b.addEventListener('click', () => { const v = b.getAttribute('data-view-set'); store.set('psa-view', v); setDetent(v === 'list' ? 'full' : 'half'); }));
+  $$('[data-zoom-out]').forEach((b) => b.addEventListener('click', () => map && map.zoomOut({ duration: 400 })));
+  $$('[data-show-all]').forEach((b) => b.addEventListener('click', () => {
+    const pts = filtered().filter(inPlace).map((s) => s.c);   // the current search: place + filters
+    if (map && pts.length) moveTo(camFor(bboxOf(pts), 12.4), 600);
+  }));
   if (listEl) listEl.addEventListener('click', (e) => {
+    if (e.target.closest('[data-zoom-out]')) { if (map) map.easeTo({ zoom: state.noteZoom == null ? map.getZoom() - 1 : state.noteZoom, duration: 400 }); return; }   // the city-level note row
     const a = e.target.closest('.shop-card__title a');
     if (!a) return;
     e.preventDefault();
     focusShop(a.closest('[data-shop]').getAttribute('data-shop'));
   });
+  window.addEventListener('resize', () => { fitSnaps(); syncSheet(); });
+  phone.addEventListener('change', () => { if (map) map.cooperativeGestures[phone.matches ? 'disable' : 'enable'](); fitSnaps(); syncSheet(); });
 }
 function setDetent(d) {
   if (!resultsEl) return;
   resultsEl.setAttribute('data-detent', d);
-  const t = $('.lp-results__toggle'), h = $('.lp-results .sheet__handle');
-  if (phone.matches && t) { t.textContent = d === 'peek' ? 'Show list' : 'Show map'; t.setAttribute('aria-expanded', String(d !== 'peek')); }
+  const h = $('.lp-results .sheet__handle');
   if (h) h.setAttribute('aria-expanded', String(d === 'full'));
-  $$('[data-detent-set]').forEach((b) => b.setAttribute('aria-pressed', String((b.getAttribute('data-detent-set') === 'full') === (d === 'full'))));   // List | Map
-  syncUrl();   // the List | Map choice is part of the URL (`view=`)
+  $$('[data-view-set]').forEach((b) => b.setAttribute('aria-pressed', String((b.getAttribute('data-view-set') === 'list') === (d === 'full'))));
+  syncSheet(250);
+  syncUrl();   // the Map | List choice is part of the URL (`view=`)
 }
-// The list follows the map: shops in view (or in the chosen place before the map is up, and when it fails, FR-010),
-// ranked by FR-011 from the place centroid or the map centre.
+// Drag or swipe the handle / header between snaps; a fast flick goes to the next snap in its direction.
+function setupSheetGestures() {
+  const zones = [$('.lp-results .sheet__handle'), $('.lp-results__head')].filter(Boolean);
+  let drag = null, swallowClick = false;
+  const begin = (e) => {
+    if (!phone.matches || e.button > 0 || e.target.closest('.lp-switch, .lp-sortinfo, .lp-results__toggle, a')) return;
+    drag = { id: e.pointerId, y0: e.clientY, h0: resultsEl.getBoundingClientRect().height, samples: [[e.timeStamp, e.clientY]], moved: false, zone: e.currentTarget };
+  };
+  const moveDrag = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dy = e.clientY - drag.y0;
+    if (!drag.moved) { if (Math.abs(dy) < 6) return; drag.moved = true; drag.zone.setPointerCapture(e.pointerId); resultsEl.classList.add('is-dragging'); mapRoot.classList.add('is-dragging'); }
+    const s = snaps(), hNow = Math.max(s.peek, Math.min(s.full, drag.h0 - dy));
+    resultsEl.style.height = hNow + 'px';
+    mapRoot.style.setProperty('--sheet-h', hNow + 'px');
+    drag.samples.push([e.timeStamp, e.clientY]);
+    if (drag.samples.length > 6) drag.samples.shift();
+  };
+  const endDrag = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag;
+    drag = null;
+    if (!d.moved) return;   // a tap: the handle's click cycles snaps
+    swallowClick = true;
+    requestAnimationFrame(() => { swallowClick = false; });
+    const [t0, y0] = d.samples[0], [t1, y1] = d.samples[d.samples.length - 1], v = (y1 - y0) / Math.max(1, t1 - t0);   // px/ms, + = down
+    const s = snaps(), hNow = resultsEl.getBoundingClientRect().height, order = ['peek', 'half', 'full'];
+    const target = Math.abs(v) > 0.45
+      ? (v < 0 ? order.find((k) => s[k] > hNow + 4) || 'full' : [...order].reverse().find((k) => s[k] < hNow - 4) || 'peek')
+      : order.reduce((a, k) => (Math.abs(s[k] - hNow) < Math.abs(s[a] - hNow) ? k : a), 'peek');
+    resultsEl.classList.remove('is-dragging');
+    mapRoot.classList.remove('is-dragging');
+    resultsEl.style.height = '';
+    setDetent(target);
+  };
+  zones.forEach((z) => { z.addEventListener('pointerdown', begin); z.addEventListener('pointermove', moveDrag); z.addEventListener('pointerup', endDrag); z.addEventListener('pointercancel', endDrag); });
+  // A drag on the sheet never scrolls the page or the map: the list scrolls (overscroll-behavior: contain) and the handle and
+  // header move the sheet. Where nothing can scroll, a non-passive guard stops the gesture: always on the notice, and on the
+  // whole sheet only while the list can't scroll (short or empty list), so a scrolling list stays on the compositor.
+  const stop = (e) => { if (phone.matches && e.cancelable) e.preventDefault(); };
+  $$('.lp-notice', resultsEl).forEach((el) => el.addEventListener('touchmove', stop, { passive: false }));
+  let guarded = false;
+  syncGuard = () => {
+    const need = !(listEl && listEl.scrollHeight > listEl.clientHeight);
+    if (need !== guarded) { resultsEl[need ? 'addEventListener' : 'removeEventListener']('touchmove', stop, { passive: false }); guarded = need; }
+  };
+  resultsEl.addEventListener('transitionend', () => syncGuard());
+  document.addEventListener('click', (e) => { if (swallowClick && resultsEl.contains(e.target)) { e.preventDefault(); e.stopPropagation(); swallowClick = false; } }, true);
+}
+// The list follows the map: shops whose point lies in the unobstructed box (or in the chosen place before the map is up, and
+// when it fails, FR-010), ranked by FR-011 + D-028 from the place reference point or the centre of that box.
+// City-level shops (ADR-0005 §5, proposal) count only while the box covers ≥ 25% of their municipality's land area; closer in,
+// their reference point would pose as an address, so they leave the map and the count and a note row offers to zoom out.
 function refresh() {
   if (!state.cfg) return;
-  let pool = filtered(), anchor;
+  const all = filtered();
+  let pool = all, anchor, hidden = [];
   if (map) {
-    const b = map.getBounds(), p = pads(), w = map.getContainer().clientWidth, h = map.getContainer().clientHeight;
-    const f = map.unproject([p.left + (w - p.left - p.right) / 2, p.top + (h - p.top - p.bottom) / 2]);
-    pool = pool.filter((s) => b.contains(s.c));
-    anchor = state.place ? cityCenter(state.place) : [f.lng, f.lat];
+    const b = visibleBox(), sw = map.unproject([b.left, b.bottom]), ne = map.unproject([b.right, b.top]);
+    const boxKm2 = km([sw.lng, sw.lat], [ne.lng, sw.lat]) * km([sw.lng, sw.lat], [sw.lng, ne.lat]);
+    pool = all.filter((s) => s.c[0] >= sw.lng && s.c[0] <= ne.lng && s.c[1] >= sw.lat && s.c[1] <= ne.lat);
+    hidden = pool.filter((s) => s.precision === 'city' && boxKm2 < 0.25 * ((placeOf(s) || {}).area_km2 || 0));
+    // The note's Zoom out goes straight to the zoom where the box covers 25% of the largest municipality left out (area ×4 per level).
+    state.noteZoom = hidden.length ? map.getZoom() - 0.5 * Math.log2(Math.max(...hidden.map((s) => 0.25 * placeOf(s).area_km2)) / boxKm2) - 0.05 : null;
+    pool = pool.filter((s) => !hidden.includes(s));
+    const mid = map.unproject([(b.left + b.right) / 2, (b.top + b.bottom) / 2]);
+    anchor = state.place ? cityCenter(state.place) : [mid.lng, mid.lat];
   } else {
-    if (state.place) pool = pool.filter((s) => norm(s.city) === norm(state.cfg.cities[state.place].label));
+    if (state.place) pool = all.filter((s) => norm(s.city) === norm(state.cfg.cities[state.place].label));
     anchor = state.place ? cityCenter(state.place) : viewCenter(state.cfg.view);
   }
-  const ranked = rank(pool, anchor), n = ranked.length;
+  state.hidden = new Set(hidden.map((s) => s.id));
+  if (state.selected && state.hidden.has(state.selected)) { state.selected = null; closePopup(); syncUrl(); }
+  const ranked = rank(pool, anchor, state.cfg.cities), n = ranked.length;
   state.num = new Map(ranked.map((s, i) => [s.id, String(i + 1).padStart(2, '0')]));
+  state.km = new Map(ranked.map((s) => [s.id, s.km]));
   if (listEl) {
-    const html = ranked.map((s) => cardHtml(s, state.num.get(s.id), { selected: s.id === state.selected, first: Array.from(state.processes) })).join('');
+    const byPlace = new Map();
+    hidden.forEach((s) => byPlace.set(s.city, (byPlace.get(s.city) || 0) + 1));
+    const notes = Array.from(byPlace, ([city, k]) => `<li class="lp-citynote"><p>${k === 1 ? `1 more shop in ${esc(city)} is listed at city level. Zoom out to include it.` : `${k} more shops in ${esc(city)} are listed at city level. Zoom out to include them.`}</p><button class="btn btn--secondary btn--sm" type="button" data-zoom-out>Zoom out</button></li>`);
+    const html = ranked.map((s) => cardHtml(s, state.num.get(s.id), { selected: s.id === state.selected, first: Array.from(state.processes), showKm: !!state.place })).join('') + notes.join('');
     if (html !== lastList) {
       // Keep keyboard focus on the card it was on (Enter on a card must not drop focus to <body>).
       const focusId = listEl.contains(document.activeElement) && document.activeElement.closest('[data-shop]') ? document.activeElement.closest('[data-shop]').getAttribute('data-shop') : null;
@@ -284,18 +426,23 @@ function refresh() {
       const again = focusId && listEl.querySelector(`[data-shop="${CSS.escape(focusId)}"] .shop-card__title a`);
       if (again) again.focus({ preventScroll: true });
     }
-    const empty = $('.lp-empty');
-    if (empty) empty.hidden = n > 0;
   }
-  const count = `${n} ${n === 1 ? 'shop matches' : 'shops match'} in ${state.place ? state.cfg.cities[state.place].label : 'this view'} · demo data`;
+  // Two different empties: nothing matches the filters at all, or nothing in this part of the map.
+  const empty = $('.lp-empty'), vempty = $('.lp-vempty');
+  if (empty) empty.hidden = all.length > 0;
+  if (vempty) { vempty.hidden = !(n === 0 && all.length > 0 && !hidden.length); $$('[data-show-all] .lp-vempty__n', vempty).forEach((el) => { el.textContent = all.filter(inPlace).length; }); }
+  // The sort note names the real anchor (E): the place's reference point, or the centre of the unobstructed map view.
+  $$('.lp-sortinfo__text').forEach((el) => { el.textContent = `Sorted by relevance, then distance from ${state.place ? state.cfg.cities[state.place].label + ' centre' : 'the centre of the map view'} and name, never by payment. City-level shops use the average distance across their municipality.`; });
+  const count = `${n} ${n === 1 ? 'shop matches' : 'shops match'} in this view · demo data`;
   if (countEl && countEl.textContent !== count) countEl.textContent = count;   // role=status: announce once per settle
   $$('[data-filters-apply]').forEach((b) => { b.textContent = `Show ${n} ${n === 1 ? 'shop' : 'shops'}`; });
+  syncGuard();
   updateMarkers(true);
 }
 
 /* ---------- hydration ---------- */
 function scheduleHydration() {
-  const go = () => hydrate(), mapRoot = $('.lp-map');
+  const go = () => hydrate();
   if (params.get('static') === '1') return;
   if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 300);
   if (mapRoot) ['pointerenter', 'focusin', 'touchstart'].forEach((ev) => mapRoot.addEventListener(ev, go, { once: true, passive: true }));
@@ -314,15 +461,14 @@ function hydrate() {
 }
 function fail(reason) {
   if (state.live || !root) return;
-  const m = $('.lp-map');
-  if (m) m.classList.add('is-failed');
+  if (mapRoot) mapRoot.classList.add('is-failed');
   setStatus('');
   root.setAttribute('data-map-failure', reason);
 }
 
 function style() {
   const cs = getComputedStyle(document.documentElement), g = (n) => cs.getPropertyValue(n).trim();
-  const T = { land: g('--map-land'), water: g('--map-water'), arterial: g('--map-arterial'), rail: g('--map-rail'), boundary: g('--map-boundary'), ink: g('--ink'), line: g('--line') };
+  const T = { land: g('--map-land'), water: g('--map-water'), park: g('--map-park'), arterial: g('--map-arterial'), rail: g('--map-rail'), boundary: g('--map-boundary'), ink: g('--ink'), line: g('--line') };
   const src = (f) => ({ type: 'geojson', data: new URL('data/' + f + '.geojson', location.href).href });
   const grat = (step) => {
     const feats = [], mb = state.cfg.maxBounds, x0 = Math.ceil(mb[0][0] / step) * step, y0 = Math.ceil(mb[0][1] / step) * step;
@@ -330,41 +476,55 @@ function style() {
     for (let y = y0; y <= mb[1][1] + 1e-9; y += step) feats.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[mb[0][0], y], [mb[1][0], y]] } });
     return { type: 'geojson', data: { type: 'FeatureCollection', features: feats } };
   };
-  const BEL = ['==', ['get', 'iso'], 'BEL'];
+  const mb0 = (i) => state.cfg.maxBounds[0][i], mb1 = (i) => state.cfg.maxBounds[1][i];
+  const BEL = ['==', ['get', 'iso'], 'BEL'], outsideOsm = ['!', ['within', OSM_BOX]], round = { 'line-join': 'round', 'line-cap': 'round' };
+  const zw = (a, b) => ['interpolate', ['linear'], ['zoom'], 10, a, 14, b];
   return {
     version: 8,
     sources: { countries: src('countries'), borders: src('borders'), rivers: src('rivers'), urban: src('urban'), roads: src('roads'), rail: src('rail'), contours: src('contours'),
-      grat: grat(0.5), gratFine: grat(0.05), approx: { type: 'geojson', data: approxFc() }, shops: { type: 'geojson', data: fc(), cluster: true, clusterRadius: 40, clusterMaxZoom: 9 } },
+      osmGreen: src('osm-ghent/osm-green'), osmWater: src('osm-ghent/osm-water'), osmWaterways: src('osm-ghent/osm-waterways'), osmRoads: src('osm-ghent/osm-roads'), osmRail: src('osm-ghent/osm-rail'),
+      grat: grat(0.5), gratFine: grat(0.05),
+      // Outside the extract at city zoom: a paper wash and a neatline, so where street detail ends reads as a plate edge.
+      osmOutside: { type: 'geojson', data: { type: 'Polygon', coordinates: [[[mb0(0), mb0(1)], [mb1(0), mb0(1)], [mb1(0), mb1(1)], [mb0(0), mb1(1)], [mb0(0), mb0(1)]], OSM_EDGE] } },
+      shops: { type: 'geojson', data: fc(), cluster: true, clusterRadius: 38, clusterMaxZoom: 9 } },   // below z10 (short phones, overviews) nearby markers merge: no overlapping targets
     layers: [
       { id: 'sea', type: 'background', paint: { 'background-color': T.water } },
       { id: 'contours', type: 'line', source: 'contours', paint: { 'line-color': mix(T.water, T.ink, 0.2), 'line-width': 0.9 } },
       { id: 'land', type: 'fill', source: 'countries', filter: ['!', BEL], paint: { 'fill-color': mix(T.land, T.water, 0.22) } },
       { id: 'land-be', type: 'fill', source: 'countries', filter: BEL, paint: { 'fill-color': T.land } },
-      { id: 'urban', type: 'fill', source: 'urban', paint: { 'fill-color': mix(T.land, T.ink, 0.07), 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 6, 0.6, 10, 1] } },
+      { id: 'urban', type: 'fill', source: 'urban', paint: { 'fill-color': mix(T.land, T.ink, 0.07), 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 6, 0.6, 10, 1, 12, 0.35] } },
+      // Ghent street detail (OpenStreetMap extract): editorial hairlines in the map tokens, not provider styling.
+      { id: 'osm-green', type: 'fill', source: 'osmGreen', minzoom: 9.5, paint: { 'fill-color': T.park, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9.5, 0, 11, 1] } },
+      { id: 'osm-water', type: 'fill', source: 'osmWater', minzoom: 9.5, paint: { 'fill-color': T.water } },
+      { id: 'osm-waterways', type: 'line', source: 'osmWaterways', minzoom: 9.5, layout: round, paint: { 'line-color': T.water, 'line-width': zw(1, 3.6) } },
       { id: 'grat', type: 'line', source: 'grat', maxzoom: 9, paint: { 'line-color': T.ink, 'line-opacity': 0.09, 'line-width': 0.8 } },
-      { id: 'grat-fine', type: 'line', source: 'gratFine', minzoom: 9, paint: { 'line-color': T.ink, 'line-opacity': 0.08, 'line-width': 0.8 } },
-      { id: 'rail', type: 'line', source: 'rail', minzoom: 8, paint: { 'line-color': T.rail, 'line-width': 1, 'line-dasharray': [3, 3] } },
-      { id: 'roads-casing', type: 'line', source: 'roads', minzoom: 6.5, filter: ['==', ['get', 'major'], true], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': mix(T.line, T.ink, 0.15), 'line-width': ['interpolate', ['linear'], ['zoom'], 6.5, 1.2, 12, 5.5] } },
-      { id: 'roads', type: 'line', source: 'roads', minzoom: 6.5, layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': T.arterial, 'line-width': ['interpolate', ['linear'], ['zoom'], 6.5, 0.5, 12, 3.6] } },
-      { id: 'rivers', type: 'line', source: 'rivers', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': mix(T.water, T.ink, 0.1), 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1, 12, 4] } },
+      { id: 'grat-fine', type: 'line', source: 'gratFine', minzoom: 9, paint: { 'line-color': T.ink, 'line-opacity': 0.06, 'line-width': 0.8 } },
+      { id: 'rail', type: 'line', source: 'rail', minzoom: 8, filter: outsideOsm, paint: { 'line-color': T.rail, 'line-width': 1, 'line-dasharray': [3, 3] } },
+      { id: 'roads-casing', type: 'line', source: 'roads', minzoom: 6.5, filter: ['all', ['==', ['get', 'major'], true], outsideOsm], layout: round, paint: { 'line-color': mix(T.line, T.ink, 0.15), 'line-width': ['interpolate', ['linear'], ['zoom'], 6.5, 1.2, 12, 5.5] } },
+      { id: 'roads', type: 'line', source: 'roads', minzoom: 6.5, filter: outsideOsm, layout: round, paint: { 'line-color': T.arterial, 'line-width': ['interpolate', ['linear'], ['zoom'], 6.5, 0.5, 12, 3.6] } },
+      { id: 'rivers', type: 'line', source: 'rivers', filter: outsideOsm, layout: round, paint: { 'line-color': mix(T.water, T.ink, 0.1), 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1, 12, 4] } },
+      { id: 'osm-minor', type: 'line', source: 'osmRoads', minzoom: 11.4, filter: ['==', ['get', 'c'], 'minor'], layout: round, paint: { 'line-color': mix(T.land, T.ink, 0.2), 'line-width': zw(0.4, 1.1), 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11.4, 0, 12, 1] } },
+      { id: 'osm-rail', type: 'line', source: 'osmRail', minzoom: 10, paint: { 'line-color': T.rail, 'line-width': 1, 'line-dasharray': [3, 2.4] } },
+      { id: 'osm-mid', type: 'line', source: 'osmRoads', minzoom: 10, filter: ['==', ['get', 'c'], 'mid'], layout: round, paint: { 'line-color': mix(T.land, T.ink, 0.34), 'line-width': zw(0.6, 2) } },
+      { id: 'osm-major-case', type: 'line', source: 'osmRoads', minzoom: 9.5, filter: ['==', ['get', 'c'], 'major'], layout: round, paint: { 'line-color': mix(T.land, T.ink, 0.5), 'line-width': zw(1.6, 5.6) } },
+      { id: 'osm-major', type: 'line', source: 'osmRoads', minzoom: 9.5, filter: ['==', ['get', 'c'], 'major'], layout: round, paint: { 'line-color': T.arterial, 'line-width': zw(0.8, 3.6) } },
+      { id: 'osm-outside', type: 'fill', source: 'osmOutside', minzoom: 9.5, paint: { 'fill-color': T.land, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9.5, 0, 11, 0.55] } },
+      { id: 'osm-neatline', type: 'line', source: 'osmOutside', minzoom: 9.5, paint: { 'line-color': T.ink, 'line-width': 1, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 9.5, 0, 11, 0.35] } },
       { id: 'borders', type: 'line', source: 'borders', layout: { 'line-cap': 'round' }, paint: { 'line-color': T.boundary, 'line-width': 1.4, 'line-dasharray': [0.6, 2.4] } },
       { id: 'be-outline', type: 'line', source: 'countries', filter: BEL, paint: { 'line-color': T.ink, 'line-opacity': 0.38, 'line-width': 1 } },
-      // Approximate area (FR-014): only once the shop has left its cluster (clusterMaxZoom 9).
-      { id: 'approx-fill', type: 'fill', source: 'approx', minzoom: 10, paint: { 'fill-color': T.ink, 'fill-opacity': 0.05 } },
-      { id: 'approx-line', type: 'line', source: 'approx', minzoom: 10, paint: { 'line-color': T.ink, 'line-opacity': 0.5, 'line-width': 1.5, 'line-dasharray': [2, 2] } },
       { id: 'shops-anchor', type: 'circle', source: 'shops', paint: { 'circle-radius': 1, 'circle-opacity': 0 } }
     ]
   };
 }
 const fc = () => ({ type: 'FeatureCollection', features: filtered().map((s) => ({ type: 'Feature', properties: { id: s.id, precision: s.precision }, geometry: { type: 'Point', coordinates: s.c } })) });
-const approxFc = () => ({ type: 'FeatureCollection', features: filtered().filter(isApprox).map((s) => ({ type: 'Feature', properties: { id: s.id }, geometry: { type: 'Polygon', coordinates: [circle(s.c, APPROX_RADIUS_KM)] } })) });
 
 function createMap() {
   maplibregl = window.maplibregl;
   const v = state.cfg.view;
   map = new maplibregl.Map({
     container: $('#map'), style: style(), center: [(v.w + v.e) / 2, (v.s + v.n) / 2], zoom: 6.3,
-    maxBounds: state.cfg.maxBounds, minZoom: 5.4, maxZoom: 13.5, attributionControl: false, cooperativeGestures: true,
+    maxBounds: state.cfg.maxBounds, minZoom: 5.4, maxZoom: 15, attributionControl: false,
+    cooperativeGestures: !phone.matches,   // desktop: Ctrl/⌘ + scroll; phones: one-finger pan in the full-bleed shell
     dragRotate: false, pitchWithRotate: false, touchPitch: false, renderWorldCopies: false,
     locale: { 'GeolocateControl.FindMyLocation': 'Use my location', 'GeolocateControl.LocationNotAvailable': 'Location not available' }   // COPY §5
   });
@@ -372,15 +532,16 @@ function createMap() {
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: false }, trackUserLocation: false }), 'top-right');
   map.addControl(new maplibregl.ScaleControl({ maxWidth: 96, unit: 'metric' }), 'bottom-left');
-  map.addControl(new maplibregl.AttributionControl({ compact: false, customAttribution: 'Natural Earth (public domain) · demo data' }), 'bottom-right');
+  map.addControl(new maplibregl.AttributionControl({ compact: false, customAttribution: ATTRIBUTION }), 'bottom-right');
   map.on('error', () => { if (!state.live) fail('map'); });
   map.on('load', () => {
     addLabels();
+    syncSheet();   // padding from the live controls (attribution height included)
     frame(false);
     map.once('idle', () => {
       state.live = true;
-      $('.lp-map').classList.add('is-live');
-      $('.lp-map').classList.remove('is-failed');
+      mapRoot.classList.add('is-live');
+      mapRoot.classList.remove('is-failed');
       refresh();
       setStatus('Map ready. ' + (countEl ? countEl.textContent : ''));
       const sel = params.get('select');
@@ -398,20 +559,23 @@ function createMap() {
 function zoomClass() {
   if (!map) return;
   const z = map.getZoom();
-  $('.lp-map').setAttribute('data-z', z < 6 ? 'xlo' : z < 7.2 ? 'lo' : z < 9 ? 'mid' : 'hi');
+  mapRoot.setAttribute('data-z', z < 6 ? 'xlo' : z < 7.2 ? 'lo' : z < 9 ? 'mid' : z < 9.5 ? 'hi' : z < 11.5 ? 'city' : 'street');
 }
 function addLabels() {
-  getJSON('data/places.geojson').then((d) => {
-    d.features.forEach((f) => {
-      const el = document.createElement('span'), side = f.properties.side, left = side === 'left', below = side === 'below';
-      el.className = 'lp-label lp-place' + (below ? ' lp-place--below' : '');
-      el.setAttribute('data-rank', f.properties.rank);
-      el.setAttribute('aria-hidden', 'true');
-      if (below) el.style.setProperty('--gap', (f.properties.gap || 5) + 'px');
-      el.innerHTML = left ? esc(f.properties.name) + '<i></i>' : '<i></i>' + esc(f.properties.name);
-      new maplibregl.Marker({ element: el, anchor: below ? 'top' : left ? 'right' : 'left', offset: below ? [0, -2.5] : [left ? 3 : -3, 0] }).setLngLat(f.geometry.coordinates).addTo(map);
-    });
-  });
+  const label = (f, cls) => {
+    const el = document.createElement('span'), side = f.properties.side, left = side === 'left', below = side === 'below';
+    el.className = 'lp-label ' + cls + (below ? ' lp-place--below' : '');
+    el.setAttribute('data-rank', cls === 'lp-hood' ? ({ suburb: 1, quarter: 2 }[f.properties.place] || 3) : f.properties.rank || 0);
+    el.setAttribute('aria-hidden', 'true');
+    if (below) el.style.setProperty('--gap', (f.properties.gap || 5) + 'px');
+    el.innerHTML = cls === 'lp-hood' ? esc(f.properties.name) : left ? esc(f.properties.name) + '<i></i>' : '<i></i>' + esc(f.properties.name);
+    new maplibregl.Marker({ element: el, anchor: cls === 'lp-hood' ? 'center' : below ? 'top' : left ? 'right' : 'left', offset: below ? [0, -2.5] : cls === 'lp-hood' ? [0, 0] : [left ? 3 : -3, 0] }).setLngLat(f.geometry.coordinates).addTo(map);
+    return el;
+  };
+  getJSON('data/places.geojson').then((d) => d.features.forEach((f) => label(f, 'lp-place')));
+  // Neighbourhood names: all at street zoom; below z11.5 only those within 3.5 km of the Ghent reference point (data-near).
+  const ref = state.cfg.cities.ghent && cityCenter('ghent');
+  getJSON('data/osm-ghent/osm-places.geojson').then((d) => d.features.forEach((f) => { const el = label(f, 'lp-hood'); if (ref && km(f.geometry.coordinates, ref) <= 3.5) el.setAttribute('data-near', ''); }));
   state.cfg.labels.forEach((l) => {
     const el = document.createElement('span');
     el.className = 'lp-label ' + (l.kind === 'water' ? 'lp-water' : 'lp-country') + (l.small ? ' is-small' : '');
@@ -421,20 +585,25 @@ function addLabels() {
   });
 }
 
-// Labels never sit under a marker, cluster, the results panel/sheet or a control, and never hang off the map edge
-// (cheap: ~20 obstacles × ~30 labels).
+// Greedy label placement at every zoom, most important first (rank, then nearest the view centre): a label never sits under a
+// marker, cluster, the results panel/sheet, the overlay or a control, never on another label, and never hangs off the map
+// edge. At city zoom labels keep wider gaps, which leaves a district-level subset. (~30 obstacles × ~80 labels: cheap.)
 function declutter() {
   if (!map) return;
-  const box = map.getContainer().getBoundingClientRect();
-  const hits = $$('.marker, .cluster', map.getCanvasContainer()).concat($$('.maplibregl-ctrl', map.getContainer()), $$('.lp-results, .lp-cta'))
+  const box = map.getContainer().getBoundingClientRect(), gap = mapRoot.getAttribute('data-z') === 'city' ? 28 : 4;
+  const cx = (box.left + box.right) / 2, cy = (box.top + box.bottom) / 2;
+  const hits = $$('.marker, .cluster', map.getCanvasContainer()).concat($$('.maplibregl-ctrl', map.getContainer()), $$('.lp-results, .lp-cta, .lp-plate-chip, .lp-search, .lp-h1, .lp-switch'))
     .map((el) => el.getBoundingClientRect()).filter((h) => h.width && h.height);
-  $$('.lp-label', map.getCanvasContainer()).forEach((el) => {
-    el.classList.remove('is-hidden');
-    const r = el.getBoundingClientRect();
-    if (!r.width) return;
-    const off = r.left < box.left || r.right > box.right || r.top < box.top || r.bottom > box.bottom;
-    if (off || hits.some((h) => r.left < h.right + 2 && r.right > h.left - 2 && r.top < h.bottom + 2 && r.bottom > h.top - 2)) el.classList.add('is-hidden');
-  });
+  const clash = (r, h, m) => r.left < h.right + m && r.right > h.left - m && r.top < h.bottom + m && r.bottom > h.top - m;
+  const placed = [];
+  $$('.lp-label', map.getCanvasContainer())
+    .map((el) => { el.classList.remove('is-hidden'); const r = el.getBoundingClientRect(); return { el, r, k: +el.getAttribute('data-rank') || 0, d: Math.hypot((r.left + r.right) / 2 - cx, (r.top + r.bottom) / 2 - cy) }; })
+    .filter((l) => l.r.width)
+    .sort((a, b) => a.k - b.k || a.d - b.d)
+    .forEach(({ el, r }) => {
+      const off = r.left < box.left || r.right > box.right || r.top < box.top || r.bottom > box.bottom;
+      if (off || hits.some((h) => clash(r, h, 2)) || placed.some((h) => clash(r, h, gap))) el.classList.add('is-hidden'); else placed.push(r);
+    });
 }
 
 /* ---------- markers (S1, approximate) and clusters, as real buttons ---------- */
@@ -454,6 +623,7 @@ function updateMarkers(force) {
     const el = m.getElement();
     if (key.charAt(0) === 'c') { sorted.push([1000 + (+el.textContent || 0), el]); return; }
     const s = state.byId.get(key), n = state.num.get(key) || '··', sel = key === state.selected;
+    el.style.display = state.hidden.has(key) ? 'none' : '';
     el.textContent = n;
     el.setAttribute('aria-label', `${n}. ${s.name}, ${s.city}${isApprox(s) ? ', shown at city level' : ''}${sel ? ' (selected)' : ''}`);
     el.classList.toggle('is-selected', sel);
@@ -470,7 +640,6 @@ function makeMarker(f) {
     const n = f.properties.point_count;
     b.className = 'cluster' + (n < 4 ? ' cluster--32' : n >= 10 ? ' cluster--48' : '');
     b.textContent = n;
-    b.setAttribute('aria-label', `Cluster of ${n} shops. Zoom in`);
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       map.getSource('shops').getClusterExpansionZoom(f.properties.cluster_id).then((z) => {
@@ -478,9 +647,11 @@ function makeMarker(f) {
         moveTo(camFor([c, c], Math.min(z + 0.3, map.getMaxZoom())), 650);
       });
     });
-    return new maplibregl.Marker({ element: b, anchor: 'center' }).setLngLat(f.geometry.coordinates).addTo(map);
+    const m = new maplibregl.Marker({ element: b, anchor: 'center' }).setLngLat(f.geometry.coordinates).addTo(map);
+    b.setAttribute('aria-label', `Cluster of ${n} shops. Zoom in`);   // after addTo: MapLibre sets "Map marker" on creation
+    return m;
   }
-  // location_precision=city: a dashed label centred on the place centroid, no point pin (COMPONENT-STATES §3).
+  // location_precision=city: a dashed label on the place's reference point, no point pin and no area circle (ADR-0005).
   const approx = f.properties.precision === 'city';
   b.className = 'marker' + (approx ? ' marker--approx' : '');
   b.setAttribute('data-shop', f.properties.id);
@@ -488,37 +659,40 @@ function makeMarker(f) {
   return new maplibregl.Marker({ element: b, anchor: approx ? 'center' : 'bottom', offset: approx ? [0, 0] : [0, -6] }).setLngLat(f.geometry.coordinates).addTo(map);
 }
 
-/* ---------- selection: marker ↔ list ↔ popover ---------- */
+/* ---------- selection: marker ↔ list ↔ popover / sheet ---------- */
 function focusShop(id, opts) {
   const s = state.byId.get(id);
   if (!s) return;
-  if (!matches(s)) { state.processes.clear(); state.inhouse = false; syncFilterUI(); if (map) { map.getSource('shops').setData(fc()); map.getSource('approx').setData(approxFc()); } }
+  if (!matches(s)) { state.processes.clear(); state.inhouse = false; syncFilterUI(); if (map) map.getSource('shops').setData(fc()); }
   if (!map) return select(id, opts);
-  const pt = map.project(s.c), p = pads(), c = map.getContainer();
-  const visible = markers.has(id) && pt.x > p.left && pt.x < c.clientWidth - p.right && pt.y > p.top && pt.y < c.clientHeight - p.bottom;
+  const pt = map.project(s.c), b = visibleBox(), city = isApprox(s) && placeOf(s);
+  const visible = markers.has(id) && !state.hidden.has(id) && pt.x > b.left + 8 && pt.x < b.right - 8 && pt.y > b.top + 8 && pt.y < b.bottom - 8;
   if (visible) return select(id, opts);
   map.once('moveend', () => setTimeout(() => { refresh(); select(id, opts); }, 60));
-  moveTo(camFor([s.c, s.c], Math.max(map.getZoom(), 11.2)), (opts && opts.from === 'url') ? 0 : 700);   // > clusterMaxZoom + 1, keeps city context
+  // > clusterMaxZoom + 1, keeps city context; a city-level shop frames its city (D-028 inclusion needs the wide view)
+  moveTo(city && city.bounds ? cityCam(city) : camFor([s.c, s.c], Math.max(map.getZoom(), 11.2)), (opts && opts.from === 'url') ? 0 : 700);
 }
 function select(id, opts) {
   const s = state.byId.get(id);
   if (!s) return;
   state.selected = id;
   syncUrl();
+  if (phone.matches && resultsEl.getAttribute('data-detent') !== 'full') setDetent('half');   // marker → card revealed in the sheet
   refresh();
   const card = listEl && listEl.querySelector(`[data-shop="${CSS.escape(id)}"]`);
   if (card) card.scrollIntoView({ block: 'nearest', behavior: 'auto' });
-  if (phone.matches) { setDetent('half'); closePopup(); return; }
+  if (phone.matches) { closePopup(); return; }
   if (!map) return;
   openPopup(s);
   if (opts && opts.from === 'marker') { const m = markers.get(id); if (m) m.getElement().focus({ preventScroll: true }); }
 }
 function openPopup(s) {
   closePopup();
-  const el = document.createElement('div');
+  const el = document.createElement('div'), k = state.km.get(s.id);
   el.className = 'lp-pop';
   el.innerHTML = `<p class="popover__kicker">${esc(state.num.get(s.id) || '··')} · ${esc(whereLine(s))}</p><p class="popover__title">${esc(s.name)}</p>`
     + (isApprox(s) ? `<p class="lp-pop__precision">${PRECISION_NOTE}</p>` : '')
+    + (state.place && Number.isFinite(k) ? `<p class="lp-pop__dist">${esc(distLabel({ ...s, km: k }))}</p>` : '')
     + `<ul>${s.caps.slice(0, 2).map((c) => { const p = prov(c[2]); return `<li class="cap-line"><b>${esc(c[1])}</b><span class="prov ${p[0]}">${p[1]}</span></li>`; }).join('')}</ul>`
     + `<a class="btn btn--secondary btn--sm" href="?select=${encodeURIComponent(s.id)}#atlas">View profile</a>`;
   const o = isApprox(s) ? 18 : 42;
@@ -546,4 +720,4 @@ document.addEventListener('keydown', (e) => {
   if (popup.getElement().contains(e.target) || (e.target.closest && e.target.closest('#map .marker'))) clearSelection({ focusMarker: true });
 });
 
-window.__psa = { ready, get map() { return map; }, state, select, focusShop };
+window.__psa = { ready, get map() { return map; }, state, select, focusShop, snaps, setDetent, visibleBox };

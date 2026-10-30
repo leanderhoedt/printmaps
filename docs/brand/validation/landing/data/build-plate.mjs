@@ -57,7 +57,8 @@ const inExt = (f) => { if (!f.geometry || f.geometry.type === 'Point') return tr
 const layer = (file, filter = () => true) => read(file).features.filter((f) => filter(f) && inExt(f));
 
 // Same ranking as the live list (atlas-shared.mjs, FR-011): distance to the view centre, then name, then id.
-const shops = rank(layer('shops-demo.geojson').map((f) => ({ ...f.properties, c: f.geometry.coordinates })), viewCenter(V));
+const allShops = layer('shops-demo.geojson').map((f) => ({ ...f.properties, c: f.geometry.coordinates }));
+const shops = rank(allShops, viewCenter(V), cfg.cities);
 shops.forEach((s, i) => (s.n = String(i + 1).padStart(2, '0')));
 
 // Greedy screen-space clustering (50 units ≈ the live map's 50px cluster radius at this zoom).
@@ -127,14 +128,20 @@ writeFileSync(path.join(here, 'plate-belgium.svg'), svg + '\n');
 // renders the same card template once it runs).
 const listHtml = shops.map((s) => cardHtml(s, s.n)).join('');
 
-// Splice into the landing and explore pages between the markers (single source for the static plate and list).
+// /explore opens on Ghent: its static fallback is the OSM street plate (osm-ghent/build-osm.mjs) and the Ghent list in
+// D-028 order from the Ghent reference point, with the distances the live list shows.
+const ghent = cfg.cities.ghent;
+const ghentList = rank(allShops.filter((s) => s.city === ghent.label), ghent.center, cfg.cities).map((s, i) => cardHtml(s, String(i + 1).padStart(2, '0'), { showKm: true })).join('');
+const ghentPlate = readFileSync(path.join(here, 'plate-ghent.svg'), 'utf8').trim().replace(' xmlns="http://www.w3.org/2000/svg"', '').replace('class="city-plate"', 'class="static-plate city-plate" preserveAspectRatio="xMidYMid slice"');
+
+// Splice into the landing and explore pages between the markers (single source for the static plates and lists).
 console.log(`plate ${f1(W)}×${f1(H)} units, ${Math.round(svg.length / 1024)} KB, ${groups.length} marker groups`);
-for (const name of ['index.html', 'explore.html']) {
+for (const [name, plateSvg, list] of [['index.html', svg, listHtml], ['explore.html', ghentPlate, ghentList]]) {
   const page = path.join(here, '..', name);
   try {
     const html = readFileSync(page, 'utf8');
-    const out = html.replace(/<!-- plate:start -->[\s\S]*?<!-- plate:end -->/, `<!-- plate:start -->${svg}<!-- plate:end -->`)
-      .replace(/<!-- list:start -->[\s\S]*?<!-- list:end -->/, `<!-- list:start -->${listHtml}<!-- list:end -->`);
+    const out = html.replace(/<!-- plate:start -->[\s\S]*?<!-- plate:end -->/, () => `<!-- plate:start -->${plateSvg}<!-- plate:end -->`)
+      .replace(/<!-- list:start -->[\s\S]*?<!-- list:end -->/, () => `<!-- list:start -->${list}<!-- list:end -->`);
     if (out !== html) writeFileSync(page, out);
     console.log(`${name}: spliced ${out !== html}`);
   } catch { console.log(`${name} not found; skipped`); }

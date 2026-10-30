@@ -14,12 +14,19 @@ const out = (f) => path.join(here, 'png', f);
 
 // [what, size, file, transparent]; size = px for marks/icons, font-size for lockups
 const jobs = [
-  ...[16, 32, 48, 64, 180, 192, 512].map((n) => ['mark', n, `psa-mark-${n}.png`, true]),
+  // <= 24px: small tickless mark (full-bleed sheet, so these are opaque by design)
+  ['mark', 16, 'psa-mark-16.png', false],
+  ['mark', 24, 'psa-mark-24.png', false],
+  // >= 32px: mark with crop marks (hinted 32/48, master from 64), transparent
+  ...[32, 48, 64, 180, 192, 512].map((n) => ['mark', n, `psa-mark-${n}.png`, true]),
   ['reversed', 64, 'psa-mark-reversed-64.png', true],
   ['reversed', 512, 'psa-mark-reversed-512.png', true],
   ['mono-ink', 512, 'psa-mark-mono-ink-512.png', true],
-  ...[16, 32].map((n) => ['fav-tile', n, `psa-favicon-tile-${n}.png`, false]),
+  // favicon PNG fallbacks on opaque paper tiles (visible on light and dark tabs): 16 and 32 (the 2× tab icon) small, 48 with crop marks
+  ...[16, 32, 48].map((n) => ['fav-tile', n, `psa-favicon-tile-${n}.png`, false]),
+  // Apple touch icon (180) and PWA icons (192/512): opaque paper tiles
   ...[180, 192, 512].map((n) => ['app-icon', n, `psa-app-icon-${n}.png`, false]),
+  ['avatar', 512, 'psa-social-avatar-512.png', false],
   ['lockup-h', 48, 'psa-lockup-horizontal.png', true],
   ['lockup-h-rev', 48, 'psa-lockup-horizontal-reversed.png', true],
   ['lockup-s', 48, 'psa-lockup-stacked.png', true],

@@ -1,5 +1,7 @@
 # Landing validation designs: review (phase 2 + fix pass)
 
+> **Superseded (2026-10-30, D-025 P1 round).** The PNGs in this folder and the notes below describe the pages before the P1 round (list-first phone default, Natural Earth only). Current renders: `docs/brand/review/shots/`. Before/after assessment: `docs/brand/VISUAL-REVIEW.md`.
+
 **Status:** validation design on demo data, not a public site.
 
 **Pages** (all under `docs/brand/validation/landing/`):

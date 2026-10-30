@@ -49,12 +49,16 @@ Within 3 seconds a visitor must know: **you can find print shops here, by place 
 | Filter groups | Process · Product · Finishing · Region · In-house only · Serves the trade (as reported) |
 | AND/OR hint | Any selected **process** · **all** selected groups must match |
 | In-house toggle help | Only shops that do this work themselves. Outsourced and unconfirmed are hidden. |
-| Result count | `{n} shops match in {place}`, plus `· demo data` in fixtures |
-| Sort note | Sorted by relevance, then distance and name, never by payment. **How sorting works** |
+| Result count | `{n} shops match in this view` (`1 shop matches in this view`): it counts the shops in the visible map area (D-025 P1 #3). Plus `· demo data` in fixtures. Sheet title: **In this view** |
+| Sort note | Sorted by relevance, then distance from {anchor} and name, never by payment. City-level shops use the average distance across their municipality. **How sorting works** ({anchor} names the real anchor: "Ghent centre" for a place search, "the centre of the map view" without one. On phones the note is behind the ⓘ button "How results are sorted" in the sheet header.) |
+| City-level shops outside the zoom (ADR-0005 §5, proposed) | 1 more shop in {place} is listed at city level. Zoom out to include it. / {n} more shops in {place} are listed at city level. Zoom out to include them. [Zoom out] |
 | Follow map | Update results when the map moves |
 | Approximate distance (city-level listing, D-028) | ≈ {km} km · approximate (city-level location) |
 | Locate button | Use my location (asks permission; nothing is stored) |
 | Zero results | **No perfect match.** Try fewer filters, or suggest a printer we've missed. [Clear filters] [Add a shop] |
+| Empty view (shops match, none in the visible map) | **No shops in this view** [Zoom out] [Show all {n}] |
+| View switch | Group label "Show results as": **Map** · **List** |
+| Sheet handle | "Resize results" (accessible name) |
 | Tiles unavailable | **Map unavailable right now.** The list still works and shows every result. |
 | Loading | Finding shops… (status message for screen readers) |
 | Malformed link | Some filters in this link weren't recognised and were skipped. |

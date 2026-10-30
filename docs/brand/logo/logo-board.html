@@ -143,7 +143,7 @@
   footer.foot { padding:28px 0 48px; color:var(--sub); font-size:13px; }
 
   /* single-view modes */
-  html[data-view] body > *:not(.view-host) { display:none !important; }
+  html[data-view] body > *:not(.view-host):not(main), html[data-view] main > *:not(.view-host) { display:none !important; }
   html[data-view] .view-host { display:block; }
   .view-host { display:none; }
   html[data-view="export"], html[data-view="export"] body { background:transparent; }
@@ -168,10 +168,13 @@
     <rect x="8" y="8" width="16" height="16" style="fill:var(--sheet)" shape-rendering="crispEdges"/>
     <g style="fill:var(--point)" shape-rendering="crispEdges"><rect x="17" y="12" width="3" height="1"/><rect x="16" y="13" width="5" height="3"/><rect x="17" y="16" width="3" height="1"/></g>
   </symbol>
-  <symbol id="m16" viewBox="0 0 16 16">
-    <g style="fill:var(--marks)" shape-rendering="crispEdges"><rect x="0" y="3" width="2" height="1"/><rect x="3" y="0" width="1" height="2"/><rect x="14" y="3" width="2" height="1"/><rect x="12" y="0" width="1" height="2"/><rect x="0" y="12" width="2" height="1"/><rect x="3" y="14" width="1" height="2"/><rect x="14" y="12" width="2" height="1"/><rect x="12" y="14" width="1" height="2"/></g>
-    <rect x="3" y="3" width="10" height="10" style="fill:var(--sheet)" shape-rendering="crispEdges"/>
-    <rect x="8" y="6" width="3" height="3" style="fill:var(--point)" shape-rendering="crispEdges"/>
+  <!-- Small, tickless (<= 24px): full-bleed sheet + round point at master proportions. -->
+  <symbol id="m16s" viewBox="0 0 16 16"><rect width="16" height="16" style="fill:var(--sheet)" shape-rendering="crispEdges"/><circle cx="10" cy="6.5" r="2.5" style="fill:var(--point)"/></symbol>
+  <symbol id="m24s" viewBox="0 0 24 24"><rect width="24" height="24" style="fill:var(--sheet)" shape-rendering="crispEdges"/><circle cx="15" cy="9.75" r="3.75" style="fill:var(--point)"/></symbol>
+  <symbol id="m48" viewBox="0 0 48 48">
+    <g style="fill:var(--marks)" shape-rendering="crispEdges"><rect x="1" y="12" width="8" height="2"/><rect x="12" y="1" width="2" height="8"/><rect x="39" y="12" width="8" height="2"/><rect x="34" y="1" width="2" height="8"/><rect x="1" y="34" width="8" height="2"/><rect x="12" y="39" width="2" height="8"/><rect x="39" y="34" width="8" height="2"/><rect x="34" y="39" width="2" height="8"/></g>
+    <rect x="12" y="12" width="24" height="24" style="fill:var(--sheet)" shape-rendering="crispEdges"/>
+    <circle cx="27" cy="21.75" r="3.75" style="fill:var(--point)"/>
   </symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
   <!-- Original fictional basemap from the Concept A prototype (not real geography). -->
@@ -263,27 +266,30 @@
         <dt>Crop marks</dt><dd>8 ticks, 10 × 3, flush with the sheet's edge lines and 4 units outside the trim. They never touch the sheet or form an L.</dd>
         <dt>Point</dt><dd>Circle r = 5 (31% of sheet width) centred at (36, 29) = (0.625, 0.406) of the sheet. Colour <b>#C2381F</b> (<code>--vermillion-ink</code>).</dd>
         <dt>Clear space</dt><dd>≥ one tick length (10 units) beyond the tick ends on all sides.</dd>
-        <dt>Pixel variants</dt><dd><b>32px</b>: sheet 16, ticks 5 × 2, gap 2, point = 5 × 5 pixel disc. <b>16px</b>: sheet 10, ticks 2 × 1, gap 1, point 3 × 3 px at (8, 6). Integer geometry with <code>crispEdges</code>.</dd>
-        <dt>Minimum</dt><dd>Symbol 16px using the 16px file, never a downscaled master. Horizontal lockup ≥ 120px wide.</dd>
-        <dt>Files</dt><dd><code>psa-mark.svg</code> (master) · <code>psa-mark-32.svg</code> · <code>psa-mark-16.svg</code> · <code>favicon.svg</code> (adapts to dark UI) · mono, reversed and PNG exports in <code>png/</code></dd>
+        <dt>Responsive</dt><dd><b>≤ 24px: small, tickless</b>: full-bleed sheet + point (r = 0.156 of the sheet at (0.625, 0.406)), <code>psa-mark-small.svg</code> / <code>-24.svg</code>. <b>≥ 32px: with crop marks</b>: hinted <code>psa-mark-32.svg</code> (sheet 16, ticks 5 × 2, gap 2, 5 × 5 pixel-disc point), hinted <code>psa-mark-48.svg</code>, master from 64. Sizes in between snap to 24 or 32.</dd>
+        <dt>Minimum</dt><dd>Small mark 16px. Mark with crop marks 32px (never a downscaled master). Horizontal lockup ≥ 120px wide.</dd>
+        <dt>Files</dt><dd><code>psa-mark.svg</code> (master) · <code>psa-mark-48.svg</code> · <code>psa-mark-32.svg</code> · <code>psa-mark-small.svg</code> · <code>psa-mark-small-24.svg</code> · <code>favicon.svg</code> (small; on dark UI the paper-tile composition) · mono, reversed and the PNG set in <code>png/</code></dd>
       </dl>
     </div>
   </section>
 
   <section class="blk" aria-labelledby="s2">
-    <div class="blk-head"><h2 id="s2">2 · Size ladder</h2><p>The crop marks and the point stay recognisable at 16, 32 and 64px. The zooms show the actual rasterised pixels: the SVG is drawn into a canvas at native size and then enlarged without smoothing.</p></div>
+    <div class="blk-head"><h2 id="s2">2 · Size ladder</h2><p><b>Owner rule: tickless at ≤ 24px.</b> The small variant keeps the ink sheet and the vermilion point. Crop marks return from 32px. The zooms show the actual rasterised pixels: each SVG is drawn into a canvas at native size and enlarged without smoothing.</p></div>
     <div class="ladder">
-      <div class="cell"><svg class="mark" width="16" height="16"><use href="#m16"/></svg><span class="label">16 · hinted</span></div>
-      <div class="cell"><svg class="mark" width="32" height="32"><use href="#m32"/></svg><span class="label">32 · hinted</span></div>
+      <div class="cell"><svg class="mark" width="16" height="16"><use href="#m16s"/></svg><span class="label">16 · small</span></div>
+      <div class="cell"><svg class="mark" width="24" height="24"><use href="#m24s"/></svg><span class="label">24 · small</span></div>
+      <div class="cell"><svg class="mark" width="32" height="32"><use href="#m32"/></svg><span class="label">32 · ticks, hinted</span></div>
+      <div class="cell"><svg class="mark" width="48" height="48"><use href="#m48"/></svg><span class="label">48 · hinted</span></div>
       <div class="cell"><svg class="mark" width="64" height="64"><use href="#m64"/></svg><span class="label">64 · master</span></div>
       <div class="cell"><svg class="mark" width="128" height="128"><use href="#m64"/></svg><span class="label">128</span></div>
       <div class="cell"><svg class="mark" width="256" height="256"><use href="#m64"/></svg><span class="label">256</span></div>
     </div>
     <div class="zooms">
-      <div class="cell"><canvas class="px" data-src="psa-mark-16.svg" data-n="16" style="width:128px;height:128px"></canvas><span class="label">16px file · 8× zoom</span></div>
-      <div class="cell"><canvas class="px" data-src="psa-mark-32.svg" data-n="32" style="width:256px;height:256px"></canvas><span class="label">32px file · 8× zoom</span></div>
-      <div class="cell"><canvas class="px" data-src="psa-mark.svg" data-n="64" style="width:256px;height:256px"></canvas><span class="label">64px master · 4× zoom</span></div>
-      <div class="cell"><canvas class="px" data-src="favicon.svg" data-n="16" data-bg="#202124" style="width:128px;height:128px"></canvas><span class="label">favicon.svg on dark UI (paper)</span></div>
+      <div class="cell"><canvas class="px" data-src="psa-mark-small.svg" data-n="16" style="width:128px;height:128px"></canvas><span class="label">small 16 · 8× zoom</span></div>
+      <div class="cell"><canvas class="px" data-src="psa-mark-small-24.svg" data-n="24" style="width:144px;height:144px"></canvas><span class="label">small 24 · 6× zoom</span></div>
+      <div class="cell"><canvas class="px" data-src="psa-mark-32.svg" data-n="32" style="width:192px;height:192px"></canvas><span class="label">32 hinted · 6× zoom</span></div>
+      <div class="cell"><canvas class="px" data-src="psa-mark-48.svg" data-n="48" style="width:192px;height:192px"></canvas><span class="label">48 hinted · 4× zoom</span></div>
+      <div class="cell"><canvas class="px" data-src="favicon.svg" data-n="16" data-bg="#202124" style="width:128px;height:128px"></canvas><span class="label">favicon.svg, dark UI · 8×</span></div>
     </div>
   </section>
 
@@ -300,12 +306,12 @@
   </section>
 
   <section class="blk" aria-labelledby="s4">
-    <div class="blk-head"><h2 id="s4">4 · Lockups</h2><p>Wordmark: Space Grotesk 700, −0.02em, mixed case. The symbol is 1.62 × the font size, so the sheet lines up with the cap height. "A project by PREPTA" goes under the wordmark only when the wordmark is ≥ 32px, so the attribution stays ≥ 13px and ≤ 40% of the wordmark's cap height. Text only, never before the product name.</p></div>
+    <div class="blk-head"><h2 id="s4">4 · Lockups</h2><p>Wordmark: Space Grotesk 700, −0.02em, mixed case. The symbol is 1.62 × the font size, so the sheet lines up with the cap height. "A project by PREPTA" goes under the wordmark only when the wordmark is ≥ 32px, so the attribution stays ≥ 13px and ≤ 40% of the wordmark's cap height. Text only, never before the product name. A symbol ≤ 24px uses the small tickless mark (the 13px lockup on the right).</p></div>
     <div class="lock-row">
       <span class="lockup" style="--F:40px"><svg class="mk"><use href="#m64"/></svg><span><span class="word">Print Shop Atlas</span><span class="attr">A project by PREPTA</span></span></span>
       <span class="lockup" style="--F:24px"><svg class="mk"><use href="#m64"/></svg><span class="word">Print Shop Atlas</span></span>
       <span class="lockup stacked" style="--F:30px"><svg class="mk"><use href="#m64"/></svg><span class="word">Print Shop Atlas</span><span class="attr" style="margin-top:0">A project by PREPTA</span></span>
-      <span class="lockup" style="--F:13px"><svg class="mk"><use href="#m32"/></svg><span class="word">Print Shop Atlas</span></span>
+      <span class="lockup" style="--F:13px"><svg class="mk" style="width:24px;height:24px"><use href="#m24s"/></svg><span class="word">Print Shop Atlas</span></span>
     </div>
     <div class="lock-row ink" style="margin-top:16px">
       <span class="lockup" style="--F:40px"><svg class="mk"><use href="#m64"/></svg><span><span class="word">Print Shop Atlas</span><span class="attr">A project by PREPTA</span></span></span>
@@ -328,10 +334,10 @@
     </div>
     <p class="label ctx-title">Browser tab · favicon at 16px (1×) and 32px (2× display)</p>
     <div class="tabs view-fav">
-      <div><div class="strip light"><div class="tab on"><svg class="fav" style="--sheet:#192126;--marks:#192126"><use href="#m16"/></svg><span class="ttl">Print Shop Atlas — Find print shops by place</span></div><div class="tab"><span class="ttl">New Tab</span></div></div><div class="addr">printshopatlas.example/explore</div></div>
-      <div><div class="strip dark"><div class="tab on"><svg class="fav" style="--sheet:#F7F4ED;--marks:#F7F4ED"><use href="#m16"/></svg><span class="ttl">Print Shop Atlas — Find print shops by place</span></div><div class="tab"><span class="ttl">New Tab</span></div></div><div class="addr">printshopatlas.example/explore</div></div>
+      <div><div class="strip light"><div class="tab on"><svg class="fav" style="--sheet:#192126;--marks:#192126"><use href="#m16s"/></svg><span class="ttl">Print Shop Atlas — Find print shops by place</span></div><div class="tab"><span class="ttl">New Tab</span></div></div><div class="addr">printshopatlas.example/explore</div></div>
+      <div><div class="strip dark"><div class="tab on"><svg class="fav" viewBox="0 0 16 16"><rect width="16" height="16" fill="#F7F4ED"/><svg x="2" y="2" width="12" height="12" style="--sheet:#192126;--marks:#192126"><use href="#m16s"/></svg></svg><span class="ttl">Print Shop Atlas — Find print shops by place</span></div><div class="tab"><span class="ttl">New Tab</span></div></div><div class="addr">printshopatlas.example/explore</div></div>
     </div>
-    <div class="retina view-fav"><span class="label">2× tab icon (32px file):</span><svg width="32" height="32" style="--sheet:#192126;--marks:#192126"><use href="#m32"/></svg><span style="background:#35363A;padding:6px;border-radius:6px;display:inline-flex"><svg width="32" height="32" style="--sheet:#F7F4ED;--marks:#F7F4ED"><use href="#m32"/></svg></span><span class="label">placeholder domain · .example</span></div>
+    <div class="retina view-fav"><span class="label">favicon.svg at 2× (32 device px) stays tickless:</span><svg width="32" height="32" style="--sheet:#192126"><use href="#m16s"/></svg><span style="background:#35363A;padding:6px;border-radius:6px;display:inline-flex"><svg width="32" height="32" viewBox="0 0 16 16"><rect width="16" height="16" fill="#F7F4ED"/><svg x="2" y="2" width="12" height="12" style="--sheet:#192126"><use href="#m16s"/></svg></svg></span><span class="label">PNG fallback at 32px (tickless, paper tile):</span><img src="png/psa-favicon-tile-32.png" width="32" height="32" alt="32px PNG favicon fallback"></div>
     <div class="ctx-row" style="margin-top:28px">
       <div>
         <p class="label ctx-title" style="margin-top:0">Social avatar · circle crop (110 / 180px)</p>
@@ -353,7 +359,7 @@
           <span class="mk-pin" style="left:255px;top:262px">02</span>
           <span class="mk-pin" style="left:480px;top:120px">05</span>
           <span class="demo-flag demo-corner">Illustrative · demo data</span>
-          <span class="brand-chip"><svg width="22" height="22"><use href="#m64"/></svg>Print Shop Atlas</span>
+          <span class="brand-chip"><svg width="24" height="24"><use href="#m24s"/></svg>Print Shop Atlas</span>
           <span class="attrib">Map data © provider · attribution placeholder</span>
         </div>
       </div>
@@ -383,6 +389,24 @@
         <li>The point is <b>off-centre and fully inside</b> the sheet. Centred, it would read as REC; on the corner, as a notification badge.</li>
       </ol>
       <p>Remaining weakness: "square + dot" is simple. Distinctiveness comes from the crop marks plus the fixed point position, and trademark clearance still has to confirm it (Gate C).</p>
+    </div>
+    <p class="label" style="margin:30px 0 12px">Small variant (≤ 24px, tickless) against favicon look-alikes</p>
+    <div class="misread">
+      <div class="mr ours"><svg viewBox="0 0 16 16" style="--sheet:#192126"><use href="#m16s"/></svg><b>Small · light UI</b><p>Sharp full-bleed sheet, point inside, upper right</p></div>
+      <div class="mr ours" style="background:#35363A;color:#F7F4ED"><svg viewBox="0 0 16 16" style="--sheet:#F7F4ED"><use href="#m16s"/></svg><b style="color:#F7F4ED">Small · dark UI</b><p style="color:#BAC5CB">Paper sheet; the point never changes</p></div>
+      <div class="mr"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="16" height="16" rx="4" fill="currentColor"/><circle cx="18.5" cy="5.5" r="3.6" fill="#C2381F"/></svg><b>Notification badge</b><p>Rounded tile; the dot <i>breaks the corner</i></p></div>
+      <div class="mr"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="currentColor"/><path d="M7 15l4-6 3 4 2-2 2 4z" fill="#fff"/></svg><b>Generic app icon</b><p>Rounded tile carrying a white glyph</p></div>
+      <div class="mr"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" fill="#fff" stroke="currentColor" stroke-width="1"/><circle cx="12" cy="12" r="4.2" fill="#C2381F"/></svg><b>Flag-like symbol</b><p>Wide white field, large centred disc</p></div>
+      <div class="mr"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></svg><b>"Stop" square</b><p>Plain square, no point</p></div>
+    </div>
+    <div class="verdict">
+      <p><b>Small-variant verdict: still the Sheet Point, not a badge, app icon or stray symbol.</b></p>
+      <ol>
+        <li>The sheet is <b>square-cornered and full-bleed</b> (app icons are rounded tiles with glyphs).</li>
+        <li>The point is <b>small (31%), off-centre and fully inside</b>. A badge breaks the corner; a flag centres a large disc on a wide white field.</li>
+        <li>The point stays <b>#C2381F in both themes</b> while only the sheet flips ink ↔ paper, so the pair reads the same in light and dark tabs.</li>
+      </ol>
+      <p>This is Claude's design analysis of schematic silhouettes, <b>not a user test</b>. The real-tab check is <code>favicon-test.html</code>.</p>
     </div>
   </section>
 
@@ -416,7 +440,7 @@
     img.onload = () => g.drawImage(img, 0, 0, n, n);
     // On a dark UI, favicon.svg's media query selects the paper variant; draw that variant explicitly.
     img.src = cv.dataset.bg ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><g fill="#F7F4ED"><rect x="0" y="3" width="2" height="1"/><rect x="3" y="0" width="1" height="2"/><rect x="14" y="3" width="2" height="1"/><rect x="12" y="0" width="1" height="2"/><rect x="0" y="12" width="2" height="1"/><rect x="3" y="14" width="1" height="2"/><rect x="14" y="12" width="2" height="1"/><rect x="12" y="14" width="1" height="2"/><rect x="3" y="3" width="10" height="10"/></g><rect x="8" y="6" width="3" height="3" fill="#C2381F"/></svg>') : cv.dataset.src;
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" fill="#F7F4ED" shape-rendering="crispEdges"/><rect x="2" y="2" width="12" height="12" fill="#192126" shape-rendering="crispEdges"/><circle cx="9.5" cy="6.875" r="1.875" fill="#C2381F"/></svg>') : cv.dataset.src;
   });
   // Single views for screenshots: nav1440 | nav390 | favicon | export
   const view = q.get('view');
@@ -431,7 +455,7 @@
     }
     if (view === 'export') {
       const what = q.get('what'), size = +q.get('size') || 64;
-      const sym = size <= 16 ? 'm16' : size <= 32 ? 'm32' : 'm64';
+      const sym = size <= 16 ? 'm16s' : size <= 24 ? 'm24s' : size <= 32 ? 'm32' : size <= 48 ? 'm48' : 'm64';
       const pal = {
         mark: ['#192126', '#192126'], reversed: ['#F7F4ED', '#F7F4ED'],
       };
@@ -445,7 +469,14 @@
         wrap.innerHTML = `<svg width="${size}" height="${size}"><use href="#m64mono"/></svg>`;
       } else if (what === 'fav-tile') { // favicon fallback: hinted mark on an opaque paper tile, visible on light and dark tabs
         wrap.style.cssText = `width:${size}px;height:${size}px;background:#F7F4ED;--sheet:#192126;--marks:#192126`;
-        wrap.innerHTML = `<svg width="${size}" height="${size}"><use href="#${sym}"/></svg>`;
+        // tickless small sheet inset 1/8 so the paper tile frames it on dark tabs. 32 is the 2× icon for the 16 CSS px tab, so it is tickless too (D-029)
+        wrap.innerHTML = size <= 32
+          ? `<svg width="${size}" height="${size}"><svg x="${size / 8}" y="${size / 8}" width="${size * 0.75}" height="${size * 0.75}"><use href="#${size <= 16 ? 'm16s' : 'm24s'}"/></svg></svg>`
+          : `<svg width="${size}" height="${size}"><use href="#${sym}"/></svg>`;
+      } else if (what === 'avatar') { // social avatar: paper ground, master mark sized so every tick survives a circle crop
+        wrap.style.cssText = `width:${size}px;height:${size}px;background:#F7F4ED;--sheet:#192126;--marks:#192126`;
+        const inner = Math.round(size * 0.78);
+        wrap.innerHTML = `<svg width="${inner}" height="${inner}"><use href="#m64"/></svg>`;
       } else if (what === 'app-icon') { // opaque paper tile: iOS/Android fill transparency with black
         wrap.style.cssText = `width:${size}px;height:${size}px;background:#F7F4ED;--sheet:#192126;--marks:#192126`;
         const inner = Math.round(size * 0.78);

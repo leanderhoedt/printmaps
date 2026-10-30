@@ -196,3 +196,45 @@ Content: the consolidated critical visual review the owner asked for before deci
 | Checks (2026-10-30) | `landing-interaction-check.mjs` exit 0 (24/24) · `axe-check.mjs` over the validation pages, 0 violations (`review/axe-results.txt` in that commit) |
 | Review | Two-axis `/code-review` runs before landing. Not run yet, because the lane waits for the owner's D-025 decision. |
 | Landed | no |
+
+## d025-p1-revision *(not landed: waits for the owner's D-025 re-review; stacked on `visual-review-d025`)*
+
+Content: the owner-approved P1 round (D-025 Option 1), the Ghent basemap (D-030) and the small-size mark (D-029), re-reviewed independently and fixed in the same round.
+- **Landing and `/explore`:**
+  - map-first phone shell;
+  - OSM-derived Ghent extract and plate (`validation/landing/data/osm-ghent/`);
+  - sheet snaps, gestures and touch containment;
+  - padding and the "in this view" count on the unobstructed map; controls placement;
+  - D-028 distances, plus the proposed street-zoom rule (ADR-0005 §5);
+  - atlas signatures, ink clusters, collision-placed labels.
+- **Social:** shop-owned share templates, unnumbered markers, 26px disclosures; plate re-synced (`sync-plate.mjs`).
+- **Profile:** OSM plate; D10 without an area circle.
+- **Logo:** tickless 16/24 small mark, a consistent favicon set, the tab comparison board.
+- **Board:** before/after section; 320, 430, short-height and landscape shots.
+- **Docs:** VISUAL-REVIEW round 2, BRAND-VALIDATION, COMPONENT-STATES, DESIGN-TOKENS, COPY, LOGO-SPEC, DECISIONS (D-025 status, D-029, D-030), ADR-0005 §5 proposal, TEST-SEAMS J10, STATUS.
+
+| Field | Value |
+|---|---|
+| Tickets | none (pre-ticket phase) |
+| Checks (2026-10-30, run by Claude) | `landing-interaction-check.mjs` exit 0 (54/54) · `axe-check.mjs` 125/125 views + board 3/3, 0 violations · `contrast.mjs` exit 0 · `check-fr-coverage.py` 54/54 · `expected-distance.py` ok · `logo/export-png.mjs` exit 0 · `logo/favicon-compare.mjs` exit 0 · `review/capture.mjs` exit 0 (123 PNGs) · 392 PNGs valid, social sizes exact |
+| Review | Independent design review of the live pages (round 2) with a fix pass, then a targeted re-verification (round 3) with a final small pass. Findings below. Two-axis `/code-review` runs before landing. |
+| Landed | no |
+
+### Findings and resolutions (independent design review)
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| R1 | A list drag from the bottom ~90px scrolled the page | P1 (reviewer) | Headless-Chrome input artefact: touch input stops about 88px above the emulated viewport bottom. The reviewer reproduced it on a plain page and retracted the finding. The real gap (drags on non-scrollable sheet parts) is fixed with a touchmove guard. Check A runs with a taller window. |
+| R2 | Small and short screens: map 18–27% unobstructed | P1 | 42–44% band, 32–34% unobstructed; re-measured by the reviewer |
+| R3 | Landscape (844×390) not built | P1 (reviewer) / P2 (approved plan) | Open: owner decision on side panel vs bottom sheet (VISUAL-REVIEW question 3) |
+| R4 | Floating controls covered markers | Regression | Framing and count use the unobstructed box, including the marker height. Controls on the right edge, or in the switch row on narrow or short screens. |
+| R5 | No labels at the default zoom; collisions; peripheral homonym hamlets | P2 | District names from z10, inner-city names only below z11.5, greedy collision pass |
+| R6 | City-level marker at street zoom implied a location and gave downtown visibility | P2 | Proposed rule (ADR-0005 §5) in the prototype; note row with a one-tap Zoom out; awaits the owner |
+| R7 | Short phones opened at z9, below the OSM minzoom, so the blank basemap was back | P1 (round 3) | City framing never goes below z9.5 (the OSM minzoom), so water, parks and major roads always draw. One outlying shop starts outside the view, and the count says so. |
+| R8 | Clusters named "Map marker"; Filters 42px; "Show all 13" with the Ghent chip; anchor unnamed; ⓘ note clipped on short screens | P2/P3 | Fixed |
+| R9 | Dark favicon.svg lost the ink square; the 32px PNG showed ticks in the 2× tab | P2 | One tickless paper-tile composition for dark tabs and the 16/32 PNGs |
+| R10 | "No. 001 · Ghent" read as a rank; D10 card negative line; OSM credit 22/16px | P2 | "Print shop · Ghent"; line removed; 26/20px |
+| R11 | Doc ↔ build conflicts (Hide list, scroll, README area circle, share assets "NOT BUILT", LOGO-SPEC, controls) | P3 | Docs aligned |
+| R12 | Open: selected card has no actions, extract edge, no street names, camera not in the URL, plate numbering, `select=` drops filters, "··" markers outside the box, no names on short phones, scroll smoothness on real devices (the touch guard now runs only while the list can't scroll) | P2/P3 | Listed in VISUAL-REVIEW "Remaining weaknesses" |
+
+Unresolved critical/high findings in the built scope: **none**. Landscape is an open owner decision.
