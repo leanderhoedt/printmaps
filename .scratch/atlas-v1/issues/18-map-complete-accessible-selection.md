@@ -1,0 +1,33 @@
+# 18: Map completeness and accessible selection
+
+**Priority:** P0 · **Milestone:** B · Discoverable atlas · **Size:** L
+**Status:** ready-for-agent
+**Blocked by:** 11 (Map-to-profile tracer)
+**Sources:** FR-009, FR-010, FR-047, FR-008 (select parameter) · CONSISTENCY-AUDIT K-11 · COMPONENT-STATES §3 (markers, popover, controls) · TEST-SEAMS J3, J5 · docs/05 accessibility contract
+
+**What to build:** The map behaves like a finished product: dense areas cluster, attribution is always visible, selection works fully by keyboard and screen reader, shared links reopen the selected shop with its filters, and the list takes over when tiles fail.
+
+**Demo:** Block tiles in dev tools and use the list; Tab to a marker, press Enter, press Esc; open a `?select=` link with filters.
+
+## Boundaries
+- **In:** Clustering (co-located D18/D19 stay selectable at maximum zoom), cluster click zooms in, sensible bounds; attribution never covered; the tiles-down banner "Map unavailable right now. The list still works and shows every result." (J3); keyboard: Tab to markers, Enter selects, Esc in the popover returns focus to the marker; accessible marker names with shop and place; selection announced; card select recentres only when the marker is off-screen; `select=` deep links restore the selection and keep filters; a suppressed or unknown `select` is handled identically (K-11).
+- **Out:** Results that follow the map (20), the phone shell (28), the production style (22).
+
+## Acceptance criteria
+- [ ] J3: with tiles aborted the banner shows, the list still filters and a profile opens.
+- [ ] J5 subset: keyboard reaches a marker, selects it and Esc returns focus; screen-reader names include shop name and place.
+- [ ] `?select=<id>&process=…` reopens with the shop selected and filters intact; `select` of D15 or an unknown id behaves identically.
+- [ ] D18 and D19 remain individually selectable at maximum zoom.
+- [ ] Attribution is visible in every state.
+- [ ] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
+
+## Verification
+- E2E on Chromium, WebKit and Firefox; axe.
+- WebKit, Firefox and the bundle budget apply once 02 has landed; until then these run on Chromium.
+- Standard gates (spec.md §6): `pnpm check`; `pnpm test:e2e` with axe at 360/390/768/1280/1440 in light and dark and the keyboard path; once 02 has landed, also the WebKit and Firefox journey projects and the first-load JS budget; two-axis `/code-review` with no unresolved critical or high finding.
+
+## Definition of done
+- [ ] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
+- [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
+
+## Comments

@@ -1,0 +1,35 @@
+# 57: CSV import: approve with provenance and roll back by batch
+
+**Priority:** P0 · **Milestone:** D · Shop participation · **Size:** M
+**Status:** ready-for-agent
+**Blocked by:** 25 (Publish, suppress, restore), 52 (CSV import preview)
+**Sources:** FR-036 (approve, source and attribution capture, rollback) · docs/05 listing source requirements · TEST-SEAMS S10
+
+**What to build:** Editors import a checked batch with full provenance and can undo the whole batch if something is wrong.
+
+**Demo:** Approve valid.csv, then roll the batch back.
+
+## Boundaries
+- **In:** Approving a previewed batch creates draft listings (by default) with a `sources` record (licence, attribution, acquisition method, date), capabilities with `imported` evidence and a batch id; publishing goes through 25; rollback by batch id, or a compensating action for rows already published, with audit events.
+- **Out:** Scraping (forbidden), OSM import (D-009/DP-25).
+
+## Owner blockers
+- Production only: a licensed starter dataset (D-009) for real imports; tests use fixture CSVs. Local adapters, fixtures and tests proceed without it.
+
+## Acceptance criteria
+- [ ] Approving valid.csv creates six draft listings with provenance; their evidence reads "Imported from {source} · {date}".
+- [ ] Rollback removes or compensates the batch and leaves other data untouched (test).
+- [ ] Approve and rollback are audited.
+- [ ] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
+- [ ] Migrations are reversible or carry a documented rollback; new tables have RLS; `pnpm test:integration` covers the seam.
+- [ ] Every new input is validated on the server, authorised by role and RLS, rate-limited where public, and escaped on output.
+
+## Verification
+- S10 integration tests.
+- Standard gates (spec.md §6): `pnpm check`; `pnpm test:integration`; `pnpm test:e2e` with axe at 360/390/768/1280/1440 in light and dark and the keyboard path; once 02 has landed, also the WebKit and Firefox journey projects and the first-load JS budget; security tests for every new input and write path (S2/S4); two-axis `/code-review` with no unresolved critical or high finding.
+
+## Definition of done
+- [ ] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
+- [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
+
+## Comments

@@ -405,6 +405,7 @@ At minimum, demonstrate these end-to-end tests with **labeled synthetic developm
 - Present **two clearly differentiated brand directions** with real interface compositions (hero, map/list, profile and social asset)—not just color swatches. Select one and record in ADR. Until human selects, code can use provisional documented direction but no public-brand claims.
 - Confirm public-facing PREPTA URL, logo/ownership permission and starter geography; if unavailable, place env configurable placeholder and track blocker, do not guess.
 - **State 2026-10-29:** Direction A + Mark 1 approved with conditions (ADR-0003). Validation designs (desktop/mobile landing with interactive map, shop page, Instagram 4:5 and 9:16, OG card, claim flow) still need owner approval before tickets. PREPTA URL/assets and the starter city cluster are still blockers (D-008, D-009).
+- **State 2026-10-30:** validation designs approved (D-025); frontend stack locked (D-032); tickets generated in `.scratch/atlas-v1/`. PREPTA URL/assets, the starter dataset and the pilot city cluster remain blockers for production only (D-004, D-008, D-009).
 
 ### Gate B: implementation complete
 - Every `MUST` FR has a linked Markdown ticket, test/evidence, and documented state `done` or `blocked` with reason (never silently omitted).

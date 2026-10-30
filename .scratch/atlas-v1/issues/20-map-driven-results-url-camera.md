@@ -1,0 +1,32 @@
+# 20: Results follow the map, camera in the URL, back and forward
+
+**Priority:** P0 · **Milestone:** B · Discoverable atlas · **Size:** L
+**Status:** ready-for-agent
+**Blocked by:** 11 (Map-to-profile tracer), 14 (Precision-aware distance)
+**Sources:** FR-005 (viewport updates results), FR-008 (viewport rounded to 3 decimals, back/forward), FR-011 (D-028 viewport inclusion; normal search always includes city-level listings) · ADR-0005 §5 · COPY §5 · TEST-SEAMS S1 (viewport cases)
+
+**What to build:** Panning the map updates the "in this view" results; camera, filters and selection live in the URL so back, forward and shared links restore exactly what was on screen, and city-level shops are never silently dropped.
+
+**Demo:** Pan the map and watch "in this view"; zoom in until the city-level note appears and use Zoom out; use back and forward.
+
+## Boundaries
+- **In:** The unobstructed-box count "{n} shops match in this view"; the "Update results when the map moves" toggle; viewport rounded to 3 decimals in the URL; history entries with back/forward restoring filters, selection, viewport and sort; the viewport empty state (No shops in this view · Zoom out · Show all {n}); the D-028 25% rule with the city-level note row and one-tap Zoom out; place and text searches, list fallbacks and the API without bbox always include matching city-level listings.
+- **Out:** Phone geometry (28), geolocation (27).
+
+## Acceptance criteria
+- [ ] S1 viewport cases: a 50 km² view includes the city-level listing; 30 km² excludes it with `cityLevelOutside`; a reference point outside the view excludes it.
+- [ ] The note row reads as COPY §5 and its Zoom out restores the listing; counts never drop silently.
+- [ ] Back and forward restore the full state (e2e); malformed viewport parameters are handled gracefully.
+- [ ] Panning never triggers a full-table scan (capped bbox query; EXPLAIN recorded).
+- [ ] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
+- [ ] Migrations are reversible or carry a documented rollback; new tables have RLS; `pnpm test:integration` covers the seam.
+
+## Verification
+- S1 integration tests; e2e.
+- Standard gates (spec.md §6): `pnpm check`; `pnpm test:integration`; `pnpm test:e2e` with axe at 360/390/768/1280/1440 in light and dark and the keyboard path; once 02 has landed, also the WebKit and Firefox journey projects and the first-load JS budget; two-axis `/code-review` with no unresolved critical or high finding.
+
+## Definition of done
+- [ ] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
+- [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
+
+## Comments

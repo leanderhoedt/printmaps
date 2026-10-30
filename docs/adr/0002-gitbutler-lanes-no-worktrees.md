@@ -15,6 +15,7 @@
 1. Every change (task or ticket) starts a **new GitButler lane**: `but commit -b <new-branch> …`. Follow-up commits for the same change go on that lane. Work never goes on another change's lane, the placeholder `lh-branch-1`, or `main`.
 2. **No git worktrees.** No `git worktree`, no `but worktree`, no agent `isolation: "worktree"`, no `EnterWorktree`.
 3. Use **`/implement` per ticket** instead of `/implement-spec`. Parallelism comes from independent lanes in the single workspace, not worktrees.
+   - *Amendment 2026-10-30 (D-033):* `/implement` can only be started by the owner. When the owner asks for autonomous implementation, Claude implements each ticket with the model-invoked `tdd` skill and `/code-review`, still one new lane per ticket and never a worktree.
 4. All VCS writes go through `but` (the `gitbutler` skill). Read-only `git log`/`git show` are fine.
 5. `but land` (moving the target) happens only with explicit human approval, because it is "direct and not easily reversible". **Amended 2026-10-29: see below.**
 

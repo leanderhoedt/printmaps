@@ -1,9 +1,9 @@
 # Project Status — Print Shop Atlas
 
 **Updated:** 2026-10-30
-**Current phase:** **D-025 approved and landed (2026-10-30).** The brand and validation set are implementation baselines. D-028 is confirmed with clarifications and the landscape side panel decided (D-031); both are in spec v1.3, and the side panel is validated in prototype renders. The frontend stack is locked (D-032, ADR-0006) and validated in lane `arch-stack-nextjs-shadcn`. Next: you run `/to-tickets`. No implementation tickets yet.
-**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`, then the D-025 stack `0a76790`, `5d2af8c`, `578f612`, `b363aef`, `5735eb4`, `b8cfb98`, `c122241`, `1b43bbc`, `5f81c25`, `fc0b40f`. Unlanded: `arch-stack-nextjs-shadcn` (lands after its records commit, D-021).
-**Issue tracker:** local Markdown, `.scratch/<feature>/` (`docs/agents/issue-tracker.md`). No tickets yet.
+**Current phase:** **D-025 approved and landed (2026-10-30).** The brand and validation set are implementation baselines. D-028 is confirmed with clarifications and the landscape side panel decided (D-031); both are in spec v1.3, and the side panel is validated in prototype renders. The frontend stack is locked (D-032, ADR-0006) and landed. **The ticket backlog is published** (`.scratch/atlas-v1/`, 78 tickets: P0 68 · P1 2 · P2 8; owner approved the breakdown with revisions on 2026-10-30, D-033). Next: ticket 01, then the frontier in `.scratch/atlas-v1/spec.md` §4.
+**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`, then the D-025 stack `0a76790`, `5d2af8c`, `578f612`, `b363aef`, `5735eb4`, `b8cfb98`, `c122241`, `1b43bbc`, `5f81c25`, `fc0b40f`, then `arch-stack-nextjs-shadcn` `c32b355` … `bd16f73`. Unlanded: `tickets-atlas-v1` (this backlog; lands under D-021).
+**Issue tracker:** local Markdown (`docs/agents/issue-tracker.md`): `.scratch/atlas-v1/spec.md` (milestones, dependency graph, rules) and `.scratch/atlas-v1/issues/01-…78-…`. Consistency check: `python3 docs/review/tools/check-tickets.py`.
 **Brand gate:** Direction A + Mark 1 **approved with conditions** (ADR-0003). Small-size mark approved (D-029). Validation designs **approved** (D-025, 2026-10-30).
 **Production launch:** Not authorized. Landing a lane never authorises deployment.
 
@@ -57,8 +57,9 @@
 - [x] Claude: two-axis `/code-review` on the D-025 lanes and the D-031 landscape lane, findings fixed, all four lanes landed (D-021, LANE-LOG).
 - [x] Claude: recorded the frontend stack clarification (D-032, ADR-0006, docs/03, docs/02, CLAUDE.md) with a rendered branded validation screen (`/design-system`, `docs/review/stack-validation/`); lane `arch-stack-nextjs-shadcn` reviewed and re-checked after the rebase.
 - [ ] **You (optional):** open `docs/brand/logo/favicon-test.html` in your browsers for the real-tab favicon check.
-- [ ] **You:** run `/to-tickets` on `docs/01-PRODUCT-SPEC.md` v1.3 + `docs/review/IMPLEMENTATION-PATH.md` (owner's ticket instructions, slices, stack baseline, release classification, remaining weaknesses) + `CONSISTENCY-AUDIT.md` §4 (FR-001–054) + `docs/brand/VISUAL-REVIEW.md` round 2 + `docs/brand/BRAND-VALIDATION.md` §9 + `docs/adr/0006-frontend-stack-nextjs-shadcn-tailwind.md`.
-- [ ] **You:** paste `prompts/02-IMPLEMENT.md`, then run `/implement <ticket>` per ticket (lanes land per D-021).
+- [x] **You:** ran `/to-tickets`; approved the breakdown with revisions (2026-10-30). Claude published `.scratch/atlas-v1/` (78 tickets after the two-axis review; every MUST FR in P0; milestones A–E; dependency graph and waves in `spec.md`).
+- [ ] Claude: implement the tickets in dependency order, one new lane each, starting with 01 (D-033: "You have my approval to publish the revised tickets and proceed with Ticket 01 once the revised plan passes consistency checks."). `/implement` is owner-only, so Claude uses the model-invoked `tdd` skill and `/code-review` (D-033); lanes land under D-021; no deployment without the owner.
+- [ ] **You:** supply the owner inputs listed in `.scratch/atlas-v1/spec.md` §8 when available (name/domain, tiles, PREPTA URL, licensed data, legal, hosting, SMTP, git remote).
 
 ## Human input required before public deployment
 Approved name/domain (D-001), PREPTA URL and brand assets (D-008), licensed starter dataset and gazetteer source licence (D-009), data controller + contact email + privacy/terms review incl. GDPR Art. 14 approach (D-010), tile provider (DP-16), SMTP provider (DP-29), EU hosting region (DP-28), trademark clearance of name and mark (Gate C).
@@ -140,3 +141,10 @@ Approved name/domain (D-001), PREPTA URL and brand assets (D-008), licensed star
 - **Migration state:** none (no DB yet).
 - **Blockers:** none for `/to-tickets`. The production items above still need the owner. No deployment is authorised.
 
+
+### 2026-10-30 — Ticket backlog published (lane `tickets-atlas-v1`)
+- `/to-tickets` run by the owner; breakdown approved with revisions. Published `.scratch/atlas-v1/` with 78 tickets (P0 68 · P1 2 · P2 8) in milestones A–E after the two-axis review; every MUST FR is covered by P0 and the launch gate depends on every P0 ticket.
+- **Checks:** `check-tickets.py` exit 0; `check-fr-coverage.py` exit 0.
+- **First executable tickets:** 01 (no blockers); then 02, 03 and 04 in parallel.
+- **Migration state:** none yet (ticket 01 adds the first migrations).
+- **Blockers:** owner inputs for production only (`.scratch/atlas-v1/spec.md` §8). No deployment is authorised.

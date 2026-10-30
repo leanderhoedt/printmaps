@@ -1,0 +1,30 @@
+# 64: Security verification against the threat model
+
+**Priority:** P0 · **Milestone:** E · Launch readiness · **Size:** M
+**Status:** ready-for-agent
+**Blocked by:** 02 (Offline setup, CI and quality gates), 15 (Pagination, sort, API limits), 18 (Map completeness), 19 (Unified specialty search), 21 (Profile mini-map), 22 (Production basemap), 27 (Use my location), 31 (Renames, merges, archive), 34 (Landscape side panel), 35 (Landing map-first on phones), 36 (Add-a-shop entry points), 42 (Link previews: city and capability), 46 (Press kit), 49 (Unclaim, delete, disputes), 51 (Owner capability edits), 56 (PREPTA owner panel), 58 (Reporting and stale queue), 59 (Personal-data export), 60 (Contact, privacy, terms), 61 (Retention purge), 62 ("Serves the trade" filter), 63 (Licensed media in share assets)
+**Sources:** FR-049, FR-053, FR-024, FR-019 · docs/05 abuse threat model and minimum security controls · docs/03 authorization and security · spec §8 scenarios 5 and 7 · docs/06 CI (dependency and security)
+
+**What to build:** Before launch, every attack in the threat model has a named, passing automated test and the whole public surface is checked for leaks. Each earlier ticket already tested its own inputs; this ticket closes the gaps.
+
+**Demo:** Run the security suite; read one test per threat-model row.
+
+## Boundaries
+- **In:** One test per docs/05 threat row (fake listing, ownership hijack, XSS, SSRF with no server-side fetch of user URLs or egress filtering if one is introduced, unauthorised owner edits, private evidence leakage, viewport DoS caps, copyright takedown, accidental sales list with no export of owner contacts); open-redirect allowlist; enumeration-safe responses; scenario 7 end to end across every public surface (page, API, sitemap, link previews, place and capability pages); security headers; dependency audit and secret scan clean.
+- **Out:** Third-party penetration testing (owner decision).
+
+## Acceptance criteria
+- [ ] A named test exists for every threat-model row and all pass.
+- [ ] Scenario 7 passes on every public surface.
+- [ ] Dependency audit and secret scan show no high or critical issue, or documented exceptions the owner accepted.
+- [ ] Every new input is validated on the server, authorised by role and RLS, rate-limited where public, and escaped on output.
+
+## Verification
+- Full suite run with exit codes recorded in STATUS.
+- Standard gates (spec.md §6): `pnpm check`; security tests for every new input and write path (S2/S4); two-axis `/code-review` with no unresolved critical or high finding.
+
+## Definition of done
+- [ ] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
+- [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
+
+## Comments

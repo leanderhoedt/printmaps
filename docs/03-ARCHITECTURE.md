@@ -125,7 +125,7 @@ app/
   (auth)/login/, auth/callback/
   (owner)/dashboard/
   (admin)/admin/
-  api/shops/, api/og/, api/social-export/, api/submissions/
+  api/shops/, api/social-export/, api/submissions/ (link-preview images use `opengraph-image` routes beside their pages, outside `/api`)
 components/
   ui/                                     shadcn/ui, CLI-generated and customised in place
   brand/                                  lockup, header/footer, segmented control

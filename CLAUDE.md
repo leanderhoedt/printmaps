@@ -40,7 +40,7 @@ Locked by the owner on 2026-10-30. Changing any item needs an ADR and the owner'
 1. Human installs plugin and invokes `/setup-matt-pocock-skills`, selects **local Markdown issues** and docs folder.
 2. Human pastes `prompts/01-SPEC-REVIEW.md` and reviews output. Product spec already exists; `/to-spec` is optional for major rewrites, not required to re-create it.
 3. Human calls `/to-tickets` referencing canonical spec; confirm all 54 FRs (FR-001–FR-054) are covered in a valid DAG of Markdown issues.
-4. Human invokes `/implement` per ticket, each ticket in a new GitButler lane. Not `/implement-spec`: it uses one worktree per implementer, which ADR-0002 forbids. The skill uses TDD/review per its contract.
+4. Human invokes `/implement` per ticket, each ticket in a new GitButler lane. Not `/implement-spec`: it uses one worktree per implementer, which ADR-0002 forbids. The skill uses TDD/review per its contract. When the owner asks for autonomous implementation (D-033), Claude implements each ticket with the model-invoked `tdd` skill and `/code-review` instead, still one new lane per ticket.
 5. Human pastes `prompts/02-IMPLEMENT.md` for build-level constraints, especially when starting or resuming implementation.
 6. Record real results, blockers, design signoffs and release status in `docs/STATUS.md`.
 

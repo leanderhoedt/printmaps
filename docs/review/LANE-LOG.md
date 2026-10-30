@@ -320,7 +320,7 @@ Content: the D-031 landscape side panel, built in the landing and `/explore` val
 
 Not fixed, accepted: at 568×270 (below the owner's sizes) one unlisted "··" marker outside the counted area can sit under the switch; listed markers stay clear. Safe areas are checked through the emulation hook only, not on devices (SL2 real-device ticket).
 
-## arch-stack-nextjs-shadcn *(not landed yet; lands after its records commit)*
+## arch-stack-nextjs-shadcn
 
 Content: the owner's "Mandatory architecture clarification" (2026-10-30), recorded and validated (D-032, ADR-0006):
 - a Next.js 16 App Router app, scaffolded with the official CLIs;
@@ -335,7 +335,7 @@ A Sonnet subagent built it at the owner's request; Claude reviewed, rebased and 
 | Commits (after the rebase onto `fc0b40f`) | `c32b355` scaffold (generated) · `04b8f55` brand the stack · `1275e2c` ADR-0006 and docs · `fd2c58d` shadcn add `native-select` `toggle` (generated) · `c97af5a`, `9e651c2`, `4ee44b7` review fixes · then the records commit (D-032, STATUS, this entry, COMPONENT-STATES §1, IMPLEMENTATION-PATH, 02 split-state note) |
 | Checks (2026-10-30, Claude, Node 24.14.1, after the rebase) | `pnpm install --frozen-lockfile` 0 · `pnpm check` 0 (format:check, typecheck, lint, 35 unit tests, contrast) · `pnpm build` 0 · `pnpm test:e2e` 0 (88 = 11 tests × 8 projects). Before the rebase the subagent also ran `test:e2e:evidence` 0 (44 PNGs in `docs/review/stack-validation/`) |
 | Review | Two-axis `/code-review` (`c22973a..222b027`): Standards 2 high, 4 medium, 3 low + smells; Spec 0 high, 2 medium, 9 low. Findings below |
-| Landed | no |
+| Landed | **yes**, 2026-10-30: `but land arch-stack-nextjs-shadcn --yes` after `but pull --check` (up to date) → `c32b355`, `04b8f55`, `1275e2c`, `fd2c58d`, `c97af5a`, `9e651c2`, `4ee44b7`, `bd16f73` (records commit). Main at `bd16f73` |
 
 ### Findings and resolutions (two-axis code review of the stack lane)
 
@@ -357,3 +357,45 @@ Known limits (subagent's report): toast roles sit on the message element because
 
 Unresolved critical/high findings: **none**.
 
+
+## tickets-atlas-v1 *(not landed yet)*
+
+Content: the ticket backlog from `/to-tickets` (owner-invoked), after the owner approved the breakdown with revisions on 2026-10-30 (D-033):
+- `.scratch/atlas-v1/spec.md` (priorities, milestones A–E, dependency graph, waves, critical path, rules, status lifecycle, FR → ticket matrix, owner inputs, specification notes; its tables and graph are generated from the tickets) and 78 ticket files;
+- `docs/review/tools/check-tickets.py` (consistency check; `--write` refreshes the generated sections of spec.md);
+- records: D-033 in DECISIONS (owner approval, verbatim, and the `/implement` resolution), the ADR-0002 amendment note, CLAUDE.md skill flow step 4;
+- stale references fixed: STATUS (arch lane landed, tracker), LANE-LOG (arch lane landed), DECISIONS D-006 (superseded by D-032), spec §10 Gate A state line, IMPLEMENTATION-PATH pointer.
+
+| Field | Value |
+|---|---|
+| Owner revisions applied | Every MUST in P0 (draft 52–58 and 61 moved, split into baselines where useful); analytics and the PREPTA owner panel in P0; landing, share assets and the editor generator no longer wait for the phone sheet or the media pipeline; the map-to-profile journey is the early slice 11; incremental gates from 02 in every ticket; milestones A–E |
+| Checks (2026-10-30, Claude) | `python3 docs/review/tools/check-tickets.py` exit 0 (78 tickets: P0 68, P1 2, P2 8; 54/54 MUST FRs in P0; launch gate depends on every P0 ticket; generated sections current). Negative tests on a scratch copy, each exit 1 with the expected error: a bare-number blocker pointing at a later ticket; a renamed ticket with a stale spec.md; a launch gate that skips P0 tickets (47 reported); a P2 ticket set to ready-for-agent. `python3 docs/review/tools/check-fr-coverage.py` exit 0 |
+| Review | Two-axis `/code-review` of `bd16f73...aa87667`: Standards 1 high, 8 medium, 5 low; Spec 2 high, 9 medium, several low. All high and medium findings fixed (below). Both reviewers re-verified the fixes on `7379c4f`: every finding resolved, no new high or medium. Their new lows were fixed before landing: nomination review after publishing; the claim-approved event wired by the owner dashboard (shorter path); WebKit/Firefox/budget lines only once 02 has landed; the D-033 resolution marked as vetoable; docs/06 step 3; TEST-SEAMS, docs/03 and IMPLEMENTATION-PATH preview paths; a status pointer in triage-labels; STATUS ticket range; FR references and title of the P1 polish ticket |
+| Landed | no |
+
+### Findings and resolutions (two-axis code review of the backlog)
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| TS1 | spec.md and STATUS let Claude implement with `tdd` "unless the owner starts /implement", against D-013, ADR-0002 §3 and CLAUDE.md step 4 | High (standards) | Recorded as D-033 with the owner's words verbatim ("Keep implementation autonomous", "proceed with Ticket 01"); ADR-0002 amendment note and CLAUDE.md step 4 updated; `/implement` stays available to the owner |
+| TS2 | spec.md duplicated ticket data (one copy per ticket, docs/06) | Medium | The tables, graph, waves and matrix are generated from the tickets by `check-tickets.py --write` and verified on every run |
+| TS3 | Per-ticket gates required WebKit/Firefox and the bundle budget before 02 exists | Medium | Gates apply "once 02 has landed" |
+| TS4 | ADR-0006 ticket requirements incomplete (keyboard and focus-visible, `lib/toast`, server-side authorisation, `/design-system`); 14 and 42 lacked the stack criteria | Medium | The full ADR-0006 list is in every UI ticket; the distance and city/capability preview tickets are UI tickets with e2e |
+| TS5 | Checker ignored bare-number blockers and truncated Sources | Medium | Whole-line parsing; negative test added |
+| TS6 | Status vocabulary undefined (`blocked`, `done`; P2 rule) | Medium | spec.md §6 status lifecycle; the checker accepts exactly those statuses; P2 stays untriaged until re-prioritised |
+| TS7 | Owner approval not in DECISIONS | Medium | D-033; ticket sources cite D-033 |
+| TS8 / SP11 | IMPLEMENTATION-PATH "tickets win" overrode the owner's verbatim instructions | Medium | Limited to slicing and order; requirement conflicts need a decision or ADR |
+| TS9 / SP9 | PREPTA placements incomplete: transactional email footer, COPY §11 subjects, privacy-policy credit, claim neutrality line | Medium | spec.md §6 lists every COPY §9 placement; email templates (07) carry the subjects and footer; the claim entry shows the neutrality line (BRAND-VALIDATION §6); "profile is live" email in nomination review |
+| TS10–14 | Glossary drift, LANE-LOG placeholder, divergent change, size definitions, missing demo steps, a made-up function name, checker style | Low | Share assets naming; this entry; doc fixes kept here as the owner asked; size definitions fixed; every ticket has a **Demo** line (spec §12); function name removed; checker rewritten |
+| SP1 | The licensed-media ticket was P1 although FR-041 and FR-016 require approved image rights and allowed-use checks | High (spec) | P0, after the media tickets; share assets and templates still ship without media first |
+| SP2 | Final gates did not depend on every P0 ticket; the security audit promised surfaces it did not depend on | High (spec) | The security audit, the accessibility audit and the launch gate depend on every ticket they verify; the checker enforces that the launch gate depends on every P0 ticket |
+| SP3 | PREPTA panel gate misread "approved claims" | Medium | Gate = verified URL + approved product content (FR-031), with the three TEST-SEAMS S8 cases |
+| SP4 | No queue for suppressed records (FR-034) | Medium | Added to the publishing ticket |
+| SP5 | Phone marker → sheet card → View profile not tested | Medium | Criterion added to the phone shell ticket |
+| SP6 | Missing edges (zero-results CTA and landing link, analytics before emitting tickets, SLA view after privacy requests, landing chips after filters) | Medium | New Add-a-shop entry-points ticket; analytics before the claim, share and PREPTA tickets; edges added |
+| SP7 | "Serves the trade" filter in P1 despite COPY §5, SPEC-AUDIT A-18 and the approved components | Medium | P0 |
+| SP8 | robots.txt disallows `/api` while link previews used `/api/og` | Medium | Previews use `opengraph-image` routes outside `/api`; noted in spec.md §9 |
+| SP10 | STATUS quoted "proceed with Ticket 01" | Medium | The quote is in the owner's message (its last paragraph); D-033 records it verbatim |
+| SP-low | Tablets, P2 references and criteria, the 500-point check, LCP wording, proximity threshold, card capability count, debounce, P3 polish, size definitions | Low | Tablet checks in the landscape ticket; provisional P2 criteria with FR/ADR references; the S1 aggregate check moves with the P2 clustering ticket; COMPONENT-STATES LCP wording; ≤ 150 m / same postal code; up to three capabilities; 250 ms debounce; a P1 consistency-polish ticket |
+
+Unresolved critical/high findings: **none**.

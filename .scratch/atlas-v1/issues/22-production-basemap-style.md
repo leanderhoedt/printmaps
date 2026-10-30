@@ -1,0 +1,34 @@
+# 22: Production basemap and the Printed Atlas map style
+
+**Priority:** P0 · **Milestone:** B · Discoverable atlas · **Size:** M
+**Status:** ready-for-agent
+**Blocked by:** 11 (Map-to-profile tracer)
+**Sources:** FR-009 (map quality, D-025), FR-047 · D-007/DP-16 · D-030 (the Ghent extract is a style reference only) · docs/03 mapping · owner D-025 ticket instructions ("Map quality")
+
+**What to build:** The map looks like the approved Printed Atlas cartography, with readable street and neighbourhood labels where the provider supports them, dominant markers and visible attribution, on a production-grade tile provider rather than public OSM servers or prototype data.
+
+**Demo:** Open /explore with the configured style at zoom 12–16 in light and dark; simulate a tile outage.
+
+## Boundaries
+- **In:** A tile-provider adapter (style URL, attribution, terms) configured through the environment; a custom style that reproduces the approved Ghent reference with brand tokens; street and neighbourhood label layers where available; markers above labels; provider outage falls back to the list path; a guard that no prototype geography or fixture is presented as production data.
+- **Out:** Choosing and paying for the provider (owner).
+
+## Owner blockers
+- Production only: tile provider and terms (D-007/DP-16) for production; development uses a dev key or the local style. Local adapters, fixtures and tests proceed without it.
+
+## Acceptance criteria
+- [ ] The style renders with token colours; labels are legible at zoom 12–16 in light and dark (screenshots).
+- [ ] Attribution from configuration is visible in every state.
+- [ ] A simulated outage keeps the list usable.
+- [ ] No production code path references the prototype OSM extract (test).
+- [ ] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
+
+## Verification
+- Screenshot evidence at 390 and 1440; e2e outage test.
+- Standard gates (spec.md §6): `pnpm check`; `pnpm test:e2e` with axe at 360/390/768/1280/1440 in light and dark and the keyboard path; once 02 has landed, also the WebKit and Firefox journey projects and the first-load JS budget; two-axis `/code-review` with no unresolved critical or high finding.
+
+## Definition of done
+- [ ] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
+- [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
+
+## Comments

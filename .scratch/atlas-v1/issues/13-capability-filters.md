@@ -1,0 +1,33 @@
+# 13: Capability filters with in-house semantics and accurate counts
+
+**Priority:** P0 · **Milestone:** B · Discoverable atlas · **Size:** L
+**Status:** ready-for-agent
+**Blocked by:** 08 (Explore list)
+**Sources:** FR-007 (AM-01), FR-011 (filters are not ranking inputs) · spec §3 (Offset group) · COPY §5 (filter groups, AND/OR hint, in-house help) · COMPONENT-STATES §2 · TEST-SEAMS S1, J2
+
+**What to build:** Visitors combine process, product, finishing and region filters, optionally limited to in-house work, and always see an accurate count.
+
+**Demo:** On /explore select Offset, then In-house only; open the phone filter sheet at 390 px; reload the URL.
+
+## Boundaries
+- **In:** Multi-select per facet (OR within a facet, AND across facets); "Offset" selects sheetfed and web; region values from the gazetteer; in-house only per AM-01 (excludes outsourced and unknown; with no capability selected a shop needs at least one in-house capability); applied pills with remove and Clear all; the AND/OR hint; native form controls (GET without JavaScript); a Filters button with the applied count and a filter sheet on phones (Apply/Reset); shadcn checkbox and switch added through the pinned CLI and restyled; evidence level is never a filter.
+- **Out:** "Serves the trade" filter (62), specialty chips from search (19).
+
+## Acceptance criteria
+- [ ] S1: in-house on offset excludes D03; in-house excludes D10, which appears without it; Digital OR Offset returns both sets; Process AND Finishing requires both.
+- [ ] Counts equal the number of returned items for every tested combination.
+- [ ] Filters work with JavaScript off (GET) and on (no full reload).
+- [ ] The phone filter sheet reports the applied count, offers Apply and Reset, and returns focus.
+- [ ] Every filter round-trips through the URL.
+- [ ] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
+- [ ] Migrations are reversible or carry a documented rollback; new tables have RLS; `pnpm test:integration` covers the seam.
+
+## Verification
+- S1 integration tests; e2e J2 (in-house + reload); keyboard; axe.
+- Standard gates (spec.md §6): `pnpm check`; `pnpm test:integration`; `pnpm test:e2e` with axe at 360/390/768/1280/1440 in light and dark and the keyboard path; once 02 has landed, also the WebKit and Firefox journey projects and the first-load JS budget; two-axis `/code-review` with no unresolved critical or high finding.
+
+## Definition of done
+- [ ] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
+- [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
+
+## Comments

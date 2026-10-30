@@ -24,7 +24,7 @@
 | **S2 Listing workflow** | `lib/listings`: `submitNomination`, `submitCorrection`, `decideSubmission`, `publish`, `suppress`, `restore`, `merge` | 013, 019–023, 034–035, 038, **052** | integration | ✓ |
 | **S3 Claim & owner workflow** | `lib/claims`: `requestClaim`, `decideClaim`, `proposeEdit`, `decideProposal`, `unclaim` | 024–029, 031 | integration | ✓ (local inbox) |
 | **S4 Authorization boundary** | Postgres RLS + public projection views + server actions, called as anon / stranger / owner / editor JWTs (editor with and without MFA) | 024, 026, 049, **053** | integration (supabase-js with real JWTs) | ✓ |
-| **S5 Media & export** | `lib/media`: `ingestUpload`, `decideMedia`, `renderShareAsset(template, shopId, format)`, `/api/og/*` | 016–018, 027, 040–041 | integration + byte-level checks | ✓ |
+| **S5 Media & export** | `lib/media`: `ingestUpload`, `decideMedia`, `renderShareAsset(template, shopId, format)`, the `opengraph-image` routes (outside `/api` so robots never blocks them; `.scratch/atlas-v1/spec.md` §9) | 016–018, 027, 040–041 | integration + byte-level checks | ✓ |
 | **S6 Public surface & SEO** | HTTP against `next start`: profile, places, capabilities, sitemap, robots, JSON-LD, redirects, cache-invalidation adapter | 001, 003, 014–015, 019, 029, 039, 042, 045, 048–049 | integration (HTTP) | ✓ |
 | **S7 Browser journeys** | Playwright: desktop 1440×900, mobile 390×844 and 360×780, reduced motion, JS disabled, tiles aborted | 001–013, 045, 047 | e2e + axe | ✓ |
 | **S8 Content & config** | `content:sync`, PREPTA config gate, demo-mode guard, local install | 003, 030–031, 037, 043–044, 050 | integration + CI script | ✓ (CI runner blocked until a remote exists) |
@@ -168,7 +168,7 @@ Ghent coordinates are placed so the exact-shop distance order from the Ghent ref
   - Bytes start `89 50 4E 47 0D 0A 1A 0A`; IHDR = **1080×1350**; no `tEXt/iTXt/zTXt/eXIf` chunks.
   - The render model contains only allowlisted public fields, truthful labels, and the maker credit string.
 - `story_9x16` → 1080×1920. `link_1200x630` → 1200×630. JPEG output: SOI `FFD8` + SOF dimensions.
-- `renderShareAsset(…, D15)` → `NotFound`. `/api/og/shop/<D15 slug>` → `404`.
+- `renderShareAsset(…, D15)` → `NotFound`. the D15 profile preview image → `404`.
 - Golden-image diff (pixelmatch ≤ 0.1%) is added **after** the brand is approved (fonts bundled, so deterministic).
 
 ### S6 Public surface & SEO (scenario 7)
@@ -176,7 +176,7 @@ Ghent coordinates are placed so the exact-shop distance order from the Ghent ref
 - `suppress(D01)` then:
   - `/api/shops?...` excludes D01
   - `/shops/demo-print-house-01` → `404`
-  - `/api/og/shop/demo-print-house-01` → `404`
+  - the D01 profile preview image → `404`
   - the sitemap excludes it
   - the invalidation adapter recorded tags `shop:D01`, `shops:list`, `sitemap`
 - Thresholds:

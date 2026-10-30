@@ -1,6 +1,7 @@
 # Implementation Path — proposed vertical slices
 
 **Date:** 2026-10-29 · **Status:** Proposal to feed `/to-tickets`. **Not a task tracker.** Tickets live only in `.scratch/` once `/to-tickets` runs.
+**Tickets (2026-10-30):** `.scratch/atlas-v1/` (78 tickets, D-033). Its `spec.md` has the milestones, the dependency graph and the FR → ticket matrix. Where this proposal and the tickets differ in slicing or order, the tickets win. Requirements, and the owner's verbatim instructions below, still govern; a conflict there needs a recorded decision or an ADR (CLAUDE.md).
 Every slice is UI → service → DB → tests, demoable on its own, and traced to FR IDs.
 - Slices are **SL0–SL14**. Test seams are **S1–S11** (`TEST-SEAMS.md`); the IDs are deliberately different.
 - FR-051–054 were added in spec v1.1 (owner-approved via DP-AM). The canonical FR→slice→seam→scenario matrix is `CONSISTENCY-AUDIT.md` §4.
@@ -46,7 +47,7 @@ graph TD
 | **SL6 Claims & owner dashboard** | Claim with evidence (private storage), competing-claim handling, editor decision, `/dashboard` proposals, truthful label downgrade, unclaim/delete request. Profile claim action (FR-014). | 014 (claim action), 025–029 | S3, S4 | SL5 |
 | **SL7 Publishing lifecycle** | Publish/suppress/restore/merge. The 308/410/404 matrix with identical suppressed/non-existent responses. Slug history. Cache-tag invalidation. Sitemap and robots. A suppressed listing is gone everywhere. | 019, 035, 042 (part), 048, 049 | S6 | SL5 |
 | **SL8 Media & rights** | Upload → magic-byte/size/dimension checks → EXIF strip → rights fields + `allowed_uses` → moderation → public bucket only after approval → branded placeholder otherwise | 016, 034 (media) | S5 (part) | SL6 |
-| **SL9 OG & social exports** | `/api/og/*` for home/city/capability/shop. Owner/editor export of 1080×1350, 1080×1920 and 1200×630 PNG/JPEG. Public text-only share card. Copy link / Web Share. Profile share action (FR-014 complete). | 014 (share action), 017, 018, 027, 040, 041 | S5 | SL3, SL7, SL8 |
+| **SL9 OG & social exports** | Link-preview images (`opengraph-image` routes, outside `/api`) for home/city/capability/shop. Owner/editor export of 1080×1350, 1080×1920 and 1200×630 PNG/JPEG. Public text-only share card. Copy link / Web Share. Profile share action (FR-014 complete). | 014 (share action), 017, 018, 027, 040, 041 | S5 | SL3, SL7, SL8 |
 | **SL10 Places & capabilities** | `/places/be/[city]` and `/capabilities/[slug]` with query-backed lists, approved intros from `content/`, thresholds, JSON-LD, sitemap entries, alias redirects | 039, 042 | S6 | SL1, SL3, SL7 |
 | **SL11 Transparency & PREPTA** | `/about`, `/methodology` (ranking formula, label meanings, spotlight rules), `/press` kit, `/privacy` + `/terms` stubs marked "pending legal review" (with the maker credit), `/contact`, owner-only PREPTA panel behind config + approved content | 030–033, 043, 044 | S8, S9 | SL3, SL6 |
 | **SL12 CSV import** | Upload → mapping → dry-run preview → per-row errors (incl. gazetteer/coordinate validation) and dedupe → approve with source/licence → rollback by batch | 036 | S10 | SL5, SL7 |
