@@ -1,6 +1,6 @@
 # Brand Validation — Direction A "Printed Atlas"
 
-**Status: AWAITING OWNER RE-REVIEW (D-025).** Prepared 2026-10-30 by Claude and revised the same day after the owner-approved P1 round (D-025 Option 1, D-029 logo, D-030 basemap). This is the validation set the owner asked for before implementation (ADR-0003 §6). Approving it unblocks `/to-tickets`. The before/after assessment is in `VISUAL-REVIEW.md`.
+**Status: APPROVED (D-025, 2026-10-30).** Prepared 2026-10-30 by Claude and revised the same day after the owner-approved P1 round (D-025 Option 1, D-029 logo, D-030 basemap). This is the validation set the owner asked for before implementation (ADR-0003 §6). The before/after assessment is in `VISUAL-REVIEW.md`. Section 9 lists the implementation baselines.
 Everything shown is **ILLUSTRATIVE · DEMO DATA**: fictional `Demo …` shops, city-level locations, `.example` domains.
 
 ## 1. How to review
@@ -120,7 +120,7 @@ Every PREPTA mention (verified by grep after the review fixes):
 | Landing H1 uses `--fs-h1` capped to fit its 476px column at 1440 | SL3 layout |
 | Review boards (social, logo) are desktop-only sheets with fixed-size artboards | By design; artboards verified as exact-size PNGs |
 
-## 8. Decisions needed from the owner
+## 8. Owner decisions (all answered 2026-10-30: D-025 approved, D-028 confirmed with clarifications, D-031 landscape side panel)
 
 | ID | Decision | Recommendation |
 |---|---|---|
@@ -131,5 +131,44 @@ Decided on 2026-10-30: D-023 (AM-16), D-024 (AM-17), D-026 (map-first), D-027 (H
 
 After approval:
 1. Claude records the ADR/decision updates.
-2. The owner runs `/to-tickets` on spec v1.2 + `IMPLEMENTATION-PATH.md` + `CONSISTENCY-AUDIT.md` §4.
+2. The owner runs `/to-tickets` on spec v1.3 + `IMPLEMENTATION-PATH.md` + `CONSISTENCY-AUDIT.md` §4, once the stack clarification (ADR-0006) is recorded.
 3. Implementation proceeds lane by lane under the landing policy.
+
+## 9. Implementation baselines (D-025, approved 2026-10-30)
+
+> Owner (excerpt, verbatim): "The Printed Atlas identity, portrait map-first interaction, responsive logo variants and Ghent basemap prototype are approved as implementation baselines. … Document which interactions were validated as working and which remain prototype-only."
+
+**Approved baselines**
+
+| Baseline | Source of truth |
+|---|---|
+| Identity: ivory/ink/vermilion palette, typography, editorial character | `DESIGN-TOKENS.md`, `COMPONENT-STATES.md`, `COPY.md` |
+| Mark 1 "Sheet Point" with responsive variants (tickless at ≤ 24px) | `logo/LOGO-SPEC.md`, D-029 |
+| PREPTA attribution policy | `COPY.md` §2, ADR-0003, §6 above |
+| Portrait map-first interaction (sheet, switch, sync, padding, counts) | `COMPONENT-STATES.md` §3 and §3a, spec FR-005/FR-009 |
+| Landscape side panel (decided, not yet built) | D-031, `COMPONENT-STATES.md` §3a |
+| Ghent basemap prototype (cartographic style reference, not production data) | D-030, `validation/landing/data/osm-ghent/README.md` |
+| Precision-aware distance and the city-level viewport rule | D-028, ADR-0005, spec FR-011 |
+
+**Validated as working in the prototype.** These behaved correctly in real browser renders, and the production build must match them. They were all re-implemented and checked in the standalone HTML prototype, which is not production code:
+- portrait phone shell; three sheet snaps (drag, flick, tap, keys); list scroll that never pans the map;
+- marker ↔ card sync with `aria-current` and 44px targets;
+- `Map | List` switch that keeps place, filters, selection and camera, with the view in the URL and session;
+- "in this view" count, map padding, viewport empty state, controls clear of markers;
+- D-028 order, labels and the city-level note row;
+- loading, map-failure and bad-parameter states; reduced motion; Esc and focus return; focus order;
+- dark mode; social artboards; the favicon set.
+
+The full list is in `VISUAL-REVIEW.md` → "Reality check, round 2" (WORKING / SIMULATED / NOT BUILT).
+
+**Prototype-only.** Simulated or not built; these must be built for real:
+- search backend and ranking service, AM-16 specialty search;
+- auth, the claim flow and moderation;
+- card and "View profile" links (the selected-shop journey is release-critical);
+- share-kit downloads and per-shop image generation;
+- landscape, Back/forward, camera in the URL, location-denied input;
+- production tiles with street labels (DP-16);
+- real-device testing.
+
+The prototypes stay as standalone HTML design references. The production application is built in the approved stack.
+

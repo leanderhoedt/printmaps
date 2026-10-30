@@ -1,6 +1,6 @@
 # ADR 0003 — Brand direction: Printed Atlas (Concept A) + Mark 1 "Sheet Point"
 
-**Status:** Accepted with conditions. Project owner, 2026-10-29, in response to the Gate A approval question. The mark is approved "subject to final visual validation". Validation designs (below) still need owner approval before implementation tickets are generated.
+**Status:** Accepted with conditions. Project owner, 2026-10-29, in response to the Gate A approval question. The mark was approved "subject to final visual validation". **The validation set was approved on 2026-10-30 (D-025, see the last section), so the conditions are met.**
 **Date:** 2026-10-29
 **Supersedes:** none. Records D-002 and D-015.
 
@@ -66,3 +66,10 @@ FR-001–004 (landing, nav, honest counts, accessibility), FR-005/009 (map), FR-
 
 ## Approval and revisit
 Approved 2026-10-29 by the project owner (conditions above). Revisit if validation designs fail the evaluation criteria, or if trademark clearance (Gate C) rejects the name or mark.
+
+## Validation set approved (D-025, 2026-10-30)
+> Owner (excerpt, verbatim): "I approve **D-025 — revised Direction A validation set**, based on the documented P1 improvements. The Printed Atlas identity, portrait map-first interaction, responsive logo variants and Ghent basemap prototype are approved as implementation baselines. … Treat the brand as approved. Do not reopen creative exploration without a demonstrable problem."
+
+- The approved baselines are recorded in `docs/brand/BRAND-VALIDATION.md` §9. That section also says which prototype interactions were validated as working and which are prototype-only.
+- The condition "subject to final visual validation" for Mark 1 is met. The small-size rule is D-029.
+- The prototypes are standalone HTML validation designs, not production code. The production application is built in the approved stack.

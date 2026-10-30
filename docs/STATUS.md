@@ -1,10 +1,10 @@
 # Project Status — Print Shop Atlas
 
 **Updated:** 2026-10-30
-**Current phase:** D-025 P1 round done and re-reviewed (`docs/brand/VISUAL-REVIEW.md`, round 2). **D-025 is not approved:** the revised validation set waits for the owner, with the D-028 formula, the proposed street-zoom rule (ADR-0005 §5) and the landscape pattern. No implementation tickets yet.
-**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`. Unlanded, both waiting for the owner's D-025 decision: `visual-review-d025` (round-1 review) and `d025-p1-revision` (P1 round, stacked on it).
+**Current phase:** **D-025 approved (2026-10-30).** The brand and validation set are implementation baselines. D-028 is confirmed with clarifications and the landscape side panel decided (D-031); both are recorded in spec v1.3. Next: review and land the D-025 lanes, record the frontend stack clarification (owner, in progress), then `/to-tickets`. No implementation tickets yet.
+**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`. Unlanded, stacked: `visual-review-d025` → `d025-p1-revision` → `d025-approval-records`. They land after `/code-review` under D-021. The stack-clarification lane is in progress.
 **Issue tracker:** local Markdown, `.scratch/<feature>/` (`docs/agents/issue-tracker.md`). No tickets yet.
-**Brand gate:** Direction A + Mark 1 **approved with conditions** (ADR-0003). Small-size mark direction approved (D-029). Validation designs **pending the owner's re-review** (D-025).
+**Brand gate:** Direction A + Mark 1 **approved with conditions** (ADR-0003). Small-size mark approved (D-029). Validation designs **approved** (D-025, 2026-10-30).
 **Production launch:** Not authorized. Landing a lane never authorises deployment.
 
 ## Owner decisions (2026-10-29)
@@ -51,8 +51,11 @@
 - [x] Claude: validation set built and checked; evaluation in `docs/brand/BRAND-VALIDATION.md`. Lane `brand-system-validation` lands after its review.
 - [x] **You:** decided D-023, D-024, D-026, D-027, D-028 (2026-10-30, spec v1.2, ADR-0005).
 - [x] Claude: the six P1 visual fixes (owner, 2026-10-30), an independent re-review with a fix pass, the re-rendered board and the before/after assessment (`docs/brand/VISUAL-REVIEW.md` round 2; lane `d025-p1-revision`).
-- [ ] **You:** re-review D-025 (board `docs/brand/review/index.html`); confirm the D-028 formula and the proposed street-zoom rule (ADR-0005 §2, §5); choose the landscape pattern (side panel or bottom sheet); open `docs/brand/logo/favicon-test.html` in your browsers for the real-tab favicon check.
-- [ ] **You (after D-025):** run `/to-tickets` on `docs/01-PRODUCT-SPEC.md` v1.2 + `docs/review/IMPLEMENTATION-PATH.md` + `CONSISTENCY-AUDIT.md` §4 (FR-001–054).
+- [x] **You:** approved D-025, confirmed D-028 with clarifications, chose the landscape side panel (D-031), 2026-10-30.
+- [ ] Claude: two-axis `/code-review` on the D-025 lanes, fix findings, land them (D-021).
+- [ ] Claude: record the frontend stack clarification (Next.js App Router, strict TypeScript, Tailwind v4, shadcn/ui, MapLibre, Supabase, pnpm, Vitest + Playwright): ADR-0006, architecture and brand docs, CLAUDE.md, and a rendered branded validation screen.
+- [ ] **You (optional):** open `docs/brand/logo/favicon-test.html` in your browsers for the real-tab favicon check.
+- [ ] **You (after the lanes land):** run `/to-tickets` on `docs/01-PRODUCT-SPEC.md` v1.3 + `docs/review/IMPLEMENTATION-PATH.md` + `CONSISTENCY-AUDIT.md` §4 (FR-001–054).
 - [ ] **You:** paste `prompts/02-IMPLEMENT.md`, then run `/implement <ticket>` per ticket (lanes land per D-021).
 
 ## Human input required before public deployment
@@ -109,4 +112,12 @@ Approved name/domain (D-001), PREPTA URL and brand assets (D-008), licensed star
 - Checks by Claude: interaction 54/54 exit 0; axe 125/125 + board 3/3 exit 0; 392 PNGs valid; contrast exit 0; FR coverage 54/54; `expected-distance.py` ok; `export-png.mjs` exit 0; `favicon-compare.mjs` exit 0; board re-captured.
 - Not built: landscape (owner decision pending), selected-card actions, street names, camera in the URL. No application code yet. Migration state: none.
 - Blockers: the owner's D-025 re-review, D-028 confirmation and the landscape pattern; then `/to-tickets`.
+
+### 2026-10-30 — D-025 approved; decisions recorded (lane `d025-approval-records`)
+- **Owner decisions:**
+  - D-025: the validation set is approved as implementation baselines.
+  - D-028: formula and 25% viewport rule confirmed, with six clarifications.
+  - D-031: landscape side panel, with ten refinements.
+- **Recorded in:** DECISIONS, ADR-0003, ADR-0005, spec v1.3 (FR-005 landscape and real devices, FR-009 selected-shop journey and map quality, FR-011 viewport inclusion), TEST-SEAMS S1 and J10, COMPONENT-STATES §3a, IMPLEMENTATION-PATH (follow-ups, release classification), BRAND-VALIDATION §9 (baselines, validated vs prototype-only).
+- **Next:** the owner also asked to lock the frontend stack (Next.js/shadcn) before tickets; that work runs in its own lane.
 

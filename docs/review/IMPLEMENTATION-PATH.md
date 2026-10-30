@@ -36,8 +36,8 @@ graph TD
 | Slice | Demonstrable behaviour | FRs | Seams / journeys | Blocked by |
 |---|---|---|---|---|
 | **SL0 Walking skeleton** | `pnpm dev` from a clean checkout. Migrations + `db:seed:demo`. `/shops/demo-print-house-01` renders SSR with capability rows, provision and evidence labels, "Not provided", and a **safe website link** (`rel`, validated scheme). `pnpm check` green. The demo-mode guard fails a production build. | 013 (render), 014 (SSR core), 015, 037, 049 (part), 050, FR-054 (gazetteer table) | S4 (part), S6 (part), S8 | — |
-| **SL1 Discovery list** | `/explore` SSR list with a native GET filter form (works with JS off): parser chips, AND/OR facets, in-house, ranking, URL round-trip, zero-result state with reset + nominate CTA, capped `/api/shops`. Owns journey **J1** (Ghent → offset → profile → safe website). | 006–008, 010, 011, 013 (cards), 045, 046 | S1, S7 J1/J4 | SL0 |
-| **SL2 Map enhancement** | MapLibre lazy-loaded behind the static plate. List ↔ map sync. Server aggregates above 500 points. Phone map-first + results sheet per D-026 / COMPONENT-STATES §3a (snaps, gestures + non-gesture controls, scroll containment, view switch without re-init, session memory). Opt-in geolocation (rounded). Tiles-down banner, list unaffected. Profile mini-map (FR-014 map location). | 005, 009, 012, 014 (map), 047 | S1, S7 J2/J3/J8 | SL1 |
+| **SL1 Discovery list** | `/explore` SSR list with a native GET filter form (works with JS off): parser chips, AND/OR facets, in-house, ranking, URL round-trip, zero-result state with reset + nominate CTA, capped `/api/shops`. Owns journey **J1** (Ghent → offset → profile → safe website). Cards carry the release-critical **View profile** action, plus a separate website action when a verified website exists (FR-009, FR-013). | 006–008, 010, 011, 013 (cards), 045, 046 | S1, S7 J1/J4 | SL0 |
+| **SL2 Map enhancement** | MapLibre lazy-loaded behind the static plate. List ↔ map sync. Server aggregates above 500 points. Phone map-first + results sheet per D-026 / COMPONENT-STATES §3a (snaps, gestures + non-gesture controls, scroll containment, view switch without re-init, session memory). Opt-in geolocation (rounded). Tiles-down banner, list unaffected. Profile mini-map (FR-014 map location).<br>**D-025 follow-ups:**<br>• Landscape side panel (D-031, COMPONENT-STATES §3a): 844×390 / 667×375 / 740×360, rotation keeps state.<br>• D-028 viewport rule with the city-level note row and one-tap Zoom out.<br>• **Release-critical selected-shop journey:** marker → card → View profile / website, synced, keyboard and screen-reader accessible.<br>• Map quality: readable street and neighbourhood labels where the production basemap (DP-16) supports them, custom style, dominant markers, attribution. | 005, 009, 012, 014 (map), 047 | S1, S7 J2/J3/J8 | SL1 |
 | **SL3 Brand foundation** | Approved tokens/fonts (self-hosted), components with all states, header/nav/footer, maker credit, home hero with honest counts, applied to SL0–SL2 screens | 001–004, 030 | S7 J5/J6/J9, contrast script | SL0, **Gate A** |
 | **SL4 Auth & roles** | Magic link via the local mail catcher, server-verified sessions, role-grant CLI, MFA for editor/admin, protected routes, RLS policies + public projection views, no account enumeration | 024, 049, FR-053 | S3 (part), S4, S11 | SL0 |
 | **SL5 Nominations & corrections** | `/add-shop`, `/report/[id]` (correction / problem / privacy-removal types), dedupe candidates (domain, name, proximity, country), URL write validation, rate limits, editor queue, decisions with notes, revisions, audit | 013 (write), 020–023, 034 (part), 035 (part), FR-052 | S2, S9 (part) | SL4 |
@@ -49,7 +49,23 @@ graph TD
 | **SL11 Transparency & PREPTA** | `/about`, `/methodology` (ranking formula, label meanings, spotlight rules), `/press` kit, `/privacy` + `/terms` stubs marked "pending legal review" (with the maker credit), `/contact`, owner-only PREPTA panel behind config + approved content | 030–033, 043, 044 | S8, S9 | SL3, SL6 |
 | **SL12 CSV import** | Upload → mapping → dry-run preview → per-row errors (incl. gazetteer/coordinate validation) and dedupe → approve with source/licence → rollback by batch | 036 | S10 | SL5, SL7 |
 | **SL13 Ops reporting & retention** | Admin reporting (totals, unclaimed, latency, provenance coverage), stale queue, privacy-request SLA view, retention purge job | 034 (stale), 038, FR-051, FR-052 (SLA) | S2, S9 | SL6, SL12 |
-| **SL14 Hardening** | Full axe + keyboard + VoiceOver notes, perf budgets measured on fixtures, security tests (XSS/SSRF/open redirect/role escalation), runbook, `.env.example`, deployment checklist, CI workflow file | 004, 045–050 | all | SL2, SL9, SL10, SL11, SL13 |
+| **SL14 Hardening** | Full axe + keyboard + VoiceOver notes, perf budgets measured on fixtures, security tests (XSS/SSRF/open redirect/role escalation), runbook, `.env.example`, deployment checklist, CI workflow file. **Real iOS and Android browser validation** (D-025): sheet gestures, panning, pinch zoom, search, filters, marker selection, map/list switching, landscape. Responsive screenshots and accessibility checks; observed limitations documented, never reported as passed. | 004, 045–050 | all | SL2, SL9, SL10, SL11, SL13 |
+
+### Release classification (owner, D-025, 2026-10-30)
+- **Release-blocking:** every MUST in the spec (Gate B).
+- **End-to-end first:** these journeys get end-to-end coverage before anything else. Owner: "The landing page, map discovery, shop profile and shop claiming must work end-to-end."
+  - landing → map discovery → shop profile → claim (FR-001, 005–011, 014, 024–029);
+  - the selected-shop journey (FR-009);
+  - transparency and neutrality (FR-030–033, FR-043).
+- **Cross-cutting, release-blocking, each with automated tests:**
+  - security: FR-049, FR-053, S11;
+  - privacy and rights: FR-012, FR-014 precision, FR-051, FR-052;
+  - moderation: FR-020–023, FR-034, FR-035;
+  - data quality: FR-015, FR-036–038, FR-054;
+  - SEO: FR-039, FR-042, FR-045;
+  - performance and failure modes: FR-046–048;
+  - accessibility: FR-004.
+- **Not release-blocking (polish):** the P3 items in `docs/brand/VISUAL-REVIEW.md` round 2 that no MUST covers, editorial extras, and LATER items (§9 of the spec).
 
 Coverage: every FR-001–050 (and the proposed FR-051–054) appears in at least one slice. Multi-slice FRs list their part in each slice: FR-013 render/cards/write, and FR-014 SSR core/map/claim/share. **FR-014 is done only when SL9 lands.** Scenario mapping is in `SPEC-AUDIT.md` §7.
 

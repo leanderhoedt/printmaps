@@ -1,6 +1,6 @@
 # Visual Quality Review — Direction A (for the owner's D-025 decision)
 
-**Updated:** 2026-10-30, round 2 · **Status:** Review only. **D-025 is not approved.** The revised validation set waits for the owner. Nothing proceeds to `/to-tickets` until the owner approves it.
+**Updated:** 2026-10-30, round 2 · **Status:** **D-025 approved by the owner on 2026-10-30**, after this review (DECISIONS, ADR-0003). D-028 and the landscape pattern (D-031) were decided at the same time; see "Decisions for you" below. The remaining weaknesses become implementation tickets.
 
 **Board:** `docs/brand/review/index.html`. It opens with "P1 round · before / after", then every render.
 - Rebuild: `node docs/brand/review/capture.mjs`.
@@ -119,7 +119,12 @@ Nowhere is there genuine product functionality yet: search backend, ranking serv
 | `review/capture.mjs` | exit 0: 80 shots + 43 PREPTA crops = 123 PNGs, 8.07 MB, after the final pass |
 | PNG signature + size check on every PNG under `docs/brand` | 392 valid; IG 1080×1350, story 1080×1920, OG 1200×630 exact |
 
-### Decisions for you
+### Decisions for you (answered 2026-10-30)
+- **D-025:** approved. The identity, portrait map-first interaction, responsive logo variants and the Ghent basemap prototype are implementation baselines.
+- **D-028:** formula and 25% viewport rule approved, with six clarifications (ADR-0005).
+- **Landscape:** side panel (D-031), with ten refinements (COMPONENT-STATES §3a).
+
+The questions as asked:
 1. **D-025:** approve the revised validation set: identity, portrait map-first, D-029 small mark, D-030 basemap? See the recommendation above.
 2. **D-028:** confirm the mean-distance formula (ADR-0005 §2) and the proposed street-zoom inclusion rule (§5)? If yes, spec FR-011 and TEST-SEAMS S1 take the inclusion change.
 3. **Landscape phones:** COMPONENT-STATES §3a says "still a bottom sheet at half". At 390px tall, a sheet plus the header and search leaves little map. Round 1's plan proposed a side sheet in landscape, as consumer map apps do. Keep the bottom sheet, or use a side panel? Recommendation: a side panel.

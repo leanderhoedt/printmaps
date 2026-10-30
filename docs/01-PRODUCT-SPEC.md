@@ -1,8 +1,8 @@
 # PRINT SHOP ATLAS — Product Requirements & Acceptance Specification
 
 **Document ID:** PSA-SPEC-001  
-**Version:** 1.2 | 2026-10-30. v1.1: DP-AM (owner-approved 2026-10-29), FR-051–FR-054 added. v1.2: owner-approved D-026 (map-first phones), AM-16 (unified search), AM-17 (nomination URL optional), D-027 (headline + attribution), D-028 (precision-aware distance, ADR-0005).  
-**Status:** Baseline. Brand Direction A approved (ADR-0003); validation designs pending. Launch approval required before production release.  
+**Version:** 1.3 | 2026-10-30. v1.1: DP-AM (owner-approved 2026-10-29), FR-051–FR-054 added. v1.2: owner-approved D-026 (map-first phones), AM-16 (unified search), AM-17 (nomination URL optional), D-027 (headline + attribution), D-028 (precision-aware distance, ADR-0005). v1.3: owner-approved D-025 (validation set), D-028 formula and viewport rule with clarifications, D-031 (landscape side panel), selected-shop journey (release-critical), map quality and real-device validation.  
+**Status:** Baseline. Brand Direction A and its validation set approved (ADR-0003, D-025). Launch approval required before production release.  
 **Owner:** PREPTA  
 **Implementation:** Claude Code + Matt Pocock engineering skills, local Markdown issue tracker  
 **Canonical references:** `CLAUDE.md`, `docs/02-BRAND-SYSTEM.md`, `docs/03-ARCHITECTURE.md`, `docs/04-GROWTH.md`, `docs/05-TRUST-AND-PRIVACY.md`, `docs/06-QUALITY-AND-OPERATIONS.md`, `GLOSSARY.md`.
@@ -109,7 +109,16 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
   - **Sync:** selecting a marker reveals its shop in the sheet; selecting a shop in the list highlights its marker.
   - **Switching:** a clearly visible map/list switch preserves search, filters and map position, with no map re-initialisation. Deep links restore filtered results including the view. The chosen view persists for the session but never overrides an explicit deep-link view.
   - **Accessibility:** results come early in keyboard and screen-reader order. Every map action has a list equivalent. Reduced motion is respected. Keyboard, touch and assistive technologies are supported.
-  - **Validation:** 320/375/390/430px widths, short heights, landscape, browser safe areas. Covers gestures, sheet transitions, and loading/empty/error states. The list works when the map cannot load. Interaction spec: `docs/brand/COMPONENT-STATES.md` §3a.
+  - **Landscape and short viewports (D-031, approved 2026-10-30):** phones in landscape use a compact, independently scrolling results panel on the left and the interactive map on the right.
+    - The map stays dominant, ideally ≥ 60% of the content width when feasible.
+    - The header is compact, and search and filters stay reachable without stacking vertically.
+    - The Map/List switch remains, so either view can expand.
+    - Rotating keeps the map position, selected shop, filters and query.
+    - Supported sizes include 844×390, 667×375 and 740×360, with safe areas and browser chrome.
+    - Map controls, cards and navigation never overlap.
+    - The layout uses the actual viewport size, not only a tablet breakpoint. If both panels cannot stay usable, accessible full-map and full-list views take over.
+  - **Validation:** 320/375/390/430px widths, short heights, landscape (844×390, 667×375, 740×360), browser safe areas. Covers gestures, sheet transitions, and loading/empty/error states. The list works when the map cannot load. Interaction spec: `docs/brand/COMPONENT-STATES.md` §3a.
+  - **Real devices (D-025):** before public launch, test on actual iOS and Android browsers: bottom-sheet gestures, map panning, pinch zoom, search, filters, marker selection and map/list switching. Responsive screenshot and accessibility checks are part of this. Observed limitations are documented; untested cases are never reported as passed.
 - **FR-006 MUST:** Search by shop name, alias, city or postal code, with debounced requests; allow zero-result state with clear/reset filter and nominate-shop CTA.
   - **AM-16 (approved 2026-10-30):** one search box understands print processes, finishing techniques, shop names and places, in English, Dutch and French terminology plus common industry synonyms.
   - Canonical taxonomy IDs are used internally, with translated labels and normalised aliases (FR-037). Recognised specialties appear as removable chips.
@@ -124,22 +133,35 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
   - The map/list view is part of deep-link state (D-026).
   - A selected-shop parameter that points at a suppressed or non-existent listing is handled identically (CONSISTENCY-AUDIT K-11).
 - **FR-009 MUST:** Dynamic map markers use clustering for high density, appropriate bounds, safe popovers, attribution and no dead zoom/selection. On marker select, synchronize card/list highlight and mobile sheet.
+  - **Selected-shop journey (D-025, release-critical):**
+    - Selecting a marker reveals its shop card (in the sheet on phones), and selecting a card highlights its marker.
+    - The selected card offers a clear **View profile** action. Where a verified public website exists, a separate external **website** action follows FR-013.
+    - Keyboard and screen readers can do all of this.
+    - Map → shop profile must work end to end before release.
+  - **Map quality (D-025):**
+    - Readable street and neighbourhood labels where the production basemap supports them (DP-16), in the custom Printed Atlas cartographic style.
+    - Location markers stay visually dominant, and the required geographic data attribution stays visible.
+    - Prototype geography (the Ghent OSM extract, D-030) and demo fixtures are never presented as production listing data.
 - **FR-010 MUST:** List mode is fully functional if map tiles are unavailable or user prefers reduced data use; provide meaningful no-JS / slow connection fallback for primary discovery paths where practical.
 - **FR-011 MUST:** Default sort is relevant match, then consistent geography/name-based deterministic tie-breakers. No PREPTA or paying-customer boosting. Document the exact query ranking and use the same backend for map and list.
   - **With text:** exact name/alias match > name/alias prefix > trigram similarity ≥ 0.3 on name/alias, then distance to the search anchor (place reference point or map centre; precision-aware per D-028), then normalised name, then `id`.
   - **Without text:** distance to anchor, then name, then `id`.
   - **This input list is exhaustive.** Claim status, PREPTA relationship, media, completeness, number of declared capabilities and recency are never inputs. Adding an input requires an ADR.
   - The ranking function reads a projection view that does not contain those columns (enforced by test).
-  - **D-028 (approved 2026-10-30, ADR-0005), precision-aware distance.**
+  - **D-028 (approved 2026-10-30; formula and viewport rule confirmed the same day with six clarifications, ADR-0005), precision-aware distance.**
     - Listings with `location_precision=exact` use their published point.
     - Listings with `city` use the public, documented reference point of their place (FR-054), never a hidden exact point, in ranking, markers, clustering, distance and API responses.
     - A city-level (or `hidden`) listing's ranking distance is its **expected (mean) distance** under uniform uncertainty within its municipality: `R·f(d/R)`.
       - `d` is the distance from the anchor to the place's public reference point. `R = √(land area/π)` (land area > 0, required).
       - `f` is the mean distance from a point to a uniform unit disc: f(0) = 2/3, f(1) = 32/(9π), f(u) ≈ u + 1/(8u) for u > 3. Tabulated and self-checked in `docs/review/tools/expected-distance.py`.
       - This is unbiased in expectation and gives no free distance of 0.
-      - *The formula is Claude's rule implementing the owner's requirement 5. Owner confirmation is requested at the D-025 re-review (ADR-0005).*
+      - The value is an approximation from municipality geometry, not the shop's actual distance. The disc-model assumptions are documented in ADR-0005 and on `/methodology` (FR-043).
     - Displayed distance equals the ranking distance. For city-level listings it reads "≈ X km · approximate (city-level location)" and never implies the shop's own position.
-    - **Inclusion:** a city-level listing is in a viewport when its reference point is, and the radius facet uses the ranking distance. `hidden` listings rank by the same model but get no marker.
+    - **Viewport inclusion (confirmed 2026-10-30):** a city-level or `hidden` listing joins viewport-specific results, the map and the "in this view" count only while (1) its reference point is inside the unobstructed visible map and (2) that area is ≥ 25% of its land area.
+      - Closer in, the list shows an accessible note: "1 more shop in {place} is listed at city level. Zoom out to include it." Its one-tap Zoom out restores the listing. Counts never drop it silently.
+      - **Normal search results** (place or text search not limited to the viewport, list fallbacks, the API without a bbox) always include matching city-level listings, at every zoom level.
+      - The radius facet uses the ranking distance. `hidden` listings rank by the same model but get no marker.
+      - City-level listings never gain a ranking advantage from approximation. Ranking stays deterministic and independent of PREPTA affiliation, payment and ownership.
     - Tie-breakers are unchanged (normalised name, then `id`). The same geographic logic applies across map, list, search and profile.
 - **FR-012 MUST:** Geolocation is entirely optional, initiated by a clear user gesture and permission. Manual city input works without it. Do not store precise location in analytics. A geolocated "near me" anchor is rounded to 2 decimals (~1 km) before it reaches the URL or the server, and coordinates are never logged.
 - **FR-013 MUST:** Direct contact and website actions open validated external destinations, safely, with accessible labels and no forced lead form.

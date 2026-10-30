@@ -1,6 +1,6 @@
 # ADR 0005 — Precision-aware distance for city-level listings (D-028)
 
-**Status:** Principle accepted by the project owner on 2026-10-30. **The specific formula and the inclusion rule below are Claude's design implementing the owner's requirements 4 and 5**, and owner confirmation is requested at the D-025 re-review.
+**Status:** Accepted. The project owner approved the principle on 2026-10-30. Later that day, at the D-025 re-review, the owner confirmed Claude's formula (§2) and the viewport inclusion rule (§5), with six clarifications (quoted below).
 **Date:** 2026-10-30 (revised the same day after review: the first draft used an RMS formula that mildly penalised city-level listings).
 
 ## Owner decision (verbatim)
@@ -14,6 +14,24 @@
 > 7. Use the same geographic reference logic across map, list, search and profile pages.
 > 8. Add automated tests for privacy, distance calculations, stable ordering and city-level versus precise-location listings.
 > 9. Document the methodology and its limitations in Markdown and on the public methodology page.
+
+## Owner confirmation (verbatim, 2026-10-30)
+> I approve both D-028 proposals (the mean-distance formula and the 25% municipality viewport rule), with the following clarifications:
+> 1. **Search visibility:** City-level shops must remain discoverable in normal search results, regardless of zoom level. The 25% rule applies only to viewport-specific results, map representation and the "in this view" count.
+> 2. **Location transparency:** Never imply an exact location for city-level shops. Clearly distinguish approximate city-level locations from precise shop locations, including on map markers and profiles.
+> 3. **Distance accuracy:** The mean-distance formula is an approximation based on municipality geometry, not the shop's actual distance. Label it accordingly and document the assumptions.
+> 4. **Fair ranking:** City-level shops must not gain artificial ranking advantages. Preserve deterministic, neutral ranking regardless of PREPTA affiliation.
+> 5. **UX:** When city-level shops are excluded from the current viewport, provide a clear, accessible indication and a one-tap way to zoom out. Avoid misleading result counts.
+> 6. **Testing:** Add automated tests for viewport thresholds, zoom transitions, distance calculations, privacy and consistent search behavior.
+> Record these clarifications in ADR-0005, FR-011 and TEST-SEAMS S1. No additional approval round is needed if these conditions are incorporated without changing the agreed behavior.
+
+How they are met:
+- **1:** §5, viewport-specific results only.
+- **2:** §1 and §4: dashed marker, "Shown at city level. The exact address isn't public.", no pin, no area circle, on markers and profiles.
+- **3:** the displayed value is labelled "approximate (city-level location)". The disc-model assumptions are under Limitations and on `/methodology`.
+- **4:** §3: precision only selects the public geometry; it is never a weighting input.
+- **5:** §5 note row with a one-tap Zoom out.
+- **6:** Consequences, tests.
 
 ## Context
 FR-014 lets a listing hide its exact location (`location_precision=city` or `hidden`). Ranking such a listing by its private point would leak location through the order (req. 2). Ranking it by the raw city reference point gives it a free distance of 0 in its own city, so it would always sort first (violates req. 5).
@@ -34,12 +52,13 @@ FR-014 lets a listing hide its exact location (`location_precision=city` or `hid
    - Precision is **not a weighting input**. It only selects which public geometry is measured.
    - Claims, PREPTA relationship, payment, media and ownership are never inputs.
 4. **Display** (req. 4): the shown distance equals the ranking distance, so displayed numbers are in sort order. For city/hidden listings it reads "≈ X km · approximate (city-level location)". It never implies the shop's own position. There is no area circle.
-5. **Inclusion** (revised 2026-10-30 after the D-025 re-review; part of the proposal awaiting owner confirmation):
-   - A city-level or hidden listing is in a map viewport only while (1) its reference point is inside the unobstructed visible map and (2) that visible area is at least **25% of the listing's land area**.
-   - Closer in, the listing gets no marker and isn't counted. The list shows one note instead: "1 more shop in {place} is listed at city level. Zoom out to include it."
+5. **Inclusion** (revised after the D-025 re-review; confirmed 2026-10-30):
+   - **Viewport-specific results only.** A city-level or hidden listing joins viewport results, the map and the "in this view" count only while (1) its reference point is inside the unobstructed visible map and (2) that visible area is at least **25% of the listing's land area**.
+   - **Normal search results always include it,** at every zoom level (owner clarification 1): place and text searches that are not limited to the viewport, list fallbacks and the search API without a bbox.
+   - Closer in, the listing gets no marker and isn't counted. The list shows one accessible note instead, with a one-tap Zoom out that goes straight to a zoom where the listing counts again: "1 more shop in {place} is listed at city level. Zoom out to include it." Counts never drop it silently (clarification 5).
    - Why: with the first rule ("in view when its reference point is"), a city-level marker at street zoom sat on one block, which implies a location (req. 4). It also appeared in every old-town view, which is a visibility advantage from approximation (req. 5). The 25% threshold follows the same uniform-disc model as the distance: the listing is shown where it is reasonably likely to be.
    - The radius facet compares the ranking distance. Place searches without a map (no JS, map unavailable) include the listing by place, as before.
-   - Spec v1.2 (FR-011 "Inclusion") and TEST-SEAMS S1 still state the first rule. They change only if the owner confirms this revision; the validation prototype already shows it so it can be judged.
+   - Recorded in spec FR-011 (v1.3) and TEST-SEAMS S1.
 6. **Documentation** (req. 9): `/methodology` explains the rule in plain language (FR-043), with the limits below.
 
 ## Limitations (stated publicly)
@@ -60,7 +79,9 @@ FR-014 lets a listing hide its exact location (`location_precision=city` or `hid
   - formula values (u = 0, 1, 3);
   - land area > 0 constraint;
   - city-level vs exact ordering;
-  - viewport inclusion threshold (in at city zoom; out, with the note, once the visible area is < 25% of the land area), if confirmed;
+  - viewport inclusion threshold (in at city zoom; out, with the note, once the visible area is < 25% of the land area);
+  - zoom transitions (zooming in removes the listing from viewport results with the note; the one-tap Zoom out restores it; counts stay consistent);
+  - consistent search behaviour (a non-viewport search returns the listing at any zoom);
   - same-place ties resolved by name, then `id`;
   - **perturbation test** (moving a hidden point changes no public output);
   - map/list/API order equality;
