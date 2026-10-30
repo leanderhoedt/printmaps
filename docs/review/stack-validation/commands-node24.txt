@@ -1,0 +1,88 @@
+node v24.14.1 | pnpm 11.21.0 | Darwin 25.6.0 | Google Chrome 156.0.8078.74 
+
+$ pnpm install --frozen-lockfile
+devDependencies:
++ @axe-core/playwright 4.14.0
++ @playwright/test 1.64.1
++ @tailwindcss/turbopack 4.3.3
++ @types/node 22.20.5
++ @types/react 19.3.0
++ @types/react-dom 19.3.0
++ eslint 9.39.5
++ eslint-config-next 16.4.3
++ tailwindcss 4.3.3
++ typescript 5.9.3
++ vitest 5.0.5
+
+Done in 2.8s using pnpm v11.21.0
+exit 0
+
+$ pnpm typecheck
+$ next typegen && tsc --noEmit
+Generating route types...
+✓ Types generated successfully
+exit 0
+
+$ pnpm lint
+$ eslint
+exit 0
+
+$ pnpm test
+$ vitest run
+
+ RUN  v5.0.5 /Users/leanderhoedt/Developer/print-maps
+
+
+ Test Files  1 passed (1)
+      Tests  23 passed (23)
+   Start at  17:20:54
+   Duration  93ms (transform 47%, import 29%, tests 14%, worker 10%)
+
+exit 0
+
+$ pnpm build
+  Generating static pages using 5 workers (1/4) 
+  Generating static pages using 5 workers (2/4) 
+  Generating static pages using 5 workers (3/4) 
+✓ Generating static pages using 5 workers (4/4) in 229ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+└ ○ /design-system
+
+
+○  (Static)  prerendered as static content
+
+exit 0
+
+$ pnpm test:e2e
+  ✓  21 [390x844-light] › tests/e2e/design-system.spec.ts:125:5 › sheet: opens from the edge, closes on Escape, returns focus (1.7s)
+  ✓  22 [390x844-dark] › tests/e2e/design-system.spec.ts:125:5 › sheet: opens from the edge, closes on Escape, returns focus (1.7s)
+  ✓  23 [1440x900-light] › tests/e2e/design-system.spec.ts:125:5 › sheet: opens from the edge, closes on Escape, returns focus (1.8s)
+  ✓  24 [1440x900-dark] › tests/e2e/design-system.spec.ts:125:5 › sheet: opens from the edge, closes on Escape, returns focus (1.7s)
+  ✓  25 [390x844-light] › tests/e2e/design-system.spec.ts:138:5 › popover and tooltip: open, accessible, close on Escape (2.0s)
+  ✓  26 [390x844-dark] › tests/e2e/design-system.spec.ts:138:5 › popover and tooltip: open, accessible, close on Escape (2.0s)
+  ✓  27 [1440x900-light] › tests/e2e/design-system.spec.ts:138:5 › popover and tooltip: open, accessible, close on Escape (2.1s)
+  ✓  28 [1440x900-dark] › tests/e2e/design-system.spec.ts:138:5 › popover and tooltip: open, accessible, close on Escape (2.1s)
+  ✓  29 [390x844-light] › tests/e2e/design-system.spec.ts:155:5 › toast: success and error toasts appear (2.6s)
+  ✓  30 [390x844-dark] › tests/e2e/design-system.spec.ts:155:5 › toast: success and error toasts appear (2.6s)
+  ✓  31 [1440x900-light] › tests/e2e/design-system.spec.ts:155:5 › toast: success and error toasts appear (2.5s)
+  ✓  32 [1440x900-dark] › tests/e2e/design-system.spec.ts:155:5 › toast: success and error toasts appear (2.5s)
+
+  32 passed (18.9s)
+exit 0
+
+$ pnpm contrast
+| `panel` #171B1F | `error` #FF8A7A | 7.56:1 | text | 4.5:1 | pass | danger button hover label (dark) |
+
+All required pairs pass.
+exit 0
+
+$ pnpm check
+| `panel` #171B1F | `error` #FF8A7A | 7.56:1 | text | 4.5:1 | pass | danger button hover label (dark) |
+
+All required pairs pass.
+exit 0
+

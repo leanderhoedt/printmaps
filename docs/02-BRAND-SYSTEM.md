@@ -1,6 +1,6 @@
 # BRAND-SYSTEM — Print Shop Atlas
 
-**Status:** Direction A (Printed Atlas) approved 2026-10-29 with conditions (ADR-0003). Final tokens: `docs/brand/DESIGN-TOKENS.md`; copy: `docs/brand/COPY.md`. Concept B is kept below as the Gate A record. **Role:** Binding visual/content requirements; do not claim these are PREPTA's existing colors or design assets.
+**Status:** Direction A (Printed Atlas) approved 2026-10-29 with conditions (ADR-0003). Final tokens: `docs/brand/DESIGN-TOKENS.md`; copy: `docs/brand/COPY.md`. Concept B is kept below as the Gate A record. **Role:** Binding visual/content requirements; do not claim these are PREPTA's existing colors or design assets. **Implementation in code:** Tailwind v4 + shadcn/ui, section "Tailwind and shadcn/ui integration" below (ADR-0006).
 
 ## Brand architecture
 - **Master public brand:** `PRINT SHOP ATLAS` (provisional). This is the product users remember and share.
@@ -81,8 +81,57 @@ Create 3 original vector explorations. Prioritize simple wordmark `PRINT SHOP AT
 
 ## Required components with visual variants
 - Buttons (primary, secondary, ghost, danger, disabled, loading), accessible badges (evidence provenance, processes), icon+label, input, search and suggestions, combobox, filter sheet, pills, city link, directory card, selected/hover card, marker, clusters, mobile map sheet, empty state, toast, modals, list pagination, skeleton, image placeholder, file upload, moderation status, claim progress, source/date citation, editorial heading, PREPTA maker credit, social export preview.
-- Document states (`default`, `hover`, `focus-visible`, `pressed`, `disabled`, `loading`, `empty`, `error`) and responsive behavior. Use design tokens in code, preferably CSS custom properties mapped to Tailwind.
+- Document states (`default`, `hover`, `focus-visible`, `pressed`, `disabled`, `loading`, `empty`, `error`) and responsive behavior. Use design tokens in code: CSS custom properties mapped into Tailwind v4 and shadcn/ui (see "Tailwind and shadcn/ui integration").
 - Meet contrast and focus requirements in every color theme; no hidden actions only revealed on hover.
+
+## Tailwind and shadcn/ui integration (ADR-0006)
+
+The approved Printed Atlas brand is the single design source of truth. The app implements it. It does not reinterpret it, and it ships no generic shadcn styling.
+
+**Chain:** `docs/brand/DESIGN-TOKENS.md` (values) → `app/tokens.css` (verbatim mirror, light and dark) → `app/globals.css` (Tailwind `@theme` and shadcn's CSS variables) → `components/ui/*` (shadcn source, customised in place) → domain components. A value that is not upstream may not appear downstream.
+- `tests/unit/tokens.test.ts` fails when a colour or map token in `app/tokens.css` differs from DESIGN-TOKENS §1, in the light block, the `[data-theme="dark"]` block or the system-preference block.
+- `node docs/brand/tools/contrast.mjs` checks the pairs. It runs in `pnpm check`.
+
+### Token mapping
+| Brand (DESIGN-TOKENS) | In code |
+|---|---|
+| §1 colours: `--paper` `--panel` `--panel-2` `--ink` `--line` `--vermillion` `--vermillion-ink` `--cobalt` `--sage` `--focus` `--error` `--on-accent` | Same names in `app/tokens.css`. Utilities: `bg-paper`, `bg-panel`, `bg-panel-2`, `text-ink`, `border-line`, `bg-vermillion`, `bg-vermillion-ink`, `text-cobalt`, `bg-sage`, `outline-focus`, `text-error`, `text-on-accent`. Light by default; dark through `[data-theme="dark"]` (next-themes sets it before first paint) or, with no JavaScript, the system preference. |
+| `--muted` | Stays the secondary text colour (`text-muted-foreground`). shadcn's `muted` background tint is `--hover-tint`. **Never set shadcn's `--muted` variable.** |
+| `--map-*` | Plain variables, the source for the MapLibre style (SL2). |
+| §2 aliases | `--color-page` → `bg-background` · `--color-surface` → `bg-card`, `bg-popover` · `--color-surface-selected` → `bg-panel-2` · `--color-text` → `text-foreground` · `--color-text-secondary` → `text-muted-foreground` · `--color-border` → `border-border` · `--color-border-strong` → `border-input`, `border-ink` · `--color-action` → `bg-primary` · `--color-action-label` → `text-primary-foreground` · `--color-link` → `text-link` · `--color-focus` → the global focus rule · `--color-danger` → `text-destructive`, `border-destructive`. The marker and cluster aliases stay plain variables for the map components. |
+| §3 type | `font-display` Space Grotesk, `font-sans` IBM Plex Sans, `font-mono` IBM Plex Mono, loaded by `next/font` with the variables on `<html>`. Scale utilities `t-display t-h1 t-h2 t-h3 t-lede t-label t-caption t-num`, prefixed `t-` so class merging never mistakes them for colours. Body 17px, 16px on phones. |
+| §4 space and layout | Tailwind's 4px scale: `--s-N` is spacing N (`p-3` = 12px). `page-container` (max 1440, margin 48/32/16), `max-w-reading` (70ch), `section-head` (2px ink rule). Breakpoints `md` 768, `lg` 1024, `xl` 1280, `2xl` 1440. |
+| §4 radius | `rounded-sm` marker 4 · `rounded-md` control 8 · `rounded-lg` card 10 · `rounded-xl` sheet 16 · `rounded-full` for chips and pills only. |
+| §4 borders | Hairline `border` (1px, line) · control `border-[1.5px] border-input` · section `section-head` or `border-t-2`. |
+| §4 elevation, motion | `shadow-e1`, `shadow-e2`. `duration-120`, `duration-200`, `duration-320`, `ease-atlas`. `prefers-reduced-motion` turns every animation and transition off (tokens.css). |
+| §4 layers | Dialog, sheet, popover, select and tooltip share `z-50`, so a popover can open inside a dialog. Header `z-20`. Toasts sit above. The DESIGN-TOKENS popover layer (40) belongs to the MapLibre marker popover. |
+| §4 focus | One global rule: `:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }`. Components set no `outline-none` and no ring utilities. `outline-hidden` appears only on overlay containers and on listbox options, whose highlight is the selected tint plus a 3px vermilion rule. |
+| §5 signatures | Custom components, not shadcn: S1 marker, S2 crop frame, S3 plate caption, S4 grid references, S5 catalogue number, S6 contour field, S7 halftone, S8 sample stripe (`sample-stripe`), S9 process icons. They use the same tokens. |
+| §6 logo | `components/brand/logo.tsx`: inline Mark 1, sheet follows the theme, point is `--logo-point` (`#C2381F`, fixed). Static files in `public/brand/`. |
+
+### Component map
+| shadcn/ui | Brand pattern (COMPONENT-STATES) | Notes |
+|---|---|---|
+| `button` | Actions §1 | `default` primary · `secondary` · `ghost` text link · `destructive` danger · `outline` icon/neutral · `link`. Heights 48, `sm` 40 (44 on touch), `lg` 56, `icon` 44. Disabled is 40% opacity. Loading is `aria-busy` plus the `spinner` utility. |
+| `input`, `label` | Search and forms §2, §5 | Visible label always. 48px, 1.5px ink border. Invalid: `aria-invalid` plus a message linked by `aria-describedby`. Disabled: dashed border. |
+| `select` | Forms | Trigger follows the input; `size="sm"` follows the compact select. The **Sort** control is a native `<select>` (COMPONENT-STATES §2): add shadcn `native-select` for it. |
+| `tabs` | Segmented control §2 (`default`), nav underline (`line`) | Active segment is ink-filled. Active underline is `--vermillion-ink`, 2px. |
+| `dialog` | Modal §6 | Focus trap, Esc, focus returns to the trigger (Radix). |
+| `sheet` | Filter sheet §2, mobile menu §6 | Page-coloured, ink edge, `rounded-xl` on free corners. |
+| `popover` | Detail popover | Dialog role: give the content `aria-labelledby` or `aria-label`. The MapLibre marker popup is a custom component. |
+| `tooltip` | Evidence tooltip §4 | Ink fill. Wording from COPY.md §6 only. |
+| `table` | Capability, legend and moderation tables §4 | Mono caps heads. A table that scrolls sideways sits in a focusable, named region. The capability table stacks on phones. |
+| `sonner` | Toast §6 | Bottom-left. Error toasts are a panel with an `--error` border and icon. |
+
+### Rules
+1. **Only brand values exist.** `app/globals.css` resets Tailwind's default colours, radii and shadows, so `bg-zinc-100` generates nothing. No raw hex or arbitrary colour in components. The one literal brand constant, the logo point, lives in `--logo-point`.
+2. **Reusable branded variants.** A pattern used on two screens becomes a `cva` variant in `components/ui/*` or a component in `components/brand/` or `components/shared/`. Pages do not repeat long class strings.
+3. **One system everywhere.** Desktop, mobile, owner dashboard and moderation screens use the same tokens and components. They differ in density and layout, never in palette or component set.
+4. **Dark mode comes from the tokens.** No `dark:` colour utilities in components. Adjust the token pair instead. Showing or hiding an icon per theme is fine.
+5. **After `shadcn add <name>`:** replace the default sizes, rings, shadows and `dark:` classes; map it with the tables above; check the generated source for plain `var(--…)` uses; add the component to `/design-system`. Never run `shadcn init` or `shadcn apply`: they overwrite `app/globals.css`.
+6. **Accessibility is part of the variant.** Contrast pairs come only from DESIGN-TOKENS. Touch targets are at least 44px on phones. Labels are visible. No state is colour-only. Axe (WCAG 2.0 to 2.2 A/AA plus best practice) must be clean in light and dark at 1440 and 390.
+7. **Known differences from `docs/brand/system/atlas.css`**, kept on purpose: the secondary button border is 1.5px as COMPONENT-STATES §1 states (atlas.css draws 1px); Radix overlays share `z-50`.
+8. **Not yet restyled** (arrive with their slices, same rules): checkbox, radio, switch, badge, skeleton, dropdown menu, combobox, textarea, form, toggle group, pagination, alert, native select.
 
 ## Page-by-page art direction
 1. **Homepage:** dramatic but plain-language headline, large map crop/preview, category explorer, selected real places if available, section about why the map exists, subtle PREPTA maker credit. Hero must feel like a product, not a SaaS ad.
@@ -114,5 +163,5 @@ Create 3 original vector explorations. Prioritize simple wordmark `PRINT SHOP AT
 
 ## Deliverables
 - `docs/brand/BRAND-DECISION.md`, `docs/brand/DESIGN-TOKENS.md`, `docs/brand/COMPONENT-STATES.md`, `docs/brand/COPY.md`, `docs/brand/SCREEN-REVIEW.md` (create when planning starts).
-- Original vector master mark and favicon; CSS tokens; social design template; screenshot-based visual QA review.
+- Original vector master mark and favicon; CSS tokens (`docs/brand/system/atlas.css` for the prototypes, `app/tokens.css` and `app/globals.css` for the app); social design template; screenshot-based visual QA review (`docs/review/stack-validation/` for the Next.js/shadcn screen).
 - A small PREPTA maker lockup that remains legible but subordinate to the product name. If PREPTA brand assets are not available, use the PREPTA name in text only.

@@ -1,0 +1,80 @@
+node v25.9.0 | pnpm 11.21.0 | Darwin 25.6.0 | Google Chrome 156.0.8078.74 
+
+$ pnpm install --frozen-lockfile
+[WARN] Unsupported engine: wanted: {"node":"^22.12.0 || ^24.0.0"} (current: {"node":"v25.9.0","pnpm":"11.21.0"})
+Already up to date
+Done in 151ms using pnpm v11.21.0
+exit 0
+
+$ pnpm typecheck
+[WARN] Unsupported engine: wanted: {"node":"^22.12.0 || ^24.0.0"} (current: {"node":"v25.9.0","pnpm":"11.21.0"})
+$ next typegen && tsc --noEmit
+Generating route types...
+✓ Types generated successfully
+exit 0
+
+$ pnpm lint
+[WARN] Unsupported engine: wanted: {"node":"^22.12.0 || ^24.0.0"} (current: {"node":"v25.9.0","pnpm":"11.21.0"})
+$ eslint
+exit 0
+
+$ pnpm test
+[WARN] Unsupported engine: wanted: {"node":"^22.12.0 || ^24.0.0"} (current: {"node":"v25.9.0","pnpm":"11.21.0"})
+$ vitest run
+
+ RUN  v5.0.5 /Users/leanderhoedt/Developer/print-maps
+
+
+ Test Files  1 passed (1)
+      Tests  23 passed (23)
+   Start at  17:20:08
+   Duration  69ms (import 45%, tests 22%, transform 18%, worker 15%)
+
+exit 0
+
+$ pnpm build
+  Generating static pages using 5 workers (1/4) 
+  Generating static pages using 5 workers (2/4) 
+  Generating static pages using 5 workers (3/4) 
+✓ Generating static pages using 5 workers (4/4) in 227ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+└ ○ /design-system
+
+
+○  (Static)  prerendered as static content
+
+exit 0
+
+$ pnpm test:e2e
+  ✓  22 [1440x900-light] › tests/e2e/design-system.spec.ts:125:5 › sheet: opens from the edge, closes on Escape, returns focus (1.7s)
+  ✓  21 [1440x900-dark] › tests/e2e/design-system.spec.ts:125:5 › sheet: opens from the edge, closes on Escape, returns focus (1.7s)
+  ✓  23 [390x844-dark] › tests/e2e/design-system.spec.ts:125:5 › sheet: opens from the edge, closes on Escape, returns focus (1.7s)
+  ✓  24 [390x844-light] › tests/e2e/design-system.spec.ts:125:5 › sheet: opens from the edge, closes on Escape, returns focus (1.6s)
+  ✓  26 [1440x900-light] › tests/e2e/design-system.spec.ts:138:5 › popover and tooltip: open, accessible, close on Escape (2.8s)
+  ✓  27 [390x844-dark] › tests/e2e/design-system.spec.ts:138:5 › popover and tooltip: open, accessible, close on Escape (2.8s)
+  ✓  25 [1440x900-dark] › tests/e2e/design-system.spec.ts:138:5 › popover and tooltip: open, accessible, close on Escape (2.8s)
+  ✓  28 [390x844-light] › tests/e2e/design-system.spec.ts:138:5 › popover and tooltip: open, accessible, close on Escape (2.9s)
+  ✓  29 [1440x900-light] › tests/e2e/design-system.spec.ts:155:5 › toast: success and error toasts appear (2.7s)
+  ✓  31 [1440x900-dark] › tests/e2e/design-system.spec.ts:155:5 › toast: success and error toasts appear (2.7s)
+  ✓  30 [390x844-dark] › tests/e2e/design-system.spec.ts:155:5 › toast: success and error toasts appear (2.7s)
+  ✓  32 [390x844-light] › tests/e2e/design-system.spec.ts:155:5 › toast: success and error toasts appear (2.6s)
+
+  32 passed (18.7s)
+exit 0
+
+$ pnpm contrast
+| `panel` #171B1F | `error` #FF8A7A | 7.56:1 | text | 4.5:1 | pass | danger button hover label (dark) |
+
+All required pairs pass.
+exit 0
+
+$ pnpm check
+| `panel` #171B1F | `error` #FF8A7A | 7.56:1 | text | 4.5:1 | pass | danger button hover label (dark) |
+
+All required pairs pass.
+exit 0
+
