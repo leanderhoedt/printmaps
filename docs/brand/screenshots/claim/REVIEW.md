@@ -2,7 +2,7 @@
 
 **Page:** `docs/brand/validation/claim/claim.html`, one file with `?step=` modes:
 `entry · signin · sent · failed · evidence · submitted · competing · rejected · dashboard · dashboard-unconfigured` (+ `?theme=dark`).
-It shares `../profile/pages.css` and the system (`atlas.css`, `icons.svg`, `signatures.js`). All content is ILLUSTRATIVE · DEMO DATA: the claim is for D10 Demo Quick Print 10, and the dashboard also lists D01. Emails use `demo.example`.
+It shares `../profile/pages.css` and the system (`atlas.css`, `icons.svg`, `signatures.js`, not restyled). All content is ILLUSTRATIVE · DEMO DATA: the claim is for D10 Demo Quick Print 10 (no website and no public phone on record); the dashboard also lists D01. Emails use `demo.example`.
 
 ## Preview / reproduce
 
@@ -10,94 +10,115 @@ It shares `../profile/pages.css` and the system (`atlas.css`, `icons.svg`, `sign
 python3 -m http.server 8771 -d docs/brand
 open "http://localhost:8771/validation/claim/claim.html?step=evidence"
 PW_CORE=<scratch>/pw/node_modules/playwright-core/index.mjs node docs/brand/tools/axe-check.mjs \
-  "http://localhost:8771/validation/claim/claim.html?step=entry" … (one URL per step)
+  "http://localhost:8771/validation/claim/claim.html?step=entry" …   # one URL per step; 7 views each
 ```
 
-## Checks (actually run, 2026-10-30)
+## Checks (actually run, 2026-10-30, after the fix pass)
 
 | Check | Result |
 |---|---|
-| Screenshot runner (25 claim captures; overflow + failed requests per capture) | exit 0: no overflow, no failed requests |
+| Screenshot runner (39 captures across profile + claim; overflow + failed requests per capture) | exit 0: 39/39 ok, no overflow, no failed requests |
 | PNG signature + IHDR dimensions (script) | all valid; sizes below |
-| `axe-check.mjs`, 10 steps × 16 views (light + dark; 1440/1080/768/390/360) | First run: 32 failures, all `landmark-complementary-is-top-level` on the dashboard sidebar (an `aside` inside a labelled section). Fixed (plain container). **Final run (AXE-FINAL), all 12 pages = 2 profiles + 10 claim states × 16 views: exit 0, 192/192 ok, 0 violations, no overflow.** |
+| `axe-check.mjs` over http: 10 claim states + 2 profiles + gone 404/410 = 14 pages × 7 views (1440/1280/768/390/360 light, 1440/390 dark) | **exit 0: 98/98 views ok, 0 violations, no overflow** |
 
 ## Screenshots (1440 and 390 for every state; full page where the state is taller than 900px)
 
-| State | Desktop | Phone | Extra |
+| State | Desktop (verified) | Phone (390×844, verified) | Extra |
 |---|---|---|---|
-| entry | `claim-entry-1440.png` (1440×900) | `claim-entry-390.png` | — |
-| signin | `claim-signin-1440.png` | `claim-signin-390.png` | — |
-| sent | `claim-sent-1440.png` | `claim-sent-390.png` | — |
-| failed | `claim-failed-1440.png` | `claim-failed-390.png` | — |
-| evidence | `claim-evidence-1440.png` (full, 1440×2061) | `claim-evidence-390.png` | `-390-uploads.png`, `-390-consent.png` |
-| submitted | `claim-submitted-1440.png` | `claim-submitted-390.png` | — |
-| competing | `claim-competing-1440.png` | `claim-competing-390.png` | — |
-| rejected | `claim-rejected-1440.png` | `claim-rejected-390.png` | — |
-| dashboard (PREPTA panel configured) | `claim-dashboard-1440.png` (full, 1440×1949) | `claim-dashboard-390.png` | `-390-proposal.png`, `-390-panel.png`, `claim-dashboard-1440-dark.png` (full, 1440×1949) |
-| dashboard-unconfigured | `claim-dashboard-unconfigured-1440.png` (full, 1440×1949) | `claim-dashboard-unconfigured-390.png` | — |
-
-All phone captures are 390×844 (verified).
+| entry | `claim-entry-1440.png` 1440×900 | `claim-entry-390.png` | — |
+| signin | `claim-signin-1440.png` 1440×900 | `claim-signin-390.png` | — |
+| sent | `claim-sent-1440.png` 1440×900 | `claim-sent-390.png` | — |
+| failed | `claim-failed-1440.png` 1440×900 | `claim-failed-390.png` | — |
+| evidence | `claim-evidence-1440.png` 1440×1959 (full) | `claim-evidence-390.png` | `-390-uploads.png`, `-390-consent.png` |
+| submitted | `claim-submitted-1440.png` 1440×900 | `claim-submitted-390.png` | — |
+| competing | `claim-competing-1440.png` 1440×900 | `claim-competing-390.png` | — |
+| rejected | `claim-rejected-1440.png` 1440×900 | `claim-rejected-390.png` | — |
+| dashboard (PREPTA panel configured) | `claim-dashboard-1440.png` 1440×1934 (full) | `claim-dashboard-390.png` | `-390-proposal.png`, `-390-panel.png`, `claim-dashboard-1440-dark.png` 1440×1934 |
+| dashboard-unconfigured | `claim-dashboard-unconfigured-1440.png` 1440×1934 (full) | `claim-dashboard-unconfigured-390.png` | — |
 
 ## What the flow proves (requirement → where)
 
-- **FR-025, COPY §8:**
-  - entry explains what claiming is **not**: no quality seal, no capability check, no PREPTA link;
-  - the evidence form offers role, evidence option cards, private document upload (with rights/privacy note, progress and remove), private callback number and notes;
-  - **required transactional consent + separate UNCHECKED optional news** (spec §6 "marketing opt-in separate and unchecked by default").
-- **FR-024 / R-18:** magic link, no password. The same message whether or not an account exists. Link sent has a resend countdown (disabled with reason). **Send failed is truthful:** "Nothing was sent", never marked sent before provider ack (03 §State and failure handling).
-- **Validation pattern:** error summary at the top linking to the field, plus a per-field error (`aria-invalid`, `aria-describedby`).
-- **Review states:**
-  - submitted: stepper Requested → Evidence → Editor review → Decision;
-  - competing claim: joint review, nothing changes publicly, other claimant not disclosed;
-  - rejected: editor's reason, reply to reopen, documents deleted 90 days after the decision (FR-051 default).
-- **FR-026 / FR-029:** the dashboard lists owned shops with claim state. The proposal diff (Now → Proposed, "Pending review") states that owner changes show as **Owner reported** and only an editor check shows **Editor checked**.
-- **FR-027:** share kit with 1080×1350, 1080×1920 and 1200×630 downloads. No marketing opt-in needed. Logo only with rights.
-- **FR-031 / ADR-0003 "contextual PREPTA discovery without sacrificing credibility":**
-  - the only PREPTA surface is the owner-area panel, labelled **Provided by PREPTA**: optional, and never needed to claim, edit or publish;
-  - the configured state uses the test-only `https://prepta.example`;
-  - the **not-configured state renders nothing**: no empty slot (a validation note explains).
-  - Nothing PREPTA appears in the claim steps beyond the footer attribution.
+- **FR-025 / COPY §8, evidence options:**
+  - Role.
+  - Email at the shop's website domain (signal only; unavailable here because there is no website on record).
+  - A private document (upload with rights/privacy note, progress, remove).
+  - **A callback to the shop's public number on record.** We never call a number the claimant supplies (anti-hijack). It is unavailable here because D10 has none. **There is no input collecting a callback number.**
+  - Something else, plus notes.
+  - **Required** transactional consent and a **separate, unchecked** optional news box.
+- **FR-024 / R-18:**
+  - magic link, no password, placeholder `you@yourshop.example`;
+  - the same message whether or not an account exists;
+  - link sent has a resend countdown (disabled with reason);
+  - **send failed is truthful:** "Nothing was sent".
+- **Validation pattern:** an error summary linking to the field, plus a per-field error (`aria-invalid`, `aria-describedby`).
+- **Review states** (COPY §8 wording, no time promises):
+  - submitted: "An editor will review it. You'll get an email when there's a decision." Stepper: Requested → Evidence → Editor review → **Decision**.
+  - competing claim: joint review, nothing changes publicly, the other claimant is not disclosed.
+  - rejected: editor's reason + "You can reply with more evidence"; the last step is labelled **Decision** ("Not approved · 29 Oct 2026"); documents are deleted 90 days after the decision (FR-051 default).
+- **FR-026 / FR-029:** owned shops with claim state. The proposal diff (Now → Proposed, "Pending review") says owner changes show as **Owner reported**.
+- **FR-027 share kit:**
+  - Instagram 1080×1350 and story 1080×1920 stand-ins carry "A project by PREPTA" and "ILLUSTRATIVE · DEMO DATA" (DESIGN-TOKENS §7).
+  - The 1200×630 link preview is the real `og-shop` render from `../../screenshots/social/`.
+  - No marketing opt-in is needed.
 
-## Iterations (render → fix)
+## Where PREPTA appears (accurate)
 
-1. The role `<select>` showed no invalid state and was thinner than inputs. A form-size select variant with an invalid style was added.
-2. Share-kit download buttons misaligned (longer caption). Captions shortened.
-3. The rejected stepper read "Not approved" before "Decision". It is now Requested ✓ → Evidence ✓ → Editor review ✓ → Not approved.
-4. Inline `<code>` in validation notes broke into its own row (grid container). Notes are now block flow.
-5. On phones the stepper stayed four cramped columns: the atlas container query had no container ancestor. Fixed with `container-type` on the card.
-6. Long `.notice` messages wrapped under the icon. Fixed with the stacked notice variant.
-7. axe `landmark-complementary-is-top-level` on the dashboard sidebar. Fixed: it is now a plain container inside main.
-8. The failed-send title rendered at display size inside the error box, because `.claim-main h1` out-specified `.error-state__title`. It is now scoped to 24px.
+- **Claim steps:**
+  - the footer long attribution (COPY §2, verbatim);
+  - one neutrality line on the **entry** step only: "Free. You never need PREPTA to claim, edit or be listed." The duplicate in the side panel ("Not linked to PREPTA…") was removed.
+- **Owner dashboard:**
+  - the **Provided by PREPTA** resource panel (FR-031) in the configured state only, using the test-only `https://prepta.example`;
+  - the not-configured state renders nothing (a validation note explains);
+  - the share-kit artwork carries its required small attribution.
+  - The extra "A project by PREPTA" line in the dashboard sidebar was removed.
+- **Header (phone menu only):** "A project by PREPTA" (system chrome).
+
+## Fix pass (2026-10-30) and earlier iterations
+
+Fix pass:
+- Callback limited to the shop's public number on record; the callback-number input was removed.
+- Removed "Usually within 5 working days", "Takes about 3 minutes" and the extra "Nothing on the public profile changes" line.
+- COPY §8 submitted text; stepper last label "Decision"; rejected reason no longer cites a callback.
+- Placeholder email; COPY §2 footer.
+- Share-kit labels.
+- Readable text ≥ 12px (share-card and diff labels were 11px). `.btn--sm` 44px on phones.
+
+Earlier iterations:
+1. Form-size select with invalid state.
+2. Share-kit button alignment.
+3. Rejected stepper order.
+4. Inline `<code>` in notes.
+5. Stepper container for the phone layout.
+6. Stacked notice.
+7. axe landmark on the dashboard sidebar.
+8. Error-state title size.
 
 ## Candidates for atlas.css
 
-Same list as `../profile/REVIEW.md`, plus:
-- the form-size `.field .select` with `[aria-invalid]` styling;
-- `.option-card` (checkbox cards);
-- `.upload-row` (file row with progress);
-- `.diff` (proposal before/after);
+The same list as `../profile/REVIEW.md`, plus:
+- form-size `.field .select` with `[aria-invalid]`;
+- `.option-card` including `.is-unavailable`;
+- `.upload-row`;
+- `.diff`;
 - `.error-summary`;
 - `.state-panel`;
 - `.reason`;
-- `.kit` (share-kit grid).
+- `.kit`.
 
 ## Limitations (honest)
 
-- Static validation design. Forms don't submit beyond moving to the next `?step=`. Upload, progress, resend countdown and copy are drawn states, not behaviour.
-- The 4:5 and 9:16 share-kit thumbnails are HTML stand-ins for the renderer output. Only the 1200×630 link preview is a real render (from the social fork).
-- Focus trapping, focus return, live-region timing and screen-reader output were not tested beyond axe.
+- Static validation design. Forms only move to the next `?step=`. Upload, progress, resend countdown and copy are drawn states.
+- The Instagram and story thumbnails are HTML stand-ins for the renderer output. Only the link preview is a real render.
+- Focus trapping, focus return, live-region timing and screen readers were not tested beyond axe.
 
 ## Self-evaluation
 
 | Criterion | Assessment |
 |---|---|
-| Originality | Calm editorial forms with atlas details (contour field, catalogue numbers, stepper squares). Not a SaaS onboarding wizard. |
-| Consistency | Same chrome, typography and components as profile and gallery. One primary action per view. |
-| Readability | One question per step. Plain verbs ("Start claim", "Submit claim", "Reply with more evidence"). Reasons in full sentences. |
-| Accessibility | Error summary + linked field errors, labelled controls, disabled-with-reason, ≥ 44px targets. axe: 0 violations in 160 claim-state views (light + dark). |
-| Memorability | The "What claiming is not" panel and truthful failure states set the tone of a trustworthy resource. |
-| Print-industry relevance | Evidence a real shop has (register extract, invoice header, callback). Owner reported vs editor checked carried into the edit flow. |
-| PREPTA credibility | A single, labelled, optional owner-area panel that disappears entirely when unconfigured. |
-
-## Post-review fix (Claude, 2026-10-30)
-- Demo timeline dates moved so none is later than 29 Oct 2026. Future dates (e.g. "since 04 Nov 2026") read as bugs. Re-shot 13 captures (submitted, competing, rejected, dashboard, dashboard-unconfigured; 1440/390, dark and scrolled variants) from the same job list on port 8790. Dimensions unchanged and verified.
+| Originality | Calm editorial forms with atlas details (contour field, catalogue numbers, stepper squares), not a SaaS wizard |
+| Consistency | The same chrome, footer string, typography and components as the profiles and gallery. One primary action per view. |
+| Readability | One question per step, plain verbs, full-sentence reasons, ≥ 12px text |
+| Accessibility | axe 0 violations in 98 views (light + dark), linked errors, disabled-with-reason, ≥ 44px phone targets |
+| Memorability | The "What claiming is not" panel and truthful failure states set a trustworthy tone |
+| Print-industry relevance | Evidence a real shop has (register extract, invoice header). A callback only to the number on record. Owner reported vs editor checked carried into editing. |
+| PREPTA credibility | One neutrality line, one optional labelled owner-area panel that disappears when unconfigured, and the footer attribution |

@@ -58,7 +58,7 @@
             </ul>
           </div>
           <div class="claim-actions"><a class="btn btn--primary btn--lg" href="?step=signin">Start claim</a><a class="btn btn--ghost" href="../profile/profile-unclaimed.html">Back to the profile</a></div>
-          <p class="t-caption">Takes about 3 minutes. Free. You never need PREPTA to claim, edit or be listed.</p>
+          <p class="t-caption">Free. You never need PREPTA to claim, edit or be listed.</p>
         </div>
       </section>
 
@@ -70,7 +70,7 @@
           <p class="t-lede">We’ll email you a one-time sign-in link. No password.</p>
           <div class="field">
             <label class="field__label" for="email">Work email</label>
-            <input class="input" id="email" name="email" type="email" autocomplete="email" placeholder="you@yourshop.be" aria-describedby="email-hint">
+            <input class="input" id="email" name="email" type="email" autocomplete="email" placeholder="you@yourshop.example" aria-describedby="email-hint">
             <p class="field__hint" id="email-hint">An address at your shop’s own website domain helps the review, but it’s only one signal.</p>
           </div>
           <div class="claim-actions"><button class="btn btn--primary btn--lg" type="submit">Email me a sign-in link</button><a class="btn btn--ghost" href="?step=entry">Back</a></div>
@@ -123,9 +123,9 @@
           <fieldset class="fieldset">
             <legend>Evidence you can share</legend>
             <div class="option-cards">
-              <label class="option-card"><input type="checkbox" name="ev" value="domain"><span><b>Email at the shop’s domain</b><small>This shop has no website on record, so this signal isn’t available.</small></span></label>
+              <label class="option-card is-unavailable"><input type="checkbox" name="ev" value="domain" disabled><span><b>Email at the shop’s website domain</b><small>Signal only. This shop has no website on record, so it isn’t available.</small></span></label>
               <label class="option-card"><input type="checkbox" name="ev" value="doc" checked><span><b>A document (private)</b><small>For example a company-register extract or an invoice header.</small></span></label>
-              <label class="option-card"><input type="checkbox" name="ev" value="call" checked><span><b>A phone callback</b><small>An editor calls a number you give us. It’s never shown publicly.</small></span></label>
+              <label class="option-card is-unavailable"><input type="checkbox" name="ev" value="call" disabled><span><b>A callback to the shop’s public number on record</b><small>We only ever call the number already on record, never one you supply. This shop has none yet, so it isn’t available.</small></span></label>
               <label class="option-card"><input type="checkbox" name="ev" value="other"><span><b>Something else</b><small>Explain in the notes below.</small></span></label>
             </div>
           </fieldset>
@@ -140,13 +140,7 @@
             <p class="rights-note" id="up-rights"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-eye-off"/></svg><span>Documents are private. Only editors see them, and we delete them 90 days after a decision.</span></p>
           </div>
 
-          <div class="field">
-            <label class="field__label" for="phone">Phone for the callback <span class="opt">(private)</span></label>
-            <input class="input" id="phone" name="phone" type="tel" autocomplete="tel" value="+32 9 000 00 00" aria-describedby="phone-hint">
-            <p class="field__hint" id="phone-hint">Demo number. Used only for this review, never shown on the profile.</p>
-          </div>
-
-          <div class="field">
+<div class="field">
             <label class="field__label" for="notes">Notes for the editor <span class="opt">(optional)</span></label>
             <textarea class="textarea" id="notes" name="notes" maxlength="600" aria-describedby="notes-count">I run the shop with my partner. We print business cards and flyers digitally in the back room.</textarea>
             <span class="field__counter" id="notes-count">96 / 600</span>
@@ -165,8 +159,8 @@
         <div class="form-stack">
           <p class="t-label t-secondary">Step 3 of 3 · Review</p>
           <h1 id="h-submitted">Claim received.</h1>
-          <p class="t-lede">An editor will review it. You’ll get an email when there’s a decision. Nothing on the public profile changes until then.</p>
-          <div class="side-card"><ol class="stepper" aria-label="Claim progress, in review"><li class="is-done"><b>Requested</b><span>24 Oct 2026</span></li><li class="is-done"><b>Evidence</b><span>1 document, callback</span></li><li class="is-current" aria-current="step"><b>Editor review</b><span>Usually within 5 working days</span></li><li><b>Decision</b><span>—</span></li></ol></div>
+          <p class="t-lede">An editor will review it. You’ll get an email when there’s a decision.</p>
+          <div class="side-card"><ol class="stepper" aria-label="Claim progress, in review"><li class="is-done"><b>Requested</b><span>24 Oct 2026</span></li><li class="is-done"><b>Evidence</b><span>1 document</span></li><li class="is-current" aria-current="step"><b>Editor review</b><span>In progress</span></li><li><b>Decision</b><span>—</span></li></ol></div>
           <div class="claim-actions"><a class="btn btn--secondary" href="../profile/profile-unclaimed.html">Back to the profile</a><a class="btn btn--ghost" href="?step=evidence">Add more evidence</a></div>
         </div>
       </section>
@@ -176,7 +170,7 @@
           <p class="t-label t-secondary">Step 3 of 3 · Review</p>
           <h1 id="h-competing">Your claim is in review.</h1>
           <div class="notice notice--stacked" role="status"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-info"/></svg><span><b>Another request for this business is under review.</b> An editor will contact both parties. Nothing changes publicly until then.</span></div>
-          <div class="side-card"><ol class="stepper" aria-label="Claim progress, joint review"><li class="is-done"><b>Requested</b><span>24 Oct 2026</span></li><li class="is-done"><b>Evidence</b><span>1 document, callback</span></li><li class="is-current" aria-current="step"><b>Editor review</b><span>Joint review · may take longer</span></li><li><b>Decision</b><span>—</span></li></ol></div>
+          <div class="side-card"><ol class="stepper" aria-label="Claim progress, joint review"><li class="is-done"><b>Requested</b><span>24 Oct 2026</span></li><li class="is-done"><b>Evidence</b><span>1 document</span></li><li class="is-current" aria-current="step"><b>Editor review</b><span>Joint review</span></li><li><b>Decision</b><span>—</span></li></ol></div>
           <p class="t-caption">We don’t share who else asked. If you work together, add a note so the editor can link both accounts to the shop.</p>
           <div class="claim-actions"><a class="btn btn--secondary" href="?step=evidence">Add a note or evidence</a></div>
         </div>
@@ -186,8 +180,8 @@
         <div class="form-stack">
           <p class="t-label t-secondary">Decision</p>
           <h1 id="h-rejected">Claim not approved.</h1>
-          <div class="reason"><b>Reason from the editor</b><p>The document didn’t show a link between your name and Demo Quick Print 10, and we couldn’t reach the shop for a callback.</p></div>
-          <div class="side-card"><ol class="stepper" aria-label="Claim progress, not approved"><li class="is-done"><b>Requested</b><span>24 Oct 2026</span></li><li class="is-done"><b>Evidence</b><span>1 document</span></li><li class="is-done"><b>Editor review</b><span>28 Oct 2026</span></li><li class="is-rejected" aria-current="step"><b>Not approved</b><span>29 Oct 2026 · reply to reopen</span></li></ol></div>
+          <div class="reason"><b>Reason from the editor</b><p>The document didn’t show a link between your name and Demo Quick Print 10. You can reply with more evidence.</p></div>
+          <div class="side-card"><ol class="stepper" aria-label="Claim progress, not approved"><li class="is-done"><b>Requested</b><span>24 Oct 2026</span></li><li class="is-done"><b>Evidence</b><span>1 document</span></li><li class="is-done"><b>Editor review</b><span>28 Oct 2026</span></li><li class="is-rejected" aria-current="step"><b>Decision</b><span>Not approved · 29 Oct 2026</span></li></ol></div>
           <div class="claim-actions"><a class="btn btn--primary" href="?step=evidence">Reply with more evidence</a><a class="btn btn--ghost" href="#main">Contact us</a></div>
           <p class="t-caption">The public profile is unchanged. Your documents are deleted 90 days after this decision.</p>
         </div>
@@ -206,10 +200,9 @@
         <ul class="ticks ticks--no">
           <li><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-close"/></svg><span>Not a quality seal or endorsement</span></li>
           <li><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-close"/></svg><span>Not a capability check. Editors check capabilities separately, with evidence.</span></li>
-          <li><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-close"/></svg><span>Not linked to PREPTA. You never need PREPTA to be listed.</span></li>
         </ul>
       </div>
-      <p class="rights-note"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-eye-off"/></svg><span>Your email, phone and documents stay private. They never appear on the public profile.</span></p>
+      <p class="rights-note"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-eye-off"/></svg><span>Your email and documents stay private. They never appear on the public profile.</span></p>
     </aside>
   </div>
 
@@ -251,8 +244,8 @@
         <section aria-labelledby="kit-title" id="kit">
           <div class="section-head block-head"><h2 class="t-h3" id="kit-title">Share kit · Demo Print House 01</h2><p>Images made from your public listing. Download and post them anywhere.</p></div>
           <div class="kit">
-            <figure><div class="share-preview"><div class="share-mini share-mini--tall" role="img" aria-label="Instagram 4:5 preview: Demo Print House 01, Ghent. Offset (sheetfed) and digital in-house."><span class="share-mini__kicker">The Print Map · No. 001</span><span class="share-mini__name">Demo Print House 01</span><span class="share-mini__cap"><span class="prov prov--in">Offset · in-house</span></span><span class="share-mini__cap"><span class="prov prov--in">Digital · in-house</span></span><span class="share-mini__foot"><svg class="icon icon--16" aria-hidden="true"><use href="../../system/icons.svg#logo-mark-small"/></svg>Print Shop Atlas</span></div></div><figcaption><b>Instagram post</b><span class="t-caption">1080×1350 PNG</span><a class="btn btn--secondary btn--sm" href="#kit"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-download"/></svg>Download</a></figcaption></figure>
-            <figure><div class="share-preview"><div class="share-mini share-mini--story" role="img" aria-label="Instagram story preview: Demo Print House 01, Ghent."><span class="share-mini__kicker">Find us on</span><span class="share-mini__name">Print Shop Atlas</span><span class="share-mini__cap">Demo Print House 01 · Ghent</span><span class="share-mini__foot"><svg class="icon icon--16" aria-hidden="true"><use href="../../system/icons.svg#logo-mark-small"/></svg>Link in bio</span></div></div><figcaption><b>Story</b><span class="t-caption">1080×1920 PNG</span><a class="btn btn--secondary btn--sm" href="#kit"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-download"/></svg>Download</a></figcaption></figure>
+            <figure><div class="share-preview"><div class="share-mini share-mini--tall" role="img" aria-label="Instagram 4:5 preview: Demo Print House 01, Ghent. Offset (sheetfed) and digital in-house. Illustrative demo data, a project by PREPTA."><span class="share-mini__kicker">The Print Map · No. 001</span><span class="share-mini__name">Demo Print House 01</span><span class="share-mini__cap"><span class="prov prov--in">Offset · in-house</span></span><span class="share-mini__cap"><span class="prov prov--in">Digital · in-house</span></span><span class="share-mini__demo">Illustrative · demo data</span><span class="share-mini__foot"><svg class="icon icon--16" aria-hidden="true"><use href="../../system/icons.svg#logo-mark-small"/></svg>Print Shop Atlas<span>A project by PREPTA</span></span></div></div><figcaption><b>Instagram post</b><span class="t-caption">1080×1350 PNG</span><a class="btn btn--secondary btn--sm" href="#kit"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-download"/></svg>Download</a></figcaption></figure>
+            <figure><div class="share-preview"><div class="share-mini share-mini--story" role="img" aria-label="Instagram story preview: Demo Print House 01, Ghent. Illustrative demo data, a project by PREPTA."><span class="share-mini__kicker">Find us on</span><span class="share-mini__name">Print Shop Atlas</span><span class="share-mini__cap">Demo Print House 01 · Ghent</span><span class="share-mini__foot"><svg class="icon icon--16" aria-hidden="true"><use href="../../system/icons.svg#logo-mark-small"/></svg>Link in bio</span><span class="share-mini__demo">Illustrative · demo data · A project by PREPTA</span></div></div><figcaption><b>Story</b><span class="t-caption">1080×1920 PNG</span><a class="btn btn--secondary btn--sm" href="#kit"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-download"/></svg>Download</a></figcaption></figure>
             <figure><div class="share-preview"><img src="../../screenshots/social/og-shop-1200x630.png" width="1200" height="630" alt="Link preview: Demo Print House 01, Ghent, with three in-house capabilities and their evidence labels."></div><figcaption><b>Link preview</b><span class="t-caption">1200×630 PNG</span><a class="btn btn--secondary btn--sm" href="../../screenshots/social/og-shop-1200x630.png" download><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-download"/></svg>Download</a></figcaption></figure>
           </div>
           <p class="t-caption" style="margin-top:12px">No marketing opt-in needed. Your logo appears only if you upload it with rights to use it in share images.</p>
@@ -278,7 +271,6 @@
         </div>
         <p class="v-note" data-only="dashboard"><b>Validation note · configured state</b>Shown only in owner areas, and only when <code>NEXT_PUBLIC_PREPTA_URL</code> plus approved copy exist. This demo links to the test-only placeholder https://prepta.example.</p>
         <p class="v-note" data-only="dashboard-unconfigured"><b>Validation note · not configured</b><code>NEXT_PUBLIC_PREPTA_URL</code> is unset, so the PREPTA panel renders nothing: no empty slot, no placeholder.</p>
-        <p class="attribution attribution--sm">A project by PREPTA</p>
       </div>
     </div>
   </section>
@@ -287,7 +279,7 @@
 <footer class="site-footer">
   <div class="container site-footer__grid">
     <div class="site-footer__brand"><span class="stripe" aria-hidden="true"></span><a class="brand" href="#main"><svg class="brand__mark" aria-hidden="true"><use href="../../system/icons.svg#logo-mark"/></svg><span class="brand__word" style="font-size:18px">Print Shop Atlas</span></a></div>
-    <div class="site-footer__about"><p class="attribution">A project by PREPTA</p><p>Print Shop Atlas is a free print-industry resource. Listings are never ranked by commercial affiliation.</p></div>
+    <div class="site-footer__about"><p>Print Shop Atlas is a free print-industry resource, a project by PREPTA. Listings are never ranked by commercial affiliation.</p></div>
     <nav class="site-footer__nav" aria-label="Footer"><ul><li><a href="#main">Methodology</a></li><li><a href="#main">Privacy</a></li><li><a href="#main">Terms</a></li><li><a href="#main">Corrections</a></li><li><a href="#main">Contact</a></li></ul></nav>
     <p class="site-footer__fine">“PREPTA” becomes a link only when <code>NEXT_PUBLIC_PREPTA_URL</code> is configured. “Print Shop Atlas” is a working name. Fictional demo shops for layout validation.</p>
   </div>

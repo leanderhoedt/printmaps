@@ -104,7 +104,7 @@ See `docs/brand/logo/` (added in the `brand-system-validation` lane) once valida
 
 | Token | Value |
 |---|---|
-| Mark | Mark 1 "Sheet Point": ink sheet + outward crop marks + one location point in `--vermillion-ink` `#C2381F` |
+| Mark | Mark 1 "Sheet Point": ink sheet + outward crop marks + one location point, **always `#C2381F` in every theme** (owner instruction, ADR-0003; not the theme-switching `--vermillion-ink` token). Geometry and files: `docs/brand/logo/` (validated master; the nav uses `psa-mark-32`, the favicon uses `favicon.svg`). |
 | Clear space | ≥ the crop-mark length on all sides |
 | Minimum sizes | Full mark (with crop marks) ≥ 16px using the pixel-hinted variants. Lockup with wordmark ≥ 120px wide. |
 | Wordmark | "Print Shop Atlas", Space Grotesk 700, −0.02em, mixed case |

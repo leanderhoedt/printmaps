@@ -1,5 +1,5 @@
 {
-  "note": "Shared by build-plate.mjs (static SVG plate) and atlas-map.js (live map) so both frame Belgium identically.",
+  "note": "Shared by build-plate.mjs (static SVG plate) and atlas-map.js (live map) so both frame Belgium identically. City centres are the ranking anchors (FR-011) and where city-precision shops are shown (FR-014).",
   "view": { "w": 2.45, "s": 49.45, "e": 6.5, "n": 51.56 },
   "maxBounds": [[-2.5, 47.2], [10.5, 54.8]],
   "plateWidth": 480,
@@ -13,7 +13,7 @@
     { "text": "North Sea", "kind": "water", "at": [2.62, 51.47] }
   ],
   "cities": {
-    "ghent": { "label": "Ghent", "bounds": [[3.645, 51.012], [3.813, 51.103]], "aliases": ["ghent", "gent", "gand", "9000"] },
+    "ghent": { "label": "Ghent", "center": [3.725, 51.054], "bounds": [[3.645, 51.012], [3.795, 51.103]], "aliases": ["ghent", "gent", "gand", "9000"] },
     "antwerp": { "label": "Antwerp", "center": [4.404, 51.212], "aliases": ["antwerp", "antwerpen", "anvers", "2000"] },
     "brussels": { "label": "Brussels", "center": [4.353, 50.845], "aliases": ["brussels", "bruxelles", "brussel", "1000"] },
     "liege": { "label": "Liège", "center": [5.573, 50.642], "aliases": ["liege", "liège", "luik", "lüttich", "4000"] }

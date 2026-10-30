@@ -125,6 +125,26 @@ Content: the Direction A validation set the owner requested (ADR-0003 §6).
 |---|---|
 | Commits | recorded at landing |
 | Tickets | none (pre-ticket phase) |
-| Checks (2026-10-30) | `landing-interaction-check.mjs` exit 0 (17/17, re-run by Claude) · `axe-check.mjs`: landing 48/48, profile + claim 192/192 (re-run by Claude after removing patches now in `atlas.css`), components light + dark ok · `contrast.mjs` exit 0 · `logo/export-png.mjs` exit 0 · PNG dimension script: all valid |
-| Review | pending: two-axis `/code-review` |
+| Checks (2026-10-30, after review fixes, run by Claude) | `landing-interaction-check.mjs` exit 0 (24/24) · `axe-check.mjs`: 18 product pages × 7 distinct views = 126/126 ok, review boards 6/6 desktop · `contrast.mjs` exit 0 · `check-fr-coverage.py` exit 0 · 115 PNGs valid, social sizes exact · `logo/export-png.mjs` exit 0 (builder) |
+| Review | Two-axis `/code-review` on `f55b9c3...brand-system-validation`; findings below |
 | Landed | recorded by the next lane |
+
+### Findings and resolutions (both axes, condensed)
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| B1 | Two marks: navs and favicons used the Gate A geometry and `#EC5037`; validated mark only on boards | High | Sprite marks use the validated `logo/` geometry (16 keeps crop marks), point fixed `#C2381F` in both themes, favicons from `logo/` |
+| B2 | City-level labels on shops rendered as exact pins (FR-014) | High | D01–D13 labelled "demo position" (exact, synthetic). D10 is the city-precision example with the system approximate marker + area. Gallery state added. |
+| B3 | PREPTA in the results panel and unclaimed profile content; REVIEW/validation claims false | High | Removed. Every remaining mention listed in BRAND-VALIDATION §6 (verified by grep). |
+| B4 | Claim callback to a claimant-supplied number (hijack risk) | High | Callback only to the shop's public number on record; the input was removed |
+| B5 | Pending decisions shown as defaults (D-023 "specialty" label, D-024 optional website, D-026 map-first default) | High | Label per FR-006; AM-16/AM-17 captions; `explore.html` opens list-first; D-026 covers the landing phone too |
+| B6 | Accessibility: text < 12px, phone targets < 44px, focus lost on Enter/Esc, malformed params dead end | High | Fixed in the system and pages. Interaction check covers focus and malformed links. |
+| B7 | Unescaped data in HTML templates; no SRI on the CDN script; prototype-key lookup bug | Medium | Escaped/DOM-built; SRI sha384 on MapLibre js + css; `Object.hasOwn` |
+| B8 | Copy drift (count, sort note, locate label, empty state, labels, stepper, footers, CTA, OG watermarks/dates, share-kit attribution) | Medium | Aligned to COPY.md / spec §6 everywhere |
+| B9 | Evidence overstated ("16 views" were 7 distinct; stale dimensions; misread check presented as a test) | Medium | Harness reports 7 distinct views per page; numbers corrected; misread check labelled design analysis |
+| B10 | Missing: FR-019 public 404/410 pages; live filters (in-house, phone sheet) | Medium | `profile/gone.html?type=404|410` added; in-house switch + filter sheet live on explore |
+| B11 | Social used non-token colours, reimplemented S6/S7 (different Ghent fingerprint), halftone off-spec | Medium | Shared `signatures.js` for S6/S7 with spec values; token colours only; new pairs in `contrast.mjs` |
+| B12 | Smells: duplicated helpers across map/build scripts; speculative CSS; mysterious regex | Low | `atlas-shared.mjs`; unused overrides removed; `COMBINING_MARKS` |
+| B13 | New product question surfaced: ranking point for city-precision shops (privacy vs fairness) | Owner | D-028 raised with a recommendation |
+
+Unresolved critical/high findings: **none**.

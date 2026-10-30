@@ -24,13 +24,19 @@ const cases = [
   ['comp=explore&theme=dark', 1440, 900], ['comp=profile&theme=dark', 1440, 900], ['comp=states&theme=dark', 1440, 900],
   ['comp=home&theme=dark', 390, 844],
 ];
+// Validation pages ignore the Gate A `comp=` params, so they get 7 distinct views instead (5 widths light, 2 dark).
+const genericCases = [['theme=light', 1440, 900], ['theme=light', 1280, 800], ['theme=light', 768, 1024], ['theme=light', 390, 844],
+  ['theme=light', 360, 780], ['theme=dark', 1440, 900], ['theme=dark', 390, 844]];
+// The social and logo review boards hold fixed-size artboards (1080px) and a 1440px nav mock. They are desktop review sheets,
+// not product pages, so they are checked at desktop widths only. The artboards themselves are verified as PNGs at exact size.
+const boardCases = [['theme=light', 1440, 900], ['theme=light', 1280, 800], ['theme=dark', 1440, 900]];
 const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
 const browser = await chromium.launch({ channel: 'chrome' });
 let failures = 0;
 for (const file of pages) {
   const url = /^https?:/.test(file) ? file : pathToFileURL(path.join(repo, file)).href;
-  for (const [query, width, height] of cases) {
+  for (const [query, width, height] of (/(logo-board|social)\.html/.test(file) ? boardCases : /\/(validation|system|logo)\//.test(file) ? genericCases : cases)) {
     const page = await browser.newPage({ viewport: { width, height } });
     await page.goto(`${url}${url.includes('?') ? '&' : '?'}${query}`);
     await page.waitForTimeout(1200);

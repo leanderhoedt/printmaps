@@ -8,7 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
-<link rel="icon" href="../../marks/favicon-sheet-point.svg" type="image/svg+xml">
+<link rel="icon" href="../../logo/png/psa-favicon-tile-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../../logo/png/psa-favicon-tile-16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="../../logo/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../system/atlas.css">
 <link rel="stylesheet" href="landing.css">
 <style>
@@ -46,7 +48,7 @@
     </div>
     <div class="notice">
       <svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-info"/></svg>
-      <p><b>Your call:</b> pick the phone default for /explore. The landing’s phone map uses the proposed half-height sheet as well. We record the answer as D-026 in <code>docs/DECISIONS.md</code>.</p>
+      <p><b>Your call:</b> pick the phone default for /explore. <b>The landing’s phone map falls under D-026 too:</b> it uses the proposed half-height results sheet until you decide. We record the answer in <code>docs/DECISIONS.md</code>.</p>
     </div>
   </header>
 
@@ -74,17 +76,17 @@
         <li><b>For:</b> the most cards at once, in a familiar list. <b>Against:</b> the place context is one tap away.</li>
       </ul>
       <figure class="bd-phone">
-        <div class="crop-frame"><iframe src="explore.html?mode=list&amp;city=ghent" title="Option 2, current: phone /explore opening list first with a List and Map switch" width="390" height="844"></iframe></div>
-        <figcaption class="plate-caption"><span class="plate-caption__title">Option 2 — explore.html?mode=list · 390 × 844</span></figcaption>
+        <div class="crop-frame"><iframe src="explore.html?city=ghent" title="Option 2, current: phone /explore opening list first with a List and Map switch" width="390" height="844"></iframe></div>
+        <figcaption class="plate-caption"><span class="plate-caption__title">Option 2 — explore.html (default) · 390 × 844</span></figcaption>
       </figure>
     </section>
   </div>
 
   <div class="bd-notes">
-    <p><b>Same in both.</b> Focus order runs search → view switch and filters → list → map, so the list stays the accessible equivalent. Without JS or map tiles, the static plate and the list remain (K-04).</p>
-    <p><b>AM-16 proposal (D-023, pending).</b> Typing a process or finish such as “risograph” or “foil” would add a process chip and process suggestions. It is not built here: suggestions cover places, postal codes and shop names, and the process chips are plain filters.</p>
-    <p><b>D-027 (pending).</b> The landing H1 and the long attribution sentence are COPY §2–3 proposals.</p>
-    <p><b>Data.</b> 13 fictional demo shops (D01–D13) at synthetic city-level coordinates. Base geography: Natural Earth (public domain), no tile server. Production uses licensed tiles.</p>
+    <p><b>Same in both.</b> Focus order runs search → filters (and the List | Map switch) → list → map, so the list stays the accessible equivalent. Filters open in a full-height sheet with a live “Show {n} shops”. Without JS or map tiles, the static plate and the list remain (K-04). D10 is a city-level shop: dashed marker and approximate area (FR-014).</p>
+    <p><b>AM-16 proposal (D-023, pending).</b> The search label would become “Search a city, print shop or specialty”, and typing a process or finish such as “risograph” or “foil” would add a process chip and process suggestions. Not built: the label follows FR-006 (“Search a city, postal code or print shop”), suggestions cover places, postal codes and shop names, and the process chips are plain filters.</p>
+    <p><b>D-027 (pending).</b> The landing H1 and the long footer attribution are COPY §2–3 proposals. <b>AM-17 (pending)</b> would make the shop website optional in nominations.</p>
+    <p><b>Data.</b> 13 fictional demo shops (D01–D13) at synthetic demo positions; D10 is published at city level only. Base geography: Natural Earth (public domain), no tile server. Production uses licensed tiles.</p>
   </div>
 </main>
 </body>

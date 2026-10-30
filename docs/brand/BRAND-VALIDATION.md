@@ -26,13 +26,12 @@ python3 -m http.server 8765 -d docs/brand     # pages that use the icon sprite n
 
 | Check | Result |
 |---|---|
-| `node docs/brand/tools/landing-interaction-check.mjs` (live map: canvas, cluster zoom, marker → popover + list `aria-current`, Tab/Enter, no-JS, CDN blocked, attribution 390/1440, both phone modes, axe on the live map) | **exit 0, 17/17**. Re-run independently by Claude. |
-| `node docs/brand/tools/axe-check.mjs …` landing (index/explore/board) | exit 0, 48/48 |
-| same, profile + claim (12 pages × 16 views, light + dark) | **exit 0, 192/192**. Re-run by Claude after removing the page-local CSS patches now covered by `atlas.css`. |
-| same, `system/components.html` light + dark | exit 0 (builder run) |
+| `node docs/brand/tools/landing-interaction-check.mjs` | **exit 0, 24/24**, re-run independently by Claude after the review fixes. Covers: live canvas; cluster zoom; marker → popover + list `aria-current`; Tab/Enter; Enter keeps focus; Esc returns focus; malformed-link notice; in-house switch; list-first default; no-JS; CDN blocked; attribution at 390/1440; axe on the live map. |
+| `node docs/brand/tools/axe-check.mjs` over http, **18 product pages × 7 distinct views** (1440/1280/768/390/360 light + 1440/390 dark): landing, explore, D-026 board, components, 2 profiles, 2 gone pages, 10 claim states | **126/126 ok, 0 violations, no overflow** (Claude's run) |
+| same, the social and logo review boards (fixed-size artboards; desktop views 1440/1280 light + 1440 dark) | 6/6 ok (Claude's run, after fixing nav-mock landmarks) |
 | `node docs/brand/tools/contrast.mjs` (all approved light/dark/social pairs) | exit 0 |
 | `logo/export-png.mjs` (18 PNGs; alpha checked on transparent exports) | exit 0 |
-| PNG signature + dimension script on every screenshot | all valid. IG 1080×1350, story 1080×1920, OG 1200×630 exact. |
+| PNG signature + dimension script on every PNG under `docs/brand` | 115 valid. IG 1080×1350, story 1080×1920, OG 1200×630 exact. |
 
 ## 3. Evaluation against the owner's criteria
 
@@ -69,7 +68,8 @@ Why, in brief:
   - Built from the tokens directly rather than `atlas.css`, so they'll be reconciled in the server renderer (SL9).
 - **Logo.**
   - Crisp in nav at 1440 and 390, and pixel-hinted at 16/32/64.
-  - The misread check passes: it reads as a solid sheet with separate ticks and an off-centre point, not a crop tool, viewfinder or document.
+  - Misread check: in the builder's design analysis (**not a user test**), it reads as a solid sheet with separate ticks and an off-centre point, not a crop tool, viewfinder or document.
+  - After review, the nav and favicons on every page use the validated mark. The point is fixed `#C2381F` in every theme.
   - Weaknesses: a square-with-dot is simple, so trademark clearance matters. At 16px it reads as "a framed square" to non-print viewers.
 - **System.**
   - 57 original symbols. The process pictograms are drawn from press mechanics, not stock.
@@ -90,15 +90,16 @@ Why, in brief:
 
 ## 5. Three-second test
 
-Above the fold, the landing shows the eyebrow "A field guide to print shops — starting in Belgium", the H1, a labelled search with a primary button, popular-process chips, city links and the live map. A visitor can tell within one glance that they can find print shops by place and process, for free.
+Above the fold, the landing shows the eyebrow "A field guide to print shops — starting in Belgium", the H1, a labelled search ("Search a city, postal code or print shop") with a primary button, popular-process chips, city links and the live map. It is **designed** so a visitor can tell at a glance that they can find print shops by place and process, for free. **It has not been tested with users yet.**
 **Recommended before launch:** a moderated 5-second test with 5 print buyers or designers. It needs no tracking, so no consent issue. This checks the proposed H1 (D-027) against the editorial line.
 
 ## 6. PREPTA relationship
 
-- "A project by PREPTA" appears in the landing hero line, every footer, the social and OG corners, and the owner dashboard.
-- Contextual discovery appears **only** in the owner dashboard panel labelled "Provided by PREPTA". It is optional and renders nothing when not configured.
-- The bounded educational sidebar is LATER, with Stories (COPY §9).
-- Nothing PREPTA appears in search, map, markers, result cards or the profile's main content. No copy says "independent".
+Every PREPTA mention (verified by grep after the review fixes):
+- **Attribution:** "A project by PREPTA" in the landing hero line, every footer (COPY §2 long form, a D-027 proposal), the phone menu sheet, and the small credit inside share and social artwork (DESIGN-TOKENS §7).
+- **Neutrality line** on the claim entry step: "You never need PREPTA to claim, edit or be listed." (FR-031).
+- **Contextual discovery:** only the owner-dashboard panel labelled "Provided by PREPTA". It is optional and renders nothing when not configured. The bounded educational sidebar is LATER, with Stories.
+- **Never in:** search, the results panel, map, markers, result cards or the profile's main content. These were removed from the results panel and unclaimed profile during review. No copy claims independence.
 
 ## 7. Known weaknesses and follow-ups (honest)
 
@@ -110,17 +111,20 @@ Above the fold, the landing shows the eyebrow "A field guide to print shops — 
 | Social assets use tokens, not `atlas.css`; share-kit thumbnails are HTML stand-ins | SL9 (server renderer, real PNG exports) |
 | Logo 16px reads as "framed square" to non-print viewers; trademark clearance | Mark sign-off (D-025) + Gate C |
 | Sheet handle cycles peek/half/full on tap, no drag | SL2 |
-| Compact `/explore` search uses a visually hidden label + placeholder + search icon. The landing keeps the visible label. | Accepted as a routine design choice (COMPONENT-STATES §2) |
+| D10 (city precision) ranks first in Ghent in the demo, because only its public centroid can be used | D-028 below |
+| Landing H1 uses `--fs-h1` capped to fit its 476px column at 1440 | SL3 layout |
+| Review boards (social, logo) are desktop-only sheets with fixed-size artboards | By design; artboards verified as exact-size PNGs |
 
 ## 8. Decisions needed from the owner
 
 | ID | Decision | Recommendation |
 |---|---|---|
 | **D-025** | Approve this validation set, including the **Mark 1 refinements**: point moved inward to (0.625, 0.406) so it doesn't read as a notification badge; 32px point drawn as a pixel disc | Approve |
-| **D-026** | Phone default on `/explore`: map-first with a results sheet (proposed) vs list-first (current) | **Map-first**. It honours "the map is the hero" while the list stays first in focus order and one tap away. |
+| **D-026** | Phone default for `/explore` **and** the phone landing: map-first with a results sheet (proposed) vs list-first (current; `explore.html` opens list-first until you decide) | **Map-first**. It honours "the map is the hero" while the list stays first in focus order and one tap away. |
 | **D-027** | Landing H1 "Find the right print shop, not just the nearest one." + long attribution sentence (COPY §2–3) | Approve, then validate with the 5-second test before launch |
 | **D-023** | AM-16 search parser: typed processes and finishing (e.g. "risograph", "foil") become chips; NL/FR aliases | Approve. Without it, the search label must drop "specialty". |
 | **D-024** | AM-17 nomination: public URL **or** a note on how you know the shop | Approve, because small shops often have no website |
+| **D-028** | Distance ranking for **city-precision** shops (FR-011 × FR-014). (a) Use the public place centroid: privacy-safe, but these shops can sort first for their city. (b) Use the private stored point: fair order, but the ordering itself leaks location. | **(a) public centroid**, plus a methodology note. Revisit when municipality polygons arrive (FR-054). |
 
 After approval:
 1. Claude records the ADR/decision updates.

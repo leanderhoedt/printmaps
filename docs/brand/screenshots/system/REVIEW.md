@@ -5,8 +5,8 @@
 
 | File | What it is |
 |---|---|
-| `docs/brand/system/atlas.css` | Tokens (raw light/dark, semantic aliases, type, space, radii, borders, elevation, motion, layers, focus) plus all components, the map kit, the MapLibre overrides, signatures and the PREPTA attribution. 581 lines in 19 sections. |
-| `docs/brand/system/icons.svg` | S9 sprite with 57 original symbols: 13 processes, 9 finishing, `geo-point`, 32 UI glyphs, 2 logo marks. 24px grid, 1.5px stroke, square caps. |
+| `docs/brand/system/atlas.css` | Tokens (raw light/dark, semantic aliases, type, space, radii, borders, elevation, motion, layers, focus) plus all components, the map kit (incl. the approximate marker), the MapLibre overrides, the evidence tooltip, signatures, the PREPTA attribution and phone touch targets. 609 lines in 20 sections. |
+| `docs/brand/system/icons.svg` | S9 sprite with 58 symbols: 13 processes, 9 finishing, `geo-point`, 32 UI glyphs, and 3 logo marks with the validated `docs/brand/logo/` geometry (`logo-mark` = psa-mark-32, `logo-mark-small` = psa-mark-16 with crop marks, `logo-mark-lg` = master; point fixed `#C2381F`). 24px grid, 1.5px stroke, square caps. |
 | `docs/brand/system/signatures.js` | Deterministic generators: S6 contour field (seeded by city slug) and S7 halftone (from real points). Self-check: `node docs/brand/system/signatures.js`. |
 | `docs/brand/system/components.html` | Gallery: every component and state, the map kit, signatures and icons at 24/32/48. `?theme=dark\|light`. |
 
@@ -18,7 +18,7 @@ Chrome blocks external SVG sprites (`<use href="icons.svg#…">`) on `file://`, 
 python3 -m http.server 8000 -d docs/brand    # then open http://localhost:8000/system/components.html
 ```
 
-The gallery loads Google Fonts and `maplibre-gl@4.7.1/dist/maplibre-gl.css` (unpkg) for preview only. Production self-hosts the fonts and pins its own MapLibre version.
+The gallery loads Google Fonts and `maplibre-gl@4.7.1/dist/maplibre-gl.css` (unpkg, with SRI `integrity` + `crossorigin`) for preview only. Production self-hosts the fonts and pins its own MapLibre version.
 
 ## Reproduce
 
@@ -28,18 +28,21 @@ This is a scratch harness (`pw/system.mjs`, not committed). It uses playwright-c
 
 | Screenshot | Viewport | Notes | Verified PNG |
 |---|---|---|---|
-| `components-1440.png` | 1440×900 | full page, 5 segments | 1440×17616 |
-| `components-1440-dark.png` | 1440×900, `?theme=dark` | full page, 5 segments | 1440×17616 |
-| `components-390.png` | 390×844 | full page, 9 segments | 390×34398 |
+| `components-1440.png` | 1440×900 | full page, 5 segments | 1440×18109 |
+| `components-1440-dark.png` | 1440×900, `?theme=dark` | full page, 5 segments | 1440×18109 |
+| `components-390.png` | 390×844 | full page, 9 segments | 390×35708 |
 | `icons-zoom.png` | 1440×900 @2x | `#icon-sheet` element (processes, location point, finishing) | 2688×1630 |
+
+All four were re-shot on 2026-10-30 after the fix pass. Earlier versions of this file listed 390×34398 for `components-390.png`; the file at the time measured 390×34417. The figures above are read from the PNG headers of the current files.
 
 ## Checks (final run)
 
 | Check | Result |
 |---|---|
 | axe-core 4.10.2: wcag2a/aa, wcag21a/aa, wcag22aa, best-practice (same tags as `pw/axe-both.mjs`) | **0 violations** at 1440 light (57 rules pass), 1440 **dark** (57), 390 light (58), 390 **dark** (58) |
+| `PW_CORE=… node docs/brand/tools/axe-check.mjs http://localhost:8765/system/components.html` (7 views: 1440 / 1280 / 768 / 390 / 360 light, 1440 / 390 dark) | exit 0: **7 / 7 views**, 0 violations, 0 px overflow. It ran in the same command as the three landing pages (28 / 28 views). |
 | Horizontal overflow at 360 / 390 / 768 / 1024 / 1280 / 1440 | `scrollWidth` equals the viewport at every width |
-| Sprite resolution (`getBBox` of every external `<use>`) | 189 references resolve. The only two "unresolved" are inside elements that are `display:none` at 1440 (mobile menu icons). |
+| Sprite resolution (`getBBox` of every external `<use>`) | 193 references. The only two "unresolved" are inside elements that are `display:none` at 1440 (mobile menu icons). |
 | Load errors (console, failed or ≥400 requests) | none |
 | `node docs/brand/tools/contrast.mjs` | exit 0 (not edited) |
 | `node docs/brand/system/signatures.js` | ok: determinism, 6–9 rings, no ring crossings, halftone r ∈ [0.6, 2.2] |
@@ -69,6 +72,18 @@ This is a scratch harness (`pw/system.mjs`, not committed). It uses playwright-c
     - Labels on accent fills are theme-specific: `--color-action-label`, `--marker-selected-fg` and `--cluster-fg` = `#FFFFFF` light / `#151A1D` dark (via `--on-accent`).
     - Danger hover label = `--panel` in both themes.
     - No other white-on-accent text exists: the only `--white` use is the light `--on-accent`.
+
+14. **Fix pass (coordinator two-axis review, 2026-10-30).**
+    - **Logo:** one mark everywhere, from `docs/brand/logo/`. The lockup specimen shows the master at 64px with a 40px wordmark (symbol = 1.62 × font size), stacked below 400px. The 16 / 32 / 64 row shows the hinted files. The favicon is `logo/favicon.svg` plus the PNG tiles.
+    - **Attribution:** none in the mobile nav (live header and specimen), per LOGO-SPEC §5. The nav wordmark is 20px desktop, 18px phones, and the mark stays 32px (pixel-exact).
+    - **COPY §9:** “You never need PREPTA…” is gone from the unclaimed signal. It now uses the COPY §7 CTA “Own this shop? Claim it. Free, and reviewed by an editor.” The footer uses the exact COPY §2 long attribution, marked as a D-027 proposal.
+    - **Pending decisions:** the search label follows FR-006. The Process / Finishing parse chips are captioned “AM-16 proposal (pending)”, and the placeholder no longer promises process search. “Shop website” is no longer marked optional; the caption reads “AM-17 would make this optional (pending)”.
+    - **FR-014:** new approximate marker (default and selected), approximate-area specimen, and a city-precision card. Exact cards read “demo position”.
+    - **Copy:** evidence labels are always dated, with “Imported from demo fixture · {date}”. The empty state offers “Clear filters”. The stepper’s last step is “Decision” (pending / approved / rejected). Applied pills are named “Remove {value} filter”. The locate control reads “Use my location”.
+    - **Removed:** the compass, fullscreen and shrink overrides and their mock buttons (the live map uses none of them).
+    - **New:** the evidence tooltip (`.tip`, COMPONENT-STATES §4), shown on an evidence label. The profile lane’s local `.tip` copy in `validation/profile/pages.css` can now go.
+    - **Phone touch targets ≥ 44px** (coarse pointers and ≤ 767px): `btn--sm`, chips, filter buttons, selects, switches, the query-chip and pill ✕ (hit area grows, look stays), tooltip, popover and popup close buttons, the compact attribution toggle, the search clear button, the sheet handle and footer links.
+    - **360px:** the phone popup mock no longer covers the zoom-out button (axe `target-size`).
 
 ## Notes for the token owner
 

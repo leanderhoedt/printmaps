@@ -16,6 +16,7 @@ const PORT = Number(process.env.PORT || 8794);
 const BASE = `http://127.0.0.1:${PORT}/validation/landing/`;
 const AXE = 'https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.2/axe.min.js';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+const MALFORMED = 'Some filters in this link weren’t recognised and were skipped.';   // COPY §5
 
 const srv = spawn('python3', ['-I', '-m', 'http.server', String(PORT), '--bind', '127.0.0.1', '-d', path.join(repo, 'docs/brand')], { stdio: 'ignore' });
 for (let i = 0; i < 100; i++) { try { if ((await fetch(BASE + 'index.html')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 100)); }
@@ -41,6 +42,7 @@ async function open(url, width, height, opts = {}) {
 }
 const idle = (page) => page.evaluate(() => new Promise((res) => { const m = window.__psa.map; m.once('idle', res); m.triggerRepaint(); }));
 const zoom = (page) => page.evaluate(() => window.__psa.map.getZoom());
+const count = (page) => page.evaluate(() => document.querySelector('#results-count').textContent.trim());
 // Centre of the first element matching `sel` that is really on top at its centre (not covered by the panel or another marker).
 const hittable = (page, sel) => page.evaluate((s) => {
   for (const el of document.querySelectorAll(s)) {
@@ -52,8 +54,12 @@ const hittable = (page, sel) => page.evaluate((s) => {
 const selectedState = (page, id) => page.evaluate((i) => ({
   current: document.querySelector(`#results-list [data-shop="${i}"]`)?.getAttribute('aria-current'),
   popup: document.querySelector('.maplibregl-popup')?.textContent || '',
-  name: window.__psa.state.byId[i]?.name,
+  name: window.__psa.state.byId.get(i)?.name,
 }), id);
+const focusedShop = (page) => page.evaluate(() => {
+  const a = document.activeElement;
+  return { id: a?.closest('[data-shop]')?.getAttribute('data-shop') || null, inList: !!a?.closest('#results-list'), marker: !!a?.matches('#map .marker') };
+});
 // The board embeds two copies of explore.html, so its iframes are excluded (they would only repeat each other's
 // landmarks); both explore modes get their own pass below.
 async function axeOn(page, label, skipFrames) {
@@ -64,17 +70,19 @@ async function axeOn(page, label, skipFrames) {
 }
 
 // 1–3: desktop map — canvas renders, cluster click zooms in, marker click opens the popover and marks the list item.
-await check('canvas renders (1440)', async () => {
+await check('canvas renders, MapLibre loaded with SRI (1440)', async () => {
   const page = await open('index.html', 1440, 900);
   const s = await page.evaluate(() => {
     const c = document.querySelector('#map canvas.maplibregl-canvas');
-    return { w: c?.width || 0, h: c?.height || 0, feats: window.__psa.map.queryRenderedFeatures().length, markers: document.querySelectorAll('#map .marker, #map .cluster').length };
+    return { w: c?.width || 0, h: c?.height || 0, feats: window.__psa.map.queryRenderedFeatures().length, markers: document.querySelectorAll('#map .marker, #map .cluster').length,
+      sri: [...document.querySelectorAll('script[src*="maplibre-gl"], link[href*="maplibre-gl"]')].map((e) => e.integrity.slice(0, 7) + (e.crossOrigin === 'anonymous' ? '+cors' : '')) };
   });
   await page.context().close();
   assert(s.w > 0 && s.h > 0, 'canvas has no size');
   assert(s.feats > 0, 'no rendered features (nothing drawn)');
   assert(s.markers > 0, 'no markers or clusters');
-  return `canvas ${s.w}×${s.h}, ${s.feats} rendered features, ${s.markers} markers/clusters`;
+  assert(s.sri.length === 2 && s.sri.every((x) => x === 'sha384-+cors'), `SRI missing: ${s.sri}`);
+  return `canvas ${s.w}×${s.h}, ${s.feats} rendered features, ${s.markers} markers/clusters, js+css integrity sha384 + crossorigin`;
 });
 
 await check('cluster click increases zoom; marker click → popover + aria-current list item (1440)', async () => {
@@ -86,7 +94,7 @@ await check('cluster click increases zoom; marker click → popover + aria-curre
   await page.waitForFunction((z) => window.__psa.map.getZoom() > z + 0.5 && !window.__psa.map.isMoving(), z0, { timeout: 8000 });
   await idle(page);
   const z1 = await zoom(page);
-  const m = await hittable(page, '#map button.marker');
+  const m = await hittable(page, '#map button.marker:not(.marker--approx)');
   assert(m, 'no clickable marker after zooming in');
   await page.mouse.click(m.x, m.y);
   await page.waitForSelector('.maplibregl-popup', { timeout: 5000 });
@@ -97,8 +105,8 @@ await check('cluster click increases zoom; marker click → popover + aria-curre
   return `zoom ${z0.toFixed(2)} → ${z1.toFixed(2)}; ${m.id} selected, popover “${s.name}”`;
 });
 
-// 4: keyboard — Tab from the search box reaches a marker, Enter selects it.
-await check('Tab reaches a marker, Enter selects it (1440)', async () => {
+// 4: keyboard — Tab from the search box reaches a marker, Enter selects it; Esc in the popover returns focus to it.
+await check('Tab reaches a marker, Enter selects it; Esc in the popover returns focus to the marker (1440)', async () => {
   const page = await open('index.html?city=ghent', 1440, 900);
   await page.focus('#q');
   let id = null, tabs = 0;
@@ -110,11 +118,29 @@ await check('Tab reaches a marker, Enter selects it (1440)', async () => {
   await page.keyboard.press('Enter');
   await page.waitForSelector('.maplibregl-popup', { timeout: 5000 });
   const s = await selectedState(page, id);
-  const focusKept = await page.evaluate((i) => document.activeElement?.getAttribute('data-shop') === i, id);
-  await page.context().close();
   assert(s.current === 'true', `list item ${id} lacks aria-current`);
   assert(s.popup.includes(s.name), 'popover missing');
-  return `${tabs} Tabs to marker ${id}; Enter → popover + aria-current; focus stays on marker: ${focusKept}`;
+  await page.focus('.maplibregl-popup .btn');             // move focus into the popover, then Esc
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('.maplibregl-popup'), null, { timeout: 3000 });
+  const f = await focusedShop(page);
+  await page.context().close();
+  assert(f.marker && f.id === id, `focus after Esc: ${JSON.stringify(f)}`);
+  return `${tabs} Tabs to marker ${id}; Enter → popover + aria-current; Esc in popover → focus back on marker ${f.id}`;
+});
+
+await check('Enter on a list card keeps focus on that card (1440)', async () => {
+  const page = await open('index.html?city=ghent', 1440, 900);
+  const link = page.locator('#results-list [data-shop] .shop-card__title a').nth(2);
+  const id = await link.evaluate((a) => a.closest('[data-shop]').getAttribute('data-shop'));
+  await link.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction((i) => document.querySelector(`#results-list [data-shop="${i}"]`)?.getAttribute('aria-current') === 'true' && document.querySelector('.maplibregl-popup'), id, { timeout: 6000 });
+  await idle(page);
+  const f = await focusedShop(page);
+  await page.context().close();
+  assert(f.inList && f.id === id, `focus after Enter: ${JSON.stringify(f)}`);
+  return `card ${id}: Enter → selected + popover, focus still on its card link`;
 });
 
 // 5: no JS — the static plate, H1, search form and city links still work.
@@ -152,6 +178,28 @@ await check('CDN blocked: static plate + “Map unavailable right now…” bann
   return `reason=${s.reason}; banner “${s.banner}”; plate visible; ${s.list} list items`;
 });
 
+// FR-008: malformed params keep the valid ones, drop the rest with one notice, and never break the map.
+await check('malformed params: notice, valid filters kept, no false “Map unavailable” (1440)', async () => {
+  const page = await open('index.html?process=bogus,digital&city=constructor&select=__proto__&inhouse=maybe', 1440, 900);
+  const s = await page.evaluate(() => ({ notice: document.querySelector('.lp-notice:not([hidden])')?.textContent.trim() || '', digital: document.querySelector('[data-process="digital"]').getAttribute('aria-pressed'),
+    failure: document.querySelector('[data-atlas]').getAttribute('data-map-failure'), url: location.search }));
+  const c = await count(page);
+  await page.context().close();
+  assert(s.notice === MALFORMED, `notice: “${s.notice}”`);
+  assert(s.digital === 'true', 'valid process filter dropped');
+  assert(!s.failure, `map failure: ${s.failure}`);
+  assert(!/bogus|constructor|__proto__|maybe/.test(s.url), `URL keeps bad values: ${s.url}`);
+  return `notice shown; digital kept; map live; URL now “${s.url}”; “${c}”`;
+});
+await check('?city=constructor on explore: no false “Map unavailable”', async () => {
+  const page = await open('explore.html?city=constructor', 1440, 900);
+  const s = await page.evaluate(() => ({ failure: document.querySelector('[data-atlas]').getAttribute('data-map-failure'), notice: !document.querySelector('.lp-notice').hidden }));
+  const c = await count(page);
+  await page.context().close();
+  assert(!s.failure && s.notice, JSON.stringify(s));
+  return `map live, notice shown, falls back to the default place: “${c}”`;
+});
+
 // 7: attribution — the map credit is on top (not covered) and the PREPTA credit is visible, at 390 and 1440.
 for (const [w, h] of [[1440, 900], [390, 844]]) {
   await check(`attribution visible (${w})`, async () => {
@@ -173,27 +221,57 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   });
 }
 
-// D-026: the two phone /explore defaults, and the board that shows them side by side.
-await check('explore ?mode=map (390): map first, sheet at half, no List|Map switch', async () => {
-  const page = await open('explore.html?mode=map', 390, 844);
-  const s = await page.evaluate(() => ({ detent: document.querySelector('.lp-results').getAttribute('data-detent'), seg: getComputedStyle(document.querySelector('.ex-mode')).display, toggle: document.querySelector('.lp-results__toggle').textContent }));
+// FR-007 / AM-01 on the demo data, desktop switch and the phone filter sheet.
+await check('in-house switch changes the count (explore 1440)', async () => {
+  const page = await open('explore.html?city=ghent', 1440, 900);
+  const before = await count(page);
+  await page.locator('.ex-inhouse .switch').click();
+  await page.waitForFunction((b) => document.querySelector('#results-count').textContent.trim() !== b, before, { timeout: 5000 });
+  const after = await count(page);
+  const s = await page.evaluate(() => ({ checked: document.querySelector('.ex-inhouse input').checked, url: location.search, d10: !!document.querySelector('#results-list [data-shop="D10"]') }));
   await page.context().close();
-  assert(s.detent === 'half' && s.seg === 'none' && s.toggle === 'Show map', JSON.stringify(s));
-  return `detent=${s.detent}, toggle “${s.toggle}”`;
+  assert(before.startsWith('10 shops match in Ghent') && after.startsWith('8 shops match in Ghent'), `${before} → ${after}`);
+  assert(s.checked && s.url.includes('inhouse=1') && !s.d10, JSON.stringify(s));
+  return `“${before}” → “${after}” (D03 outsourced, D10 not confirmed hidden); URL inhouse=1`;
 });
-await check('explore ?mode=list (390): list first; Map → sheet peeks, map on top', async () => {
-  const page = await open('explore.html?mode=list', 390, 844);
-  const before = await page.evaluate(() => ({ detent: document.querySelector('.lp-results').getAttribute('data-detent'), list: document.querySelector('[data-detent-set="full"]').getAttribute('aria-pressed') }));
+await check('phone filter sheet: live “Show {n} shops”, Esc returns focus to Filters (390)', async () => {
+  const page = await open('explore.html?city=ghent', 390, 844);
+  await page.click('[data-filters-open]');
+  await page.waitForSelector('#ex-filters[open]');
+  await page.locator('#ex-filters .switch').click();
+  const apply = (await page.locator('#ex-filters [data-filters-apply]').textContent()).trim();
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('#ex-filters').open, null, { timeout: 3000 });
+  const s = await page.evaluate(() => ({ focus: document.activeElement?.hasAttribute('data-filters-open'), badge: document.querySelector('[data-filters-open] .count-badge').textContent, hidden: document.querySelector('[data-filters-open] .count-badge').hidden }));
+  await page.context().close();
+  assert(apply === 'Show 8 shops', `apply button: “${apply}”`);
+  assert(s.focus && s.badge === '1' && !s.hidden, JSON.stringify(s));
+  return `“${apply}”; Esc closed the sheet, focus back on Filters (badge 1)`;
+});
+
+// D-026: the two phone /explore defaults, and the board that shows them side by side.
+await check('explore default (no mode, 390): list first; Map → sheet peeks, map on top, view=map in URL', async () => {
+  const page = await open('explore.html', 390, 844);
+  const before = await page.evaluate(() => ({ mode: document.querySelector('[data-atlas]').getAttribute('data-mode'), detent: document.querySelector('.lp-results').getAttribute('data-detent'), list: document.querySelector('[data-detent-set="full"]').getAttribute('aria-pressed') }));
   await page.click('[data-detent-set="peek"]');
   await page.waitForTimeout(500);
   const after = await page.evaluate(() => {
     const r = document.querySelector('#map').getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 3);
-    return { detent: document.querySelector('.lp-results').getAttribute('data-detent'), map: document.querySelector('[data-detent-set="peek"]').getAttribute('aria-pressed'), onMap: !!hit?.closest('#map') };
+    return { detent: document.querySelector('.lp-results').getAttribute('data-detent'), map: document.querySelector('[data-detent-set="peek"]').getAttribute('aria-pressed'), onMap: !!hit?.closest('#map'), url: location.search };
   });
   await page.context().close();
-  assert(before.detent === 'full' && before.list === 'true', `initial ${JSON.stringify(before)}`);
-  assert(after.detent === 'peek' && after.map === 'true' && after.onMap, `after Map ${JSON.stringify(after)}`);
-  return `full/List → peek/Map, map visible`;
+  assert(before.mode === 'list' && before.detent === 'full' && before.list === 'true', `initial ${JSON.stringify(before)}`);
+  assert(after.detent === 'peek' && after.map === 'true' && after.onMap && after.url.includes('view=map'), `after Map ${JSON.stringify(after)}`);
+  return 'mode=list, full/List → peek/Map, map visible, view=map';
+});
+await check('explore ?mode=map (390): map first, sheet at half, no List|Map switch', async () => {
+  const page = await open('explore.html?mode=map', 390, 844);
+  const s = await page.evaluate(() => ({ detent: document.querySelector('.lp-results').getAttribute('data-detent'), seg: getComputedStyle(document.querySelector('.ex-mode')).display, toggle: document.querySelector('.lp-results__toggle').textContent,
+    approx: !!document.querySelector('#map .marker--approx[data-shop="D10"]') }));
+  await page.context().close();
+  assert(s.detent === 'half' && s.seg === 'none' && s.toggle === 'Show map', JSON.stringify(s));
+  assert(s.approx, 'D10 not drawn as an approximate marker');
+  return `detent=${s.detent}, toggle “${s.toggle}”, D10 approximate marker`;
 });
 await check('D-026 board: both phone frames go live', async () => {
   const page = await open('d026-board.html', 1440, 1200, { live: false });
@@ -205,15 +283,18 @@ await check('D-026 board: both phone frames go live', async () => {
   return `2 live frames: ${modes.join(' | ')}`;
 });
 
-// axe-core on the live states (markers, popover, controls, sheet) that the static axe-check.mjs pass may not reach.
-for (const [url, w, h, label] of [['index.html?city=ghent&select=D01', 1440, 900, 'landing live + popover @1440'], ['index.html', 390, 844, 'landing live @390'],
-  ['explore.html?mode=map', 390, 844, 'explore map-first @390'], ['explore.html?mode=list', 390, 844, 'explore list-first @390'],
-  ['index.html?theme=dark&city=ghent&select=D01', 1440, 900, 'landing live dark @1440'], ['d026-board.html', 1440, 1200, 'D-026 board (frames tested above)']]) {
+// axe-core on the live states (markers, popover, controls, sheet, filter sheet) that the static axe-check.mjs pass may not reach.
+for (const [url, w, h, label, prep] of [['index.html?city=ghent&select=D01', 1440, 900, 'landing live + popover @1440'], ['index.html', 390, 844, 'landing live @390'],
+  ['explore.html?mode=map', 390, 844, 'explore map-first @390'], ['explore.html', 390, 844, 'explore list-first @390'],
+  ['explore.html?city=ghent', 390, 844, 'explore filter sheet open @390', async (p) => { await p.click('[data-filters-open]'); await p.waitForSelector('#ex-filters[open]'); }],
+  ['index.html?theme=dark&city=ghent&select=D01', 1440, 900, 'landing live dark @1440'], ['explore.html?city=ghent&select=D10', 1440, 900, 'explore + approximate popover @1440'],
+  ['d026-board.html', 1440, 1200, 'D-026 board (frames tested above)']]) {
   await check(`axe live: ${label}`, async () => {
     const board = url.startsWith('d026');
     const page = await open(url, w, h, { live: !board });
     if (board) for (const f of page.frames().slice(1)) await f.waitForSelector('.lp-map.is-live', { timeout: 30000 });
     if (url.includes('select=')) await page.waitForSelector('.maplibregl-popup', { timeout: 5000 });
+    if (prep) await prep(page);
     const note = await axeOn(page, label, board);
     await page.context().close();
     return note;

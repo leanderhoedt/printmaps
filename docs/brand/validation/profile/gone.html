@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Page not available — Print Shop Atlas</title>
+<meta name="description" content="Validation design: generic public 404 / 410 pages (FR-019). They never name a listing.">
+<script>
+  // ?type=404 (suppressed, never published or unknown: identical response) | ?type=410 (archived listing) · ?theme=dark|light
+  (function () { var p = new URLSearchParams(location.search), t = p.get('theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; })();
+</script>
+<!-- Fonts: Google Fonts for preview only; production self-hosts. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../../system/atlas.css">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<aside class="demo-strip" aria-label="Validation notice"><div class="container"><span>Illustrative · demo data</span><span id="type-label">Validation design · public 404</span></div></aside>
+
+<header class="site-header" id="top-header">
+  <div class="container site-header__inner">
+    <a class="brand" href="#main" aria-label="Print Shop Atlas, home">
+      <svg class="brand__mark" aria-hidden="true"><use href="../../system/icons.svg#logo-mark"/></svg>
+      <span class="brand__word">Print Shop Atlas</span>
+      <span class="brand__tag">BE · Pilot</span>
+    </a>
+    <nav class="site-nav" aria-label="Primary"><ul><li><a href="profile-unclaimed.html">Explore</a></li><li><a href="#main">About</a></li><li><a href="#main">Add a shop</a></li></ul></nav>
+    <a class="btn btn--secondary btn--sm site-header__cta" href="../claim/claim.html?step=dashboard">For shop owners</a>
+    <button class="btn btn--secondary btn--sm site-header__menu" type="button" aria-expanded="false" aria-controls="top-menu"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-menu"/></svg>Menu</button>
+  </div>
+  <nav class="mobile-nav" id="top-menu" aria-label="Menu">
+    <ul><li><a href="profile-unclaimed.html">Explore <svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-chevron-right"/></svg></a></li><li><a href="#main">About <svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-chevron-right"/></svg></a></li><li><a href="#main">Add a shop <svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-chevron-right"/></svg></a></li></ul>
+    <a class="btn btn--secondary" href="../claim/claim.html?step=dashboard">For shop owners</a>
+    <p class="attribution">A project by PREPTA</p>
+  </nav>
+</header>
+
+<main id="main" class="container gone">
+  <!-- 404: the same response for suppressed, never-published and unknown URLs (FR-019), so nothing can be enumerated. -->
+  <section class="gone-panel" data-type="404" aria-labelledby="h-404">
+    <div class="contour-field" data-contour="not-available"></div>
+    <p class="catalogue-no">404 · Page not available</p>
+    <h1 id="h-404">This page isn’t available.</h1>
+    <p class="t-lede">The link may be wrong, or the page may have moved. You can search the atlas or start from Explore.</p>
+    <form class="search" role="search" action="profile-unclaimed.html" method="get">
+      <label class="search__label" for="q">Search by city, postal code or shop name</label>
+      <div class="search__row">
+        <div class="search-field"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-search"/></svg><input class="search-field__input" id="q" name="q" type="search" placeholder="Ghent, 9000 or a shop name"></div>
+        <button class="btn btn--primary" type="submit">Search</button>
+      </div>
+    </form>
+    <a class="btn btn--secondary" href="profile-unclaimed.html">Explore the atlas</a>
+  </section>
+
+  <!-- 410: an archived listing. Generic page that never shows the business name. -->
+  <section class="gone-panel" data-type="410" aria-labelledby="h-410">
+    <div class="contour-field" data-contour="no-longer-listed"></div>
+    <p class="catalogue-no">410 · No longer listed</p>
+    <h1 id="h-410">This listing is no longer listed.</h1>
+    <p class="t-lede">It’s no longer part of Print Shop Atlas. Explore the atlas to find other print shops nearby.</p>
+    <a class="btn btn--primary" href="profile-unclaimed.html">Explore the atlas</a>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container site-footer__grid">
+    <div class="site-footer__brand"><span class="stripe" aria-hidden="true"></span><a class="brand" href="#main"><svg class="brand__mark" aria-hidden="true"><use href="../../system/icons.svg#logo-mark"/></svg><span class="brand__word" style="font-size:18px">Print Shop Atlas</span></a></div>
+    <div class="site-footer__about"><p>Print Shop Atlas is a free print-industry resource, a project by PREPTA. Listings are never ranked by commercial affiliation.</p></div>
+    <nav class="site-footer__nav" aria-label="Footer"><ul><li><a href="#main">Methodology</a></li><li><a href="#main">Privacy</a></li><li><a href="#main">Terms</a></li><li><a href="#main">Corrections</a></li><li><a href="#main">Contact</a></li></ul></nav>
+    <p class="site-footer__fine">“PREPTA” becomes a link only when <code>NEXT_PUBLIC_PREPTA_URL</code> is configured. “Print Shop Atlas” is a working name. Validation design for FR-019.</p>
+  </div>
+</footer>
+
+<script src="../../system/signatures.js"></script>
+<script>
+  (function () {
+    var type = new URLSearchParams(location.search).get('type') === '410' ? '410' : '404';
+    document.querySelectorAll('[data-type]').forEach(function (el) { el.hidden = el.dataset.type !== type; });
+    if (type === '410') document.title = 'No longer listed — Print Shop Atlas';
+    document.getElementById('type-label').textContent = 'Validation design · public ' + type;
+    document.querySelectorAll('[data-contour]').forEach(function (el) { if (el.offsetParent === null) return; var r = el.getBoundingClientRect(); el.innerHTML = psaSignatures.contour(el.dataset.contour, { width: Math.round(r.width) || 760, height: Math.round(r.height) || 400 }); });
+    var hdr = document.getElementById('top-header'), btn = hdr.querySelector('.site-header__menu');
+    btn.addEventListener('click', function () { var open = hdr.classList.toggle('is-open'); btn.setAttribute('aria-expanded', String(open)); });
+  })();
+</script>
+</body>
+</html>

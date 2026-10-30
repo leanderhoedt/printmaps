@@ -14,7 +14,7 @@
     /* page theme */
     --page:var(--paper); --text:var(--ink); --sub:var(--muted); --rule:var(--line); --card:var(--panel);
     /* mark colours (inherited into <use> shadow trees) */
-    --sheet:var(--ink); --marks:var(--ink); --point:var(--vermillion-ink);
+    --sheet:var(--ink); --marks:var(--ink); --point:#C2381F; /* logo point: always #C2381F, every theme (owner rule) */
   }
   [data-theme="dark"] {
     --page:#151A1D; --text:#F7F4ED; --sub:#BAC5CB; --rule:#4A5458; --card:#222B30;
@@ -57,7 +57,8 @@
   .way span.label { position:absolute; left:10px; bottom:9px; right:10px; }
   .way.on-paper { background:#F7F4ED; --sheet:#192126; --marks:#192126; }
   .way.on-ink { background:#192126; --sheet:#F7F4ED; --marks:#F7F4ED; }
-  .way.on-ink span.label, .way.on-red span.label { color:#E6E2D8; }
+  .way.on-ink span.label { color:#BAC5CB; }
+  .way.on-red span.label { color:#F7F4ED; }
   .way.on-paper span.label, .way.checker span.label { color:#59636A; }
   .way.on-red { background:#C2381F; --sheet:#F7F4ED; --marks:#F7F4ED; }
   .way.checker { background:repeating-conic-gradient(#e7e4dc 0 25%, #fbfaf6 0 50%) 0 0/16px 16px; --sheet:#192126; --marks:#192126; }
@@ -89,6 +90,7 @@
   .menu svg { width:20px; height:20px; stroke:currentColor; stroke-width:1.8; fill:none; }
   .phone .below { height:120px; background:repeating-linear-gradient(0deg, transparent 0 23px, rgb(25 33 38 / .05) 23px 24px), #F1ECE2; }
   .phone.dark .below { background:#1C2226; }
+  /* Browser-UI simulation colours below (Chrome light/dark tab strips) are not brand tokens: they show the favicon in its real context. */
   .tabs { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
   .strip { border-radius:10px 10px 0 0; padding:8px 8px 0; display:flex; gap:4px; }
   .strip.light { background:#DEE1E6; }
@@ -115,7 +117,7 @@
   .mk-pin::after { content:""; position:absolute; left:50%; bottom:-5px; margin-left:-5px; border:5px solid transparent; border-bottom:0; border-top-color:#192126; }
   .mk-pin.sel { background:#C2381F; color:#fff; outline:3px solid #192126; box-shadow:0 0 0 7px rgb(236 80 55 / .45); }
   .mk-pin.sel::after { border-top-color:#C2381F; }
-  .brand-chip { position:absolute; left:12px; bottom:12px; display:flex; align-items:center; gap:8px; background:#FFFEFB; border:1px solid #D9D7CF; border-radius:8px; padding:6px 10px 6px 7px; font:600 13px/1 "Space Grotesk", sans-serif; letter-spacing:-.01em; color:#192126; --sheet:#192126; --marks:#192126; }
+  .brand-chip { position:absolute; left:12px; bottom:12px; display:flex; align-items:center; gap:8px; background:#FFFEFB; border:1px solid #D9D7CF; border-radius:8px; padding:6px 10px 6px 7px; font:700 13px/1 "Space Grotesk", sans-serif; letter-spacing:-.01em; color:#192126; --sheet:#192126; --marks:#192126; }
   .attrib { position:absolute; right:0; bottom:0; background:rgb(255 254 251 / .92); font:400 11px/1 "IBM Plex Sans", sans-serif; color:#59636A; padding:5px 8px; border-top-left-radius:6px; }
   .demo-corner { position:absolute; left:12px; top:12px; color:#192126; background:#FFFEFB; }
   .social-ref { width:324px; height:405px; border:1px solid var(--rule); border-radius:10px; overflow:hidden; position:relative; }
@@ -149,6 +151,7 @@
 </style>
 </head>
 <body>
+<main>
 <!-- Mark geometry: identical to docs/brand/logo/psa-mark*.svg. Colours come from --sheet/--marks/--point. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="m64" viewBox="0 0 64 64">
@@ -315,13 +318,13 @@
     <div class="blk-head"><h2 id="s5">5 · In context</h2><p>Desktop and mobile navigation, browser tabs (light and dark UI), social avatars, a map branding corner, and a social asset.</p></div>
     <p class="label ctx-title">Desktop navigation · 1440</p>
     <div class="view-1440">
-      <div class="nav"><div class="left"><span class="lockup" style="--F:20px"><svg class="mk" style="width:32px;height:32px"><use href="#m32"/></svg><span class="word">Print Shop Atlas</span></span><span class="pilot">BE · PILOT</span></div><nav><span>Explore</span><span>About</span><span>Add a shop</span><span class="btn">For shop owners</span></nav></div>
-      <div class="nav ink"><div class="left"><span class="lockup" style="--F:20px"><svg class="mk" style="width:32px;height:32px"><use href="#m32"/></svg><span class="word">Print Shop Atlas</span></span><span class="pilot">BE · PILOT</span></div><nav><span>Explore</span><span>About</span><span>Add a shop</span><span class="btn">For shop owners</span></nav></div>
+      <div class="nav"><div class="left"><span class="lockup" style="--F:20px"><svg class="mk" style="width:32px;height:32px"><use href="#m32"/></svg><span class="word">Print Shop Atlas</span></span><span class="pilot">BE · PILOT</span></div><nav aria-label="Navigation mock 1"><span>Explore</span><span>About</span><span>Add a shop</span><span class="btn">For shop owners</span></nav></div>
+      <div class="nav ink"><div class="left"><span class="lockup" style="--F:20px"><svg class="mk" style="width:32px;height:32px"><use href="#m32"/></svg><span class="word">Print Shop Atlas</span></span><span class="pilot">BE · PILOT</span></div><nav aria-label="Navigation mock 2"><span>Explore</span><span>About</span><span>Add a shop</span><span class="btn">For shop owners</span></nav></div>
     </div>
     <p class="label ctx-title">Mobile navigation · 390</p>
     <div class="phones view-390">
-      <div class="phone"><div class="nav m"><span class="lockup" style="--F:18px"><svg class="mk" style="width:32px;height:32px"><use href="#m32"/></svg><span class="word">Print Shop Atlas</span></span><span class="menu" aria-label="Menu"><svg><use href="#i-menu"/></svg></span></div><div class="below"></div></div>
-      <div class="phone dark"><div class="nav m ink"><span class="lockup" style="--F:18px"><svg class="mk" style="width:32px;height:32px"><use href="#m32"/></svg><span class="word">Print Shop Atlas</span></span><span class="menu" aria-label="Menu"><svg><use href="#i-menu"/></svg></span></div><div class="below"></div></div>
+      <div class="phone"><div class="nav m"><span class="lockup" style="--F:18px"><svg class="mk" style="width:32px;height:32px"><use href="#m32"/></svg><span class="word">Print Shop Atlas</span></span><span class="menu" aria-hidden="true"><svg><use href="#i-menu"/></svg></span></div><div class="below"></div></div>
+      <div class="phone dark"><div class="nav m ink"><span class="lockup" style="--F:18px"><svg class="mk" style="width:32px;height:32px"><use href="#m32"/></svg><span class="word">Print Shop Atlas</span></span><span class="menu" aria-hidden="true"><svg><use href="#i-menu"/></svg></span></div><div class="below"></div></div>
     </div>
     <p class="label ctx-title">Browser tab · favicon at 16px (1×) and 32px (2× display)</p>
     <div class="tabs view-fav">
@@ -458,5 +461,6 @@
     }
   }
 </script>
+</main>
 </body>
 </html>

@@ -54,7 +54,7 @@ const concepts = {
     ],
   },
   'Approved A — final tokens (light)': {
-    t: { paper: '#F7F4ED', panel: '#FFFEFB', 'panel-2': '#FBF1EA', ink: '#192126', muted: '#59636A', 'vermillion-ink': '#C2381F', vermillion: '#EC5037', cobalt: '#2B52CE', sage: '#C7D9CE', focus: '#205CCB', error: '#B72626', 'on-accent': '#FFFFFF', 'map-land': '#F1ECE2', 'map-label': '#59636A', 'cobalt-dark': '#89A2FF' },
+    t: { paper: '#F7F4ED', panel: '#FFFEFB', 'panel-2': '#FBF1EA', ink: '#192126', muted: '#59636A', 'vermillion-ink': '#C2381F', vermillion: '#EC5037', cobalt: '#2B52CE', sage: '#C7D9CE', focus: '#205CCB', error: '#B72626', 'on-accent': '#FFFFFF', 'map-land': '#F1ECE2', 'map-label': '#59636A', 'cobalt-dark': '#89A2FF', 'muted-dark': '#BAC5CB' },
     pairs: [
       ['ink', 'paper', 'text', 'body'], ['muted', 'paper', 'text', 'secondary'], ['muted', 'panel', 'text', 'secondary on cards'],
       ['ink', 'panel-2', 'text', 'selected card text'], ['muted', 'panel-2', 'text', 'selected card secondary'],
@@ -65,6 +65,7 @@ const concepts = {
       ['paper', 'ink', 'text', 'social: ink plate type'], ['vermillion', 'ink', 'large', 'social: ink plate display accent'],
       ['cobalt-dark', 'ink', 'text', 'social: ink plate secondary accent'], ['paper', 'vermillion-ink', 'text', 'social: vermilion field type'],
       ['on-accent', 'vermillion-ink', 'text', 'social: vermilion field white type'], ['ink', 'vermillion-ink', 'large', 'social: ink display on vermilion field'],
+      ['muted-dark', 'ink', 'text', 'social: ink plate secondary text'],
     ],
   },
   'Approved A — final tokens (dark)': {
@@ -76,6 +77,7 @@ const concepts = {
       ['vermillion-ink', 'paper', 'text', 'accent text'], ['cobalt', 'paper', 'text', 'links'], ['ink', 'sage', 'text', 'applied pill'],
       ['map-label', 'map-land', 'text', 'map place labels'], ['focus', 'paper', 'ui', 'focus ring'], ['focus', 'map-land', 'ui', 'focus ring on the basemap'], ['error', 'paper', 'text', 'error text'],
       ['panel', 'error', 'text', 'danger hover label'],
+      ['on-accent', 'ink', 'text', 'dark marker numeral on light marker'], ['vermillion-ink', 'map-land', 'ui', 'dark selected marker against the map'],
     ],
   },
   'Concept B — Workshop Index (light)': {

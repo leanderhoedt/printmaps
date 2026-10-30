@@ -49,7 +49,7 @@
 
 ## Next actions
 - [x] Claude: validation set built and checked; evaluation in `docs/brand/BRAND-VALIDATION.md`. Lane `brand-system-validation` lands after its review.
-- [ ] **You:** approve the validation designs (D-025), and decide AM-16 (search parser) and AM-17 (nomination URL optional).
+- [ ] **You:** approve the validation designs (D-025) and decide D-023 (AM-16 search parser), D-024 (AM-17 nomination URL), D-026 (phone map-first), D-027 (H1 + long attribution), D-028 (ranking point for city-precision shops).
 - [ ] **You:** run `/to-tickets` on `docs/01-PRODUCT-SPEC.md` v1.1 + `docs/review/IMPLEMENTATION-PATH.md` + `CONSISTENCY-AUDIT.md` §4 (FR-001–054).
 - [ ] **You:** paste `prompts/02-IMPLEMENT.md`, then run `/implement <ticket>` per ticket (lanes land per D-021).
 
@@ -85,4 +85,5 @@ Approved name/domain (D-001), PREPTA URL and brand assets (D-008), licensed star
 - Built the shared design system, logo validation, social/story/OG, landing with the live MapLibre map (Natural Earth, public domain), phone `/explore` options board, profile pages and claim flow.
 - Checks run by Claude: `landing-interaction-check.mjs` exit 0 (17/17); `axe-check.mjs` profile + claim 192/192 exit 0; `contrast.mjs` exit 0. Builder-run: landing axe 48/48, components light/dark, logo PNG export.
 - Fixes: demo claim dates no longer in the future (13 re-shots); page-local notice patches replaced by `atlas.css` fixes (35 re-shots).
-- Blockers: owner decisions D-023…D-027 (in BRAND-VALIDATION §8), then `/to-tickets`.
+- Review: two-axis `/code-review` found 13 issue groups (6 high), all fixed. Final checks by Claude: interaction 24/24; axe 126/126 + 6/6; contrast, coverage and PNG checks exit 0.
+- Blockers: owner decisions D-023…D-028 (in BRAND-VALIDATION §8), then `/to-tickets`.

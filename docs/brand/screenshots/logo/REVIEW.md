@@ -45,8 +45,16 @@ Exports: 18 PNGs in `docs/brand/logo/png/`. `export-png.mjs` exit 0:
 12. Nav lockups used the downscaled master (soft 1.5px ticks) → the hinted 32px file.
 13. Transparent ink PNGs vanish on dark browser tabs → added the opaque `psa-favicon-tile-{16,32}.png` fallbacks.
 
+**Fix pass, 2026-10-30 (after the two-axis review):**
+
+14. The logo point is now a literal `#C2381F` in the board (`--point`), never the theme-switching `--vermillion-ink`. A grep confirms every coloured SVG file uses `#C2381F`; `favicon.svg`'s dark media query recolours only the sheet and ticks.
+15. Token-only labels: the ink-tile label is `#BAC5CB` and the vermilion-tile label `#F7F4ED` (was `#E6E2D8`). The map brand chip is Space Grotesk 700 (was 600).
+16. The browser-tab mock keeps Chrome's UI greys on purpose, so the favicon shows in its real context. A comment in the CSS marks them as non-brand.
+17. LOGO-SPEC states the point colour rule once (§1) and names `psa-mark-32` as the navigation file (§5).
+18. Boards were re-shot in light and dark. `export-png.mjs` was re-run: exit 0, 18/18 verified. Geometry and colours are unchanged.
+
 ## Limitations (honest)
 - The board is a validation sheet, not production code. Fonts load from Google Fonts for the preview; production self-hosts them.
 - Dark-tab favicon behaviour is simulated by drawing the paper variant. Real behaviour depends on the browser's SVG favicon and media-query support.
 - No trademark or similarity search was done (Gate C, counsel).
-- Recognisability was judged by render and reasoning, not by a user test. A quick 5-second test with print buyers is recommended before launch.
+- **The misread check (board §6) is Claude's design analysis, not a user test.** It compares the mark against schematic silhouettes we drew ourselves. Recognisability and the "not a PDF tool or editor" verdict are judged by render and reasoning only. A 5-second test with print buyers is recommended before launch.

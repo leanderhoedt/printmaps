@@ -31,6 +31,7 @@ The initial baseline is a proposal. Record actual human approval and nontrivial 
 | D-025 | Brand validation designs | Landing (desktop/mobile, interactive map), shop page, IG 4:5 + 9:16, OG, claim flow, logo validation incl. Mark 1 refinements | **Ready for owner approval:** `docs/brand/BRAND-VALIDATION.md` | Gate before `/to-tickets` (owner's order, ADR-0003 "Order") |
 | D-026 | Phone default on `/explore` | Map-first with results sheet (K-04) vs list-first (CONCEPT-A §10) | Proposed, needs owner decision | Shown in the validation designs; list-first stays in force until decided |
 | D-027 | Landing H1 + long attribution sentence | COPY §2–3 proposals | Proposed, needs owner decision | Approved together with the validation designs |
+| D-028 | Distance ranking for city-precision shops | Public centroid (privacy-safe) vs private point (leaks location via order) | Proposed, needs owner decision | Recommendation (a) public centroid; `docs/brand/BRAND-VALIDATION.md` §8 |
 
 All proposals and defaults with alternatives: `docs/review/DECISION-PACK.md`.
 

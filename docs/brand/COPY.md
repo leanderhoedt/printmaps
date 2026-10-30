@@ -76,7 +76,7 @@ Never show a bare "Verified" or a check icon without one of these strings.
 - Contact visibility: "Not public" (phone/email); "Website not listed".
 - Missing data: **Not provided** (never inferred).
 - Freshness: "Last checked {date} · last owner update {date}. Something wrong or out of date? **Suggest a correction**"
-- Unclaimed CTA: **Is this your shop? Claim this profile.** Free, and reviewed by an editor.
+- Unclaimed CTA (spec §6): **Own this shop? Claim it.** Free, and reviewed by an editor.
 - Claimed note: "This profile is managed by its owner. Owner edits and public corrections are reviewed before they change what you see here."
 - Share: **Share this profile** · Copy link · Share… · Download share image (PNG). Help text: "Made only from public listing data. No logo unless the shop allows it."
 - No photos: **No photos yet.** The shop can add rights-cleared photos after claiming. We never use stock or invented shop photography.
@@ -89,7 +89,7 @@ Never show a bare "Verified" or a check icon without one of these strings.
 | Link sent | **Check your inbox.** We sent a sign-in link to {email}. It expires in 60 minutes. Didn't get it? [Send again] |
 | Send failed (truthful) | **We couldn't send the email.** Nothing was sent. Try again in a minute. |
 | Evidence intro | Help an editor confirm you represent {shop name}. Pick what you can share. More signals mean a faster review. |
-| Evidence options | Your role at the business · An email address at the shop's website domain (signal only) · A document (optional, private) · A phone callback to the shop's public number |
+| Evidence options | Your role at the business · An email address at the shop's website domain (signal only) · A document (optional, private) · A phone callback to **the shop's public number on record** (never a number the claimant supplies) |
 | Private upload note | Documents are private. Only editors see them, and we delete them 90 days after a decision. |
 | Consent | ☐ Email me about this claim (required for updates). Separate and **unchecked**: ☐ Occasional news from Print Shop Atlas (optional) |
 | Submitted | **Claim received.** An editor will review it. You'll get an email when there's a decision. Stepper: Requested → Evidence → Editor review → Decision |
@@ -129,4 +129,4 @@ Never show a bare "Verified" or a check icon without one of these strings.
 Your Print Shop Atlas sign-in link · We received your claim for {shop} · Your claim for {shop} was approved · About your claim for {shop} · We received your correction for {shop} · Your print shop profile is live on Print Shop Atlas
 
 ## 12. Never say
-`#1 printer marketplace` · `every print shop` · `verified quality` · `instant quotes` · `powered by AI` · `independent` (any use in UI copy) · `trusted partner` · `best printers` · claims that a shop uses PREPTA · any number not computed from the database (or labelled demo data).
+`#1 printer marketplace` · `every print shop` · `verified quality` · `instant quotes` · `powered by AI` · `independent` as a claim about Print Shop Atlas or its ownership ("not independently checked" in evidence tooltips is fine) · `trusted partner` · `best printers` · claims that a shop uses PREPTA · any number not computed from the database (or labelled demo data).

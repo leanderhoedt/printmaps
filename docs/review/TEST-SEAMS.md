@@ -47,7 +47,7 @@ Users: `U-ADMIN` (admin), `U-EDITOR` (editor), `U-OWNER1` (owns D01), `U-OWNER2`
 | D07 | Demo Copy Shop 07, Ghent. Digital in-house (imported). | Digital OR offset |
 | D08 | Demo Screen Print 08, Ghent. Screen print in-house; DTF outsourced (owner reported). Claimed. | Mixed provision |
 | D09 | Demo Print Hub 09, Ghent. Digital in-house; large format outsourced (owner reported). Claimed. | Digital in-house |
-| D10 | Demo Quick Print 10, Ghent. Digital **unknown** (imported). | Excluded by in-house; included without it |
+| D10 | Demo Quick Print 10, Ghent. Digital **unknown** (imported). `location_precision=city`. | Excluded by in-house; included without it; approximate-marker rendering (FR-014) |
 | D11 | Demo Imprimerie 11, Liège 4000, alias "Démo Imprimerie" | Accent folding, other region |
 | D12 | Demo Drukkerij 12, Antwerp 2000, screen print in-house | NL taxonomy alias ("zeefdruk") and place alias ("Antwerpen") |
 | D13 | Demo Brussels Print 13, Brussels 1000 | Bilingual place aliases (Bruxelles/Brussel) |
@@ -76,12 +76,12 @@ Import:
 - `import/valid.csv`: 6 rows.
 - `import/invalid.csv`: missing name, bad URL, swapped lat/lng, out-of-Belgium point, formula cell `=HYPERLINK(...)`.
 
-Ghent coordinates are placed so the distance order from the Ghent centroid is D01 < D07 < D09 < D03 < D10 (makes the A-02 ranking deterministic).
+Ghent coordinates are placed so the distance order from the Ghent centroid is D01 < D07 < D09 < D03 < D10 (makes the A-02 ranking deterministic). D01–D13 are `exact` with synthetic points, labelled as demo positions. D10 and D14 are `city`.
 
 ## 3. Assertions per seam (success **and** failure)
 
 ### S1 Discovery
-- `searchShops({place:'ghent', process:['offset_sheetfed','digital']})` → ids `[D01, D07, D09, D03, D10]`, `total=5` (scenario 1, FR-007/011).
+- `searchShops({place:'ghent', process:['offset_sheetfed','digital']})` → exact shops in order `D01, D07, D09, D03`, `total=5` (scenario 1, FR-007/011). D10 is city precision: its position depends on **D-028**. Under the recommended public-centroid rule it sorts first, and no response ever reveals its private point.
 - Same query with `inHouse:true` → `[D01, D07, D09]` (A-01).
 - `{place:'ghent', inHouse:true}` (no capability selected) → every result has ≥ 1 `in_house` capability. D10 (only `unknown`) and D03 (only `outsourced`) are excluded.
 - For **every** query in the S1 table, D15, D16, D17 and D20 never appear (FR-049).
