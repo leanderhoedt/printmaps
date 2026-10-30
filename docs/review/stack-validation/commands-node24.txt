@@ -1,20 +1,24 @@
 node v24.14.1 | pnpm 11.21.0 | Darwin 25.6.0 | Google Chrome 156.0.8078.74 
 
 $ pnpm install --frozen-lockfile
-devDependencies:
-+ @axe-core/playwright 4.14.0
-+ @playwright/test 1.64.1
 + @tailwindcss/turbopack 4.3.3
 + @types/node 22.20.5
 + @types/react 19.3.0
 + @types/react-dom 19.3.0
 + eslint 9.39.5
 + eslint-config-next 16.4.3
++ prettier 3.9.10
 + tailwindcss 4.3.3
 + typescript 5.9.3
 + vitest 5.0.5
 
-Done in 2.8s using pnpm v11.21.0
+Done in 4.5s using pnpm v11.21.0
+exit 0
+
+$ pnpm format:check
+$ prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
 exit 0
 
 $ pnpm typecheck
@@ -33,18 +37,16 @@ $ vitest run
  RUN  v5.0.5 /Users/leanderhoedt/Developer/print-maps
 
 
- Test Files  1 passed (1)
-      Tests  23 passed (23)
-   Start at  17:20:54
-   Duration  93ms (transform 47%, import 29%, tests 14%, worker 10%)
+ Test Files  2 passed (2)
+      Tests  35 passed (35)
+   Start at  18:08:15
+   Duration  150ms (transform 43%, tests 29%, import 21%, worker 7%)
 
 exit 0
 
 $ pnpm build
-  Generating static pages using 5 workers (1/4) 
-  Generating static pages using 5 workers (2/4) 
   Generating static pages using 5 workers (3/4) 
-✓ Generating static pages using 5 workers (4/4) in 229ms
+✓ Generating static pages using 5 workers (4/4) in 550ms
   Finalizing page optimization ...
 
 Route (app)
@@ -58,20 +60,33 @@ Route (app)
 exit 0
 
 $ pnpm test:e2e
-  ✓  21 [390x844-light] › tests/e2e/design-system.spec.ts:125:5 › sheet: opens from the edge, closes on Escape, returns focus (1.7s)
-  ✓  22 [390x844-dark] › tests/e2e/design-system.spec.ts:125:5 › sheet: opens from the edge, closes on Escape, returns focus (1.7s)
-  ✓  23 [1440x900-light] › tests/e2e/design-system.spec.ts:125:5 › sheet: opens from the edge, closes on Escape, returns focus (1.8s)
-  ✓  24 [1440x900-dark] › tests/e2e/design-system.spec.ts:125:5 › sheet: opens from the edge, closes on Escape, returns focus (1.7s)
-  ✓  25 [390x844-light] › tests/e2e/design-system.spec.ts:138:5 › popover and tooltip: open, accessible, close on Escape (2.0s)
-  ✓  26 [390x844-dark] › tests/e2e/design-system.spec.ts:138:5 › popover and tooltip: open, accessible, close on Escape (2.0s)
-  ✓  27 [1440x900-light] › tests/e2e/design-system.spec.ts:138:5 › popover and tooltip: open, accessible, close on Escape (2.1s)
-  ✓  28 [1440x900-dark] › tests/e2e/design-system.spec.ts:138:5 › popover and tooltip: open, accessible, close on Escape (2.1s)
-  ✓  29 [390x844-light] › tests/e2e/design-system.spec.ts:155:5 › toast: success and error toasts appear (2.6s)
-  ✓  30 [390x844-dark] › tests/e2e/design-system.spec.ts:155:5 › toast: success and error toasts appear (2.6s)
-  ✓  31 [1440x900-light] › tests/e2e/design-system.spec.ts:155:5 › toast: success and error toasts appear (2.5s)
-  ✓  32 [1440x900-dark] › tests/e2e/design-system.spec.ts:155:5 › toast: success and error toasts appear (2.5s)
+  ✓  78 [1280x800-light] › tests/e2e/design-system.spec.ts:343:5 › popover and tooltip: on the popover layer, accessible, close on Escape (5.2s)
+  ✓  80 [1440x900-light] › tests/e2e/design-system.spec.ts:343:5 › popover and tooltip: on the popover layer, accessible, close on Escape (5.7s)
+  ✓  81 [390x844-dark] › tests/e2e/design-system.spec.ts:365:5 › toast: placement, roles, 5s auto-dismiss, errors persist until closed (8.0s)
+  ✓  82 [360x780-dark] › tests/e2e/design-system.spec.ts:365:5 › toast: placement, roles, 5s auto-dismiss, errors persist until closed (7.5s)
+  ✓  83 [360x780-light] › tests/e2e/design-system.spec.ts:365:5 › toast: placement, roles, 5s auto-dismiss, errors persist until closed (7.7s)
+  ✓  84 [390x844-light] › tests/e2e/design-system.spec.ts:365:5 › toast: placement, roles, 5s auto-dismiss, errors persist until closed (7.4s)
+  ✓  85 [1440x900-dark] › tests/e2e/design-system.spec.ts:365:5 › toast: placement, roles, 5s auto-dismiss, errors persist until closed (7.7s)
+  ✓  86 [768x1024-light] › tests/e2e/design-system.spec.ts:365:5 › toast: placement, roles, 5s auto-dismiss, errors persist until closed (7.9s)
+  ✓  87 [1280x800-light] › tests/e2e/design-system.spec.ts:365:5 › toast: placement, roles, 5s auto-dismiss, errors persist until closed (7.9s)
+  ✓  88 [1440x900-light] › tests/e2e/design-system.spec.ts:365:5 › toast: placement, roles, 5s auto-dismiss, errors persist until closed (7.4s)
 
-  32 passed (18.9s)
+  88 passed (57.7s)
+exit 0
+
+$ pnpm test:e2e:evidence
+  ✓  80 [390x844-light] › tests/e2e/design-system.spec.ts:343:5 › popover and tooltip: on the popover layer, accessible, close on Escape (6.9s)
+  ✓  79 [1440x900-dark] › tests/e2e/design-system.spec.ts:343:5 › popover and tooltip: on the popover layer, accessible, close on Escape (7.4s)
+  ✓  83 [1280x800-light] › tests/e2e/design-system.spec.ts:365:5 › toast: placement, roles, 5s auto-dismiss, errors persist until closed (7.6s)
+  ✓  81 [360x780-light] › tests/e2e/design-system.spec.ts:365:5 › toast: placement, roles, 5s auto-dismiss, errors persist until closed (7.8s)
+  ✓  82 [360x780-dark] › tests/e2e/design-system.spec.ts:365:5 › toast: placement, roles, 5s auto-dismiss, errors persist until closed (7.8s)
+  ✓  84 [768x1024-light] › tests/e2e/design-system.spec.ts:365:5 › toast: placement, roles, 5s auto-dismiss, errors persist until closed (7.7s)
+  ✓  86 [390x844-dark] › tests/e2e/design-system.spec.ts:365:5 › toast: placement, roles, 5s auto-dismiss, errors persist until closed (7.4s)
+  ✓  85 [1440x900-light] › tests/e2e/design-system.spec.ts:365:5 › toast: placement, roles, 5s auto-dismiss, errors persist until closed (7.5s)
+  ✓  87 [390x844-light] › tests/e2e/design-system.spec.ts:365:5 › toast: placement, roles, 5s auto-dismiss, errors persist until closed (7.4s)
+  ✓  88 [1440x900-dark] › tests/e2e/design-system.spec.ts:365:5 › toast: placement, roles, 5s auto-dismiss, errors persist until closed (7.3s)
+
+  88 passed (59.3s)
 exit 0
 
 $ pnpm contrast
