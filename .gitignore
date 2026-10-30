@@ -12,5 +12,10 @@ playwright-report/
 .DS_Store
 supabase/.branches/
 supabase/.temp/
+# Next.js / TypeScript (generated)
+next-env.d.ts
+*.tsbuildinfo
+.vercel
+
 # Preserve any local Markdown issues created by Matt Pocock skills;
 # do NOT add .scratch/ to gitignore blindly: check configured tracker path.

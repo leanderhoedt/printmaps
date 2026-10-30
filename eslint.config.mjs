@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Approved design prototypes, brand tooling and review evidence are not application code.
+    "docs/**",
+    "playwright-report/**",
+    "test-results/**",
   ]),
 ]);
 
