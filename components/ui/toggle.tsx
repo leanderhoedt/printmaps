@@ -5,26 +5,33 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import { Toggle as TogglePrimitive } from "radix-ui"
 
+/*
+ * shadcn/ui Toggle (Radix): a button with aria-pressed. Restyled to the brand. `segment` is one half of the segmented control
+ * (COMPONENT-STATES §2: a pair of aria-pressed buttons, not a tablist): ink border, panel fill, pressed = ink fill with a paper
+ * label. Segments are joined, so a focused one is raised and given a page-coloured halo (--e-halo): the 3px --focus ring then
+ * always sits on the page colour, never on a neighbouring ink-filled segment.
+ */
 const toggleVariants = cva(
-  "group/toggle inline-flex items-center justify-center gap-1 rounded-lg text-sm font-medium whitespace-nowrap transition-all outline-none hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-pressed:bg-muted data-[state=on]:bg-muted dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/toggle inline-flex items-center justify-center gap-1.5 font-sans font-semibold whitespace-nowrap text-foreground t-fade select-none disabled:pointer-events-none disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5",
   {
     variants: {
       variant: {
-        default: "bg-transparent",
-        outline: "border border-input bg-transparent hover:bg-muted",
+        default: "rounded-md hover:bg-accent aria-pressed:bg-accent",
+        outline:
+          "rounded-md border border-line bg-card hover:border-ink hover:bg-accent aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper",
+        segment:
+          "relative border border-ink bg-card first:rounded-s-md last:rounded-e-md not-first:-ms-px hover:bg-accent aria-pressed:bg-ink aria-pressed:text-paper focus-visible:z-10 focus-visible:shadow-halo",
       },
       size: {
-        default:
-          "h-8 min-w-8 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        sm: "h-7 min-w-7 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-9 min-w-9 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+        default: "min-h-11 min-w-11 px-4.5 text-(length:--fs-control-sm)",
+        sm: "min-h-10 min-w-10 px-3.5 text-(length:--fs-control-sm) pointer-coarse:min-h-11 max-md:min-h-11",
       },
     },
     defaultVariants: {
       variant: "default",
       size: "default",
     },
-  }
+  },
 )
 
 function Toggle({
@@ -32,8 +39,7 @@ function Toggle({
   variant = "default",
   size = "default",
   ...props
-}: React.ComponentProps<typeof TogglePrimitive.Root> &
-  VariantProps<typeof toggleVariants>) {
+}: React.ComponentProps<typeof TogglePrimitive.Root> & VariantProps<typeof toggleVariants>) {
   return (
     <TogglePrimitive.Root
       data-slot="toggle"

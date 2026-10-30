@@ -2,7 +2,6 @@ import type { Metadata } from "next"
 import { IBM_Plex_Mono, IBM_Plex_Sans, Space_Grotesk } from "next/font/google"
 
 import { SiteFooter, SiteHeader } from "@/components/brand/site-chrome"
-import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import "./globals.css"
@@ -43,31 +42,20 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${display.variable} ${text.variable} ${mono.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang="en" className={`${display.variable} ${text.variable} ${mono.variable}`}>
       <body className="flex min-h-dvh flex-col">
-        <ThemeProvider
-          attribute="data-theme"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          <TooltipProvider>
-            <a
-              href="#main"
-              className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-60 focus:rounded-md focus:bg-ink focus:px-4 focus:py-3 focus:font-semibold focus:text-paper"
-            >
-              Skip to main content
-            </a>
-            <SiteHeader />
-            {children}
-            <SiteFooter />
-          </TooltipProvider>
-          <Toaster />
-        </ThemeProvider>
+        <TooltipProvider>
+          <a
+            href="#main"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-(--z-toast) focus:rounded-md focus:bg-ink focus:px-4 focus:py-3 focus:font-semibold focus:text-paper"
+          >
+            Skip to main content
+          </a>
+          <SiteHeader />
+          {children}
+          <SiteFooter />
+        </TooltipProvider>
+        <Toaster />
       </body>
     </html>
   )

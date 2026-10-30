@@ -34,7 +34,7 @@ export function Lockup({ className }: { className?: string }) {
       className={cn("inline-flex items-center gap-3 text-foreground no-underline", className)}
     >
       <LogoMark />
-      <span className="font-display text-lg font-bold tracking-[-0.02em] whitespace-nowrap md:text-xl">
+      <span className="font-display text-(length:--fs-wordmark) font-bold tracking-[-0.02em] whitespace-nowrap">
         Print Shop Atlas
       </span>
     </Link>

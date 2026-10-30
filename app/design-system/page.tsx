@@ -1,6 +1,8 @@
 import { InfoIcon, SearchIcon, SlidersHorizontalIcon } from "lucide-react"
 import type { Metadata } from "next"
 
+import { SegmentedDemo } from "@/components/design-system/segmented-demo"
+import { DisabledDemo } from "@/components/design-system/disabled-demo"
 import { ToastDemo } from "@/components/design-system/toast-demo"
 import { Button } from "@/components/ui/button"
 import {
@@ -15,6 +17,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import {
   Popover,
   PopoverContent,
@@ -41,7 +44,14 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
@@ -51,9 +61,9 @@ export const metadata: Metadata = {
 }
 
 /*
- * Stack check, not a feature (ADR-0006). A Server Component: the shadcn/ui parts below are client modules
- * only where Radix needs interaction. All copy is existing approved wording (COPY.md, COMPONENT-STATES.md);
- * no shop data and no invented claims.
+ * Stack check, not a feature (ADR-0006). A Server Component: the shadcn/ui parts below are client modules only where Radix
+ * needs interaction. Strings are quoted from COPY.md and COMPONENT-STATES.md where they exist; every other string is demo text
+ * (the page says so). No shop data and no product claims.
  */
 
 // DESIGN-TOKENS §1: token, utility class, rule.
@@ -77,15 +87,25 @@ const labels = [
   ["In-house", "Provision", "in", "Production happens at this shop, as reported."],
   ["Outsourced", "Provision", "out", "The shop arranges this through a partner."],
   ["Not confirmed", "Provision", "unknown", "No source says who does this work."],
-  ["Editor checked", "Evidence", null, "An editor reviewed documented evidence for this capability on a date. Not a quality guarantee."],
-  ["Owner reported", "Evidence", null, "The shop's representative reported this. Not independently checked."],
+  [
+    "Editor checked",
+    "Evidence",
+    null,
+    "An editor reviewed documented evidence for this capability on a date. Not a quality guarantee.",
+  ],
+  [
+    "Owner reported",
+    "Evidence",
+    null,
+    "The shop's representative reported this. Not independently checked.",
+  ],
   ["Imported", "Evidence", null, "Recorded by a data source. Not checked by us."],
 ] as const
 
 const provisionMark = {
   in: "bg-current",
-  out: "border-[1.5px] border-current",
-  unknown: "border-[1.5px] border-dashed border-current",
+  out: "border-(length:--bw-control) border-current",
+  unknown: "border-(length:--bw-control) border-dashed border-current",
 } as const
 
 function Section({
@@ -101,8 +121,12 @@ function Section({
 }) {
   return (
     <section aria-labelledby={`${id}-title`} className="section-head mt-16">
-      <p className="t-label text-muted-foreground">{index} · {id}</p>
-      <h2 id={`${id}-title`} className="t-h2 mt-3">{title}</h2>
+      <p className="t-label text-muted-foreground">
+        {index} · {id}
+      </p>
+      <h2 id={`${id}-title`} className="t-h2 mt-3">
+        {title}
+      </h2>
       <div className="mt-8">{children}</div>
     </section>
   )
@@ -117,14 +141,19 @@ function Specimen({ label, children }: { label: string; children: React.ReactNod
   )
 }
 
+function Field({ children }: { children: React.ReactNode }) {
+  return <div className="grid content-start gap-1.5">{children}</div>
+}
+
 export default function DesignSystemPage() {
   return (
     <main id="main" className="page-container flex-1 py-12 md:py-20">
       <p className="t-label text-muted-foreground">Stack check · not part of the product</p>
       <h1 className="t-h1 mt-4">Design system check</h1>
       <p className="t-lede mt-6 max-w-reading">
-        Real shadcn/ui components, styled only through the approved brand tokens, in light and dark.
-        Use the theme button in the header to switch.
+        Real shadcn/ui components, styled only through the approved brand tokens. The colour scheme
+        follows your system. Strings from the copy deck are quoted where they exist; every other
+        string is demo text.
       </p>
 
       <Section id="type" index="01" title="Space Grotesk and IBM Plex">
@@ -135,19 +164,24 @@ export default function DesignSystemPage() {
           <p className="t-h1">Great print starts with the right people.</p>
         </Specimen>
         <Specimen label="H2">
-          <p className="t-h2">We&apos;re starting in Belgium. Help us map what we&apos;re missing.</p>
+          <p className="t-h2">
+            We&apos;re starting in Belgium. Help us map what we&apos;re missing.
+          </p>
         </Specimen>
         <Specimen label="H3 · Space Grotesk 500">
           <p className="t-h3">Building the atlas, one shop at a time.</p>
         </Specimen>
         <Specimen label="Body · IBM Plex Sans 400">
           <p className="max-w-reading">
-            Search by city, process or finishing. See who prints in-house, and go straight to the shop.
+            Search by city, process or finishing. See who prints in-house, and go straight to the
+            shop.
           </p>
         </Specimen>
         <Specimen label="Label · IBM Plex Mono 500">
           <p className="t-label">A field guide to print shops — starting in Belgium</p>
-          <p className="t-num mt-2 font-mono text-sm">PLATE 01 — GHENT · 51.05° N 3.72° E</p>
+          <p className="t-num mt-2 font-mono text-(length:--fs-small)">
+            PLATE 01 — GHENT · 51.05° N 3.72° E
+          </p>
         </Specimen>
       </Section>
 
@@ -177,39 +211,38 @@ export default function DesignSystemPage() {
           </Button>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Button disabled>Disabled</Button>
           <Button aria-busy="true">
             <span className="spinner" aria-hidden="true" />
             Searching…
           </Button>
-          <span role="status" className="sr-only">Finding shops…</span>
-          <Button size="sm" variant="secondary">Small</Button>
+          <span role="status" className="sr-only">
+            Finding shops…
+          </span>
+          <Button size="sm" variant="secondary">
+            Small
+          </Button>
           <Button size="lg">Large</Button>
+        </div>
+        <div className="mt-6">
+          <DisabledDemo />
         </div>
       </Section>
 
-      <Section id="forms" index="04" title="Input and select">
+      <Section id="forms" index="04" title="Input and selects">
         <div className="grid max-w-3xl gap-6 md:grid-cols-2">
-          <div className="grid content-start gap-1.5">
+          <Field>
             <Label htmlFor="ds-search">Search a city, print shop or specialty</Label>
             <Input id="ds-search" placeholder="Ghent, risograph, foil…" />
-          </div>
-          <div className="grid content-start gap-1.5">
+          </Field>
+          <Field>
             <Label htmlFor="ds-sort">Sort</Label>
-            <Select defaultValue="relevance">
-              <SelectTrigger id="ds-sort" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value="relevance">Relevance</SelectItem>
-                  <SelectItem value="distance">Distance</SelectItem>
-                  <SelectItem value="name">Name</SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid content-start gap-1.5">
+            <NativeSelect id="ds-sort" size="sm" defaultValue="relevance" className="w-full">
+              <NativeSelectOption value="relevance">Relevance</NativeSelectOption>
+              <NativeSelectOption value="distance">Distance</NativeSelectOption>
+              <NativeSelectOption value="name">Name</NativeSelectOption>
+            </NativeSelect>
+          </Field>
+          <Field>
             <Label htmlFor="ds-website">Website (optional)</Label>
             <Input
               id="ds-website"
@@ -217,38 +250,55 @@ export default function DesignSystemPage() {
               aria-invalid="true"
               aria-describedby="ds-website-error"
             />
-            <p id="ds-website-error" className="text-sm font-medium text-destructive">
-              Enter a full web address, starting with https://
+            <p
+              id="ds-website-error"
+              className="font-medium text-(length:--fs-small) text-destructive"
+            >
+              Demo error: enter a web address that starts with https://
             </p>
-          </div>
-          <div className="grid content-start gap-1.5">
+          </Field>
+          <Field>
+            <Label htmlFor="ds-role">Your role at the business</Label>
+            <Select defaultValue="owner">
+              <SelectTrigger id="ds-role">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="owner">Owner</SelectItem>
+                  <SelectItem value="manager">Manager</SelectItem>
+                  <SelectItem value="employee">Employee</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field>
             <Label htmlFor="ds-disabled">Disabled field</Label>
-            <Input id="ds-disabled" disabled defaultValue="Not available right now" />
-          </div>
+            <Input
+              id="ds-disabled"
+              disabled
+              defaultValue="Demo value"
+              aria-describedby="ds-disabled-hint"
+            />
+            <p id="ds-disabled-hint" className="t-caption">
+              Demo reason: available after sign-in.
+            </p>
+          </Field>
         </div>
       </Section>
 
-      <Section id="tabs" index="05" title="Tabs">
+      <Section id="tabs" index="05" title="Segmented control and tabs">
         <div className="grid gap-10 md:grid-cols-2">
+          <SegmentedDemo />
           <Tabs defaultValue="process">
             <TabsList aria-label="Capability group">
               <TabsTrigger value="process">Process</TabsTrigger>
               <TabsTrigger value="product">Product</TabsTrigger>
               <TabsTrigger value="finishing">Finishing</TabsTrigger>
             </TabsList>
-            <TabsContent value="process">Segmented: process capabilities.</TabsContent>
-            <TabsContent value="product">Segmented: product capabilities.</TabsContent>
-            <TabsContent value="finishing">Segmented: finishing capabilities.</TabsContent>
-          </Tabs>
-          <Tabs defaultValue="process">
-            <TabsList variant="line" aria-label="Capability group, underline">
-              <TabsTrigger value="process">Process</TabsTrigger>
-              <TabsTrigger value="product">Product</TabsTrigger>
-              <TabsTrigger value="finishing">Finishing</TabsTrigger>
-            </TabsList>
-            <TabsContent value="process">Underline: process capabilities.</TabsContent>
-            <TabsContent value="product">Underline: product capabilities.</TabsContent>
-            <TabsContent value="finishing">Underline: finishing capabilities.</TabsContent>
+            <TabsContent value="process">Demo panel: process capabilities.</TabsContent>
+            <TabsContent value="product">Demo panel: product capabilities.</TabsContent>
+            <TabsContent value="finishing">Demo panel: finishing capabilities.</TabsContent>
           </Tabs>
         </div>
       </Section>
@@ -263,9 +313,25 @@ export default function DesignSystemPage() {
               <DialogHeader>
                 <DialogTitle>Dialog title</DialogTitle>
                 <DialogDescription>
-                  Focus is trapped here. Escape closes the dialog and returns focus to the button that opened it.
+                  Focus is trapped here. Escape closes the dialog and returns focus to the button
+                  that opened it.
                 </DialogDescription>
               </DialogHeader>
+              <div className="grid gap-1.5 px-[22px] pt-4">
+                <Label htmlFor="ds-dialog-group">Capability group</Label>
+                <Select defaultValue="process">
+                  <SelectTrigger id="ds-dialog-group">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="process">Process</SelectItem>
+                      <SelectItem value="product">Product</SelectItem>
+                      <SelectItem value="finishing">Finishing</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </div>
               <DialogFooter>
                 <DialogClose asChild>
                   <Button variant="secondary">Cancel</Button>
@@ -287,7 +353,9 @@ export default function DesignSystemPage() {
             <SheetContent>
               <SheetHeader>
                 <SheetTitle>Filters</SheetTitle>
-                <SheetDescription>Grouped options and a sticky footer, as on the phone filter sheet.</SheetDescription>
+                <SheetDescription>
+                  Demo text: grouped options and a sticky footer, as on the phone filter sheet.
+                </SheetDescription>
               </SheetHeader>
               <SheetFooter>
                 <SheetClose asChild>
@@ -341,7 +409,7 @@ export default function DesignSystemPage() {
           <TableBody>
             {labels.map(([label, kind, mark, meaning]) => (
               <TableRow key={label}>
-                <TableCell className="font-display text-lg font-medium">
+                <TableCell className="font-display text-(length:--fs-title-sm) font-medium">
                   <span className="inline-flex items-center gap-3">
                     {mark ? (
                       <span
@@ -353,7 +421,9 @@ export default function DesignSystemPage() {
                   </span>
                   <span className="t-label block text-muted-foreground md:hidden">{kind}</span>
                 </TableCell>
-                <TableCell className="t-label text-muted-foreground max-md:hidden">{kind}</TableCell>
+                <TableCell className="t-label text-muted-foreground max-md:hidden">
+                  {kind}
+                </TableCell>
                 <TableCell className="text-muted-foreground">{meaning}</TableCell>
               </TableRow>
             ))}

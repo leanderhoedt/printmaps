@@ -1,18 +1,17 @@
 import { Lockup } from "@/components/brand/logo"
-import { ThemeToggle } from "@/components/theme-toggle"
 
-/* Header (atlas.css §6): sticky, hairline rule, lockup left. The tag marks this build as a stack check, not product. */
+/*
+ * Header (atlas.css §6, COMPONENT-STATES §6): sticky, hairline rule, lockup left. There is no theme switch: the colour scheme
+ * follows the system preference. The tag marks this build as a stack check, not product.
+ */
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-background/95 backdrop-blur-[10px]">
+    <header className="sticky top-0 z-(--z-header) border-b border-line bg-background/95 backdrop-blur-[10px]">
       <div className="page-container flex min-h-[60px] items-center gap-6 md:min-h-[72px]">
         <Lockup />
-        <span className="t-label hidden rounded-sm border border-line px-1.5 pt-1 pb-[3px] text-muted-foreground sm:inline">
+        <span className="t-label hidden rounded-sm border border-line px-1.5 pt-1 pb-[3px] text-muted-foreground lg:inline">
           Stack check
         </span>
-        <div className="ml-auto">
-          <ThemeToggle />
-        </div>
       </div>
     </header>
   )
@@ -31,8 +30,8 @@ export function SiteFooter() {
           <Lockup />
         </div>
         <p className="text-(length:--fs-small) md:col-span-8 md:max-w-reading">
-          Print Shop Atlas is a free print-industry resource, a project by PREPTA. Listings are never
-          ranked by commercial affiliation.
+          Print Shop Atlas is a free print-industry resource, a project by PREPTA. Listings are
+          never ranked by commercial affiliation.
         </p>
       </div>
     </footer>

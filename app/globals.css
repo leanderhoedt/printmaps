@@ -4,8 +4,9 @@
      tokens.css  ->  Tailwind @theme (bg-paper, text-ink, rounded-md = control radius, font-display, ...)
                  ->  shadcn/ui's CSS-variable contract (--background, --primary, --border, ...)
    Rules (docs/02-BRAND-SYSTEM.md "Tailwind and shadcn/ui integration"):
-   - No default Tailwind palette, radii or shadows exist here. A class such as bg-zinc-100 generates nothing.
-   - Do not run `shadcn init` or `shadcn apply` again: they overwrite this file. Use `shadcn add` only.
+   - No default Tailwind palette, radii, shadows, text scale or `sm` breakpoint exist here. A class such as bg-zinc-100 or
+     text-sm generates nothing. tests/unit/token-hygiene.test.ts keeps components to tokens.
+   - Do not run `shadcn init` or `shadcn apply` again: they overwrite this file. Use `pnpm exec shadcn add` only.
    - `--muted` keeps the brand meaning (secondary text). shadcn's `bg-muted` maps to --hover-tint below.
    ============================================================================================= */
 @import "tailwindcss" source(none);
@@ -18,13 +19,13 @@
 @source "../components";
 @source "../lib";
 
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-
 /* ---------- Reset Tailwind's defaults so only brand values exist ---------- */
 @theme {
   --color-*: initial;
   --radius-*: initial;
   --shadow-*: initial;
+  --text-*: initial; /* type comes from --fs-* (t-* utilities, text-(length:--fs-control), ...) */
+  --breakpoint-sm: initial; /* 640px is not a brand breakpoint; md 768, lg 1024, xl 1280, 2xl 1440 are */
   --breakpoint-2xl: 90rem; /* 1440px: DESIGN-TOKENS §4 */
 }
 
@@ -62,7 +63,12 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--hover-tint);          /* shadcn "muted" is a background tint; brand --muted is text */
+  --color-muted: var(--hover-tint); /* shadcn "muted" is a background tint; brand --muted is text */
+  /* Derived states (tokens.css): hover, pressed and disabled fills. */
+  --color-primary-hover: var(--action-hover);
+  --color-primary-active: var(--action-active);
+  --color-destructive-active: var(--danger-active);
+  --color-field-disabled: var(--field-disabled);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
@@ -79,6 +85,10 @@
 
   --shadow-e1: var(--e-1);
   --shadow-e2: var(--e-2);
+  --shadow-pressed: var(--e-pressed);
+  --shadow-invalid: var(--e-invalid);
+  --shadow-rule: var(--e-rule);
+  --shadow-halo: var(--e-halo);
   --ease-atlas: var(--ease);
   --container-page: var(--container);
   --container-reading: var(--reading);
@@ -108,51 +118,151 @@
 
 /* ---------- Base ---------- */
 @layer base {
-  *, ::before, ::after { border-color: var(--border); }
-  html { @apply font-sans; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+  html {
+    @apply font-sans;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
   body {
     @apply bg-background text-foreground;
     font-size: var(--fs-body);
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
-  h1, h2, h3, h4 { @apply font-display font-bold; text-wrap: balance; }
-  p { text-wrap: pretty; }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display font-bold;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
   /* DESIGN-TOKENS §4 Focus: on every interactive element, never removed. */
-  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * Layers (DESIGN-TOKENS §4): header 20, sheet 30, popover 40, modal 50, toast 60. Select, popover and tooltip sit on the popover
+ * layer. While a modal is open they belong to it, so they step one above the modal; otherwise a select inside a dialog would open
+ * behind it. Unlayered on purpose: it must beat the z-index utilities.
+ */
+body:has([data-slot="dialog-content"][data-state="open"])
+  :is([data-slot="select-content"], [data-slot="popover-content"], [data-slot="tooltip-content"]) {
+  z-index: calc(var(--z-modal) + 1);
 }
 
 /* ---------- Brand utilities: editorial type, layout, signatures ---------- */
-@keyframes psa-spin { to { transform: rotate(360deg); } }
+@keyframes psa-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 
 /* Type (DESIGN-TOKENS §3). Prefixed t-* so class merging never mistakes them for colours. */
-@utility t-display { @apply font-display font-bold; font-size: var(--fs-display); line-height: .98; letter-spacing: -.03em; }
-@utility t-h1 { @apply font-display font-bold; font-size: var(--fs-h1); line-height: 1; letter-spacing: -.025em; }
-@utility t-h2 { @apply font-display font-bold; font-size: var(--fs-h2); line-height: 1.08; letter-spacing: -.015em; }
-@utility t-h3 { @apply font-display font-medium; font-size: var(--fs-h3); line-height: 1.15; letter-spacing: -.01em; }
-@utility t-lede {
-  font-size: 20px; line-height: 1.45; color: var(--muted);
-  @media (max-width: 767px) { font-size: 17px; }
+@utility t-display {
+  @apply font-display font-bold;
+  font-size: var(--fs-display);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
 }
-@utility t-label { @apply font-mono font-medium uppercase; font-size: var(--fs-label); line-height: 1.3; letter-spacing: .06em; }
-@utility t-caption { font-size: var(--fs-caption); line-height: 1.45; color: var(--muted); }
-@utility t-num { font-variant-numeric: tabular-nums; }
+@utility t-h1 {
+  @apply font-display font-bold;
+  font-size: var(--fs-h1);
+  line-height: 1;
+  letter-spacing: -0.025em;
+}
+@utility t-h2 {
+  @apply font-display font-bold;
+  font-size: var(--fs-h2);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+}
+@utility t-h3 {
+  @apply font-display font-medium;
+  font-size: var(--fs-h3);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+@utility t-lede {
+  font-size: 20px;
+  line-height: 1.45;
+  color: var(--muted);
+  @media (max-width: 767px) {
+    font-size: 17px;
+  }
+}
+@utility t-label {
+  @apply font-mono font-medium uppercase;
+  font-size: var(--fs-label);
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+}
+@utility t-caption {
+  font-size: var(--fs-caption);
+  line-height: 1.45;
+  color: var(--muted);
+}
+@utility t-num {
+  font-variant-numeric: tabular-nums;
+}
 
 /* Layout (DESIGN-TOKENS §4): 1440 container, 48/32/16 outer margin (see --margin in tokens.css). */
 /* width: 100% matters: as a flex item with auto side margins the box would otherwise shrink-to-fit its content. */
-@utility page-container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--margin); }
-@utility section-head { border-top: var(--bw-section) solid var(--ink); padding-top: 20px; }
+@utility page-container {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--margin);
+}
+@utility section-head {
+  border-top: var(--bw-section) solid var(--ink);
+  padding-top: 20px;
+}
 
 /* S8 sample stripe: ink, vermilion, cobalt, sage. Footer, social and press only. */
 @utility sample-stripe {
-  width: 108px; height: 6px;
-  background: linear-gradient(90deg, var(--ink) 0 24px, transparent 24px 28px, var(--vermillion) 28px 52px,
-    transparent 52px 56px, var(--cobalt) 56px 80px, transparent 80px 84px, var(--sage) 84px 108px);
+  width: 108px;
+  height: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--ink) 0 24px,
+    transparent 24px 28px,
+    var(--vermillion) 28px 52px,
+    transparent 52px 56px,
+    var(--cobalt) 56px 80px,
+    transparent 80px 84px,
+    var(--sage) 84px 108px
+  );
+}
+
+/*
+ * Fast brand fade for state changes (hover, pressed, selected): --t-fast with the brand easing. It leaves out outline-color on
+ * purpose: Tailwind's transition-colors would fade the focus ring in from currentColor, and the ring must appear in --focus at once.
+ */
+@utility t-fade {
+  transition-property: color, background-color, border-color, text-decoration-color, box-shadow;
+  transition-duration: var(--t-fast);
+  transition-timing-function: var(--ease);
 }
 
 /* Loading spinner (COMPONENT-STATES: inline 16px, static under reduced motion). */
 @utility spinner {
-  display: inline-block; flex: none; width: 16px; height: 16px;
-  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
-  animation: psa-spin .8s linear infinite;
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: psa-spin 0.8s linear infinite;
 }

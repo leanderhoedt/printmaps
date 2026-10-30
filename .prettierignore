@@ -1,0 +1,10 @@
+# Generated, vendored or human-authored Markdown and prototypes: not application source.
+.next
+node_modules
+pnpm-lock.yaml
+next-env.d.ts
+test-results
+playwright-report
+public
+docs
+*.md

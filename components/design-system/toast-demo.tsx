@@ -1,10 +1,9 @@
 "use client"
 
-import { toast } from "sonner"
-
 import { Button } from "@/components/ui/button"
+import { toast } from "@/lib/toast"
 
-/* Client island: the only interactive piece of the design-system page that needs its own state. */
+/* Client island. Both toasts go through lib/toast: 5s auto-dismiss, errors persist with a close button. */
 export function ToastDemo() {
   return (
     <div className="flex flex-wrap gap-3">

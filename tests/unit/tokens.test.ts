@@ -5,9 +5,11 @@ import { describe, expect, it } from "vitest"
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8")
 
 // Rows look like: | `--paper` | `#F7F4ED` | `#151A1D` | Page backdrop |   (colour tokens and map tokens)
-const docRows = [...read("docs/brand/DESIGN-TOKENS.md").matchAll(
-  /^\|\s*`(--[a-z0-9-]+)`\s*\|\s*`(#[0-9A-Fa-f]{6})`\s*\|\s*`(#[0-9A-Fa-f]{6})`\s*\|/gm,
-)].map(([, name, light, dark]) => ({ name, light: light.toUpperCase(), dark: dark.toUpperCase() }))
+const docRows = [
+  ...read("docs/brand/DESIGN-TOKENS.md").matchAll(
+    /^\|\s*`(--[a-z0-9-]+)`\s*\|\s*`(#[0-9A-Fa-f]{6})`\s*\|\s*`(#[0-9A-Fa-f]{6})`\s*\|/gm,
+  ),
+].map(([, name, light, dark]) => ({ name, light: light.toUpperCase(), dark: dark.toUpperCase() }))
 
 // Text of the { ... } block that follows the first match of `opener`, with nested braces balanced.
 function block(css: string, opener: RegExp): string {
