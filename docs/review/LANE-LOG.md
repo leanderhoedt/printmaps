@@ -149,7 +149,7 @@ Content: the Direction A validation set the owner requested (ADR-0003 §6).
 
 Unresolved critical/high findings: **none**.
 
-## spec-v1-2-decisions *(not landed yet)*
+## spec-v1-2-decisions
 
 Content: the owner's 2026-10-30 approvals recorded.
 - D-026 map-first (FR-005, COMPONENT-STATES §3a, TEST-SEAMS J10), AM-16 unified search (FR-006), AM-17 optional nomination URL (FR-020), D-027 headline + attribution (FR-030/032, COPY), D-028 precision-aware distance (FR-011, ADR-0005, FR-054 area).
@@ -159,7 +159,7 @@ Content: the owner's 2026-10-30 approvals recorded.
 |---|---|
 | Checks | `check-fr-coverage.py` exit 0 · `expected-distance.py` self-check ok · `contrast.mjs` exit 0 |
 | Review | Two-axis `/code-review`; findings below |
-| Landed | recorded by the next lane |
+| Landed | `7fa481d` + `c22973a` on `gb-local/main`, 2026-10-30 (recorded by `visual-review-d025`) |
 
 ### Findings and resolutions
 
@@ -177,3 +177,22 @@ Content: the owner's 2026-10-30 approvals recorded.
 | V10 | Approximate area circle (2 km) inconsistent with R (≈ 7 km) | Medium | No area circle; dashed marker + "exact location not public" |
 
 Unresolved critical/high findings: **none**.
+
+## visual-review-d025 *(not landed: waits for the owner's D-025 decision)*
+
+Content: the consolidated critical visual review the owner asked for before deciding D-025 (2026-10-30).
+- Board `docs/brand/review/`: `capture.mjs`, `index.html`, `shots/`, axe and interaction results.
+- Critique `docs/brand/VISUAL-REVIEW.md`, from an independent reviewer plus Claude.
+- Prototype fixes found during the review:
+  - a zero-result deep link no longer shows the stale list;
+  - footers no longer call the approved attribution a proposal;
+  - attribution is removed from the phone menus;
+  - the interaction check expects the D-026 map-first default.
+
+| Field | Value |
+|---|---|
+| Commit | `0a76790` |
+| Tickets | none (pre-ticket phase) |
+| Checks (2026-10-30) | `landing-interaction-check.mjs` exit 0 (24/24) · `axe-check.mjs` over the validation pages, 0 violations (`review/axe-results.txt` in that commit) |
+| Review | Two-axis `/code-review` runs before landing. Not run yet, because the lane waits for the owner's D-025 decision. |
+| Landed | no |
