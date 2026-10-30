@@ -26,7 +26,7 @@
 
 | Component | States and behaviour |
 |---|---|
-| Search combobox | Visible label above. 1.5px ink border, 56px tall (hero 60px). Parsed parts render as removable chips inside the field (`Ghent ✕`). Debounce 250ms. **Suggestions** list places, processes and shops with type labels. *Process chips and suggestions depend on AM-16 (D-023, pending). Without it, suggestions cover shops, places and postal codes only.* Arrow keys move; Enter selects; Esc closes. **Empty:** "No match. Add a shop?". **Error:** inline message linked via `aria-describedby`. `role="combobox"` + `aria-expanded` + `aria-activedescendant`. |
+| Search combobox | Visible label above. **Exception:** the compact `/explore` header bar uses a visually hidden label plus placeholder plus search icon. The landing and every form keep the visible label. 1.5px ink border, 56px tall (hero 60px). Parsed parts render as removable chips inside the field (`Ghent ✕`). Debounce 250ms. **Suggestions** list places, processes and shops with type labels. *Process chips and suggestions depend on AM-16 (D-023, pending). Without it, suggestions cover shops, places and postal codes only.* Arrow keys move; Enter selects; Esc closes. **Empty:** "No match. Add a shop?". **Error:** inline message linked via `aria-describedby`. `role="combobox"` + `aria-expanded` + `aria-activedescendant`. |
 | Filter chip (facet value) | Off: panel + 1px line, capsule. On: ink fill, paper label, ✓ glyph, `aria-pressed="true"`. Disabled: dashed border + "No shops yet". Count shown when known. |
 | Applied pill | Sage fill, ink label, ✕ button named "Remove {value} filter". "Clear all" is a text button. |
 | In-house switch | `role="switch"` + `aria-checked`, with the label "In-house only" and help text (COPY §5). |

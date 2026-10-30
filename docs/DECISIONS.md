@@ -28,7 +28,7 @@ The initial baseline is a proposal. Record actual human approval and nontrivial 
 | D-022 | Consistency-pass doc fixes | K-05…K-14 applied (terminology/doc sync); K-01…K-04 interpretations | Applied 2026-10-29; **owner may veto** | `docs/review/CONSISTENCY-AUDIT.md` |
 | D-023 | Search parser rule (AM-16) | place → taxonomy alias → text, as visible chips; NL/FR aliases | Proposed, needs owner approval | Until approved, FR-006 applies as written |
 | D-024 | Nomination website optional (AM-17) | URL **or** a note on how you know the shop | Proposed, needs owner approval | Until approved, FR-020 applies as written (URL required) |
-| D-025 | Brand validation designs | Landing (desktop/mobile, interactive map), shop page, IG 4:5 + 9:16, OG, claim flow, logo validation | Pending owner approval | Gate before `/to-tickets` (owner's order, ADR-0003 "Order") |
+| D-025 | Brand validation designs | Landing (desktop/mobile, interactive map), shop page, IG 4:5 + 9:16, OG, claim flow, logo validation incl. Mark 1 refinements | **Ready for owner approval:** `docs/brand/BRAND-VALIDATION.md` | Gate before `/to-tickets` (owner's order, ADR-0003 "Order") |
 | D-026 | Phone default on `/explore` | Map-first with results sheet (K-04) vs list-first (CONCEPT-A §10) | Proposed, needs owner decision | Shown in the validation designs; list-first stays in force until decided |
 | D-027 | Landing H1 + long attribution sentence | COPY §2–3 proposals | Proposed, needs owner decision | Approved together with the validation designs |
 

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D-026 decision board — phone /explore default</title>
+<meta name="description" content="Decision board for D-026: phone /explore opens map-first with a results sheet at half height (proposed) or list-first (current). Both phones run the same live validation page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="icon" href="../../marks/favicon-sheet-point.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../system/atlas.css">
+<link rel="stylesheet" href="landing.css">
+<style>
+  /* Board layout only. */
+  .bd { max-width: 1240px; margin: 0 auto; padding: var(--s-10) var(--margin) var(--s-12); }
+  .bd-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: var(--s-4) var(--s-12); align-items: end; padding-bottom: var(--s-8); border-bottom: var(--bw-hair) solid var(--color-border); }
+  .bd-head h1 { font: 700 clamp(32px, 3.4vw, 46px)/1.04 var(--font-display); letter-spacing: -.03em; margin-top: var(--s-3); }
+  .bd-head .lede { margin-top: var(--s-3); max-width: 40em; font-size: 17px; line-height: 1.5; color: var(--color-text-secondary); }
+  .bd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, auto); column-gap: var(--s-12); margin-top: var(--s-8); }
+  .bd-option { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: var(--s-3); }   /* subgrid: both phones line up */
+  .bd-tag { display: inline-flex; align-items: center; gap: 8px; color: var(--color-text); }
+  .bd-tag::before { content: ""; width: 10px; height: 10px; background: var(--color-border-strong); }
+  .bd-tag--proposed::before { background: var(--vermillion); }
+  .bd-option h2 { font: 700 26px/1.15 var(--font-display); letter-spacing: -.02em; }
+  .bd-option ul { margin: 0; padding: 0 0 0 18px; display: grid; align-content: start; gap: 6px; font-size: 15px; line-height: 1.45; color: var(--color-text-secondary); }
+  .bd-option li b { color: var(--color-text); font-weight: 600; }
+  .bd-phone { justify-self: center; width: 390px; margin-top: var(--s-8); }
+  .bd-phone .crop-frame { display: block; }
+  .bd-phone iframe { display: block; width: 390px; height: 844px; border: var(--bw-hair) solid var(--color-border-strong); border-radius: 18px; background: var(--color-page); }
+  .bd-phone figcaption { margin-top: 32px; }
+  .bd-notes { margin-top: var(--s-10); padding-top: var(--s-6); border-top: var(--bw-hair) solid var(--color-border); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3) var(--s-12); font-size: 14px; line-height: 1.5; color: var(--color-text-secondary); }
+  .bd-notes p b { color: var(--color-text); }
+  @media (max-width: 960px) { .bd-head, .bd-grid, .bd-notes { grid-template-columns: 1fr; } .bd-option { grid-row: auto; grid-template-rows: none; } .bd-option + .bd-option { margin-top: var(--s-12); } }
+  @media (max-width: 440px) { .bd-phone, .bd-phone iframe { width: 100%; } .bd-phone .crop-frame::before { content: none; } }
+</style>
+</head>
+<body>
+<aside class="demo-ribbon" aria-label="Demo notice">Illustrative · demo data<span class="demo-ribbon__more"> · validation design, not a public site</span></aside>
+<main class="bd">
+  <header class="bd-head">
+    <div>
+      <p class="t-label">Decision board · D-026 · needs owner decision</p>
+      <h1>Phone /explore: map first or list first?</h1>
+      <p class="lede">CONSISTENCY-AUDIT K-04 proposes opening on the map with the results sheet at half height. CONCEPT-A §10 opens on the list, and stays in force until you decide. Both phones below run the same live page, map and demo data; only what opens first differs. Tap, pan and switch views inside each one.</p>
+    </div>
+    <div class="notice">
+      <svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-info"/></svg>
+      <p><b>Your call:</b> pick the phone default for /explore. The landing’s phone map uses the proposed half-height sheet as well. We record the answer as D-026 in <code>docs/DECISIONS.md</code>.</p>
+    </div>
+  </header>
+
+  <div class="bd-grid">
+    <section class="bd-option" aria-labelledby="opt1">
+      <p class="t-label bd-tag bd-tag--proposed">Option 1 · Proposed (K-04)</p>
+      <h2 id="opt1">Map first, results sheet at half height</h2>
+      <ul>
+        <li>Opens on the map with the sheet at half height. Numbered markers and their cards are visible together.</li>
+        <li>“Show map” / “Show list” and the drag handle move between peek (120px), half and full.</li>
+        <li><b>For:</b> the map stays the hero, as on the landing (ADR-0003). <b>Against:</b> fewer cards are visible at once.</li>
+      </ul>
+      <figure class="bd-phone">
+        <div class="crop-frame"><iframe src="explore.html?mode=map&amp;city=ghent" title="Option 1, proposed: phone /explore opening map first with the results sheet at half height" width="390" height="844"></iframe></div>
+        <figcaption class="plate-caption"><span class="plate-caption__title">Option 1 — explore.html?mode=map · 390 × 844</span></figcaption>
+      </figure>
+    </section>
+
+    <section class="bd-option" aria-labelledby="opt2">
+      <p class="t-label bd-tag">Option 2 · Current (in force until decided)</p>
+      <h2 id="opt2">List first, map one tap away</h2>
+      <ul>
+        <li>Opens on the list (CONCEPT-A §10). The List | Map control is always visible.</li>
+        <li>On Map, the sheet peeks at 120px and opens to half when you select a marker.</li>
+        <li><b>For:</b> the most cards at once, in a familiar list. <b>Against:</b> the place context is one tap away.</li>
+      </ul>
+      <figure class="bd-phone">
+        <div class="crop-frame"><iframe src="explore.html?mode=list&amp;city=ghent" title="Option 2, current: phone /explore opening list first with a List and Map switch" width="390" height="844"></iframe></div>
+        <figcaption class="plate-caption"><span class="plate-caption__title">Option 2 — explore.html?mode=list · 390 × 844</span></figcaption>
+      </figure>
+    </section>
+  </div>
+
+  <div class="bd-notes">
+    <p><b>Same in both.</b> Focus order runs search → view switch and filters → list → map, so the list stays the accessible equivalent. Without JS or map tiles, the static plate and the list remain (K-04).</p>
+    <p><b>AM-16 proposal (D-023, pending).</b> Typing a process or finish such as “risograph” or “foil” would add a process chip and process suggestions. It is not built here: suggestions cover places, postal codes and shop names, and the process chips are plain filters.</p>
+    <p><b>D-027 (pending).</b> The landing H1 and the long attribution sentence are COPY §2–3 proposals.</p>
+    <p><b>Data.</b> 13 fictional demo shops (D01–D13) at synthetic city-level coordinates. Base geography: Natural Earth (public domain), no tile server. Production uses licensed tiles.</p>
+  </div>
+</main>
+</body>
+</html>

@@ -67,11 +67,11 @@ Content: the owner's Gate A decisions, recorded and applied.
 
 | Field | Value |
 |---|---|
-| Commits | `5aa69fb` + review-fix commit |
+| Commits | `5aa69fb` + `f55b9c3` (review fixes) |
 | Tickets | none (pre-ticket phase) |
 | Checks (2026-10-30) | `python3 docs/review/tools/check-fr-coverage.py` exit 0 (54/54) · `node docs/brand/tools/contrast.mjs` exit 0 (including the "Approved A" light/dark pairs) · stale-term grep (STATUS handoff log) clean except intentional history notes |
 | Review | Two-axis `/code-review` on `d14c4b9...gate-a-decisions`; findings below |
-| Landed | recorded by the next lane |
+| Landed | `5aa69fb` + `f55b9c3` on `gb-local/main`, 2026-10-30 (`but land gate-a-decisions --yes`) |
 
 ### Findings and resolutions: spec axis
 
@@ -110,3 +110,21 @@ Content: the owner's Gate A decisions, recorded and applied.
 | T14 | Duplicated rules across docs (decisions, labels, attribution, FR maps) | Judgement | Canonical homes named: spec §6 (labels), COPY §2 (strings), CONSISTENCY-AUDIT §4 (FR matrix), DECISIONS.md (decisions). The others point to them. |
 
 Unresolved critical/high findings: **none**.
+
+## brand-system-validation
+
+Content: the Direction A validation set the owner requested (ADR-0003 §6).
+- Shared design system: `docs/brand/system/` (atlas.css, 57-symbol icon sprite, signatures generator, component gallery).
+- Logo validation: `docs/brand/logo/` (hinted 16/32/64, colourways, PNG exports, LOGO-SPEC).
+- Social, story and OG: `docs/brand/validation/social/`.
+- Landing with the live MapLibre map, plus phone `/explore` options: `docs/brand/validation/landing/` (Natural Earth public-domain data with build scripts).
+- Profile and claim flow: `docs/brand/validation/profile|claim/`.
+- Screenshots and REVIEW logs per area, `docs/brand/tools/landing-interaction-check.mjs`, an http-capable `axe-check.mjs`, contrast pairs, and `BRAND-VALIDATION.md` (evaluation + owner decisions).
+
+| Field | Value |
+|---|---|
+| Commits | recorded at landing |
+| Tickets | none (pre-ticket phase) |
+| Checks (2026-10-30) | `landing-interaction-check.mjs` exit 0 (17/17, re-run by Claude) · `axe-check.mjs`: landing 48/48, profile + claim 192/192 (re-run by Claude after removing patches now in `atlas.css`), components light + dark ok · `contrast.mjs` exit 0 · `logo/export-png.mjs` exit 0 · PNG dimension script: all valid |
+| Review | pending: two-axis `/code-review` |
+| Landed | recorded by the next lane |

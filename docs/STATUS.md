@@ -1,8 +1,8 @@
 # Project Status — Print Shop Atlas
 
 **Updated:** 2026-10-29
-**Current phase:** Gate A decisions recorded. Brand **validation designs** in progress. No implementation tickets yet.
-**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`. In-flight lanes: `gate-a-decisions` (this update), then `brand-system-validation`.
+**Current phase:** Brand validation set **ready for owner approval** (`docs/brand/BRAND-VALIDATION.md`). No implementation tickets yet.
+**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`. In flight: `brand-system-validation`.
 **Issue tracker:** local Markdown, `.scratch/<feature>/` (`docs/agents/issue-tracker.md`). No tickets yet.
 **Brand gate:** Direction A + Mark 1 **approved with conditions** (ADR-0003). Validation designs **pending owner approval** (D-025).
 **Production launch:** Not authorized. Landing a lane never authorises deployment.
@@ -37,7 +37,7 @@
 | `but land starter-pack-import --yes`, `but land gate-a-review --yes` | landed `383949f`, then `e673a41` + `d14c4b9` |
 | Application tests | **None. No application code exists yet.** |
 
-## In progress
+## Validation set (built; awaiting owner approval)
 - Brand validation set (ADR-0003 §6):
   - desktop landing with an interactive map, and mobile landing;
   - shop detail page;
@@ -48,7 +48,7 @@
   - shared design system (`docs/brand/system/`).
 
 ## Next actions
-- [ ] Claude: finish the validation set, run checks and `/code-review`, land `brand-system-validation`, and write `docs/brand/BRAND-VALIDATION.md` (evaluation: originality, consistency, readability, accessibility, memorability, print-industry relevance).
+- [x] Claude: validation set built and checked; evaluation in `docs/brand/BRAND-VALIDATION.md`. Lane `brand-system-validation` lands after its review.
 - [ ] **You:** approve the validation designs (D-025), and decide AM-16 (search parser) and AM-17 (nomination URL optional).
 - [ ] **You:** run `/to-tickets` on `docs/01-PRODUCT-SPEC.md` v1.1 + `docs/review/IMPLEMENTATION-PATH.md` + `CONSISTENCY-AUDIT.md` §4 (FR-001–054).
 - [ ] **You:** paste `prompts/02-IMPLEMENT.md`, then run `/implement <ticket>` per ticket (lanes land per D-021).
@@ -58,7 +58,7 @@ Approved name/domain (D-001), PREPTA URL and brand assets (D-008), licensed star
 
 ## Visual QA artifacts
 - Gate A concepts: `docs/brand/screenshots/concept-a/`, `docs/brand/screenshots/concept-b/` (each with `REVIEW.md`), `docs/brand/screenshots/marks-board-1440.png`.
-- Validation set (lane `brand-system-validation`, in progress): `docs/brand/screenshots/{system,logo,social,landing,profile,claim}/`.
+- Validation set (lane `brand-system-validation`): `docs/brand/screenshots/{system,logo,social,landing,profile,claim}/`, each with `REVIEW.md`. Evaluation: `docs/brand/BRAND-VALIDATION.md`.
 
 ## Handoff log (append after each development session)
 
@@ -80,3 +80,9 @@ Approved name/domain (D-001), PREPTA URL and brand assets (D-008), licensed star
 - Two-axis review of `gate-a-decisions`: all high findings fixed (see `docs/review/LANE-LOG.md`).
 - Commands: `python3 docs/review/tools/check-fr-coverage.py` exit 0 (54/54). `node docs/brand/tools/contrast.mjs` exit 0. Stale-term scan: `grep -rn "claim_source\|Sponsor link\|Owner confirmed\|Editorially checked\|Business claimed" docs/0*.md GLOSSARY.md` hits only intentional history notes.
 - Migration state: none (no DB yet). Blockers: D-023…D-027 owner decisions, plus the production items above.
+
+### 2026-10-30 — Brand validation set
+- Built the shared design system, logo validation, social/story/OG, landing with the live MapLibre map (Natural Earth, public domain), phone `/explore` options board, profile pages and claim flow.
+- Checks run by Claude: `landing-interaction-check.mjs` exit 0 (17/17); `axe-check.mjs` profile + claim 192/192 exit 0; `contrast.mjs` exit 0. Builder-run: landing axe 48/48, components light/dark, logo PNG export.
+- Fixes: demo claim dates no longer in the future (13 re-shots); page-local notice patches replaced by `atlas.css` fixes (35 re-shots).
+- Blockers: owner decisions D-023…D-027 (in BRAND-VALIDATION §8), then `/to-tickets`.

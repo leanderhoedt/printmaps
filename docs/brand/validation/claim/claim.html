@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claim a shop — Print Shop Atlas</title>
+<meta name="description" content="Validation design: claim-your-shop flow and owner dashboard (Direction A). Fictional demo fixtures.">
+<script>
+  // ?step=entry|signin|sent|failed|evidence|submitted|competing|rejected|dashboard|dashboard-unconfigured · ?theme=dark|light
+  (function () { var p = new URLSearchParams(location.search), t = p.get('theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; })();
+</script>
+<!-- Fonts: Google Fonts for preview only; production self-hosts. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../../system/atlas.css">
+<link rel="stylesheet" href="../profile/pages.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<aside class="demo-strip" aria-label="Validation notice"><div class="container"><span>Illustrative · demo data</span><span id="step-label">Validation design · claim flow</span></div></aside>
+
+<header class="site-header" id="top-header">
+  <div class="container site-header__inner">
+    <a class="brand" href="#main" aria-label="Print Shop Atlas, home">
+      <svg class="brand__mark" aria-hidden="true"><use href="../../system/icons.svg#logo-mark"/></svg>
+      <span class="brand__word">Print Shop Atlas</span>
+      <span class="brand__tag">BE · Pilot</span>
+    </a>
+    <nav class="site-nav" aria-label="Primary"><ul><li><a href="../profile/profile-unclaimed.html">Explore</a></li><li><a href="#main">About</a></li><li><a href="#main">Add a shop</a></li></ul></nav>
+    <a class="btn btn--secondary btn--sm site-header__cta" href="?step=dashboard">For shop owners</a>
+    <button class="btn btn--secondary btn--sm site-header__menu" type="button" aria-expanded="false" aria-controls="top-menu"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-menu"/></svg>Menu</button>
+  </div>
+  <nav class="mobile-nav" id="top-menu" aria-label="Menu">
+    <ul><li><a href="../profile/profile-unclaimed.html">Explore <svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-chevron-right"/></svg></a></li><li><a href="#main">About <svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-chevron-right"/></svg></a></li><li><a href="#main">Add a shop <svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-chevron-right"/></svg></a></li></ul>
+    <a class="btn btn--secondary" href="?step=dashboard">For shop owners</a>
+    <p class="attribution">A project by PREPTA</p>
+  </nav>
+</header>
+
+<main id="main" class="container claim">
+
+  <!-- ===== Claim steps: main column + "about claiming" side column ===== -->
+  <div class="claim-layout" data-group="claim">
+    <div class="claim-main">
+
+      <section data-step="entry" aria-labelledby="h-entry">
+        <div class="form-stack">
+          <nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../profile/profile-unclaimed.html">Demo Quick Print 10</a></li><li aria-current="page">Claim</li></ol></nav>
+          <h1 id="h-entry">Claim Demo Quick Print 10.</h1>
+          <p class="t-lede">Claiming links your account to this business so you can keep its details accurate. It isn’t a quality seal, and it doesn’t verify capabilities.</p>
+          <div class="side-card">
+            <h2 class="side-card__title">What you can do after an editor approves</h2>
+            <ul class="ticks ticks--yes">
+              <li><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-check"/></svg><span>Propose changes to your details, capabilities and photos. Each change is reviewed, then labelled <b>Owner reported</b>.</span></li>
+              <li><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-check"/></svg><span>Download share images of your profile for your own channels.</span></li>
+              <li><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-check"/></svg><span>Unclaim or ask us to remove the listing at any time.</span></li>
+            </ul>
+          </div>
+          <div class="claim-actions"><a class="btn btn--primary btn--lg" href="?step=signin">Start claim</a><a class="btn btn--ghost" href="../profile/profile-unclaimed.html">Back to the profile</a></div>
+          <p class="t-caption">Takes about 3 minutes. Free. You never need PREPTA to claim, edit or be listed.</p>
+        </div>
+      </section>
+
+      <section data-step="signin" aria-labelledby="h-signin">
+        <form class="form-stack" action="?step=sent" method="get" novalidate>
+          <input type="hidden" name="step" value="sent">
+          <p class="t-label t-secondary">Step 1 of 3 · Sign in</p>
+          <h1 id="h-signin">Enter your work email.</h1>
+          <p class="t-lede">We’ll email you a one-time sign-in link. No password.</p>
+          <div class="field">
+            <label class="field__label" for="email">Work email</label>
+            <input class="input" id="email" name="email" type="email" autocomplete="email" placeholder="you@yourshop.be" aria-describedby="email-hint">
+            <p class="field__hint" id="email-hint">An address at your shop’s own website domain helps the review, but it’s only one signal.</p>
+          </div>
+          <div class="claim-actions"><button class="btn btn--primary btn--lg" type="submit">Email me a sign-in link</button><a class="btn btn--ghost" href="?step=entry">Back</a></div>
+          <p class="t-caption">You’ll see the same message whether or not an account exists for this address.</p>
+        </form>
+      </section>
+
+      <section data-step="sent" aria-labelledby="h-sent">
+        <div class="form-stack">
+          <p class="t-label t-secondary">Step 1 of 3 · Sign in</p>
+          <div class="state-panel" role="status"><div class="contour-field" data-contour="inbox"></div>
+            <span class="state-panel__icon" aria-hidden="true"><svg class="icon"><use href="../../system/icons.svg#ui-mail"/></svg></span>
+            <h1 id="h-sent">Check your inbox.</h1>
+            <p class="t-lede">We sent a sign-in link to <b>j.peeters@demo.example</b>. It expires in 60 minutes.</p>
+            <div class="claim-actions"><button class="btn btn--secondary" type="button" aria-disabled="true" aria-describedby="resend-wait">Send again</button><span class="t-caption" id="resend-wait">Available again in 0:42</span><a class="btn btn--ghost" href="?step=signin">Use a different email</a></div>
+          </div>
+          <p class="t-caption">Didn’t get it? Check spam, or wait a minute and send again.</p>
+        </div>
+      </section>
+
+      <section data-step="failed" aria-labelledby="h-failed">
+        <div class="form-stack">
+          <p class="t-label t-secondary">Step 1 of 3 · Sign in</p>
+          <div class="error-state" role="alert">
+            <div class="error-state__msg"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-alert"/></svg><div><h1 class="error-state__title" id="h-failed">We couldn’t send the email.</h1><p class="error-state__text">Nothing was sent, so there’s no link to look for. This is on our side. Try again in a minute.</p></div></div>
+            <div class="error-state__actions"><a class="btn btn--primary" href="?step=sent">Try again</a><a class="btn btn--secondary" href="?step=signin">Use a different email</a></div>
+          </div>
+          <p class="t-caption">If it keeps failing, <a href="#main">contact us</a>. We never mark an email as sent before our provider confirms it.</p>
+        </div>
+      </section>
+
+      <section data-step="evidence" aria-labelledby="h-evidence">
+        <form class="form-stack" action="?step=submitted" method="get" novalidate>
+          <input type="hidden" name="step" value="submitted">
+          <p class="t-label t-secondary">Step 2 of 3 · Evidence</p>
+          <h1 id="h-evidence">Show us you represent Demo Quick Print 10.</h1>
+          <p class="t-lede">Pick what you can share. More signals mean a faster review.</p>
+
+          <div class="error-summary" role="alert" aria-labelledby="err-title" tabindex="-1">
+            <h2 id="err-title"><svg class="icon icon--20" aria-hidden="true"><use href="../../system/icons.svg#ui-alert"/></svg>There’s 1 problem</h2>
+            <a href="#role">Choose your role at the business</a>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="role">Your role</label>
+            <span class="select"><select id="role" name="role" aria-invalid="true" aria-describedby="role-err"><option value="">Choose…</option><option>Owner</option><option>Manager</option><option>Employee</option><option>Other</option></select></span>
+            <p class="field__error" id="role-err"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-alert"/></svg>Choose your role at the business.</p>
+          </div>
+
+          <fieldset class="fieldset">
+            <legend>Evidence you can share</legend>
+            <div class="option-cards">
+              <label class="option-card"><input type="checkbox" name="ev" value="domain"><span><b>Email at the shop’s domain</b><small>This shop has no website on record, so this signal isn’t available.</small></span></label>
+              <label class="option-card"><input type="checkbox" name="ev" value="doc" checked><span><b>A document (private)</b><small>For example a company-register extract or an invoice header.</small></span></label>
+              <label class="option-card"><input type="checkbox" name="ev" value="call" checked><span><b>A phone callback</b><small>An editor calls a number you give us. It’s never shown publicly.</small></span></label>
+              <label class="option-card"><input type="checkbox" name="ev" value="other"><span><b>Something else</b><small>Explain in the notes below.</small></span></label>
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <span class="field__label" id="up-label">Documents <span class="opt">(private)</span></span>
+            <div class="file-drop"><input type="file" aria-labelledby="up-label" aria-describedby="up-meta up-rights"><svg class="icon icon--32" aria-hidden="true"><use href="../../system/icons.svg#ui-upload"/></svg><span class="file-drop__title">Drop a file or choose one</span><span class="file-drop__meta" id="up-meta">PDF, JPG or PNG · max 10 MB</span></div>
+            <ul class="uploads" aria-label="Uploaded documents">
+              <li class="upload-row"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-doc-check"/></svg><span><span class="upload-row__name">register-extract-demo.pdf</span><span class="upload-row__meta">240 KB · Uploaded · private</span></span><button class="btn btn--ghost btn--sm" type="button">Remove<span class="sr-only"> register-extract-demo.pdf</span></button></li>
+              <li class="upload-row"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-image"/></svg><span><span class="upload-row__name">invoice-header-demo.jpg</span><span class="upload-row__meta">1.8 MB · Uploading 64%</span><progress max="100" value="64" aria-label="Uploading invoice-header-demo.jpg">64%</progress></span><button class="btn btn--ghost btn--sm" type="button">Cancel<span class="sr-only"> upload of invoice-header-demo.jpg</span></button></li>
+            </ul>
+            <p class="rights-note" id="up-rights"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-eye-off"/></svg><span>Documents are private. Only editors see them, and we delete them 90 days after a decision.</span></p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="phone">Phone for the callback <span class="opt">(private)</span></label>
+            <input class="input" id="phone" name="phone" type="tel" autocomplete="tel" value="+32 9 000 00 00" aria-describedby="phone-hint">
+            <p class="field__hint" id="phone-hint">Demo number. Used only for this review, never shown on the profile.</p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="notes">Notes for the editor <span class="opt">(optional)</span></label>
+            <textarea class="textarea" id="notes" name="notes" maxlength="600" aria-describedby="notes-count">I run the shop with my partner. We print business cards and flyers digitally in the back room.</textarea>
+            <span class="field__counter" id="notes-count">96 / 600</span>
+          </div>
+
+          <div class="consent">
+            <label class="check"><input type="checkbox" name="notify" checked required><span>Email me about this claim <small>Required, so we can tell you the decision.</small></span></label>
+            <label class="check"><input type="checkbox" name="news"><span>Occasional news from Print Shop Atlas <small>Optional. Unticked unless you choose it. Not shared with anyone.</small></span></label>
+          </div>
+
+          <div class="claim-actions"><button class="btn btn--primary btn--lg" type="submit">Submit claim</button><a class="btn btn--ghost" href="?step=signin">Back</a></div>
+        </form>
+      </section>
+
+      <section data-step="submitted" aria-labelledby="h-submitted">
+        <div class="form-stack">
+          <p class="t-label t-secondary">Step 3 of 3 · Review</p>
+          <h1 id="h-submitted">Claim received.</h1>
+          <p class="t-lede">An editor will review it. You’ll get an email when there’s a decision. Nothing on the public profile changes until then.</p>
+          <div class="side-card"><ol class="stepper" aria-label="Claim progress, in review"><li class="is-done"><b>Requested</b><span>24 Oct 2026</span></li><li class="is-done"><b>Evidence</b><span>1 document, callback</span></li><li class="is-current" aria-current="step"><b>Editor review</b><span>Usually within 5 working days</span></li><li><b>Decision</b><span>—</span></li></ol></div>
+          <div class="claim-actions"><a class="btn btn--secondary" href="../profile/profile-unclaimed.html">Back to the profile</a><a class="btn btn--ghost" href="?step=evidence">Add more evidence</a></div>
+        </div>
+      </section>
+
+      <section data-step="competing" aria-labelledby="h-competing">
+        <div class="form-stack">
+          <p class="t-label t-secondary">Step 3 of 3 · Review</p>
+          <h1 id="h-competing">Your claim is in review.</h1>
+          <div class="notice notice--stacked" role="status"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-info"/></svg><span><b>Another request for this business is under review.</b> An editor will contact both parties. Nothing changes publicly until then.</span></div>
+          <div class="side-card"><ol class="stepper" aria-label="Claim progress, joint review"><li class="is-done"><b>Requested</b><span>24 Oct 2026</span></li><li class="is-done"><b>Evidence</b><span>1 document, callback</span></li><li class="is-current" aria-current="step"><b>Editor review</b><span>Joint review · may take longer</span></li><li><b>Decision</b><span>—</span></li></ol></div>
+          <p class="t-caption">We don’t share who else asked. If you work together, add a note so the editor can link both accounts to the shop.</p>
+          <div class="claim-actions"><a class="btn btn--secondary" href="?step=evidence">Add a note or evidence</a></div>
+        </div>
+      </section>
+
+      <section data-step="rejected" aria-labelledby="h-rejected">
+        <div class="form-stack">
+          <p class="t-label t-secondary">Decision</p>
+          <h1 id="h-rejected">Claim not approved.</h1>
+          <div class="reason"><b>Reason from the editor</b><p>The document didn’t show a link between your name and Demo Quick Print 10, and we couldn’t reach the shop for a callback.</p></div>
+          <div class="side-card"><ol class="stepper" aria-label="Claim progress, not approved"><li class="is-done"><b>Requested</b><span>24 Oct 2026</span></li><li class="is-done"><b>Evidence</b><span>1 document</span></li><li class="is-done"><b>Editor review</b><span>28 Oct 2026</span></li><li class="is-rejected" aria-current="step"><b>Not approved</b><span>29 Oct 2026 · reply to reopen</span></li></ol></div>
+          <div class="claim-actions"><a class="btn btn--primary" href="?step=evidence">Reply with more evidence</a><a class="btn btn--ghost" href="#main">Contact us</a></div>
+          <p class="t-caption">The public profile is unchanged. Your documents are deleted 90 days after this decision.</p>
+        </div>
+      </section>
+    </div>
+
+    <aside class="claim-side" aria-label="About this claim">
+      <div class="mini-shop">
+        <p class="catalogue-no">No. 010 · Ghent · city-level</p>
+        <p class="mini-shop__name">Demo Quick Print 10</p>
+        <p class="t-small t-secondary"><span class="prov prov--unknown">Digital — not confirmed</span></p>
+        <span class="claimed-badge" style="background:none;border:1.5px dashed var(--color-border-strong)">Not claimed yet</span>
+      </div>
+      <div class="side-card">
+        <h2 class="side-card__title">What claiming is not</h2>
+        <ul class="ticks ticks--no">
+          <li><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-close"/></svg><span>Not a quality seal or endorsement</span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-close"/></svg><span>Not a capability check. Editors check capabilities separately, with evidence.</span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-close"/></svg><span>Not linked to PREPTA. You never need PREPTA to be listed.</span></li>
+        </ul>
+      </div>
+      <p class="rights-note"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-eye-off"/></svg><span>Your email, phone and documents stay private. They never appear on the public profile.</span></p>
+    </aside>
+  </div>
+
+  <!-- ===== Owner dashboard (approved) ===== -->
+  <section data-step="dashboard dashboard-unconfigured" data-group="dash" aria-labelledby="h-dash">
+    <div class="dash-head">
+      <div><p class="t-label t-secondary">Owner area</p><h1 id="h-dash">Your shops</h1></div>
+      <p class="t-small t-secondary">Signed in as j.peeters@demo.example · <a href="#main">Sign out</a></p>
+    </div>
+    <div class="notice notice--stacked" style="margin-top:var(--s-6)" role="status"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-check"/></svg><span><b>You manage Demo Quick Print 10.</b> Your edits are reviewed before they go live.</span></div>
+
+    <div class="dash-grid">
+      <div class="dash-main">
+        <section aria-labelledby="owned-title">
+          <div class="section-head block-head"><h2 class="t-h3" id="owned-title">Shops you manage</h2></div>
+          <div style="display:grid;gap:12px">
+            <div class="owned">
+              <div><p class="owned__name">Demo Quick Print 10</p><p class="owned__meta"><span class="claimed-badge"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-key"/></svg>Owner claimed · since 29 Oct 2026</span><span>Ghent · No. 010</span><span class="mod-badge mod-badge--pending">1 proposal pending</span></p></div>
+              <div class="owned__actions"><a class="btn btn--secondary btn--sm" href="../profile/profile-unclaimed.html">View profile</a><a class="btn btn--primary btn--sm" href="#proposal">Edit details</a></div>
+            </div>
+            <div class="owned">
+              <div><p class="owned__name">Demo Print House 01</p><p class="owned__meta"><span class="claimed-badge"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-key"/></svg>Owner claimed · since 14 Aug 2026</span><span>Ghent · No. 001</span><span class="mod-badge mod-badge--published">Up to date</span></p></div>
+              <div class="owned__actions"><a class="btn btn--secondary btn--sm" href="../profile/profile-claimed.html">View profile</a><a class="btn btn--secondary btn--sm" href="#kit">Share kit</a></div>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="proposal-title" id="proposal">
+          <div class="section-head block-head"><h2 class="t-h3" id="proposal-title">Your proposed changes · Demo Quick Print 10</h2><p>Live after an editor reviews them.</p></div>
+          <div class="diff">
+            <div class="diff__head"><b>Submitted 29 Oct 2026</b><span class="mod-badge mod-badge--pending">Pending review</span></div>
+            <div class="diff__row"><span class="diff__field">Website</span><span class="diff__before"><span class="diff__label">Now</span>Not listed</span><span class="diff__after"><span class="diff__label">Proposed</span>demo-quick-print-10.example</span></div>
+            <div class="diff__row"><span class="diff__field">Digital · provision</span><span class="diff__before"><span class="diff__label">Now</span>Not confirmed · Imported</span><span class="diff__after"><span class="diff__label">Proposed</span>In-house · will show as <b>Owner reported</b></span></div>
+            <div class="diff__row"><span class="diff__field">Client types</span><span class="diff__before"><span class="diff__label">Now</span>Not provided</span><span class="diff__after"><span class="diff__label">Proposed</span>Consumer, business</span></div>
+          </div>
+          <p class="t-caption" style="margin-top:12px">Evidence labels stay truthful: your changes show as <b>Owner reported</b>. Only an editor’s evidence check shows <b>Editor checked</b>.</p>
+        </section>
+
+        <section aria-labelledby="kit-title" id="kit">
+          <div class="section-head block-head"><h2 class="t-h3" id="kit-title">Share kit · Demo Print House 01</h2><p>Images made from your public listing. Download and post them anywhere.</p></div>
+          <div class="kit">
+            <figure><div class="share-preview"><div class="share-mini share-mini--tall" role="img" aria-label="Instagram 4:5 preview: Demo Print House 01, Ghent. Offset (sheetfed) and digital in-house."><span class="share-mini__kicker">The Print Map · No. 001</span><span class="share-mini__name">Demo Print House 01</span><span class="share-mini__cap"><span class="prov prov--in">Offset · in-house</span></span><span class="share-mini__cap"><span class="prov prov--in">Digital · in-house</span></span><span class="share-mini__foot"><svg class="icon icon--16" aria-hidden="true"><use href="../../system/icons.svg#logo-mark-small"/></svg>Print Shop Atlas</span></div></div><figcaption><b>Instagram post</b><span class="t-caption">1080×1350 PNG</span><a class="btn btn--secondary btn--sm" href="#kit"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-download"/></svg>Download</a></figcaption></figure>
+            <figure><div class="share-preview"><div class="share-mini share-mini--story" role="img" aria-label="Instagram story preview: Demo Print House 01, Ghent."><span class="share-mini__kicker">Find us on</span><span class="share-mini__name">Print Shop Atlas</span><span class="share-mini__cap">Demo Print House 01 · Ghent</span><span class="share-mini__foot"><svg class="icon icon--16" aria-hidden="true"><use href="../../system/icons.svg#logo-mark-small"/></svg>Link in bio</span></div></div><figcaption><b>Story</b><span class="t-caption">1080×1920 PNG</span><a class="btn btn--secondary btn--sm" href="#kit"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-download"/></svg>Download</a></figcaption></figure>
+            <figure><div class="share-preview"><img src="../../screenshots/social/og-shop-1200x630.png" width="1200" height="630" alt="Link preview: Demo Print House 01, Ghent, with three in-house capabilities and their evidence labels."></div><figcaption><b>Link preview</b><span class="t-caption">1200×630 PNG</span><a class="btn btn--secondary btn--sm" href="../../screenshots/social/og-shop-1200x630.png" download><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-download"/></svg>Download</a></figcaption></figure>
+          </div>
+          <p class="t-caption" style="margin-top:12px">No marketing opt-in needed. Your logo appears only if you upload it with rights to use it in share images.</p>
+        </section>
+      </div>
+
+      <div class="dash-side">
+        <div class="side-card">
+          <h2 class="side-card__title">Profile link</h2>
+          <p class="t-small t-mono" style="overflow-wrap:anywhere">printshopatlas.example/shops/demo-print-house-01</p>
+          <button class="btn btn--secondary btn--sm" type="button"><svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-copy"/></svg>Copy profile link</button>
+        </div>
+        <div class="side-card">
+          <h2 class="side-card__title">Keep it accurate</h2>
+          <p class="t-small t-secondary">Confirm your details once a year. Profiles not checked for 12 months are flagged for an editor.</p>
+          <a class="btn btn--ghost btn--sm" href="#proposal" style="justify-self:start">Confirm details</a>
+        </div>
+        <div class="resource-panel" data-only="dashboard">
+          <p class="resource-panel__label">Provided by PREPTA</p>
+          <h2 class="resource-panel__title">Preparing files for print?</h2>
+          <p class="resource-panel__text">PREPTA’s preflight checks can help. Optional, and never needed to claim, edit or publish your listing.</p>
+          <a class="btn btn--secondary btn--sm" href="https://prepta.example" target="_blank" rel="noopener noreferrer">Open PREPTA <svg class="icon" aria-hidden="true"><use href="../../system/icons.svg#ui-external"/></svg><span class="sr-only">(opens in a new tab)</span></a>
+        </div>
+        <p class="v-note" data-only="dashboard"><b>Validation note · configured state</b>Shown only in owner areas, and only when <code>NEXT_PUBLIC_PREPTA_URL</code> plus approved copy exist. This demo links to the test-only placeholder https://prepta.example.</p>
+        <p class="v-note" data-only="dashboard-unconfigured"><b>Validation note · not configured</b><code>NEXT_PUBLIC_PREPTA_URL</code> is unset, so the PREPTA panel renders nothing: no empty slot, no placeholder.</p>
+        <p class="attribution attribution--sm">A project by PREPTA</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container site-footer__grid">
+    <div class="site-footer__brand"><span class="stripe" aria-hidden="true"></span><a class="brand" href="#main"><svg class="brand__mark" aria-hidden="true"><use href="../../system/icons.svg#logo-mark"/></svg><span class="brand__word" style="font-size:18px">Print Shop Atlas</span></a></div>
+    <div class="site-footer__about"><p class="attribution">A project by PREPTA</p><p>Print Shop Atlas is a free print-industry resource. Listings are never ranked by commercial affiliation.</p></div>
+    <nav class="site-footer__nav" aria-label="Footer"><ul><li><a href="#main">Methodology</a></li><li><a href="#main">Privacy</a></li><li><a href="#main">Terms</a></li><li><a href="#main">Corrections</a></li><li><a href="#main">Contact</a></li></ul></nav>
+    <p class="site-footer__fine">“PREPTA” becomes a link only when <code>NEXT_PUBLIC_PREPTA_URL</code> is configured. “Print Shop Atlas” is a working name. Fictional demo shops for layout validation.</p>
+  </div>
+</footer>
+
+<script src="../../system/signatures.js"></script>
+<script>
+  (function () {
+    var steps = ['entry', 'signin', 'sent', 'failed', 'evidence', 'submitted', 'competing', 'rejected', 'dashboard', 'dashboard-unconfigured'];
+    var step = new URLSearchParams(location.search).get('step');
+    if (steps.indexOf(step) < 0) step = 'entry';
+    var dash = step.indexOf('dashboard') === 0;
+    document.querySelector('[data-group="claim"]').hidden = dash;
+    document.querySelectorAll('[data-step]').forEach(function (el) { el.hidden = el.dataset.step.split(' ').indexOf(step) < 0; });
+    document.querySelectorAll('[data-only]').forEach(function (el) { el.hidden = el.dataset.only !== step; });
+    document.getElementById('step-label').textContent = 'Validation design · claim flow · ' + step;
+    document.querySelectorAll('[data-contour]').forEach(function (el) { if (el.offsetParent === null) return; var r = el.getBoundingClientRect(); el.innerHTML = psaSignatures.contour(el.dataset.contour, { width: Math.round(r.width) || 600, height: Math.round(r.height) || 300 }); });
+    var hdr = document.getElementById('top-header'), btn = hdr.querySelector('.site-header__menu');
+    btn.addEventListener('click', function () { var open = hdr.classList.toggle('is-open'); btn.setAttribute('aria-expanded', String(open)); });
+  })();
+</script>
+</body>
+</html>

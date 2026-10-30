@@ -4,7 +4,8 @@
 // Run (no repo dependencies yet; uses the installed Google Chrome):
 //   npm i --prefix "$TMPDIR/pw" playwright-core@1.56.1
 //   PW_CORE="$TMPDIR/pw/node_modules/playwright-core/index.mjs" node docs/brand/tools/axe-check.mjs [page.html ...]
-// With no arguments it checks both Gate A concept prototypes.
+// With no arguments it checks both Gate A concept prototypes. Arguments may be repo-relative files or http(s) URLs.
+// Pages that load the external icon sprite need http: `python3 -m http.server 8765 -d docs/brand` and pass http://localhost:8765/... URLs.
 // axe-core 4.10.2 is injected from cdnjs (network needed), with the WCAG 2.0–2.2 A/AA and best-practice tags.
 
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -28,10 +29,10 @@ const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-prac
 const browser = await chromium.launch({ channel: 'chrome' });
 let failures = 0;
 for (const file of pages) {
-  const url = pathToFileURL(path.join(repo, file)).href;
+  const url = /^https?:/.test(file) ? file : pathToFileURL(path.join(repo, file)).href;
   for (const [query, width, height] of cases) {
     const page = await browser.newPage({ viewport: { width, height } });
-    await page.goto(`${url}?${query}`);
+    await page.goto(`${url}${url.includes('?') ? '&' : '?'}${query}`);
     await page.waitForTimeout(1200);
     await page.addScriptTag({ url: 'https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.2/axe.min.js' });
     const result = await page.evaluate((t) => axe.run(document, { runOnly: { type: 'tag', values: t } }), tags);

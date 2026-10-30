@@ -1,0 +1,21 @@
+{
+  "note": "Shared by build-plate.mjs (static SVG plate) and atlas-map.js (live map) so both frame Belgium identically.",
+  "view": { "w": 2.45, "s": 49.45, "e": 6.5, "n": 51.56 },
+  "maxBounds": [[-2.5, 47.2], [10.5, 54.8]],
+  "plateWidth": 480,
+  "contourSlug": "belgium",
+  "labels": [
+    { "text": "BELGIUM", "kind": "country", "at": [5.12, 50.1] },
+    { "text": "NETHERLANDS", "kind": "country", "at": [5.22, 51.74] },
+    { "text": "FRANCE", "kind": "country", "at": [3.35, 49.82] },
+    { "text": "GERMANY", "kind": "country", "at": [6.9, 50.42] },
+    { "text": "LUXEMBOURG", "kind": "country", "at": [6.12, 49.86], "small": true },
+    { "text": "North Sea", "kind": "water", "at": [2.62, 51.47] }
+  ],
+  "cities": {
+    "ghent": { "label": "Ghent", "bounds": [[3.645, 51.012], [3.813, 51.103]], "aliases": ["ghent", "gent", "gand", "9000"] },
+    "antwerp": { "label": "Antwerp", "center": [4.404, 51.212], "aliases": ["antwerp", "antwerpen", "anvers", "2000"] },
+    "brussels": { "label": "Brussels", "center": [4.353, 50.845], "aliases": ["brussels", "bruxelles", "brussel", "1000"] },
+    "liege": { "label": "Liège", "center": [5.573, 50.642], "aliases": ["liege", "liège", "luik", "lüttich", "4000"] }
+  }
+}

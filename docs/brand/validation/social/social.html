@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Social Assets</title>
+<!-- Preview only: production self-hosts these OFL fonts; the server renderer embeds static TTF. -->
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=block" rel="stylesheet">
+<style>
+  /* Tokens: docs/brand/DESIGN-TOKENS.md (no shared atlas.css existed when this was built) */
+  :root {
+    --paper:#F7F4ED; --panel:#FFFEFB; --ink:#192126; --muted:#59636A; --line:#D9D7CF;
+    --vermillion:#EC5037; --vermillion-ink:#C2381F; --cobalt:#2B52CE; --sage:#C7D9CE;
+    --dark-muted:#BAC5CB; --dark-cobalt:#89A2FF;
+    --map-land:#F1ECE2; --map-water:#CFDCEB; --map-street:#FFFFFF; --map-arterial:#E9E1D1;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; }
+  body { background:#E9E6DE; font:16px/1.5 "IBM Plex Sans", system-ui, sans-serif; color:var(--ink); }
+
+  /* board view */
+  .board { padding:40px; display:grid; grid-template-columns:repeat(auto-fill, minmax(460px, 1fr)); gap:36px; align-items:start; }
+  .board h1 { grid-column:1/-1; font:700 34px/1.05 "Space Grotesk", sans-serif; letter-spacing:-.02em; margin:0; }
+  .board > p { grid-column:1/-1; margin:-20px 0 0; color:var(--muted); max-width:90ch; }
+  .slot { display:flex; flex-direction:column; gap:10px; }
+  .slot .cap { font:500 12px/1.3 "IBM Plex Mono", monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .scaler { position:relative; overflow:hidden; box-shadow:0 1px 0 rgb(0 0 0 / .06), 0 10px 30px rgb(25 33 38 / .12); }
+  .scaler > .ab { position:absolute; left:0; top:0; transform-origin:0 0; }
+
+  /* artboards */
+  .ab { position:relative; overflow:hidden; font-family:"IBM Plex Sans", sans-serif; }
+  .ab .contours { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  .mono { font-family:"IBM Plex Mono", monospace; letter-spacing:.06em; text-transform:uppercase; }
+  .disp { font-family:"Space Grotesk", sans-serif; font-weight:700; letter-spacing:-.03em; line-height:.96; margin:0; }
+  .flag { display:inline-block; border:2px solid currentColor; padding:8px 12px 7px; line-height:1; }
+  .red { background:var(--vermillion-ink); color:var(--paper); }
+  .inkp { background:var(--ink); color:var(--paper); }
+  .paperp { background:var(--paper); color:var(--ink); }
+
+  /* plate: map crop with crop marks, grid refs, numbered markers */
+  .plate { position:absolute; }
+  .plate .frame { position:absolute; inset:0; overflow:hidden; }
+  .plate .frame > svg { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .plate.dark { --map-land:#1C2226; --sage:#2B3B33; --map-water:#22364C; --line:#3E484E; --map-street:#2C363C; --map-arterial:#3A454C; --muted:#8F9AA1; --cobalt:#89A2FF; }
+  .refs { position:absolute; display:flex; justify-content:space-around; color:var(--refc); font:500 var(--rf)/1 "IBM Plex Mono", monospace; }
+  .refs.x { left:0; right:0; top:calc(var(--rf) * -1.9); }
+  .refs.y { top:0; bottom:0; left:calc(var(--rf) * -1.7); flex-direction:column; }
+  .pin { position:absolute; transform:translate(-50%, -100%); font:500 calc(12px * var(--ps))/1 "IBM Plex Mono", monospace; min-width:2.4em; height:1.85em; padding:0 .4em; border-radius:.33em; background:var(--ink); color:var(--paper); display:grid; place-items:center; letter-spacing:.02em; }
+  .pin::after { content:""; position:absolute; left:50%; bottom:-.42em; margin-left:-.42em; border:.42em solid transparent; border-bottom:0; border-top-color:var(--ink); }
+  .pin.sel { font-size:calc(14px * var(--ps)); background:var(--vermillion-ink); color:#fff; outline:calc(3px * var(--ps)) solid var(--ink); box-shadow:0 0 0 calc(7px * var(--ps)) rgb(236 80 55 / .5); z-index:2; }
+  .pin.sel::after { border-top-color:var(--vermillion-ink); }
+  .plate.dark .pin { background:var(--paper); color:var(--ink); }
+  .plate.dark .pin::after { border-top-color:var(--paper); }
+  .plate.dark .pin.sel { background:var(--vermillion-ink); color:#fff; outline-color:var(--paper); }
+  .plate.dark .pin.sel::after { border-top-color:var(--vermillion-ink); }
+  .cl { position:absolute; transform:translate(-50%, -50%); width:calc(34px * var(--ps)); height:calc(34px * var(--ps)); border-radius:50%; background:var(--cobalt); color:#fff; font:500 calc(14px * var(--ps))/1 "IBM Plex Mono", monospace; display:grid; place-items:center; box-shadow:0 0 0 calc(3px * var(--ps)) rgb(43 82 206 / .25); }
+  .plate.dark .cl { background:#89A2FF; color:var(--ink); }
+
+  .tick { position:absolute; display:block; }
+
+  /* lockup */
+  .lock { display:flex; align-items:center; gap:calc(var(--F) * .32); }
+  .lock svg { width:calc(var(--F) * 1.62); height:calc(var(--F) * 1.62); flex:none; }
+  .lock .w { font:700 var(--F)/1 "Space Grotesk", sans-serif; letter-spacing:-.02em; white-space:nowrap; }
+
+  /* single-asset mode */
+  html[data-asset] body { background:transparent; }
+  html[data-asset] .board { display:none; }
+  #solo { display:none; }
+  html[data-asset] #solo { display:block; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <!-- Mark 1 · Sheet Point, geometry identical to docs/brand/logo/psa-mark.svg -->
+  <symbol id="m64" viewBox="0 0 64 64">
+    <g style="fill:var(--marks)"><rect x="2" y="16" width="10" height="3"/><rect x="16" y="2" width="3" height="10"/><rect x="52" y="16" width="10" height="3"/><rect x="45" y="2" width="3" height="10"/><rect x="2" y="45" width="10" height="3"/><rect x="16" y="52" width="3" height="10"/><rect x="52" y="45" width="10" height="3"/><rect x="45" y="52" width="3" height="10"/></g>
+    <rect x="16" y="16" width="32" height="32" style="fill:var(--sheet)"/>
+    <circle cx="36" cy="29" r="5" style="fill:#C2381F"/>
+  </symbol>
+  <!-- Original fictional basemap from the Concept A prototype (not real geography). -->
+  <symbol id="basemap" viewBox="0 0 1600 1100">
+    <rect width="1600" height="1100" style="fill:var(--map-land)"/>
+    <g style="fill:var(--sage);opacity:.72">
+      <path d="M170 120 L470 86 Q500 84 506 112 L536 248 Q542 274 516 284 L340 336 Q318 342 304 326 L196 290 Q176 284 172 262 Z"/>
+      <path d="M1036 784 C1090 726 1214 728 1262 790 C1300 846 1250 924 1166 934 C1086 942 1022 886 1028 826 Z"/>
+      <rect x="752" y="300" width="96" height="70" rx="8"/>
+      <path d="M112 640 L292 604 Q312 600 318 620 L340 752 Q344 772 324 778 L160 812 Q140 816 136 796 Z"/>
+      <path d="M1290 150 L1450 120 L1480 230 L1330 262 Z"/>
+      <rect x="560" y="842" width="120" height="64" rx="8"/>
+    </g>
+    <g style="fill:none;stroke:var(--map-water);stroke-linecap:round;stroke-linejoin:round">
+      <path d="M-30 372 C170 352 300 466 430 516 S640 556 702 640 S772 820 904 862 S1182 902 1302 1002 S1500 1080 1650 1120" style="stroke-width:56"/>
+      <path d="M984 -30 C962 116 902 220 842 300 S716 420 690 520 S682 604 702 640" style="stroke-width:34"/>
+      <path d="M1650 296 L1310 356 L1176 404" style="stroke-width:20"/>
+    </g>
+    <rect x="1036" y="380" width="200" height="54" rx="4" transform="rotate(-14 1136 407)" style="fill:var(--map-water)"/>
+    <g style="fill:none;stroke-linecap:round;stroke-linejoin:round">
+      <g style="stroke:var(--line);stroke-width:9">
+        <path d="M560 300 L1080 330M540 452 L1120 470M560 600 L1100 620M600 724 L1000 742M640 258 L620 762M760 228 L740 782M880 228 L900 792M1000 280 L1020 762M90 420 L484 440M110 902 L600 864M1180 204 L1570 162M1200 982 L1590 944M1300 520 L1340 1010M250 230 L292 1010M1180 640 L1590 690M420 140 L470 1000M150 520 L470 520M1110 820 L1580 800"/>
+      </g>
+      <g style="stroke:var(--map-street);stroke-width:6">
+        <path d="M560 300 L1080 330M540 452 L1120 470M560 600 L1100 620M600 724 L1000 742M640 258 L620 762M760 228 L740 782M880 228 L900 792M1000 280 L1020 762M90 420 L484 440M110 902 L600 864M1180 204 L1570 162M1200 982 L1590 944M1300 520 L1340 1010M250 230 L292 1010M1180 640 L1590 690M420 140 L470 1000M150 520 L470 520M1110 820 L1580 800"/>
+      </g>
+      <g style="stroke:var(--line);stroke-width:17">
+        <path d="M-30 560 L200 540 L520 520M800 -30 L820 222M1650 640 L1300 600 L1128 560M760 1130 L780 940 L820 792M300 -30 L420 200 L556 330M1330 1130 L1230 880 L1060 760"/>
+      </g>
+      <g style="stroke:var(--map-arterial);stroke-width:12">
+        <path d="M-30 560 L200 540 L520 520M800 -30 L820 222M1650 640 L1300 600 L1128 560M760 1130 L780 940 L820 792M300 -30 L420 200 L556 330M1330 1130 L1230 880 L1060 760"/>
+      </g>
+      <path d="M520 380 C560 240 760 200 900 230 S1120 330 1130 480 S1060 760 900 790 S600 780 540 660 S480 470 520 380 Z" style="stroke:var(--line);stroke-width:21"/>
+      <path d="M520 380 C560 240 760 200 900 230 S1120 330 1130 480 S1060 760 900 790 S600 780 540 660 S480 470 520 380 Z" style="stroke:var(--map-arterial);stroke-width:14"/>
+      <path d="M-30 990 C300 946 600 902 760 866 S1100 768 1300 704 S1500 646 1650 606" style="stroke:var(--muted);stroke-width:4;opacity:.55"/>
+      <path d="M-30 990 C300 946 600 902 760 866 S1100 768 1300 704 S1500 646 1650 606" style="stroke:var(--map-land);stroke-width:2;stroke-dasharray:12 12"/>
+    </g>
+    <g style="fill:var(--muted);font-family:'IBM Plex Sans',sans-serif;font-weight:500;font-size:14px;letter-spacing:.14em">
+      <text x="842" y="282">CENTRE</text>
+      <text x="1110" y="352">OLD DOCK</text>
+      <text x="836" y="946">STATION</text>
+      <text x="262" y="196">NORTH PARK</text>
+      <text x="168" y="586">WEST WORKS</text>
+      <text x="1270" y="560">EAST END</text>
+    </g>
+    <g style="fill:var(--cobalt);opacity:.75;font-family:'IBM Plex Sans',sans-serif;font-style:italic;font-weight:500;font-size:15px;letter-spacing:.06em">
+      <text transform="translate(300 420) rotate(21)">River</text>
+      <text transform="translate(1130 920) rotate(18)">River</text>
+      <text transform="translate(1400 330) rotate(-10)">Canal</text>
+    </g>
+  </symbol>
+</svg>
+
+<main class="board" id="board">
+  <h1>Social and preview assets: Direction A (Printed Atlas)</h1>
+  <p>High-impact artboards in A's own language: <b>Vermilion field</b>, <b>Ink plate</b> and <b>Paper plate</b> (DESIGN-TOKENS §1). They are recognisable without the logo through the crop-mark frame, numbered markers, plate captions, grid references and the contour field. Every number comes from the labelled demo fixtures. <b>ILLUSTRATIVE · DEMO DATA.</b></p>
+</main>
+<div id="solo"></div>
+
+<script>
+/* ---------- data: shared demo fixtures (fictional) ---------- */
+// Positions on the 1600x1100 illustrative basemap (same as the Concept A prototype).
+const SHOPS = { '01':[770,520], '02':[585,690], '04':[1180,760], '05':[850,382], '06':[420,560], '07':[720,650], '08':[980,812], '09':[650,440] };
+const CLUSTER = { at:[1010,330], n:2 }; // shops 03 and 10
+const TOTAL = Object.keys(SHOPS).length + CLUSTER.n; // 10
+const INHOUSE_OFFSET_OR_DIGITAL = 3; // 01, 07, 09 per fixtures
+
+/* ---------- helpers ---------- */
+function rng(seed) { // deterministic per city slug (S6 contour field)
+  let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function contours(seed, w, h, cx, cy, n, step, stroke) {
+  const r = rng(seed), ph = [r() * 6.28, r() * 6.28, r() * 6.28], amp = [0.11, 0.06, 0.03], fr = [2, 3, 5];
+  let p = '';
+  for (let i = 0; i < n; i++) {
+    let d = ''; const base = step * (i + 1);
+    for (let k = 0; k <= 120; k++) {
+      const a = k / 120 * Math.PI * 2; let m = 1;
+      for (let j = 0; j < 3; j++) m += amp[j] * Math.sin(fr[j] * a + ph[j] + i * 0.42);
+      d += (k ? 'L' : 'M') + (cx + Math.cos(a) * base * m * 1.22).toFixed(1) + ' ' + (cy + Math.sin(a) * base * m).toFixed(1);
+    }
+    p += `<path d="${d}Z"/>`;
+  }
+  return `<svg class="contours" viewBox="0 0 ${w} ${h}" aria-hidden="true"><g fill="none" stroke="${stroke}" stroke-width="2">${p}</g></svg>`;
+}
+function cropMarks(len, gap, width, color) { // S2: ticks on the frame's edge lines, outside the corners, never touching
+  const o = -(gap + len), t = (st) => `<i class="tick" style="background:${color};${st}"></i>`;
+  return t(`left:${o}px;top:0;width:${len}px;height:${width}px`) + t(`left:0;top:${o}px;width:${width}px;height:${len}px`)
+    + t(`right:${o}px;top:0;width:${len}px;height:${width}px`) + t(`right:0;top:${o}px;width:${width}px;height:${len}px`)
+    + t(`left:${o}px;bottom:0;width:${len}px;height:${width}px`) + t(`left:0;bottom:${o}px;width:${width}px;height:${len}px`)
+    + t(`right:${o}px;bottom:0;width:${len}px;height:${width}px`) + t(`right:0;bottom:${o}px;width:${width}px;height:${len}px`);
+}
+// plate({x,y,w,h, view:[vx,vy,vw,vh], ps, dark, show:[ids] | 'all', sel, refs, crop:{len,gap,width,color}, refc, rf})
+function plate(o) {
+  const [vx, vy, vw, vh] = o.view;
+  const pct = ([px, py]) => `left:${((px - vx) / vw * 100).toFixed(2)}%;top:${((py - vy) / vh * 100).toFixed(2)}%`;
+  const ids = o.show === 'all' ? Object.keys(SHOPS) : o.show;
+  const pins = ids.map((id) => `<span class="pin${id === o.sel ? ' sel' : ''}" style="${pct(SHOPS[id])}">${id}</span>`).join('');
+  const cl = o.show === 'all' ? `<span class="cl" style="${pct(CLUSTER.at)}">${CLUSTER.n}</span>` : '';
+  const refs = o.refs ? `<div class="refs x" style="--refc:${o.refc};--rf:${o.rf}px">${'ABCDE'.split('').map((c) => `<span>${c}</span>`).join('')}</div><div class="refs y" style="--refc:${o.refc};--rf:${o.rf}px">${'1234'.split('').map((c) => `<span>${c}</span>`).join('')}</div>` : '';
+  const crop = o.crop ? cropMarks(o.crop.len, o.crop.gap, o.crop.width, o.crop.color) : '';
+  return `<div class="plate${o.dark ? ' dark' : ''}" style="left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px;--ps:${o.ps}">
+    ${crop}${refs}
+    <div class="frame" style="${o.border ? `outline:${o.border};outline-offset:0` : ''}"><svg viewBox="${vx} ${vy} ${vw} ${vh}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#basemap" x="0" y="0" width="1600" height="1100"/></svg>${pins}${cl}</div>
+  </div>`;
+}
+function lockup(F, onDark) {
+  const v = onDark ? '--sheet:#F7F4ED;--marks:#F7F4ED;color:#F7F4ED' : '--sheet:#192126;--marks:#192126;color:#192126';
+  return `<span class="lock" style="--F:${F}px;${v}"><svg aria-hidden="true"><use href="#m64"/></svg><span class="w">Print Shop Atlas</span></span>`;
+}
+// S7 halftone density: real counts per plate square (A–E × 1–4) from the markers inside the plate view
+function halftone(view, cell, color, label) {
+  const [vx, vy, vw, vh] = view, counts = Array.from({ length: 4 }, () => Array(5).fill(0));
+  const add = ([x, y], n) => { const c = Math.floor((x - vx) / vw * 5), r = Math.floor((y - vy) / vh * 4); if (c >= 0 && c < 5 && r >= 0 && r < 4) counts[r][c] += n; };
+  Object.values(SHOPS).forEach((p) => add(p, 1)); add(CLUSTER.at, CLUSTER.n);
+  const max = Math.max(...counts.flat());
+  let dots = '';
+  counts.forEach((row, r) => row.forEach((n, c) => {
+    const rad = n ? (cell * 0.12 + cell * 0.3 * Math.sqrt(n / max)) : cell * 0.05;
+    dots += `<circle cx="${c * cell + cell / 2}" cy="${r * cell + cell / 2}" r="${rad.toFixed(1)}" fill="${color}" opacity="${n ? 1 : .45}"/>`;
+  }));
+  return `<figure style="margin:0;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:10px"><svg width="${cell * 5}" height="${cell * 4}" viewBox="0 0 ${cell * 5} ${cell * 4}" aria-hidden="true">${dots}</svg><figcaption class="mono" style="font-size:18px">${label}</figcaption></figure>`;
+}
+
+/* ---------- artboards ---------- */
+const A = {};
+const PLATE_VIEW = [330, 250, 1000, 640]; // A–E × 1–4 crop of the Ghent plate
+
+A['ig-cover'] = { w:1080, h:1350, label:'Instagram 4:5 cover · Vermilion field', alt:'The Print Map, number 01: Where do people print in Ghent? Map plate of Ghent with 10 demo shops. 10 demo shops mapped; 3 print offset or digital in-house. Print Shop Atlas, a project by PREPTA. Illustrative, demo data.', html: () => `
+  <div class="ab red" style="width:1080px;height:1350px">
+    ${contours('ghent', 1080, 1350, 640, 760, 9, 70, 'rgb(247 244 237 / .13)')}
+    <div class="mono" style="position:absolute;left:64px;top:64px;font-size:26px">The Print Map — No. 01</div>
+    <div class="mono flag" style="position:absolute;right:64px;top:56px;font-size:20px">Illustrative · demo data</div>
+    <h2 class="disp" style="position:absolute;left:60px;top:138px;font-size:74px;line-height:1.0;letter-spacing:-.025em">Where do people<br>print in</h2>
+    <h2 class="disp" style="position:absolute;left:52px;top:268px;font-size:262px;line-height:.9">Ghent<span style="color:#192126">?</span></h2>
+    ${plate({ x:118, y:560, w:898, h:440, view:PLATE_VIEW, ps:1.9, show:'all', sel:'01', refs:true, refc:'#F7F4ED', rf:22, crop:{ len:22, gap:12, width:3, color:'#F7F4ED' } })}
+    <div class="mono" style="position:absolute;left:118px;top:1046px;font-size:20px">Plate 01 — Ghent · 51.05° N 3.72° E · illustrative basemap</div>
+    <div style="position:absolute;left:64px;top:1094px;display:flex;align-items:flex-end;gap:26px">
+      <span class="disp" style="font-size:150px;line-height:.8">${TOTAL}</span>
+      <span style="padding-bottom:4px"><span class="disp" style="display:block;font-size:46px;letter-spacing:-.015em">demo shops mapped</span><span style="display:block;font:500 32px/1.3 'IBM Plex Sans',sans-serif;margin-top:6px">${INHOUSE_OFFSET_OR_DIGITAL} print offset or digital in-house</span></span>
+    </div>
+    <div style="position:absolute;right:64px;top:1084px">${halftone(PLATE_VIEW, 26, '#F7F4ED', 'Shops per square')}</div>
+    <div style="position:absolute;left:64px;right:64px;bottom:52px;display:flex;justify-content:space-between;align-items:flex-end">
+      ${lockup(34, true)}
+      <span class="mono" style="font-size:19px;text-align:right;line-height:1.5">Counts from demo fixtures<br>A project by PREPTA</span>
+    </div>
+  </div>` };
+
+A['ig-feature'] = { w:1080, h:1350, label:'Instagram 4:5 feature slide · Ink plate', alt:'Finishing Finder: Foil. Foil stamping transfers a metallic or coloured foil onto the sheet with a heated die and pressure. Shops that report it: Demo Letterpress 05, foil in-house, owner reported; Demo Print House 01, foil outsourced, owner reported 12 Oct 2026. Illustrative, demo data. A project by PREPTA.', html: () => `
+  <div class="ab inkp" style="width:1080px;height:1350px">
+    ${contours('foil', 1080, 1350, 820, 300, 8, 64, 'rgb(247 244 237 / .07)')}
+    <div class="mono" style="position:absolute;left:64px;top:64px;font-size:26px">Ghent — No. 01</div>
+    <div class="mono flag" style="position:absolute;right:64px;top:56px;font-size:20px">Illustrative · demo data</div>
+    <h2 class="disp" style="position:absolute;left:60px;top:150px;font-size:66px;color:#EC5037;letter-spacing:-.02em">Finishing Finder:</h2>
+    <h2 class="disp" style="position:absolute;left:46px;top:206px;font-size:300px;line-height:.92">Foil</h2>
+    <p style="position:absolute;left:64px;top:520px;width:600px;margin:0;font:400 34px/1.38 'IBM Plex Sans',sans-serif;color:#F7F4ED">Foil stamping transfers a metallic or coloured foil onto the sheet with a heated die and pressure. It's often paired with embossing.</p>
+    ${plate({ x:742, y:540, w:274, h:240, view:[660, 300, 300, 263], ps:1.5, show:['05','01'], sel:'05', crop:{ len:20, gap:12, width:3, color:'#F7F4ED' } })}
+    <div class="mono" style="position:absolute;left:64px;top:822px;font-size:22px;color:#BAC5CB">Shops that report it</div>
+    <div style="position:absolute;left:64px;right:64px;top:866px;border-top:2px solid #F7F4ED">
+      ${[['05','Demo Letterpress 05','in','In-house','Owner reported'],['01','Demo Print House 01','out','Outsourced','Owner reported · 12 Oct 2026']].map(([n, name, pv, word, ev]) => `
+        <div style="display:grid;grid-template-columns:70px 1fr auto;gap:18px;align-items:baseline;padding:22px 0;border-bottom:1px solid #4A5458">
+          <span class="mono" style="font-size:24px;color:#BAC5CB">${n}</span>
+          <span><span class="disp" style="display:block;font-size:42px;font-weight:600;letter-spacing:-.015em">${name}</span><span class="mono" style="display:block;font-size:20px;color:#BAC5CB;margin-top:10px">${ev}</span></span>
+          <span style="display:flex;align-items:center;gap:12px;font:500 32px/1 'IBM Plex Sans',sans-serif"><svg width="22" height="22" viewBox="0 0 12 12" aria-hidden="true">${pv === 'in' ? '<circle cx="6" cy="6" r="5" fill="#F7F4ED"/>' : '<circle cx="6" cy="6" r="4.2" fill="none" stroke="#F7F4ED" stroke-width="1.6"/>'}</svg>${word}</span>
+        </div>`).join('')}
+    </div>
+    <p style="position:absolute;left:64px;top:1124px;margin:0;font:400 25px/1.4 'IBM Plex Sans',sans-serif;color:#BAC5CB;width:760px">As reported by each shop, not a quality guarantee. 1 demo shop does foil in-house; 1 outsources it.</p>
+    <div style="position:absolute;left:64px;right:64px;bottom:52px;display:flex;justify-content:space-between;align-items:flex-end">
+      ${lockup(34, true)}
+      <span class="mono" style="font-size:19px;text-align:right;line-height:1.5;color:#F7F4ED">Counts from demo fixtures<br>A project by PREPTA</span>
+    </div>
+  </div>` };
+
+function story(guides) {
+  return `<div class="ab inkp" style="width:1080px;height:1920px">
+    ${contours('ghent', 1080, 1920, 560, 1060, 11, 78, 'rgb(247 244 237 / .08)')}
+    <div class="mono" style="position:absolute;left:72px;top:300px;font-size:28px">The Print Map — No. 01</div>
+    <h2 class="disp" style="position:absolute;left:62px;top:352px;font-size:248px;color:#EC5037;line-height:.9">Ghent:</h2>
+    <h2 class="disp" style="position:absolute;left:68px;top:580px;font-size:104px;line-height:.98;letter-spacing:-.025em">where people<br>print</h2>
+    ${plate({ x:110, y:870, w:860, h:560, view:PLATE_VIEW, ps:1.9, show:'all', sel:'01', refs:true, refc:'#F7F4ED', rf:22, crop:{ len:22, gap:12, width:3, color:'#F7F4ED' } })}
+    <div class="mono" style="position:absolute;left:110px;top:1474px;font-size:22px;color:#BAC5CB">${TOTAL} demo shops mapped · ${INHOUSE_OFFSET_OR_DIGITAL} print offset or digital in-house</div>
+    <div style="position:absolute;left:72px;top:1520px;display:flex;align-items:center;gap:16px;font:600 44px/1 'Space Grotesk',sans-serif;letter-spacing:-.015em">Explore the map · link in bio</div>
+    <div style="position:absolute;left:72px;right:72px;top:1578px;display:flex;justify-content:space-between;align-items:center">${lockup(30, true)}<span class="mono" style="font-size:19px;color:#F7F4ED">A project by PREPTA</span></div>
+    <div class="mono flag" style="position:absolute;right:72px;top:296px;font-size:19px">Illustrative · demo data</div>
+    ${guides ? `
+      <div style="position:absolute;left:0;right:0;top:0;height:250px;background:repeating-linear-gradient(-45deg, rgb(236 80 55 / .32) 0 14px, rgb(236 80 55 / .16) 14px 28px);border-bottom:3px dashed #EC5037"></div>
+      <div style="position:absolute;left:0;right:0;bottom:0;height:250px;background:repeating-linear-gradient(-45deg, rgb(236 80 55 / .32) 0 14px, rgb(236 80 55 / .16) 14px 28px);border-top:3px dashed #EC5037"></div>
+      <div class="mono" style="position:absolute;left:24px;top:24px;font-size:24px;background:#192126;padding:8px 12px">Unsafe · Instagram UI · top 250 px</div>
+      <div class="mono" style="position:absolute;left:24px;bottom:24px;font-size:24px;background:#192126;padding:8px 12px">Unsafe · Instagram UI · bottom 250 px</div>
+      <div style="position:absolute;left:4px;right:4px;top:285px;height:1350px;border:4px dashed #89A2FF"></div>
+      <div class="mono" style="position:absolute;right:16px;top:290px;font-size:22px;background:#89A2FF;color:#192126;padding:6px 10px">Profile-grid crop · 1080×1350</div>` : ''}
+  </div>`;
+}
+A['story'] = { w:1080, h:1920, label:'Instagram 9:16 story / Reel cover · Ink plate', alt:'Ghent: where people print. The Print Map number 01. Map plate of Ghent with 10 demo shops. Explore the map, link in bio. Print Shop Atlas, a project by PREPTA. Illustrative, demo data.', html: () => story(false) };
+A['story-guides'] = { w:1080, h:1920, label:'Story / Reel cover with safe-area and grid-crop guides', alt:'Story layout with Instagram safe-area guides.', html: () => story(true) };
+
+// OG: full-bleed map + crop-marked centre card. Key text stays inside the centre 630×630 (Reddit/chat 1:1 crops).
+function og({ mapDark, card, body, view, sel, show }) {
+  const cardStyle = { ink:'background:#192126;color:#F7F4ED', red:'background:#C2381F;color:#F7F4ED', paper:'background:#FFFEFB;color:#192126;box-shadow:0 0 0 2px #192126' }[card];
+  const cmColor = mapDark ? '#F7F4ED' : '#192126';
+  return `<div class="ab" style="width:1200px;height:630px;background:${mapDark ? '#1C2226' : '#F1ECE2'}">
+    ${plate({ x:0, y:0, w:1200, h:630, view, ps:1.25, dark:mapDark, show, sel })}
+    <div style="position:absolute;z-index:5;left:300px;top:58px;width:600px;height:514px;${cardStyle};padding:40px 42px">
+      ${cropMarks(20, 12, 3, cmColor)}
+      ${body}
+    </div>
+  </div>`;
+}
+A['og-home'] = { w:1200, h:630, label:'Open Graph · home (1200×630)', alt:'Print Shop Atlas: find print shops by place, process and craft. Starting in Belgium. A project by PREPTA.', html: () => og({ mapDark:true, card:'red', view:[180, 160, 1240, 651], show:'all', sel:null, body: `
+    ${lockup(30, true)}
+    <p class="mono" style="font-size:18px;margin:46px 0 14px">Starting in Belgium</p>
+    <h2 class="disp" style="font-size:58px;line-height:1.0;letter-spacing:-.025em;margin:0">Find print shops by place, process and craft.</h2>
+    <div style="position:absolute;left:42px;right:42px;bottom:36px;display:flex;justify-content:space-between;align-items:flex-end">
+      <span class="mono" style="font-size:17px">A project by PREPTA</span><span class="mono flag" style="font-size:15px;padding:6px 8px 5px">Illustrative</span>
+    </div>` }) };
+A['og-city'] = { w:1200, h:630, label:'Open Graph · city (Ghent)', alt:'Print shops in Ghent: Print Shop Atlas. 10 demo shops mapped; 3 print offset or digital in-house. Illustrative demo data. A project by PREPTA.', html: () => og({ mapDark:false, card:'ink', view:[180, 160, 1240, 651], show:'all', sel:'01', body: `
+    <p class="mono" style="font-size:18px;margin:0 0 18px">Plate 01 · Ghent · 51.05° N 3.72° E</p>
+    <h2 class="disp" style="font-size:76px;line-height:.95;letter-spacing:-.03em;margin:0">Print shops<br>in Ghent</h2>
+    <p style="margin:26px 0 0;font:500 27px/1.3 'IBM Plex Sans',sans-serif">${TOTAL} demo shops mapped · ${INHOUSE_OFFSET_OR_DIGITAL} print offset or digital in-house</p>
+    <div style="position:absolute;left:42px;right:42px;bottom:36px;display:flex;justify-content:space-between;align-items:flex-end">
+      ${lockup(22, true)}<span class="mono" style="font-size:16px;text-align:right;line-height:1.45">Counts from demo fixtures<br>A project by PREPTA</span>
+    </div>` }) };
+A['og-shop'] = { w:1200, h:630, label:'Open Graph · shop profile', alt:'Demo Print House 01: Ghent · Print Shop Atlas. Offset (sheetfed) in-house, editor checked; Digital in-house, owner reported; Binding in-house, owner reported. Illustrative demo data. A project by PREPTA.', html: () => og({ mapDark:true, card:'paper', view:[520, 200, 1240, 651], show:'all', sel:'01', body: `
+    <p class="mono" style="font-size:17px;margin:0 0 14px;color:#59636A">No. 001 · Ghent · city-level location</p>
+    <h2 class="disp" style="font-size:60px;line-height:.98;letter-spacing:-.028em;margin:0">Demo Print<br>House 01</h2>
+    <div style="margin-top:22px;border-top:2px solid #192126">
+      ${[['Offset (sheetfed)','Editor checked'],['Digital','Owner reported'],['Binding','Owner reported']].map(([cap, ev]) => `
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;border-bottom:1px solid #D9D7CF">
+          <span style="display:flex;align-items:center;gap:10px;font:500 23px/1.2 'IBM Plex Sans',sans-serif"><svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="#192126"/></svg>${cap} <span style="color:#59636A;font-weight:400">In-house</span></span>
+          <span class="mono" style="font-size:16px;color:#59636A">${ev}</span>
+        </div>`).join('')}
+    </div>
+    <div style="position:absolute;left:42px;right:42px;bottom:30px;display:flex;justify-content:space-between;align-items:flex-end">
+      ${lockup(20, false)}<span class="mono" style="font-size:16px;color:#59636A;text-align:right;line-height:1.45">Illustrative · demo data<br>A project by PREPTA</span>
+    </div>` }) };
+
+/* preview-crop board: each OG at full size and centre-cropped to 4:3 and 1:1 */
+function previewBoard() {
+  const s = 0.5, crop = (key, w) => `<div class="scaler" style="width:${w * s}px;height:${630 * s}px"><div class="ab-wrap" style="position:absolute;left:${-(1200 - w) / 2 * s}px;top:0">${scaled(key, s)}</div></div>`;
+  const rows = ['og-home', 'og-city', 'og-shop'].map((k) => `
+    <div style="display:flex;gap:28px;align-items:flex-end;margin-bottom:34px">
+      <div class="slot"><span class="cap">${A[k].label} · full</span><div class="scaler" style="width:${1200 * s}px;height:${630 * s}px">${scaled(k, s)}</div></div>
+      <div class="slot"><span class="cap">4:3 centre crop (840×630)</span>${crop(k, 840)}</div>
+      <div class="slot"><span class="cap">1:1 centre crop (630×630)</span>${crop(k, 630)}</div>
+    </div>`).join('');
+  return `<div style="width:1700px;padding:40px;background:#F7F4ED;color:#192126">
+    <h2 class="disp" style="font-size:40px;letter-spacing:-.02em;margin:0 0 6px">Link-preview crop check</h2>
+    <p style="margin:0 0 30px;color:#59636A;max-width:110ch">Reddit, Slack and chat apps often show link previews as centre-cropped thumbnails. Every key line (product or shop name, city, capabilities and attribution) sits inside the 630×630 centre card, so nothing important is lost at 4:3 or 1:1. <b>Illustrative · demo data.</b></p>
+    ${rows}
+  </div>`;
+}
+function scaled(key, s) { const a = A[key]; return `<div class="ab-holder" style="position:absolute;left:0;top:0;width:${a.w}px;height:${a.h}px;transform:scale(${s});transform-origin:0 0" role="img" aria-label="${a.alt.replace(/"/g, '&quot;')}">${a.html()}</div>`; }
+
+/* ---------- render ---------- */
+const q = new URLSearchParams(location.search), asset = q.get('asset');
+if (asset) {
+  document.documentElement.dataset.asset = asset;
+  const solo = document.getElementById('solo');
+  if (asset === 'preview-board') solo.innerHTML = previewBoard();
+  else if (A[asset]) solo.innerHTML = `<div role="img" aria-label="${A[asset].alt.replace(/"/g, '&quot;')}">${A[asset].html()}</div>`;
+} else {
+  const board = document.getElementById('board');
+  for (const [k, a] of Object.entries(A)) {
+    const s = 460 / a.w;
+    board.insertAdjacentHTML('beforeend', `<div class="slot"><span class="cap">${a.label} · ${a.w}×${a.h} · <a href="?asset=${k}">open</a></span><div class="scaler" style="width:${a.w * s}px;height:${a.h * s}px">${scaled(k, s)}</div></div>`);
+  }
+}
+</script>
+</body>
+</html>

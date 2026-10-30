@@ -1,0 +1,922 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas design system — Print Shop Atlas</title>
+<meta name="description" content="Shared tokens, components, map kit, signatures and icons for Print Shop Atlas (Direction A: Printed Atlas). Illustrative demo data.">
+<script>
+  // ?theme=dark|light overrides prefers-color-scheme (set before paint).
+  (function () { var t = new URLSearchParams(location.search).get('theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; })();
+</script>
+<!-- Fonts: Google Fonts for preview only. Production self-hosts (next/font); no third-party font requests. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<!-- The real MapLibre stylesheet, loaded BEFORE atlas.css, to prove the overrides win against the engine's own CSS. -->
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="atlas.css">
+<style>
+  /* Gallery layout only — not part of the design system. */
+  code { font: 500 .9em/1 var(--font-mono); }
+  .g-main { padding-block: var(--s-12) var(--s-24); }
+  .g-intro { display: grid; gap: var(--s-5); justify-items: start; }
+  .g-intro .t-lede { max-width: 64ch; }
+  .g-badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1.5px solid var(--color-border-strong); border-radius: var(--r-marker); font: 500 12px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+  .g-toc ol { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; list-style: none; font: 500 12px/1.6 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; }
+  .g-toc a { color: var(--color-text); }
+  .g-section { padding-top: var(--s-20); scroll-margin-top: 80px; }
+  .g-head { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-2) var(--gutter); border-top: var(--bw-section) solid var(--color-border-strong); padding-top: var(--s-5); }
+  .g-head .g-num { grid-column: 1 / -1; font: 500 12px/1 var(--font-mono); letter-spacing: .08em; color: var(--color-text-secondary); }
+  .g-head h2 { grid-column: span 5; font: 700 var(--fs-h2)/1.06 var(--font-display); letter-spacing: -.02em; }
+  .g-head p { grid-column: 7 / span 6; color: var(--color-text-secondary); }
+  .g-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--s-8) var(--s-6); margin-top: var(--s-8); }
+  .g-grid--wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 540px), 1fr)); }
+  .g-spec { display: grid; align-content: start; gap: var(--s-3); min-width: 0; }
+  .g-spec--full { grid-column: 1 / -1; }
+  .g-label { font: 500 12px/1.3 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-secondary); }
+  .g-note { font-size: 14px; color: var(--color-text-secondary); }
+  .g-stage { position: relative; padding: var(--s-6); border: var(--bw-hair) solid var(--color-border); border-radius: var(--r-card); background: var(--color-page); }
+  .g-stage--surface { background: var(--color-surface); }
+  .g-stage--map { background: var(--map-land); }
+  .g-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+  .g-col { display: grid; gap: var(--s-3); justify-items: start; }
+  .g-cell { display: grid; gap: 8px; justify-items: start; }
+  .g-scroll { overflow-x: auto; }
+  .g-matrix { border-collapse: collapse; }
+  .g-matrix th { padding: 0 14px 12px 0; text-align: left; font: 500 12px/1.3 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-secondary); white-space: nowrap; }
+  .g-matrix td { padding: 8px 14px 8px 0; }
+  .g-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: var(--s-3); }
+  .g-swatch { display: grid; grid-template-columns: 56px 1fr; gap: 4px 12px; align-items: center; padding: 10px; border: var(--bw-hair) solid var(--color-border); border-radius: var(--r-control); background: var(--color-surface); }
+  .g-swatch i { grid-row: span 3; width: 56px; height: 56px; border-radius: 6px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent); }
+  .g-swatch b { font: 500 13px/1.2 var(--font-mono); }
+  .g-swatch span { font: 400 12px/1.3 var(--font-mono); color: var(--color-text-secondary); }
+  .g-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .g-table th, .g-table td { padding: 8px 12px 8px 0; border-bottom: var(--bw-hair) solid var(--color-border); text-align: left; vertical-align: top; }
+  .g-table th { font: 500 12px/1.3 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--color-text-secondary); }
+  .g-table td:first-child { font-family: var(--font-mono); font-size: 13px; }
+  .g-type { display: grid; gap: var(--s-4); }
+  .g-type > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; align-items: baseline; padding-bottom: var(--s-4); border-bottom: var(--bw-hair) solid var(--color-border); }
+  .g-bars { display: grid; gap: 6px; }
+  .g-bars div { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; font: 400 12px/1 var(--font-mono); color: var(--color-text-secondary); }
+  .g-bars i { display: block; height: 10px; background: var(--ink); border-radius: 2px; }
+  .g-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--s-4); }
+  .g-tiles div { display: grid; place-items: center; height: 88px; padding: 8px; border: var(--bw-hair) solid var(--color-border); background: var(--color-surface); font: 400 12px/1.3 var(--font-mono); text-align: center; color: var(--color-text-secondary); }
+  .g-phone { position: relative; width: 100%; max-width: 380px; height: 700px; overflow: hidden; border: 1.5px solid var(--color-border-strong); border-radius: 28px; background: var(--color-page); }
+  .g-phone--short { height: 420px; }
+  .g-canvas { position: absolute; left: 50%; top: 50%; width: 1600px; height: 1100px; transform: translate(-50%, -50%) translate(var(--cx, 0px), var(--cy, 0px)) scale(var(--z, 1)); }
+  .g-canvas > svg { position: absolute; inset: 0; width: 1600px; height: 1100px; max-width: none; }
+  .g-pin { position: absolute; padding-bottom: 7px; transform: translate(-50%, -100%) scale(calc(1 / var(--z, 1))); transform-origin: 50% 100%; }
+  .g-pin--c { padding: 0; transform: translate(-50%, -50%) scale(calc(1 / var(--z, 1))); transform-origin: 50% 50%; }
+  .g-pop { position: absolute; transform: translate(30px, -62%) scale(calc(1 / var(--z, 1))); transform-origin: left center; }
+  .g-plate { padding: 24px 24px 0; }
+  .g-plate .plate__frame { aspect-ratio: 16 / 9; }
+  .g-ml { height: 380px; border-radius: var(--r-card); border: var(--bw-hair) solid var(--color-border); }
+  .g-ml .maplibregl-popup { left: 0; top: 0; }
+  .g-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: var(--s-3); }
+  .g-icon { display: grid; grid-template-columns: auto auto auto 1fr; align-items: end; gap: 14px; padding: 14px; border: var(--bw-hair) solid var(--color-border); border-radius: var(--r-control); background: var(--color-surface); }
+  .g-icon p { grid-column: 1 / -1; display: grid; gap: 2px; }
+  .g-icon b { font-weight: 500; font-size: 15px; }
+  .g-icon code { font-size: 12px; color: var(--color-text-secondary); }
+  .g-glyphs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: var(--s-2); }
+  .g-glyphs div { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: var(--bw-hair) solid var(--color-border); border-radius: var(--r-control); background: var(--color-surface); font: 400 12px/1.2 var(--font-mono); color: var(--color-text-secondary); }
+  .g-glyphs .icon { color: var(--color-text); }
+  .g-contours { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--s-4); }
+  .g-contours figure { margin: 0; display: grid; gap: 8px; }
+  .g-contours .g-tile { position: relative; height: 180px; border: var(--bw-hair) solid var(--color-border); border-radius: var(--r-control); background: var(--color-page); overflow: hidden; }
+  .g-dialog-frame { position: relative; overflow: hidden; display: grid; place-items: center; min-height: 380px; padding: var(--s-6); border-radius: var(--r-card); background: rgb(25 33 38 / .55); }
+  .g-dialog-frame .dialog { position: static; display: block; margin: 0; width: 100%; max-width: 560px; }
+  .g-stage .popover { max-width: 100%; }
+  @media (max-width: 1023px) { .g-head h2, .g-head p { grid-column: 1 / -1; } }
+  @media (max-width: 600px) { .g-type > div { grid-template-columns: 1fr; gap: 4px; } }
+  /* Phones: the plate gets portrait proportions and drops the desktop-only popover/toggle (phones use the sheet). */
+  @media (max-width: 767px) {
+    #map .g-plate .plate__frame { aspect-ratio: 4 / 5; }
+    #map .g-plate .g-canvas { --z: .55 !important; --cx: -41px !important; --cy: 33px !important; }
+    #map .g-plate .g-pop, #map .g-plate .map-slot--tl { display: none; }
+    .g-ml .maplibregl-popup { transform: translate(-50%, -100%) translate(180px, 150px) !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<!-- ============ Header (live component: desktop ≥1024px; menu button below) ============ -->
+<header class="site-header" id="top-header">
+  <div class="container site-header__inner">
+    <a class="brand" href="#main" aria-label="Print Shop Atlas, home">
+      <svg class="brand__mark" aria-hidden="true"><use href="icons.svg#logo-mark"/></svg>
+      <span class="brand__word">Print Shop Atlas</span>
+      <span class="brand__tag">BE · Pilot</span>
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+      <ul><li><a href="#map" aria-current="page">Explore</a></li><li><a href="#prepta">About</a></li><li><a href="#forms">Add a shop</a></li></ul>
+    </nav>
+    <a class="btn btn--secondary btn--sm site-header__cta" href="#claim">For shop owners</a>
+    <button class="btn btn--secondary btn--sm site-header__menu" type="button" aria-expanded="false" aria-controls="top-menu"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-menu"/></svg>Menu</button>
+  </div>
+  <nav class="mobile-nav" id="top-menu" aria-label="Menu">
+    <ul><li><a href="#map">Explore <svg class="icon" aria-hidden="true"><use href="icons.svg#ui-chevron-right"/></svg></a></li><li><a href="#prepta">About <svg class="icon" aria-hidden="true"><use href="icons.svg#ui-chevron-right"/></svg></a></li><li><a href="#forms">Add a shop <svg class="icon" aria-hidden="true"><use href="icons.svg#ui-chevron-right"/></svg></a></li></ul>
+    <a class="btn btn--secondary" href="#claim">For shop owners</a>
+    <p class="attribution">A project by PREPTA</p>
+  </nav>
+</header>
+
+<main id="main" class="container g-main">
+
+<section class="g-intro" aria-labelledby="g-title">
+  <p class="t-label t-secondary">Print Shop Atlas · Design system v1 · Direction A — Printed Atlas</p>
+  <h1 id="g-title" class="t-display">Atlas design system</h1>
+  <p class="t-lede">Shared tokens, components, map kit and brand signatures for every validation design and for the build. Tokens follow <code>docs/brand/DESIGN-TOKENS.md</code> (approved 2026-10-29). Every shop name here is a fictional <em>Demo</em> fixture.</p>
+  <div class="g-row"><span class="g-badge">Illustrative · demo data</span><a class="btn btn--secondary btn--sm" href="?theme=light">Light theme</a><a class="btn btn--secondary btn--sm" href="?theme=dark">Dark theme</a></div>
+  <nav class="g-toc" aria-label="Gallery sections"><ol>
+    <li><a href="#foundations">01 Foundations</a></li><li><a href="#chrome">02 Chrome</a></li><li><a href="#buttons">03 Buttons</a></li><li><a href="#search">04 Search</a></li>
+    <li><a href="#filters">05 Filters</a></li><li><a href="#provenance">06 Provenance</a></li><li><a href="#cards">07 Cards</a></li><li><a href="#map">08 Map kit</a></li>
+    <li><a href="#overlays">09 Popover &amp; sheet</a></li><li><a href="#feedback">10 Feedback</a></li><li><a href="#claim">11 Claim</a></li><li><a href="#forms">12 Forms</a></li>
+    <li><a href="#dialog">13 Dialog</a></li><li><a href="#profile">14 Profile</a></li><li><a href="#signatures">15 Signatures</a></li><li><a href="#prepta">16 PREPTA</a></li><li><a href="#icons">17 Icons</a></li>
+  </ol></nav>
+</section>
+
+<!-- ============ 01 Foundations ============ -->
+<section class="g-section" id="foundations" aria-labelledby="h-foundations">
+  <header class="g-head"><span class="g-num">01</span><h2 id="h-foundations">Foundations</h2><p>Raw tokens switch with the theme; components only use the semantic aliases. Values are exactly those in DESIGN-TOKENS.md.</p></header>
+  <div class="g-grid">
+    <div class="g-spec g-spec--full"><h3 class="g-label">Colour · raw tokens (swatch = current theme · light / dark hex)</h3><div class="g-swatches" data-swatches="raw"></div></div>
+    <div class="g-spec g-spec--full"><h3 class="g-label">Map tokens (MapLibre style source)</h3><div class="g-swatches" data-swatches="map"></div></div>
+    <div class="g-spec">
+      <h3 class="g-label">Semantic aliases</h3>
+      <table class="g-table"><thead><tr><th scope="col">Alias</th><th scope="col">Maps to</th></tr></thead><tbody>
+        <tr><td>--color-page / -surface / -surface-selected</td><td>paper / panel / panel-2</td></tr>
+        <tr><td>--color-text / -text-secondary</td><td>ink / muted</td></tr>
+        <tr><td>--color-border / -border-strong</td><td>line / ink</td></tr>
+        <tr><td>--color-action / -action-label</td><td>vermillion-ink / white (dark: paper)</td></tr>
+        <tr><td>--color-link · --color-focus · --color-danger</td><td>cobalt · focus · error</td></tr>
+        <tr><td>--marker-bg / -fg</td><td>ink / paper</td></tr>
+        <tr><td>--marker-selected-bg / -fg / -halo</td><td>vermillion-ink / white (dark: paper) / vermillion</td></tr>
+        <tr><td>--cluster-bg / -fg</td><td>cobalt / white (dark: paper)</td></tr>
+      </tbody></table>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Type scale</h3>
+      <div class="g-type">
+        <div><span class="g-label">--fs-display</span><span class="t-display" style="font-size:clamp(40px,4.4vw,64px)">Great print</span></div>
+        <div><span class="g-label">--fs-h1</span><span class="t-h1" style="font-size:clamp(32px,3.4vw,48px)">Demo Print House 01</span></div>
+        <div><span class="g-label">--fs-h2</span><span class="t-h2">Capability sheet</span></div>
+        <div><span class="g-label">--fs-h3</span><span class="t-h3">Sources &amp; freshness</span></div>
+        <div><span class="g-label">--fs-body 17/16</span><span>Explore local print shops by place, process and craft.</span></div>
+        <div><span class="g-label">--fs-small</span><span class="t-small">Sorted by relevance, then distance and name — never by payment.</span></div>
+        <div><span class="g-label">--fs-label</span><span class="t-label">Editor checked · 03 Sep 2026</span></div>
+        <div><span class="g-label">--fs-caption</span><span class="t-caption">Never below 12px anywhere.</span></div>
+      </div>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Space (4px base)</h3>
+      <div class="g-bars">
+        <div>--s-1<i style="width:4px"></i></div><div>--s-2<i style="width:8px"></i></div><div>--s-3<i style="width:12px"></i></div><div>--s-4<i style="width:16px"></i></div>
+        <div>--s-6<i style="width:24px"></i></div><div>--s-8<i style="width:32px"></i></div><div>--s-12<i style="width:48px"></i></div><div>--s-16<i style="width:64px"></i></div>
+        <div>--s-24<i style="width:96px"></i></div><div>--s-30<i style="width:120px"></i></div>
+      </div>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Shape · depth · focus</h3>
+      <div class="g-tiles">
+        <div style="border-radius:4px">--r-marker 4</div><div style="border-radius:8px">--r-control 8</div><div style="border-radius:10px">--r-card 10</div><div style="border-radius:16px 16px 0 0">--r-sheet 16</div>
+        <div style="box-shadow:var(--e-1)">--e-1 popover · sheet</div><div style="box-shadow:var(--e-2)">--e-2 modal</div>
+        <div style="border:2px solid var(--ink)">--bw-section 2</div><div class="is-focus">focus 3px · offset 2</div>
+      </div>
+      <p class="g-note">Motion: --t-fast 120ms · --t-base 200ms · --t-slow 320ms · ease cubic-bezier(.2,.7,.2,1). With reduced motion every duration is 0 and the marker pulse is off.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 02 Chrome ============ -->
+<section class="g-section" id="chrome" aria-labelledby="h-chrome">
+  <header class="g-head"><span class="g-num">02</span><h2 id="h-chrome">Brand &amp; chrome</h2><p>The header at the top and the footer at the bottom of this page are the live components. The header switches to the menu layout below 1024px (container query), so it also works inside narrow panels.</p></header>
+  <div class="g-grid">
+    <div class="g-spec">
+      <h3 class="g-label">Lockup · attribution hierarchy</h3>
+      <div class="g-stage g-stage--surface">
+        <div class="g-col">
+          <span class="brand"><svg class="brand__mark" style="width:56px;height:56px" aria-hidden="true"><use href="icons.svg#logo-mark"/></svg><span class="brand__word" style="font-size:34px">Print Shop Atlas</span></span>
+          <p class="attribution">A project by PREPTA</p>
+          <p class="g-note">Attribution: Plex Sans 14px, muted, cap height ≤ 40% of the wordmark, never above or before the name. Logo point = <code>#C2381F</code>.</p>
+        </div>
+      </div>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Mobile header · menu closed</h3>
+      <div class="g-phone g-phone--short">
+        <header class="site-header"><div class="container site-header__inner">
+          <span class="brand"><svg class="brand__mark" aria-hidden="true"><use href="icons.svg#logo-mark"/></svg><span class="brand__word">Print Shop Atlas</span></span>
+          <button class="btn btn--secondary btn--sm site-header__menu" type="button" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-menu"/></svg>Menu</button>
+        </div></header>
+      </div>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Mobile header · menu open</h3>
+      <div class="g-phone g-phone--short">
+        <header class="site-header is-open"><div class="container site-header__inner">
+          <span class="brand"><svg class="brand__mark" aria-hidden="true"><use href="icons.svg#logo-mark"/></svg><span class="brand__word">Print Shop Atlas</span></span>
+          <button class="btn btn--secondary btn--sm site-header__menu" type="button" aria-expanded="true"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-close"/></svg>Close</button>
+        </div>
+        <nav class="mobile-nav" aria-label="Menu (specimen)">
+          <ul><li><a href="#map">Explore <svg class="icon" aria-hidden="true"><use href="icons.svg#ui-chevron-right"/></svg></a></li><li><a href="#prepta">About <svg class="icon" aria-hidden="true"><use href="icons.svg#ui-chevron-right"/></svg></a></li><li><a href="#forms">Add a shop <svg class="icon" aria-hidden="true"><use href="icons.svg#ui-chevron-right"/></svg></a></li></ul>
+          <a class="btn btn--secondary" href="#claim">For shop owners</a>
+          <p class="attribution">A project by PREPTA</p>
+        </nav></header>
+      </div>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Breadcrumbs · skip link</h3>
+      <div class="g-stage">
+        <nav class="breadcrumbs" aria-label="Breadcrumb (specimen)"><ol><li><a href="#map">Explore</a></li><li><a href="#map">Ghent</a></li><li aria-current="page">Demo Print House 01</li></ol></nav>
+        <p class="g-note" style="margin-top:16px">The skip link appears on the first Tab at the top of every page.</p>
+        <span class="skip-link" style="position:static;display:inline-block;margin-top:10px">Skip to content</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 Buttons ============ -->
+<section class="g-section" id="buttons" aria-labelledby="h-buttons">
+  <header class="g-head"><span class="g-num">03</span><h2 id="h-buttons">Buttons</h2><p>Hover, focus and pressed are shown statically with <code>.is-hover</code>, <code>.is-focus</code> and <code>.is-active</code>. Loading keeps the width and sets <code>aria-busy</code>. Disabled controls use <code>disabled</code> or <code>aria-disabled</code>.</p></header>
+  <div class="g-grid">
+    <div class="g-spec g-spec--full">
+      <h3 class="g-label">Variant × state</h3>
+      <div class="g-scroll" role="region" aria-label="Button states table" tabindex="0">
+        <table class="g-matrix">
+          <thead><tr><th scope="col"><span class="sr-only">Variant</span></th><th scope="col">Default</th><th scope="col">Hover</th><th scope="col">Focus-visible</th><th scope="col">Pressed</th><th scope="col">Disabled</th><th scope="col">Loading</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Primary</th><td><button class="btn btn--primary" type="button">Explore the atlas</button></td><td><button class="btn btn--primary is-hover" type="button">Explore the atlas</button></td><td><button class="btn btn--primary is-focus" type="button">Explore the atlas</button></td><td><button class="btn btn--primary is-active" type="button">Explore the atlas</button></td><td><button class="btn btn--primary" type="button" disabled>Explore the atlas</button></td><td><button class="btn btn--primary" type="button" aria-busy="true">Searching…</button></td></tr>
+            <tr><th scope="row">Secondary</th><td><button class="btn btn--secondary" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-share"/></svg>Share</button></td><td><button class="btn btn--secondary is-hover" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-share"/></svg>Share</button></td><td><button class="btn btn--secondary is-focus" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-share"/></svg>Share</button></td><td><button class="btn btn--secondary is-active" type="button"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-share"/></svg>Share</button></td><td><button class="btn btn--secondary" type="button" aria-disabled="true"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-share"/></svg>Share</button></td><td><button class="btn btn--secondary" type="button" aria-busy="true">Copying…</button></td></tr>
+            <tr><th scope="row">Ghost</th><td><button class="btn btn--ghost" type="button">Suggest a correction</button></td><td><button class="btn btn--ghost is-hover" type="button">Suggest a correction</button></td><td><button class="btn btn--ghost is-focus" type="button">Suggest a correction</button></td><td><button class="btn btn--ghost is-active" type="button">Suggest a correction</button></td><td><button class="btn btn--ghost" type="button" disabled>Suggest a correction</button></td><td><span class="g-label">n/a</span></td></tr>
+            <tr><th scope="row">Danger</th><td><button class="btn btn--danger" type="button">Suppress listing</button></td><td><button class="btn btn--danger is-hover" type="button">Suppress listing</button></td><td><button class="btn btn--danger is-focus" type="button">Suppress listing</button></td><td><button class="btn btn--danger is-active" type="button">Suppress listing</button></td><td><button class="btn btn--danger" type="button" disabled>Suppress listing</button></td><td><button class="btn btn--danger" type="button" aria-busy="true">Suppressing…</button></td></tr>
+            <tr><th scope="row">Icon</th><td><button class="btn btn--icon" type="button" aria-label="Copy link"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-copy"/></svg></button></td><td><button class="btn btn--icon is-hover" type="button" aria-label="Copy link (hover)"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-copy"/></svg></button></td><td><button class="btn btn--icon is-focus" type="button" aria-label="Copy link (focus)"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-copy"/></svg></button></td><td><button class="btn btn--icon is-active" type="button" aria-label="Copy link (pressed)"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-copy"/></svg></button></td><td><button class="btn btn--icon" type="button" disabled aria-label="Copy link (disabled)"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-copy"/></svg></button></td><td><button class="btn btn--icon" type="button" aria-busy="true" aria-label="Copying"></button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Sizes · block</h3>
+      <div class="g-row"><button class="btn btn--primary btn--sm" type="button">Small 40</button><button class="btn btn--primary" type="button">Default 48</button><button class="btn btn--primary btn--lg" type="button">Large 56</button></div>
+      <button class="btn btn--secondary btn--block" type="button">Block · full width</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 04 Search ============ -->
+<section class="g-section" id="search" aria-labelledby="h-search">
+  <header class="g-head"><span class="g-num">04</span><h2 id="h-search">Search</h2><p>One field reads places, processes and shop names. What it understood becomes removable chips, so people see exactly what is being searched. Suggestions are an ARIA combobox listbox.</p></header>
+  <div class="g-grid g-grid--wide">
+    <div class="g-spec">
+      <h3 class="g-label">Idle</h3>
+      <form class="search" role="search" action="#search">
+        <label class="search__label" for="q-idle">Search a city, print shop or specialty</label>
+        <div class="search__row">
+          <div class="search-field"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-search"/></svg><input class="search-field__input" id="q-idle" type="search" placeholder="e.g. Ghent, risograph, foil" autocomplete="off"></div>
+          <button class="btn btn--primary" type="submit">Explore</button>
+        </div>
+      </form>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Loading</h3>
+      <div class="search">
+        <label class="search__label" for="q-load">Search a city, print shop or specialty</label>
+        <div class="search-field"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-search"/></svg><span class="query-chip"><span class="query-chip__kind">Place</span>Ghent<button type="button" aria-label="Remove place Ghent"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-close"/></svg></button></span><input class="search-field__input" id="q-load" type="search" value="riso" autocomplete="off"><span class="search-field__end" role="status" aria-label="Searching"><span class="spinner" aria-hidden="true"></span></span></div>
+      </div>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Focused · parsed chips · suggestions (active option)</h3>
+      <div class="search">
+        <label class="search__label" for="q-open">Search a city, print shop or specialty</label>
+        <div class="search-field is-focus">
+          <svg class="icon" aria-hidden="true"><use href="icons.svg#ui-search"/></svg>
+          <span class="query-chip"><span class="query-chip__kind">Place</span>Ghent<button type="button" aria-label="Remove place Ghent"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-close"/></svg></button></span>
+          <span class="query-chip"><span class="query-chip__kind">Process</span>Risograph<button type="button" aria-label="Remove process Risograph"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-close"/></svg></button></span>
+          <input class="search-field__input" id="q-open" type="search" value="fo" role="combobox" aria-expanded="true" aria-controls="sugg-open" aria-activedescendant="sugg-foil" aria-autocomplete="list" autocomplete="off">
+          <button class="search-field__end" type="button" aria-label="Clear search"><svg class="icon icon--20" aria-hidden="true"><use href="icons.svg#ui-close"/></svg></button>
+        </div>
+        <div class="suggestions" role="listbox" id="sugg-open" aria-label="Suggestions">
+          <div role="group" aria-label="Finishing">
+            <div class="suggestions__group" aria-hidden="true">Finishing</div>
+            <div class="suggestion" role="option" id="sugg-foil" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="icons.svg#f-foil"/></svg><span><mark>Fo</mark>il</span><span class="suggestion__meta">2 demo shops</span></div>
+          </div>
+          <div role="group" aria-label="Shops">
+            <div class="suggestions__group" aria-hidden="true">Shops</div>
+            <div class="suggestion" role="option" id="sugg-shop" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="icons.svg#geo-point"/></svg><span>Demo Letterpress 05 · <mark>fo</mark>il in-house</span><span class="suggestion__meta">Ghent</span></div>
+          </div>
+          <p class="suggestions__foot" aria-hidden="true">↑ ↓ move · Enter select · Esc close</p>
+        </div>
+      </div>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">No match</h3>
+      <div class="search">
+        <label class="search__label" for="q-none">Search a city, print shop or specialty</label>
+        <div class="search-field"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-search"/></svg><input class="search-field__input" id="q-none" type="search" value="Demo Bindery 99" role="combobox" aria-expanded="true" aria-controls="sugg-none" autocomplete="off"></div>
+        <div class="suggestions" role="listbox" id="sugg-none" aria-label="Suggestions">
+          <div class="suggestion" role="option" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-plus"/></svg><span>No shop called “Demo Bindery 99” yet. <b>Add it to the atlas</b></span><span class="suggestion__meta">Free · moderated</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 05 Filters ============ -->
+<section class="g-section" id="filters" aria-labelledby="h-filters">
+  <header class="g-head"><span class="g-num">05</span><h2 id="h-filters">Filters &amp; view</h2><p>Any selected value within a group, all selected groups together — and the UI says so. Facets with no published shops are disabled with a reason, never hidden silently.</p></header>
+  <div class="g-grid">
+    <div class="g-spec">
+      <h3 class="g-label">Filter buttons</h3>
+      <div class="g-row">
+        <button class="filter-btn is-active" type="button" aria-haspopup="dialog" aria-expanded="false">Process <span class="count-badge">2</span><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-chevron-down"/></svg></button>
+        <button class="filter-btn" type="button" aria-haspopup="dialog" aria-expanded="false">Finishing<svg class="icon" aria-hidden="true"><use href="icons.svg#ui-chevron-down"/></svg></button>
+        <button class="filter-btn is-hover" type="button" aria-haspopup="dialog" aria-expanded="false">Product<svg class="icon" aria-hidden="true"><use href="icons.svg#ui-chevron-down"/></svg></button>
+        <button class="filter-btn" type="button" aria-haspopup="dialog" aria-expanded="true">Region<svg class="icon" aria-hidden="true"><use href="icons.svg#ui-chevron-up"/></svg></button>
+      </div>
+      <p class="g-note">Active · default · hover · expanded</p>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Chips · off / hover / focus / on / disabled</h3>
+      <div class="g-row">
+        <button class="chip" type="button" aria-pressed="false">Letterpress <span class="chip__count">1</span></button>
+        <button class="chip is-hover" type="button" aria-pressed="false">Large format <span class="chip__count">2</span></button>
+        <button class="chip is-focus" type="button" aria-pressed="false">Offset <span class="chip__count">2</span></button>
+        <button class="chip" type="button" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-check"/></svg>Digital <span class="chip__count">4</span></button>
+        <button class="chip" type="button" aria-disabled="true" title="No published shops yet">Gravure <span class="chip__count">0</span></button>
+      </div>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Process chips with S9 icons</h3>
+      <div class="g-row">
+        <button class="chip" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="icons.svg#p-offset_sheetfed"/></svg>Offset (sheetfed)</button>
+        <button class="chip" type="button" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="icons.svg#p-risograph"/></svg>Risograph</button>
+        <button class="chip" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="icons.svg#p-screen_print"/></svg>Screen print</button>
+        <button class="chip" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="icons.svg#p-letterpress"/></svg>Letterpress</button>
+      </div>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Applied pills · logic hint</h3>
+      <div class="g-row">
+        <span class="pill">Offset (sheetfed)<button type="button" aria-label="Remove filter Offset (sheetfed)"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-close"/></svg></button></span>
+        <span class="pill">Digital<button type="button" aria-label="Remove filter Digital"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-close"/></svg></button></span>
+        <button class="btn btn--ghost btn--sm" type="button">Clear all</button>
+      </div>
+      <p class="logic-hint">Any selected <b>process</b> · <b>all</b> selected groups must match</p>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Toggle switch · off / on / focus / disabled</h3>
+      <div class="g-col">
+        <label class="switch"><input type="checkbox" role="switch"><span class="switch__track" aria-hidden="true"></span>In-house only</label>
+        <label class="switch"><input type="checkbox" role="switch" checked><span class="switch__track" aria-hidden="true"></span>In-house only</label>
+        <label class="switch is-focus"><input type="checkbox" role="switch"><span class="switch__track" aria-hidden="true"></span>Update results when the map moves</label>
+        <label class="switch"><input type="checkbox" role="switch" disabled><span class="switch__track" aria-hidden="true"></span>Trade only (no data yet)</label>
+      </div>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Segmented control · select</h3>
+      <div class="segmented" role="group" aria-label="Results view">
+        <button type="button" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-list"/></svg>List</button>
+        <button type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-map"/></svg>Map</button>
+      </div>
+      <div class="g-row">
+        <span class="select"><select aria-label="Sort results"><option>Relevance</option><option>Name A–Z</option><option>Distance</option></select></span>
+        <span class="select"><select aria-label="Sort results (disabled)" disabled><option>Distance — set a place first</option></select></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 06 Provision, evidence, status ============ -->
+<section class="g-section" id="provenance" aria-labelledby="h-provenance">
+  <header class="g-head"><span class="g-num">06</span><h2 id="h-provenance">Provision, evidence &amp; status</h2><p>A glyph never travels without its word. “Owner claimed” and “Capabilities reviewed” are two separate signals — never one trust score, never a bare “verified” icon.</p></header>
+  <div class="g-grid">
+    <div class="g-spec">
+      <h3 class="g-label">Provision marks</h3>
+      <div class="g-col"><span class="prov prov--in">In-house — done on site</span><span class="prov prov--out">Outsourced — arranged with a partner</span><span class="prov prov--unknown">Not confirmed — nobody has said who does the work</span></div>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Evidence labels</h3>
+      <div class="g-col"><span class="evidence evidence--editor">Editor checked · 03 Sep 2026</span><span class="evidence">Owner reported · 12 Oct 2026</span><span class="evidence">Imported · demo fixture · 01 Aug 2026</span></div>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Capability lines</h3>
+      <ul class="shop-card__caps" style="margin:0">
+        <li class="cap-line"><b>Offset (sheetfed)</b><span class="prov prov--in">In-house</span><span class="evidence evidence--editor">Editor checked · 03 Sep 2026</span></li>
+        <li class="cap-line"><b>Foil</b><span class="prov prov--out">Outsourced</span><span class="evidence">Owner reported · 12 Oct 2026</span></li>
+        <li class="cap-line"><b>Die cutting</b><span class="prov prov--unknown">Not confirmed</span><span class="evidence">Imported · 01 Aug 2026</span></li>
+      </ul>
+      <span class="claimed-badge"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-key"/></svg>Owner claimed</span>
+    </div>
+    <div class="g-spec g-spec--full">
+      <h3 class="g-label">The two separate status signals · plus the unclaimed state</h3>
+      <div class="g-grid" style="margin-top:0">
+        <section class="status-signal" aria-labelledby="sig-claimed">
+          <span class="status-signal__icon" aria-hidden="true"><svg class="icon icon--20"><use href="icons.svg#ui-key"/></svg></span>
+          <h4 class="status-signal__title" id="sig-claimed">Owner claimed</h4><p class="status-signal__meta">Since 14 Aug 2026</p>
+          <p class="status-signal__body">An approved account manages this profile. <strong>Claiming is not a quality seal</strong> and doesn’t verify capabilities.</p>
+          <a class="status-signal__link" href="#claim">Not you? Report a claim problem</a>
+        </section>
+        <section class="status-signal status-signal--reviewed" aria-labelledby="sig-reviewed">
+          <span class="status-signal__icon" aria-hidden="true"><svg class="icon icon--20"><use href="icons.svg#ui-doc-check"/></svg></span>
+          <h4 class="status-signal__title" id="sig-reviewed">Capabilities reviewed</h4><p class="status-signal__meta">1 of 5 checked by an editor</p>
+          <p class="status-signal__body">Offset (sheetfed) was checked against documented evidence on <strong>03 Sep 2026</strong>. The rest are owner reported or imported.</p>
+          <a class="status-signal__link" href="#provenance">How we check capabilities</a>
+        </section>
+        <section class="status-signal status-signal--unclaimed" aria-labelledby="sig-unclaimed">
+          <span class="status-signal__icon" aria-hidden="true"><svg class="icon icon--20"><use href="icons.svg#ui-user"/></svg></span>
+          <h4 class="status-signal__title" id="sig-unclaimed">Not claimed yet</h4><p class="status-signal__meta">Free · reviewed by an editor</p>
+          <p class="status-signal__body">Is this your shop? Claim the profile to keep it accurate. You never need PREPTA to be listed.</p>
+          <a class="status-signal__link" href="#forms">Claim this profile</a>
+        </section>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 07 Directory cards ============ -->
+<section class="g-section" id="cards" aria-labelledby="h-cards">
+  <header class="g-head"><span class="g-num">07</span><h2 id="h-cards">Directory card</h2><p>The index uses the S1 marker, so the list position and the map label are the same number. The whole card is one link; secondary actions sit above it.</p></header>
+  <div class="g-grid">
+    <div class="g-spec"><h3 class="g-label">Default</h3>
+      <article class="shop-card" aria-labelledby="card-a"><span class="marker" aria-hidden="true">02</span><div>
+        <div class="shop-card__head"><h4 class="shop-card__title" id="card-a"><a href="#cards">Demo Copy Shop 07</a></h4></div>
+        <p class="shop-card__where">Ghent · 9000 · city-level location</p>
+        <ul class="shop-card__caps"><li class="cap-line"><b>Digital</b><span class="prov prov--in">In-house</span><span class="evidence">Imported · 01 Aug 2026</span></li></ul>
+        <div class="shop-card__actions"><a href="#cards">View profile<svg class="icon" aria-hidden="true"><use href="icons.svg#ui-arrow-right"/></svg></a><span class="shop-card__muted">Website not listed</span></div>
+      </div></article>
+    </div>
+    <div class="g-spec"><h3 class="g-label">Hover</h3>
+      <article class="shop-card is-hover" aria-labelledby="card-b"><span class="marker" aria-hidden="true">03</span><div>
+        <div class="shop-card__head"><h4 class="shop-card__title" id="card-b"><a href="#cards">Demo Print Hub 09</a></h4><span class="claimed-badge"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-key"/></svg>Owner claimed</span></div>
+        <p class="shop-card__where">Ghent · 9000 · city-level location</p>
+        <ul class="shop-card__caps"><li class="cap-line"><b>Digital</b><span class="prov prov--in">In-house</span><span class="evidence">Owner reported · 05 Oct 2026</span></li></ul>
+        <div class="shop-card__actions"><a href="#cards">View profile<svg class="icon" aria-hidden="true"><use href="icons.svg#ui-arrow-right"/></svg></a></div>
+      </div></article>
+    </div>
+    <div class="g-spec"><h3 class="g-label">Selected (synced with the map)</h3>
+      <article class="shop-card" aria-current="true" aria-labelledby="card-c"><span class="marker is-selected" aria-hidden="true">01</span><div>
+        <div class="shop-card__head"><h4 class="shop-card__title" id="card-c"><a href="#profile">Demo Print House 01</a></h4><span class="claimed-badge"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-key"/></svg>Owner claimed</span></div>
+        <p class="shop-card__where">Ghent · 9000 · city-level location</p>
+        <ul class="shop-card__caps">
+          <li class="cap-line"><b>Offset (sheetfed)</b><span class="prov prov--in">In-house</span><span class="evidence evidence--editor">Editor checked · 03 Sep 2026</span></li>
+          <li class="cap-line"><b>Digital</b><span class="prov prov--in">In-house</span><span class="evidence">Owner reported · 12 Oct 2026</span></li>
+        </ul>
+        <div class="shop-card__actions"><a href="#profile">View profile<svg class="icon" aria-hidden="true"><use href="icons.svg#ui-arrow-right"/></svg></a><a href="#cards" rel="noopener noreferrer">demo-print-house-01.example<svg class="icon" aria-hidden="true"><use href="icons.svg#ui-external"/></svg></a></div>
+      </div></article>
+    </div>
+    <div class="g-spec"><h3 class="g-label">Loading skeleton</h3>
+      <div class="shop-card shop-card--skeleton" aria-busy="true"><span class="marker" aria-hidden="true">00</span><div><span class="sr-only">Loading result</span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 08 Map kit ============ -->
+<section class="g-section" id="map" aria-labelledby="h-map">
+  <header class="g-head"><span class="g-num">08</span><h2 id="h-map">Map kit — the hero</h2><p>S1 numbered label markers (never teardrops), cobalt clusters with real counts, controls in the brand, and overrides that make the real MapLibre engine look the same. Provider attribution stays visible at every width.</p></header>
+  <div class="g-grid">
+    <div class="g-spec g-spec--full">
+      <h3 class="g-label">Markers · default / hover / focus-visible / selected · clusters 32 / 40 / 48 (example counts)</h3>
+      <div class="g-stage g-stage--map"><div class="g-row" style="gap:44px;padding:14px 8px 10px">
+        <div class="g-cell"><a class="marker" href="#map" aria-label="01, Demo Copy Shop 07">01</a><span class="g-label">Default</span></div>
+        <div class="g-cell"><a class="marker is-hover" href="#map" aria-label="02, Demo Print Hub 09">02</a><span class="g-label">Hover</span></div>
+        <div class="g-cell"><a class="marker is-focus" href="#map" aria-label="03, Demo Offset Works 03">03</a><span class="g-label">Focus</span></div>
+        <div class="g-cell"><a class="marker is-selected" href="#map" aria-current="true" aria-label="04, Demo Print House 01, selected">04</a><span class="g-label">Selected</span></div>
+        <div class="g-cell"><a class="cluster cluster--32" href="#map" aria-label="Cluster of 2 shops, zoom in">2</a><span class="g-label">Cluster 32</span></div>
+        <div class="g-cell"><a class="cluster" href="#map" aria-label="Cluster of 7 shops, zoom in">7</a><span class="g-label">Cluster 40</span></div>
+        <div class="g-cell"><a class="cluster cluster--48" href="#map" aria-label="Cluster of 24 shops, zoom in">24</a><span class="g-label">Cluster 48</span></div>
+      </div></div>
+    </div>
+
+    <div class="g-spec g-spec--full">
+      <h3 class="g-label">Composition · plate (S2 crop frame + S4 grid refs) · markers · popover · controls · attribution · S3 caption</h3>
+      <figure class="plate g-plate">
+        <div class="plate__frame crop-frame">
+          <ol class="grid-refs grid-refs--x" aria-hidden="true"><li>A</li><li>B</li><li>C</li><li>D</li><li>E</li><li>F</li></ol>
+          <ol class="grid-refs grid-refs--y" aria-hidden="true"><li>1</li><li>2</li><li>3</li><li>4</li><li>5</li></ol>
+          <div class="atlas-map" role="region" aria-label="Illustrative map of Ghent with demo results">
+            <div class="g-canvas" style="--z:.82;--cx:-40px;--cy:30px">
+              <svg viewBox="0 0 1600 1100" aria-hidden="true"><use href="#demo-basemap"/></svg>
+              <div class="g-pin" style="left:770px;top:520px"><a class="marker is-selected" href="#cards" aria-current="true" aria-label="01, Demo Print House 01, selected">01</a></div>
+              <div class="g-pin" style="left:720px;top:650px"><a class="marker" href="#cards" aria-label="02, Demo Copy Shop 07">02</a></div>
+              <div class="g-pin" style="left:650px;top:440px"><a class="marker" href="#cards" aria-label="03, Demo Print Hub 09">03</a></div>
+              <div class="g-pin g-pin--c" style="left:1010px;top:330px"><a class="cluster" href="#cards" aria-label="Cluster of 2 shops: 04 and 05. Zoom in">2</a></div>
+              <div class="g-pop" style="left:770px;top:505px">
+                <div class="popover popover--arrow-left" role="group" aria-labelledby="pop-map">
+                  <button class="popover__close" type="button" aria-label="Close shop preview"><svg class="icon icon--20" aria-hidden="true"><use href="icons.svg#ui-close"/></svg></button>
+                  <p class="popover__kicker">01 · Ghent · city-level</p>
+                  <h4 class="popover__title" id="pop-map">Demo Print House 01</h4>
+                  <ul class="popover__body" style="list-style:none;margin:10px 0 0;padding:0"><li class="cap-line"><b>Offset (sheetfed)</b><span class="prov prov--in">In-house</span></li><li class="cap-line"><b>Digital</b><span class="prov prov--in">In-house</span></li></ul>
+                  <a class="btn btn--secondary btn--sm" href="#profile">View profile</a>
+                </div>
+              </div>
+            </div>
+            <div class="map-slot map-slot--tl"><label class="map-toggle"><input type="checkbox" checked>Update results when the map moves</label></div>
+            <div class="map-slot map-slot--tr">
+              <div class="map-ctrl"><button type="button" aria-label="Zoom in"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-plus"/></svg></button><button type="button" aria-label="Zoom out"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-minus"/></svg></button></div>
+              <div class="map-ctrl"><button type="button" aria-label="Use my location (asks permission)" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-locate"/></svg></button></div>
+            </div>
+            <div class="map-slot map-slot--bl"><div class="map-scale" aria-hidden="true"><span class="map-scale__bar"></span>500 m</div></div>
+            <div class="map-slot map-slot--br"><p class="map-attribution">Map data © provider · attribution placeholder</p></div>
+          </div>
+        </div>
+        <figcaption class="plate-caption">
+          <span class="plate-caption__title">Plate 01 — Ghent · 51.05° N 3.72° E</span>
+          <span class="plate-caption__note">Illustrative basemap drawn for this gallery — not real geography. Pins are demo fixtures; production uses licensed tiles with visible attribution.</span>
+          <span class="map-legend"><span><i></i>Shop</span><span><i class="is-selected"></i>Selected</span><span><i class="is-cluster"></i>Cluster · real count</span></span>
+        </figcaption>
+      </figure>
+    </div>
+
+    <div class="g-spec g-spec--full">
+      <h3 class="g-label">Real MapLibre classes (maplibre-gl.css 4.7.1 loaded first) — controls, geolocate active, attribution, scale, popup, user location</h3>
+      <div class="atlas-map maplibregl-map g-ml" role="region" aria-label="MapLibre control overrides, static mock">
+        <div class="g-canvas" style="--z:.88;--cx:0px;--cy:0px"><svg viewBox="0 0 1600 1100" aria-hidden="true"><use href="#demo-basemap"/></svg>
+          <div class="g-pin" style="left:720px;top:560px"><a class="marker" href="#map" aria-label="01, Demo Copy Shop 07">01</a></div>
+          <div class="maplibregl-user-location-dot" style="position:absolute;left:900px;top:640px" aria-hidden="true"></div>
+        </div>
+        <div class="maplibregl-popup maplibregl-popup-anchor-bottom" style="transform:translate(-50%,-100%) translate(380px,150px)">
+          <div class="maplibregl-popup-tip"></div>
+          <div class="maplibregl-popup-content"><p class="popover__kicker">02 · Ghent</p><h4 class="popover__title" style="margin-top:4px">Demo Riso Studio 02</h4><p class="cap-line" style="margin-top:8px"><b>Risograph</b><span class="prov prov--in">In-house</span></p><button class="maplibregl-popup-close-button" type="button" aria-label="Close popup">×</button></div>
+        </div>
+        <div class="maplibregl-control-container">
+          <div class="maplibregl-ctrl-top-right">
+            <div class="maplibregl-ctrl maplibregl-ctrl-group">
+              <button class="maplibregl-ctrl-zoom-in" type="button" aria-label="Zoom in"><span class="maplibregl-ctrl-icon" aria-hidden="true"></span></button>
+              <button class="maplibregl-ctrl-zoom-out" type="button" aria-label="Zoom out"><span class="maplibregl-ctrl-icon" aria-hidden="true"></span></button>
+              <button class="maplibregl-ctrl-compass" type="button" aria-label="Reset bearing to north"><span class="maplibregl-ctrl-icon" aria-hidden="true" style="transform:rotate(-24deg)"></span></button>
+            </div>
+            <div class="maplibregl-ctrl maplibregl-ctrl-group"><button class="maplibregl-ctrl-geolocate maplibregl-ctrl-geolocate-active" type="button" aria-label="Find my location" aria-pressed="true"><span class="maplibregl-ctrl-icon" aria-hidden="true"></span></button></div>
+            <div class="maplibregl-ctrl maplibregl-ctrl-group"><button class="maplibregl-ctrl-fullscreen" type="button" aria-label="Enter fullscreen"><span class="maplibregl-ctrl-icon" aria-hidden="true"></span></button></div>
+          </div>
+          <div class="maplibregl-ctrl-bottom-left"><div class="maplibregl-ctrl maplibregl-ctrl-scale" style="width:80px">500 m</div></div>
+          <div class="maplibregl-ctrl-bottom-right"><details class="maplibregl-ctrl maplibregl-ctrl-attrib" open><summary class="maplibregl-ctrl-attrib-button" title="Toggle attribution" aria-label="Toggle attribution"></summary><div class="maplibregl-ctrl-attrib-inner">Map data © provider · attribution placeholder</div></details></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="g-spec">
+      <h3 class="g-label">Map loading</h3>
+      <div class="atlas-map g-ml" style="height:260px" role="region" aria-label="Map loading state">
+        <div class="map-loading"><div class="contour-field" data-contour="ghent"></div><span class="map-loading__label" role="status"><span class="spinner" aria-hidden="true"></span>Loading map…</span></div>
+      </div>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Map unavailable (tiles failed)</h3>
+      <div class="error-state" style="min-height:260px;align-content:center">
+        <div class="error-state__msg" role="alert"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-alert"/></svg><div><strong class="error-state__title">Map unavailable — the list still works.</strong><span class="error-state__text">Your filters are kept. We’ll retry the map in the background.</span></div></div>
+        <div class="error-state__actions"><button class="btn btn--secondary btn--sm" type="button">Retry map</button><button class="btn btn--ghost btn--sm" type="button">Show list</button></div>
+      </div>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Phone · compact attribution · cooperative gestures</h3>
+      <div class="atlas-map maplibregl-map g-ml" style="height:260px;max-width:380px" role="region" aria-label="Compact attribution and gesture hint, static mock">
+        <div class="g-canvas" style="--z:.6"><svg viewBox="0 0 1600 1100" aria-hidden="true"><use href="#demo-basemap"/></svg></div>
+        <div class="maplibregl-cooperative-gesture-screen maplibregl-show" aria-hidden="true"><div class="maplibregl-desktop-message">Use Ctrl + scroll to zoom the map</div><div class="maplibregl-mobile-message">Use two fingers to move the map</div></div>
+        <div class="maplibregl-control-container"><div class="maplibregl-ctrl-bottom-right"><details class="maplibregl-ctrl maplibregl-ctrl-attrib maplibregl-compact maplibregl-compact-show" open><summary class="maplibregl-ctrl-attrib-button" title="Toggle attribution" aria-label="Toggle attribution"></summary><div class="maplibregl-ctrl-attrib-inner">Map data © provider</div></details></div></div>
+      </div>
+      <p class="g-note">Prefer <code>compact:false</code>; this compact style is the fallback if a layout forces it.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 09 Popover & sheet ============ -->
+<section class="g-section" id="overlays" aria-labelledby="h-overlays">
+  <header class="g-head"><span class="g-num">09</span><h2 id="h-overlays">Popover &amp; bottom sheet</h2><p>Desktop selection opens a popover; phones use a bottom sheet with three detents. The handle is a real button that cycles peek → half → full.</p></header>
+  <div class="g-grid">
+    <div class="g-spec">
+      <h3 class="g-label">Popover · arrow left / arrow down</h3>
+      <div class="g-stage g-stage--map g-col" style="gap:28px">
+        <div class="popover popover--arrow-left" role="group" aria-labelledby="pop-a"><button class="popover__close" type="button" aria-label="Close preview"><svg class="icon icon--20" aria-hidden="true"><use href="icons.svg#ui-close"/></svg></button><p class="popover__kicker">05 · Ghent · city-level</p><h4 class="popover__title" id="pop-a">Demo Letterpress 05</h4><ul class="popover__body" style="list-style:none;padding:0;margin:10px 0 0"><li class="cap-line"><b>Letterpress</b><span class="prov prov--in">In-house</span></li><li class="cap-line"><b>Foil</b><span class="prov prov--in">In-house</span></li></ul><a class="btn btn--secondary btn--sm" href="#profile">View profile</a></div>
+        <div class="popover popover--arrow-down" role="group" aria-labelledby="pop-b"><p class="popover__kicker">Cluster · 2 demo shops</p><h4 class="popover__title" id="pop-b" style="padding-right:0">Same building</h4><ul class="popover__body" style="list-style:none;padding:0;margin:10px 0 0"><li><a href="#cards" style="color:var(--color-text)">04 Demo Offset Works 03</a></li><li><a href="#cards" style="color:var(--color-text)">05 Demo Quick Print 10</a></li></ul></div>
+      </div>
+    </div>
+    <div class="g-spec"><h3 class="g-label">Sheet · peek</h3><div class="g-phone" data-sheet-demo>
+      <div class="atlas-map" style="position:absolute;inset:0" role="region" aria-label="Map, sheet at peek"><div class="g-canvas" style="--z:.7;--cx:-30px;--cy:-60px"><svg viewBox="0 0 1600 1100" aria-hidden="true"><use href="#demo-basemap"/></svg><div class="g-pin" style="left:770px;top:520px"><a class="marker is-selected" href="#cards" aria-current="true" aria-label="01, Demo Print House 01, selected">01</a></div><div class="g-pin" style="left:650px;top:440px"><a class="marker" href="#cards" aria-label="03, Demo Print Hub 09">03</a></div></div></div>
+      <div class="sheet" data-detent="peek" role="region" aria-label="Selected shop (peek)"><button class="sheet__handle" type="button" aria-label="Show more details" aria-expanded="false"></button><p class="sheet__meta"><span>Selected · 1 of 5</span><span>Swipe up</span></p><div class="sheet__body"><p style="font:700 20px/1.2 var(--font-display)">Demo Print House 01</p><p class="t-small t-secondary">Ghent · Offset (sheetfed), digital in-house</p></div></div>
+    </div></div>
+    <div class="g-spec"><h3 class="g-label">Sheet · half</h3><div class="g-phone">
+      <div class="atlas-map" style="position:absolute;inset:0" role="region" aria-label="Map, sheet at half"><div class="g-canvas" style="--z:.7;--cx:-30px;--cy:-160px"><svg viewBox="0 0 1600 1100" aria-hidden="true"><use href="#demo-basemap"/></svg><div class="g-pin" style="left:770px;top:520px"><a class="marker is-selected" href="#cards" aria-current="true" aria-label="01, Demo Print House 01, selected">01</a></div></div></div>
+      <div class="sheet" data-detent="half" role="region" aria-label="Selected shop (half)"><button class="sheet__handle" type="button" aria-label="Show full details" aria-expanded="false"></button><p class="sheet__meta"><span>Selected · 1 of 5</span><span>Swipe up</span></p><div class="sheet__body">
+        <article class="shop-card" aria-current="true" aria-labelledby="sheet-card"><span class="marker is-selected" aria-hidden="true">01</span><div><div class="shop-card__head"><h4 class="shop-card__title" id="sheet-card"><a href="#profile">Demo Print House 01</a></h4></div><p class="shop-card__where">Ghent · 9000 · city-level</p><ul class="shop-card__caps"><li class="cap-line"><b>Offset (sheetfed)</b><span class="prov prov--in">In-house</span></li><li class="cap-line"><b>Digital</b><span class="prov prov--in">In-house</span></li></ul></div></article>
+        <div class="g-row"><a class="btn btn--primary btn--sm" href="#cards" rel="noopener noreferrer">Website<svg class="icon" aria-hidden="true"><use href="icons.svg#ui-external"/></svg></a><a class="btn btn--secondary btn--sm" href="#profile">View profile</a></div>
+      </div></div>
+    </div></div>
+    <div class="g-spec"><h3 class="g-label">Sheet · full</h3><div class="g-phone">
+      <div class="atlas-map" style="position:absolute;inset:0" role="region" aria-label="Map, sheet at full"><div class="g-canvas" style="--z:.7"><svg viewBox="0 0 1600 1100" aria-hidden="true"><use href="#demo-basemap"/></svg></div></div>
+      <div class="sheet" data-detent="full" role="region" aria-label="Selected shop (full)"><button class="sheet__handle" type="button" aria-label="Collapse details" aria-expanded="true"></button><p class="sheet__meta"><span>Demo Print House 01</span><span>No. 001</span></p><div class="sheet__body">
+        <div class="status-signal" style="padding:14px"><span class="status-signal__icon" aria-hidden="true"><svg class="icon icon--20"><use href="icons.svg#ui-key"/></svg></span><p class="status-signal__title">Owner claimed</p><p class="status-signal__meta">Since 14 Aug 2026</p></div>
+        <div class="status-signal status-signal--reviewed" style="padding:14px"><span class="status-signal__icon" aria-hidden="true"><svg class="icon icon--20"><use href="icons.svg#ui-doc-check"/></svg></span><p class="status-signal__title">Capabilities reviewed</p><p class="status-signal__meta">1 of 5 by an editor</p></div>
+        <ul class="shop-card__caps" style="margin:0"><li class="cap-line"><b>Offset (sheetfed)</b><span class="prov prov--in">In-house</span><span class="evidence evidence--editor">Editor checked · 03 Sep</span></li><li class="cap-line"><b>Digital</b><span class="prov prov--in">In-house</span><span class="evidence">Owner reported</span></li><li class="cap-line"><b>Foil</b><span class="prov prov--out">Outsourced</span><span class="evidence">Owner reported</span></li><li class="cap-line"><b>Die cutting</b><span class="prov prov--unknown">Not confirmed</span><span class="evidence">Imported</span></li></ul>
+      </div></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 10 Feedback ============ -->
+<section class="g-section" id="feedback" aria-labelledby="h-feedback">
+  <header class="g-head"><span class="g-num">10</span><h2 id="h-feedback">Feedback &amp; states</h2><p>Counts announce through <code>role="status"</code>, failures through <code>role="alert"</code>. Empty states keep the filters and offer a way out. Moderation states are admin-only; the public only ever gets a generic 404.</p></header>
+  <div class="g-grid">
+    <div class="g-spec">
+      <h3 class="g-label">Toasts · live status</h3>
+      <div class="g-col">
+        <p class="toast" role="status"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-check"/></svg>Link copied</p>
+        <p class="toast" role="status">5 shops in this area</p>
+        <p class="toast toast--error" role="alert"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-alert"/></svg>Couldn’t load results. <button class="toast__action" type="button">Retry</button></p>
+        <p class="live-status" role="status"><span class="spinner" aria-hidden="true"></span>Updating results for this area…</p>
+      </div>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Empty (zero results) · S6 contour ground</h3>
+      <div class="empty-state" role="status">
+        <div class="contour-field" data-contour="ghent"></div>
+        <svg class="icon icon--32" aria-hidden="true"><use href="icons.svg#geo-point"/></svg>
+        <p class="empty-state__title">No perfect match.</p>
+        <p class="empty-state__text">Try fewer filters — or suggest a printer we’re missing.</p>
+        <div class="empty-state__actions"><button class="btn btn--secondary btn--sm" type="button">Reset filters</button><a class="btn btn--ghost btn--sm" href="#forms">Add a shop</a></div>
+      </div>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Error (search failed)</h3>
+      <div class="error-state">
+        <div class="error-state__msg" role="alert"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-alert"/></svg><div><strong class="error-state__title">We couldn’t search right now.</strong><span class="error-state__text">Nothing you did — try again in a moment. Your filters are kept.</span></div></div>
+        <div class="error-state__actions"><button class="btn btn--secondary btn--sm" type="button">Try again</button></div>
+      </div>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Loading list</h3>
+      <div class="g-col" style="justify-items:stretch">
+        <div class="shop-card shop-card--skeleton" aria-busy="true"><span class="marker" aria-hidden="true">00</span><div><span class="sr-only">Loading result</span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div></div>
+        <div class="shop-card shop-card--skeleton" aria-busy="true"><span class="marker" aria-hidden="true">00</span><div><span class="sr-only">Loading result</span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div></div>
+      </div>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Suppression notice · moderation (admin only)</h3>
+      <div class="g-col">
+        <p class="notice"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-eye-off"/></svg><b>Hidden from public</b><span>Privacy request</span><span class="evidence">21 Oct 2026 · editors only</span></p>
+        <p class="g-row" style="gap:8px"><span class="mod-badge mod-badge--pending">Pending review</span><span class="mod-badge mod-badge--published">Published</span><span class="mod-badge mod-badge--rejected">Rejected · duplicate</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 11 Claim progress ============ -->
+<section class="g-section" id="claim" aria-labelledby="h-claim">
+  <header class="g-head"><span class="g-num">11</span><h2 id="h-claim">Claim progress</h2><p>Claims are never approved automatically. The owner always sees where the claim is and, if rejected, why. One transactional email per decision — no marketing.</p></header>
+  <div class="g-grid">
+    <div class="g-spec"><h3 class="g-label">Claim pending (editor review)</h3><div class="g-stage g-stage--surface" style="container-type:inline-size">
+      <ol class="stepper" aria-label="Claim progress, pending"><li class="is-done"><b>Requested</b><span>12 Oct 2026</span></li><li class="is-done"><b>Evidence</b><span>2 files, private</span></li><li class="is-current" aria-current="step"><b>Editor review</b><span>In progress</span></li><li><b>Approved</b><span>—</span></li></ol>
+      <p class="g-note" style="margin-top:16px">An editor will review your evidence. You’ll get one email when there’s a decision.</p>
+    </div></div>
+    <div class="g-spec"><h3 class="g-label">Approved</h3><div class="g-stage g-stage--surface" style="container-type:inline-size">
+      <ol class="stepper" aria-label="Claim progress, approved"><li class="is-done"><b>Requested</b><span>12 Oct</span></li><li class="is-done"><b>Evidence</b><span>2 files</span></li><li class="is-done"><b>Editor review</b><span>14 Oct</span></li><li class="is-done" aria-current="step"><b>Approved</b><span>14 Oct 2026</span></li></ol>
+    </div></div>
+    <div class="g-spec"><h3 class="g-label">Rejected · with reason</h3><div class="g-stage g-stage--surface" style="container-type:inline-size">
+      <ol class="stepper" aria-label="Claim progress, rejected"><li class="is-done"><b>Requested</b><span>12 Oct</span></li><li class="is-done"><b>Evidence</b><span>1 file</span></li><li class="is-rejected" aria-current="step"><b>Not approved</b><span>15 Oct 2026</span></li><li><b>Approved</b><span>—</span></li></ol>
+      <p class="field__error" style="margin-top:16px"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-alert"/></svg>The evidence didn’t show a link to this business. Reply with a document that names the shop.</p>
+    </div></div>
+  </div>
+</section>
+
+<!-- ============ 12 Forms ============ -->
+<section class="g-section" id="forms" aria-labelledby="h-forms">
+  <header class="g-head"><span class="g-num">12</span><h2 id="h-forms">Forms</h2><p>Visible labels, errors as text + icon linked by <code>aria-describedby</code>, rights stated before any upload, and marketing opt-in separate and unchecked by default.</p></header>
+  <div class="g-grid">
+    <form class="g-spec" action="#forms" novalidate>
+      <h3 class="g-label">Composition · claim this profile</h3>
+      <div class="g-stage g-stage--surface g-col" style="justify-items:stretch;gap:18px">
+        <div class="field"><label class="field__label" for="f-name">Your name</label><input class="input" id="f-name" type="text" autocomplete="name" value="A. Demo"></div>
+        <div class="field"><label class="field__label" for="f-email">Work email</label><input class="input" id="f-email" type="email" autocomplete="email" value="a.demo@" aria-invalid="true" aria-describedby="f-email-err f-email-hint"><p class="field__hint" id="f-email-hint">A shop domain helps, but an editor still reviews every claim.</p><p class="field__error" id="f-email-err"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-alert"/></svg>Enter a full email address, like name@shop.example</p></div>
+        <fieldset class="fieldset"><legend>Your role</legend>
+          <label class="radio"><input type="radio" name="role" checked><span>Owner</span></label>
+          <label class="radio"><input type="radio" name="role"><span>Employee</span></label>
+          <label class="radio"><input type="radio" name="role"><span>Agency acting for the shop</span></label>
+        </fieldset>
+        <div class="field"><label class="field__label" for="f-msg">Evidence note <span class="opt">(optional)</span></label><textarea class="textarea" id="f-msg" aria-describedby="f-msg-count">I run the shop since 2019; invoice attached.</textarea><span class="field__counter" id="f-msg-count">44 / 500</span></div>
+        <div class="field"><span class="field__label" id="f-up-label">Supporting document or photo</span>
+          <div class="file-drop"><input type="file" aria-labelledby="f-up-label" aria-describedby="f-up-rights f-up-meta"><svg class="icon icon--32" aria-hidden="true"><use href="icons.svg#ui-upload"/></svg><span class="file-drop__title">Drop a file or choose one</span><span class="file-drop__meta" id="f-up-meta">PDF, JPG or PNG · max 10 MB · stays private</span>
+            <p class="rights-note" id="f-up-rights"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-info"/></svg><span>Only upload files you own or have permission to share. Photos stay private until an editor checks the rights; nothing goes public automatically.</span></p>
+          </div>
+        </div>
+        <div class="consent">
+          <label class="check"><input type="checkbox" required checked><span>I agree to the <a href="#forms">terms</a> and <a href="#forms">privacy notice</a>. <small>Required to submit a claim.</small></span></label>
+          <label class="check"><input type="checkbox"><span>Send me occasional Print Shop Atlas updates. <small>Optional — unchecked by default and unrelated to your claim.</small></span></label>
+        </div>
+        <div class="g-row"><button class="btn btn--primary" type="submit">Send claim for review</button><button class="btn btn--primary" type="button" aria-busy="true">Sending…</button></div>
+      </div>
+    </form>
+    <div class="g-spec">
+      <h3 class="g-label">Field states · default / focus / disabled / error</h3>
+      <div class="g-col" style="justify-items:stretch;gap:16px">
+        <div class="field"><label class="field__label" for="s-1">Shop name</label><input class="input" id="s-1" type="text" placeholder="e.g. Demo Print House 01"></div>
+        <div class="field"><label class="field__label" for="s-2">City</label><input class="input is-focus" id="s-2" type="text" value="Ghent"></div>
+        <div class="field"><label class="field__label" for="s-3">Shop ID</label><input class="input" id="s-3" type="text" value="Assigned after review" disabled></div>
+        <div class="field"><label class="field__label" for="s-4">Shop website <span class="opt">(optional)</span></label><input class="input" id="s-4" type="url" value="shop dot example" aria-invalid="true" aria-describedby="s-4-err"><p class="field__error" id="s-4-err"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-alert"/></svg>Enter a full web address, like https://shop.example</p></div>
+      </div>
+      <h3 class="g-label" style="margin-top:12px">Upload · drag-over / error</h3>
+      <div class="file-drop is-dragover"><input type="file" aria-label="Photo upload, drag-over example"><svg class="icon icon--32" aria-hidden="true"><use href="icons.svg#ui-image"/></svg><span class="file-drop__title">Release to upload</span><span class="file-drop__meta">JPG or PNG · max 10 MB · EXIF/GPS removed</span></div>
+      <div class="file-drop is-error"><input type="file" aria-label="Photo upload, error example" aria-describedby="up-err"><svg class="icon icon--32" aria-hidden="true"><use href="icons.svg#ui-image"/></svg><span class="file-drop__title">photo.heic</span><p class="field__error" id="up-err"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-alert"/></svg>That file type isn’t supported. Use JPG or PNG.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 13 Dialog ============ -->
+<section class="g-section" id="dialog" aria-labelledby="h-dialog">
+  <header class="g-head"><span class="g-num">13</span><h2 id="h-dialog">Modal dialog</h2><p>Native <code>&lt;dialog&gt;</code> with <code>showModal()</code>: focus moves in, is trapped, and returns to the trigger. Shown here inline on its backdrop.</p></header>
+  <div class="g-grid">
+    <div class="g-spec g-spec--full">
+      <h3 class="g-label">Destructive confirmation · admin</h3>
+      <div class="g-dialog-frame">
+        <div class="dialog" role="dialog" aria-labelledby="dlg-title" aria-describedby="dlg-desc">
+          <div class="dialog__head"><h4 class="dialog__title" id="dlg-title">Suppress this listing?</h4><button class="btn btn--icon" type="button" aria-label="Close dialog" style="border-color:transparent"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-close"/></svg></button></div>
+          <div class="dialog__body"><p id="dlg-desc">Demo Print House 01 disappears from search, map, sitemap and social previews. The audit record stays. You can restore it later.</p>
+            <div class="field"><label class="field__label" for="dlg-reason" style="color:var(--color-text)">Reason (editors only)</label><span class="select"><select id="dlg-reason"><option>Privacy request</option><option>Duplicate</option><option>Closed business</option></select></span></div>
+          </div>
+          <div class="dialog__foot"><button class="btn btn--secondary" type="button">Cancel</button><button class="btn btn--danger" type="button">Suppress listing</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 14 Profile parts ============ -->
+<section class="g-section" id="profile" aria-labelledby="h-profile">
+  <header class="g-head"><span class="g-num">14</span><h2 id="h-profile">Profile parts</h2><p>The capability table pairs every S9 icon with its name, provision and evidence. Missing data is stated as missing, and media without cleared rights gets a clearly generic placeholder.</p></header>
+  <div class="g-grid g-grid--wide">
+    <div class="g-spec cap-table-wrap">
+      <h3 class="g-label">Capability table (stacks below 560px of container)</h3>
+      <table class="cap-table">
+        <caption class="sr-only">Capabilities of Demo Print House 01</caption>
+        <thead><tr><th scope="col">Capability</th><th scope="col">Group</th><th scope="col">Provision</th><th scope="col">Evidence</th></tr></thead>
+        <tbody>
+          <tr><td><span class="cap-table__name"><svg class="icon" aria-hidden="true"><use href="icons.svg#p-offset_sheetfed"/></svg>Offset (sheetfed)</span></td><td>Process</td><td><span class="prov prov--in">In-house</span></td><td><span class="evidence evidence--editor">Editor checked · 03 Sep 2026</span></td></tr>
+          <tr><td><span class="cap-table__name"><svg class="icon" aria-hidden="true"><use href="icons.svg#p-digital"/></svg>Digital</span></td><td>Process</td><td><span class="prov prov--in">In-house</span></td><td><span class="evidence">Owner reported · 12 Oct 2026</span></td></tr>
+          <tr><td><span class="cap-table__name"><svg class="icon" aria-hidden="true"><use href="icons.svg#f-binding"/></svg>Binding</span></td><td>Finishing</td><td><span class="prov prov--in">In-house</span></td><td><span class="evidence">Owner reported · 12 Oct 2026</span></td></tr>
+          <tr><td><span class="cap-table__name"><svg class="icon" aria-hidden="true"><use href="icons.svg#f-foil"/></svg>Foil</span></td><td>Finishing</td><td><span class="prov prov--out">Outsourced</span></td><td><span class="evidence">Owner reported · 12 Oct 2026</span></td></tr>
+          <tr><td><span class="cap-table__name"><svg class="icon" aria-hidden="true"><use href="icons.svg#f-die_cutting"/></svg>Die cutting</span></td><td>Finishing</td><td><span class="prov prov--unknown">Not confirmed</span></td><td><span class="evidence">Imported · 01 Aug 2026</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Image placeholder · catalogue number</h3>
+      <div class="img-placeholder"><div class="contour-field" data-contour="demo-print-house-01"></div><div class="img-placeholder__inner"><svg class="icon icon--48" aria-hidden="true"><use href="icons.svg#geo-point"/></svg><p class="img-placeholder__title">No photos yet</p><p class="img-placeholder__text">The shop can add rights-cleared photos after claiming. We never use stock or invented shop photos.</p></div></div>
+      <p class="catalogue-no">No. 001 · Ghent · Demo fixture</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 15 Signatures ============ -->
+<section class="g-section" id="signatures" aria-labelledby="h-signatures">
+  <header class="g-head"><span class="g-num">15</span><h2 id="h-signatures">Signatures — recognisable without the logo</h2><p>S1 marker and S9 icons appear above. Contours are generated from the city slug, so each city has its own fingerprint; halftone is drawn only from real (here: labelled demo) shop positions.</p></header>
+  <div class="g-grid">
+    <div class="g-spec"><h3 class="g-label">S2 crop-mark frame · S5 catalogue number</h3>
+      <div class="g-stage" style="padding:44px"><div class="crop-frame" style="padding:28px 24px;background:var(--color-surface)"><p class="catalogue-no">No. 001</p><p class="t-h3" style="margin-top:8px">Demo Print House 01</p><p class="t-small t-secondary" style="margin-top:4px">12px marks · 8px outside each corner · never touching</p></div></div>
+    </div>
+    <div class="g-spec"><h3 class="g-label">S3 plate caption · S4 grid refs</h3>
+      <figure class="plate g-plate" style="padding-top:28px">
+        <div class="plate__frame crop-frame" style="aspect-ratio:4/3"><ol class="grid-refs grid-refs--x" aria-hidden="true"><li>A</li><li>B</li><li>C</li><li>D</li><li>E</li><li>F</li></ol><ol class="grid-refs grid-refs--y" aria-hidden="true"><li>1</li><li>2</li><li>3</li><li>4</li><li>5</li></ol><div class="contour-field" data-contour="ghent"></div><div class="plate__grid"></div></div>
+        <figcaption class="plate-caption"><span class="plate-caption__title">Plate 01 — Ghent · 51.05° N 3.72° E</span><span class="plate-caption__note">City-level coordinates, 2 decimals.</span></figcaption>
+      </figure>
+    </div>
+    <div class="g-spec"><h3 class="g-label">S7 halftone density · S8 sample stripe</h3>
+      <div class="g-stage g-stage--surface"><div class="halftone" data-halftone></div><p class="g-note" style="margin-top:10px">8px pitch · r 0.6–2.2px · density from the 10 demo fixtures (illustrative).</p><div class="stripe" style="margin-top:18px" role="img" aria-label="Sample stripe: ink, vermilion, cobalt, sage"></div></div>
+    </div>
+    <div class="g-spec g-spec--full"><h3 class="g-label">S6 contour field — one deterministic fingerprint per city slug</h3>
+      <div class="g-contours">
+        <figure><div class="g-tile"><div class="contour-field" data-contour="ghent"></div></div><figcaption class="g-label">ghent</figcaption></figure>
+        <figure><div class="g-tile"><div class="contour-field" data-contour="antwerp"></div></div><figcaption class="g-label">antwerp</figcaption></figure>
+        <figure><div class="g-tile"><div class="contour-field" data-contour="liege"></div></div><figcaption class="g-label">liege</figcaption></figure>
+        <figure><div class="g-tile"><div class="contour-field" data-contour="brussels"></div></div><figcaption class="g-label">brussels</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 16 PREPTA ============ -->
+<section class="g-section" id="prepta" aria-labelledby="h-prepta">
+  <header class="g-head"><span class="g-num">16</span><h2 id="h-prepta">PREPTA attribution</h2><p>“A project by PREPTA”, text only until official assets exist. The optional resource panel lives only in owner areas and only renders with a verified URL and approved copy — never in search, map, profiles or ranking.</p></header>
+  <div class="g-grid">
+    <div class="g-spec">
+      <h3 class="g-label">Attribution variants</h3>
+      <div class="g-stage g-stage--surface g-col">
+        <p class="attribution">A project by PREPTA</p>
+        <p class="attribution">A project by <a href="#prepta">PREPTA</a> <span class="t-secondary">— linked only when <code>NEXT_PUBLIC_PREPTA_URL</code> is set</span></p>
+        <p class="t-small"><b>Print Shop Atlas is a free print-industry resource.</b> Listings are never ranked by commercial affiliation.</p>
+      </div>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Owner resource panel · configured</h3>
+      <section class="resource-panel" aria-labelledby="rp-title">
+        <p class="resource-panel__label">Provided by PREPTA · optional</p>
+        <h4 class="resource-panel__title" id="rp-title">PREPTA resource</h4>
+        <p class="resource-panel__text">[Approved description supplied by PREPTA appears here.]</p>
+        <a class="btn btn--secondary btn--sm" href="#prepta" rel="noopener noreferrer">Open PREPTA resource<svg class="icon" aria-hidden="true"><use href="icons.svg#ui-external"/></svg></a>
+        <p class="resource-panel__note">Never required to claim, edit or publish. No tracking beyond an aggregate click count.</p>
+      </section>
+    </div>
+    <div class="g-spec">
+      <h3 class="g-label">Owner resource panel · not configured</h3>
+      <div class="resource-panel resource-panel--unconfigured">
+        <p class="resource-panel__label">Not rendered</p>
+        <p class="resource-panel__text">Missing <code>NEXT_PUBLIC_PREPTA_URL</code> or approved copy, so the panel does not appear at all. Nothing replaces it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 17 Icons ============ -->
+<section class="g-section" id="icons" aria-labelledby="h-icons">
+  <header class="g-head"><span class="g-num">17</span><h2 id="h-icons">Icons (S9)</h2><p>Original pictograms drawn from press mechanics: cylinders, screens, type, rolls, platens. 24px grid, 1.5px stroke, square caps. Shown at 24 / 32 / 48 with the taxonomy id.</p></header>
+  <div class="g-grid" id="icon-sheet">
+    <div class="g-spec g-spec--full"><h3 class="g-label">Processes (13) · location point</h3><div class="g-icons" data-icons="p"></div></div>
+    <div class="g-spec g-spec--full"><h3 class="g-label">Finishing (9)</h3><div class="g-icons" data-icons="f"></div></div>
+  </div>
+  <div class="g-grid">
+    <div class="g-spec g-spec--full"><h3 class="g-label">Interface glyphs (same grammar)</h3><div class="g-glyphs" data-glyphs></div></div>
+  </div>
+</section>
+</main>
+
+<!-- ============ Footer (live component) ============ -->
+<footer class="site-footer">
+  <div class="container site-footer__grid">
+    <div class="site-footer__brand"><span class="stripe" aria-hidden="true"></span><a class="brand" href="#main"><svg class="brand__mark" aria-hidden="true"><use href="icons.svg#logo-mark"/></svg><span class="brand__word" style="font-size:18px">Print Shop Atlas</span></a></div>
+    <div class="site-footer__about"><p class="attribution">A project by PREPTA</p><p>Print Shop Atlas is a free print-industry resource. Listings are never ranked by commercial affiliation.</p></div>
+    <nav class="site-footer__nav" aria-label="Footer"><ul><li><a href="#prepta">Methodology</a></li><li><a href="#forms">Privacy</a></li><li><a href="#forms">Terms</a></li><li><a href="#forms">Corrections</a></li><li><a href="#forms">Contact</a></li></ul></nav>
+    <p class="site-footer__fine">“PREPTA” becomes a link only when <code>NEXT_PUBLIC_PREPTA_URL</code> is configured. “Print Shop Atlas” is a working name, not yet cleared.</p>
+  </div>
+</footer>
+
+<!-- Fictional basemap for the specimens (not real geography). Colours come from the --map-* tokens. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="demo-basemap" viewBox="0 0 1600 1100">
+    <rect width="1600" height="1100" style="fill:var(--map-land)"/>
+    <g style="fill:var(--map-park)">
+      <path d="M170 120 L470 86 Q500 84 506 112 L536 248 Q542 274 516 284 L340 336 Q318 342 304 326 L196 290 Q176 284 172 262 Z"/>
+      <path d="M1036 784 C1090 726 1214 728 1262 790 C1300 846 1250 924 1166 934 C1086 942 1022 886 1028 826 Z"/>
+      <rect x="752" y="300" width="96" height="70" rx="8"/><rect x="560" y="842" width="120" height="64" rx="8"/>
+      <path d="M112 640 L292 604 Q312 600 318 620 L340 752 Q344 772 324 778 L160 812 Q140 816 136 796 Z"/>
+      <path d="M1290 150 L1450 120 L1480 230 L1330 262 Z"/>
+    </g>
+    <g style="fill:none;stroke:var(--map-water);stroke-linecap:round;stroke-linejoin:round">
+      <path d="M-30 372 C170 352 300 466 430 516 S640 556 702 640 S772 820 904 862 S1182 902 1302 1002 S1500 1080 1650 1120" style="stroke-width:56"/>
+      <path d="M984 -30 C962 116 902 220 842 300 S716 420 690 520 S682 604 702 640" style="stroke-width:34"/>
+      <path d="M1650 296 L1310 356 L1176 404" style="stroke-width:20"/>
+    </g>
+    <rect x="1036" y="380" width="200" height="54" rx="4" transform="rotate(-14 1136 407)" style="fill:var(--map-water)"/>
+    <path d="M-30 760 C160 720 260 820 420 800 S700 1010 900 1130" style="fill:none;stroke:var(--map-boundary);stroke-width:2.5;stroke-dasharray:2 7;stroke-linecap:round"/>
+    <g style="fill:none;stroke-linecap:round;stroke-linejoin:round">
+      <g style="stroke:var(--line);stroke-width:9"><path d="M560 300 L1080 330M540 452 L1120 470M560 600 L1100 620M600 724 L1000 742M640 258 L620 762M760 228 L740 782M880 228 L900 792M1000 280 L1020 762M90 420 L484 440M110 902 L600 864M1180 204 L1570 162M1200 982 L1590 944M1300 520 L1340 1010M250 230 L292 1010M1180 640 L1590 690M420 140 L470 1000M150 520 L470 520M1110 820 L1580 800"/></g>
+      <g style="stroke:var(--map-street);stroke-width:6"><path d="M560 300 L1080 330M540 452 L1120 470M560 600 L1100 620M600 724 L1000 742M640 258 L620 762M760 228 L740 782M880 228 L900 792M1000 280 L1020 762M90 420 L484 440M110 902 L600 864M1180 204 L1570 162M1200 982 L1590 944M1300 520 L1340 1010M250 230 L292 1010M1180 640 L1590 690M420 140 L470 1000M150 520 L470 520M1110 820 L1580 800"/></g>
+      <g style="stroke:var(--line);stroke-width:17"><path d="M-30 560 L200 540 L520 520M800 -30 L820 222M1650 640 L1300 600 L1128 560M760 1130 L780 940 L820 792M300 -30 L420 200 L556 330M1330 1130 L1230 880 L1060 760"/></g>
+      <g style="stroke:var(--map-arterial);stroke-width:12"><path d="M-30 560 L200 540 L520 520M800 -30 L820 222M1650 640 L1300 600 L1128 560M760 1130 L780 940 L820 792M300 -30 L420 200 L556 330M1330 1130 L1230 880 L1060 760"/></g>
+      <path d="M520 380 C560 240 760 200 900 230 S1120 330 1130 480 S1060 760 900 790 S600 780 540 660 S480 470 520 380 Z" style="stroke:var(--line);stroke-width:21"/>
+      <path d="M520 380 C560 240 760 200 900 230 S1120 330 1130 480 S1060 760 900 790 S600 780 540 660 S480 470 520 380 Z" style="stroke:var(--map-arterial);stroke-width:14"/>
+      <path d="M-30 990 C300 946 600 902 760 866 S1100 768 1300 704 S1500 646 1650 606" style="stroke:var(--map-rail);stroke-width:4"/>
+      <path d="M-30 990 C300 946 600 902 760 866 S1100 768 1300 704 S1500 646 1650 606" style="stroke:var(--map-land);stroke-width:2;stroke-dasharray:12 12"/>
+    </g>
+    <g style="fill:var(--map-label);font-family:'IBM Plex Sans',sans-serif;font-weight:500;font-size:14px;letter-spacing:.14em">
+      <text x="842" y="282">CENTRE</text><text x="1110" y="352">OLD DOCK</text><text x="836" y="946">STATION</text><text x="262" y="196">NORTH PARK</text><text x="168" y="586">WEST WORKS</text><text x="1270" y="560">EAST END</text>
+    </g>
+    <g style="fill:var(--cobalt);opacity:.75;font-family:'IBM Plex Sans',sans-serif;font-style:italic;font-weight:500;font-size:15px;letter-spacing:.06em">
+      <text transform="translate(300 420) rotate(21)">River</text><text transform="translate(1130 920) rotate(18)">River</text><text transform="translate(1400 330) rotate(-10)">Canal</text>
+    </g>
+  </symbol>
+</svg>
+
+<script src="signatures.js"></script>
+<script>
+  // Gallery-only rendering (swatches, icon sheets, signatures) and tiny interactions. Not part of the design system.
+  (function () {
+    var raw = [['paper','#F7F4ED','#151A1D','Page backdrop'],['panel','#FFFEFB','#222B30','Cards, sheets, inputs'],['panel-2','#FBF1EA','#2A2422','Selected tint + rule'],['ink','#192126','#F7F4ED','Text, markers, rules'],['muted','#59636A','#BAC5CB','Secondary text'],['line','#D9D7CF','#4A5458','Hairlines only'],['vermillion','#EC5037','#FF7A60','Graphics, display ≥ 24px'],['vermillion-ink','#C2381F','#FF7A60','Text-size accent, logo point'],['cobalt','#2B52CE','#89A2FF','Links, clusters'],['sage','#C7D9CE','#31433A','Pills, calm bands'],['focus','#205CCB','#B7C5FF','Focus ring'],['error','#B72626','#FF9A9A','Errors only'],['white','#FFFFFF','#FFFFFF','Labels on accents (light)']];
+    var map = [['map-land','#F1ECE2','#1C2226','Land'],['map-water','#CFDCEB','#1F3044','Water'],['map-park','#DCE6DD','#22302A','Parks'],['map-street','#FFFFFF','#2C363C','Minor roads'],['map-arterial','#E9E1D1','#3A454C','Major roads'],['map-rail','#9AA1A5','#5E686E','Rail (dashed)'],['map-boundary','#B9B3A6','#56606A','Boundaries (dotted)'],['map-label','#59636A','#BAC5CB','Place labels']];
+    function swatches(list) { return list.map(function (t) { return '<div class="g-swatch"><i style="background:var(--' + t[0] + ')"></i><b>--' + t[0] + '</b><span>' + t[1] + ' / ' + t[2] + '</span><span>' + t[3] + '</span></div>'; }).join(''); }
+    document.querySelectorAll('[data-swatches]').forEach(function (el) { el.innerHTML = swatches(el.dataset.swatches === 'map' ? map : raw); });
+
+    var procs = [['digital','Digital'],['offset_sheetfed','Offset (sheetfed)'],['offset_web','Offset (web)'],['large_format','Large format'],['screen_print','Screen print'],['letterpress','Letterpress'],['risograph','Risograph'],['flexography','Flexography'],['gravure','Gravure'],['uv_print','UV print'],['dtf','DTF'],['sublimation','Sublimation'],['3d_print','3D print']];
+    var fins = [['foil','Foil'],['emboss_deboss','Emboss / deboss'],['die_cutting','Die cutting'],['lamination','Lamination'],['spot_uv','Spot UV'],['binding','Binding'],['folding','Folding'],['laser_cutting','Laser cutting'],['white_ink','White ink']];
+    function tile(id, label, code) { var u = '<use href="icons.svg#' + id + '"/>'; return '<div class="g-icon"><svg class="icon" aria-hidden="true">' + u + '</svg><svg class="icon icon--32" aria-hidden="true">' + u + '</svg><svg class="icon icon--48" aria-hidden="true">' + u + '</svg><span></span><p><b>' + label + '</b><code>' + code + '</code></p></div>'; }
+    document.querySelector('[data-icons="p"]').innerHTML = procs.map(function (p) { return tile('p-' + p[0], p[1], p[0]); }).join('') + tile('geo-point', 'Location point', 'geo-point');
+    document.querySelector('[data-icons="f"]').innerHTML = fins.map(function (f) { return tile('f-' + f[0], f[1], f[0]); }).join('');
+    var ui = ['search','close','chevron-down','chevron-up','chevron-right','arrow-right','plus','minus','locate','compass','fullscreen','external','share','copy','download','upload','check','info','alert','menu','filter','list','map','key','doc-check','eye-off','globe','mail','phone','image','user','edit'];
+    document.querySelector('[data-glyphs]').innerHTML = ui.map(function (n) { return '<div><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-' + n + '"/></svg>' + n + '</div>'; }).join('');
+
+    document.querySelectorAll('[data-contour]').forEach(function (el) { var r = el.getBoundingClientRect(); el.innerHTML = psaSignatures.contour(el.dataset.contour, { width: Math.round(r.width) || 800, height: Math.round(r.height) || 500 }); });
+    var demo = [[770,520],[585,690],[1000,320],[1180,760],[850,382],[420,560],[720,650],[980,812],[650,440],[1022,342]];
+    document.querySelectorAll('[data-halftone]').forEach(function (el) { el.innerHTML = psaSignatures.halftone(demo.map(function (p) { return [(p[0] - 300) * 0.4, (p[1] - 200) * 0.3]; }), { width: 480, height: 240, bandwidth: 46 }); });
+
+    var hdr = document.getElementById('top-header'), menuBtn = hdr.querySelector('.site-header__menu');
+    menuBtn.addEventListener('click', function () { var open = hdr.classList.toggle('is-open'); menuBtn.setAttribute('aria-expanded', String(open)); });
+    var order = ['peek', 'half', 'full'];
+    document.addEventListener('click', function (e) {
+      var chip = e.target.closest('button.chip[aria-pressed]');
+      if (chip && chip.getAttribute('aria-disabled') !== 'true') chip.setAttribute('aria-pressed', String(chip.getAttribute('aria-pressed') !== 'true'));
+      var seg = e.target.closest('.segmented button');
+      if (seg) seg.parentElement.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b === seg)); });
+      var handle = e.target.closest('.sheet__handle');
+      if (handle) { var s = handle.parentElement, next = order[(order.indexOf(s.dataset.detent) + 1) % 3]; s.dataset.detent = next; handle.setAttribute('aria-expanded', String(next === 'full')); }
+    });
+  })();
+</script>
+</body>
+</html>

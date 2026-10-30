@@ -1,0 +1,62 @@
+# Map data: landing and /explore validation designs
+
+**Status:** validation-design data only. **Not production data.** Production uses licensed map tiles. This folder uses no tile server and no glyph server.
+
+## Base geography: Natural Earth v5.1.2 (public domain)
+
+- **Source:** Natural Earth 1:10m vector data, release **v5.1.2**. Taken from the GitHub mirror `nvkelso/natural-earth-vector` at tag `v5.1.2`, folder `geojson/`. The URL pattern is `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/<file>`.
+- **Downloaded:** 2026-10-30. The files went into an empty scratch directory outside the repo and were treated as untrusted data. Nothing in it was executed. The build scripts live here and read the files by path, with `python3 -I`.
+- **Licence:** public domain. See [naturalearthdata.com/about/terms-of-use](https://www.naturalearthdata.com/about/terms-of-use/) and the repo’s `LICENSE.md` (SHA-256 below). Attribution is not required, but the map credits “Natural Earth (public domain)” anyway, in the attribution control and the plate caption.
+
+| Input file | Bytes | SHA-256 |
+|---|---:|---|
+| `ne_10m_admin_0_countries.geojson` | 13,287,234 | `239eec57ac17f100a11e2536cffc56752c318b50ae765b0918ff7aab4ce8f255` |
+| `ne_10m_admin_0_boundary_lines_land.geojson` | 2,284,669 | `74d9c16229c095fde65943a9919e337682f044bcebccb120764f38edf3b70f4a` |
+| `ne_10m_rivers_lake_centerlines.geojson` | 7,307,743 | `bb854a900ecbd3b408df46d5e16e3e0f974ba55993f9d8b5c26e855273c0905a` |
+| `ne_10m_rivers_europe.geojson` | 2,534,505 | `90712202ac46985812e90840df9acd5101599a9c649868d5bc55ee96c2fedd4c` |
+| `ne_10m_urban_areas.geojson` | 27,943,663 | `5136ffd816a9b28c0f295e6797b4c03eaa421be80d78b90f542db4a932dd4497` |
+| `ne_10m_roads.geojson` | 50,474,096 | `66a0c7b438e92fd124822cc5921cfa11042f48c294ade5e0f03f2c6640fd0248` |
+| `ne_10m_railroads.geojson` | 39,598,080 | `a0962d7866060ae3e24df255f6d662389ac9ba7e0df40cf329c2281190b861e6` |
+| `ne_10m_populated_places_simple.geojson` | 4,932,147 | `fd3fa867a320cbd5c5b6bb5bc550afeec2939fb2cef688e508007282a55ac42f` |
+| `LICENSE.md` (repo root) | 4,636 | `2631b5b39b6d1acc56de75235109b5af2dbb4b0ac5a127b6f06185977247fd4b` |
+
+## Processing (`build-geo.py`, standard library only)
+
+```sh
+python3 -I docs/brand/validation/landing/data/build-geo.py <dir-with-the-NE-geojson> docs/brand/validation/landing/data
+```
+
+The script clips every layer to a box and simplifies it with Douglas–Peucker (a closed-ring variant for polygons). It rounds coordinates to 4 decimals (about 11 m).
+
+- **Data box:** `DATA_BBOX` −2.5, 47.2 → 10.5, 54.8. This equals the live map’s `maxBounds`.
+- **Near box:** `NEAR_BBOX` 1.6, 49.2 → 7.1, 52.2. The detail layers are clipped to it.
+
+| Output | From | Filter, tolerance | Features | Size |
+|---|---|---|---:|---:|
+| `countries.geojson` | admin 0 countries | BEL, NLD, LUX, FRA, DEU, GBR · DATA_BBOX · 0.0025° (BEL), 0.004° (others) | 6 | 45 KB |
+| `borders.geojson` | boundary lines (land) | lines touching those countries · DATA_BBOX · 0.002° | 15 | 23 KB |
+| `rivers.geojson` | river centrelines + Europe rivers | `featurecla = River` · DATA_BBOX · 0.0015° | 60 | 83 KB |
+| `urban.geojson` | urban areas | ≥ 2 km² · NEAR_BBOX · 0.0015° | 148 | 99 KB |
+| `roads.geojson` | roads | Europe, Major/Secondary Highway · NEAR_BBOX · 0.0015° | 198 | 50 KB |
+| `rail.geojson` | railroads | Europe, scalerank ≤ 10 · NEAR_BBOX · 0.0015° | 368 | 86 KB |
+| `places.geojson` | populated places (simple) | 19 curated places with English labels, a rank (1–3) and a label side | 19 | 3 KB |
+
+## Generated here (not Natural Earth)
+
+```sh
+node docs/brand/validation/landing/data/build-plate.mjs
+```
+
+- **`plate-belgium.svg`** is the static atlas plate (CONSISTENCY-AUDIT K-04). It is rendered from the layers above plus the demo shops, in the same framing as the live map (`view.json`). The script splices it, with the server-rendered list, into `../index.html` and `../explore.html` between the `plate:` and `list:` markers.
+- **`contours.geojson`** is the S6 contour field, seeded with the slug `belgium`. It is decoration, not elevation data.
+- **`view.json`** is hand-set: framing, `maxBounds`, label positions and city aliases.
+
+## Demo shops: `shops-demo.geojson`
+
+**ILLUSTRATIVE · DEMO DATA.** These are 13 fictional fixtures, D01–D13 (`docs/review/TEST-SEAMS.md` §2). Ten sit in Ghent, and one each in Antwerp, Brussels and Liège.
+
+- Coordinates are **synthetic city-level positions**, not addresses.
+- Names are visibly fake (“Demo …”). Websites use the reserved `.example` domain.
+- Capabilities, provenance (`owner`, `imported`, `editor`) and dates are invented, to exercise the UI states.
+
+Never present them as real businesses. Never ship them to production.
