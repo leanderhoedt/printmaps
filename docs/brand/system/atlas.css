@@ -257,12 +257,15 @@ p { margin: 0; text-wrap: pretty; }
 .switch input:focus-visible + .switch__track, .switch.is-focus .switch__track { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .switch input:disabled + .switch__track { border-style: dashed; opacity: .5; }
 .switch:has(input:disabled) { color: var(--color-text-secondary); cursor: not-allowed; }
-.segmented { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: var(--bw-hair) solid var(--color-border-strong); border-radius: var(--r-control); overflow: hidden; background: var(--color-surface); }
+.segmented { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: var(--bw-hair) solid var(--color-border-strong); border-radius: var(--r-control); background: var(--color-surface); }
 .segmented button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 18px; border: 0; background: transparent; color: var(--color-text); font: 600 15px/1 var(--font-text); cursor: pointer; }
 .segmented button + button { border-left: var(--bw-hair) solid var(--color-border-strong); }
 .segmented button:hover { background: var(--hover-tint); }
 .segmented button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-.segmented button:focus-visible { outline-offset: -5px; }
+.segmented button:first-child { border-radius: calc(var(--r-control) - var(--bw-hair)) 0 0 calc(var(--r-control) - var(--bw-hair)); }
+.segmented button:last-child { border-radius: 0 calc(var(--r-control) - var(--bw-hair)) calc(var(--r-control) - var(--bw-hair)) 0; }
+/* The ring sits outside the button (DESIGN-TOKENS §4: 3px, 2px offset). Inside the ink-filled pressed segment it fell below 3:1 (code review). */
+.segmented button:focus-visible { position: relative; z-index: 1; outline-offset: 2px; }
 .segmented .icon { width: 18px; height: 18px; }
 .select { position: relative; display: inline-flex; align-items: center; }
 .select select { width: 100%; appearance: none; min-height: 40px; padding: 0 36px 0 12px; border: var(--bw-hair) solid var(--color-border); border-radius: var(--r-control); background: var(--color-surface); color: var(--color-text); font: 500 15px/1 var(--font-text); cursor: pointer; }
