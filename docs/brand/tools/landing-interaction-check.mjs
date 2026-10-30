@@ -671,6 +671,48 @@ await check('E+F · sort note names the anchor; D10 in view at the city zoom, re
   return `z${a.z.toFixed(1)}: D10 listed + drawn; z13.2: “${b.note}”, one Zoom out, text fully visible; one tap → z${zAfter.toFixed(1)}, D10 back; notes name Ghent centre / the map view centre`;
 });
 
+// D-028, owner clarification 1: city-level shops stay discoverable in search results at any zoom. A place search, a select=
+// deep link and a pick from the suggestions frame the map so D10 counts (box ≥ 25% of Ghent's 156 km²); picking it while zoomed
+// in zooms out just enough. The note row stays for manual zoom-ins.
+await check('D-028 · searches, deep links and picks include the city-level D10 (768 default + select=, 1440 pick at z14, 375 place search at z13)', async () => {
+  const boxKm2 = (page) => page.evaluate(() => {
+    const m = window.__psa.map, b = window.__psa.visibleBox(), sw = m.unproject([b.left, b.bottom]), ne = m.unproject([b.right, b.top]);
+    const km = (a, c) => { const r = Math.PI / 180, h = Math.sin(((c[1] - a[1]) * r) / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(c[1] * r) * Math.sin(((c[0] - a[0]) * r) / 2) ** 2; return 2 * 6371.0088 * Math.asin(Math.sqrt(h)); };
+    return km([sw.lng, sw.lat], [ne.lng, sw.lat]) * km([sw.lng, sw.lat], [sw.lng, ne.lat]);
+  });
+  const listed = (page) => page.evaluate(() => [...document.querySelectorAll('#results-list [data-shop]')].map((e) => e.getAttribute('data-shop')));
+  const out = [];
+  let page = await open('explore.html', 768, 1024);
+  assert((await listed(page)).includes('D10'), `768 default: D10 not listed (box ${(await boxKm2(page)).toFixed(0)} km²)`);
+  out.push(`768 default: D10 listed, box ${(await boxKm2(page)).toFixed(0)} km²`);
+  await page.context().close();
+  page = await open('explore.html?select=D10', 768, 1024);
+  await page.waitForFunction(() => document.querySelector('#results-list [data-shop="D10"]')?.getAttribute('aria-current') === 'true', null, { timeout: 6000 });
+  out.push('768 select=D10: selected + listed');
+  await page.context().close();
+  page = await open('explore.html', 1440, 900);
+  await page.evaluate(() => window.__psa.map.jumpTo({ center: [3.725, 51.054], zoom: 14 }));
+  await page.waitForFunction(() => !!document.querySelector('#results-list .lp-citynote'), null, { timeout: 5000 });
+  await page.fill('#q', 'Quick Print');
+  await page.waitForSelector('#q-suggest [role="option"]', { timeout: 5000 });
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('#results-list [data-shop="D10"]')?.getAttribute('aria-current') === 'true' && !window.__psa.map.isMoving(), null, { timeout: 8000 });
+  const pick = { z: await zoom(page), area: await boxKm2(page) };
+  await page.context().close();
+  assert(pick.area >= 39 && pick.area < 50 && pick.z < 14, `1440 pick: z${pick.z.toFixed(2)}, box ${pick.area.toFixed(1)} km²`);
+  out.push(`1440 pick at z14 → z${pick.z.toFixed(2)}, box ${pick.area.toFixed(1)} km² (just enough), D10 selected`);
+  page = await open('explore.html', 375, 812, { touch: true });
+  await page.evaluate(() => window.__psa.map.jumpTo({ center: [3.725, 51.054], zoom: 13.2 }));
+  await page.waitForFunction(() => !!document.querySelector('#results-list .lp-citynote'), null, { timeout: 5000 });
+  await page.fill('#q', 'Ghent');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => !window.__psa.map.isMoving() && !!document.querySelector('#results-list [data-shop="D10"]'), null, { timeout: 8000 });
+  out.push(`375 place search at z13.2 → z${(await zoom(page)).toFixed(2)}, D10 listed`);
+  await page.context().close();
+  return out.join('; ');
+});
+
 // G: labels at the default city zoom, and the greedy pass keeps them off each other and off markers at z12.5.
 await check('G · district names at the city zoom; no label overlaps a label or marker at z12.5 (explore 375 + 1440)', async () => {
   const visible = (page) => page.evaluate(() => {

@@ -104,7 +104,7 @@ async function capture() {
     await shoot(`explore-${tag}-default.png`, L + 'explore.html', w, h, { group: 'mapfirst', state: `Default (map-first): one-row Search + Filters, Map | List switch, sheet at half${h < 600 ? ' (short height)' : ''}` }, { live: true });
   }
   for (const [file, tag] of [['index.html', 'landing'], ['explore.html', 'explore']]) {
-    await shoot(`${tag}-844x390-landscape.png`, L + file, 844, 390, { group: 'mapfirst', state: 'Phone landscape 844×390 (D-026 matrix): above 767px the tablet layout applies, so there is no bottom sheet (COMPONENT-STATES §3a wants one; not built)' }, { live: true });
+    await shoot(`${tag}-844x390-landscape.png`, L + file, 844, 390, { group: 'mapfirst', state: 'Phone landscape 844×390 (D-026 matrix): above 767px the tablet layout applies, so there is no bottom sheet yet. The D-031 landscape side panel is decided; its renders come in the next pass' }, { live: true });
   }
   await shoot('explore-375-peek.png', L + 'explore.html', 375, 812, { group: 'mapfirst', state: 'Sheet at peek (handle, ↓)' }, { live: true, prep: handle('ArrowDown') });
   await shoot('explore-375-full.png', L + 'explore.html', 375, 812, { group: 'mapfirst', state: 'Sheet at near-full (handle, ↑): switch and controls stay on the map strip' }, { live: true, prep: handle('ArrowUp') });
@@ -477,10 +477,10 @@ function writeBoard() {
 <aside class="demo-ribbon" aria-label="Demo notice" style="margin:0;padding:6px var(--margin);background:var(--ink);color:var(--paper);font:500 12px/1.4 var(--font-mono);letter-spacing:.07em;text-transform:uppercase;text-align:center">Illustrative · demo data · review board for D-025</aside>
 <main class="rv">
   <header class="rv-head">
-    <p class="t-label">Owner review · D-025 brand validation designs · not approved</p>
+    <p class="t-label">Owner review · D-025 brand validation designs · approved by the owner on 2026-10-30</p>
     <h1>D-025 review board: real browser renders</h1>
     <div class="rv-meta">
-      <p><b>Status.</b> D-025 is not approved. Approved since the previous review (2026-10-30): D-026 map-first (FR-005 v1.2, COMPONENT-STATES §3a), AM-16 unified search (FR-006), AM-17 optional nomination URL (FR-020), D-027 headline + long attribution, D-028 precision-aware distance (FR-011, ADR-0005).</p>
+      <p><b>Status.</b> D-025 was approved by the owner on 2026-10-30. Also approved (2026-10-30): D-026 map-first (FR-005 v1.2, COMPONENT-STATES §3a), AM-16 unified search (FR-006), AM-17 optional nomination URL (FR-020), D-027 headline + long attribution, D-028 precision-aware distance with the 25% rule and the owner’s clarifications (FR-011, ADR-0005), D-031 landscape side panel.</p>
       <p><b>How this was made.</b> <code>node docs/brand/review/capture.mjs</code> (playwright-core 1.56.1, installed Chrome, WebGL via SwiftShader, <code>python3 -m http.server</code>, reduced motion, device scale 1). Captured ${esc(man.captured.slice(0, 16).replace('T', ' '))} UTC. ${fileCount} PNGs in <code>review/shots/</code>, ${(allBytes / 1048576).toFixed(2)} MB. Social PNGs and logo files are reused from <code>screenshots/social/</code> and <code>logo/</code>.</p>
       <p><b>Viewports.</b> 1440×900, 1280×800 and 768×1024; phones 320×640, 375×812, 390×844, 430×932 and 375×560 (short). Viewport shots unless captioned as a crop. Captions: file · viewport · state, then the measured PNG size and the page URL. “Before” shots are the read-only renders in <code>review/before/</code>.</p>
       <p><b>Data.</b> Every shop is a fictional demo fixture (D01–D13). The basemap is Natural Earth (public domain) plus, for Ghent, a small OpenStreetMap extract (© OpenStreetMap contributors, ODbL) from one Overpass query. No tile server.</p>

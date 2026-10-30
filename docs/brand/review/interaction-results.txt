@@ -12,24 +12,24 @@ ok   in-house switch changes the count (explore 1440) — “10 shops match in t
 ok   phone filter sheet: live “Show {n} shops”, Esc returns focus to Filters (390) — “Show 8 shops”; Esc closed the sheet, focus back on Filters (badge 1)
 ok   phone default index.html (375×812): map-first at half, map ≥ 45% of the screen, one full card — half; map 46.7% of the screen; first card 686–800px whole
 ok   phone default explore.html (375×812): map-first at half, map ≥ 45% of the screen, one full card — half; map 49.3% of the screen; first card 627–800px whole
-ok   phone shell 320×640: one-row search; switch, count, controls visible at peek/half/near-full; first card row at half and near-full — index map 52/44/16%; explore map 49/49/16% (peek/half/near-full)
-ok   phone shell 375×812: one-row search; switch, count, controls visible at peek/half/near-full; first card row at half and near-full — index map 57/47/13%; explore map 56/56/40% (peek/half/near-full)
-ok   phone shell 390×844: one-row search; switch, count, controls visible at peek/half/near-full; first card row at half and near-full — index map 59/48/12%; explore map 68/51/12% (peek/half/near-full)
-ok   phone shell 430×932: one-row search; switch, count, controls visible at peek/half/near-full; first card row at half and near-full — index map 62/53/11%; explore map 62/62/29% (peek/half/near-full)
-ok   phone shell 375×560: one-row search; switch, count, controls visible at peek/half/near-full; first card row at half and near-full — index map 47/42/19%; explore map 47/47/19% (peek/half/near-full)
+ok   phone shell 320×640: one-row search; switch, count, controls visible at peek/half/near-full; first card row at half and near-full — index map 52/44/16%; explore map 52/52/16% (peek/half/near-full)
+ok   phone shell 375×812: one-row search; switch, count, controls visible at peek/half/near-full; first card row at half and near-full — index map 57/47/13%; explore map 67/49/13% (peek/half/near-full)
+ok   phone shell 390×844: one-row search; switch, count, controls visible at peek/half/near-full; first card row at half and near-full — index map 59/48/12%; explore map 61/61/61% (peek/half/near-full)
+ok   phone shell 430×932: one-row search; switch, count, controls visible at peek/half/near-full; first card row at half and near-full — index map 62/53/11%; explore map 71/56/11% (peek/half/near-full)
+ok   phone shell 375×560: one-row search; switch, count, controls visible at peek/half/near-full; first card row at half and near-full — index map 47/42/19%; explore map 49/49/19% (peek/half/near-full)
 ok   sheet: slow drag → nearest snap, flick → next snap, handle tap cycles (mouse pointer, 375) — slow drag up (207px) → near-full; flick down → half; flick down → peek; handle tap → half
 ok   sheet handle keyboard: ArrowUp/ArrowDown move between snaps, Enter cycles (375) — ArrowUp → full, ArrowDown → half → peek (stays at peek), Enter → half; aria-expanded=false
 ok   Map | List switch keeps query, filters, selection and map position; same map instance; session memory (375) — List ↔ Map ↔ List: same map instance, camera 3.72000,51.05341 z10.068, D07 selected, chip “PlaceGhent”, “Demo” typed, Digital on, “4 shops match in this view · demo data”; reload → List (session), ?view=map → Map
 ok   +/− zoom never shows a false empty state (explore Ghent, 375) — + z11.1: 5 listed/5 on map, + z12.1: 0 listed/0 on map, + z13.1: 0 listed/0 on map, − z12.1: 0 listed/0 on map, − z11.1: 5 listed/5 on map, − z10.1: 10 listed/10 on map, − z9.1: 10 listed/5 on map
 ok   viewport empty state: “No shops in this view”, Zoom out and Show all {n} (explore Ghent, 375) — “No shops in this view” (“0 shops match in this view · demo data”), Zoom out z14.5 → z13.5, “Show all 10” → 10 listed
 ok   D-028: Ghent order from the reference point, shown distance = ranking distance, D10 “≈ … approximate” (explore 1440) — D01 D07 D09 D02 D08 D03 D05 D10 D04 D06; 2.0 km · 2.2 km · 2.7 km · 3.7 km · 4.2 km · 4.3 km · 4.6 km · ≈ 4.7 km · approximate (city-level location) · 4.9 km · 5.1 km; popover “≈ 4.7 km · approximate (city-level location)”; dashed marker, no area circle
-ok   phones: one-finger touch pan moves the map, no gesture overlay; list drag leaves the map still (375) — swipe pans 3.72,51.05341 → 3.6708,51.07549; no cooperative overlay; list swipe keeps 3.6708,51.07549; overscroll-behavior contain
+ok   phones: one-finger touch pan moves the map, no gesture overlay; list drag leaves the map still (375) — swipe pans 3.72,51.05341 → 3.67081,51.07549; no cooperative overlay; list swipe keeps 3.67081,51.07549; overscroll-behavior contain
 ok   phone markers: 44×44 hit area around the 28×22 label; tap at the edge selects (explore Ghent, 375) — D01: 28×22 label, taps ±20px all hit it; a tap 19px right of centre selected it
 ok   phone focus order index.html (375): search → filters → view switch → sheet → list → map — #q → filters → switch → handle → sort-info → list → map (19 Tabs)
 ok   phone focus order explore.html (375): search → filters → view switch → sheet → list → map — #q → filters → switch → handle → sort-info → list → map (16 Tabs)
 ok   Esc closes the phone menu and returns focus to Menu (375) — Menu opens; Esc closes it, aria-expanded=false, focus on Menu
 ok   D-026 board: both phone frames go live (Option 1 map at half, Option 2 list) — 2 live frames: half | full
-ok   A · sheet drags from the bottom zone scroll the list, never the page (375×812 half + near-full, empty state) — half@742: list 100px, half@792: list 106px, full@742: list 100px, full@792: list 97px; empty state: page 0px
+ok   A · sheet drags from the bottom zone scroll the list, never the page (375×812 half + near-full, empty state) — half@742: list 102px, half@792: list 100px, full@742: list 96px, full@792: list 99px; empty state: page 0px
 ok   B+C · 320×568: map band ≥ 40%, unobstructed ≥ 30%, no marker under the switch or controls (landing + explore) — index 44.0 / 34.3%; explore 44.0 / 33.2% (band / unobstructed); no marker under an overlay
 ok   B+C · 375×560: map band ≥ 40%, unobstructed ≥ 30%, no marker under the switch or controls (landing + explore) — index 42.3 / 31.9%; explore 43.9 / 33.3% (band / unobstructed); no marker under an overlay
 ok   B+C · 375×812: map band ≥ 45%, unobstructed ≥ 37%, no marker under the switch or controls (landing + explore) — index 46.7 / 38.1%; explore 49.3 / 40.8% (band / unobstructed); no marker under an overlay
@@ -37,6 +37,7 @@ ok   B+C · 390×844: map band ≥ 45%, unobstructed ≥ 37%, no marker under th
 ok   B+C · 430×932: map band ≥ 45%, unobstructed ≥ 37%, no marker under the switch or controls (landing + explore) — index 52.8 / 46.5%; explore 55.8 / 49.5% (band / unobstructed); no marker under an overlay
 ok   D · clusters are named “Cluster of {n} shops. Zoom in”, never “Map marker” (landing 1440 + 375) — 2 clusters, e.g. “Cluster of 10 shops. Zoom in”; 6 markers named “{n}. {shop}, {city}”
 ok   E+F · sort note names the anchor; D10 in view at the city zoom, replaced by the city-level note at z13+ (explore 375) — z10.1: D10 listed + drawn; z13.2: “1 more shop in Ghent is listed at city level. Zoom out to include it.”, one Zoom out, text fully visible; one tap → z11.1, D10 back; notes name Ghent centre / the map view centre
+ok   D-028 · searches, deep links and picks include the city-level D10 (768 default + select=, 1440 pick at z14, 375 place search at z13) — 768 default: D10 listed, box 324 km²; 768 select=D10: selected + listed; 1440 pick at z14 → z12.74, box 40.0 km² (just enough), D10 selected; 375 place search at z13.2 → z10.07, D10 listed
 ok   G · district names at the city zoom; no label overlaps a label or marker at z12.5 (explore 375 + 1440) — 375 z10.1: 3 names, all within 3.5 km of the reference point; 1440 z12.5: 28 names; no overlaps
 ok   1 · phone default framings show the OSM street plate: zoom ≥ 9.5, water and major roads drawn (explore 320×568, 375×560, 375×812) — 320×568 z9.50: water/waterways/green/major, 0 names; 375×560 z9.50: water/waterways/green/major, 0 names; 375×812 z10.07: water/waterways/green/major/mid/rail, 3 names
 ok   2 · listed markers stay clear of the switch and the controls at z10–12 (explore 375×812 z10.5 + z12, 320×568 z10) — 375×812 z10.5: 10 listed, all clear; 375×812 z12: 1 listed, all clear; 320×568 z10: 8 listed, all clear
@@ -46,10 +47,10 @@ ok   axe live: landing live + popover @1440 — landing live + popover @1440: 0 
 ok   axe live: landing phone shell @375 — landing phone shell @375: 0 violations, 48 rules passed
 ok   axe live: explore map-first @390 — explore map-first @390: 0 violations, 47 rules passed
 ok   axe live: explore list view @390 — explore list view @390: 0 violations, 47 rules passed
-ok   axe live: explore phone shell @320 — explore phone shell @320: 0 violations, 47 rules passed
+ok   axe live: explore phone shell @320 — explore phone shell @320: 0 violations, 48 rules passed
 ok   axe live: explore filter sheet open @390 — explore filter sheet open @390: 0 violations, 24 rules passed
 ok   axe live: landing live dark @1440 — landing live dark @1440: 0 violations, 48 rules passed
 ok   axe live: explore + approximate popover @1440 — explore + approximate popover @1440: 0 violations, 48 rules passed
 ok   axe live: D-026 board (frames tested above) — D-026 board (frames tested above): 0 violations, 26 rules passed
 ok   no uncaught page errors
-All 54 checks passed.
+All 55 checks passed.

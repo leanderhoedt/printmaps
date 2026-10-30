@@ -58,7 +58,7 @@ html:not(.js) .lp-loading, .lp-map.is-live .lp-loading, .lp-map.is-failed .lp-lo
 .lp-banner { position: absolute; z-index: var(--z-map-controls); top: 16px; left: var(--pad-left); right: 76px; display: none; }
 .lp-map.is-failed .lp-banner { display: flex; }
 .lp-banner .icon { color: var(--color-danger); }
-.lp-cta { position: absolute; z-index: var(--z-map-controls); left: var(--pad-left); bottom: 16px; box-shadow: 0 2px 8px rgb(25 33 38 / .1); }
+.lp-cta { position: absolute; z-index: var(--z-map-controls); left: var(--pad-left); bottom: 16px; box-shadow: var(--e-1); }
 html:not(.js) .lp-cta, .lp-cta-phone { display: none; }
 .lp-map .maplibregl-ctrl-bottom-left { left: calc(var(--pad-left) - 16px); top: 0; bottom: auto; }
 .lp-map .maplibregl-ctrl-bottom-left .maplibregl-ctrl { margin: 16px 0 0 16px; }
@@ -131,7 +131,7 @@ html:not(.js) .lp-cta, .lp-cta-phone { display: none; }
 .lp-results__title { grid-column: 1; font: 700 18px/1.2 var(--font-display); letter-spacing: -.01em; }
 .lp-results__count { grid-column: 1 / 3; grid-row: 2; font: 500 12px/1.4 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--color-text-secondary); }
 .lp-sortinfo { grid-column: 2; grid-row: 1; position: relative; }
-.lp-sortinfo summary { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--color-text-secondary); cursor: pointer; list-style: none; }
+.lp-sortinfo summary { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--color-text-secondary); cursor: pointer; list-style: none; }
 .lp-sortinfo summary::-webkit-details-marker { display: none; }
 .lp-sortinfo summary:hover { background: var(--hover-tint); color: var(--color-text); }
 .lp-sortinfo summary .icon { width: 18px; height: 18px; }
@@ -241,7 +241,7 @@ html:not(.js) [data-needs-js] { display: none; }
   .lp-hero { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
   .lp-eyebrow, .lp-sub, .lp-contour, .lp-intro .lp-processes, .lp-intro .lp-reassure, .lp-search__actions { display: none; }   /* chips: in the Filters sheet */
   .lp-h1 { grid-row: 1; grid-column: 1; z-index: 4; align-self: start; margin: 0; padding: 8px var(--margin) 4px; background: var(--color-page); font-size: min(var(--fs-h1), 6.2cqi); line-height: 1.08; }
-  .lp-search { grid-row: 2; grid-column: 1; z-index: 4; align-self: start; margin: 0; padding: 0 var(--margin) 8px; gap: 4px; background: var(--color-page); border-bottom: var(--bw-hair) solid var(--color-border); box-shadow: 0 8px 14px -12px rgb(25 33 38 / .45); }
+  .lp-search { grid-row: 2; grid-column: 1; z-index: 4; align-self: start; margin: 0; padding: 0 var(--margin) 8px; gap: 4px; background: var(--color-page); border-bottom: var(--bw-hair) solid var(--color-border); box-shadow: var(--e-1); }
   .lp-search .search-field { min-height: 56px; }   /* COMPONENT-STATES §2: 56px (the 60px hero size is for the desktop intro) */
   .lp-search .suggestions { top: 100%; }
   .lp-filters-btn { display: inline-flex; }
@@ -274,13 +274,13 @@ html:not(.js) [data-needs-js] { display: none; }
   /* The attribution rides the sheet's top edge; zoom and locate stack on the right edge on top of it, so no full-width band
      of controls covers the map. Narrow or short screens and near-full move them into the switch row (below). The scale bar
      steps aside. atlas-map.js visibleBox() mirrors this geometry. */
-  .lp-map .maplibregl-ctrl-top-right { top: auto; bottom: calc(var(--sheet-h) + var(--attr-h, 20px) + 8px); right: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; padding-right: 12px; transition: bottom var(--t-slow) var(--ease); }
+  .lp-map .maplibregl-ctrl-top-right { top: auto; bottom: calc(var(--sheet-h) + var(--attr-h, 20px) + 8px); right: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; padding-right: 12px; transition: bottom var(--t-base) var(--ease); }
   .lp-map .maplibregl-ctrl-top-right .maplibregl-ctrl { float: none; margin: 0; }
   .lp-map .maplibregl-ctrl-top-right .maplibregl-ctrl + .maplibregl-ctrl { margin-top: 0; }
   .lp-map:has(> .lp-results[data-detent="full"]) .maplibregl-ctrl-top-right { top: calc(var(--sheet-top-reserve, 0px) + 22px); bottom: auto; flex-direction: row; align-items: flex-start; gap: 6px; padding-right: 10px; transition: none; }
   .lp-map:has(> .lp-results[data-detent="full"]) .maplibregl-ctrl-top-right .maplibregl-ctrl-group { display: flex; }
   .lp-map:has(> .lp-results[data-detent="full"]) .maplibregl-ctrl-top-right .maplibregl-ctrl-group button + button { border-top: 0; border-left: var(--bw-hair) solid var(--color-border); }
-  .lp-map .maplibregl-ctrl-bottom-right { top: auto; bottom: var(--sheet-h); transition: bottom var(--t-slow) var(--ease); }
+  .lp-map .maplibregl-ctrl-bottom-right { top: auto; bottom: var(--sheet-h); transition: bottom var(--t-base) var(--ease); }
   .lp-map .maplibregl-ctrl-bottom-left { display: none; }
   .lp-map.is-dragging :is(.maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-right, .lp-static-credit, .lp-ruler--y, .lp-crop) { transition: none; }
 
@@ -288,12 +288,12 @@ html:not(.js) [data-needs-js] { display: none; }
   .lp-crop { inset: calc(var(--sheet-top-reserve, 0px) + 28px) 28px calc(var(--sheet-h) + 28px); opacity: .7; }
   .lp-ruler { opacity: .7; }
   .lp-ruler--x { top: calc(var(--sheet-top-reserve, 0px) + 6px); left: 36px; right: 36px; }
-  .lp-ruler--y { top: calc(var(--sheet-top-reserve, 0px) + 72px); bottom: calc(var(--sheet-h) + var(--attr-h, 20px) + 12px); left: 5px; right: auto; transition: bottom var(--t-slow) var(--ease); }
+  .lp-ruler--y { top: calc(var(--sheet-top-reserve, 0px) + 72px); bottom: calc(var(--sheet-h) + var(--attr-h, 20px) + 12px); left: 5px; right: auto; transition: bottom var(--t-base) var(--ease); }
   .lp-plate-chip { top: calc(var(--sheet-top-reserve, 0px) + 33px); right: 12px; left: auto; bottom: auto; padding: 4px 7px 3px; }   /* same row as the Map | List switch */
   .lp-map:has(> .lp-results[data-detent="full"]) :is(.lp-ruler--y, .lp-crop, .lp-plate-chip) { display: none; }
 
   /* The sheet: peek (count + first card edge), half (one full card), near-full (map strip + controls stay visible). */
-  .lp-results { z-index: var(--z-sheet); top: auto; left: 0; right: 0; bottom: 0; width: auto; height: var(--sheet-half); padding-bottom: env(safe-area-inset-bottom); border-width: 1px 0 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; transition: height var(--t-slow) var(--ease); }
+  .lp-results { z-index: var(--z-sheet); top: auto; left: 0; right: 0; bottom: 0; width: auto; height: var(--sheet-half); padding-bottom: env(safe-area-inset-bottom); border-width: 1px 0 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; transition: height var(--t-base) var(--ease); }
   .lp-results[data-detent="peek"] { height: var(--sheet-peek); }
   .lp-results[data-detent="half"] { height: var(--sheet-half); }
   .lp-results[data-detent="full"] { height: calc(100% - var(--sheet-top-reserve, 0px) - var(--sheet-gap)); }
@@ -312,7 +312,7 @@ html:not(.js) [data-needs-js] { display: none; }
   .lp-sortinfo summary { width: 44px; height: 44px; }
   .lp-sortinfo p { right: 0; width: min(280px, calc(100vw - 32px)); }   /* opens leftwards, inside the sheet */
   /* The Map | List switch floats at the top of the visible map, so it stays put at every snap. */
-  .lp-switch { display: inline-grid; position: absolute; z-index: var(--z-map-controls); top: calc(var(--sheet-top-reserve, 0px) + 22px); left: 12px; box-shadow: 0 2px 8px rgb(25 33 38 / .14); }
+  .lp-switch { display: inline-grid; position: absolute; z-index: var(--z-map-controls); top: calc(var(--sheet-top-reserve, 0px) + 22px); left: 12px; box-shadow: var(--e-1); }
   .lp-switch button { padding: 0 12px; gap: 6px; }
   .lp-results[data-detent="peek"] .lp-notice { display: none; }
 }

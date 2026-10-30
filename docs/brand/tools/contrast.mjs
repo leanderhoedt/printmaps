@@ -58,7 +58,7 @@ const concepts = {
     pairs: [
       ['ink', 'paper', 'text', 'body'], ['muted', 'paper', 'text', 'secondary'], ['muted', 'panel', 'text', 'secondary on cards'],
       ['ink', 'panel-2', 'text', 'selected card text'], ['muted', 'panel-2', 'text', 'selected card secondary'],
-      ['on-accent', 'vermillion-ink', 'text', 'primary button / selected marker label'], ['on-accent', 'cobalt', 'text', 'cluster count'],
+      ['on-accent', 'vermillion-ink', 'text', 'primary button / selected marker label'], ['paper', 'ink', 'text', 'cluster count (ink cluster, paper numeral)'],
       ['vermillion-ink', 'paper', 'text', 'accent text'], ['cobalt', 'paper', 'text', 'links'], ['ink', 'sage', 'text', 'applied pill'],
       ['map-label', 'map-land', 'text', 'map place labels'], ['focus', 'paper', 'ui', 'focus ring'], ['focus', 'map-land', 'ui', 'focus ring on the basemap'], ['error', 'paper', 'text', 'error text'],
       ['panel', 'error', 'text', 'danger hover label'], ['ink', 'vermillion-ink', 'ui', 'ink outline around selected marker'],
@@ -73,7 +73,7 @@ const concepts = {
     pairs: [
       ['ink', 'paper', 'text', 'body'], ['muted', 'paper', 'text', 'secondary'], ['muted', 'panel', 'text', 'secondary on cards'],
       ['ink', 'panel-2', 'text', 'selected card text'], ['muted', 'panel-2', 'text', 'selected card secondary'],
-      ['on-accent', 'vermillion-ink', 'text', 'primary button / selected marker label'], ['on-accent', 'cobalt', 'text', 'cluster count'],
+      ['on-accent', 'vermillion-ink', 'text', 'primary button / selected marker label'], ['paper', 'ink', 'text', 'cluster count (ink cluster, paper numeral)'],
       ['vermillion-ink', 'paper', 'text', 'accent text'], ['cobalt', 'paper', 'text', 'links'], ['ink', 'sage', 'text', 'applied pill'],
       ['map-label', 'map-land', 'text', 'map place labels'], ['focus', 'paper', 'ui', 'focus ring'], ['focus', 'map-land', 'ui', 'focus ring on the basemap'], ['error', 'paper', 'text', 'error text'],
       ['panel', 'error', 'text', 'danger hover label'],

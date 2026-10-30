@@ -15,7 +15,7 @@ const COMBINING_MARKS = /[̀-ͯ]/g;   // accents left after NFD, so "liege" find
 // osm-ghent extract (data/osm-ghent/README.md): inside it the coarse Natural Earth roads, rivers and rail step aside.
 const OSM_BOX = { type: 'Polygon', coordinates: [[[3.620, 50.995], [3.830, 50.995], [3.830, 51.120], [3.620, 51.120], [3.620, 50.995]]] };
 const OSM_EDGE = [[3.620, 50.995], [3.620, 51.120], [3.830, 51.120], [3.830, 50.995], [3.620, 50.995]];   // clockwise: a hole
-const ATTRIBUTION = '<span class="lp-attr-ne">Natural Earth · </span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · demo data';
+const ATTRIBUTION = '<span class="lp-attr-ne">Natural Earth · </span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · demo data';
 
 const root = document.querySelector('[data-atlas]');
 const page = root && root.getAttribute('data-atlas');          // 'landing' | 'explore'
@@ -265,7 +265,17 @@ function setPlace(key, opts) {
 const camFor = (b, maxZoom) => map.cameraForBounds(b, { padding: phone.matches ? { top: 4, right: 24, bottom: 24, left: 24 } : 12, maxZoom: maxZoom || 13.2 });
 // City framing keeps some surroundings in view, and never goes below zoom 9.5 (where the street plate starts): on short phones
 // a few outlying shops then start outside the view, and the count says so.
-const cityCam = (c) => { const cam = camFor(c.bounds, 12.4); if (cam) cam.zoom = Math.max(cam.zoom, 9.5); return cam; };
+const cityCam = (c) => { const cam = camFor(c.bounds, 12.4); if (cam) cam.zoom = Math.min(Math.max(cam.zoom, 9.5), includeZoom(c, cam.center)); return cam; };
+// D-028, owner clarification 1: city-level shops stay discoverable in search results at any zoom; the 25% rule only shapes
+// viewport results. So searches, deep links and picks never frame closer than the zoom at which the unobstructed box covers
+// 25% of the land area of the place's matching city-level listings (512px tiles: 78271.5 m/px at z0 on the equator).
+function includeZoom(place, center) {
+  const lat = center ? (Array.isArray(center) ? center[1] : center.lat) : map.getCenter().lat;
+  const area = Math.max(0, ...filtered().filter((s) => s.precision === 'city' && placeOf(s) === place).map((s) => place.area_km2 || 0));
+  if (!area) return Infinity;
+  const b = visibleBox(), mpp = Math.sqrt((0.25 * area * 1e6) / ((b.right - b.left) * (b.bottom - b.top)));
+  return Math.log2((78271.5 * Math.cos((lat * Math.PI) / 180)) / mpp) - 0.02;
+}
 const bboxOf = (pts) => { const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); return [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]]; };
 const placeOf = (s) => Object.values(state.cfg.cities).find((c) => c.label === s.city);
 const inPlace = (s) => !state.place || norm(s.city) === norm(state.cfg.cities[state.place].label);
@@ -335,7 +345,7 @@ function setDetent(d) {
   const h = $('.lp-results .sheet__handle');
   if (h) h.setAttribute('aria-expanded', String(d === 'full'));
   $$('[data-view-set]').forEach((b) => b.setAttribute('aria-pressed', String((b.getAttribute('data-view-set') === 'list') === (d === 'full'))));
-  syncSheet(250);
+  syncSheet(200);   // COMPONENT-STATES §3a: 200ms snaps; MapLibre skips non-essential easing under reduced motion
   syncUrl();   // the Map | List choice is part of the URL (`view=`)
 }
 // Drag or swipe the handle / header between snaps; a fast flick goes to the next snap in its direction.
@@ -503,10 +513,10 @@ function style() {
       { id: 'roads-casing', type: 'line', source: 'roads', minzoom: 6.5, filter: ['all', ['==', ['get', 'major'], true], outsideOsm], layout: round, paint: { 'line-color': mix(T.line, T.ink, 0.15), 'line-width': ['interpolate', ['linear'], ['zoom'], 6.5, 1.2, 12, 5.5] } },
       { id: 'roads', type: 'line', source: 'roads', minzoom: 6.5, filter: outsideOsm, layout: round, paint: { 'line-color': T.arterial, 'line-width': ['interpolate', ['linear'], ['zoom'], 6.5, 0.5, 12, 3.6] } },
       { id: 'rivers', type: 'line', source: 'rivers', filter: outsideOsm, layout: round, paint: { 'line-color': mix(T.water, T.ink, 0.1), 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1, 12, 4] } },
-      { id: 'osm-minor', type: 'line', source: 'osmRoads', minzoom: 11.4, filter: ['==', ['get', 'c'], 'minor'], layout: round, paint: { 'line-color': mix(T.land, T.ink, 0.2), 'line-width': zw(0.4, 1.1), 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11.4, 0, 12, 1] } },
+      { id: 'osm-minor', type: 'line', source: 'osmRoads', minzoom: 11.4, filter: ['==', ['get', 'c'], 'minor'], layout: round, paint: { 'line-color': mix(T.land, T.ink, 0.16), 'line-width': zw(0.4, 1.1), 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11.4, 0, 12, 1] } },
       { id: 'osm-rail', type: 'line', source: 'osmRail', minzoom: 10, paint: { 'line-color': T.rail, 'line-width': 1, 'line-dasharray': [3, 2.4] } },
-      { id: 'osm-mid', type: 'line', source: 'osmRoads', minzoom: 10, filter: ['==', ['get', 'c'], 'mid'], layout: round, paint: { 'line-color': mix(T.land, T.ink, 0.34), 'line-width': zw(0.6, 2) } },
-      { id: 'osm-major-case', type: 'line', source: 'osmRoads', minzoom: 9.5, filter: ['==', ['get', 'c'], 'major'], layout: round, paint: { 'line-color': mix(T.land, T.ink, 0.5), 'line-width': zw(1.6, 5.6) } },
+      { id: 'osm-mid', type: 'line', source: 'osmRoads', minzoom: 10, filter: ['==', ['get', 'c'], 'mid'], layout: round, paint: { 'line-color': mix(T.land, T.ink, 0.32), 'line-width': zw(0.6, 2) } },
+      { id: 'osm-major-case', type: 'line', source: 'osmRoads', minzoom: 9.5, filter: ['==', ['get', 'c'], 'major'], layout: round, paint: { 'line-color': mix(T.land, T.ink, 0.48), 'line-width': zw(1.6, 5.6) } },   // road tones = plate-ghent.svg (16/32/48% ink)
       { id: 'osm-major', type: 'line', source: 'osmRoads', minzoom: 9.5, filter: ['==', ['get', 'c'], 'major'], layout: round, paint: { 'line-color': T.arterial, 'line-width': zw(0.8, 3.6) } },
       { id: 'osm-outside', type: 'fill', source: 'osmOutside', minzoom: 9.5, paint: { 'fill-color': T.land, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9.5, 0, 11, 0.55] } },
       { id: 'osm-neatline', type: 'line', source: 'osmOutside', minzoom: 9.5, paint: { 'line-color': T.ink, 'line-width': 1, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 9.5, 0, 11, 0.35] } },
@@ -665,12 +675,16 @@ function focusShop(id, opts) {
   if (!s) return;
   if (!matches(s)) { state.processes.clear(); state.inhouse = false; syncFilterUI(); if (map) map.getSource('shops').setData(fc()); }
   if (!map) return select(id, opts);
-  const pt = map.project(s.c), b = visibleBox(), city = isApprox(s) && placeOf(s);
+  const pt = map.project(s.c), b = visibleBox(), city = isApprox(s) && placeOf(s), d = (opts && opts.from === 'url') ? 0 : 700;
   const visible = markers.has(id) && !state.hidden.has(id) && pt.x > b.left + 8 && pt.x < b.right - 8 && pt.y > b.top + 8 && pt.y < b.bottom - 8;
   if (visible) return select(id, opts);
   map.once('moveend', () => setTimeout(() => { refresh(); select(id, opts); }, 60));
-  // > clusterMaxZoom + 1, keeps city context; a city-level shop frames its city (D-028 inclusion needs the wide view)
-  moveTo(city && city.bounds ? cityCam(city) : camFor([s.c, s.c], Math.max(map.getZoom(), 11.2)), (opts && opts.from === 'url') ? 0 : 700);
+  if (city) {   // zoom out just enough to include it (D-028); keep the view if its point stays inside, else centre on it
+    const z = Math.min(map.getZoom(), includeZoom(city, s.c)), k = 2 ** (z - map.getZoom());
+    const inside = Math.abs((pt.x - (b.left + b.right) / 2) * k) < (b.right - b.left) / 2 - 16 && Math.abs((pt.y - (b.top + b.bottom) / 2) * k) < (b.bottom - b.top) / 2 - 16;
+    return inside ? map.easeTo({ zoom: z, padding: pads(), duration: d }) : moveTo({ center: s.c, zoom: z }, d);
+  }
+  moveTo(camFor([s.c, s.c], Math.max(map.getZoom(), 11.2)), d);   // > clusterMaxZoom + 1, keeps city context
 }
 function select(id, opts) {
   const s = state.byId.get(id);

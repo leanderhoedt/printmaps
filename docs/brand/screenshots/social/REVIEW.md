@@ -46,7 +46,7 @@ python3 -c "import struct,glob,re;[print(f,struct.unpack('>II',open(f,'rb').read
   - Story **sticker zone** at y 1340–1486 is kept empty in the clean file and marked in the guides file.
   - Attribution is small ("A project by PREPTA").
 - **Identical markers on city/promo assets.** No vermilion "01" highlight anywhere. The cover, story and city/home OG markers are also **unnumbered**: numbers are list positions, and without a list they read as ranks. The feature keeps "05"/"01" because they key its list rows. The shop OG shows only that shop's own marker.
-- **Disclosures ≥ 26px** on 1080-wide artboards: ILLUSTRATIVE · DEMO DATA, "Counts from demo fixtures", "A project by PREPTA". OG cards (1200-wide, shown at about 0.4×) use 18–20px, up from 14–17px.
+- **Disclosures ≥ 26px** on 1080-wide artboards: ILLUSTRATIVE · DEMO DATA, "Counts from demo fixtures", the OSM credit. OG cards (1200-wide, shown at about 0.4×) use 18–20px, up from 14–17px. (This round first set "A project by PREPTA" at the disclosure size too; the code review caught it, see below.)
 - **Copy:** "3 shops print offset or digital in-house"; "10 demo shops listed" (9 pins + 1 city-level approximate marker, so "mapped" would overstate it).
 - **Street-level map:**
   - All Ghent plates use the OSM plate with Web Mercator positions from the landing fixtures.
@@ -67,6 +67,24 @@ The dashed 2 km "city-level area" circle was removed from **every** asset that d
 - **Disclosure sizes:** the OSM credit and the precision line in share insets are 26px (were 20–22), the story credit is 26px (was 22), and the OG map credit is 20px (was 16).
 - "Find us on / Print Shop Atlas" breaks before the product name instead of leaving "Atlas" alone.
 - `social.html` was re-synced from the rebuilt `plate-ghent.svg` (`sync-plate.mjs`). All 12 artboards and the crop board were re-shot at exact sizes.
+
+## Fix, 2026-10-30: code review (PREPTA credit hierarchy)
+- **Problem:** the P1 round set "A project by PREPTA" at the 26px disclosure size in uppercase mono, about 80–90% of the wordmark's cap height. BRAND-DECISION §6 and DESIGN-TOKENS §6 allow ≤ 40%, after the product name.
+- **Fix:** `credit()` now sets the credit in Plex Sans, sentence case, at `floor(0.4 × wordmark size)`, right of or below the wordmark. Wordmarks grew where the credit would otherwise fall under 12px:
+
+  | Artboard | Wordmark | Credit |
+  |---|---|---|
+  | IG cover and feature | 56 | 22px |
+  | Story | 36, inside the profile-grid crop | 14px |
+  | Share cards ("Find us on Print Shop Atlas") | 56 | 22px |
+  | OG home | 44 | 17px |
+  | OG city and shop | 30 | 12px |
+
+- **Layout:**
+  - On og-shop the ILLUSTRATIVE flag moved beside the eyebrow.
+  - On og-city the counts note and the flag moved under the stats line.
+  - Dead cobalt `.cl` CSS and the unused `SHARE.note` branches were removed.
+- **Re-shot:** all 12 artboards and the crop board, at exact sizes.
 
 ## Earlier rounds
 - Fix pass 2026-10-30: tokens only; shared S6/S7; dated OG labels; D01 wording.

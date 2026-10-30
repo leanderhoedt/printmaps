@@ -29,7 +29,7 @@ let html = readFileSync(file, 'utf8');
 const put = (name, body) => {
   const re = new RegExp(`(<!--${name}:start-->)[\\s\\S]*?(<!--${name}:end-->)`);
   if (!re.test(html)) throw new Error(`social.html: missing ${name} markers`);
-  html = html.replace(re, `$1${body}$2`);
+  html = html.replace(re, (_, open, close) => open + body + close); // a function, so `$` in the body is never a pattern
 };
 put('PLATE-GHENT', symbol);
 put('GHENT-DATA', dataJs);
