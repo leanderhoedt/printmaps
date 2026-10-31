@@ -1,0 +1,85 @@
+# Products and specialties (spec §3 "Filter taxonomy", ADR-0004). Keys and approval rules: processes.yaml.
+- id: business_cards
+  label: Business cards
+  definition: Printed business cards, from standard to specialty stocks and finishes.
+  aliases: { nl: [visitekaartjes], fr: [cartes de visite] }
+  sort: 10
+  active: false
+  approved: null
+- id: brochures
+  label: Brochures and leaflets
+  definition: Folded, stapled or single-sheet promotional print such as brochures, leaflets, flyers and catalogues.
+  aliases: { nl: [brochures, folders, flyers], fr: [brochures, dépliants, flyers] }
+  sort: 20
+  active: false
+  approved: null
+- id: books
+  label: Books
+  definition: Bound books in softcover or hardcover, from single copies to editions.
+  aliases: { nl: [boeken], fr: [livres] }
+  sort: 30
+  active: false
+  approved: null
+- id: posters
+  label: Posters
+  definition: Posters and art prints on paper.
+  aliases: { nl: [affiches, posters], fr: [affiches] }
+  sort: 40
+  active: false
+  approved: null
+- id: banners
+  label: Banners
+  definition: Large flexible prints such as PVC, mesh or textile banners.
+  aliases: { nl: [spandoeken, banners], fr: [banderoles, bâches] }
+  sort: 50
+  active: false
+  approved: null
+- id: signage
+  label: Signage
+  definition: Signs and display graphics for shops, events, vehicles and wayfinding.
+  aliases: { nl: [signalisatie, reclameborden], fr: [signalétique, enseignes] }
+  sort: 60
+  active: false
+  approved: null
+- id: stickers_labels
+  label: Stickers and labels
+  definition: Self-adhesive stickers and product labels, on sheets or rolls.
+  aliases: { nl: [stickers, etiketten], fr: [autocollants, étiquettes] }
+  sort: 70
+  active: false
+  approved: null
+- id: folding_cartons
+  label: Folding cartons
+  definition: Printed paperboard boxes and sleeves, cut and creased to fold.
+  aliases: { nl: [vouwdozen], fr: [boîtes pliantes, étuis] }
+  sort: 80
+  active: false
+  approved: null
+- id: corrugated_packaging
+  label: Corrugated packaging
+  definition: Printed boxes, trays and displays made from corrugated board.
+  aliases: { nl: [golfkarton], fr: [carton ondulé] }
+  sort: 90
+  active: false
+  approved: null
+- id: textiles
+  label: Textiles
+  definition: Printed garments, bags and fabrics.
+  aliases: { nl: [textiel, textieldruk], fr: [textile] }
+  sort: 100
+  active: false
+  approved: null
+- id: mailing
+  label: Mailing
+  definition: Addressing, enveloping and posting printed mail on a client's behalf.
+  aliases: { nl: [mailing], fr: [publipostage] }
+  sort: 110
+  active: false
+  approved: null
+- id: trade_print
+  label: Trade print
+  definition: Printing for other printers, agencies and resellers, who sell it on under their own name.
+  aliases: { nl: [], fr: [] }
+  sort: 120
+  active: false
+  approved: null

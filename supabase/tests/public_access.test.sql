@@ -43,7 +43,8 @@ select results_eq($$
     ('public_shops', 'claim_status,claimed_at,description,id,is_demo,last_checked_at,last_owner_update_at,'
       'location_precision,name,place_name,postal_code,public_email,public_phone,slug,website'),
     ('sources', 'attribution,id,license,name'),
-    ('taxonomy_terms', 'active,id,kind,label,sort')
+    ('taxonomy_groups', 'id,kind,label'),
+    ('taxonomy_terms', 'active,aliases_fr,aliases_nl,definition,group_id,id,kind,label,sort')
   ) t(relname, cols)
   union all
   select 'projection_reader', t.relname, t.cols from (values
@@ -55,7 +56,7 @@ select results_eq($$
     ('shops', 'claim_status,claimed_at,description,id,is_demo,last_checked_at,last_owner_update_at,listing_status,'
       'location_precision,name,place_id,postal_code,public_email,public_phone,slug,website'),
     ('sources', 'id,name'),
-    ('taxonomy_terms', 'active,id,kind,label,sort')
+    ('taxonomy_terms', 'active,aliases_fr,aliases_nl,definition,group_id,id,kind,label,sort')
   ) t(relname, cols)
   order by 1, 2 $$,
   'each role reads exactly its allowlisted columns');

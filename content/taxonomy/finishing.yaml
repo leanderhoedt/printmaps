@@ -1,0 +1,64 @@
+# Finishing (never call a finishing a process) (spec §3 "Filter taxonomy", ADR-0004). Keys and approval rules: processes.yaml.
+- id: foil
+  label: Foil
+  definition: Metallic or coloured foil applied with heat and pressure (hot foil) or with adhesive (cold foil).
+  aliases: { nl: [foliedruk, goudfolie], fr: [dorure à chaud, marquage à chaud] }
+  sort: 10
+  active: true
+  approved: null
+- id: emboss_deboss
+  label: Embossing and debossing
+  definition: Raised (embossed) or recessed (debossed) relief pressed into the sheet with a die.
+  aliases: { nl: [preeg, blindpreeg], fr: [gaufrage, embossage] }
+  sort: 20
+  active: false
+  approved: null
+- id: die_cutting
+  label: Die cutting
+  definition: Cutting printed sheets into custom shapes with a cutting die.
+  aliases: { nl: [stansen], fr: [découpe à la forme] }
+  sort: 30
+  active: true
+  approved: null
+- id: lamination
+  label: Lamination
+  definition: A thin film applied to the print for protection or feel, for example matt, gloss or soft-touch.
+  aliases: { nl: [lamineren, plastificeren], fr: [pelliculage] }
+  sort: 40
+  active: false
+  approved: null
+- id: spot_uv
+  label: Spot UV
+  definition: Glossy UV varnish applied to selected areas of the print only.
+  aliases: { nl: [partiële UV-lak, spot-UV], fr: [vernis sélectif] }
+  sort: 50
+  active: false
+  approved: null
+- id: binding
+  label: Binding
+  definition: Joining pages into booklets or books, for example saddle stitching, perfect binding, wire binding or case binding.
+  aliases: { nl: [binden, inbinden], fr: [reliure] }
+  sort: 60
+  active: true
+  approved: null
+- id: folding
+  label: Folding
+  definition: Machine folding of printed sheets, for example letter, Z or gate folds.
+  aliases: { nl: [vouwen, falsen], fr: [pliage] }
+  sort: 70
+  active: false
+  approved: null
+- id: laser_cutting
+  label: Laser cutting
+  definition: Cutting or engraving shapes with a laser, in paper, board, wood or acrylic.
+  aliases: { nl: [lasersnijden], fr: [découpe laser] }
+  sort: 80
+  active: false
+  approved: null
+- id: white_ink
+  label: White ink
+  definition: An extra opaque white layer under or beside the colours, so the print works on coloured, dark or transparent materials.
+  aliases: { nl: [witte inkt], fr: [encre blanche] }
+  sort: 90
+  active: false
+  approved: null

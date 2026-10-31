@@ -1,4 +1,6 @@
--- Labelled synthetic demo data (TEST-SEAMS §2). Every shop is `is_demo`, named "Demo …", with a `.example` website.
+-- Labelled synthetic demo data (TEST-SEAMS §2). The taxonomy rows below only satisfy the capability foreign keys:
+-- `pnpm content:sync` (run by `pnpm db:reset`) replaces them with content/taxonomy (ticket 03).
+-- Every shop is `is_demo`, named "Demo …", with a `.example` website.
 -- Never real businesses. Ticket 06 replaces this with the full fixture set D01–D22.
 
 insert into public.sources (id, source_type, name, license, attribution) values
@@ -10,11 +12,11 @@ insert into public.places (id, slug, country, name_en, postal_codes, reference_p
    extensions.st_point(3.7250, 51.0540, 4326)::extensions.geography, 156, 'b0000000-0000-4000-8000-000000000001');
 
 insert into public.taxonomy_terms (id, kind, label, sort, active) values
-  ('offset_sheetfed', 'process', 'Offset (sheetfed)', 20, true),
-  ('digital', 'process', 'Digital', 10, true),
-  ('binding', 'finishing', 'Binding', 60, true),
-  ('foil', 'finishing', 'Foil', 10, true),
-  ('die_cutting', 'finishing', 'Die cutting', 30, true);
+  ('offset_sheetfed', 'process', 'Offset (sheetfed)', 20, false),
+  ('digital', 'process', 'Digital', 10, false),
+  ('binding', 'finishing', 'Binding', 60, false),
+  ('foil', 'finishing', 'Foil', 10, false),
+  ('die_cutting', 'finishing', 'Die cutting', 30, false);
 
 insert into public.shops (id, slug, name, place_id, postal_code, location, location_precision, website, listing_status,
                           claim_status, claimed_at, last_checked_at, last_owner_update_at, is_demo) values

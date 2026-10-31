@@ -492,3 +492,32 @@ Content: ticket 02 (`.scratch/atlas-v1/issues/02-offline-setup-ci-quality-gates.
 | R2 | The network guard was opt-in; docs claimed CI ran every row on every push, S8 coverage, and no network after install; no committed sandbox profile; audit and polyfill wording | Low | ESLint `no-restricted-imports` for specs (red-checked); docs/06 states what CI runs and when; TEST-SEAMS §5 says S8 comes with ticket 03; the README names the browser download; `scripts/no-network.sb` committed; wording fixed; the fixture notes that routing turns off the HTTP cache |
 
 Unresolved critical/high findings: **none**.
+
+## t03-taxonomy-content-sync
+
+Content: ticket 03 (`.scratch/atlas-v1/issues/03-taxonomy-content-sync.md`).
+- `content/taxonomy`, `scripts/content-sync.ts` (`pnpm content:sync`) and migration `20261031130000_taxonomy_content`.
+- Integration tests (S8) and the pgTAP allowlist.
+- D-035 (taxonomy activation and demo mode); glossary terms.
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude, Node 24.14.1) | First commit: `pnpm check` 0 · `pnpm test:integration` 0 (25) · `pnpm test:db` PASS (13) · `pnpm test:e2e` 0 (134). After the review fixes: `pnpm check` 0 (43 unit) · `pnpm test:integration` 0 (31) · `pnpm test:db` PASS (13) · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (134) · `pnpm budget` 0 · `pnpm content:sync` twice, the second run "No change (35 rows)" · `DEMO_MODE=false`: exit 1 listing the active drafts · a remote `NEXT_PUBLIC_SUPABASE_URL` with demo mode: exit 1 · the script on Node 22.12.0: exit 0 |
+| Review | Two-axis `/code-review` of `d322284...0ef688f`. Standards: 1 high, 4 medium, 6 low. Spec: 3 medium, 5 low. All fixed or recorded (below). Both re-checked `c04085d`: all resolved; new lows fixed (an `in` check accepted keys like `constructor`; the demo test now builds an explicit draft; the YAML error is matched exactly; deploy order documented). Spec's remaining medium, landing with AC 1 open, is answered by the basis under Landed |
+| Landed | By `but land t03-taxonomy-content-sync --yes` right after this commit and `but pull --check`; the next lane records the landed commit in STATUS. **Basis for landing with AC 1 open:** its engineering half passes (every term exists; outside demo mode the sync fails on an active unapproved term, tested). The rest is the owner's approval of definitions, an owner input: the owner's instruction (D-033) says such inputs are documented as blockers and "should not prevent independent implementation work from progressing", and spec.md §6 says owner-dependent inputs block production verification only. Ticket status `blocked` until the owner approves |
+
+### Findings and resolutions (two-axis code review of ticket 03)
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| S1 / P1 | The D-035 gate failed open: `.env.local` sets `DEMO_MODE=true`, so a sync from a bootstrapped checkout pointed at a remote database would publish unapproved drafts with only a warning | High (standards) | `syncTarget` allows demo mode only for a loopback URL; the CLI exits 1 otherwise (tested, and checked end to end) |
+| S2 | The `.ts` script needed default type stripping (Node 22.18+), but the supported range starts at 22.12 | Medium | `--experimental-strip-types`; run on Node 22.12.0 and 24.14.1 |
+| S3 | Tests depended on the content's current draft state and on a hard-coded row count | Medium | Fixtures derived from the real content with the `yaml` library (approve all, deactivate all, one draft); expected counts and ids computed from the content |
+| S4 | "an approved term live everywhere" could pass for the wrong reason | Medium | The test starts from an all-inactive state, so each sync visibly turns terms on |
+| S5 | Validation gaps: an empty entry crashed, parse errors and missing or empty files lost the file name, impossible dates and out-of-range sort passed | Medium | All handled with file and entry in the message; empty entry, impossible date, unparsable YAML and a missing file are tested |
+| P2 | AC "only values with an approved definition are active" ticked though nothing is approved | Medium (spec) | Unchecked as owner-blocked; ticket status `blocked`; dependents may proceed |
+| P3 | Ticket demo "reload a profile": cached profiles keep the old label | Medium (spec) | Documented: `"use cache"` keys include the build ID, so taxonomy changes (always a commit and a deploy) reach profiles with the next build, or after a local server restart; in-build invalidation is ticket 25 |
+| low | Untyped client and hand-written row types; two non-atomic upserts; `projection_reader` granted a table no projection reads, and every group public; symlinked argv guard; `"group?"` marker, duplicated readdir and draft checks; glossary and docs/03 gaps; boundary test without `taxonomy_groups`; broad or wrong aliases (offsetdruk, hoogdruk, rotatiedruk, diepdruk, typographie); definitions with capability claims (sheetfed "high quality", trade print "unbranded") or a process-like white-ink wording; seed placeholders active with empty definitions | Low | All fixed: typed with the generated `Database`; the non-atomic case is documented, and a rerun completes it; no `projection_reader` grant, and groups public only with an active term; `realpathSync` guard; `optional` rule flag and shared helpers; glossary terms and the docs/03 tree; boundary test covers `taxonomy_groups`; aliases removed where not exact; definitions reworded; seed placeholders inactive |
+| S10 | Parsing, the database diff and the CLI in one file (docs/03 plans `lib/content/`) | Low (judgement) | Kept in one script: a split needs `.ts` import extensions in Node's type stripping, so it waits for a second content type |
+
+Unresolved critical/high findings: **none**.

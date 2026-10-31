@@ -9,6 +9,9 @@ Use these terms consistently in code, tickets, specs and UI.
 | Location | Physical business point that can be mapped when publicly appropriate | Service area / user location |
 | Capability | A specific print process/product/finishing a shop reports or which an editor checked | Certified print quality |
 | Provision | In-house / outsourced / unknown production relationship for a capability | Whether the business offers it at all |
+| Taxonomy term | A process, product or finishing with a permanent id, label, definition and NL/FR search aliases, kept in `content/taxonomy` (ADR-0004) | A shop's capability (a term the shop reports) |
+| Taxonomy group | Terms that one filter choice selects together, e.g. "Offset" = sheetfed or web (spec §3) | A kind (process / product / finishing) |
+| Approved definition | A term definition an editor approved, recorded as `approved: { by, date }`; only active terms with one are public outside demo mode (D-035) | A drafted definition (`approved: null`) |
 | Source | Origin and timestamp of a data point (site, shop, OSM, manual) | Fact verification |
 | Claim | Request to associate authenticated account with a shop | Independent verification of processes |
 | Owner membership | Approved user-to-shop permission | Ownership proof beyond the scope reviewed |

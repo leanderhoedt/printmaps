@@ -11,7 +11,7 @@ Needs Node 24 (`.nvmrc`), pnpm 11 (`packageManager`), Docker (the local Supabase
 ```bash
 pnpm install --frozen-lockfile
 pnpm exec playwright install webkit firefox   # browsers for the WebKit and Firefox journey projects
-pnpm bootstrap          # local Supabase: start (first run pulls Docker images), migrations + labelled demo seed, .env.local
+pnpm bootstrap          # local Supabase: start (first run pulls Docker images), .env.local, migrations + demo seed + taxonomy sync
 pnpm check              # format, typecheck, lint, unit tests, contrast
 pnpm test:integration   # database seams against the local stack (REST as anon and as a signed-in user)
 pnpm test:db            # pgTAP: grants, RLS and the public column allowlist (supabase/tests)
@@ -24,7 +24,7 @@ pnpm secrets:scan       # gitleaks over the git history (Docker)
 pnpm dev                # http://localhost:3000/shops/demo-print-house-01
 ```
 
-`pnpm install` needs the npm registry, or a filled pnpm store with `--offline`, and `playwright install` downloads the browsers once. After that only `pnpm audit:deps` and the first Docker image pulls need the network; on macOS, `sandbox-exec -f scripts/no-network.sb pnpm build` checks the offline build. Also: `pnpm db:migrate` (apply new migrations, keep the data), `pnpm db:reset` (empty database → migrations → demo seed), `pnpm db:types` (regenerate `lib/db/types.ts` after a migration), `PROFILE_EVIDENCE=1 pnpm test:e2e` (refresh the ticket 01 screenshots), `pnpm db:stop`. CI runs the same scripts (`.github/workflows/ci.yml`). The last fresh-clone run, with exit codes, is in `docs/STATUS.md`.
+`pnpm install` needs the npm registry, or a filled pnpm store with `--offline`, and `playwright install` downloads the browsers once. After that only `pnpm audit:deps` and the first Docker image pulls need the network; on macOS, `sandbox-exec -f scripts/no-network.sb pnpm build` checks the offline build. Also: `pnpm db:migrate` (apply new migrations, keep the data), `pnpm db:reset` (empty database → migrations → demo seed → `pnpm content:sync`), `pnpm content:sync` (taxonomy from `content/taxonomy` into the database; a second run changes nothing), `pnpm db:types` (regenerate `lib/db/types.ts` after a migration), `PROFILE_EVIDENCE=1 pnpm test:e2e` (refresh the ticket 01 screenshots), `pnpm db:stop`. CI runs the same scripts (`.github/workflows/ci.yml`). The last fresh-clone run, with exit codes, is in `docs/STATUS.md`.
 
 Environment variables: `.env.example` documents each one with a comment, and a unit test keeps it, docs/03 and this list in step: `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_MAP_STYLE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, `CONTACT_EMAIL`, `NEXT_PUBLIC_PREPTA_URL`, `NEXT_PUBLIC_PREPTA_DISPLAY_NAME`, `OWNER_AUTOPUBLISH_FIELDS`, `GEOCODER_API_KEY`, `NEXT_PUBLIC_ANALYTICS_KEY`, `DEMO_MODE`.
 

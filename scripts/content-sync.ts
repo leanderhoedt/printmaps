@@ -1,0 +1,285 @@
+// `pnpm content:sync` (ticket 03, ADR-0004, FR-037). content/taxonomy/*.yaml is the source of truth: this script
+// writes it to taxonomy_groups and taxonomy_terms with the service role. A second run reports no change. It writes
+// nothing and fails on: a missing, empty, unknown or unparsable file; an unknown or missing key; a wrong type; a group
+// of another kind; a duplicate id; a changed kind; a term or group in the database that is gone from content/ (ids are
+// permanent: set `active: false` instead); and an active term without an approved definition. In demo mode
+// (DEMO_MODE=true) such a draft term goes live for the labelled demo instead, with a warning, and demo mode only ever
+// writes to a local database (D-035). A database error between the two writes leaves the groups written; a rerun
+// completes the sync.
+import { readdirSync, readFileSync, realpathSync } from "node:fs"
+import { fileURLToPath } from "node:url"
+import { createClient, type SupabaseClient } from "@supabase/supabase-js"
+import { parse } from "yaml"
+
+import type { Database } from "../lib/db/types"
+
+type Tables = Database["public"]["Tables"]
+type Group = Tables["taxonomy_groups"]["Row"]
+type Term = Tables["taxonomy_terms"]["Row"]
+type Kind = Term["kind"]
+
+export const CONTENT_DIR = "content/taxonomy"
+const TERM_FILES: Record<string, Kind> = {
+  "processes.yaml": "process",
+  "products.yaml": "product",
+  "finishing.yaml": "finishing",
+}
+const FILES = ["groups.yaml", ...Object.keys(TERM_FILES)]
+
+// Each key: what it must be, how to check it, and whether it may be left out.
+type Rule = { expected: string; ok: (value: unknown) => boolean; optional?: boolean }
+const isText = (v: unknown) => typeof v === "string" && v.trim() !== ""
+const isId = (v: unknown) => typeof v === "string" && /^[a-z0-9_]+$/.test(v)
+const isDate = (v: unknown) =>
+  typeof v === "string" &&
+  /^\d{4}-\d{2}-\d{2}$/.test(v) &&
+  !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) &&
+  new Date(`${v}T00:00:00Z`).toISOString().startsWith(v)
+const GROUP_RULES: Record<string, Rule> = {
+  id: { expected: "an id (a-z, 0-9, _)", ok: isId },
+  label: { expected: "text", ok: isText },
+  kind: {
+    expected: "process, product or finishing",
+    ok: (v) => Object.values(TERM_FILES).includes(v as Kind),
+  },
+}
+const TERM_RULES: Record<string, Rule> = {
+  id: { expected: "an id (a-z, 0-9, _)", ok: isId },
+  label: { expected: "text", ok: isText },
+  group: { expected: "a group id", ok: isId, optional: true },
+  definition: { expected: "text", ok: isText },
+  aliases: {
+    expected: "{ nl: [...], fr: [...] }",
+    ok: (v) =>
+      typeof v === "object" &&
+      v !== null &&
+      Object.entries(v).every(
+        ([k, a]) => ["nl", "fr"].includes(k) && Array.isArray(a) && a.every(isText),
+      ),
+  },
+  sort: {
+    expected: "a whole number from 0",
+    ok: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < 2 ** 31,
+  },
+  active: { expected: "true or false", ok: (v) => typeof v === "boolean" },
+  approved: {
+    expected: "null or { by: <editor>, date: <YYYY-MM-DD> }",
+    ok: (v) => {
+      if (v === null) return true
+      const a = v as Record<string, unknown>
+      return typeof v === "object" && Object.keys(a).length === 2 && isText(a.by) && isDate(a.date)
+    },
+  },
+}
+
+/** Checks one entry against its rules; returns it only when it is a mapping, so later checks can read its keys. */
+function check(where: string, entry: unknown, rules: Record<string, Rule>, problems: string[]) {
+  if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
+    problems.push(`${where}: must be a mapping of keys`)
+    return null
+  }
+  const record = entry as Record<string, unknown>
+  for (const key of Object.keys(record))
+    if (!Object.hasOwn(rules, key)) problems.push(`${where}: unknown key "${key}"`)
+  for (const [key, { expected, ok, optional }] of Object.entries(rules)) {
+    if (record[key] === undefined) {
+      if (!optional) problems.push(`${where}: missing key "${key}"`)
+    } else if (!ok(record[key])) problems.push(`${where}: "${key}" must be ${expected}`)
+  }
+  return record
+}
+
+/** Reads and checks the YAML sources (file name → text). Returns the rows to store, or throws listing every problem. */
+export function readTaxonomy(sources: Record<string, string>, { demo }: { demo: boolean }) {
+  const problems: string[] = []
+  for (const file of Object.keys(sources))
+    if (!FILES.includes(file)) problems.push(`${file}: unknown file`)
+  const entries = (file: string): unknown[] => {
+    if (!(file in sources)) {
+      problems.push(`${file}: missing`)
+      return []
+    }
+    try {
+      const value: unknown = parse(sources[file]!)
+      if (Array.isArray(value) && value.length > 0) return value
+      problems.push(`${file}: must be a non-empty list`)
+    } catch (error) {
+      problems.push(`${file}: ${error instanceof Error ? error.message : String(error)}`)
+    }
+    return []
+  }
+
+  const groups: Group[] = entries("groups.yaml").flatMap((g, i) => {
+    const record = check(`groups.yaml, entry ${i + 1}`, g, GROUP_RULES, problems)
+    return record
+      ? [{ id: String(record.id), kind: record.kind as Kind, label: String(record.label) }]
+      : []
+  })
+  const draftsActivated: string[] = []
+  const terms: Term[] = Object.entries(TERM_FILES).flatMap(([file, kind]) =>
+    entries(file).flatMap((t, i) => {
+      const record = check(`${file}, entry ${i + 1}`, t, TERM_RULES, problems)
+      if (!record) return []
+      const where = `${file}, entry ${i + 1} (${String(record.id)})`
+      if (
+        record.group !== undefined &&
+        !groups.some((g) => g.id === record.group && g.kind === kind)
+      )
+        problems.push(
+          `${where}: group "${String(record.group)}" is not a ${kind} group in groups.yaml`,
+        )
+      if (record.active === true && record.approved === null) {
+        if (demo) draftsActivated.push(String(record.id))
+        else
+          problems.push(
+            `${where}: active, but its definition is not approved (approve it, or set active: false)`,
+          )
+      }
+      const aliases = (record.aliases ?? {}) as { nl?: string[]; fr?: string[] }
+      return [
+        {
+          id: String(record.id),
+          kind,
+          label: String(record.label),
+          definition: String(record.definition),
+          aliases_nl: aliases.nl ?? [],
+          aliases_fr: aliases.fr ?? [],
+          sort: Number(record.sort),
+          active: record.active === true,
+          group_id: (record.group as string | undefined) ?? null,
+        },
+      ]
+    }),
+  )
+  for (const [what, ids] of [
+    ["term", terms.map((t) => t.id)],
+    ["group", groups.map((g) => g.id)],
+  ] as const)
+    for (const id of new Set(ids.filter((id, i) => ids.indexOf(id) !== i)))
+      problems.push(`duplicate ${what} id "${id}"`)
+
+  if (problems.length) throw new Error(`content/taxonomy is not valid:\n- ${problems.join("\n- ")}`)
+  return { groups, terms, draftsActivated }
+}
+
+export type SyncReport = {
+  added: string[]
+  changed: string[]
+  unchanged: number
+  draftsActivated: string[]
+}
+
+/** Compares the stored rows with the wanted ones: the rows to write, or the problems that stop the sync. */
+function plan<Row extends { id: string; kind: Kind }>(what: string, stored: Row[], wanted: Row[]) {
+  const problems: string[] = []
+  const byId = new Map(stored.map((row) => [row.id, row]))
+  for (const row of stored)
+    if (!wanted.some((w) => w.id === row.id))
+      problems.push(
+        `${what} "${row.id}" is in the database but not in content/taxonomy: ids are permanent, set active: false instead`,
+      )
+  const same = (a: Row, b: Row) =>
+    JSON.stringify(a, Object.keys(b).sort()) === JSON.stringify(b, Object.keys(b).sort())
+  const added = wanted.filter((row) => !byId.has(row.id))
+  const changed = wanted.filter((row) => byId.has(row.id) && !same(byId.get(row.id)!, row))
+  for (const row of changed)
+    if (byId.get(row.id)!.kind !== row.kind)
+      problems.push(
+        `${what} "${row.id}" changes kind from ${byId.get(row.id)!.kind} to ${row.kind}`,
+      )
+  return { problems, added, changed, unchanged: wanted.length - added.length - changed.length }
+}
+
+/** Brings taxonomy_groups and taxonomy_terms in line with the sources; writes only rows that differ. */
+export async function syncTaxonomy(
+  db: SupabaseClient<Database>,
+  sources: Record<string, string>,
+  options: { demo: boolean },
+): Promise<SyncReport> {
+  const { groups, terms, draftsActivated } = readTaxonomy(sources, options)
+  const [storedGroups, storedTerms] = await Promise.all([
+    db.from("taxonomy_groups").select("id, kind, label"),
+    db
+      .from("taxonomy_terms")
+      .select("id, kind, label, definition, aliases_nl, aliases_fr, sort, active, group_id"),
+  ])
+  const readError = storedGroups.error ?? storedTerms.error
+  if (readError) throw new Error(`Reading the taxonomy failed: ${readError.message}`)
+  const groupPlan = plan("group", storedGroups.data ?? [], groups)
+  const termPlan = plan("term", storedTerms.data ?? [], terms)
+  const problems = [...groupPlan.problems, ...termPlan.problems]
+  if (problems.length)
+    throw new Error(`content/taxonomy does not match the database:\n- ${problems.join("\n- ")}`)
+
+  const groupWrites = [...groupPlan.added, ...groupPlan.changed]
+  if (groupWrites.length) {
+    const { error } = await db.from("taxonomy_groups").upsert(groupWrites)
+    if (error) throw new Error(`Writing taxonomy_groups failed: ${error.message}`)
+  }
+  const termWrites = [...termPlan.added, ...termPlan.changed]
+  if (termWrites.length) {
+    const { error } = await db.from("taxonomy_terms").upsert(termWrites)
+    if (error) throw new Error(`Writing taxonomy_terms failed: ${error.message}`)
+  }
+  const names = (what: string, rows: { id: string }[]) => rows.map((r) => `${what} ${r.id}`)
+  return {
+    added: [...names("group", groupPlan.added), ...names("term", termPlan.added)],
+    changed: [...names("group", groupPlan.changed), ...names("term", termPlan.changed)],
+    unchanged: groupPlan.unchanged + termPlan.unchanged,
+    draftsActivated,
+  }
+}
+
+/** Reads every YAML file in a content directory: file name → text. */
+export const readContentDir = (dir = CONTENT_DIR) =>
+  Object.fromEntries(
+    readdirSync(dir)
+      .filter((f) => f.endsWith(".yaml"))
+      .map((f) => [f, readFileSync(`${dir}/${f}`, "utf8")]),
+  )
+
+/** The CLI's connection and mode. Demo mode writes drafts live, so it only ever targets a local database (D-035). */
+export function syncTarget(env: Record<string, string | undefined>) {
+  const url = env.NEXT_PUBLIC_SUPABASE_URL
+  const key = env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !key)
+    throw new Error(
+      "Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (local: pnpm db:env).",
+    )
+  const demo = env.DEMO_MODE === "true"
+  if (demo && !["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname))
+    throw new Error(
+      `DEMO_MODE=true syncs draft definitions live, so it only writes to a local database, not ${new URL(url).host}.`,
+    )
+  return { url, key, demo }
+}
+
+// Run as a script (`pnpm content:sync`), not when a test imports the module.
+if (
+  process.argv[1] &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+) {
+  try {
+    const { url, key, demo } = syncTarget(process.env)
+    const db = createClient<Database>(url, key, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
+    const report = await syncTaxonomy(db, readContentDir(), { demo })
+    if (report.draftsActivated.length)
+      console.warn(
+        `Demo mode: draft definitions are live for the labelled demo: ${report.draftsActivated.join(", ")}`,
+      )
+    const changes = [
+      ...report.added.map((r) => `added ${r}`),
+      ...report.changed.map((r) => `changed ${r}`),
+    ]
+    console.log(
+      changes.length
+        ? changes.join("\n")
+        : `No change (${report.unchanged} rows already up to date).`,
+    )
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error)
+    process.exit(1)
+  }
+}

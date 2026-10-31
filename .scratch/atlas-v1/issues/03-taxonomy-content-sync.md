@@ -1,7 +1,7 @@
 # 03: Taxonomy from `content/` with an idempotent sync
 
 **Priority:** P0 · **Milestone:** A · Technical foundation · **Size:** M
-**Status:** ready-for-agent
+**Status:** blocked
 **Blocked by:** 01 (Walking skeleton)
 **Sources:** FR-037 · spec §3 (filter taxonomy) · ADR-0004 · D-018 · TEST-SEAMS S8 · COPY §6
 
@@ -13,14 +13,17 @@
 - **In:** `content/taxonomy` files with ids, labels, definitions, NL/FR aliases, sort order and active flag; the Offset group (offset_sheetfed + offset_web); `pnpm content:sync` (idempotent, stable IDs, fails on unknown keys and on active values without an approved definition); profile capability names from the synced taxonomy.
 - **Out:** Place-alias collision check (05), search use of aliases (19), capability pages (41).
 
+## Owner blockers
+- Approve (or edit) the drafted definitions in `content/taxonomy/`: add `approved: { by, date }` to each approved term, at least the five the demo uses (Digital, Offset (sheetfed), Foil, Die cutting, Binding). Until then, active drafts go live in demo mode only and the production sync fails (D-035, spec.md §8).
+
 ## Acceptance criteria
-- [ ] The candidate processes, product tags and finishing tags of spec §3 exist; only values with an approved definition are active.
-- [ ] A second `pnpm content:sync` run changes nothing (test).
-- [ ] Unknown keys and active values without a definition fail the sync with a clear message (test).
-- [ ] Renaming a label keeps the id stable (test).
-- [ ] Group metadata lets "Offset" mean sheetfed OR web (consumed by 13).
-- [ ] Profile capability names come from the synced taxonomy.
-- [ ] Migrations are reversible or carry a documented rollback; new tables have RLS; `pnpm test:integration` covers the seam.
+- [ ] The candidate processes, product tags and finishing tags of spec §3 exist; only values with an approved definition are active. *(Owner-blocked: every term exists, and outside demo mode the sync enforces the rule, but no definition is approved yet; see Owner blockers.)*
+- [x] A second `pnpm content:sync` run changes nothing (test).
+- [x] Unknown keys and active values without a definition fail the sync with a clear message (test).
+- [x] Renaming a label keeps the id stable (test).
+- [x] Group metadata lets "Offset" mean sheetfed OR web (consumed by 13).
+- [x] Profile capability names come from the synced taxonomy.
+- [x] Migrations are reversible or carry a documented rollback; new tables have RLS; `pnpm test:integration` covers the seam.
 
 ## Verification
 - Integration tests for idempotency and failure modes (S8).
@@ -31,3 +34,32 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+
+- **Lane `t03-taxonomy-content-sync` (Claude, 2026-10-31, Node 24.14.1). Evidence per criterion:**
+  - **Content:** `content/taxonomy/` holds the 13 processes, 12 products and 9 finishing terms of spec §3, plus the Offset group. Each term has a label, a definition, NL and FR search aliases (left empty where no exact term is certain), a sort order and the active flag. The definitions are Claude's drafts (`approved: null`), worded without capability claims.
+  - **Active only when approved (owner-blocked):**
+    - Outside demo mode `pnpm content:sync` fails on any active term without `approved: { by, date }`, listing each one.
+    - In demo mode the active drafts go live, with a warning, and the sync refuses demo mode against any database that is not local (D-035). A shell `NEXT_PUBLIC_SUPABASE_URL` with a remote host exits 1 even with `DEMO_MODE=true` in `.env.local`.
+    - Tests: "outside demo mode, fails …", "puts active drafts live only in demo mode …", and "content:sync target".
+  - **Idempotent:** a second run reports no change (every term and group). Test: "is idempotent".
+  - **Failures:** each writes nothing and its message names the file, the entry and the key:
+    - an empty entry, an unknown or missing key, an impossible approval date, a group of another kind, a removed term (ids are permanent), a duplicate id, unparsable YAML, a missing file;
+    - also checked: a wrong type, a changed kind, sort outside 0 to 2³¹;
+    - tests: nine `it.each` cases check the message and that the database is unchanged.
+  - **Stable ids:** a renamed label keeps the id and the capability rows, and the profile projection `public_shop_capabilities` shows the new label. Test: "keeps the id when a label is renamed …".
+  - **Groups:** `taxonomy_groups` holds the Offset group (kind `process`). A composite foreign key keeps a term in a group of its own kind. A group is public only while one of its terms is active. Test: "groups sheetfed and web offset under Offset …".
+  - **Profile labels:**
+    - Profiles read labels through `public_shop_capabilities`, which joins the synced `taxonomy_terms`.
+    - The cache: profile data is cached with `"use cache"`, whose keys include the build ID, so a taxonomy change reaches cached profiles with the next build. Every taxonomy change is a reviewed commit and a deploy (ADR-0004). Locally, restart `pnpm dev` or `pnpm start` after `pnpm content:sync`, then reload the profile.
+    - Deviation from the ticket demo: no in-build invalidation; tag invalidation is ticket 25.
+  - **Migration:** `20261031130000_taxonomy_content.sql` carries its rollback; the new table has RLS; the pgTAP allowlist names the new columns; `projection_reader` gets no new grant. Tests: `tests/integration/taxonomy-sync.test.ts` (16 tests, fixtures derived from the real content) covers S8.
+  - **Wiring:**
+    - `pnpm db:reset` runs the sync after the seed, and `pnpm bootstrap` writes `.env.local` (`DEMO_MODE=true`) before the reset.
+    - The seed's five taxonomy rows are inactive placeholders for the capability foreign keys, so if the sync does not run, profiles show no capabilities rather than undefined ones.
+    - The script runs on Node 22.12 (with `--experimental-strip-types`) and on Node 24.
+- **Results:** `pnpm check` exit 0 · `pnpm test:integration` exit 0 (31) · `pnpm test:db` PASS (13) · `pnpm db:advisors` exit 0 · `pnpm test:e2e` exit 0 · `pnpm budget` exit 0. Details: LANE-LOG.
+- **FR states:**
+  - FR-037: taxonomy part done except the owner's approval of definitions.
+  - Editorial copy (city intros, pages) follows with its tickets (17, 40, 41).
+  - The NL and FR aliases are stored for search (ticket 19). The alias collision check with places is ticket 05.
+

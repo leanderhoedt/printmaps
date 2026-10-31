@@ -134,6 +134,7 @@ lib/
   toast.tsx, field-control.ts             the only toast API; the shared form-field box
   db/, auth/, discovery/, claims/, listings/, media/, content/, validation/, metrics/
 content/
+  taxonomy/*.yaml                         processes, products, finishing, groups (`pnpm content:sync`, ticket 03)
   cities/*.md, capabilities/*.md, pages/*.md
 supabase/migrations/
 scripts/
@@ -167,7 +168,7 @@ Use feature ownership rather than an endlessly layered `utils` folder. Do not in
 - Strict types, generated DB types or validated explicit types, explicit error types for workflows, high-level tests at service boundaries, lint, unit/integration/e2e, dependency audit, no flaky network tests in CI.
 - Performance budgets: mobile Lighthouse target 90+ performance on controlled test fixture, accessibility 95+, Core Web Vitals LCP <=2.5s / CLS <=0.1 / INP <=200ms under representative test conditions. Treat these as goals to measure, not fabricated accomplishments.
 - Initial HTML/JS should remain small; dynamically import map; avoid external image overload. Profile photos optimized with size and alt.
-- Document `pnpm` scripts `dev`, `build`, `lint`, `typecheck`, `test`, `test:integration`, `test:e2e`, `db:migrate`, `db:seed:demo`, `check`. Present since ADR-0006: `dev`, `build`, `start`, `format` and `format:check` (Prettier), `lint`, `typecheck` (`next typegen && tsc --noEmit`), `test`, `test:e2e` (always rebuilds, serves production on :3100, runs 1440x900 and 1280x800 and 768x1024 and 390x844 and 360x780 across light and dark), `test:e2e:evidence` (the same, rewriting `docs/review/stack-validation/`), `contrast` (`docs/brand/tools/contrast.mjs`) and `check` (format:check, typecheck, lint, test, contrast). `test:integration` and `db:start`, `db:reset`, `db:env`, `db:types` and `db:stop` arrived with ticket 01; `test:db` (pgTAP) and `db:advisors` (Supabase security advisor) with the ADR-0007 security review; `bootstrap`, `db:migrate` (pending migrations, data kept), `budget`, `audit:deps` and `secrets:scan` with ticket 02; `db:seed:demo` follows with ticket 06.
+- Document `pnpm` scripts `dev`, `build`, `lint`, `typecheck`, `test`, `test:integration`, `test:e2e`, `db:migrate`, `db:seed:demo`, `check`. Present since ADR-0006: `dev`, `build`, `start`, `format` and `format:check` (Prettier), `lint`, `typecheck` (`next typegen && tsc --noEmit`), `test`, `test:e2e` (always rebuilds, serves production on :3100, runs 1440x900 and 1280x800 and 768x1024 and 390x844 and 360x780 across light and dark), `test:e2e:evidence` (the same, rewriting `docs/review/stack-validation/`), `contrast` (`docs/brand/tools/contrast.mjs`) and `check` (format:check, typecheck, lint, test, contrast). `test:integration` and `db:start`, `db:reset`, `db:env`, `db:types` and `db:stop` arrived with ticket 01; `test:db` (pgTAP) and `db:advisors` (Supabase security advisor) with the ADR-0007 security review; `bootstrap`, `db:migrate` (pending migrations, data kept), `budget`, `audit:deps` and `secrets:scan` with ticket 02; `content:sync` with ticket 03; `db:seed:demo` follows with ticket 06.
 - CI must use disposable test DB, never production; include secret scan and dependency audit where feasible.
 
 ## Decision points requiring ADR before changing baseline

@@ -65,7 +65,14 @@ const PUBLIC_CAPABILITY_COLUMNS = [
 ]
 
 // Every row of every relation, as the service role sees it: the before/after comparison for write attempts.
-const RELATIONS = ["shops", "shop_capabilities", "places", "taxonomy_terms", "sources"]
+const RELATIONS = [
+  "shops",
+  "shop_capabilities",
+  "places",
+  "taxonomy_terms",
+  "taxonomy_groups",
+  "sources",
+]
 const snapshot = async () =>
   Promise.all(RELATIONS.map(async (r) => (await service.from(r).select("*")).data))
 
@@ -145,6 +152,7 @@ describe.each([
       ["shop_capabilities", "term_id"],
       ["places", "name_en"],
       ["taxonomy_terms", "label"],
+      ["taxonomy_groups", "label"],
       ["sources", "name"],
       ["public_shops", "name"],
       ["public_shop_capabilities", "label"],

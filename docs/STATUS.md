@@ -1,8 +1,8 @@
 # Project Status — Print Shop Atlas
 
 **Updated:** 2026-10-31
-**Current phase:** **D-025 approved and landed (2026-10-30).** The brand and validation set are implementation baselines. D-028 is confirmed with clarifications and the landscape side panel decided (D-031); both are in spec v1.3, and the side panel is validated in prototype renders. The frontend stack is locked (D-032, ADR-0006) and landed. **The ticket backlog is published** (`.scratch/atlas-v1/`, 78 tickets: P0 68 · P1 2 · P2 8; owner approved the breakdown with revisions on 2026-10-30, D-033). Ticket 01 landed (`9d7ba6b`); the owner-requested ADR-0007 security review landed as lane `adr-0007-security-review` (D-034). Ticket 02 (offline setup, CI file, quality gates) landed. Next: tickets 03 and 04 (`.scratch/atlas-v1/spec.md` §4).
-**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`, then the D-025 stack `0a76790`, `5d2af8c`, `578f612`, `b363aef`, `5735eb4`, `b8cfb98`, `c122241`, `1b43bbc`, `5f81c25`, `fc0b40f`, then `arch-stack-nextjs-shadcn` `c32b355` … `bd16f73`. then `tickets-atlas-v1` `037270c`, then `t01-walking-skeleton` `9d7ba6b` (ticket 01), then `adr-0007-security-review` `70ef0ad`, then `t02-offline-setup-ci` (ticket 02; its landed commit is recorded by the next lane).
+**Current phase:** **D-025 approved and landed (2026-10-30).** The brand and validation set are implementation baselines. D-028 is confirmed with clarifications and the landscape side panel decided (D-031); both are in spec v1.3, and the side panel is validated in prototype renders. The frontend stack is locked (D-032, ADR-0006) and landed. **The ticket backlog is published** (`.scratch/atlas-v1/`, 78 tickets: P0 68 · P1 2 · P2 8; owner approved the breakdown with revisions on 2026-10-30, D-033). Ticket 01 landed (`9d7ba6b`); the owner-requested ADR-0007 security review landed as lane `adr-0007-security-review` (D-034). Tickets 02 (offline setup, CI file, quality gates) and 03 (taxonomy from `content/`) landed. Next: ticket 04, then the frontier in `.scratch/atlas-v1/spec.md` §4.
+**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`, then the D-025 stack `0a76790`, `5d2af8c`, `578f612`, `b363aef`, `5735eb4`, `b8cfb98`, `c122241`, `1b43bbc`, `5f81c25`, `fc0b40f`, then `arch-stack-nextjs-shadcn` `c32b355` … `bd16f73`. then `tickets-atlas-v1` `037270c`, then `t01-walking-skeleton` `9d7ba6b` (ticket 01), then `adr-0007-security-review` `70ef0ad`, then `t02-offline-setup-ci` `d322284` (ticket 02), then `t03-taxonomy-content-sync` (ticket 03; its landed commit is recorded by the next lane).
 **Issue tracker:** local Markdown (`docs/agents/issue-tracker.md`): `.scratch/atlas-v1/spec.md` (milestones, dependency graph, rules) and `.scratch/atlas-v1/issues/01-…78-…`. Consistency check: `python3 docs/review/tools/check-tickets.py`.
 **Brand gate:** Direction A + Mark 1 **approved with conditions** (ADR-0003). Small-size mark approved (D-029). Validation designs **approved** (D-025, 2026-10-30).
 **Production launch:** Not authorized. Landing a lane never authorises deployment.
@@ -65,7 +65,7 @@
 - [ ] **You:** supply the owner inputs listed in `.scratch/atlas-v1/spec.md` §8 when available (name/domain, tiles, PREPTA URL, licensed data, legal, hosting, SMTP, git remote).
 
 ## Human input required before public deployment
-Approved name/domain (D-001), PREPTA URL and brand assets (D-008), licensed starter dataset and gazetteer source licence (D-009), data controller + contact email + privacy/terms review incl. GDPR Art. 14 approach (D-010), tile provider (DP-16), SMTP provider (DP-29), EU hosting region (DP-28), trademark clearance of name and mark (Gate C).
+Approved name/domain (D-001), approved taxonomy definitions (D-035, `content/taxonomy`), PREPTA URL and brand assets (D-008), licensed starter dataset and gazetteer source licence (D-009), data controller + contact email + privacy/terms review incl. GDPR Art. 14 approach (D-010), tile provider (DP-16), SMTP provider (DP-29), EU hosting region (DP-28), trademark clearance of name and mark (Gate C).
 
 ## Visual QA artifacts
 - Gate A concepts: `docs/brand/screenshots/concept-a/`, `docs/brand/screenshots/concept-b/` (each with `REVIEW.md`), `docs/brand/screenshots/marks-board-1440.png`.
@@ -191,4 +191,16 @@ Approved name/domain (D-001), PREPTA URL and brand assets (D-008), licensed star
 - **FR states:** FR-050 partly done; the demo guards are ticket 06 and the deployment checklist ticket 66. FR-045 budget gate in place. FR-004 checks now also run on WebKit and Firefox.
 - **Commands:** the fresh-clone run above, all exit 0. Two-axis review: see LANE-LOG.
 - **Blockers:** CI cannot run until the owner adds a forge remote (spec.md §8). The audit's low and moderate findings are in development tooling only (shadcn CLI, ESLint).
+
+### 2026-10-31 — Ticket 03 taxonomy from `content/` (lane `t03-taxonomy-content-sync`)
+- **Built:**
+  - `content/taxonomy/*.yaml` with every spec §3 term, drafted definitions, NL and FR aliases, and the Offset group;
+  - `pnpm content:sync`: idempotent, stable ids, strict validation, and nothing written on failure;
+  - the `taxonomy_groups` table and the new term columns, with RLS and the pgTAP allowlist;
+  - `pnpm db:reset` and `pnpm bootstrap` run the sync.
+- **Decision D-035 (the owner may veto it):** a term is public only when active and approved. Demo mode activates drafts for the labelled demo, and only against a local database; the production sync fails on them.
+- **Ticket status:** `blocked` on the owner's approval of the definitions; everything else is done, and tickets that build on the taxonomy may proceed.
+- **FR states:** FR-037 taxonomy part done.
+- **Commands (after the review fixes):** `pnpm check` 0 (43) · `pnpm test:integration` 0 (31) · `pnpm test:db` PASS (13) · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (134) · `pnpm budget` 0. Two-axis review: see LANE-LOG.
+- **Owner input:** approve the taxonomy definitions (spec.md §8).
 

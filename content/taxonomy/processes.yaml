@@ -1,0 +1,98 @@
+# Print processes (spec §3 "Filter taxonomy", ADR-0004), synced to the database by `pnpm content:sync`.
+# Keys: id (permanent: rename the label, never the id), label, group (optional), definition, aliases (NL and FR search
+# aliases), sort, active, approved. A term is public only when it is active and its definition is approved:
+#   approved: { by: <editor>, date: <YYYY-MM-DD> }
+# `approved: null` marks a draft. The drafts below were written by Claude on 2026-10-31 and wait for an editor (D-035).
+- id: digital
+  label: Digital
+  definition: Printing straight from digital files with toner or inkjet, without printing plates. Suited to short runs and personalised items.
+  aliases: { nl: [digitaal drukken, digitaaldruk], fr: [impression numérique] }
+  sort: 10
+  active: true
+  approved: null
+- id: offset_sheetfed
+  label: Offset (sheetfed)
+  group: offset
+  definition: Offset lithography on separate cut sheets, from printing plates. Suited to medium and long runs.
+  aliases: { nl: [vellenoffset], fr: [offset feuilles] }
+  sort: 20
+  active: true
+  approved: null
+- id: offset_web
+  label: Offset (web)
+  group: offset
+  definition: Offset lithography on continuous paper rolls. Suited to long runs such as newspapers, magazines and catalogues.
+  aliases: { nl: [rotatieoffset], fr: [offset rotative] }
+  sort: 30
+  active: false
+  approved: null
+- id: large_format
+  label: Large format
+  definition: Wide-format inkjet printing, typically from about 60 cm wide, for posters, banners, signs and displays.
+  aliases: { nl: [grootformaat, breedformaat], fr: [grand format] }
+  sort: 40
+  active: false
+  approved: null
+- id: screen_print
+  label: Screen printing
+  definition: Ink pressed through a mesh stencil, one screen per colour. Used for textiles, posters and printed objects.
+  aliases: { nl: [zeefdruk], fr: [sérigraphie] }
+  sort: 50
+  active: false
+  approved: null
+- id: letterpress
+  label: Letterpress
+  definition: Relief printing from raised type or plates pressed into the paper, often leaving a visible impression.
+  aliases: { nl: [boekdruk], fr: [] }
+  sort: 60
+  active: false
+  approved: null
+- id: risograph
+  label: Risograph
+  definition: Stencil printing on a Risograph duplicator with spot-colour inks, one drum per colour. Suited to zines, posters and short runs.
+  aliases: { nl: [risografie, risodruk], fr: [risographie] }
+  sort: 70
+  active: false
+  approved: null
+- id: flexography
+  label: Flexography
+  definition: Relief printing from flexible plates on a rotary press, mainly for labels, flexible packaging and corrugated board.
+  aliases: { nl: [flexodruk, flexografie], fr: [flexographie] }
+  sort: 80
+  active: false
+  approved: null
+- id: gravure
+  label: Gravure
+  definition: Intaglio printing from engraved cylinders, for very long runs of packaging, magazines and decorative surfaces.
+  aliases: { nl: [], fr: [héliogravure] }
+  sort: 90
+  active: false
+  approved: null
+- id: uv_print
+  label: UV printing
+  definition: Inkjet printing with inks cured by ultraviolet light, often directly onto rigid boards, glass, wood or plastics.
+  aliases: { nl: [UV-druk], fr: [impression UV] }
+  sort: 100
+  active: false
+  approved: null
+- id: dtf
+  label: DTF (direct to film)
+  definition: Designs printed onto transfer film, then heat-pressed onto textiles.
+  aliases: { nl: [], fr: [] }
+  sort: 110
+  active: false
+  approved: null
+- id: sublimation
+  label: Dye sublimation
+  definition: Heat turns dye into gas that bonds with polyester fabrics or coated surfaces such as mugs and panels.
+  aliases: { nl: [sublimatiedruk], fr: [sublimation] }
+  sort: 120
+  active: false
+  approved: null
+- id: 3d_print
+  label: 3D printing
+  definition: Objects built up layer by layer from a digital model.
+  aliases: { nl: [3D-printen], fr: [impression 3D] }
+  sort: 130
+  active: false
+  approved: null

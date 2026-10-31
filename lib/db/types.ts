@@ -115,19 +115,39 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"taxonomy_terms": {
+                },"taxonomy_groups": {
                   Row: {
-                    "active": boolean,"id": string,"kind": Database["public"]['Enums']["taxonomy_kind"],"label": string,"sort": number
+                    "id": string,"kind": Database["public"]['Enums']["taxonomy_kind"],"label": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"id": string,"kind": Database["public"]['Enums']["taxonomy_kind"],"label": string,"sort"?: number
+                    "id": string,"kind": Database["public"]['Enums']["taxonomy_kind"],"label": string
                   }
                   Update: {
-                    "active"?: boolean,"id"?: string,"kind"?: Database["public"]['Enums']["taxonomy_kind"],"label"?: string,"sort"?: number
+                    "id"?: string,"kind"?: Database["public"]['Enums']["taxonomy_kind"],"label"?: string
                   }
                   Relationships: [
                     
+                  ]
+                },"taxonomy_terms": {
+                  Row: {
+                    "active": boolean,"aliases_fr": (string)[],"aliases_nl": (string)[],"definition": string,"group_id": string | null,"id": string,"kind": Database["public"]['Enums']["taxonomy_kind"],"label": string,"sort": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"aliases_fr"?: (string)[],"aliases_nl"?: (string)[],"definition"?: string,"group_id"?: string | null,"id": string,"kind": Database["public"]['Enums']["taxonomy_kind"],"label": string,"sort"?: number
+                  }
+                  Update: {
+                    "active"?: boolean,"aliases_fr"?: (string)[],"aliases_nl"?: (string)[],"definition"?: string,"group_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["taxonomy_kind"],"label"?: string,"sort"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "taxonomy_terms_group_id_kind_fkey"
+      columns: ["group_id","kind"]
+isOneToOne: false
+      referencedRelation: "taxonomy_groups"
+      referencedColumns: ["id","kind"]
+    }
                   ]
                 }
           }

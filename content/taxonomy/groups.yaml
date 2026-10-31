@@ -1,0 +1,5 @@
+# Filter groups (spec §3): selecting a group selects every term in it (OR within the facet). Ticket 13 uses them.
+# Keys: id (permanent), label, kind. A term joins a group with `group: <id>`.
+- id: offset
+  label: Offset
+  kind: process

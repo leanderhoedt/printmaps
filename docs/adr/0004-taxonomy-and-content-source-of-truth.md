@@ -16,6 +16,9 @@ FR-037 put taxonomy and copy in "version-controlled Markdown". Spec §3 called t
 - **DB-only admin CRUD for taxonomy:** more UI to build and a weaker review trail for definitions that shape search semantics. Rejected for the MVP.
 - **Markdown only, no DB rows:** breaks referential integrity for capability rows. Rejected.
 
+## Implementation (ticket 03, 2026-10-31)
+`content/taxonomy/{processes,products,finishing,groups}.yaml` and `pnpm content:sync` (`scripts/content-sync.ts`, run by `pnpm db:reset`). A definition counts as approved when its term carries `approved: { by, date }`. Active drafts go live in demo mode only (D-035). The taxonomy/place alias collision check follows with the gazetteer (ticket 05). Deploy order: `pnpm content:sync` runs before a new build takes traffic, so that build's cached profiles start from the synced labels (production checklist, ticket 66).
+
 ## Consequences
 - Changing a definition or alias is a reviewed commit (lane + review + land), not a CMS edit. The trade-off is acceptable for the MVP.
 - Whether the admin UI later edits taxonomy (writing back to files or to the DB) is open. It would need a new ADR.
