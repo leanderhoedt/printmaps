@@ -899,3 +899,13 @@ Content: ticket 46 (`.scratch/atlas-v1/issues/46-press-kit.md`).
 | Ticket status `done` before landing | Spec | Low | Kept: the lane records the landed state, as earlier lanes do; landing is the last step |
 | `export-png.mjs` does not check lockup sizes; 4× rows repeat the 1× rows | Standards | Low | Kept: `tests/unit/press-kit.test.ts` checks every listed size |
 | Two placeholders replaced without `around()` | Standards | Low | Kept: `around()` splits at one name for elements; this is text |
+
+## wave-3-close
+
+Content: STATUS records for the landed wave (t46's landed commit `d4c8b1f`, next tickets, blockers). Markdown only.
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude, Node 24.14.1) | `pnpm format:check` 0 · `check-tickets.py` 0 · `pnpm secrets:scan` 0 |
+| Review | Records only, no code. Facts checked against `git log main` (all six commits on main) and the ticket graph (08, 09, 16, 73 have every blocker done) |
+| Landed | By `but land wave-3-close --yes` after `but pull --check` |
