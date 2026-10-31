@@ -40,7 +40,7 @@
 | Image export | PNG header/dimensions/text/approved data | Release |
 | Licensing/privacy | human checklist | Public release |
 
-The workflow `.github/workflows/ci.yml` runs every automated row on each push to `main`, each pull request and nightly, which is stricter than the column above, against a disposable local Supabase stack (ticket 02). Image export joins with its ticket; the licensing and privacy row is a human checklist. It cannot run until the repository has a forge remote (owner input). Every step runs locally through the same `pnpm` script; only the network-less build needs an OS sandbox: a Linux network namespace in CI, and on macOS `sandbox-exec -f scripts/no-network.sb pnpm build`. Implement the actual scripts, not just document them. If an external provider cannot be tested locally, use an adapter contract and mark staging verification pending.
+The workflow `.github/workflows/ci.yml` runs every automated row on each push to `main`, each pull request and nightly, which is stricter than the column above, against the disposable local Docker stack (Postgres + PostGIS + pgTAP, Mailpit; ADR-0008). Image export joins with its ticket; the licensing and privacy row is a human checklist. It cannot run until the repository has a forge remote (owner input). Every step runs locally through the same `pnpm` script; only the network-less build needs an OS sandbox: a Linux network namespace in CI, and on macOS `sandbox-exec -f scripts/no-network.sb pnpm build`. Implement the actual scripts, not just document them. If an external provider cannot be tested locally, use an adapter contract and mark staging verification pending.
 
 ## Core launch smoke test
 - Homepage loads under realistic network + mobile emulation; maker disclosure visible.

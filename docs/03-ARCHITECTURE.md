@@ -16,7 +16,7 @@ Owner clarification, 2026-10-30. It is not a redesign: the approved brand and th
 | Icons | **Lucide React** for generic interface glyphs. Process icons are custom (DESIGN-TOKENS S9). | lucide-react 1.64.0 |
 | Toasts | shadcn `sonner` component, raised only through `lib/toast.tsx` | sonner 2.0.8 |
 | Map | **MapLibre GL JS**, integrated into Next.js | not installed yet |
-| Data | **Supabase PostgreSQL + PostGIS**, **Supabase Auth and Storage** | not installed yet |
+| Data | **Neon PostgreSQL + PostGIS**, **self-hosted Better Auth** (D-044, ADR-0008); media storage chosen with ticket 54 | Postgres 17 + PostGIS locally (Docker); Better Auth 1.7.10 |
 | Packages | **pnpm**, exact versions, committed `pnpm-lock.yaml` | pnpm 11.21.0 |
 | Tests | **Vitest + Playwright**, with axe for accessibility | vitest 5.0.5, @playwright/test 1.64.1, @axe-core/playwright 4.14.0 |
 | Formatting | Prettier, `pnpm format:check` (docs/06) | prettier 3.9.10 |
@@ -32,7 +32,7 @@ Owner clarification, 2026-10-30. It is not a redesign: the approved brand and th
 7. **Search, ranking and authorisation stay on the server.** UI components never compute ranking, filter semantics or permissions.
 8. **One application.** No Vite/React app, no other frontend framework. Standalone HTML is acceptable only for the approved design prototypes in `docs/brand/`; production is Next.js.
 9. **Avoid a second UI component library** unless its specialised functionality is demonstrably necessary, and then record in an ADR why shadcn/Radix cannot cover it. The only packages that come with shadcn/ui are the dependencies the CLI itself declares for a component it generates (see `pnpm exec shadcn view <name>`). Anything else needs the ADR.
-10. **Supabase/PostGIS requirements below are unchanged.**
+10. **PostGIS requirements below are unchanged; the platform moved from Supabase to Neon with self-hosted Better Auth (D-044, ADR-0008).**
 11. **pnpm only.** Exact versions (`saveExact` in `pnpm-workspace.yaml`), `pnpm install --frozen-lockfile` in CI, no `package-lock.json` or `yarn.lock`.
 12. **A branded smoke screen guards the setup:** `/design-system` (noindex) renders every shadcn component in use, in light and dark (the system preference; there is no theme switch). `pnpm test:e2e` always rebuilds and checks it at 360, 390, 768, 1280 and 1440 wide with computed styles, focus-ring contrast, interactions, layers, toasts and axe. A new shadcn component is added there. A normal run writes screenshots to `test-results/`; only `pnpm test:e2e:evidence` rewrites the tracked PNGs in `docs/review/stack-validation/`.
 13. **Brand tokens are enforced, not just documented.** `tests/unit/tokens.test.ts` checks `app/tokens.css` against DESIGN-TOKENS §1. `tests/unit/token-hygiene.test.ts` fails on raw colours, arbitrary colour/shadow/size utilities, Tailwind's default palette, text scale and `sm:` breakpoint, fixed durations, numeric z-index and `dark:` overrides in `app/`, `components/` and `lib/`.
@@ -40,13 +40,13 @@ Owner clarification, 2026-10-30. It is not a redesign: the approved brand and th
 ## Stack
 - **Web:** the locked stack above. Server Components by default; `use client` only for interactive map/filter/editor sections and the Radix wrappers that shadcn generates.
 - **Mapping:** MapLibre GL JS. Configurable compliant hosted vector tile style URL (`NEXT_PUBLIC_MAP_STYLE_URL`) and attribution. Loaded with `next/dynamic` inside a Client Component (rule 5). Do not assume community OSM tile servers are production infrastructure. Optional MapTiler/other paid provider credentials configured by deployer. Preserve list-only fallback.
-- **DB:** PostgreSQL + PostGIS managed by Supabase, SQL migrations under version control, row-level security policies, indexes for geospatial/search; `supabase-js` + typed DB definitions for app access. No separate ORM required; choose a single consistent typed approach in an ADR. **The service role key never enters browser bundles.**
-- **Authentication:** Supabase Auth passwordless magic links. Server-verified session on all protected mutations; policy-driven claim/admin permissions, RLS as defense in depth.
-- **Media:** Supabase Storage public approved files and private draft uploads; validations + signed URLs. Server-side generation of OG images via Next.js ImageResponse/Satori where suitable and file exports via a tested server renderer (or browser path if deterministic). Rights metadata in DB.
+- **DB:** PostgreSQL + PostGIS on a dedicated Neon project (never shared with PREPTA), SQL migrations under version control (`db/migrations/`, `pnpm db:migrate`), row-level security on every table, indexes for geospatial/search. The server reaches it through `pg` with least-privileged login roles (`atlas_public` for public pages, `atlas_app` for the server's own writes, `atlas_operator` for `pnpm roles`; ADR-0008); no database API is exposed to browsers, and no database credential enters a browser bundle (tested).
+- **Authentication:** self-hosted Better Auth (ADR-0008): passwordless magic links through our own mail after Turnstile and rate limits, with no HTTP auth endpoint mounted; database sessions in httpOnly cookies, verified on every protected mutation; app-owned TOTP step-up for editors and admins (D-043); RLS as defense in depth.
+- **Media:** public approved files and private draft uploads in a store chosen with ticket 54 (Supabase Storage was never used); validations + signed URLs. Server-side generation of OG images via Next.js ImageResponse/Satori where suitable and file exports via a tested server renderer (or browser path if deterministic). Rights metadata in DB.
 - **Email:** provider adapter; transactional emails only, dry-run/local inbox fallback. Prevent abuse. No unsanctioned newsletter integration.
 - **Analytics:** privacy-preserving aggregate provider only after consent/policy signoff, or internally stored sparse counts without personal identifiers. No third-party marketing scripts by default.
 - **Testing:** Vitest for pure logic, Postgres integration tests in isolated test database, Playwright for browser flows, axe accessibility checks where appropriate. Prettier/ESLint/tsc in CI.
-- **Deployment:** Vercel web + Supabase Postgres/Auth/Storage, separately configured tile and mail services. Deploy workflow documented but do not auto-deploy to production.
+- **Deployment:** Vercel web + Neon Postgres (pooled connections), separately configured tile, mail and media services. Deploy workflow documented but do not auto-deploy to production.
 
 ## Architecture boundary map
 
@@ -64,7 +64,7 @@ Application services (few deep boundaries)
   ├─ MediaService (rights, upload, approval, export)
   └─ Editorial/Marketing (content + aggregate events)
            ▼
-Typed DB gateway / PostgreSQL PostGIS / Supabase Auth + Storage
+Typed DB gateway (pg, least-privileged roles) / PostgreSQL PostGIS on Neon / Better Auth
 ```
 
 Only one module owns query semantics. UI filtering, SSR listings and map markers must use consistent search criteria. An admin-only service coordinates moderation; RLS blocks access even if a route handler is mistaken.
@@ -136,7 +136,7 @@ lib/
 content/
   taxonomy/*.yaml                         processes, products, finishing, groups (`pnpm content:sync`, ticket 03)
   cities/*.md, capabilities/*.md, pages/*.md
-supabase/migrations/
+db/migrations/
 scripts/
 tests/                                    unit/ (Vitest), e2e/ (Playwright)
 public/brand/                             logo and favicon set (copied from docs/brand/logo/)
@@ -151,7 +151,7 @@ GLOSSARY.md
 Use feature ownership rather than an endlessly layered `utils` folder. Do not invent a second source of truth for tickets; respect Matt Pocock setup's configured local Markdown tracker location (may be `.scratch/`). If desired, add index links from `docs/STATUS.md`, not duplicate issues.
 
 ## Config and environment
-- Required for real running mode: `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, the server Supabase key `SUPABASE_SERVICE_ROLE_KEY` (server-only), `NEXT_PUBLIC_MAP_STYLE_URL`, and the mail adapter credentials `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`. Document names precisely in `.env.example` and README; a unit test keeps both complete (ticket 02).
+- Required for real running mode: `NEXT_PUBLIC_SITE_URL`, the server-only database URLs `DATABASE_URL_PUBLIC` and `DATABASE_URL_APP`, `BETTER_AUTH_SECRET`, `MFA_ENCRYPTION_KEY`, `ABUSE_HMAC_SECRET`, `NEXT_PUBLIC_MAP_STYLE_URL`, and the mail adapter credentials `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`. Document names precisely in `.env.example` and README; a unit test keeps both complete (ticket 02).
 - Optional until verified: `NEXT_PUBLIC_PREPTA_URL`, `NEXT_PUBLIC_PREPTA_DISPLAY_NAME`, the geo-provider key `GEOCODER_API_KEY`, the analytics provider key `NEXT_PUBLIC_ANALYTICS_KEY`; never use an invented PREPTA URL in production.
 - Also: `CONTACT_EMAIL` (required for production, FR-002), `OWNER_AUTOPUBLISH_FIELDS` (empty until an ADR, FR-026), MFA settings for editor/admin (FR-053).
 - `DEMO_MODE=true` only local/test; must fail production build or deployment if fixture data or demo watermark are mistakenly enabled.
@@ -168,11 +168,11 @@ Use feature ownership rather than an endlessly layered `utils` folder. Do not in
 - Strict types, generated DB types or validated explicit types, explicit error types for workflows, high-level tests at service boundaries, lint, unit/integration/e2e, dependency audit, no flaky network tests in CI.
 - Performance budgets: mobile Lighthouse target 90+ performance on controlled test fixture, accessibility 95+, Core Web Vitals LCP <=2.5s / CLS <=0.1 / INP <=200ms under representative test conditions. Treat these as goals to measure, not fabricated accomplishments.
 - Initial HTML/JS should remain small; dynamically import map; avoid external image overload. Profile photos optimized with size and alt.
-- Document `pnpm` scripts `dev`, `build`, `lint`, `typecheck`, `test`, `test:integration`, `test:e2e`, `db:migrate`, `db:seed:demo`, `check`. Present since ADR-0006: `dev`, `build`, `start`, `format` and `format:check` (Prettier), `lint`, `typecheck` (`next typegen && tsc --noEmit`), `test`, `test:e2e` (always rebuilds, serves production on :3100, runs 1440x900 and 1280x800 and 768x1024 and 390x844 and 360x780 across light and dark), `test:e2e:evidence` (the same, rewriting `docs/review/stack-validation/`), `contrast` (`docs/brand/tools/contrast.mjs`) and `check` (format:check, typecheck, lint, test, contrast). `test:integration` and `db:start`, `db:reset`, `db:env`, `db:types` and `db:stop` arrived with ticket 01; `test:db` (pgTAP) and `db:advisors` (Supabase security advisor) with the ADR-0007 security review; `bootstrap`, `db:migrate` (pending migrations, data kept), `budget`, `audit:deps` and `secrets:scan` with ticket 02; `content:sync` with ticket 03; `db:seed:demo` follows with ticket 06.
+- Document `pnpm` scripts `dev`, `build`, `lint`, `typecheck`, `test`, `test:integration`, `test:e2e`, `db:migrate`, `db:seed:demo`, `check`. Present since ADR-0006: `dev`, `build`, `start`, `format` and `format:check` (Prettier), `lint`, `typecheck` (`next typegen && tsc --noEmit`), `test`, `test:e2e` (always rebuilds, serves production on :3100, runs 1440x900 and 1280x800 and 768x1024 and 390x844 and 360x780 across light and dark), `test:e2e:evidence` (the same, rewriting `docs/review/stack-validation/`), `contrast` (`docs/brand/tools/contrast.mjs`) and `check` (format:check, typecheck, lint, test, contrast). `test:integration` and `db:start`, `db:reset`, `db:env` and `db:stop` arrived with ticket 01 (on the Docker stack since ticket 80); `test:db` (pgTAP; since ticket 86 it also checks what Supabase's security advisor did) with the ADR-0007 security review; `bootstrap`, `db:migrate` (pending migrations, data kept), `budget`, `audit:deps` and `secrets:scan` with ticket 02; `content:sync` with ticket 03; `db:seed:demo` follows with ticket 06.
 - CI must use disposable test DB, never production; include secret scan and dependency audit where feasible.
 
 ## Decision points requiring ADR before changing baseline
-- Supabase vs self-hosted Postgres;
+- ~~Supabase vs self-hosted Postgres~~ decided: Neon with self-hosted Better Auth (D-044, ADR-0008);
 - Map tile provider and data licensing;
 - Schema strategy for multiple branches and capability provenance;
 - Search implementation and caching (ranking fixed by FR-011 v1.1; data-access ADR due at implementation start);

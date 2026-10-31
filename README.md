@@ -6,16 +6,16 @@ This repository started as a starter pack of **planning documents and Claude pro
 
 ## Local development (the application)
 
-Needs Node 24 (`.nvmrc`), pnpm 11 (`packageManager`), Docker (the local Supabase stack) and Google Chrome (the e2e tests use the installed Chrome). From a fresh clone:
+Needs Node 24 (`.nvmrc`), pnpm 11 (`packageManager`), Docker (the local Postgres + PostGIS + pgTAP and Mailpit stack, `compose.yaml`) and Google Chrome (the e2e tests use the installed Chrome). From a fresh clone:
 
 ```bash
 pnpm install --frozen-lockfile
 pnpm exec playwright install webkit firefox   # browsers for the WebKit and Firefox journey projects
-pnpm bootstrap          # local Supabase: start (first run pulls Docker images), .env.local, migrations + demo seed + taxonomy sync
+pnpm bootstrap          # local stack: start (first run builds the database image), .env.local, migrations + demo seed + taxonomy sync
 pnpm check              # format, typecheck, lint, unit tests, contrast
 pnpm test:integration   # database seams against the local stack (REST as anon and as a signed-in user)
-pnpm test:db            # pgTAP: grants, RLS and the public column allowlist (supabase/tests)
-pnpm db:advisors        # Supabase security advisor; prints every finding, fails on WARN or ERROR outside the documented exceptions
+pnpm test:db            # pgTAP: grants, RLS, the per-role allowlists and security properties (db/tests)
+pnpm auth:verify        # probes a running site: no auth or database endpoint served, links not spent by a GET
 pnpm build              # needs no network: the fonts are bundled (app/fonts)
 pnpm budget             # first-load JavaScript of every page route against docs/review/js-budget.json (after a build)
 pnpm test:e2e           # production build on :3100: Chrome at 1440/390/360 (light and dark) and 1280/768 (light), journeys on WebKit and Firefox, axe
@@ -26,7 +26,7 @@ pnpm dev                # http://localhost:3000/shops/demo-print-house-01
 
 `pnpm install` needs the npm registry, or a filled pnpm store with `--offline`, and `playwright install` downloads the browsers once. After that only `pnpm audit:deps` and the first Docker image pulls need the network; on macOS, `sandbox-exec -f scripts/no-network.sb pnpm build` checks the offline build. Also: `pnpm db:migrate` (apply new migrations, keep the data), `pnpm db:reset` (empty database → migrations → demo seed → `pnpm content:sync`), `pnpm content:sync` (taxonomy from `content/taxonomy` into the database; a second run changes nothing), `tests/integration/db-types.test.ts` (fails when a migration changes an enum that `lib/db/types.ts` lists), `PROFILE_EVIDENCE=1 pnpm test:e2e`, `PROFILE09_EVIDENCE=1 pnpm test:e2e` and `CHROME_EVIDENCE=1 pnpm test:e2e` (refresh the ticket 01, 09 and 04 screenshots), `pnpm db:stop`. CI runs the same scripts (`.github/workflows/ci.yml`). The last fresh-clone run, with exit codes, is in `docs/STATUS.md`.
 
-Environment variables: `.env.example` documents each one with a comment, and a unit test keeps it, docs/03 and this list in step: `NEXT_PUBLIC_SITE_URL`, `DATABASE_URL_PUBLIC`, `DATABASE_URL_APP`, `DATABASE_URL_ADMIN` (operator and CI only), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_MAP_STYLE_URL`, `LOCAL_INBOX_URL` (local and test mail only), `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, `ABUSE_HMAC_SECRET`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `SUPABASE_AUTH_CAPTCHA_SECRET`, `DATABASE_URL_OPERATOR` and `ROLES_ACTOR` (operator only), `BETTER_AUTH_SECRET`, `MFA_ENCRYPTION_KEY`, `AUTH_VERIFY_URL`, `AUTH_VERIFY_ANON_KEY`, `AUTH_VERIFY_TARGET`, `AUTH_VERIFY_KNOWN_EMAIL`, `AUTH_VERIFY_FOREIGN_TOKEN` and `AUTH_VERIFY_USER_TOKEN` (operator only, `pnpm auth:verify`), `CONTACT_EMAIL`, `NEXT_PUBLIC_PREPTA_URL`, `NEXT_PUBLIC_PREPTA_DISPLAY_NAME`, `OWNER_AUTOPUBLISH_FIELDS`, `GEOCODER_API_KEY`, `NEXT_PUBLIC_ANALYTICS_KEY`, `DEMO_MODE`.
+Environment variables: `.env.example` documents each one with a comment, and a unit test keeps it, docs/03 and this list in step: `NEXT_PUBLIC_SITE_URL`, `DATABASE_URL_PUBLIC`, `DATABASE_URL_APP`, `DATABASE_URL_ADMIN` (operator and CI only), `NEXT_PUBLIC_MAP_STYLE_URL`, `LOCAL_INBOX_URL` (local and test mail only), `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, `ABUSE_HMAC_SECRET`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `DATABASE_URL_OPERATOR` and `ROLES_ACTOR` (operator only), `BETTER_AUTH_SECRET`, `MFA_ENCRYPTION_KEY`, `AUTH_VERIFY_URL` (operator only, `pnpm auth:verify`), `CONTACT_EMAIL`, `NEXT_PUBLIC_PREPTA_URL`, `NEXT_PUBLIC_PREPTA_DISPLAY_NAME`, `OWNER_AUTOPUBLISH_FIELDS`, `GEOCODER_API_KEY`, `NEXT_PUBLIC_ANALYTICS_KEY`, `DEMO_MODE`.
 
 Demo data is synthetic and labelled (`Demo …`, `.example` domains). Data access and caching rules: `docs/adr/0007-data-access-and-caching.md`.
 

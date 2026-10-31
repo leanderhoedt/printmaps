@@ -1,6 +1,7 @@
 # ADR-0007: Data access, caching and HTTP status for public pages
 
 **Status:** Accepted by Claude for ticket 01 (2026-10-30), within the locked stack (D-032). **Amended 2026-10-31** after the owner-requested security review (section "Amendment" below, D-034); the original text stands except where the amendment says otherwise. **Accepted by the owner 2026-10-31** (D-034), with conditions that bind every later migration and API feature (verbatim): "Public projections expose only permitted columns and published records." "Private coordinates, draft records, evidence documents and moderation details remain inaccessible." "Default grants and execution privileges remain restricted." "Any new public view receives negative-access tests." "Proxy status checks must never serve as the only authorization boundary." "Do not reopen this architecture without a demonstrated problem." Any further change needs a new ADR or a dated amendment. Recorded in DECISIONS (D-006 and D-034 rows).
+**Ported 2026-10-31** to Neon and node-postgres by ADR-0008 (D-044): its rules stand; the supabase-js clients, anon and service keys, `supabase/` paths and `pnpm db:advisors` named below are historical. ADR-0008's mapping table names each replacement (login roles `atlas_public` and `atlas_app`, `db/tests/public_access.test.sql`).
 **Context tickets:** `.scratch/atlas-v1/issues/01-walking-skeleton.md`; docs/03 "Decision points" (data access, Next.js caching model).
 
 ## Context

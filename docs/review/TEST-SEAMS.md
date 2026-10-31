@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-29 · **Status:** Proposed. Agree before `/to-tickets`, then preserve (spec §8).
 **Principle:** test observable behaviour at a few deep boundaries.
-- Use the real Postgres/PostGIS, Auth and Storage from the Supabase local stack.
+- Use the real Postgres/PostGIS and Better Auth on the local Docker stack (ADR-0008); media storage is chosen with ticket 54.
 - Mock only true externals: tile provider, SMTP provider, clock.
 - No tests of private helpers, no whole-page HTML snapshots, no tautologies.
 
@@ -11,7 +11,7 @@
 | Rule | How |
 |---|---|
 | Deterministic data | Fixed fixture UUIDs and coordinates designed so exact fixtures never tie on distance. City-level fixtures in the same place tie on ranking distance and resolve by name, then `id`. The `Clock` is injected (`2026-10-29T10:00:00Z` in tests). Ranking always ends in an `id` tie-breaker. |
-| Deterministic DB | `supabase db reset` + `db:seed:demo` once per integration suite. Tests that mutate create their own rows (fixture-ID prefix `T-`) or run inside a SQL transaction where the seam is SQL-level. |
+| Deterministic DB | `pnpm db:reset` (migrations, demo seed, taxonomy sync) once per integration suite. Tests that mutate create their own rows (fixture-ID prefix `T-`) or run inside a SQL transaction where the seam is SQL-level. |
 | No ambient network | Playwright aborts every non-localhost request except the configured tile host (which can also be aborted). Vitest has no network adapter unless a test injects a fake. |
 | Labelled fixtures only | Every fixture shop: `is_demo=true`, name starts with `Demo`, website `https://<slug>.example`, email `*@demo.example`. Never real businesses. |
 | Evidence | Each FR ticket links its test file(s). `docs/STATUS.md` records the command and exit code that actually ran. |
@@ -23,14 +23,14 @@
 | **S1 Discovery** | `lib/discovery`: `parseQuery(params) → {query, warnings}`, `serializeQuery(query)`, `searchShops(query) → {items, total, cursor, aggregates?}` | 005–011, 032, 046, **054** (place parsing) | unit (parse) + integration (DB) | ✓ |
 | **S2 Listing workflow** | `lib/listings`: `submitNomination`, `submitCorrection`, `decideSubmission`, `publish`, `suppress`, `restore`, `merge` | 013, 019–023, 034–035, 038, **052** | integration | ✓ |
 | **S3 Claim & owner workflow** | `lib/claims`: `requestClaim`, `decideClaim`, `proposeEdit`, `decideProposal`, `unclaim` | 024–029, 031 | integration | ✓ (local inbox) |
-| **S4 Authorization boundary** | Postgres RLS + public projection views + server actions, called as anon / stranger / owner / editor JWTs (editor with and without MFA) | 024, 026, 049, **053** | integration (supabase-js with real JWTs) | ✓ |
+| **S4 Authorization boundary** | Postgres RLS + public projection views + server actions, called through the login roles (atlas_public, atlas_app) and with real Better Auth sessions for stranger / owner / editors (editor with and without MFA) | 024, 026, 049, **053** | integration (supabase-js with real JWTs) | ✓ |
 | **S5 Media & export** | `lib/media`: `ingestUpload`, `decideMedia`, `renderShareAsset(template, shopId, format)`, the `opengraph-image` routes (outside `/api` so robots never blocks them; `.scratch/atlas-v1/spec.md` §9) | 016–018, 027, 040–041 | integration + byte-level checks | ✓ |
 | **S6 Public surface & SEO** | HTTP against `next start`: profile, places, capabilities, sitemap, robots, JSON-LD, redirects, cache-invalidation adapter | 001, 003, 014–015, 019, 029, 039, 042, 045, 048–049 | integration (HTTP) | ✓ |
 | **S7 Browser journeys** | Playwright: desktop 1440×900, mobile 390×844 and 360×780, reduced motion, JS disabled, tiles aborted | 001–013, 045, 047 | e2e + axe | ✓ |
 | **S8 Content & config** | `content:sync`, PREPTA config gate, demo-mode guard, local install | 003, 030–031, 037, 043–044, 050 | integration + CI script | ✓ (CI runner blocked until a remote exists) |
 | **S9 Privacy & analytics** | `recordEvent`, logger adapter, retention `purge(clock)`, export allowlists, cookies | 012, 023, 028, 032–033 (+ FR-051) | integration + e2e | ✓ |
 | **S10 Import** | `lib/imports`: `previewImport(csv, mapping)`, `approveImport`, `rollbackImport` | 036 | integration | ✓ |
-| **S11 Mail** | `MailTransport` contract: `LocalInbox` (Supabase local mail catcher) and `FakeTransport` (fail modes) | 023–025 | contract + e2e | ✓ (real SMTP is staging-only) |
+| **S11 Mail** | `MailTransport` contract: `LocalInbox` (the local stack's Mailpit) and `FakeTransport` (fail modes) | 023–025 | contract + e2e | ✓ (real SMTP is staging-only) |
 
 ## 2. Fixture set — `fixtures/demo/` (labelled synthetic)
 
@@ -247,7 +247,7 @@ The layout is validated in browser renders at 844×390, 667×375 and 740×360. T
 ### S11 Mail
 - Contract suite runs against `LocalInbox` and `FakeTransport`.
 - With `FakeTransport(fail)`: the claim UI says the email could not be sent and **does not** mark it sent.
-- Magic-link e2e: request → read the latest message from the local mail catcher's HTTP API (confirm the endpoint for the installed Supabase CLI version) → open the link → signed in.
+- Magic-link e2e: request → read the latest message from the local mail catcher's HTTP API (Mailpit's HTTP API, `tests/e2e/mail.ts`) → open the link → signed in.
 
 ### FR-051 … FR-054 (spec v1.1)
 The binding acceptance criteria are in `docs/01-PRODUCT-SPEC.md` §4.10. Seams:
@@ -262,9 +262,9 @@ Spec scenarios 14–17 are their end-to-end evidence.
 
 | Verifiable locally (no keys) | Staging/production only (marked **blocked**) |
 |---|---|
-| Everything in S1–S11 against the Supabase local stack (Docker), `next build && next start`, Playwright with installed browsers, local mail catcher, bundled fonts, a minimal local map style | Real SMTP deliverability (SPF/DKIM/DMARC), production tile-provider terms and attribution text, hosted Supabase RLS parity (rerun S4 against staging), Vercel CDN/ISR invalidation timing, real dataset quality, legal reviews, Lighthouse numbers on production infra |
+| Everything in S1–S11 against the local Docker stack (Postgres + PostGIS + pgTAP, Mailpit), `next build && next start`, Playwright with installed browsers, local mail catcher, bundled fonts, a minimal local map style | Real SMTP deliverability (SPF/DKIM/DMARC), production tile-provider terms and attribution text, hosted Neon parity (rerun S4 and pgTAP against a Neon branch, ticket 88), Vercel CDN/ISR invalidation timing, real dataset quality, legal reviews, Lighthouse numbers on production infra |
 
 ## 5. Commands
 
-`pnpm test` (Vitest unit) · `pnpm test:integration` (S1–S6, S8–S11 against local Supabase) · `pnpm test:e2e` (S7) · `pnpm check` (format, lint, typecheck, `node docs/brand/tools/contrast.mjs`, unit tests) · `pnpm db:start`, `pnpm db:migrate`, `pnpm db:seed:demo`.
+`pnpm test` (Vitest unit) · `pnpm test:integration` (S1–S6, S8–S11 against the local stack) · `pnpm test:e2e` (S7) · `pnpm check` (format, lint, typecheck, `node docs/brand/tools/contrast.mjs`, unit tests) · `pnpm db:start`, `pnpm db:migrate`, `pnpm db:seed:demo`.
 Implemented (2026-10-31; README "Local development" has the full list): `pnpm test` (unit) · `pnpm test:integration` (S4, the S6 Proxy cases and S8 `content:sync`) · `pnpm test:db` (S4 grants and RLS, pgTAP) · `pnpm test:e2e` (S6 over HTTP, S7) · `pnpm check` · `pnpm bootstrap` (start, migrate, seed) · `pnpm db:migrate` · `pnpm db:reset`. `pnpm db:seed:demo` arrives with ticket 06. Results: `docs/STATUS.md`.

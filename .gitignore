@@ -10,8 +10,6 @@ playwright-report/
 .env.*.local
 *.log
 .DS_Store
-supabase/.branches/
-supabase/.temp/
 # Next.js / TypeScript (generated)
 next-env.d.ts
 *.tsbuildinfo

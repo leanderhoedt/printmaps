@@ -1,6 +1,6 @@
 // Transactional mail (ticket 07, TEST-SEAMS S11). Every sender goes through a MailTransport, and a mail counts as sent
 // only when the transport acknowledges it (FR-047: the UI never says "sent" before that). Local development and tests
-// deliver to the Supabase stack's Mailpit inbox; production needs the approved provider (DP-29), so without a
+// deliver to the local stack's Mailpit inbox; production needs the approved provider (DP-29), so without a
 // configured transport every send fails truthfully.
 
 export type Mail = { to: string; subject: string; text: string }

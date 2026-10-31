@@ -3,6 +3,7 @@
 **Status:** Accepted by the project owner, 2026-10-30, for the stack and rules in "Owner decision (verbatim)". It clarifies the architecture. It does not authorise a redesign, reopen the visual gates, or introduce a second application. The approved brand (ADR-0003, D-025) is unchanged.
 The section "Claude's implementation choices" is **not** owner-accepted: Claude made those choices to satisfy the owner's rules, and the owner has not seen them. The owner may veto any of them.
 **Date:** 2026-10-30
+**Superseded in part:** the data platform (Supabase Postgres, Auth and Storage, quoted below) by ADR-0008 (D-044, 2026-10-31): Neon Postgres + PostGIS and self-hosted Better Auth. The frontend stack is unchanged.
 **Supersedes:** the "Web" line of `docs/03-ARCHITECTURE.md` §Stack ("Radix/shadcn patterns"), which did not say whether shadcn/ui is used or imitated. Records D-032.
 
 ## Owner decision (verbatim)

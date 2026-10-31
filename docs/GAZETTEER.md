@@ -20,13 +20,13 @@ FR-054, ADR-0005, D-009, ticket 05. The gazetteer is the `places` table. Every p
 
 ## Local fixtures
 
-`supabase/seed.sql` loads five labelled fixture places for local development and tests: Ghent, Antwerp, Brussels, Liège and Rotterdam.
+`db/seed.sql` loads five labelled fixture places for local development and tests: Ghent, Antwerp, Brussels, Liège and Rotterdam.
 - The source is "Fixture gazetteer (labelled, local only)", version `fixture-2026-10-31`.
 - The names, official languages and postal codes are public facts.
 - The reference points are approximate town-centre squares.
 - The land areas are the documented fixture values (TEST-SEAMS §2). Rotterdam's is approximate, land without water.
 - Rotterdam lists only a subset of its postal codes.
-- Supabase runs seeds only on a local `db reset`. Never run `supabase db reset --linked` or `db push --include-seed` against a hosted project: they would load the fixtures there. Ticket 06 adds the guard that fails when fixture places exist outside demo mode.
+- Seeds run only on a local `pnpm db:reset`, which refuses any database that is not local (`scripts/db.ts`). Never load `db/seed.sql` into a hosted database or a Neon branch: it holds the fixtures and fixture accounts. `pnpm data:guard` reports them anywhere outside the local demo (ticket 06).
 
 ## Coverage boundary
 

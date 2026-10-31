@@ -1,7 +1,7 @@
 # 85: Identity and data migration from Supabase
 
 **Priority:** P0 · **Milestone:** A · Technical foundation · **Size:** M
-**Status:** ready-for-agent
+**Status:** needs-info
 **Blocked by:** 84
 **Sources:** D-044 · ADR-0008 · FR-053.1–2 · docs/05
 
@@ -28,3 +28,5 @@
 
 ## Comments
 - **Lane (D-044):** the migration lane `neon-migration` (one commit per migration ticket; the lane lands when ticket 87 is done and every gate passes). No worktrees (ADR-0002).
+- **2026-10-31, no data to move on record:** no hosted Supabase project for Print Shop Atlas is recorded anywhere (STATUS, NEON-MIGRATION, LANE-LOG; nothing was ever deployed, CLAUDE.md forbids it without the owner). The local Supabase stack held only the labelled fixtures, which `db/seed.sql` already carries into the new schema with the same ids. So the export/import script is **not written**: it would move nothing. This departs from the criterion "the script stays for completeness" on purpose (no speculative code); it is the first thing to build if the owner names a hosted project with data. It would read that database over a plain Postgres connection, so removing the Supabase packages (ticket 87) does not stand in its way, and 87 no longer waits for this ticket.
+- **Owner input needed:** whether a hosted Supabase project exists and what it holds. If none: close as `wontfix` (nothing to move). If one does: read-only access to it, then this ticket as written.

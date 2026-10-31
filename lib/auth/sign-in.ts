@@ -20,7 +20,7 @@ export type SignInState =
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-/** A plausible email address, trimmed and lower-cased, or null. Supabase Auth checks it again. */
+/** A plausible email address, trimmed and lower-cased, or null. */
 export function normalizeEmail(raw: unknown): string | null {
   if (typeof raw !== "string") return null
   const email = raw.trim().toLowerCase()

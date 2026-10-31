@@ -68,14 +68,12 @@ export async function readStaffSession(
          from public.staff_factors where user_id = $1`,
         [user.id],
       ),
-      db.query<{ verified_at: string }>(
-        "select verified_at from public.staff_step_ups where session_id = $1 and user_id = $2",
-        [session.session.id, user.id],
-      ),
+      db.query("select 1 from public.staff_step_ups where session_id = $1 and user_id = $2", [
+        session.session.id,
+        user.id,
+      ]),
     ])
     const factor = factors.rows[0] ?? null
-    const stepUp = stepUps.rows[0]
-    const seconds = (at: string | Date) => new Date(at).getTime() / 1000
     return {
       user,
       sessionId: session.session.id,
@@ -85,12 +83,8 @@ export async function readStaffSession(
           userId: user.id,
           roles: roles.rows.map((r) => r.role),
           hasRegisteredFactor: factor?.registeredAt != null,
-          // The session began at sign-in; a step-up adds the TOTP method. Same rule as before (staff-access.ts).
-          aal: stepUp ? "aal2" : "aal1",
-          amr: [
-            { method: "magiclink", timestamp: seconds(session.session.createdAt) },
-            ...(stepUp ? [{ method: "totp", timestamp: seconds(stepUp.verified_at) }] : []),
-          ],
+          signedInAt: new Date(session.session.createdAt).getTime() / 1000,
+          steppedUp: stepUps.rows.length > 0,
         },
         now,
       ),

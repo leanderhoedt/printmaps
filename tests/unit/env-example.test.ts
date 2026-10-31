@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 
 // Ticket 02: `.env.example` names every variable docs/03 "Config and environment" lists and every variable the code
-// reads; the README names them too; and no value is filled in except the three local defaults below.
+// reads; the README names them too; and no value is filled in except the local defaults below.
 const root = new URL("../../", import.meta.url)
 const read = (path: string) => readFileSync(new URL(path, root), "utf8")
 const example = read(".env.example")
@@ -12,7 +12,6 @@ const declared = new Map(
 
 const LOCAL_DEFAULTS = {
   NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
-  NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
   DEMO_MODE: "false",
 }
 const TEST_ONLY = new Set([
@@ -66,5 +65,20 @@ describe(".env.example", () => {
     expect(filled).toEqual([])
     for (const [name, value] of Object.entries(LOCAL_DEFAULTS))
       expect(declared.get(name)).toBe(value)
+  })
+})
+
+// Ticket 87 (D-044, ADR-0008): Supabase is gone; nothing installed, imported or configured depends on it.
+describe("no Supabase dependency", () => {
+  it("installs no Supabase package, imports none and names no Supabase variable", () => {
+    const pkg = JSON.parse(read("package.json")) as Record<string, Record<string, string>>
+    const installed = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })
+    expect(installed.filter((name) => /supabase/i.test(name))).toEqual([])
+    expect(
+      sources.filter((file) => /from ["']@supabase\/|import\(["']@supabase\//.test(read(file))),
+    ).toEqual([])
+    expect([...declared.keys(), ...readInCode].filter((name) => name.includes("SUPABASE"))).toEqual(
+      [],
+    )
   })
 })
