@@ -35,14 +35,34 @@ test.describe("shop profile: server responses (S6)", () => {
   }, info) => {
     once(info)
     const bodies = []
-    for (const path of ["/shops/no-such-shop", "/shops/demo-draft-17"]) {
+    // Ticket 06: every status that is not published answers exactly like a slug that never existed (FR-019, FR-049).
+    const paths = [
+      "/shops/no-such-shop",
+      "/shops/demo-draft-17",
+      "/shops/demo-suppressed-15",
+      "/shops/demo-archived-16",
+      "/shops/demo-merged-20",
+      "/shops/demo-print-house-01-nl",
+    ]
+    const headers: string[][] = []
+    for (const path of paths) {
       const res = await request.get(path)
       expect(res.status(), path).toBe(404)
       expect(res.headers()["cache-control"], path).toContain("no-store")
       bodies.push(await res.text())
+      // Every header but the date: no header may tell an unpublished listing from a missing one.
+      const { date: _date, ...rest } = res.headers()
+      headers.push(
+        Object.entries(rest)
+          .map(([k, v]) => `${k}: ${v}`)
+          .sort(),
+      )
     }
     expect(bodies[0]).toContain("This page isn’t available.")
-    expect(bodies[1], "no existence oracle").toBe(bodies[0])
+    for (const [i, path] of paths.entries()) {
+      expect(bodies[i], `${path}: no existence oracle`).toBe(bodies[0])
+      expect(headers[i], path).toEqual(headers[0])
+    }
   })
 
   // ADR-0007 §4 security review: no header, cookie, query, path spelling or method skips the status check.

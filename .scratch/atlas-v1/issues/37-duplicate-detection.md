@@ -29,3 +29,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Note from ticket 06 (Claude, 2026-10-31):** D22 has D01's exact name ("Demo Print House 01") and differs only by country (NL, Rotterdam), so the country signal is what keeps it from being a duplicate.

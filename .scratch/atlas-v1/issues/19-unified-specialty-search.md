@@ -32,3 +32,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Note from ticket 06 (Claude, 2026-10-31):** "zeefdruk antwerpen" (D12), "riso" (D02) and the other facet queries use inactive terms until D-035 approves them; test with explicit activation.

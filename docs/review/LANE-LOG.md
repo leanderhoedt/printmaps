@@ -751,3 +751,37 @@ Content: D-037 (owner direction 2026-10-31).
 | re-check | Spec: all fixed; new medium: the recorded counts predated the fixes (rerun and recorded above); lows: the no-privilege test did not assert the sign-in worked (asserted now); the exact-hostname rule (production table). Standards: all fixed; new low: the 300-character cap could cut a sign-in link (links are never capped or flattened now; tested) | Medium, low | Fixed |
 
 Unresolved critical/high findings: **none**.
+
+## t06-demo-fixtures-guard
+
+Content: ticket 06 (`.scratch/atlas-v1/issues/06-demo-fixtures-visibility-guard.md`).
+- The fixtures in `supabase/seed.sql`.
+- The demo-mode build guard (`next.config.ts`, `lib/demo-mode.ts` from D-037).
+- `scripts/data-guard.ts`, the seed lint, fixture and 404-identity tests, and the older tests widened to the full fixture set.
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude, Node 24.14.1) | Final, after the review fixes, on this lane's tree (ticket 10's work kept out of the worktree) with the database reset to it: `pnpm check` 0 (92 unit) · `pnpm test:integration` 0 (75) · `pnpm test:db` PASS (17) · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (337; the 404 identity now compares every header but the date) · `pnpm budget` 0. Real runs: `next build` and `next start` with `DEMO_MODE=true` and a public site URL exit 1; `pnpm data:guard` exits 1 outside the local demo |
+| Review | Two-axis `/code-review` of `333cbfe...df3fdaf`. Spec: 1 high, 5 medium, 3 low. Standards: 1 high (the same), 1 medium, 2 low. All fixed or recorded (below) |
+| Landed | By `but land t06-demo-fixtures-guard --yes` after `but pull --check`; the next lane records the landed commit in STATUS |
+
+### Findings and resolutions (two-axis code review of ticket 06)
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| P1 / S1 | `pnpm data:guard` failed open: `.env.local` always sets `DEMO_MODE=true`, so a shell pointed at production skipped the check (reproduced) | High | `guardMode` skips only the local demo (DEMO_MODE=true with a local site and database). Tested for each environment, and the CLI's exit codes by running it |
+| P2 | "Fails the CI check" was overstated | Medium | Ticket wording corrected: the tests run in CI, and the deployment pipeline runs the guard (ticket 66) |
+| P3 | FR-050 narrowed without a decision; `next start` not shown | Medium | D-039; real `next build` and `next start` runs both exit 1 |
+| P4 | 8 of 13 fixture terms are inactive, so several rows show no public capability | Medium | By design (D-035: five demo concepts). Recorded in ticket 06 and handed to tickets 13 and 19 |
+| P5 | D22 did not share D01's normalised name | Medium | D22 is now named "Demo Print House 01"; ticket 37 note |
+| P6 | Ticket marked done before review | Medium | As for earlier lanes: LANE-LOG and the status land together |
+| S2 | Seed lint read only the first insert and one id prefix | Medium | Every row of every shops insert; the integration test checks every seeded shop |
+| P7 | 404 identity compared two headers | Low | Every header but the date |
+| P8 | Seed lint brittle | Low | See S2 |
+| P9 / S3 | Some fixture properties untested; guard negatives untested | Low | D18 = D19, D21 about 80 m, S1 box, and suppressed and archived shops not reported, all tested; D17 has its check date |
+| S4 | content-sync re-implements the demo check | Low, kept | Older code. It checks only the database (it needs no site URL); merging it is not in this ticket's scope |
+| also | pgTAP test 11 assumed only D01 was published | n/a | It compares with the published fixtures, listed before switching role; an unpublished leak still fails it |
+
+| re-check | Both reviewers re-checked `f9fa337`: every finding resolved, nothing new at medium or above. New lows: the lint assumed `is_demo` is the last column (now required and tested); a `;` inside a value would end a statement early (noted; the count still catches lost D01–D22 rows); `guardMode`'s tests live in the integration file (nit) | Low | First fixed, others noted |
+
+Unresolved critical/high findings: **none**.

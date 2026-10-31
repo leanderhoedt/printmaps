@@ -1,0 +1,150 @@
+import { createClient } from "@supabase/supabase-js"
+import { describe, expect, it } from "vitest"
+
+import type { Database } from "../../lib/db/types"
+import { execFileSync } from "node:child_process"
+
+import { demoDataProblems, guardMode } from "../../scripts/data-guard"
+
+// Ticket 06 (TEST-SEAMS §2, FR-049, FR-050): the labelled fixture set D01–D22 loads deterministically; public reads see
+// only its published shops; and the data guard reports demo data, as it would in any database outside demo mode.
+const API_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
+const options = { auth: { persistSession: false, autoRefreshToken: false } }
+const service = createClient<Database>(API_URL, process.env.SUPABASE_SERVICE_ROLE_KEY!, options)
+const anon = createClient<Database>(API_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, options)
+const D = (n: number) => `d0000000-0000-4000-8000-0000000000${String(n).padStart(2, "0")}`
+const NOT_PUBLIC = [15, 16, 17, 20, 22] // suppressed, archived, draft, merged (archived until ticket 31), NL draft
+
+/** [lng, lat] of a point that PostgREST returns as hex EWKB (little-endian, with an SRID). */
+const point = (hex: string): [number, number] => {
+  const bytes = Buffer.from(hex, "hex")
+  return [bytes.readDoubleLE(9), bytes.readDoubleLE(17)]
+}
+const haversineKm = ([lng1, lat1]: [number, number], [lng2, lat2]: [number, number]) => {
+  const rad = Math.PI / 180
+  const a =
+    Math.sin(((lat2 - lat1) * rad) / 2) ** 2 +
+    Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lng2 - lng1) * rad) / 2) ** 2
+  return 2 * 6371 * Math.asin(Math.sqrt(a))
+}
+
+describe("demo fixtures D01–D22", () => {
+  it("load with fixed ids; every shop in the local database is labelled and is_demo", async () => {
+    const { data: all } = await service.from("shops").select("id, slug, name, is_demo").order("id")
+    const seeded = all!.filter((s) => !s.slug.startsWith("tap-")) // rows other tests create and delete
+    expect(seeded.filter((s) => s.id.startsWith("d0000000-")).map((s) => s.id)).toEqual(
+      Array.from({ length: 22 }, (_, i) => D(i + 1)),
+    )
+    for (const shop of seeded) {
+      expect(shop.name, shop.id).toMatch(/^Demo /)
+      expect(shop.is_demo, shop.id).toBe(true)
+    }
+  })
+
+  it("keep D18 and D19 on one point, D21 about 80 m from D01, and the Ghent shops in the S1 box, away from Liège", async () => {
+    const { data } = await service
+      .from("shops")
+      .select("id, location, place_id")
+      .not("location", "is", null)
+    const at = new Map(data!.map((s) => [s.id, point(s.location as string)]))
+    expect(at.get(D(18))).toEqual(at.get(D(19)))
+    expect(haversineKm(at.get(D(1))!, at.get(D(21))!) * 1000).toBeCloseTo(80, -1)
+    const inBox = ([lng, lat]: [number, number]) =>
+      lng >= 3.65 && lng <= 3.8 && lat >= 51 && lat <= 51.1
+    const ghent = data!.filter((s) => s.place_id === "a0000000-0000-4000-8000-000000000001")
+    for (const shop of ghent) expect(inBox(at.get(shop.id)!), shop.id).toBe(true)
+    expect(inBox(at.get(D(11))!)).toBe(false) // Liège
+  })
+
+  it("place the Ghent shops so the exact-shop order from the reference point is D01 < D07 < D09 < D03, within 2.5 km", async () => {
+    const [{ data: ghent }, { data: shops }] = await Promise.all([
+      service.from("places").select("reference_point").eq("slug", "ghent").single(),
+      service
+        .from("shops")
+        .select("id, location")
+        .in("id", [D(1), D(7), D(9), D(3)]),
+    ])
+    const from = point(ghent!.reference_point as string)
+    const km = new Map(shops!.map((s) => [s.id, haversineKm(from, point(s.location as string))]))
+    const order = [D(1), D(7), D(9), D(3)]
+    expect([...order].sort((a, b) => km.get(a)! - km.get(b)!)).toEqual(order)
+    expect(km.get(D(3))!).toBeLessThan(2.5)
+  })
+
+  it("show anon only the published shops", async () => {
+    const { data } = await anon.from("public_shops").select("id").order("id")
+    const published = Array.from({ length: 22 }, (_, i) => i + 1).filter(
+      (n) => !NOT_PUBLIC.includes(n),
+    )
+    expect(data!.map((s) => s.id)).toEqual(published.map(D))
+  })
+
+  it("keep D22 (Netherlands) without a point, and D10 and D14 at city level", async () => {
+    const { data } = await service
+      .from("shops")
+      .select("id, location, location_precision, postal_code")
+      .in("id", [D(10), D(14), D(22)])
+      .order("id")
+    expect(data!.map((s) => [s.location_precision, s.location === null])).toEqual([
+      ["city", false],
+      ["city", false],
+      ["city", true],
+    ])
+    expect(data![2]!.postal_code).toBe("3011 AB")
+  })
+
+  it("are what the data guard reports: published demo shops and fixture places", async () => {
+    const problems = await demoDataProblems(service)
+    expect(problems).toContain('published demo shop "demo-print-house-01"')
+    for (const slug of [
+      "demo-draft-17",
+      "demo-suppressed-15",
+      "demo-archived-16",
+      "demo-merged-20",
+    ])
+      expect(problems).not.toContain(`published demo shop "${slug}"`)
+    expect(problems).toContain('fixture place "ghent"')
+  })
+
+  it("`pnpm data:guard` checks any database but the local demo, and fails with the list", () => {
+    const local = {
+      NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
+      NEXT_PUBLIC_SUPABASE_URL: API_URL,
+    }
+    expect(guardMode({ ...local, DEMO_MODE: "true" })).toBe("skip")
+    expect(guardMode({ ...local, DEMO_MODE: "false" })).toBe("check")
+    // DEMO_MODE=true from .env.local does not skip the check for a deployment's site or a hosted database.
+    expect(
+      guardMode({ ...local, NEXT_PUBLIC_SITE_URL: "https://atlas.example", DEMO_MODE: "true" }),
+    ).toBe("check")
+    expect(
+      guardMode({
+        ...local,
+        NEXT_PUBLIC_SUPABASE_URL: "https://abc.supabase.co",
+        DEMO_MODE: "true",
+      }),
+    ).toBe("check")
+    const run = (env: Record<string, string>) => {
+      try {
+        return {
+          code: 0,
+          out: execFileSync("pnpm", ["-s", "data:guard"], {
+            env: { ...process.env, ...env },
+            encoding: "utf8",
+            stdio: "pipe",
+          }),
+        }
+      } catch (error) {
+        const e = error as { status: number; stderr: string }
+        return { code: e.status, out: e.stderr }
+      }
+    }
+    expect(run({ DEMO_MODE: "true" })).toEqual({
+      code: 0,
+      out: expect.stringContaining("Local demo"),
+    })
+    const failed = run({ DEMO_MODE: "true", NEXT_PUBLIC_SITE_URL: "https://atlas.example" })
+    expect(failed.code).toBe(1)
+    expect(failed.out).toContain('published demo shop "demo-print-house-01"')
+  })
+})

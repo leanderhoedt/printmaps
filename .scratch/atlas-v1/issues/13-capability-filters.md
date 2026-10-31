@@ -31,3 +31,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Note from ticket 06 (Claude, 2026-10-31):** 8 of the 13 fixture terms are inactive until the owner approves their definitions (D-035), so facet tests on them need activated terms (or explicit test activation, as `tests/integration/taxonomy-sync.test.ts` does).

@@ -88,14 +88,26 @@ describe.each([
   })
 
   it("reads published shops through the projection, with exactly the allowlisted columns", async () => {
-    const { data, error, count } = await db.from("public_shops").select("*", { count: "exact" })
+    const { data, error, count } = await db
+      .from("public_shops")
+      .select("*", { count: "exact" })
+      .order("slug")
     expect(error).toBeNull()
-    expect(data?.map((s) => s.slug)).toEqual(["demo-print-house-01"])
-    expect(count).toBe(1)
+    // Exactly the published fixtures (ticket 06), read with the service role for comparison.
+    const published = await service
+      .from("shops")
+      .select("id, slug")
+      .eq("listing_status", "published")
+      .order("slug")
+    expect(data?.map((s) => s.slug)).toEqual(published.data!.map((s) => s.slug))
+    expect(count).toBe(published.data!.length)
     expect(Object.keys(data![0]).sort()).toEqual([...PUBLIC_SHOP_COLUMNS].sort())
     const capabilities = await db.from("public_shop_capabilities").select("*")
     expect(Object.keys(capabilities.data![0]).sort()).toEqual([...PUBLIC_CAPABILITY_COLUMNS].sort())
-    expect(new Set(capabilities.data!.map((c) => c.shop_id))).toEqual(new Set([D01]))
+    const publishedIds = new Set(published.data!.map((s) => s.id))
+    expect(capabilities.data!.map((c) => c.shop_id)).toContain(D01)
+    for (const { shop_id } of capabilities.data!)
+      expect(publishedIds.has(shop_id), shop_id).toBe(true)
   })
 
   it("cannot find an unpublished shop by filtering the projections", async () => {
@@ -121,11 +133,14 @@ describe.each([
       expect(data, relation).toBeNull()
       expect(error?.code, relation).toBe("42501")
     }
-    // The one embedding the public roles can reach goes through the projection, so only D01 comes back.
+    // The one embedding the public roles can reach goes through the projection: published shops only, so never D17
+    // (draft) or D15 (suppressed), whose capabilities exist.
     const terms = await db.from("taxonomy_terms").select("id, public_shop_capabilities(shop_id)")
     expect(terms.error).toBeNull()
     const embedded = terms.data!.flatMap((t) => t.public_shop_capabilities.map((c) => c.shop_id))
-    expect(new Set(embedded)).toEqual(new Set([D01]))
+    expect(embedded).toContain(D01)
+    expect(embedded).not.toContain(D17)
+    expect(embedded).not.toContain("d0000000-0000-4000-8000-000000000015")
   })
 
   it("has no GraphQL endpoint (pg_graphql is not enabled; enabling it needs its own boundary test)", async () => {

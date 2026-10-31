@@ -63,7 +63,9 @@ describe("content:sync", () => {
       .from("public_shop_capabilities")
       .select("term_id, label")
       .eq("term_id", "offset_sheetfed")
-    expect(data).toEqual([{ term_id: "offset_sheetfed", label: "Renamed in a test" }])
+    expect(data!.length).toBeGreaterThan(0) // D01 and D03 (ticket 06 fixtures)
+    for (const row of data!)
+      expect(row).toEqual({ term_id: "offset_sheetfed", label: "Renamed in a test" })
   })
 
   it("groups sheetfed and web offset under Offset, public once a member is active", async () => {

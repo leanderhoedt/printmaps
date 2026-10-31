@@ -125,9 +125,12 @@ create view public.tap_location as select location from public.shops;
 alter view public.tap_unfiltered owner to projection_reader;
 alter view public.tap_location owner to projection_reader;
 grant select on public.tap_unfiltered, public.tap_location to anon;
+-- The published fixtures (ticket 06), listed before switching role: anon cannot read the shops table.
+create temporary table tap_published as select slug from public.shops where listing_status = 'published';
+grant select on tap_published to anon;
 set local role anon;
 select results_eq($$ select slug from public.tap_unfiltered order by slug $$,
-  $$ values ('demo-print-house-01') $$,
+  $$ select slug from tap_published order by slug $$,
   'a projection without the published filter still shows published shops only');
 select throws_ok($$ select location from public.tap_location $$, '42501', null,
   'a projection cannot publish the stored point');

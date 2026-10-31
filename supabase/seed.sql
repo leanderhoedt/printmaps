@@ -1,7 +1,9 @@
--- Labelled synthetic demo data (TEST-SEAMS §2). The taxonomy rows below only satisfy the capability foreign keys:
--- `pnpm content:sync` (run by `pnpm db:reset`) replaces them with content/taxonomy (ticket 03).
--- Every shop is `is_demo`, named "Demo …", with a `.example` website.
--- Never real businesses. Ticket 06 replaces this with the full fixture set D01–D22.
+-- Labelled synthetic demo data (TEST-SEAMS §2, ticket 06): shops D01–D22 with fixed UUIDs and coordinates. Local only:
+-- Supabase loads seeds on a local `db reset` (`pnpm db:seed:demo`), never on a hosted project (docs/GAZETTEER.md).
+-- The taxonomy rows below only satisfy the capability foreign keys: `pnpm content:sync` (run by `pnpm db:reset`)
+-- replaces them with content/taxonomy (ticket 03). Every shop is `is_demo`, named "Demo …", with a `.example` website;
+-- never a real business (tests/unit/seed-lint.test.ts). Users, claims, media, imports and submissions arrive with their
+-- tickets (TEST-SEAMS §2: D23, D24, N-DUP, C-XSS).
 
 insert into public.sources (id, source_type, name, license, attribution) values
   ('b0000000-0000-4000-8000-000000000001', 'other', 'Demo fixtures', 'Synthetic test data (no licence needed)', 'Print Shop Atlas demo fixtures');
@@ -41,20 +43,48 @@ insert into public.places (id, slug, country, region, province, municipality, na
    extensions.st_point(4.4792, 51.9225, 4326)::extensions.geography, 208.8, 'b0000000-0000-4000-8000-000000000002');
 
 insert into public.taxonomy_terms (id, kind, label, sort, active) values
-  ('offset_sheetfed', 'process', 'Offset (sheetfed)', 20, false),
-  ('digital', 'process', 'Digital', 10, false),
-  ('binding', 'finishing', 'Binding', 60, false),
-  ('foil', 'finishing', 'Foil', 10, false),
-  ('die_cutting', 'finishing', 'Die cutting', 30, false);
+  ('binding', 'finishing', 'binding', 0, false),
+  ('die_cutting', 'finishing', 'die_cutting', 0, false),
+  ('digital', 'process', 'digital', 0, false),
+  ('dtf', 'process', 'dtf', 0, false),
+  ('emboss_deboss', 'finishing', 'emboss_deboss', 0, false),
+  ('flexography', 'process', 'flexography', 0, false),
+  ('foil', 'finishing', 'foil', 0, false),
+  ('large_format', 'process', 'large_format', 0, false),
+  ('letterpress', 'process', 'letterpress', 0, false),
+  ('offset_sheetfed', 'process', 'offset_sheetfed', 0, false),
+  ('risograph', 'process', 'risograph', 0, false),
+  ('screen_print', 'process', 'screen_print', 0, false),
+  ('uv_print', 'process', 'uv_print', 0, false);
 
+-- Ghent points: from the Ghent reference point the exact-shop order is D01 < D07 < D09 < D03, all within 2.5 km
+-- (TEST-SEAMS S1). D10 and D14 are city level (private points, D-028); D18 and D19 share a point; D21 is 80 m from D01;
+-- D22 is in the Netherlands, so it has no point (NL is not a coverage country), and has D01's name: only the country
+-- tells them apart (TEST-SEAMS §2, ticket 37). Labelled demo positions, not addresses.
 insert into public.shops (id, slug, name, place_id, postal_code, location, location_precision, website, listing_status,
                           claim_status, claimed_at, last_checked_at, last_owner_update_at, is_demo) values
-  ('d0000000-0000-4000-8000-000000000001', 'demo-print-house-01', 'Demo Print House 01', 'a0000000-0000-4000-8000-000000000001',
-   '9000', extensions.st_point(3.7310, 51.0555, 4326)::extensions.geography, 'exact', 'https://demo-print-house-01.example',
-   'published', 'approved', '2026-08-14', '2026-09-03', '2026-10-12', true),
-  ('d0000000-0000-4000-8000-000000000017', 'demo-draft-17', 'Demo Draft 17', 'a0000000-0000-4000-8000-000000000001',
-   '9000', extensions.st_point(3.7180, 51.0480, 4326)::extensions.geography, 'exact', 'https://demo-draft-17.example',
-   'draft', 'unclaimed', null, null, null, true);
+  ('d0000000-0000-4000-8000-000000000001', 'demo-print-house-01', 'Demo Print House 01', 'a0000000-0000-4000-8000-000000000001', '9000', extensions.st_point(3.73100, 51.05550, 4326)::extensions.geography, 'exact', 'https://demo-print-house-01.example', 'published', 'approved', '2026-08-14', '2026-09-03', '2026-10-12', true),
+  ('d0000000-0000-4000-8000-000000000002', 'demo-riso-studio-02', 'Demo Riso Studio 02', 'a0000000-0000-4000-8000-000000000001', '9000', extensions.st_point(3.72000, 51.05800, 4326)::extensions.geography, 'exact', 'https://demo-riso-studio-02.example', 'published', 'approved', '2026-08-20', null, '2026-10-01', true),
+  ('d0000000-0000-4000-8000-000000000003', 'demo-offset-works-03', 'Demo Offset Works 03', 'a0000000-0000-4000-8000-000000000001', '9000', extensions.st_point(3.75200, 51.06400, 4326)::extensions.geography, 'exact', 'https://demo-offset-works-03.example', 'published', 'unclaimed', null, null, null, true),
+  ('d0000000-0000-4000-8000-000000000004', 'demo-large-format-04', 'Demo Large Format 04', 'a0000000-0000-4000-8000-000000000001', '9000', extensions.st_point(3.74000, 51.04800, 4326)::extensions.geography, 'exact', 'https://demo-large-format-04.example', 'published', 'unclaimed', null, null, null, true),
+  ('d0000000-0000-4000-8000-000000000005', 'demo-letterpress-05', 'Demo Letterpress 05', 'a0000000-0000-4000-8000-000000000001', '9000', extensions.st_point(3.71800, 51.06100, 4326)::extensions.geography, 'exact', 'https://demo-letterpress-05.example', 'published', 'approved', '2026-07-30', '2026-09-10', '2026-10-05', true),
+  ('d0000000-0000-4000-8000-000000000006', 'demo-packaging-06', 'Demo Packaging 06', 'a0000000-0000-4000-8000-000000000001', '9000', extensions.st_point(3.76000, 51.04000, 4326)::extensions.geography, 'exact', 'https://demo-packaging-06.example', 'published', 'unclaimed', null, null, null, true),
+  ('d0000000-0000-4000-8000-000000000007', 'demo-copy-shop-07', 'Demo Copy Shop 07', 'a0000000-0000-4000-8000-000000000001', '9000', extensions.st_point(3.73500, 51.05900, 4326)::extensions.geography, 'exact', 'https://demo-copy-shop-07.example', 'published', 'unclaimed', null, null, null, true),
+  ('d0000000-0000-4000-8000-000000000008', 'demo-screen-print-08', 'Demo Screen Print 08', 'a0000000-0000-4000-8000-000000000001', '9000', extensions.st_point(3.70500, 51.05600, 4326)::extensions.geography, 'exact', 'https://demo-screen-print-08.example', 'published', 'approved', '2026-09-02', null, '2026-10-08', true),
+  ('d0000000-0000-4000-8000-000000000009', 'demo-print-hub-09', 'Demo Print Hub 09', 'a0000000-0000-4000-8000-000000000001', '9000', extensions.st_point(3.71200, 51.04500, 4326)::extensions.geography, 'exact', 'https://demo-print-hub-09.example', 'published', 'approved', '2026-09-15', null, '2026-10-10', true),
+  ('d0000000-0000-4000-8000-000000000010', 'demo-quick-print-10', 'Demo Quick Print 10', 'a0000000-0000-4000-8000-000000000001', '9000', extensions.st_point(3.72600, 51.05000, 4326)::extensions.geography, 'city', 'https://demo-quick-print-10.example', 'published', 'unclaimed', null, null, null, true),
+  ('d0000000-0000-4000-8000-000000000011', 'demo-imprimerie-11', 'Demo Imprimerie 11', 'a0000000-0000-4000-8000-000000000004', '4000', extensions.st_point(5.57000, 50.64300, 4326)::extensions.geography, 'exact', 'https://demo-imprimerie-11.example', 'published', 'unclaimed', null, null, null, true),
+  ('d0000000-0000-4000-8000-000000000012', 'demo-drukkerij-12', 'Demo Drukkerij 12', 'a0000000-0000-4000-8000-000000000002', '2000', extensions.st_point(4.40200, 51.22000, 4326)::extensions.geography, 'exact', 'https://demo-drukkerij-12.example', 'published', 'unclaimed', null, null, null, true),
+  ('d0000000-0000-4000-8000-000000000013', 'demo-brussels-print-13', 'Demo Brussels Print 13', 'a0000000-0000-4000-8000-000000000003', '1000', extensions.st_point(4.35500, 50.84600, 4326)::extensions.geography, 'exact', 'https://demo-brussels-print-13.example', 'published', 'unclaimed', null, null, null, true),
+  ('d0000000-0000-4000-8000-000000000014', 'demo-home-studio-14', 'Demo Home Studio 14', 'a0000000-0000-4000-8000-000000000001', '9000', extensions.st_point(3.73000, 51.05200, 4326)::extensions.geography, 'city', 'https://demo-home-studio-14.example', 'published', 'unclaimed', null, null, null, true),
+  ('d0000000-0000-4000-8000-000000000015', 'demo-suppressed-15', 'Demo Suppressed 15', 'a0000000-0000-4000-8000-000000000001', '9000', extensions.st_point(3.72900, 51.05450, 4326)::extensions.geography, 'exact', 'https://demo-suppressed-15.example', 'suppressed', 'unclaimed', null, '2026-09-12', null, true),
+  ('d0000000-0000-4000-8000-000000000016', 'demo-archived-16', 'Demo Archived 16', 'a0000000-0000-4000-8000-000000000001', '9000', extensions.st_point(3.73300, 51.05300, 4326)::extensions.geography, 'exact', 'https://demo-archived-16.example', 'archived', 'unclaimed', null, null, null, true),
+  ('d0000000-0000-4000-8000-000000000017', 'demo-draft-17', 'Demo Draft 17', 'a0000000-0000-4000-8000-000000000001', '9000', extensions.st_point(3.71800, 51.04800, 4326)::extensions.geography, 'exact', 'https://demo-draft-17.example', 'draft', 'unclaimed', null, '2026-09-10', null, true),
+  ('d0000000-0000-4000-8000-000000000018', 'demo-twin-18', 'Demo Twin 18', 'a0000000-0000-4000-8000-000000000001', '9000', extensions.st_point(3.72700, 51.06000, 4326)::extensions.geography, 'exact', 'https://demo-twin-18.example', 'published', 'unclaimed', null, null, null, true),
+  ('d0000000-0000-4000-8000-000000000019', 'demo-twin-19', 'Demo Twin 19', 'a0000000-0000-4000-8000-000000000001', '9000', extensions.st_point(3.72700, 51.06000, 4326)::extensions.geography, 'exact', 'https://demo-twin-19.example', 'published', 'unclaimed', null, null, null, true),
+  ('d0000000-0000-4000-8000-000000000020', 'demo-merged-20', 'Demo Merged 20', 'a0000000-0000-4000-8000-000000000001', '9000', extensions.st_point(3.73150, 51.05560, 4326)::extensions.geography, 'exact', 'https://demo-merged-20.example', 'archived', 'unclaimed', null, null, null, true),
+  ('d0000000-0000-4000-8000-000000000021', 'demo-proximity-21', 'Demo Proximity 21', 'a0000000-0000-4000-8000-000000000001', '9000', extensions.st_point(3.73100, 51.05622, 4326)::extensions.geography, 'exact', 'https://demo-proximity-21.example', 'published', 'unclaimed', null, null, null, true),
+  ('d0000000-0000-4000-8000-000000000022', 'demo-print-house-01-nl', 'Demo Print House 01', 'a0000000-0000-4000-8000-000000000005', '3011 AB', null, 'city', 'https://demo-print-house-01-nl.example', 'draft', 'unclaimed', null, null, null, true);
 
 insert into public.shop_capabilities (shop_id, term_id, provision, evidence_level, source_id, confirmed_at) values
   ('d0000000-0000-4000-8000-000000000001', 'offset_sheetfed', 'in_house', 'editor_verified', null, '2026-09-03'),
@@ -62,4 +92,21 @@ insert into public.shop_capabilities (shop_id, term_id, provision, evidence_leve
   ('d0000000-0000-4000-8000-000000000001', 'binding', 'in_house', 'owner_declared', null, '2026-10-12'),
   ('d0000000-0000-4000-8000-000000000001', 'foil', 'outsourced', 'owner_declared', null, '2026-10-12'),
   ('d0000000-0000-4000-8000-000000000001', 'die_cutting', 'unknown', 'imported', 'b0000000-0000-4000-8000-000000000001', '2026-08-01'),
+  ('d0000000-0000-4000-8000-000000000002', 'risograph', 'in_house', 'owner_declared', null, '2026-10-01'),
+  ('d0000000-0000-4000-8000-000000000002', 'screen_print', 'in_house', 'owner_declared', null, '2026-10-01'),
+  ('d0000000-0000-4000-8000-000000000003', 'offset_sheetfed', 'outsourced', 'imported', 'b0000000-0000-4000-8000-000000000001', '2026-08-01'),
+  ('d0000000-0000-4000-8000-000000000004', 'large_format', 'in_house', 'imported', 'b0000000-0000-4000-8000-000000000001', '2026-08-01'),
+  ('d0000000-0000-4000-8000-000000000004', 'uv_print', 'unknown', 'imported', 'b0000000-0000-4000-8000-000000000001', '2026-08-01'),
+  ('d0000000-0000-4000-8000-000000000005', 'letterpress', 'in_house', 'editor_verified', null, '2026-09-10'),
+  ('d0000000-0000-4000-8000-000000000005', 'foil', 'in_house', 'owner_declared', null, '2026-10-05'),
+  ('d0000000-0000-4000-8000-000000000005', 'emboss_deboss', 'in_house', 'owner_declared', null, '2026-10-05'),
+  ('d0000000-0000-4000-8000-000000000006', 'flexography', 'in_house', 'imported', 'b0000000-0000-4000-8000-000000000001', '2026-08-01'),
+  ('d0000000-0000-4000-8000-000000000007', 'digital', 'in_house', 'imported', 'b0000000-0000-4000-8000-000000000001', '2026-08-01'),
+  ('d0000000-0000-4000-8000-000000000008', 'screen_print', 'in_house', 'owner_declared', null, '2026-10-08'),
+  ('d0000000-0000-4000-8000-000000000008', 'dtf', 'outsourced', 'owner_declared', null, '2026-10-08'),
+  ('d0000000-0000-4000-8000-000000000009', 'digital', 'in_house', 'owner_declared', null, '2026-10-10'),
+  ('d0000000-0000-4000-8000-000000000009', 'large_format', 'outsourced', 'owner_declared', null, '2026-10-10'),
+  ('d0000000-0000-4000-8000-000000000010', 'digital', 'unknown', 'imported', 'b0000000-0000-4000-8000-000000000001', '2026-08-01'),
+  ('d0000000-0000-4000-8000-000000000012', 'screen_print', 'in_house', 'imported', 'b0000000-0000-4000-8000-000000000001', '2026-08-01'),
+  ('d0000000-0000-4000-8000-000000000015', 'offset_sheetfed', 'in_house', 'editor_verified', null, '2026-09-12'),
   ('d0000000-0000-4000-8000-000000000017', 'offset_sheetfed', 'in_house', 'editor_verified', null, '2026-09-10');

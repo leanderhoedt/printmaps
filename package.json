@@ -21,6 +21,8 @@
     "db:stop": "supabase stop",
     "db:migrate": "supabase migration up --local",
     "db:reset": "supabase db reset && pnpm content:sync",
+    "db:seed:demo": "pnpm db:reset",
+    "data:guard": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/data-guard.ts",
     "content:sync": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/content-sync.ts",
     "db:env": "node scripts/db-env.mjs",
     "db:types": "supabase gen types typescript --local > lib/db/types.ts",
