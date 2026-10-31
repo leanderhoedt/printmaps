@@ -909,3 +909,26 @@ Content: STATUS records for the landed wave (t46's landed commit `d4c8b1f`, next
 | Checks (2026-10-31, Claude, Node 24.14.1) | `pnpm format:check` 0 · `check-tickets.py` 0 · `pnpm secrets:scan` 0 |
 | Review | Records only, no code. Facts checked against `git log main` (all six commits on main) and the ticket graph (08, 09, 16, 73 have every blocker done) |
 | Landed | By `but land wave-3-close --yes` after `but pull --check` |
+
+## gitbutler-guard
+
+Content: the owner's request (2026-10-31) to investigate raw git-index writes and strengthen the GitButler instructions. A PreToolUse hook (`.claude/settings.json`, `scripts/hooks/guard-git.mjs`, `tests/unit/guard-git.test.ts`); CLAUDE.md "Version control"; an ADR-0002 amendment (root cause: a six-command denylist and no enforcement).
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude, Node 24.14.1), final tree | `pnpm check` 0 (216 unit, of which 93 guard cases) · the hook end to end: a write exits 2 with the message, `GIT_OPTIONAL_LOCKS=0 git log` exits 0; proven live in this session (`git prune --dry-run` was blocked before it ran) · `pnpm test:e2e` 0 and `pnpm secrets:scan` 0 on the combined wave-4 tree |
+| Review | Two-axis `/code-review`, then a second standards pass on the rewrite; findings below |
+| Landed | By `but land gitbutler-guard --yes` after `but pull --check` |
+
+| Finding | Axis | Severity | Outcome |
+|---|---|---|---|
+| Ordinary commands got through: shell keywords (`do`, `then`), `{ }`, `!`, `$(…)` in double quotes, `git -C $(…) add`, `timeout`, `find -exec`, wrapper options (`xargs -n 1`, `sudo -u`), `bash <<EOF` | Standards | High | Every `git` word is checked; substitutions and shell-fed heredocs are checked recursively; 43 new cases |
+| An apostrophe in a `$(cat <<'EOF' …)` commit body hid the rest of the command; a `)` before a backtick in a body blocked a legitimate commit | Standards (pass 2) | High | Substitutions are parsed recursively by the same shell parser (heredocs inside them included), not matched by counting quotes |
+| Unquoted heredoc bodies not expanded; shells behind wrappers (`xargs sh -c`, `timeout bash -c`, `bash -ce`) not checked; `config --unset` read as a read; the locks check a substring test | Standards (pass 2) | Medium | All fixed and tested; the locks check is per invocation (assignment, `export`, `env`, `--no-optional-locks`) |
+| The main-module check failed open on a path with a space or a symlink | Standards | Medium | The repo's `realpathSync` idiom, inside a try |
+| A bare `git status` / `git diff` can refresh the index | Both | Medium | Blocked without `GIT_OPTIONAL_LOCKS=0`; also `describe --dirty` |
+| The ADR called the wave-2 event a write; the amendment's status overstated the owner's approval | Spec | Medium / Low | Reworded: wave 2 was a misreading, wave 3 a real write; "recorded by Claude, the owner may change it" |
+| Docs overclaimed what the hook covers | Both | Medium | CLAUDE.md and the ADR describe the exact rule and its limits |
+| Read-only commands blocked (`ls-remote`, `cherry`, `range-diff`, `fsck`, `format-patch`, `symbolic-ref --short`, `tag --sort`, `config <key>`, `--help`, `clone` to another directory) | Standards | Low | Allowed |
+| The read-only list repeated in three places | Standards | Low | CLAUDE.md and the stderr message point to the hook's lists |
+| Text piped into a shell, script files, `git init` elsewhere, `man git commit` unquoted | Standards | Low | Kept as documented limits or harmless blocks |
