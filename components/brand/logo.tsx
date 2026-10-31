@@ -1,5 +1,6 @@
 import Link from "next/link"
 
+import { messages } from "@/lib/messages"
 import { cn } from "@/lib/utils"
 
 /*
@@ -31,11 +32,12 @@ export function Lockup({ className }: { className?: string }) {
   return (
     <Link
       href="/"
+      aria-label={messages.brand.home}
       className={cn("inline-flex items-center gap-3 text-foreground no-underline", className)}
     >
       <LogoMark />
       <span className="font-display text-(length:--fs-wordmark) font-bold tracking-[-0.02em] whitespace-nowrap">
-        Print Shop Atlas
+        {messages.brand.name}
       </span>
     </Link>
   )

@@ -4,6 +4,8 @@ import type { Metadata } from "next"
 import { SegmentedDemo } from "@/components/design-system/segmented-demo"
 import { DisabledDemo } from "@/components/design-system/disabled-demo"
 import { ToastDemo } from "@/components/design-system/toast-demo"
+import { SiteHeader } from "@/components/brand/site-chrome"
+import { messages } from "@/lib/messages"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -107,6 +109,14 @@ const provisionMark = {
   out: "border-(length:--bw-control) border-current",
   unknown: "border-(length:--bw-control) border-dashed border-current",
 } as const
+
+// Sample navigation for the chrome preview: routes that exist today, and the owner button pointing back here.
+const PREVIEW_NAV = [
+  { href: "/", label: "Print Shop Atlas" },
+  { href: "/shops/demo-print-house-01", label: "Demo Print House 01" },
+  { href: "/design-system", label: "Design system" },
+]
+const PREVIEW_CTA = { href: "/design-system#chrome-title", label: messages.nav.owners }
 
 function Section({
   id,
@@ -429,6 +439,17 @@ export default function DesignSystemPage() {
             ))}
           </TableBody>
         </Table>
+      </Section>
+
+      <Section id="chrome" index="08" title="Site chrome">
+        <p className="max-w-reading text-muted-foreground">
+          The header with sample links to routes that exist, so the navigation, the current-route
+          underline and the phone menu can be checked. The live header shows a link only once its
+          route exists (ticket 04).
+        </p>
+        <div data-testid="chrome-preview" className="mt-6 border border-line">
+          <SiteHeader items={PREVIEW_NAV} cta={PREVIEW_CTA} label="Preview navigation" />
+        </div>
       </Section>
     </main>
   )

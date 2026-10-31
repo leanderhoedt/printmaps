@@ -42,6 +42,8 @@ Within 3 seconds a visitor must know: **you can find print shops here, by place 
 - Nav: **Explore** · **About** · **Add a shop** · **For shop owners** (sign in). **Stories** appears only when editorial content exists.
 - Footer links: Methodology · Privacy · Terms · Corrections · Contact.
 - Footer note when no PREPTA URL is configured: "PREPTA" stays plain text (no link).
+- With `NEXT_PUBLIC_PREPTA_URL` set to an https URL, "PREPTA" in the maker credit links there, opens in a new tab (a visible ↗, announced to screen readers) and carries only these static referral parameters (FR-033): `utm_source=print-shop-atlas`, `utm_medium=referral`, `utm_campaign=maker-credit`; any query in the configured URL is dropped. Never user, search or shop data. *(Claude's addition, ticket 04, D-036; the owner may change it.)*
+- Interface strings ship from `messages/en.json`; this file stays the source (ticket 04).
 
 ## 5. Explore
 | Slot | Copy |

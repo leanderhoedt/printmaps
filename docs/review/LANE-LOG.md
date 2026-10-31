@@ -521,3 +521,32 @@ Content: ticket 03 (`.scratch/atlas-v1/issues/03-taxonomy-content-sync.md`).
 | S10 | Parsing, the database diff and the CLI in one file (docs/03 plans `lib/content/`) | Low (judgement) | Kept in one script: a split needs `.ts` import extensions in Node's type stripping, so it waits for a second content type |
 
 Unresolved critical/high findings: **none**.
+
+## t04-site-chrome
+
+Content: ticket 04 (`.scratch/atlas-v1/issues/04-site-chrome-message-catalogue.md`).
+- Site chrome (header with links and the owner button, phone menu, footer, skip link, demo ribbon) and the message catalogue (chrome and system pages).
+- The PREPTA link builder (D-036) and the chrome preview on `/design-system`.
+- Unit, render and e2e tests; dark projects at 1280 and 768; evidence screenshots.
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude, Node 24.14.1) | First commit: `pnpm check` 0 (50) · `pnpm test:e2e` 0 (173). After the review fixes: `pnpm check` 0 (58 unit and render) · `CHROME_EVIDENCE=1 pnpm test:e2e` 0 (211; one hydration race found and fixed, the menu test then 55/55 over 5 repeats) · `pnpm budget` 0, page routes 179.8 → 187.5 kB gzip for the client navigation, baseline re-recorded (`--update-all`). Red checks: the previous `site-chrome.tsx` fails the copy test, whose self-test covers each string form. Probe builds with a live nav item: with and without the Suspense boundary both pass today (the only dynamic route has `instant = false`) |
+| Review | Two-axis `/code-review` of `6c416ee...a2fa6f9`. Standards: 1 high, 4 medium, 7 low. Spec: 3 medium, 5 low. All fixed or recorded (below). Both re-checked `552d915`. Spec: all nine resolved, four lows. Standards: all resolved but one medium: the AST copy test still missed ternary and `&&` children, string props on custom components, constants and default parameters. Fixed: every string is classified by where it renders (child, copy attribute, call argument, elsewhere), and the self-test covers each case. Lows fixed: footer stacks below 1024 px as in the prototype; the crawl asserts it found links; no empty nav when only the owner button is set; the layout description comes from the catalogue and the layout is scanned; `OWNER_CTA` exported for ticket 07; ticket 09 now carries the profile-copy hand-off; ticket 06 notes that `DEMO_MODE` is build-time. Kept: the click-until-open retry (the menu needs hydration, like the prototype's script-driven menu) |
+| Landed | By `but land t04-site-chrome --yes` right after this commit and `but pull --check`; the next lane records the landed commit in STATUS |
+
+### Findings and resolutions (two-axis code review of ticket 04)
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| S1 | `usePathname` in the root-layout header without Suspense: under Cache Components it suspends below dynamic params, and the docs say the build fails | High (standards) | The navigation renders in a Suspense boundary with a hook-free `SiteNavView` as fallback. The failure did not reproduce today (`instant = false` on the only dynamic route), so the boundary protects later routes |
+| S2 / P3 | The demo ribbon was frozen at build time on prerendered pages but read at request time on profiles | Medium | `DEMO_MODE` is inlined per build (`next.config.ts` `env`); both env vars are documented as build-time; the off state is tested by rendering |
+| S3 | Nav links 17 px instead of the prototype's 15 px | Medium (standards) | `--fs-control-sm` (15 px), tested; sheet links at the title size with −0.01em |
+| S4 / P2 | The copy test's regexes missed several forms (and stripped URLs as comments); the sheet's "Close" and the 404, error, 503 and title strings were literals | Medium | TypeScript-AST scan with a self-test; sheet `closeLabel` from the catalogue ("Close menu"); system-page and title strings in the catalogue; profile copy with ticket 09 |
+| S5 | The preview and live navs would share the "Primary" landmark name | Medium (latent) | `SiteHeader` takes a label; the preview says "Preview navigation" |
+| P1 | No "For shop owners" button (COMPONENT-STATES §6); the menu screenshots were mid-animation | Medium (spec) | `cta` on `SiteHeader`: secondary button from md up, full-width button in the sheet, both tested; screenshots after the sheet settles |
+| P8 | The PREPTA link kept any query of the configured URL; no visible outbound mark | Medium (spec) | The query is dropped, a ↗ is shown, the rendered link is tested; D-036 records the parameters |
+| low | Duplicated test helpers; repeated nav class strings; underline colour and the 3 px ring not tested; footer `<a>` vs `Link` and an inconsistent API; no `SheetDescription`; footer grid 4/8; no dark tests at 768 and 1280; COPY additions without a decision; STATUS said "landed" early | Low | Helpers shared in `tests/e2e/helpers.ts`; a `navLink` cva; colour and 3 px tested; `Link` and required `items` on both; `aria-describedby={undefined}`; the 4/4/4 grid; dark projects at 1280 and 768; D-036; STATUS wording |
+| low, kept | +7.7 kB of sheet code on every page while the live nav is empty; `content-sync.ts` keeps its own `=== "true"` check; the footer uses the 32 px lockup (unchanged since the stack lane, LOGO-SPEC §5 asks for the small mark) | Low | Ticket 08 renders the nav on every page anyway, so no lazy loading. The script cannot import `.ts` modules without extensions under Node's type stripping. The footer lockup follows with the landing (ticket 23) |
+
+Unresolved critical/high findings: **none**.

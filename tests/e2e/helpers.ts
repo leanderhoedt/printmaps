@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright"
-import { expect, type Page } from "@playwright/test"
+import { expect, test, type Page, type TestInfo } from "@playwright/test"
 
 export const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
 
@@ -37,3 +37,11 @@ export async function expectNoOverflow(page: Page) {
     ),
   ).toBe(0)
 }
+
+/** Server-side checks (plain HTTP) run once, in one project. */
+export const once = (info: TestInfo) =>
+  test.skip(info.project.name !== "1440x900-light", "server checks run once")
+/** Phone-width projects (below md). */
+export const isPhone = (info: TestInfo) => (info.project.use.viewport?.width ?? 1440) <= 767
+/** TEST-SEAMS journeys: these tests also run on WebKit and Firefox (playwright.config.ts). */
+export const JOURNEY = { tag: "@journey" }

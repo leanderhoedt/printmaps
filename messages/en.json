@@ -1,0 +1,44 @@
+{
+  "brand": {
+    "name": "Print Shop Atlas",
+    "description": "Print Shop Atlas application scaffold. Stack check only; no listings yet.",
+    "home": "Print Shop Atlas, home",
+    "maker": "PREPTA",
+    "longAttribution": "Print Shop Atlas is a free print-industry resource, a project by {maker}. Listings are never ranked by commercial affiliation."
+  },
+  "chrome": {
+    "skipLink": "Skip to main content",
+    "primaryNav": "Primary",
+    "footerNav": "Footer",
+    "menu": "Menu",
+    "menuTitle": "Menu",
+    "demoNotice": "Demo notice",
+    "demoRibbon": "Illustrative · demo data",
+    "opensInNewTab": "(opens in a new tab)",
+    "closeMenu": "Close menu"
+  },
+  "nav": {
+    "explore": "Explore",
+    "about": "About",
+    "addShop": "Add a shop",
+    "owners": "For shop owners",
+    "stories": "Stories"
+  },
+  "footer": {
+    "methodology": "Methodology",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "corrections": "Corrections",
+    "contact": "Contact"
+  },
+  "system": {
+    "notFoundEyebrow": "404 · Page not available",
+    "notFoundTitle": "This page isn’t available.",
+    "notFoundLede": "The link may be wrong, or the page may have moved.",
+    "errorEyebrow": "Error",
+    "errorTitle": "Something went wrong on our side.",
+    "errorLede": "Nothing you did caused this. Please try again.",
+    "errorAction": "Try again",
+    "unavailable": "Print Shop Atlas is temporarily unavailable. Please try again in a minute."
+  }
+}

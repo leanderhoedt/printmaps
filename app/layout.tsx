@@ -1,9 +1,11 @@
 import type { Metadata } from "next"
 import localFont from "next/font/local"
 
-import { SiteFooter, SiteHeader } from "@/components/brand/site-chrome"
+import { DemoRibbon, SiteFooter, SiteHeader, SkipLink } from "@/components/brand/site-chrome"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { messages } from "@/lib/messages"
+import { FOOTER_NAV, OWNER_CTA, PRIMARY_NAV } from "@/lib/site-nav"
 import "./globals.css"
 
 // DESIGN-TOKENS §3. Bundled OFL files (app/fonts/README.md), so the build needs no network (ticket 02).
@@ -33,8 +35,8 @@ const ibmPlexMono = localFont({
 })
 
 export const metadata: Metadata = {
-  title: { default: "Print Shop Atlas", template: "%s · Print Shop Atlas" },
-  description: "Print Shop Atlas application scaffold. Stack check only; no listings yet.",
+  title: { default: messages.brand.name, template: `%s · ${messages.brand.name}` },
+  description: messages.brand.description,
   // Not a public page yet. Remove only with the public-release gate (CLAUDE.md, docs/06).
   robots: { index: false, follow: false },
   // Favicon wiring from docs/brand/logo/LOGO-SPEC.md §4.
@@ -56,15 +58,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-dvh flex-col">
         <TooltipProvider>
-          <a
-            href="#main"
-            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-(--z-toast) focus:rounded-md focus:bg-ink focus:px-4 focus:py-3 focus:font-semibold focus:text-paper"
-          >
-            Skip to main content
-          </a>
-          <SiteHeader />
+          <SkipLink />
+          <DemoRibbon />
+          <SiteHeader items={PRIMARY_NAV} cta={OWNER_CTA} />
           {children}
-          <SiteFooter />
+          <SiteFooter items={FOOTER_NAV} />
         </TooltipProvider>
         <Toaster />
       </body>

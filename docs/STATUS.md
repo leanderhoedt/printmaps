@@ -1,8 +1,8 @@
 # Project Status — Print Shop Atlas
 
 **Updated:** 2026-10-31
-**Current phase:** **D-025 approved and landed (2026-10-30).** The brand and validation set are implementation baselines. D-028 is confirmed with clarifications and the landscape side panel decided (D-031); both are in spec v1.3, and the side panel is validated in prototype renders. The frontend stack is locked (D-032, ADR-0006) and landed. **The ticket backlog is published** (`.scratch/atlas-v1/`, 78 tickets: P0 68 · P1 2 · P2 8; owner approved the breakdown with revisions on 2026-10-30, D-033). Ticket 01 landed (`9d7ba6b`); the owner-requested ADR-0007 security review landed as lane `adr-0007-security-review` (D-034). Tickets 02 (offline setup, CI file, quality gates) and 03 (taxonomy from `content/`) landed. Next: ticket 04, then the frontier in `.scratch/atlas-v1/spec.md` §4.
-**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`, then the D-025 stack `0a76790`, `5d2af8c`, `578f612`, `b363aef`, `5735eb4`, `b8cfb98`, `c122241`, `1b43bbc`, `5f81c25`, `fc0b40f`, then `arch-stack-nextjs-shadcn` `c32b355` … `bd16f73`. then `tickets-atlas-v1` `037270c`, then `t01-walking-skeleton` `9d7ba6b` (ticket 01), then `adr-0007-security-review` `70ef0ad`, then `t02-offline-setup-ci` `d322284` (ticket 02), then `t03-taxonomy-content-sync` (ticket 03; its landed commit is recorded by the next lane).
+**Current phase:** **D-025 approved and landed (2026-10-30).** The brand and validation set are implementation baselines. D-028 is confirmed with clarifications and the landscape side panel decided (D-031); both are in spec v1.3, and the side panel is validated in prototype renders. The frontend stack is locked (D-032, ADR-0006) and landed. **The ticket backlog is published** (`.scratch/atlas-v1/`, 78 tickets: P0 68 · P1 2 · P2 8; owner approved the breakdown with revisions on 2026-10-30, D-033). Ticket 01 landed (`9d7ba6b`); the owner-requested ADR-0007 security review landed as lane `adr-0007-security-review` (D-034). Tickets 02 (offline setup, CI file, quality gates) and 03 (taxonomy from `content/`) landed; ticket 04 (site chrome, message catalogue) lands with lane `t04-site-chrome`. Next: the frontier in `.scratch/atlas-v1/spec.md` §4 (05 gazetteer, 07 magic-link sign-in, then 06 and 08).
+**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`, then the D-025 stack `0a76790`, `5d2af8c`, `578f612`, `b363aef`, `5735eb4`, `b8cfb98`, `c122241`, `1b43bbc`, `5f81c25`, `fc0b40f`, then `arch-stack-nextjs-shadcn` `c32b355` … `bd16f73`. then `tickets-atlas-v1` `037270c`, then `t01-walking-skeleton` `9d7ba6b` (ticket 01), then `adr-0007-security-review` `70ef0ad`, then `t02-offline-setup-ci` `d322284` (ticket 02), then `t03-taxonomy-content-sync` `6c416ee` (ticket 03, status `blocked` on the owner's approval of definitions), then `t04-site-chrome` (ticket 04; its landed commit is recorded by the next lane).
 **Issue tracker:** local Markdown (`docs/agents/issue-tracker.md`): `.scratch/atlas-v1/spec.md` (milestones, dependency graph, rules) and `.scratch/atlas-v1/issues/01-…78-…`. Consistency check: `python3 docs/review/tools/check-tickets.py`.
 **Brand gate:** Direction A + Mark 1 **approved with conditions** (ADR-0003). Small-size mark approved (D-029). Validation designs **approved** (D-025, 2026-10-30).
 **Production launch:** Not authorized. Landing a lane never authorises deployment.
@@ -203,4 +203,16 @@ Approved name/domain (D-001), approved taxonomy definitions (D-035, `content/tax
 - **FR states:** FR-037 taxonomy part done.
 - **Commands (after the review fixes):** `pnpm check` 0 (43) · `pnpm test:integration` 0 (31) · `pnpm test:db` PASS (13) · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (134) · `pnpm budget` 0. Two-axis review: see LANE-LOG.
 - **Owner input:** approve the taxonomy definitions (spec.md §8).
+
+### 2026-10-31 — Ticket 04 site chrome and message catalogue (lane `t04-site-chrome`)
+- **Built:**
+  - the header with the primary navigation and a phone menu (shadcn sheet), the footer with the long maker credit, the skip link and the demo ribbon;
+  - the message catalogue `messages/en.json` with `lib/messages.ts`;
+  - the PREPTA link builder with static referral parameters (COPY §4);
+  - a chrome preview on `/design-system`.
+- **Navigation:** only routes that exist are linked (none yet), so each route ticket adds its link.
+- **FR states:** FR-002 chrome part, FR-004 chrome part, FR-030 footer.
+- **Commands (after the review fixes):** `pnpm check` 0 (59) · `CHROME_EVIDENCE=1 pnpm test:e2e` 0 (211; 10 Chrome width/theme projects plus WebKit and Firefox) · `pnpm budget` 0 (baseline re-recorded: +7.7 kB for the client navigation). Two-axis review: see LANE-LOG.
+- **Decision D-036 (the owner may veto it):** the PREPTA link carries only `utm_source=print-shop-atlas`, `utm_medium=referral` and `utm_campaign=maker-credit`, opens in a new tab and shows ↗.
+- **Evidence:** `docs/review/evidence/04-site-chrome/`.
 

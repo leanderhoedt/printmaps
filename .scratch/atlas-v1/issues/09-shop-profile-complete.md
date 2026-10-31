@@ -10,7 +10,7 @@
 **Demo:** Open /shops/demo-print-house-01 and /shops/demo-quick-print-10 at 390 and 1440 px.
 
 ## Boundaries
-- **In:** Masthead (catalogue number, name, location-precision line), capability table (Capability · Group · Provision mark + word · Evidence label + date with the §6 tooltip; legend; stacked rows on phones), "Owner claimed · since {date}" and "Capabilities reviewed: {n} of {m} · {date}" as two separate signals computed from data, freshness note, "Not provided" for gaps, the city-level line "Shown at city level. The exact address isn't public.", branded media placeholder, metadata from real fields only, canonical URL, honest `LocalBusiness` JSON-LD with real fields only.
+- **In:** Masthead (catalogue number, name, location-precision line), capability table (Capability · Group · Provision mark + word · Evidence label + date with the §6 tooltip; legend; stacked rows on phones), "Owner claimed · since {date}" and "Capabilities reviewed: {n} of {m} · {date}" as two separate signals computed from data, freshness note, "Not provided" for gaps, the city-level line "Shown at city level. The exact address isn't public.", branded media placeholder, metadata from real fields only, canonical URL, honest `LocalBusiness` JSON-LD with real fields only. The profile and its states read their copy from the message catalogue (`messages/en.json`, ticket 04).
 - **Out:** Claim CTA (33), correction link (38), share action (24), mini-map (21), media (54), removal link (47).
 
 ## Acceptance criteria

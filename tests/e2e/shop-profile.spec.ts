@@ -1,19 +1,13 @@
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
-import type { TestInfo } from "@playwright/test"
 
 import { expect, test } from "./fixtures"
-import { expectAccessible, expectNoOverflow } from "./helpers"
+import { expectAccessible, expectNoOverflow, isPhone, JOURNEY, once } from "./helpers"
 
 // Ticket 01 walking skeleton. TEST-SEAMS S6 (HTTP against the production server) and S7 (browser + axe).
 // Needs the seeded local database: `pnpm bootstrap` before `pnpm test:e2e`.
 // PROFILE_EVIDENCE=1 also writes screenshots to docs/review/evidence/01-walking-skeleton/ (docs/06 evidence).
 const PROFILE = "/shops/demo-print-house-01"
-const once = (info: TestInfo) =>
-  test.skip(info.project.name !== "1440x900-light", "server checks run once")
-const isPhone = (info: TestInfo) => (info.project.use.viewport?.width ?? 1440) <= 767
-// TEST-SEAMS J1 (profile → website), J5 (keyboard) and J6 (axe): also run on WebKit and Firefox (ticket 02).
-const JOURNEY = { tag: "@journey" }
 
 // D01 as TEST-SEAMS §2 defines it: capability, provision, evidence (spec §6 wording).
 const D01 = [

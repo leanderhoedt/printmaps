@@ -4,6 +4,7 @@ import { useEffect } from "react"
 
 import { SystemPage } from "@/components/brand/system-page"
 import { Button } from "@/components/ui/button"
+import { messages } from "@/lib/messages"
 
 // Server errors arrive with a generic message and a digest only, so nothing private reaches the page. Copy: COPY §13.
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
@@ -13,12 +14,12 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
 
   return (
     <SystemPage
-      eyebrow="Error"
-      title="Something went wrong on our side."
-      lede="Nothing you did caused this. Please try again."
+      eyebrow={messages.system.errorEyebrow}
+      title={messages.system.errorTitle}
+      lede={messages.system.errorLede}
     >
       <Button className="mt-8" onClick={() => retry()}>
-        Try again
+        {messages.system.errorAction}
       </Button>
     </SystemPage>
   )

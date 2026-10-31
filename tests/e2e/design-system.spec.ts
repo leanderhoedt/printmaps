@@ -138,7 +138,7 @@ test("brand tokens reach the rendered shadcn components", async ({ page }, info)
   expect(await css(sort, "border-top-color")).toBe(t.line)
   expect(await height(sort)).toBe(isPhone(info) || info.project.use.hasTouch ? 44 : 40)
   // Layers (DESIGN-TOKENS §4): header 20.
-  expect(await zIndex(page.locator("header"))).toBe("20")
+  expect(await zIndex(page.getByRole("banner"))).toBe("20")
   // Fonts: next/font loaded the bundled Space Grotesk, IBM Plex Sans and IBM Plex Mono (app/fonts), and the page uses
   // them. next/font/local names each family after its constant in app/layout.tsx.
   const loaded = await page.evaluate(() =>

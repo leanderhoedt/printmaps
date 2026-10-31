@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 
+import { messages } from "@/lib/messages"
 import { isPublishedSlug } from "@/lib/shops/listing-status"
 
 // Profiles are partially prerendered: the static shell streams before the page runs, so the page itself can no longer
@@ -13,17 +14,14 @@ export async function proxy(request: NextRequest) {
   } catch (error) {
     // Fail closed: never serve a cached profile whose status could not be checked (FR-048).
     console.error("Listing status check failed", error instanceof Error ? error.message : error)
-    return new NextResponse(
-      "Print Shop Atlas is temporarily unavailable. Please try again in a minute.",
-      {
-        status: 503,
-        headers: {
-          "retry-after": "60",
-          "cache-control": "no-store",
-          "content-type": "text/plain; charset=utf-8",
-        },
+    return new NextResponse(messages.system.unavailable, {
+      status: 503,
+      headers: {
+        "retry-after": "60",
+        "cache-control": "no-store",
+        "content-type": "text/plain; charset=utf-8",
       },
-    )
+    })
   }
   return NextResponse.rewrite(new URL("/_listing-not-found", request.url))
 }

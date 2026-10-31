@@ -32,3 +32,6 @@
 ## Comments
 
 **2026-10-30, Claude:** ticket 01 created the first public projections (`public_shops`, `public_shop_capabilities`) because TEST-SEAMS S4 denies anon reads on the base tables. This ticket extends them to the full fixture set and keeps the column allowlist test.
+
+**2026-10-31, Claude (ticket 04):** `DEMO_MODE` is inlined into the app at build time (`next.config.ts` `env`), so every page of a build agrees on the demo ribbon. App code therefore cannot read it at runtime: a start-time guard has to run outside the bundle (for example in the start script or an instrumentation hook that reads the real environment). `pnpm content:sync` reads it at its own runtime and already refuses demo mode against a non-local database (D-035).
+
