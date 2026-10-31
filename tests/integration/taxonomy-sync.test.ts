@@ -135,6 +135,14 @@ describe("content:sync", () => {
       /groups\.yaml: Map keys must be unique/,
     ],
     [
+      "a taxonomy alias that is also a place name (FR-037, FR-054.4)",
+      edited("finishing.yaml", ([first, ...rest]) => [
+        { ...first, aliases: { nl: ["liege"], fr: [] } }, // matched after normalising: Liège
+        ...rest,
+      ]),
+      /term "\w+": "liege" is also a name of the place "liege"/,
+    ],
+    [
       "a missing file",
       Object.fromEntries(Object.entries(content).filter(([f]) => f !== "products.yaml")),
       /products\.yaml: missing/,

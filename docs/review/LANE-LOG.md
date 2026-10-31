@@ -609,3 +609,36 @@ Content: ticket 17 (`.scratch/atlas-v1/issues/17-about-methodology.md`).
 | low | Ticket marked `done` before STATUS and LANE-LOG were in the lane | Low | Both are in the lane before it lands |
 
 Unresolved critical/high findings: **none**.
+
+## t05-place-gazetteer
+
+Content: ticket 05 (`.scratch/atlas-v1/issues/05-place-gazetteer.md`).
+- Gazetteer schema, coverage boundary and shop write trigger (migration `20261031160000_place_gazetteer.sql`).
+- Fixture places, `lib/places.ts`, the content:sync collision check.
+- Tests and `docs/GAZETTEER.md`.
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude, Node 24.14.1) | First commit `e94a7b6`: `pnpm check` 0 (73 unit) · `pnpm test:integration` 0 (43) · `pnpm test:db` PASS (13) · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (265) · `pnpm budget` 0. After the review fixes (database and tests only): `pnpm db:reset` · `pnpm test:integration` 0 (57, including ticket 07's work in progress in the worktree) · `pnpm test:db` PASS · `pnpm db:advisors` 0 · `pnpm check` 0 (73). The e2e run is not repeated: the fixes change no page. The rollback was dry-run in a rolled-back transaction |
+| Review | Two-axis `/code-review` of `96bc9c7...e94a7b6`. Standards: 1 medium, 5 low. Spec: 2 medium, 7 low. All fixed or recorded (below). Re-checked on both axes at `b666fad`: every finding resolved, nothing new at medium or above (one cosmetic comment wrap, fixed) |
+| Landed | By `but land t05-place-gazetteer --yes` after `but pull --check`; the next lane records the landed commit in STATUS |
+
+### Findings and resolutions (two-axis code review of ticket 05)
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| S1 / P1 | The postal-code check took any four digits in the string (`90001`, `B-9000 junk`, `9000 AB` passed) | Medium | Country format first (BE `^[0-9]{4}$`, NL `^[0-9]{4}[A-Z]{2}$`), then the place's codes; the code is stored in its format; each case tested |
+| P2 | Ticket `done` and review claimed before review and landing | Medium | As for earlier tickets: this LANE-LOG entry and the final status are in the lane before it lands |
+| S2 | `{""}` and `{9000,NULL}` passed the postal-codes array check | Low | `cardinality = 0` or a strict pattern over `array_to_string(…, 'null')`; tested |
+| S3 | An unknown `place_id` raised the trigger's message with `<NULL>` instead of the foreign key error | Low | The trigger returns and the foreign key reports it (23503, tested) |
+| S4 | Constraint tests could pass vacuously; 2 km tolerance untested; collision test did not exercise normalisation | Low | The base row is inserted first and each case names its constraint; border tests (Wattrelos passes, Roosendaal fails); collision with `liege` against Liège |
+| S5 | The migration fails on a database that already has places | Low, kept | Documented in the header: places held only local fixtures, and `pnpm db:reset` reloads them; production is empty |
+| S6 / P3 | Fixture postal codes: Brussels lacks shared 1040 and 1050; Antwerp lacks 2150 (Borsbeek, 2025); "every code" overstated | Low | Codes added; the comment says the codes come from general knowledge, not bpost, and can be shared; Antwerp's area is the TEST-SEAMS value from before the merger |
+| P4 | Cross-country postal codes (BE/NL 3012) and LU `L-1009` | Low, recorded | docs/GAZETTEER.md "Ambiguous names"; search ticket 19 refines it |
+| P5 | An update of only the place could echo a stored (perhaps hidden) point once a second coverage country exists | Low | On an update that keeps the point, the message says "The stored map point is outside {country}." without coordinates; tested with a test-only second coverage area |
+| P6 | Nothing keeps fixture places out of production | Low | docs/GAZETTEER.md warns against `db reset --linked` and `--include-seed`; ticket 06's production guard also checks the fixture source (hand-off) |
+| P7 | Provenance and reference points rely on the procedure only | Low | Procedure step 4 checks licence, version and attribution of every place's source, reference points inside the coverage area, and no fixture source |
+| P8 | Baarle-Hertog lies 3.5 km outside the generalised boundary | Low | Documented, with the workaround (city level without a point until an official boundary is loaded) |
+| P9 | Ticket 10 hand-off named the wrong error | Low | 42501 without the grant; "outside the coverage countries" with the grant and no policy |
+
+Unresolved critical/high findings: **none**.

@@ -2,7 +2,8 @@
 // writes it to taxonomy_groups and taxonomy_terms with the service role. A second run reports no change. It writes
 // nothing and fails on: a missing, empty, unknown or unparsable file; an unknown or missing key; a wrong type; a group
 // of another kind; a duplicate id; a changed kind; a term or group in the database that is gone from content/ (ids are
-// permanent: set `active: false` instead); and an active term without an approved definition. In demo mode
+// permanent: set `active: false` instead); a label or alias that is also a place name in the gazetteer (FR-037,
+// FR-054.4: search could not tell them apart); and an active term without an approved definition. In demo mode
 // (DEMO_MODE=true) such a draft term goes live for the labelled demo instead, with a warning, and demo mode only ever
 // writes to a local database (D-035). A database error between the two writes leaves the groups written; a rerun
 // completes the sync.
@@ -12,6 +13,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js"
 import { parse } from "yaml"
 
 import type { Database } from "../lib/db/types"
+import { normalize, placeNames } from "../lib/places.ts"
 
 type Tables = Database["public"]["Tables"]
 type Group = Tables["taxonomy_groups"]["Row"]
@@ -197,17 +199,30 @@ export async function syncTaxonomy(
   options: { demo: boolean },
 ): Promise<SyncReport> {
   const { groups, terms, draftsActivated } = readTaxonomy(sources, options)
-  const [storedGroups, storedTerms] = await Promise.all([
+  const [storedGroups, storedTerms, places] = await Promise.all([
     db.from("taxonomy_groups").select("id, kind, label"),
     db
       .from("taxonomy_terms")
       .select("id, kind, label, definition, aliases_nl, aliases_fr, sort, active, group_id"),
+    db.from("places").select("slug, name_en, name_nl, name_fr, name_de, aliases, postal_codes"),
   ])
-  const readError = storedGroups.error ?? storedTerms.error
-  if (readError) throw new Error(`Reading the taxonomy failed: ${readError.message}`)
+  const readError = storedGroups.error ?? storedTerms.error ?? places.error
+  if (readError) throw new Error(`Reading the taxonomy or the places failed: ${readError.message}`)
   const groupPlan = plan("group", storedGroups.data ?? [], groups)
   const termPlan = plan("term", storedTerms.data ?? [], terms)
   const problems = [...groupPlan.problems, ...termPlan.problems]
+  const placeOf = new Map(
+    (places.data ?? []).flatMap((p) => placeNames(p).map((name) => [name, p.slug] as const)),
+  )
+  for (const [what, id, names] of [
+    ...groups.map((g) => ["group", g.id, [g.label]] as const),
+    ...terms.map((t) => ["term", t.id, [t.label, ...t.aliases_nl, ...t.aliases_fr]] as const),
+  ])
+    for (const name of names)
+      if (placeOf.has(normalize(name)))
+        problems.push(
+          `${what} "${id}": "${name}" is also a name of the place "${placeOf.get(normalize(name))}", so search could not tell them apart`,
+        )
   if (problems.length)
     throw new Error(`content/taxonomy does not match the database:\n- ${problems.join("\n- ")}`)
 

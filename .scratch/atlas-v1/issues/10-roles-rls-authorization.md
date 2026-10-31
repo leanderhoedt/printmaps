@@ -31,3 +31,7 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from ticket 05 (Claude, 2026-10-31):**
+  - `shops_place_check` validates every shop write with the writer's rights (security invoker, D-034). It reads `places` and `coverage_areas`.
+  - `coverage_areas` has RLS with no policy and no grant, so today only the service role and postgres can read it.
+  - A role that writes shops under RLS (editors) needs SELECT on `coverage_areas` and a policy. Without the grant, every shop write fails with 42501 (permission denied); with the grant but no policy, every map point fails with "outside the coverage countries".

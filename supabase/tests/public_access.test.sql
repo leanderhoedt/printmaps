@@ -38,7 +38,8 @@ select results_eq($$
   group by 1, 2 order by 1, 2 $$,
   $$
   select r.role, t.relname, t.cols from (values ('anon'), ('authenticated')) r(role) cross join (values
-    ('places', 'country,id,land_area_km2,name_en,postal_codes,reference_point,slug,source_id'),
+    ('places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,postal_codes,province,'
+      'reference_point,region,slug,source_id'),
     ('public_shop_capabilities', 'confirmed_at,evidence_level,kind,label,provision,shop_id,sort,source_name,term_id'),
     ('public_shops', 'claim_status,claimed_at,description,id,is_demo,last_checked_at,last_owner_update_at,'
       'location_precision,name,place_name,postal_code,public_email,public_phone,slug,website'),
@@ -48,7 +49,8 @@ select results_eq($$
   ) t(relname, cols)
   union all
   select 'projection_reader', t.relname, t.cols from (values
-    ('places', 'country,id,land_area_km2,name_en,postal_codes,reference_point,slug,source_id'),
+    ('places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,postal_codes,province,'
+      'reference_point,region,slug,source_id'),
     ('public_shop_capabilities', 'confirmed_at,evidence_level,kind,label,provision,shop_id,sort,source_name,term_id'),
     ('public_shops', 'claim_status,claimed_at,description,id,is_demo,last_checked_at,last_owner_update_at,'
       'location_precision,name,place_name,postal_code,public_email,public_phone,slug,website'),

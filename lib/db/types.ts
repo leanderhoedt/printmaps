@@ -23,16 +23,36 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "places": {
+            "coverage_areas": {
                   Row: {
-                    "country": string,"id": string,"land_area_km2": number,"name_en": string,"postal_codes": (string)[],"reference_point": unknown,"slug": string,"source_id": string
+                    "boundary": unknown,"country": string,"source_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "country": string,"id"?: string,"land_area_km2": number,"name_en": string,"postal_codes"?: (string)[],"reference_point": unknown,"slug": string,"source_id": string
+                    "boundary": unknown,"country": string,"source_id": string
                   }
                   Update: {
-                    "country"?: string,"id"?: string,"land_area_km2"?: number,"name_en"?: string,"postal_codes"?: (string)[],"reference_point"?: unknown,"slug"?: string,"source_id"?: string
+                    "boundary"?: unknown,"country"?: string,"source_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "coverage_areas_source_id_fkey"
+      columns: ["source_id"]
+isOneToOne: false
+      referencedRelation: "sources"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"places": {
+                  Row: {
+                    "aliases": (string)[],"country": string,"id": string,"land_area_km2": number,"municipality": string,"name_de": string | null,"name_en": string,"name_fr": string | null,"name_nl": string | null,"postal_codes": (string)[],"province": string | null,"reference_point": unknown,"region": string | null,"slug": string,"source_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aliases"?: (string)[],"country": string,"id"?: string,"land_area_km2": number,"municipality": string,"name_de"?: string | null,"name_en": string,"name_fr"?: string | null,"name_nl"?: string | null,"postal_codes"?: (string)[],"province"?: string | null,"reference_point": unknown,"region"?: string | null,"slug": string,"source_id": string
+                  }
+                  Update: {
+                    "aliases"?: (string)[],"country"?: string,"id"?: string,"land_area_km2"?: number,"municipality"?: string,"name_de"?: string | null,"name_en"?: string,"name_fr"?: string | null,"name_nl"?: string | null,"postal_codes"?: (string)[],"province"?: string | null,"reference_point"?: unknown,"region"?: string | null,"slug"?: string,"source_id"?: string
                   }
                   Relationships: [
                     {
@@ -103,14 +123,14 @@ isOneToOne: false
                   ]
                 },"sources": {
                   Row: {
-                    "attribution": string | null,"captured_at": string,"id": string,"license": string,"name": string,"origin_url": string | null,"source_type": Database["public"]['Enums']["source_type"]
+                    "attribution": string | null,"captured_at": string,"id": string,"license": string,"name": string,"origin_url": string | null,"source_type": Database["public"]['Enums']["source_type"],"version": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "attribution"?: string | null,"captured_at"?: string,"id"?: string,"license": string,"name": string,"origin_url"?: string | null,"source_type": Database["public"]['Enums']["source_type"]
+                    "attribution"?: string | null,"captured_at"?: string,"id"?: string,"license": string,"name": string,"origin_url"?: string | null,"source_type": Database["public"]['Enums']["source_type"],"version"?: string | null
                   }
                   Update: {
-                    "attribution"?: string | null,"captured_at"?: string,"id"?: string,"license"?: string,"name"?: string,"origin_url"?: string | null,"source_type"?: Database["public"]['Enums']["source_type"]
+                    "attribution"?: string | null,"captured_at"?: string,"id"?: string,"license"?: string,"name"?: string,"origin_url"?: string | null,"source_type"?: Database["public"]['Enums']["source_type"],"version"?: string | null
                   }
                   Relationships: [
                     
