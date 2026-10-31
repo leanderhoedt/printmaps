@@ -296,7 +296,7 @@ Approved name/domain (D-001), the D-037 hosted verification (the owner condition
     - our `/login` form: a widget, and a server check with Cloudflare before anything is counted, created or sent; fails closed without a key, except in the labelled local demo;
     - Supabase Auth's own public endpoints (`[auth.captcha]`): every call without a token fails the same way before any address is looked up.
   - Purpose-specific plain-text mail templates (sign-in in the owner's words, nomination, claim received, claim approved, claim not approved, correction, profile live), with the footer "Print Shop Atlas is a free print-industry resource by the team behind PREPTA."
-- **Honest limit:** past a solved challenge, GoTrue's `/otp` still distinguishes addresses. With a dedicated, undeployed widget for Supabase Auth, no page of ours mints tokens for it. CAPTCHA slows probing; it does not remove enumeration. Owner decision in D-037 (docs/AUTH.md).
+- **Honest limit:** past a solved challenge, GoTrue's `/otp` still distinguishes addresses. With a dedicated, undeployed widget for Supabase Auth, no page of ours mints tokens for it. CAPTCHA slows probing; it does not remove enumeration. Owner decision in D-037 (docs/AUTH.md). *(Superseded 2026-10-31, wave 4: the endpoints are closed with an always-fail secret and there is no second widget; docs/AUTH.md "Hosted verification".)*
 - **Tests:**
   - new-user registration (verified address, no privileges), existing-user sign-in, failed verification;
   - a new owner's session cannot change any listing;

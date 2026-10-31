@@ -970,3 +970,25 @@ Content: the owner's rulings of 2026-10-31. D-038 to D-041 approved; D-037 condi
 | STATUS still listed D-041 and the old D-037 question as open | Spec | Low | Updated |
 | The FR alias in the pack and the YAML differed | Standards | Low | Aligned ("impression jet d'encre UV") |
 | The taxonomy test lists every group; "Cutting & finishing" holds only cutting terms | Standards | Low | Kept: explicit test; the label is the owner's wording |
+
+## d037-hosted-verification
+
+Content: the owner's D-037 conditional acceptance (2026-10-31): verify the hosted authentication architecture before accepting the residual. `scripts/auth-verify.ts` (`pnpm auth:verify`), new sign-in integration tests, docs/AUTH.md "Hosted verification" with the release checklist. After the first review the design changed (pure hardening, no product change):
+- Supabase Auth's public endpoints are closed with Cloudflare's always-fail test secret (locally and in the hosted checklist), not by a second "undeployed" widget. The `/otp` existence check is unreachable for every client.
+- A send-email hook (`20261031200000_discard_auth_email.sql`, `[auth.hook.send_email]`) discards all of Supabase Auth's own mail. A signed-in account could otherwise make GoTrue mail any address (email-change confirmations), as observed locally.
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude, Node 24.14.1), final tree | `pnpm check` 0 (216 unit) · `pnpm test:integration` 0 (104) · `pnpm test:db` 0 (24, incl. the function allowlist) · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (404 passed, 92 skipped) · `pnpm budget` 0 · `pnpm auth:verify` exit 0 (29 checks, 0 failed, 2 skipped by design locally) · local runs with Cloudflare's `2x` and `3x` test secrets: 21/21 probes refused each (docs/AUTH.md table) · `pnpm secrets:scan` 0 · the hosted checklist: **PENDING** (needs the hosted project) |
+| Review | Two-axis `/code-review`, then a second two-axis pass on the revised design; findings below |
+| Landed | By `but land d037-hosted-verification --yes` after `but pull --check` |
+
+| Finding | Axis | Severity | Outcome |
+|---|---|---|---|
+| The "undeployed widget" did not hold: hostname rules don't stop automated solvers, and GoTrue checks only `success` | Spec | Medium | Replaced by the always-fail secret; no token passes |
+| "GoTrue never sends mail" was false: `PUT /auth/v1/user` (email change) and `/reauthenticate` mail any address for a signed-in account | Spec | Medium | Send-email hook discards it; integration test; documented |
+| The harness could probe a misconfigured project (creating accounts, sending mail) and could end "0 failed" on a mistyped hosted run | Standards | Medium | Preflight abort; explicit target; no fallbacks; hosted inputs required |
+| Release-gate docs (ticket 66, STATUS, AUTH.md) still described two widgets | Spec (pass 2) | High | Rewritten; the checklist confirms the secret value by hand, since the harness cannot read it |
+| Claims beyond the evidence (Supabase per-IP limits; "auth:verify checks the settings"; the replay test; irreproducible rows) | Both | Medium / Low | Removed or reworded; commands and exit codes recorded; how to get a fresh `/login` token |
+| `/invite` not probed; `AUTH_VERIFY_SPENT_TOKEN` documented but unused; a redundant replay test case | Standards | Low | Probed; removed; removed |
+| `lib/db/types.ts` not regenerated for `discard_auth_email` | Standards | Low | No code calls it; ticket 08's lane regenerates the types |

@@ -11,7 +11,7 @@ Ticket 07 and D-037, final design (2026-10-31). FR-024, FR-047, FR-051.1, docs/0
 | New users get no ownership, editor or admin privileges | A new account has only Supabase's default `app_metadata` (`provider: email`), no role and no membership, and with its own session it cannot change any listing (integration tests). Roles and memberships live in tables no API role can write, and user metadata confers nothing (ticket 10, docs/ROLES.md) |
 | A claim is reviewed and approved before management rights | **Planned, release-blocking:** a signed-in user starts a claim, which stays `pending` and grants nothing; only an editor's decision grants a membership (tickets 33 and 39; the tests the owner asked for are handed to them). No claim exists yet, so nothing can grant management rights today |
 | Generic responses | Known and unknown addresses get the same answers, limits and failures (below) |
-| Abuse protection, rate limits, safeguards | Turnstile on our form and on Supabase Auth's own endpoints; per-address and per-IP limits; single-use links spent by POST; Supabase's per-IP limits |
+| Abuse protection, rate limits, safeguards | Turnstile on our form; Supabase Auth's own public endpoints closed (always-fail CAPTCHA secret); Supabase Auth's own mail discarded; per-address and per-IP limits; single-use links spent by POST |
 | Public auth endpoints protected, not only the Next.js interface | Supabase Auth's public endpoints require a Turnstile token (`[auth.captcha]`). Public sign-up and the email provider are off as well |
 | No claim that CAPTCHA removes enumeration | See "Account enumeration" |
 | Server-side authorisation; low-privilege database | Server code reads `getUser`-verified users; RLS and the projection owner are unchanged (D-034) |
@@ -42,12 +42,12 @@ Ticket 07 and D-037, final design (2026-10-31). FR-024, FR-047, FR-051.1, docs/0
 
 The link expires after 60 minutes (`otp_expiry = 3600`) and works once. A newer link for the same address replaces the older one, so a failed "Send again" leaves the earlier link dead too. "Nothing was sent" stays true.
 
-## Bot protection: Cloudflare Turnstile on two layers
+## Bot protection: Turnstile on our form, Supabase Auth's public endpoints closed
 
 | Layer | Where | Without configuration |
 |---|---|---|
 | Our `/login` form | The widget (`components/auth/turnstile-field.tsx`, invisible unless Cloudflare needs an interaction) adds `cf-turnstile-response`. A fresh widget is rendered after every answer, because a token can be checked once. The Server Action checks the token with Cloudflare's siteverify (`TurnstileVerifier`: secret, token and client IP; the answer must be `success` for our own hostname; 5-second timeout; fails closed) | Without `TURNSTILE_SECRET_KEY` every request fails closed. The only exception is the labelled local demo: `DEMO_MODE=true` with a local site and a local database, read at request time. It skips the check so local work and tests run offline. Ticket 06 also makes builds refuse demo mode for anything but a local site and database |
-| Supabase Auth's own endpoints (`/signup`, `/otp`, `/magiclink`, `/token` with a password, `/recover`, `/resend`) | `[auth.captcha]` with provider `turnstile` in `supabase/config.toml`, with a **dedicated widget** whose site key is never deployed. The app never calls these endpoints, so nobody needs a token for them, and a token solved on `/login` belongs to the other widget and is refused here | Locally, `pnpm db:start` uses Cloudflare's documented always-pass test secret, and requests without a token still fail. The hosted project needs the dedicated widget's secret |
+| Supabase Auth's own endpoints (`/signup`, `/otp`, `/magiclink`, `/token` with a password, `/recover`, `/resend`) | `[auth.captcha]` with provider `turnstile` and **Cloudflare's documented always-fail test secret** (`2x0000000000000000000000000000000AA`), locally (`pnpm db:start`) and on the hosted project (D-037, 2026-10-31). The app never calls these endpoints, so they are closed to everyone: every token, solved or not, is refused | Without `[auth.captcha]`, the endpoints would answer; the hosted checklist below verifies it is on |
 
 Our server's admin calls (`generateLink`), link verification and session refresh need no CAPTCHA. Turnstile processes the visitor's IP and browser signals at Cloudflare, so the privacy notice must say so (ticket 60).
 
@@ -58,9 +58,8 @@ Our server's admin calls (`generateLink`), link verification and session refresh
 ## Account enumeration: what holds, and what does not
 
 - **Our form:** known and unknown addresses get the same answer, the same rate limits and the same failure messages (integration tests). The remaining difference is timing: creating an account takes a few milliseconds longer. The mail itself goes only to the address's owner.
-- **Supabase Auth's public API:** every call without a valid Turnstile token fails with the same `captcha_failed` before any address is looked up (integration test). Only past that check does `/otp` with `create_user: false` answer known and unknown addresses differently: "Email logins are disabled" or "Signups not allowed for otp". That is GoTrue's behaviour, not ours.
-- **With a dedicated, undeployed widget for Supabase Auth** (production configuration below), no page of ours mints tokens for those endpoints. Cloudflare's hostname rules keep the site key from working anywhere else. This removes the practical way to reach that `/otp` check, but it rests on Cloudflare's controls and on keeping that widget undeployed. It is not a property of GoTrue.
-- **Stated plainly:** a CAPTCHA slows automated probing; it does not make enumeration impossible. If the Supabase Auth widget were the one `/login` uses, every solved `/login` token could be spent on `/otp` instead. Supabase's per-IP limit on sign-in endpoints (`[auth.rate_limit] sign_in_sign_ups`, 30 per 5 minutes) bounds what remains. **Owner decision (D-037):** accept this residual with the dedicated widget (recommended), or remove it fully by making Supabase Auth reachable only through our server, which is a larger architecture change.
+- **Supabase Auth's public API:** every call fails with the same `captcha_failed` before any address is looked up, with no token or with any token (integration test, `pnpm auth:verify`), because the Auth CAPTCHA secret always fails. Behind that check GoTrue would tell addresses apart: `/otp` with `create_user: false` answers "Email logins are disabled" for an existing account and "Signups not allowed for otp" for an unknown one (observed on GoTrue v2.197.0 with Cloudflare's always-pass key, 2026-10-31). With the always-fail secret nobody reaches that check, whatever challenges they can solve.
+- **Stated plainly:** a CAPTCHA on its own slows automated probing; it does not make enumeration impossible, because people and solving services pass challenges. That is why the Supabase Auth endpoints are not protected by a solvable challenge at all, but closed. The remaining difference is the timing of our own form. **Owner decision (D-037, 2026-10-31):** conditional acceptance of a documented low-severity residual once the safeguards are verified on the hosted project ("Hosted verification" below).
 
 ## Rate limits
 
@@ -98,12 +97,58 @@ Our form's limits are counted in Postgres (`take_sign_in_slot`, migration `20261
   - PREPTA appears only in that footer, and no template contains marketing.
   - A shop name can never add a line to a subject.
 
+## Hosted verification (D-037 conditional acceptance, 2026-10-31)
+
+The owner accepts "a documented low-severity residual account-enumeration risk when the safeguards are working, but not an unverified protection mechanism". This section answers each question. It separates what was verified on a real GoTrue (the local stack, GoTrue v2.197.0) from what still needs the hosted project. **Hosted results are PENDING until they are run; nothing below claims they passed.**
+
+**1. How accounts are created with public sign-up off.** `enable_signup = false` stops Supabase Auth's public `/signup` and `/otp` from creating accounts. Our Server Action calls the admin API, `auth.admin.generateLink` with type `magiclink`, using the service-role key on the server. For an unknown address, GoTrue creates the unconfirmed account in that same call. The admin API is not bound by `enable_signup`. Verified locally (integration tests "answers known and unknown addresses the same way, and both links sign in" and "registers a new owner with a verified address and no privileges"). Hosted: PENDING, one real sign-up through `/login` on the hosted project.
+
+**2. How links are made and delivered with the email provider off.** The email provider setting governs GoTrue's own email sign-in: password sign-in, `/otp`, `/recover`. `generateLink` returns the token hash and sends nothing. Our server builds the `/auth/callback` link and sends it through our `MailTransport` (Mailpit locally; SMTP in production). GoTrue could still send mail for a signed-in account: an email-change confirmation to any address (`PUT /auth/v1/user`) or a reauthentication code (observed locally, 2026-10-31). A send-email hook (`[auth.hook.send_email]`, migration `20261031200000_discard_auth_email.sql`) therefore accepts and discards all of GoTrue's own mail: the email change stays pending forever and nothing is sent (integration test). Production delivery of our mail: PENDING (no SMTP provider yet, DP-29; production email stays off until then).
+
+**3. The Turnstile widget, and the closed Auth endpoints.** There is one widget: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`, rendered on `/login`. Our server checks its token with Cloudflare's siteverify, and Cloudflare must name our own hostname, before anything is counted, created or sent. Supabase Auth's CAPTCHA secret (`SUPABASE_AUTH_CAPTCHA_SECRET`) is Cloudflare's documented always-fail test key. That closes Supabase Auth's public endpoints (`/signup`, `/otp`, `/token?grant_type=password`, `/recover`, `/resend`, `/magiclink`) to direct clients. Our app never calls them.
+
+**4. How the Auth CAPTCHA produces tokens.** It does not need to. An earlier draft of this design used a second widget whose site key would never be deployed. A review found that hostname rules depend on the browser's origin, so an automated browser or a solving service could still obtain tokens for a known site key, and GoTrue checks only `success`, not the hostname. The always-fail secret removes that question: no token passes, whoever made it. Our app uses only the admin API, `/verify` (spending the link) and token refresh, which GoTrue does not CAPTCHA-protect (checked in GoTrue v2.197.0's `isIgnoreCaptchaRoute`, and by the sign-in tests).
+
+**5. Direct requests to the public endpoints.** `pnpm auth:verify` (`scripts/auth-verify.ts`) probes all seven endpoints over plain HTTP for a known and an unknown address, then probes the admin API. It refuses to probe a project whose public settings allow sign-up or any provider, so it cannot create accounts or send mail there. Cloudflare's test secrets stand for real answers: the always-fail key `2x…` refuses every token (an invalid token), and the "token already spent" key `3x…` answers `timeout-or-duplicate`, Cloudflare's answer for a replayed or expired token.
+
+| Run (2026-10-31, local GoTrue v2.197.0) | Command | Result |
+|---|---|---|
+| Auth secret = always-pass test key (the earlier local default) | `pnpm auth:verify` (an earlier version of the same probes; to reproduce, start with `SUPABASE_AUTH_CAPTCHA_SECRET=1x0000000000000000000000000000000AA pnpm db:start`, then run `pnpm auth:verify`, which now fails on purpose) | exit 0; missing token: 14/14 refused for both addresses; a malformed or dummy token got through to GoTrue, which showed the `/otp` difference above |
+| Auth secret = always-fail test key | `pnpm db:stop && SUPABASE_AUTH_CAPTCHA_SECRET=2x0000000000000000000000000000000AA pnpm db:start`, then `pnpm auth:verify` (an earlier version of the same probes; the current script reproduces it) | exit 0; missing, malformed and dummy token: 21/21 refused; admin API: 403 ×3 |
+| Auth secret = "token already spent" test key | the same with `3x0000000000000000000000000000000AA` | exit 0; 21/21 refused; admin API: 403 ×3 |
+| Final configuration: always-fail key is the local default; send-email hook on | `pnpm auth:verify` | exit 0; 28 checks, 0 failed (settings 2, refusals 21, admin API 3, two hosted-only checks skipped) |
+| **Hosted** | the checklist below | **PENDING** |
+
+The always-fail and already-spent runs show that GoTrue asks Cloudflare and refuses on Cloudflare's answer. They are real siteverify calls with Cloudflare's published test keys. With a signed-in user's token, the admin API also answers 403 (integration test).
+
+**6. A valid token cannot be reused to bypass the limits.**
+- Turnstile tokens are single-use and expire after 300 seconds; for a replayed or expired token siteverify answers `success: false` with `timeout-or-duplicate`, and our verifier refuses any `success: false` (integration test). The hosted checklist replays a real `/login` token once.
+- Our limits are counted after the CAPTCHA and do not depend on it: 5 links per address and 20 per IP an hour, keyed by HMAC. The rate-limit test runs with a CAPTCHA that always passes, and the limits hold.
+
+**7. New and existing users, with no account state exposed.** `/login` answers known and unknown addresses the same way, with the same limits and the same failures (integration tests). Direct requests to Supabase Auth are refused the same way for both, with any token.
+
+**8. Privileged Auth functions stay on the server.**
+- The admin API needs the service-role key. Only server-only modules read it (`import "server-only"`), it is never a `NEXT_PUBLIC_` variable, and the e2e bundle scan checks that it never reaches client code.
+- The admin API refuses the anon key and a signed-in user's token (integration test, `pnpm auth:verify`).
+- A signed-in account can still call GoTrue's own user endpoints. `PUT /auth/v1/user` can set a password, which nothing accepts (password sign-in is off and closed), or request an email change, whose mail is discarded. `/reauthenticate` sends nothing, because its mail is discarded too. Roles and memberships live in tables no API role can write (ticket 10).
+- Our Server Actions are `requestLink` (an address and a CAPTCHA token, checked and limited), `confirmSignIn` (spends a link the visitor received; the verified address must match) and `signOut`. None takes a user id, a role or an off-site redirect.
+
+**Residual risk, for the owner's acceptance (low severity).** With the always-fail Auth secret, the `/otp` difference is unreachable for everyone. What remains is the timing of our own form (creating an account takes a few milliseconds longer), bounded by the per-address and per-IP limits. It stays low as long as the hosted settings below hold. `pnpm auth:verify` checks the refusals and the published settings; it cannot read which CAPTCHA secret is set or whether the send-email hook is on, so those two are checked by hand in the dashboard.
+
+**Before the production authentication release gate (ticket 66), on the hosted project:**
+- [ ] Supabase Auth, in the dashboard: `[auth.captcha]` on, provider Turnstile, secret exactly Cloudflare's always-fail test key `2x0000000000000000000000000000000AA` (a real secret for some other widget would also pass the probes, so check the value); the send-email hook on (`pg-functions://postgres/public/discard_auth_email`); public sign-up, the email provider and every other provider off. Side effect: Studio's "Invite user", "Send magic link" and password-recovery buttons send nothing.
+- [ ] `AUTH_VERIFY_TARGET=hosted AUTH_VERIFY_URL=… AUTH_VERIFY_ANON_KEY=… AUTH_VERIFY_KNOWN_EMAIL=<an existing account> AUTH_VERIFY_FOREIGN_TOKEN=<a fresh, unsubmitted token from /login: let the widget solve, then copy `document.querySelector('[name=cf-turnstile-response]').value` in the browser console without submitting, and run within 300 seconds> AUTH_VERIFY_USER_TOKEN=<a signed-in user's access token> pnpm auth:verify` exits 0 with 0 failed and nothing skipped. Use a short-lived test account's token, and do not paste it into shared logs.
+- [ ] As that test account, request an email change to an inbox you control: nothing arrives.
+- [ ] Submit one `/login` token twice (browser devtools, replay the request): the second answer is "The security check didn't go through."
+- [ ] One new owner and one existing owner sign in end to end through `/login`, with the production SMTP transport.
+- [ ] The results, the GoTrue version and the date are recorded here and in STATUS.
+
 ## Production configuration still needed
 
 | Item | Where |
 |---|---|
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`: widget 1, allowed hostname the production domain only (no preview or development hostnames). The server accepts a token only when Cloudflare names exactly the host of `NEXT_PUBLIC_SITE_URL`, so `www` versus the bare domain must match | App environment |
-| `SUPABASE_AUTH_CAPTCHA_SECRET`: widget 2, dedicated to Supabase Auth, its site key never deployed, with `[auth.captcha]` enabled | Hosted Supabase Auth |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`: the `/login` widget, allowed hostname the production domain only (no preview or development hostnames). The server accepts a token only when Cloudflare names exactly the host of `NEXT_PUBLIC_SITE_URL`, so `www` versus the bare domain must match | App environment |
+| `SUPABASE_AUTH_CAPTCHA_SECRET`: Cloudflare's always-fail test key `2x0000000000000000000000000000000AA`, with `[auth.captcha]` enabled (it closes the public Auth endpoints); the send-email hook `public.discard_auth_email` enabled | Hosted Supabase Auth |
 | Public sign-up off, email provider off, anonymous sign-ins off, phone and OAuth providers off, `otp_expiry` 3600, `token_verifications` sized for launch; `enable_confirmations` may stay at the hosted default, because no public sign-up remains | Hosted Supabase Auth (`supabase config push` or the dashboard) |
 | A rate rule for `/login` posts at the host; if a Content Security Policy is added later, it allows `challenges.cloudflare.com` | Host, ticket 66 |
 | `ABUSE_HMAC_SECRET` (long random value) | App environment |

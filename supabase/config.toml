@@ -214,9 +214,10 @@ token_verifications = 30
 web3 = 30
 
 # Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
-# Ticket 07 / D-037: Cloudflare Turnstile protects Supabase Auth's own public endpoints (/otp, /signup, /token with a
-# password, /recover), not only our /login form (docs/AUTH.md). Locally `pnpm db:start` supplies Cloudflare's
-# documented always-pass test secret; the hosted project gets the real secret.
+# Ticket 07 / D-037: the CAPTCHA closes Supabase Auth's own public endpoints (/signup, /otp, /token with a password,
+# /recover, /resend, /magiclink). Our app never calls them (docs/AUTH.md), so the secret is Cloudflare's documented
+# always-fail test key, locally (`pnpm db:start`) and on the hosted project: every token is refused, so no direct
+# client can reach them. /verify and token refresh are not CAPTCHA-protected.
 [auth.captcha]
 enabled = true
 provider = "turnstile"
@@ -281,6 +282,12 @@ max_frequency = "5s"
 # timebox = "24h"
 # Force log out if the user has been inactive longer than the specified duration.
 # inactivity_timeout = "8h"
+
+# D-037: Supabase Auth's own mail (email-change confirmations, reauthentication codes) is discarded; our server sends
+# every mail itself (docs/AUTH.md). Migration 20261031200000_discard_auth_email.sql.
+[auth.hook.send_email]
+enabled = true
+uri = "pg-functions://postgres/public/discard_auth_email"
 
 # This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
 # [auth.hook.before_user_created]

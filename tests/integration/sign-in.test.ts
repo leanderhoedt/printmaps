@@ -405,6 +405,82 @@ describe("account and session boundaries", () => {
     expect(await accountOf(address("public-unknown"))).toBeUndefined()
   })
 
+  it("the public Auth endpoints refuse every CAPTCHA token, for known and unknown addresses alike (D-037)", async () => {
+    // The Auth CAPTCHA secret is Cloudflare's always-fail test key, locally (package.json db:start) and on the hosted
+    // project: our app never calls these endpoints, so no token may open them (docs/AUTH.md "Hosted verification").
+    const known = address("closed-known")
+    const unknown = address("closed-unknown")
+    await service.auth.admin.createUser({ email: known, email_confirm: true })
+    const password = "Probe-pass-123" // gitleaks:allow (test fixture, not a secret)
+    for (const captchaToken of ["any", "XXXX.DUMMY.TOKEN.XXXX"])
+      for (const email of [known, unknown]) {
+        const codes = [
+          (
+            await anon().auth.signInWithOtp({
+              email,
+              options: { shouldCreateUser: false, captchaToken },
+            })
+          ).error?.code,
+          (await anon().auth.signInWithOtp({ email, options: { captchaToken } })).error?.code,
+          (await anon().auth.signUp({ email, password, options: { captchaToken } })).error?.code,
+          (await anon().auth.signInWithPassword({ email, password, options: { captchaToken } }))
+            .error?.code,
+          (await anon().auth.resetPasswordForEmail(email, { captchaToken })).error?.code,
+          (await anon().auth.resend({ type: "signup", email, options: { captchaToken } })).error
+            ?.code,
+        ]
+        expect(codes, `${captchaToken} ${email}`).toEqual(Array(6).fill("captcha_failed"))
+        expect(await inbox(email), email).toEqual([])
+      }
+    expect(await accountOf(unknown)).toBeUndefined()
+  })
+
+  it("a signed-in account cannot make Supabase Auth send mail: email-change and reauthentication mail is discarded (D-037)", async () => {
+    const email = address("mail-probe")
+    const target = address("mail-target")
+    const link = await service.auth.admin.generateLink({ type: "magiclink", email })
+    const client = anon()
+    await client.auth.verifyOtp({
+      token_hash: link.data.properties!.hashed_token,
+      type: link.data.properties!.verification_type as "signup",
+    })
+    expect((await client.auth.updateUser({ email: target })).error).toBeNull()
+    expect((await client.auth.reauthenticate()).error).toBeNull()
+    // The send-email hook (migration 20261031200000) accepts and discards GoTrue's mail; the address is unchanged.
+    expect(await inbox(target)).toEqual([])
+    expect(await inbox(email)).toEqual([])
+    expect((await accountOf(email))?.email).toBe(email)
+  })
+
+  it("the admin API answers only the service role: never the anon key or a signed-in user", async () => {
+    const email = address("admin-probe")
+    const link = await service.auth.admin.generateLink({ type: "magiclink", email })
+    const { data } = await anon().auth.verifyOtp({
+      token_hash: link.data.properties!.hashed_token,
+      type: link.data.properties!.verification_type as "signup",
+    })
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    for (const bearer of [anonKey, data.session!.access_token])
+      for (const [method, path, body] of [
+        ["GET", "/admin/users", undefined],
+        ["POST", "/admin/users", { email: address("admin-made"), email_confirm: true }],
+        ["POST", "/admin/generate_link", { type: "magiclink", email: address("admin-link") }],
+      ] as const) {
+        const response = await fetch(`${API_URL}/auth/v1${path}`, {
+          method,
+          headers: {
+            apikey: anonKey,
+            authorization: `Bearer ${bearer}`,
+            "content-type": "application/json",
+          },
+          body: body && JSON.stringify(body),
+        })
+        expect(response.status, `${method} ${path}`).toBe(403)
+      }
+    expect(await accountOf(address("admin-made"))).toBeUndefined()
+    expect(await accountOf(address("admin-link"))).toBeUndefined()
+  })
+
   it("registers a new owner with a verified address and no privileges", async () => {
     const email = address("new-owner")
     expect(
