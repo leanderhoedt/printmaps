@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
 
-import { ChallengeForm, EnrolForm, FinishSetupForm } from "@/components/admin/mfa-forms"
+import { ChallengeForm, EnrolForm } from "@/components/admin/mfa-forms"
 import { SystemPage } from "@/components/brand/system-page"
 import { staffSession } from "@/lib/auth/staff"
 import { format, messages } from "@/lib/messages"
@@ -11,8 +11,8 @@ import { formatDate } from "@/lib/shops/capability-labels"
 import { panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
-// Ticket 16 (FR-053.4, D-043): adding an authenticator with the operator's set-up code, finishing one added without it,
-// and the challenge at each admin sign-in. Proxy lets only editors and admins reach it; the actions check again.
+// Tickets 16 and 84 (FR-053.4, D-043): adding an authenticator with the operator's set-up code, and the challenge at each
+// admin sign-in. Proxy lets only editors and admins reach it; the actions check again.
 // Removing or replacing an authenticator is the admin's reset (docs/ROLES.md), never self-service.
 export const instant = false
 export const metadata: Metadata = { title: messages.admin.mfa.title }
@@ -20,7 +20,8 @@ export const metadata: Metadata = { title: messages.admin.mfa.title }
 const m = messages.admin.mfa
 
 export default async function MfaPage() {
-  const { access, factor, pendingFactor } = await staffSession()
+  const { access, factor } = await staffSession()
+  if (access.status === "unavailable") throw new Error("The staff check is unavailable") // Proxy answered 503 first
   if (access.status === "expired") redirect("/login")
   if (access.status === "signed_out" || access.status === "no_role") notFound()
 
@@ -29,9 +30,7 @@ export default async function MfaPage() {
       ? [m.title, m.onLede, null]
       : access.enrolled
         ? [m.challengeTitle, m.challengeLede, <ChallengeForm key="challenge" />]
-        : pendingFactor
-          ? [m.pendingTitle, m.pendingLede, <FinishSetupForm key="finish" />]
-          : [m.enrolTitle, m.enrolLede, <EnrolForm key="enrol" />]
+        : [m.enrolTitle, m.enrolLede, <EnrolForm key="enrol" />]
 
   return (
     <SystemPage eyebrow={messages.admin.eyebrow} title={title} lede={lede}>
@@ -43,7 +42,7 @@ export default async function MfaPage() {
             <div>
               <p className="font-semibold">{m.onTitle}</p>
               <p className="text-muted-foreground">
-                {format(m.onBody, { date: formatDate(factor.created_at) })}
+                {format(m.onBody, { date: formatDate(factor.registeredAt ?? factor.createdAt) })}
               </p>
             </div>
           </div>

@@ -1,79 +1,111 @@
 import "server-only"
 
-import type { AMREntry, Factor, SupabaseClient, User } from "@supabase/supabase-js"
+import { headers as requestHeaders } from "next/headers"
 import { connection } from "next/server"
 
-import type { Database } from "@/lib/db/supabase-types"
+import { appDb, type Db } from "@/lib/db/pool"
 
-import { authClient } from "./server"
+import type { Auth } from "./auth"
+import { appAuth } from "./server"
 import { staffAccess, type StaffAccess } from "./staff-access"
 
-// The server's staff check (ticket 16, FR-053.2–5, D-043; ticket 10 hand-off). Every /admin page, Server Action and
-// Proxy decision reads it. Roles and factor registrations come from role_assignments and staff_factors through the
-// user's own verified session (metadata never counts); the assurance level and methods come from the access token after
-// its signature is checked.
+// The server's staff check (tickets 16 and 84, FR-053.2–5, D-043, D-046, ADR-0008). Every /admin page, Server Action
+// and Proxy decision reads it. The session comes from Better Auth's session table (revocation is immediate); roles,
+// the registered factor and this session's step-up come from our own tables through atlas_app. Metadata never counts.
+
+export type StaffFactor = {
+  id: string
+  secretCiphertext: string
+  createdAt: string
+  registeredAt: string | null
+  lastUsedStep: number | null
+}
 
 export type StaffSession = {
-  access: StaffAccess
-  user: User | null
-  /** The verified TOTP factor registered with a set-up code: the one the sign-in challenge uses. */
-  factor: Factor | null
-  /** A verified TOTP factor that no set-up code registered yet (added straight through Supabase Auth). */
-  pendingFactor: Factor | null
+  /** "unavailable": the session or the staff tables could not be read (D-046: 503 for verified staff and monitoring). */
+  access: StaffAccess | { status: "unavailable" }
+  user: { id: string; email: string } | null
+  sessionId: string | null
+  /** The account's factor: registered, or a set-up in progress (registeredAt null). One per account. */
+  factor: StaffFactor | null
 }
 
 const SIGNED_OUT: StaffSession = {
   access: { status: "signed_out" },
   user: null,
+  sessionId: null,
   factor: null,
-  pendingFactor: null,
 }
+const UNAVAILABLE: StaffSession = { ...SIGNED_OUT, access: { status: "unavailable" } }
 
-/** The staff decision for the session this client carries. `now` is in seconds. */
+/** The staff decision for the session in these request headers. `now` is in seconds. */
 export async function readStaffSession(
-  client: SupabaseClient<Database>,
+  auth: Auth,
+  db: Db,
+  headers: Headers,
   now = Date.now() / 1000,
 ): Promise<StaffSession> {
-  // Verified by the Auth server, so a revoked or signed-out session fails here.
-  const { data: userData } = await client.auth.getUser()
-  const user = userData.user
-  if (!user) return SIGNED_OUT
-  const { data } = await client.auth.getClaims()
-  const claims = data?.claims
-  if (!claims || claims.sub !== user.id) return SIGNED_OUT
-  const [roles, registrations] = await Promise.all([
-    client.from("role_assignments").select("role").eq("user_id", user.id),
-    client.from("staff_factors").select("factor_id").eq("user_id", user.id),
-  ])
-  // Fails closed: without the rows, nobody is staff and no factor is registered.
-  for (const { error } of [roles, registrations])
-    if (error) console.error("Staff check failed:", error.message)
-  const registered = new Set(registrations.data?.map((r) => r.factor_id))
-  const verified = (user.factors ?? []).filter(
-    (f) => f.factor_type === "totp" && f.status === "verified",
-  )
-  const factor = verified.find((f) => registered.has(f.id)) ?? null
-  const pendingFactor = verified.find((f) => !registered.has(f.id)) ?? null
-  return {
-    user,
-    factor,
-    pendingFactor,
-    access: staffAccess(
-      {
-        userId: user.id,
-        roles: roles.data?.map((r) => r.role) ?? [],
-        hasRegisteredFactor: factor !== null,
-        hasPendingFactor: pendingFactor !== null,
-        aal: claims.aal,
-        amr: (claims.amr ?? []).filter((m): m is AMREntry => typeof m === "object"),
-      },
-      now,
-    ),
+  let session: Awaited<ReturnType<Auth["api"]["getSession"]>>
+  try {
+    session = await auth.api.getSession({ headers })
+  } catch (error) {
+    console.error(
+      "Staff check: session lookup failed:",
+      error instanceof Error ? error.message : error,
+    )
+    return UNAVAILABLE
+  }
+  if (!session) return SIGNED_OUT
+  const user = { id: session.user.id, email: session.user.email }
+  try {
+    const [roles, factors, stepUps] = await Promise.all([
+      db.query<{ role: string }>("select role from public.role_assignments where user_id = $1", [
+        user.id,
+      ]),
+      db.query<StaffFactor>(
+        `select id, secret_ciphertext as "secretCiphertext", created_at as "createdAt",
+                registered_at as "registeredAt", last_used_step as "lastUsedStep"
+         from public.staff_factors where user_id = $1`,
+        [user.id],
+      ),
+      db.query<{ verified_at: string }>(
+        "select verified_at from public.staff_step_ups where session_id = $1 and user_id = $2",
+        [session.session.id, user.id],
+      ),
+    ])
+    const factor = factors.rows[0] ?? null
+    const stepUp = stepUps.rows[0]
+    const seconds = (at: string | Date) => new Date(at).getTime() / 1000
+    return {
+      user,
+      sessionId: session.session.id,
+      factor,
+      access: staffAccess(
+        {
+          userId: user.id,
+          roles: roles.rows.map((r) => r.role),
+          hasRegisteredFactor: factor?.registeredAt != null,
+          // The session began at sign-in; a step-up adds the TOTP method. Same rule as before (staff-access.ts).
+          aal: stepUp ? "aal2" : "aal1",
+          amr: [
+            { method: "magiclink", timestamp: seconds(session.session.createdAt) },
+            ...(stepUp ? [{ method: "totp", timestamp: seconds(stepUp.verified_at) }] : []),
+          ],
+        },
+        now,
+      ),
+    }
+  } catch (error) {
+    console.error(
+      "Staff check: staff tables unreadable:",
+      error instanceof Error ? error.message : error,
+    )
+    return { ...UNAVAILABLE, user, sessionId: session.session.id }
   }
 }
 
 /** The staff decision for this request's session (Server Components and Server Actions). */
 export async function staffSession() {
   await connection() // the decision reads the clock: request time, never prerendered
-  return readStaffSession(await authClient())
+  return readStaffSession(appAuth(), appDb(), await requestHeaders())
 }

@@ -1,46 +1,18 @@
 import { createHmac } from "node:crypto"
-import type { Page } from "@playwright/test"
-import { createClient } from "@supabase/supabase-js"
+import pg from "pg"
 
 import { expect, test } from "./fixtures"
 import { expectAccessible, expectNoOverflow, isPhone, JOURNEY } from "./helpers"
+import { mailedLink, ownClientIp } from "./mail"
 
-// Ticket 07 (FR-024, COPY §8, TEST-SEAMS S7/S11): an owner signs in with a link from the local inbox (Mailpit), sees
-// the signed-in state and signs out; a bad link says so; visitors never get a session. The service-role client (test
-// runner only) fills the rate limit for one test, and each test deletes its own user (projects run in parallel).
-const INBOX = process.env.LOCAL_INBOX_URL!
+// Tickets 07 and 83 (FR-024, COPY §8, TEST-SEAMS S7/S11, D-037): an owner signs in with a link from the local inbox
+// (Mailpit), sees the signed-in state and signs out; a bad link says so; visitors never get a session; no Better Auth
+// or database endpoint is served. The test runner checks and cleans up as the migration owner, and each test deletes
+// its own user (projects run in parallel).
 const DOMAIN = "sign-in-e2e.example.test"
-const service = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  {
-    auth: { persistSession: false, autoRefreshToken: false },
-  },
-)
-
-/** Each test is its own client (as the platform's x-forwarded-for shows it), so tests never share an IP limit. */
-const ownClientIp = (page: Page) =>
-  page.setExtraHTTPHeaders({
-    "x-forwarded-for": `198.51.100.${Math.floor(Math.random() * 250) + 1}, 10.0.0.1`,
-  })
-
-type InboxMessage = { ID: string; To: { Address: string }[] }
-/** The sign-in link mailed to `to`, waiting for Mailpit to receive it. */
-async function mailedLink(to: string) {
-  let id: string | undefined
-  await expect(async () => {
-    const search = await fetch(
-      new URL(`/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`, INBOX),
-    )
-    const { messages } = (await search.json()) as { messages: InboxMessage[] }
-    id = messages.find((m) => m.To.some((t) => t.Address === to))?.ID
-    expect(id).toBeDefined()
-  }).toPass()
-  const { Text } = (await (await fetch(new URL(`/api/v1/message/${id}`, INBOX))).json()) as {
-    Text: string
-  }
-  return new URL(/http\S+\/auth\/callback\S+/.exec(Text)![0])
-}
+const admin = new pg.Pool({ connectionString: process.env.DATABASE_URL_ADMIN, max: 2 })
+test.afterAll(() => admin.end())
+const isSession = (name: string) => name.startsWith("atlas.") || name.startsWith("__Secure-atlas.")
 
 test("/login: heading, form and the owner entry in the header, accessible", async ({
   page,
@@ -86,12 +58,12 @@ test(
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Finish signing in")
     await expect(page.getByRole("main")).toContainText(`Sign in to Print Shop Atlas as ${email}.`)
     await expectAccessible(page)
-    expect((await page.context().cookies()).filter((c) => c.name.startsWith("sb-"))).toEqual([])
+    expect((await page.context().cookies()).filter((c) => isSession(c.name))).toEqual([])
     await page.getByRole("button", { name: "Sign in" }).click()
     await expect(page).toHaveURL(/\/login$/)
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("You're signed in.")
     await expect(page.getByRole("main")).toContainText(`Signed in as ${email}.`)
-    const session = (await page.context().cookies()).filter((c) => c.name.startsWith("sb-"))
+    const session = (await page.context().cookies()).filter((c) => isSession(c.name))
     expect(session.length).toBeGreaterThan(0)
     for (const cookie of session) expect([cookie.httpOnly, cookie.sameSite]).toEqual([true, "Lax"])
 
@@ -103,28 +75,20 @@ test(
 
     await page.getByRole("button", { name: "Sign out" }).click()
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sign in")
-    expect(
-      (await page.context().cookies()).filter((c) => c.name.startsWith("sb-") && c.value),
-    ).toEqual([])
-    const { data } = await service.auth.admin.listUsers({ perPage: 1000 })
-    for (const user of data.users.filter((u) => u.email === email))
-      await service.auth.admin.deleteUser(user.id)
+    expect((await page.context().cookies()).filter((c) => isSession(c.name) && c.value)).toEqual([])
+    await admin.query('delete from auth."user" where email = $1', [email])
   },
 )
 
 test("a bad or used link returns to /login with a message", async ({ page }) => {
   const message = "This sign-in link has expired or was already used. Ask for a new one below."
   // A well-formed link with a token that does not exist: the confirm button reports it.
-  await page.goto(`/auth/callback?token_hash=not-a-token&type=magiclink&email=a%40${DOMAIN}`)
+  await page.goto(`/auth/callback?token=notatokennotatokennotatoken&email=a%40${DOMAIN}`)
   await page.getByRole("button", { name: "Sign in" }).click()
   await expect(page).toHaveURL(/\/login\?link=invalid$/)
   await expect(page.getByRole("main").getByRole("alert")).toHaveText(message)
   // Malformed links go straight back.
-  for (const query of [
-    "?type=recovery&token_hash=x&email=a%40b.be",
-    "?token_hash=x&type=magiclink",
-    "",
-  ]) {
+  for (const query of ["?email=a%40b.be", "?token=x", ""]) {
     await page.goto(`/auth/callback${query}`)
     await expect(page).toHaveURL(/\/login\?link=invalid$/)
     await expect(page.getByRole("main").getByRole("alert")).toHaveText(message)
@@ -132,24 +96,35 @@ test("a bad or used link returns to /login with a message", async ({ page }) => 
 })
 
 test("a forged session cookie signs nobody in", async ({ page, context }) => {
-  const ref = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname.split(".")[0]
-  const forged = {
-    access_token: "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.forged", // gitleaks:allow (test fixture, not a secret)
-    refresh_token: "x",
-    expires_at: 4102444800,
-    token_type: "bearer",
-    user: { id: "x", email: "admin@example.test" },
-  }
   await context.addCookies([
-    {
-      name: `sb-${ref}-auth-token`,
-      value: `base64-${Buffer.from(JSON.stringify(forged)).toString("base64url")}`,
-      url: "http://localhost:3100",
-    },
+    { name: "atlas.session_token", value: "forged.signature", url: "http://localhost:3100" },
   ])
   await page.goto("/login")
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sign in")
-  await expect(page.getByRole("main")).not.toContainText("admin@example.test")
+})
+
+test("no Better Auth or database endpoint is served (D-037, ADR-0008)", async ({
+  request,
+}, info) => {
+  test.skip(info.project.name !== "1440x900-light", "server checks run once")
+  for (const [method, path] of [
+    ["POST", "/api/auth/sign-in/magic-link"],
+    ["GET", "/api/auth/magic-link/verify?token=x"],
+    ["GET", "/api/auth/get-session"],
+    ["POST", "/api/auth/sign-up/email"],
+    ["GET", "/rest/v1/shops"],
+    ["POST", "/auth/v1/otp"],
+  ] as const) {
+    const res = await request.fetch(path, {
+      method,
+      data: method === "POST" ? { email: `probe@${DOMAIN}` } : undefined,
+    })
+    expect(res.status(), `${method} ${path}`).toBe(404)
+  }
+  const { rows } = await admin.query('select 1 from auth."user" where email = $1', [
+    `probe@${DOMAIN}`,
+  ])
+  expect(rows).toEqual([])
 })
 
 test("over the limit, the form says when to try again, and nothing is sent", async ({
@@ -159,9 +134,10 @@ test("over the limit, the form says when to try again, and nothing is sent", asy
   const key = createHmac("sha256", process.env.ABUSE_HMAC_SECRET!)
     .update(`email:${email}`)
     .digest("hex")
-  await service
-    .from("sign_in_requests")
-    .insert(Array.from({ length: 5 }, () => ({ key_hash: key })))
+  await admin.query(
+    "insert into public.sign_in_requests (key_hash) select $1 from generate_series(1, 5)",
+    [key],
+  )
   await ownClientIp(page)
   await page.goto("/login")
   await page.getByLabel("Work email").fill(email)
@@ -184,9 +160,9 @@ test("Use a different email starts again with an empty form", async ({ page }, i
   await page.getByRole("button", { name: "Use a different email" }).click()
   await expect(page.getByLabel("Work email")).toHaveValue("")
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sign in")
-  const { data } = await service.auth.admin.listUsers({ perPage: 1000 })
-  for (const user of data.users.filter((u) => u.email === email))
-    await service.auth.admin.deleteUser(user.id)
+  // A request makes no account (only a confirmed link does), so there is nothing to delete.
+  const { rows } = await admin.query('select 1 from auth."user" where email = $1', [email])
+  expect(rows).toEqual([])
 })
 
 test("visitors browse without a session: no cookie on the home page, a profile, /about or /explore", async ({

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest"
 // Ticket 06 (FR-050, TEST-SEAMS ground rules): the local seed holds only labelled synthetic shops. Every shop row, in
 // every insert into public.shops, is `is_demo` and named "Demo …"; every web address is under the reserved `.example`
 // domain; no email address uses a real domain. Real-looking data fails here before it can be mistaken for a listing.
-const seed = readFileSync(new URL("../../supabase/seed.sql", import.meta.url), "utf8")
+const seed = readFileSync(new URL("../../db/seed.sql", import.meta.url), "utf8")
 
 /** Every row of every `insert into public.shops … values …;` statement, one tuple per line. */
 export const shopRows = (sql: string) =>
@@ -33,11 +33,11 @@ export function seedProblems(sql: string): string[] {
 }
 
 describe("seed lint", () => {
-  it("finds the D01–D22 shops in supabase/seed.sql", () => {
+  it("finds the D01–D22 shops in db/seed.sql", () => {
     expect(shopRows(seed).length).toBeGreaterThanOrEqual(22)
   })
 
-  it("supabase/seed.sql holds only labelled synthetic data", () => {
+  it("db/seed.sql holds only labelled synthetic data", () => {
     expect(seedProblems(seed)).toEqual([])
   })
 

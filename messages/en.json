@@ -356,10 +356,8 @@
       "setupCodeLabel": "Set-up code from your admin",
       "setupCodeHint": "12 letters and digits, given to you in person or by phone. It works once, for 24 hours.",
       "setupInvalid": "That set-up code isn't valid, or it has expired or been used. Ask your admin for a new one.",
-      "pendingTitle": "Finish setting up two-step verification",
-      "pendingLede": "An authenticator was added to this account without a set-up code. If you added it, enter your set-up code and the current code from that app. If you didn't, don't continue: ask an admin to reset two-step verification.",
-      "finish": "Finish set-up",
-      "onLede": "Each admin sign-in asks for a code from your authenticator app."
+      "onLede": "Each admin sign-in asks for a code from your authenticator app.",
+      "limited": "Too many tries. Wait a few minutes, then try again."
     }
   }
 }

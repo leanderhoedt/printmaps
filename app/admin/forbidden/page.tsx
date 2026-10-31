@@ -16,6 +16,7 @@ const m = messages.admin
 
 export default async function AdminForbiddenPage() {
   const { access } = await staffSession()
+  if (access.status === "unavailable") throw new Error("The staff check is unavailable") // Proxy answered 503 first
   if (access.status === "allowed") redirect("/admin")
   if (access.status !== "needs_mfa") notFound()
   return (

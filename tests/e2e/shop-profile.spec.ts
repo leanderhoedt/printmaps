@@ -149,7 +149,10 @@ test.describe("shop profile: server responses (S6)", () => {
       // A URL's password is the secret part; the whole URL would also contain it.
       return name.startsWith("DATABASE_URL_") ? [new URL(value).password] : [value]
     })
-    expect(secrets.length, "set the database URLs and secrets (pnpm db:env)").toBeGreaterThanOrEqual(5)
+    expect(
+      secrets.length,
+      "set the database URLs and secrets (pnpm db:env)",
+    ).toBeGreaterThanOrEqual(5)
     const files = (dir: string): string[] =>
       readdirSync(dir).flatMap((f) =>
         statSync(join(dir, f)).isDirectory() ? files(join(dir, f)) : [join(dir, f)],

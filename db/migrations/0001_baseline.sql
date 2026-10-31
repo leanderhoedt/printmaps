@@ -666,6 +666,9 @@ create policy "app manages auth records" on auth.session for all to atlas_app us
 create policy "app manages auth records" on auth.account for all to atlas_app using (true) with check (true);
 create policy "app manages auth records" on auth.verification for all to atlas_app using (true) with check (true);
 grant usage on schema auth to atlas_app, atlas_operator;
+-- Better Auth names its tables without a schema; the app role finds them in `auth` (a role setting, so it also holds
+-- behind Neon's connection pooler, which does not pass startup options).
+alter role atlas_app set search_path = public, auth;
 grant select, insert, update, delete on auth."user", auth.session, auth.account, auth.verification to atlas_app;
 
 create policy "app reads factors" on public.staff_factors for select to atlas_app using (true);
@@ -682,6 +685,7 @@ create policy "app uses codes" on public.staff_enrolment_codes for delete to atl
 grant select (user_id, code_hash, expires_at), delete on public.staff_enrolment_codes to atlas_app;
 create policy "app records step-ups" on public.staff_step_ups for all to atlas_app using (true) with check (true);
 grant select, insert, delete on public.staff_step_ups to atlas_app;
+grant update (verified_at, factor_id) on public.staff_step_ups to atlas_app; -- a new code refreshes the step-up
 grant execute on function public.setup_code_hash(text), public.setup_code_valid(uuid, text),
   public.register_staff_factor(uuid, text, uuid) to atlas_app;
 

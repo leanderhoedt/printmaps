@@ -1,16 +1,23 @@
 import pg from "pg"
 
 // Test-side database connections (ticket 82): the same login roles the app uses, and the migration owner for setup.
-// Values arrive as the app reads them (lib/db/pool.ts): dates as text, counts and areas as numbers.
-pg.types.setTypeParser(pg.types.builtins.DATE, (v) => v)
-pg.types.setTypeParser(pg.types.builtins.TIMESTAMPTZ, (v) => v)
-pg.types.setTypeParser(pg.types.builtins.INT8, (v) => Number(v))
-pg.types.setTypeParser(pg.types.builtins.NUMERIC, (v) => Number(v))
+// Values arrive as the app reads them (lib/db/pool.ts): dates as text, counts and areas as numbers. Per pool, so a
+// Better Auth instance in the same test keeps its Date objects.
+const parsers: Record<number, (value: string) => unknown> = {
+  [pg.types.builtins.DATE]: (v) => v,
+  [pg.types.builtins.TIMESTAMPTZ]: (v) => v,
+  [pg.types.builtins.INT8]: (v) => Number(v),
+  [pg.types.builtins.NUMERIC]: (v) => Number(v),
+}
+const types = {
+  getTypeParser: ((oid: number, format?: "text" | "binary") =>
+    parsers[oid] ?? pg.types.getTypeParser(oid, format)) as typeof pg.types.getTypeParser,
+}
 
 const pool = (name: string) => {
   const connectionString = process.env[name]
   if (!connectionString) throw new Error(`Set ${name} (pnpm db:env).`)
-  return new pg.Pool({ connectionString, max: 2 })
+  return new pg.Pool({ connectionString, max: 2, types })
 }
 
 /** Pools for one test file; call `end()` in afterAll. */

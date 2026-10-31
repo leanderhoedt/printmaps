@@ -3,6 +3,7 @@ import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server"
 import { NextRequest } from "next/server"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
+import { endPools } from "../../lib/db/pool"
 import { config, proxy } from "../../proxy"
 
 // ADR-0007 §4 and its amendment: the status check covers every path under a listing, and fails closed with a generic,
@@ -16,25 +17,22 @@ const listen = (server: Server) =>
 const silent = createServer(() => {}) // accepts connections and never answers
 let silentDatabase = ""
 let closedDatabase = ""
-const real = {
-  url: process.env.NEXT_PUBLIC_SUPABASE_URL,
-  key: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-}
+const real = process.env.DATABASE_URL_PUBLIC
 beforeAll(async () => {
-  silentDatabase = `http://127.0.0.1:${await listen(silent)}`
+  silentDatabase = `postgres://atlas_public:x@127.0.0.1:${await listen(silent)}/atlas`
   const probe = createServer()
-  closedDatabase = `http://127.0.0.1:${await listen(probe)}`
+  closedDatabase = `postgres://atlas_public:x@127.0.0.1:${await listen(probe)}/atlas`
   probe.close() // nothing listens on that port any more
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-anon-key" // so the client is built and the request is sent
 })
-afterAll(() => {
+afterAll(async () => {
   silent.close()
-  process.env.NEXT_PUBLIC_SUPABASE_URL = real.url
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = real.key
+  process.env.DATABASE_URL_PUBLIC = real
+  await endPools()
 })
 
-const statusCheck = (database: string) => {
-  process.env.NEXT_PUBLIC_SUPABASE_URL = database
+const statusCheck = async (database: string) => {
+  process.env.DATABASE_URL_PUBLIC = database
+  await endPools() // the next query connects to this database
   return proxy(new NextRequest("http://localhost/shops/demo-print-house-01"))
 }
 

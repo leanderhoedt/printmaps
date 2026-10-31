@@ -4,7 +4,6 @@ import { useActionState } from "react"
 
 import {
   enrol,
-  finishSetup,
   verify,
   type CodeError,
   type CodeState,
@@ -18,14 +17,15 @@ import { messages } from "@/lib/messages"
 import { panel } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
-// Ticket 16 (D-043): adding an authenticator with the operator's set-up code, finishing a factor added without one, and
-// the challenge at each admin sign-in (COMPONENT-STATES §1 button and field states, §6 error banner). The server decides
+// Tickets 16 and 84 (D-043): adding an authenticator with the operator's set-up code, and the challenge at each admin
+// sign-in (COMPONENT-STATES §1 button and field states, §6 error banner). The server decides
 // every step (app/admin/mfa/actions.ts).
 const m = messages.admin.mfa
 const ERRORS: Record<CodeError, string> = {
   format: m.codeFormat,
   invalid: m.codeInvalid,
   setup: m.setupInvalid,
+  limited: m.limited,
   failed: m.failed,
 }
 
@@ -95,7 +95,7 @@ export function EnrolForm() {
     <form action={action} className={cn(panel, "mt-8 grid max-w-reading gap-5 p-6")}>
       <FormError error={state.error} />
       <p>{m.enrolScan}</p>
-      {/* Supabase Auth draws the QR code as a black-on-white SVG data URL, holding the same key as the text below. It
+      {/* The server draws the QR code as a black-on-white SVG data URL (uqr), holding the same key as the text below. It
           sits on the fixed light ground (D-041), so it scans in dark mode too. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -112,20 +112,6 @@ export function EnrolForm() {
       <CodeField invalid={state.error === "invalid" || state.error === "format"} />
       <Button type="submit" disabled={pending} className="justify-self-start">
         {pending ? m.checking : m.enrolConfirm}
-      </Button>
-    </form>
-  )
-}
-
-export function FinishSetupForm() {
-  const [state, action, pending] = useActionState(finishSetup, {} as CodeState)
-  return (
-    <form action={action} className="mt-8 grid max-w-reading gap-5">
-      <FormError error={state.error} />
-      <SetupCodeField invalid={state.error === "setup"} />
-      <CodeField invalid={state.error === "invalid"} />
-      <Button type="submit" disabled={pending} className="justify-self-start">
-        {pending ? m.checking : m.finish}
       </Button>
     </form>
   )

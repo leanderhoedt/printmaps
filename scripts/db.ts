@@ -8,6 +8,8 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import pg from "pg"
 
+import { seal } from "../lib/auth/secret-box.ts"
+
 const MIGRATIONS = "db/migrations"
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/
 
@@ -77,7 +79,7 @@ async function run(url: string, sql: string, values: unknown[] = []) {
   }
 }
 
-/** Local only: an empty database, every migration, then the demo seed. */
+/** Local only: an empty database, every migration, the demo seed, the login roles' passwords and the MFA fixture. */
 async function reset(url: string) {
   localOnly(url)
   const database = new URL(url).pathname.slice(1)
@@ -85,6 +87,8 @@ async function reset(url: string) {
   await run(withDatabase(url, "postgres"), `create database "${database}"`)
   const applied = await migrate(url)
   if (existsSync("db/seed.sql")) await run(url, readFileSync("db/seed.sql", "utf8"))
+  await applyPasswords(url, process.env)
+  await seedStaffFactor(url, process.env.MFA_ENCRYPTION_KEY)
   return applied
 }
 
@@ -95,26 +99,62 @@ const LOGIN_ROLES = {
   DATABASE_URL_OPERATOR: "atlas_operator",
 } as const
 
-/** Local only: gives the login roles fresh passwords and writes their URLs and local secrets into .env.local. */
+/** Gives each existing login role the password its URL in `env` carries. */
+async function applyPasswords(url: string, env: Record<string, string | undefined>) {
+  for (const [name, role] of Object.entries(LOGIN_ROLES)) {
+    const password = env[name] ? new URL(env[name]!).password : ""
+    const exists = (await run(url, "select 1 from pg_roles where rolname = $1", [role])).rowCount
+    if (exists && /^[A-Za-z0-9_-]+$/.test(password))
+      await run(url, `alter role ${role} password '${password}'`)
+  }
+}
+
+/**
+ * U-ADMIN's registered TOTP factor with the public fixture secret (FR-053.7, tests/support/totp.ts), sealed with this
+ * environment's key so the app can open it. Local fixtures only (the account is in db/seed.sql).
+ */
+async function seedStaffFactor(url: string, key: string | undefined) {
+  if (!key) return
+  await run(
+    url,
+    `insert into public.staff_factors (user_id, secret_ciphertext, registered_at)
+     select id, $1, '2026-08-01' from auth."user" where email = 'u-admin@fixtures.example.test'
+     on conflict (user_id) do nothing`,
+    [seal("JBSWY3DPEHPK3PXP", key)], // gitleaks:allow (public test fixture)
+  )
+}
+
+/**
+ * Local only: writes the database URLs and local secrets into .env.local, keeping values already there (so a reset
+ * keeps working sessions and sealed secrets), and gives existing login roles those passwords.
+ */
 async function env(url: string) {
   localOnly(url)
+  const lines = existsSync(".env.local") ? readFileSync(".env.local", "utf8").split("\n") : []
+  const current = Object.fromEntries(
+    lines
+      .filter((l) => /^[A-Z_]+=/.test(l))
+      .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]),
+  )
+  const keep = (name: string, make: () => string) => current[name] || make()
   const values: Record<string, string> = {
     DATABASE_URL_ADMIN: url,
     LOCAL_INBOX_URL: "http://127.0.0.1:55025",
-    BETTER_AUTH_SECRET: randomBytes(32).toString("base64url"),
-    MFA_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
+    BETTER_AUTH_SECRET: keep("BETTER_AUTH_SECRET", () => randomBytes(32).toString("base64url")),
+    MFA_ENCRYPTION_KEY: keep("MFA_ENCRYPTION_KEY", () => randomBytes(32).toString("base64")),
+    ABUSE_HMAC_SECRET: keep("ABUSE_HMAC_SECRET", () => randomBytes(32).toString("hex")),
+    NEXT_PUBLIC_SITE_URL: keep("NEXT_PUBLIC_SITE_URL", () => "http://localhost:3000"),
+    MAIL_FROM: keep("MAIL_FROM", () => "atlas@localhost"),
+    DEMO_MODE: keep("DEMO_MODE", () => "true"),
   }
   for (const [name, role] of Object.entries(LOGIN_ROLES)) {
-    const password = randomBytes(18).toString("base64url")
-    const exists = (await run(url, "select 1 from pg_roles where rolname = $1", [role])).rowCount
-    if (exists) await run(url, `alter role ${role} password '${password}'`)
-    const u = new URL(url)
+    const u = new URL(current[name] || url)
     u.username = role
-    u.password = password
+    if (!current[name]) u.password = randomBytes(18).toString("base64url")
     values[name] = u.href
   }
+  await applyPasswords(url, values)
   // Keep every other line (the app's other settings) and replace only these.
-  const lines = existsSync(".env.local") ? readFileSync(".env.local", "utf8").split("\n") : []
   const kept = lines.filter((line) => !Object.keys(values).some((k) => line.startsWith(`${k}=`)))
   writeFileSync(
     ".env.local",

@@ -6,9 +6,9 @@ import { redirect } from "next/navigation"
 import { auditAccount } from "@/lib/auth/audit"
 import { captchaVerifier } from "@/lib/auth/captcha"
 import { safeNext } from "@/lib/auth/redirect"
-import { authClient } from "@/lib/auth/server"
-import { normalizeEmail, requestSignInLink, type SignInState } from "@/lib/auth/sign-in"
-import { serviceDb } from "@/lib/db/service-client"
+import { appAuth } from "@/lib/auth/server"
+import { confirmSignInLink, requestSignInLink, type SignInState } from "@/lib/auth/sign-in"
+import { appDb } from "@/lib/db/pool"
 import { mailTransport } from "@/lib/mail/transport"
 
 // Ticket 07 (docs/AUTH.md). Server Actions check the request's origin (Next.js); every input is validated here or in
@@ -22,7 +22,8 @@ export async function requestLink(_previous: SignInState, form: FormData): Promi
     { email: form.get("email"), captchaToken: form.get("cf-turnstile-response") },
     ip,
     {
-      admin: serviceDb(),
+      auth: appAuth(),
+      db: appDb(),
       transport: mailTransport(),
       siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
       hmacSecret: process.env.ABUSE_HMAC_SECRET,
@@ -37,32 +38,22 @@ export async function requestLink(_previous: SignInState, form: FormData): Promi
  * the visitor in silently.
  */
 export async function confirmSignIn(form: FormData) {
-  const tokenHash = form.get("token_hash")
-  const type = form.get("type")
-  const email = normalizeEmail(form.get("email"))
-  if (
-    typeof tokenHash !== "string" ||
-    !tokenHash ||
-    (type !== "magiclink" && type !== "signup") ||
-    !email
+  const user = await confirmSignInLink(
+    appAuth(),
+    { token: form.get("token"), email: form.get("email") },
+    await headers(),
   )
-    redirect("/login?link=invalid")
-  const auth = await authClient()
-  const { data, error } = await auth.auth.verifyOtp({ token_hash: tokenHash, type })
-  if (error || !data.user || data.user.email !== email) {
-    if (!error) await auth.auth.signOut({ scope: "local" })
-    redirect("/login?link=invalid")
-  }
+  if (!user) redirect("/login?link=invalid")
   // FR-053.6: editor and admin sign-ins are audited; owners' are not kept (docs/05 data minimisation).
-  const { data: roles } = await auth
-    .from("role_assignments")
-    .select("role")
-    .eq("user_id", data.user.id)
-  if (roles?.length) await auditAccount("auth.signed_in", data.user.id)
+  const { rowCount } = await appDb().query(
+    "select 1 from public.role_assignments where user_id = $1",
+    [user.id],
+  )
+  if (rowCount) await auditAccount("auth.signed_in", user.id)
   redirect(safeNext(form.get("next")))
 }
 
 export async function signOut() {
-  await (await authClient()).auth.signOut()
+  await appAuth().api.signOut({ headers: await headers() })
   redirect("/login")
 }

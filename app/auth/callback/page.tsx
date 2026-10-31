@@ -28,15 +28,9 @@ export default function CallbackPage({ searchParams }: PageProps<"/auth/callback
 }
 
 async function Confirm({ searchParams }: Pick<PageProps<"/auth/callback">, "searchParams">) {
-  const { token_hash: tokenHash, type, email: rawEmail, next } = await searchParams
+  const { token, email: rawEmail, next } = await searchParams
   const email = normalizeEmail(rawEmail)
-  if (
-    typeof tokenHash !== "string" ||
-    !tokenHash ||
-    (type !== "magiclink" && type !== "signup") ||
-    !email
-  )
-    redirect("/login?link=invalid")
+  if (typeof token !== "string" || !token || !email) redirect("/login?link=invalid")
   const [before, after] = around(messages.auth.confirmLede, "email")
   return (
     <>
@@ -46,8 +40,7 @@ async function Confirm({ searchParams }: Pick<PageProps<"/auth/callback">, "sear
         {after}
       </p>
       <form action={confirmSignIn} className="mt-8 grid max-w-reading justify-items-start gap-4">
-        <input type="hidden" name="token_hash" value={tokenHash} />
-        <input type="hidden" name="type" value={type} />
+        <input type="hidden" name="token" value={token} />
         <input type="hidden" name="email" value={email} />
         {typeof next === "string" ? <input type="hidden" name="next" value={next} /> : null}
         <Button type="submit">{messages.auth.confirmButton}</Button>

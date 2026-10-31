@@ -1,32 +1,37 @@
 import type { Page } from "@playwright/test"
-import { createClient } from "@supabase/supabase-js"
-import postgres from "postgres"
+import pg from "pg"
 
 import { totp } from "../support/totp"
 import { expect, test } from "./fixtures"
 import { expectAccessible, expectNoOverflow, JOURNEY, once, oncePerEngine } from "./helpers"
+import { signInByMail } from "./mail"
 
-// Ticket 16 (FR-053.3–6, TEST-SEAMS S4, scenario 16): /admin answers 403 until an editor has a verified second factor;
-// enrolment, the challenge at each sign-in, removal, and the audit trail. Each test makes its own account and role
-// (projects run in parallel) and deletes it. Sign-ins and codes count against Supabase Auth's per-IP limits, which all
-// tests share, so the flows run once per engine and the width sweep runs once.
+// Tickets 16 and 84 (FR-053.3–6, TEST-SEAMS S4, scenario 16): /admin answers 403 until an editor has a registered second
+// factor entered in this session; enrolment with a set-up code, the challenge at each sign-in, and the audit trail. Each
+// test makes its own account and role (projects run in parallel) and deletes it; sign-ins go through /login and the
+// mailed link. The flows run once per engine and the width sweep once, to keep the run short.
 const DOMAIN = "admin-e2e.example.test"
-const service = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  { auth: { persistSession: false, autoRefreshToken: false } },
-)
-const sql = postgres(process.env.ROLES_DATABASE_URL!, { max: 1, onnotice: () => {} })
-test.afterAll(() => sql.end())
+// The test runner sets up and cleans up as the migration owner, never through the app.
+const admin = new pg.Pool({ connectionString: process.env.DATABASE_URL_ADMIN, max: 2 })
+test.afterAll(() => admin.end())
 
-/** Grants or revokes a role over the privileged connection, as `pnpm roles` does (with its audit event). */
-const setRole = (userId: string, grant: boolean) =>
-  sql.begin(async (tx) => {
-    await tx`select set_config('app.actor', 'e2e', true)`
-    await (grant
-      ? tx`insert into public.role_assignments (user_id, role, granted_by) values (${userId}, 'editor', 'e2e')`
-      : tx`delete from public.role_assignments where user_id = ${userId}`)
-  })
+/** Grants or revokes the editor role as `pnpm roles` does (with its audit event). */
+async function setRole(userId: string, grant: boolean) {
+  const client = await admin.connect()
+  try {
+    await client.query("begin")
+    await client.query("select set_config('app.actor', 'e2e', true)")
+    await client.query(
+      grant
+        ? "insert into public.role_assignments (user_id, role, granted_by) values ($1, 'editor', 'e2e')"
+        : "delete from public.role_assignments where user_id = $1",
+      [userId],
+    )
+    await client.query("commit")
+  } finally {
+    client.release()
+  }
+}
 
 /** The set-up code each test editor gets, as `pnpm roles grant` would issue one (D-043). */
 const SETUP_CODE = "E2E0-TEST-CODE"
@@ -34,37 +39,30 @@ const SETUP_CODE = "E2E0-TEST-CODE"
 /** A fresh account, with the editor role and a set-up code unless `editor` is false. Returns its email, id and a cleanup. */
 async function account(name: string, editor = true) {
   const email = `${name.replace(/\W/g, "-")}-${Date.now()}@${DOMAIN}`
-  const created = await service.auth.admin.createUser({ email, email_confirm: true })
-  if (created.error) throw created.error
-  const id = created.data.user.id
+  const { rows } = await admin.query<{ id: string }>(
+    `insert into auth."user" (email, "emailVerified") values ($1, true) returning id`,
+    [email],
+  )
+  const id = rows[0]!.id
   if (editor) {
     await setRole(id, true)
-    await sql`insert into public.staff_enrolment_codes (user_id, code_hash, expires_at, created_by)
-              values (${id}, public.setup_code_hash(${SETUP_CODE}), now() + interval '1 hour', 'e2e')`
+    await admin.query(
+      `insert into public.staff_enrolment_codes (user_id, code_hash, expires_at, created_by)
+       values ($1, public.setup_code_hash($2), now() + interval '1 hour', 'e2e')`,
+      [id, SETUP_CODE],
+    )
   }
   return {
     email,
     id,
     remove: async () => {
       if (editor) await setRole(id, false)
-      await service.auth.admin.deleteUser(id)
+      await admin.query('delete from auth."user" where id = $1', [id])
     },
   }
 }
 
-/** Signs in through the app's own confirm page, with a link made for the address (as the mail would carry it). */
-async function signIn(page: Page, email: string) {
-  const link = await service.auth.admin.generateLink({ type: "magiclink", email })
-  if (link.error) throw link.error
-  const query = new URLSearchParams({
-    token_hash: link.data.properties.hashed_token,
-    type: "magiclink",
-    email,
-  })
-  await page.goto(`/auth/callback?${query}`)
-  await page.getByRole("button", { name: "Sign in" }).click()
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("You're signed in.")
-}
+const signIn = signInByMail
 
 /** Sets up TOTP at /admin/mfa through the page, with the set-up code, and returns the key it showed. */
 async function enrol(page: Page) {
@@ -135,13 +133,16 @@ test(
       await expect(page.getByRole("main").getByRole("alert")).toHaveText(
         "That code didn't work. Codes change every 30 seconds: enter the current one.",
       )
-      await page.getByLabel("6-digit code").fill(totp(key))
+      // The enrolment code's step cannot be used again (no replay), so the next step's code, which the window accepts.
+      await page.getByLabel("6-digit code").fill(totp(key, Date.now() + 30_000))
       await page.getByRole("button", { name: "Verify" }).click()
       await expect(page).toHaveURL(/\/admin$/)
 
       // FR-053.6: sign-ins, factor changes and the role change are in the audit trail.
-      const events = await sql<{ action: string }[]>`
-        select action from public.audit_events where subject_user = ${editor.id} order by id`
+      const { rows: events } = await admin.query<{ action: string }>(
+        "select action from public.audit_events where subject_user = $1 order by id",
+        [editor.id],
+      )
       expect(events.map((e) => e.action)).toEqual([
         "role.granted",
         "auth.signed_in",

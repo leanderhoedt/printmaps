@@ -1,135 +1,148 @@
 "use server"
 
+import { createHmac } from "node:crypto"
+import { headers } from "next/headers"
 import { redirect } from "next/navigation"
+import { renderSVG } from "uqr"
 
 import { auditAccount } from "@/lib/auth/audit"
-import { authClient } from "@/lib/auth/server"
+import { open, seal } from "@/lib/auth/secret-box"
+import { appAuth } from "@/lib/auth/server"
 import { isSetupCode, setupCodeValid } from "@/lib/auth/setup-code"
 import { readStaffSession } from "@/lib/auth/staff"
-import { serviceDb } from "@/lib/db/service-client"
+import { generateSecret, otpauthUri, verifyTotp } from "@/lib/auth/totp"
+import { appDb } from "@/lib/db/pool"
 import { messages } from "@/lib/messages"
 
-// Ticket 16 (FR-053.3–6, D-043). Each action reads the staff decision itself from the verified session; the page and
-// Proxy checks are not trusted here. A Server Action has no HTTP status, so a refusal is a "failed" state (as D-040's
-// rate limit). Supabase Auth enforces the factor rules too: adding or removing a factor needs AAL2
-// (tests/integration/staff-mfa.test.ts). A factor counts only once registered with the operator's set-up code.
+// Tickets 16 and 84 (FR-053.3–6, D-043, ADR-0008). Each action reads the staff decision itself from the verified
+// session; the page and Proxy checks are not trusted here. A Server Action has no HTTP status, so a refusal is a
+// "failed" state (as D-040's rate limit). The factor is ours: its secret is sealed with MFA_ENCRYPTION_KEY, a code works
+// once (last_used_step), five attempts an hour per account and twenty per address, and a factor counts only once
+// registered with the operator's set-up code. A step-up marks only this Better Auth session.
 
-export type CodeError = "format" | "invalid" | "setup" | "failed"
+export type CodeError = "format" | "invalid" | "setup" | "limited" | "failed"
 export type EnrolState =
   | { status: "start"; error?: CodeError }
-  | {
-      status: "scan"
-      factorId: string
-      qr: string
-      secret: string
-      setupCode: string
-      error?: CodeError
-    }
+  | { status: "scan"; qr: string; secret: string; setupCode: string; error?: CodeError }
 export type CodeState = { error?: CodeError }
 
-const CODE = /^\d{6}$/
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const field = (form: FormData, name: string) => String(form.get(name) ?? "").trim()
 const totpCode = (form: FormData) => field(form, "code").replace(/\s/g, "")
 
 async function currentStaff() {
-  const client = await authClient()
-  return { client, ...(await readStaffSession(client)) }
+  const h = await headers()
+  const db = appDb()
+  return { db, headers: h, ...(await readStaffSession(appAuth(), db, h)) }
 }
 
-/** Registers a verified factor with the set-up code, consuming the code (public.register_staff_factor). */
-async function register(userId: string, setupCode: string, factorId: string) {
-  const { data, error } = await serviceDb().rpc("register_staff_factor", {
-    account: userId,
-    setup_code: setupCode,
-    factor: factorId,
-  })
-  if (error) console.error("Factor registration failed:", error.message)
-  return data === true
+function sealKey() {
+  const key = process.env.MFA_ENCRYPTION_KEY
+  if (!key) throw new Error("Set MFA_ENCRYPTION_KEY.")
+  return key
 }
+
+/** Five code attempts an hour per account and twenty per client address (the sign-in limiter, its own keys). */
+async function takeAttempt(userId: string, h: Headers) {
+  const secret = process.env.ABUSE_HMAC_SECRET
+  if (!secret) return false
+  const key = (v: string) => createHmac("sha256", secret).update(v).digest("hex")
+  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown"
+  const { rows } = await appDb().query<{ wait: number }>(
+    "select public.take_sign_in_slot($1, $2) as wait",
+    [key(`mfa:${userId}`), key(`mfa-ip:${ip}`)],
+  )
+  return rows[0]?.wait === 0
+}
+
+/** Checks a code against a factor and records its step, atomically: two requests cannot both use one code. */
+async function spendCode(factorId: string, secret: string, code: string, lastStep: number | null) {
+  const step = verifyTotp(secret, code, Date.now(), lastStep)
+  if (step === null) return false
+  const { rowCount } = await appDb().query(
+    `update public.staff_factors set last_used_step = $2
+     where id = $1 and (last_used_step is null or last_used_step < $2)`,
+    [factorId, step],
+  )
+  return rowCount === 1
+}
+
+async function stepUp(sessionId: string, userId: string, factorId: string) {
+  await appDb().query(
+    `insert into public.staff_step_ups (session_id, user_id, factor_id) values ($1, $2, $3)
+     on conflict (session_id) do update set verified_at = now(), factor_id = excluded.factor_id`,
+    [sessionId, userId, factorId],
+  )
+}
+
+const qrOf = (uri: string) => `data:image/svg+xml;utf8,${encodeURIComponent(renderSVG(uri))}`
 
 /**
  * Adding an authenticator: the set-up code first (checked, not yet used), then the QR code, then the first code from the
- * app, which verifies the factor and registers it with the set-up code.
+ * app, which proves the factor and registers it with the set-up code in one database transaction.
  */
 export async function enrol(previous: EnrolState, form: FormData): Promise<EnrolState> {
-  const { client, access, user, pendingFactor } = await currentStaff()
-  // Only an editor or admin with no factor at all; a second factor would need AAL2 anyway.
-  if (access.status !== "needs_mfa" || access.enrolled || pendingFactor || !user)
+  const { db, headers: h, access, user, sessionId, factor } = await currentStaff()
+  // Only an editor or admin without a registered factor enrols; a lost authenticator is the operator's reset.
+  if (access.status !== "needs_mfa" || access.enrolled || !user || !sessionId)
     return { status: "start", error: "failed" }
 
   if (previous.status === "start") {
     const setupCode = field(form, "setupCode")
     if (!isSetupCode(setupCode)) return { status: "start", error: "format" }
-    if (!(await setupCodeValid(user.id, setupCode))) return { status: "start", error: "setup" }
-    // An abandoned set-up leaves an unverified factor; it goes, so the new QR code is the only one.
-    for (const factor of user.factors ?? [])
-      if (factor.status === "unverified") await client.auth.mfa.unenroll({ factorId: factor.id })
-    const { data, error } = await client.auth.mfa.enroll({
-      factorType: "totp",
-      issuer: messages.brand.name,
-    })
-    if (error) return { status: "start", error: "failed" }
-    return {
-      status: "scan",
-      factorId: data.id,
-      qr: data.totp.qr_code,
-      secret: data.totp.secret,
-      setupCode,
-    }
+    if (!(await setupCodeValid(db, user.id, setupCode))) return { status: "start", error: "setup" }
+    // A new set-up replaces an unfinished one, so the QR code shown is the only one that works.
+    const secret = generateSecret()
+    await db.query(
+      "delete from public.staff_factors where user_id = $1 and registered_at is null",
+      [user.id],
+    )
+    await db.query(
+      "insert into public.staff_factors (user_id, secret_ciphertext) values ($1, $2)",
+      [user.id, seal(secret, sealKey())],
+    )
+    const uri = otpauthUri(secret, user.email, messages.brand.name)
+    return { status: "scan", qr: qrOf(uri), secret, setupCode }
   }
 
   const code = totpCode(form)
-  if (!CODE.test(code)) return { ...previous, error: "format" }
-  // The factor id and set-up code come back from the browser: Supabase Auth verifies only a factor of this user, and
-  // the database checks the code again when it registers.
-  if (!UUID.test(previous.factorId)) return { status: "start", error: "failed" }
-  const verified = await client.auth.mfa.challengeAndVerify({ factorId: previous.factorId, code })
-  if (verified.error) {
+  if (!/^\d{6}$/.test(code)) return { ...previous, error: "format" }
+  if (!factor || factor.registeredAt) return { status: "start", error: "failed" }
+  if (!(await takeAttempt(user.id, h))) return { ...previous, error: "limited" }
+  const secret = open(factor.secretCiphertext, sealKey())
+  if (!(await spendCode(factor.id, secret, code, factor.lastUsedStep))) {
     await auditAccount("mfa.failed", user.id, { step: "enrol" })
     return { ...previous, error: "invalid" }
   }
-  if (!(await register(user.id, previous.setupCode, previous.factorId))) {
-    // The code expired or was used meanwhile: the factor goes again (the session is AAL2 now, so it may).
-    await client.auth.mfa.unenroll({ factorId: previous.factorId })
-    return { status: "start", error: "setup" }
-  }
+  // The set-up code comes back from the browser; the database checks it again as it registers (one transaction).
+  const { rows } = await db.query<{ ok: boolean }>(
+    "select public.register_staff_factor($1, $2, $3) as ok",
+    [user.id, previous.setupCode, factor.id],
+  )
+  if (rows[0]?.ok !== true) return { status: "start", error: "setup" }
+  await stepUp(sessionId, user.id, factor.id)
   redirect("/admin")
 }
 
-/**
- * A verified factor added straight through Supabase Auth, without a set-up code: it counts only once its owner proves
- * both, the set-up code and a code from that authenticator. Anyone else asks an admin to reset (docs/ROLES.md).
- */
-export async function finishSetup(_previous: CodeState, form: FormData): Promise<CodeState> {
-  const { client, access, user, pendingFactor } = await currentStaff()
-  if (access.status !== "needs_mfa" || access.enrolled || !user || !pendingFactor)
-    return { error: "failed" }
-  const setupCode = field(form, "setupCode")
-  const code = totpCode(form)
-  if (!isSetupCode(setupCode) || !CODE.test(code)) return { error: "format" }
-  if (!(await setupCodeValid(user.id, setupCode))) return { error: "setup" }
-  const verified = await client.auth.mfa.challengeAndVerify({ factorId: pendingFactor.id, code })
-  if (verified.error) {
-    await auditAccount("mfa.failed", user.id, { step: "finish" })
-    return { error: "invalid" }
-  }
-  if (!(await register(user.id, setupCode, pendingFactor.id))) return { error: "setup" }
-  redirect("/admin")
-}
-
-/** The challenge at each admin sign-in: a code from the registered factor raises the session to AAL2. */
+/** The challenge at each admin sign-in: a code from the registered factor steps up this session. */
 export async function verify(_previous: CodeState, form: FormData): Promise<CodeState> {
-  const { client, access, user, factor } = await currentStaff()
-  if (access.status !== "needs_mfa" || !access.enrolled || !user || !factor)
+  const { headers: h, access, user, sessionId, factor } = await currentStaff()
+  if (
+    access.status !== "needs_mfa" ||
+    !access.enrolled ||
+    !user ||
+    !sessionId ||
+    !factor?.registeredAt
+  )
     return { error: "failed" }
   const code = totpCode(form)
-  if (!CODE.test(code)) return { error: "format" }
-  const { error } = await client.auth.mfa.challengeAndVerify({ factorId: factor.id, code })
-  if (error) {
+  if (!/^\d{6}$/.test(code)) return { error: "format" }
+  if (!(await takeAttempt(user.id, h))) return { error: "limited" }
+  const secret = open(factor.secretCiphertext, sealKey())
+  if (!(await spendCode(factor.id, secret, code, factor.lastUsedStep))) {
     await auditAccount("mfa.failed", user.id, { step: "challenge" })
     return { error: "invalid" }
   }
+  await stepUp(sessionId, user.id, factor.id)
   await auditAccount("mfa.verified", user.id, { factor_id: factor.id })
   redirect("/admin")
 }

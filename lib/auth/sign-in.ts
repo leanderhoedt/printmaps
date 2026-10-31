@@ -1,17 +1,17 @@
 import "server-only"
 
 import { createHmac } from "node:crypto"
-import type { SupabaseClient } from "@supabase/supabase-js"
 
+import { issueLinkToken, type Auth } from "@/lib/auth/auth"
 import type { CaptchaVerifier } from "@/lib/auth/captcha"
-import type { Database } from "@/lib/db/supabase-types"
+import type { Db } from "@/lib/db/pool"
 import { signInLinkMail } from "@/lib/mail/templates"
 import type { MailTransport } from "@/lib/mail/transport"
 
-// Requesting a sign-in link (ticket 07, FR-024, FR-047, docs/05; docs/AUTH.md). The answer is the same whether or not
-// the address has an account. An unknown address gets an unconfirmed account through the same call, and that account is
-// deleted again when the mail could not be sent. The link goes out through our own MailTransport, so "sent" is shown
-// only after the transport accepts the mail.
+// Requesting a sign-in link (ticket 07, FR-024, FR-047, docs/05; docs/AUTH.md; ported to Better Auth in ticket 83). The
+// answer is the same whether or not the address has an account. No account exists until a link is confirmed, so a send
+// that fails leaves nothing behind. The link goes out through our own MailTransport, so "sent" is shown only after the
+// transport accepts the mail.
 
 export type SignInState =
   | { status: "idle" | "invalid" }
@@ -28,7 +28,8 @@ export function normalizeEmail(raw: unknown): string | null {
 }
 
 export type SignInDeps = {
-  admin: SupabaseClient<Database> // service role: creates links and accounts, counts requests (D-037)
+  auth: Auth // mints the one-time token (lib/auth/auth.ts); no public endpoint can (D-037)
+  db: Db // atlas_app: counts requests (take_sign_in_slot)
   transport: MailTransport
   siteUrl: string | undefined
   hmacSecret: string | undefined // ABUSE_HMAC_SECRET: rate-limit keys are fingerprints, not addresses (FR-051.1)
@@ -56,26 +57,48 @@ export async function requestSignInLink(
   }
   if (!deps.hmacSecret) return failed("ABUSE_HMAC_SECRET is missing")
   const key = (value: string) => createHmac("sha256", deps.hmacSecret!).update(value).digest("hex")
-  const slot = await deps.admin.rpc("take_sign_in_slot", {
-    email_key: key(`email:${email}`),
-    ip_key: key(`ip:${ip}`),
-  })
-  if (slot.error || slot.data === null) return failed("rate limit", slot.error?.message)
-  if (slot.data > 0) return { status: "rate_limited", email, minutes: Math.ceil(slot.data / 60) }
+  const wait = await deps.db
+    .query<{ wait: number }>("select public.take_sign_in_slot($1, $2) as wait", [
+      key(`email:${email}`),
+      key(`ip:${ip}`),
+    ])
+    .then((r) => r.rows[0]?.wait ?? null)
+    .catch(() => null)
+  if (wait === null) return failed("rate limit")
+  if (wait > 0) return { status: "rate_limited", email, minutes: Math.ceil(wait / 60) }
 
-  const started = Date.now() - 5_000 // allows for clock skew between this server and Supabase
-  const link = await deps.admin.auth.admin.generateLink({ type: "magiclink", email })
-  if (link.error) return failed("link", link.error.message)
-  const { hashed_token, verification_type } = link.data.properties
-  callback.searchParams.set("token_hash", hashed_token)
-  callback.searchParams.set("type", verification_type) // "magiclink", or "signup" for a new address
+  let token: string
+  try {
+    token = await issueLinkToken(deps.auth, email)
+  } catch (error) {
+    return failed("link", error instanceof Error ? error.message : undefined)
+  }
+  callback.searchParams.set("token", token)
   callback.searchParams.set("email", email) // shown on the confirm page, and checked against the verified user
   const sent = await deps.transport.send(signInLinkMail(email, callback.href))
-  if (sent.ok) return { status: "sent", email }
-  // Nothing was sent: an account made by this request goes again, so an address nobody used leaves no account. An
-  // older unconfirmed account (an invitation, say) stays.
-  const { user } = link.data
-  if (verification_type === "signup" && Date.parse(user.created_at) >= started)
-    await deps.admin.auth.admin.deleteUser(user.id)
-  return failed("mail", sent.reason)
+  // An unsent token is never used and expires within the hour; no account was made for it.
+  return sent.ok ? { status: "sent", email } : failed("mail", sent.reason)
+}
+
+/**
+ * Spends a link's token (the confirm button, a same-origin POST; a mail scanner's GET spends nothing) and returns the
+ * signed-in user, or null for a wrong, used or expired token. Better Auth consumes the token atomically, so a replay
+ * fails. The user must be the address the page showed, else the new session is ended again.
+ */
+export async function confirmSignInLink(
+  auth: Auth,
+  input: { token: unknown; email: unknown },
+  headers: Headers,
+): Promise<{ id: string; email: string } | null> {
+  const email = normalizeEmail(input.email)
+  if (typeof input.token !== "string" || !/^[A-Za-z0-9_-]{16,256}$/.test(input.token) || !email)
+    return null
+  try {
+    const { user } = await auth.api.magicLinkVerify({ query: { token: input.token }, headers })
+    if (user.email === email) return { id: user.id, email }
+    await auth.api.signOut({ headers }).catch(() => {})
+    return null
+  } catch {
+    return null
+  }
 }

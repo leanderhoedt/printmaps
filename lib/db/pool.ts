@@ -5,32 +5,40 @@ import pg from "pg"
 // Server-only database access (ticket 82, ADR-0008 §2, ADR-0007). Each pool logs in as the least-privileged role for its
 // job: `publicDb` as atlas_public (the published projections, reference data and search_shops only), `appDb` as
 // atlas_app (the server's own writes: nominations, rate limits, audit events, sessions, staff factors). No browser ever
-// gets a database URL. Reads fail fast (2-second statement timeout, 5 seconds to connect, no retries): an unreachable
+// gets a database URL. Reads fail fast (2 seconds to connect and to answer, no retries): an unreachable
 // database must give Proxy's 503 at once (ADR-0007 F8).
 
-// Values arrive as the app already used them: dates and timestamps as text, counts and areas as numbers.
-pg.types.setTypeParser(pg.types.builtins.DATE, (v) => v)
-pg.types.setTypeParser(pg.types.builtins.TIMESTAMPTZ, (v) => v)
-pg.types.setTypeParser(pg.types.builtins.TIMESTAMP, (v) => v)
-pg.types.setTypeParser(pg.types.builtins.INT8, (v) => Number(v))
-pg.types.setTypeParser(pg.types.builtins.NUMERIC, (v) => Number(v))
+// Values arrive as the app already used them: dates and timestamps as text, counts and areas as numbers. Per pool, not
+// global, so Better Auth's own pool (authDb) keeps the Date objects it expects.
+const parsers: Record<number, (value: string) => unknown> = {
+  [pg.types.builtins.DATE]: (v) => v,
+  [pg.types.builtins.TIMESTAMPTZ]: (v) => v,
+  [pg.types.builtins.TIMESTAMP]: (v) => v,
+  [pg.types.builtins.INT8]: (v) => Number(v),
+  [pg.types.builtins.NUMERIC]: (v) => Number(v),
+}
+const appTypes = {
+  getTypeParser: ((oid: number, format?: "text" | "binary") =>
+    parsers[oid] ?? pg.types.getTypeParser(oid, format)) as typeof pg.types.getTypeParser,
+}
 
 type Role = "DATABASE_URL_PUBLIC" | "DATABASE_URL_APP"
-const pools = new Map<Role, pg.Pool>()
+const pools = new Map<string, pg.Pool>()
 
-function pool(role: Role) {
-  let existing = pools.get(role)
+function pool(role: Role, name: string = role, types: typeof appTypes | undefined = appTypes) {
+  let existing = pools.get(name)
   if (!existing) {
     const connectionString = process.env[role]
     if (!connectionString) throw new Error(`Set ${role} (local: pnpm db:env).`)
     existing = new pg.Pool({
       connectionString,
       max: 5,
-      connectionTimeoutMillis: 5_000,
+      connectionTimeoutMillis: 2_000,
       statement_timeout: 2_000,
-      query_timeout: 5_000,
+      query_timeout: 2_000,
+      types,
     })
-    pools.set(role, existing)
+    pools.set(name, existing)
   }
   return existing
 }
@@ -39,5 +47,14 @@ function pool(role: Role) {
 export const publicDb = () => pool("DATABASE_URL_PUBLIC")
 /** atlas_app: the request-handling server's writes, each one granted explicitly (ADR-0008). */
 export const appDb = () => pool("DATABASE_URL_APP")
+/** atlas_app for Better Auth (its tables in schema auth), with pg's default value types. */
+export const authDb = () => pool("DATABASE_URL_APP", "auth", undefined)
 
 export type Db = pg.Pool | pg.PoolClient
+
+/** Closes every pool, so the next query connects anew (tests that point a role's URL elsewhere; shutdown). */
+export async function endPools() {
+  const all = [...pools.values()]
+  pools.clear()
+  await Promise.all(all.map((p) => p.end()))
+}

@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server"
 
-import { sessionClient } from "@/lib/auth/server"
+import { appAuth } from "@/lib/auth/server"
 import { readStaffSession } from "@/lib/auth/staff"
+import { appDb } from "@/lib/db/pool"
 import { messages } from "@/lib/messages"
 import { isPublishedSlug } from "@/lib/shops/listing-status"
 import { siteUrl } from "@/lib/site-url"
@@ -13,7 +14,6 @@ import { siteUrl } from "@/lib/site-url"
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname
   if (path === "/admin" || path.startsWith("/admin/")) return guardAdmin(request)
-  if (!path.startsWith("/shops/")) return refreshSession(request)
   const slug = request.nextUrl.pathname.split("/")[2] ?? ""
   try {
     if (await isPublishedSlug(slug)) return NextResponse.next()
@@ -33,62 +33,42 @@ export async function proxy(request: NextRequest) {
 }
 
 /**
- * Ticket 07: on the routes that read the owner session, the session is refreshed here and the new cookies are written
- * to the request and the response, because a Server Component cannot write cookies. This is not an authorisation
- * check: the page and every action verify the user themselves (D-034).
- */
-function sessionFor(request: NextRequest) {
-  let response = NextResponse.next({ request })
-  const supabase = sessionClient({
-    getAll: () => request.cookies.getAll(),
-    setAll: (list, headers) => {
-      for (const { name, value } of list) request.cookies.set(name, value)
-      response = NextResponse.next({ request })
-      for (const { name, value, options } of list) response.cookies.set(name, value, options)
-      // No shared cache may keep a response that carries a session (Cache-Control: private, no-store, …).
-      for (const [key, value] of Object.entries(headers)) response.headers.set(key, value)
-    },
-  })
-  return { supabase, response: () => response }
-}
-
-async function refreshSession(request: NextRequest) {
-  const session = sessionFor(request)
-  await session.supabase.auth.getUser()
-  return session.response()
-}
-
-/**
- * Ticket 16 (FR-053.3–5, D-043): the status of every /admin page is decided here, before the page streams. An editor or
- * admin without a registered, entered second factor reaches only /admin/mfa (and the refusal page, which says so) and
- * gets 403 elsewhere; past the 12-hour admin session they are signed out and sent to sign in again. Everyone else gets
- * the same 404 as a missing page, so the admin area is never revealed (docs/03). Pages and actions check again.
+ * Tickets 16 and 84 (FR-053.3–5, D-043, D-046): the status of every /admin page is decided here, before the page
+ * streams. Anyone without an editor or admin role gets the same 404 as a missing page (docs/03); an editor or admin
+ * without a registered factor entered in this session reaches only /admin/mfa (and the refusal page) and gets 403
+ * elsewhere; past the 12-hour admin session the session is ended and the person signs in again. When the session or the
+ * staff tables cannot be read, the answer is 503 (D-046): an outage, not a missing page, for staff and for monitoring;
+ * it reveals nothing, because the rest of the site answers 503 then too. Pages and actions check again.
  */
 async function guardAdmin(request: NextRequest) {
   const path = request.nextUrl.pathname
-  const session = sessionFor(request)
-  const { access } = await readStaffSession(session.supabase)
+  const { access } = await readStaffSession(appAuth(), appDb(), request.headers)
+  if (access.status === "unavailable")
+    return new NextResponse(messages.system.unavailable, {
+      status: 503,
+      headers: {
+        "retry-after": "60",
+        "cache-control": "no-store",
+        "content-type": "text/plain; charset=utf-8",
+      },
+    })
   if (access.status === "signed_out" || access.status === "no_role")
     // Exactly what a missing page answers, without the admin headers below (docs/03).
-    return withSession(session, NextResponse.rewrite(new URL("/_admin-not-found", request.url)))
+    return NextResponse.rewrite(new URL("/_admin-not-found", request.url))
   let response: NextResponse
   if (access.status === "expired") {
-    await session.supabase.auth.signOut({ scope: "local" })
+    // End the session in the database and clear its cookie, then sign in again.
+    const { headers } = await appAuth().api.signOut({
+      headers: request.headers,
+      returnHeaders: true,
+    })
     response = NextResponse.redirect(new URL("/login", request.url))
+    for (const cookie of headers.getSetCookie()) response.headers.append("set-cookie", cookie)
   } else if (access.status === "allowed" || path === "/admin/mfa" || path === REFUSAL)
-    response = session.response()
+    response = NextResponse.next()
   else response = await refusal(request)
-  response = withSession(session, response)
   response.headers.set("cache-control", "private, no-store")
   response.headers.set("x-robots-tag", "noindex, nofollow")
-  return response
-}
-
-/** The refreshed (or cleared) session cookies travel with whatever answer this is. */
-function withSession(session: ReturnType<typeof sessionFor>, response: NextResponse) {
-  const refreshed = session.response()
-  if (response !== refreshed)
-    for (const cookie of refreshed.cookies.getAll()) response.cookies.set(cookie)
   return response
 }
 
@@ -107,7 +87,7 @@ async function refusal(request: NextRequest) {
     })
   try {
     const page = await fetch(new URL(REFUSAL, siteUrl()), {
-      headers: { cookie: request.cookies.toString() },
+      headers: { cookie: request.headers.get("cookie") ?? "" },
       redirect: "manual",
       cache: "no-store",
       signal: AbortSignal.timeout(5_000),
@@ -122,6 +102,6 @@ async function refusal(request: NextRequest) {
   }
 }
 
-// Every path under a listing, so a later sub-route (share card, Open Graph image) cannot skip the check; the routes that
-// read the owner session; and the admin area.
-export const config = { matcher: ["/shops/:slug/:path*", "/login", "/admin", "/admin/:path*"] }
+// Every path under a listing, so a later sub-route (share card, Open Graph image) cannot skip the check; and the admin
+// area. Sessions need no refresh here: Better Auth reads them from the database on every check.
+export const config = { matcher: ["/shops/:slug/:path*", "/admin", "/admin/:path*"] }

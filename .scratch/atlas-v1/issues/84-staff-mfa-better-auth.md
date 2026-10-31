@@ -1,7 +1,7 @@
 # 84: Staff MFA, set-up codes and admin guard on the new stack
 
 **Priority:** P0 · **Milestone:** A · Technical foundation · **Size:** L
-**Status:** ready-for-agent
+**Status:** in-progress
 **Blocked by:** 83
 **Sources:** D-044 · D-043 (approved with conditions) · D-046 · ADR-0008 §4 · FR-053.3–7 · TEST-SEAMS S4 · scenario 16
 
@@ -30,3 +30,4 @@
 
 ## Comments
 - **Lane (D-044):** the migration lane `neon-migration` (one commit per migration ticket; the lane lands when ticket 87 is done and every gate passes). No worktrees (ADR-0002).
+- **Progress (Claude, 2026-10-31, Node 24.14.1):** app-owned TOTP (`lib/auth/totp.ts`, RFC vectors, ±1 step, a used step refused), secrets sealed with AES-256-GCM (`lib/auth/secret-box.ts`), QR codes drawn on the server (`uqr`, no dependencies); `readStaffSession(auth, db, headers)` reads Better Auth's session, roles, the factor and this session's step-up; the step-up is bound to one session (a second session of the same account is not stepped up; sign-out and reset end it); five code attempts an hour per account and twenty per address; set-up codes via `public.setup_code_valid` and `register_staff_factor`; Proxy answers 503 when the staff check is unavailable (D-046), 404 for non-staff, 403 for staff without a factor, and ends the session after 12 hours; `pnpm roles` on `atlas_operator`. The "finish set-up" state is gone: every factor is ours, so none can appear outside the app. Fixture: U-ADMIN's factor sealed with the local key by `pnpm db:reset`. A bug found by the e2e: account audit events were never written (a parameter used as text and uuid); fixed, and the e2e checks the sequence. Tests: unit (totp 4, secret box 2, staff access 8), integration staff MFA 6 and authorisation 9, pgTAP staff factors 12, e2e admin on Chrome, WebKit and Firefox plus the width sweep.

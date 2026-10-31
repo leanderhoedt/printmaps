@@ -16,6 +16,7 @@ const m = messages.admin
 
 export default async function AdminPage() {
   const { access, user } = await staffSession()
+  if (access.status === "unavailable") throw new Error("The staff check is unavailable") // Proxy answered 503 first
   // Proxy has answered first; these hold if it ever did not.
   if (access.status === "needs_mfa") redirect("/admin/mfa")
   if (access.status !== "allowed" || !user) notFound()

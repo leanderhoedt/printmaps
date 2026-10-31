@@ -101,7 +101,7 @@ select results_eq($$
     ('atlas_app', 'public.sign_in_requests', 'DELETE,INSERT'),
     ('atlas_app', 'public.staff_enrolment_codes', 'DELETE'),
     ('atlas_app', 'public.staff_factors', 'DELETE,INSERT,UPDATE'),
-    ('atlas_app', 'public.staff_step_ups', 'DELETE,INSERT'),
+    ('atlas_app', 'public.staff_step_ups', 'DELETE,INSERT,UPDATE'),
     ('atlas_app', 'public.submissions', 'INSERT'),
     ('atlas_operator', 'auth.session', 'DELETE'),
     ('atlas_operator', 'public.audit_events', 'INSERT'),

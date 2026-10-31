@@ -1,8 +1,8 @@
 // `pnpm roles grant|revoke <email> <editor|admin>`, `pnpm roles list`, `pnpm roles setup-code <email>` and
 // `pnpm roles reset-mfa <email>` (tickets 10 and 16, FR-053.1–4, D-043, docs/ROLES.md): the only way to change a role,
-// the one-time set-up codes that register a second factor, and the lost-factor recovery. It uses ROLES_DATABASE_URL, a privileged Postgres connection that the app never has; no API
-// role (anon, authenticated, service_role) can write role_assignments. Every change writes an audit event (trigger),
-// with the operator's name as actor.
+// the one-time set-up codes that register a second factor, and the lost-factor recovery. It connects as atlas_operator
+// (DATABASE_URL_OPERATOR, ADR-0008), a connection the app never has; neither app role (atlas_public, atlas_app) can
+// write role_assignments. Every change writes an audit event (trigger), with the operator's name as actor.
 import { randomInt } from "node:crypto"
 import { realpathSync } from "node:fs"
 import { userInfo } from "node:os"
@@ -27,7 +27,7 @@ export async function changeRole(
     await tx`select set_config('app.actor', ${actor}, true)`
     const [user] = await tx<
       { id: string }[]
-    >`select id from auth.users where lower(email) = lower(${email.trim()})`
+    >`select id from auth."user" where lower(email) = lower(${email.trim()})`
     if (!user)
       throw new Error(`No account uses ${email}. The person signs in once at /login first.`)
     const changed =
@@ -43,9 +43,9 @@ export async function changeRole(
 export const listRoles = (sql: Sql) =>
   sql<{ email: string; role: Role; granted_at: Date; granted_by: string; mfa: boolean }[]>`
     select u.email, r.role, r.granted_at, r.granted_by,
-           exists (select 1 from public.staff_factors s join auth.mfa_factors f on f.id = s.factor_id
-                   where s.user_id = u.id and f.status = 'verified') as mfa
-    from public.role_assignments r join auth.users u on u.id = r.user_id
+           exists (select 1 from public.staff_factors s
+                   where s.user_id = u.id and s.registered_at is not null) as mfa
+    from public.role_assignments r join auth."user" u on u.id = r.user_id
     order by u.email, r.role`
 
 const SETUP_CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ" // Crockford base32: no I, L, O or U to misread
@@ -64,7 +64,7 @@ export async function issueSetupCode(sql: Sql, email: string, actor: string) {
   await sql.begin(async (tx) => {
     const [user] = await tx<
       { id: string }[]
-    >`select id from auth.users where lower(email) = lower(${email.trim()})`
+    >`select id from auth."user" where lower(email) = lower(${email.trim()})`
     if (!user) throw new Error(`No account uses ${email}.`)
     await tx`insert into public.staff_enrolment_codes (user_id, code_hash, expires_at, created_by)
              values (${user.id}, public.setup_code_hash(${code}),
@@ -90,14 +90,15 @@ export async function resetMfa(sql: Sql, email: string, actor: string) {
   const removed = await sql.begin(async (tx) => {
     const [user] = await tx<
       { id: string }[]
-    >`select id from auth.users where lower(email) = lower(${email.trim()})`
+    >`select id from auth."user" where lower(email) = lower(${email.trim()})`
     if (!user) throw new Error(`No account uses ${email}.`)
     await tx`select set_config('app.actor', ${actor}, true)` // names the operator on the mfa.removed events
-    const factors = await tx`delete from auth.mfa_factors where user_id = ${user.id} returning id`
-    await tx`delete from auth.sessions where user_id = ${user.id}` // refresh tokens go with their sessions
+    const factors =
+      await tx`delete from public.staff_factors where user_id = ${user.id} returning registered_at`
+    await tx`delete from auth.session where "userId" = ${user.id}` // their step-ups go with them
     await tx`insert into public.audit_events (actor, action, subject_user, details)
              values (${actor}, 'mfa.reset', ${user.id}, ${tx.json({ factors: factors.length })})`
-    return factors.length
+    return factors.filter((f) => f.registered_at !== null).length
   })
   return { factors: removed, code: await issueSetupCode(sql, email, actor) }
 }
@@ -112,9 +113,11 @@ if (
   realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
 ) {
   const [action, email, role] = process.argv.slice(2)
-  const url = process.env.ROLES_DATABASE_URL
+  const url = process.env.DATABASE_URL_OPERATOR
   if (!url) {
-    console.error("Set ROLES_DATABASE_URL to a privileged Postgres connection (docs/ROLES.md).")
+    console.error(
+      "Set DATABASE_URL_OPERATOR to the operator's connection (atlas_operator, docs/ROLES.md).",
+    )
     process.exit(1)
   }
   let sql: Sql | undefined
@@ -156,7 +159,7 @@ if (
   } catch (error) {
     // Only the message: a driver error object can hold the connection string, password included.
     console.error(
-      error instanceof Error ? error.message.replace(url, "<ROLES_DATABASE_URL>") : "Failed.",
+      error instanceof Error ? error.message.replace(url, "<DATABASE_URL_OPERATOR>") : "Failed.",
     )
     process.exitCode = 1
   } finally {
