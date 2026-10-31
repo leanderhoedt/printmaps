@@ -6,6 +6,14 @@ import { DisabledDemo } from "@/components/design-system/disabled-demo"
 import { ToastDemo } from "@/components/design-system/toast-demo"
 import { SiteHeader } from "@/components/brand/site-chrome"
 import { messages } from "@/lib/messages"
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -468,6 +476,23 @@ export default function DesignSystemPage() {
         <div data-testid="chrome-preview" className="mt-6 border border-line">
           <SiteHeader items={PREVIEW_NAV} cta={PREVIEW_CTA} label="Preview navigation" />
         </div>
+        <Specimen label="Breadcrumb">
+          <Breadcrumb aria-label="Breadcrumb preview">
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink href="/explore">Explore</BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbLink href="/explore?place=ghent">Ghent</BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage>Demo Print House 01</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        </Specimen>
       </Section>
     </main>
   )

@@ -50,8 +50,9 @@ select results_eq($$
     ('places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,postal_codes,province,'
       'reference_point,region,slug,source_id'),
     ('public_shop_capabilities', 'confirmed_at,evidence_level,kind,label,provision,shop_id,sort,source_name,term_id'),
-    ('public_shops', 'claim_status,claimed_at,description,id,is_demo,last_checked_at,last_owner_update_at,'
-      'location_precision,name,place_name,postal_code,public_email,public_phone,slug,website'),
+    ('public_shops', 'catalogue_number,claim_status,claimed_at,country,description,id,is_demo,last_checked_at,'
+      'last_owner_update_at,location_precision,name,place_name,place_slug,postal_code,public_email,public_phone,slug,'
+      'website'),
     ('sources', 'attribution,id,license,name'),
     ('taxonomy_groups', 'id,kind,label'),
     ('taxonomy_terms', 'active,aliases_fr,aliases_nl,definition,group_id,id,kind,label,sort')
@@ -67,11 +68,13 @@ select results_eq($$
     ('places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,postal_codes,province,'
       'reference_point,region,slug,source_id'),
     ('public_shop_capabilities', 'confirmed_at,evidence_level,kind,label,provision,shop_id,sort,source_name,term_id'),
-    ('public_shops', 'claim_status,claimed_at,description,id,is_demo,last_checked_at,last_owner_update_at,'
-      'location_precision,name,place_name,postal_code,public_email,public_phone,slug,website'),
+    ('public_shops', 'catalogue_number,claim_status,claimed_at,country,description,id,is_demo,last_checked_at,'
+      'last_owner_update_at,location_precision,name,place_name,place_slug,postal_code,public_email,public_phone,slug,'
+      'website'),
     ('shop_capabilities', 'confirmed_at,evidence_level,provision,shop_id,source_id,term_id'),
-    ('shops', 'claim_status,claimed_at,description,id,is_demo,last_checked_at,last_owner_update_at,listing_status,'
-      'location_precision,name,place_id,postal_code,public_email,public_phone,slug,website'),
+    ('shops', 'catalogue_number,claim_status,claimed_at,contact_permission_on,contact_source,description,id,is_demo,'
+      'last_checked_at,last_owner_update_at,listing_status,location_precision,name,place_id,postal_code,public_email,'
+      'public_phone,slug,website'),
     ('sources', 'id,name'),
     ('taxonomy_terms', 'active,aliases_fr,aliases_nl,definition,group_id,id,kind,label,sort')
   ) t(relname, cols)

@@ -30,6 +30,8 @@ const FILES = [
   "components/discovery/shop-card.tsx",
   "components/discovery/search-form.tsx",
   "components/discovery/no-results.tsx",
+  "app/shops/[slug]/page.tsx",
+  "components/shop/capability-sheet.tsx",
 ]
 // Attributes that never hold copy. Every other attribute counts as copy when its value has words, so props of custom
 // components (eyebrow, lede, label) are checked too.
@@ -40,6 +42,7 @@ const TECHNICAL = new Set([
   "aria-labelledby",
   "action",
   "method",
+  "scope",
   "key",
   "side",
   "variant",

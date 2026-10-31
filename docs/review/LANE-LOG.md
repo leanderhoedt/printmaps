@@ -1019,3 +1019,35 @@ Content: ticket 08 (`.scratch/atlas-v1/issues/08-explore-list-neutral-ranking.md
 | Name key untrimmed and locale-collated; raw sizes in `globals.css`; hand-written enum type | Standards | Low | `trim(...) collate "C"`; tokens; enum from `Database` |
 | An exact listing without a point would sort last | Standards | Low | Handed to ticket 25 (publishing check); a table constraint broke draft fixtures |
 | Invariance test did not check its writes | Spec | Low | Checked |
+
+## t09-shop-profile
+
+Content: ticket 09 (`.scratch/atlas-v1/issues/09-shop-profile-complete.md`). The complete public profile: masthead with catalogue number, breadcrumb, the two signals (owner claim; capabilities reviewed), the capability sheet with §6 label notes and the provision legend, Products & clients, Sources & freshness, contact with permission and provenance, the photo placeholder, absolute canonical and Open Graph URLs, honest `LocalBusiness` JSON-LD. Migration `20261031220000_profile_projection.sql`; D-042; ADR-0007 security-review addendum.
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude), final tree | `pnpm format:check` 0 · `pnpm typecheck` 0 · `pnpm lint` 0 · `pnpm test` 0 (243 unit) · `pnpm test:integration` 0 · `pnpm test:db` 0 (38, incl. `profile_projection.test.sql`) · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (536 passed, 100 skipped, all in E2E-SKIPS.md) · `pnpm budget` 0 (`/shops/[slug]` 197.4 kB) · `pnpm secrets:scan` 0 · visual check of the 1440 screenshot against the approved design |
+| Review | Two-axis `/code-review` of the first commit, then a second two-axis pass on the fixed tree (`0b95714`); findings below. No critical or high finding is open |
+| Landed | By `but land t09-shop-profile --yes` after `but pull --check` |
+
+| Finding | Axis | Severity | Outcome |
+|---|---|---|---|
+| Canonical and `og:url` resolved against localhost | Spec | High | `metadataBase: siteUrl()`; `siteUrl()` throws when `NEXT_PUBLIC_SITE_URL` is missing; e2e asserts the absolute URLs |
+| Evidence notes were hover tooltips, which do not open on touch | Spec | High | Popover from a button (click, tap, Enter; Esc returns focus), tested on all 12 projects; D-042 |
+| Catalogue numbers had gaps from drafts | Standards | Medium | Numbered by trigger on first publish; pgTAP (draft, first publish, publish again) |
+| Contact details shown without recorded permission or provenance | Spec | Medium | `contact_permission_on` and `contact_source`; the projection shows email and phone only with both; pgTAP and e2e (D01 shown, D07 private) |
+| Note copy, then the §6 labels and "Not provided", outside the message catalogue | Standards | Medium (both passes) | All in `messages/en.json` (`evidence.*`, `profile.notProvided`) |
+| Design gaps: signal icons, the reviewed text naming checked capabilities, the claimed note, the photo mark | Spec | Medium | Built |
+| Popover content had no accessible name; its look differed from the approved ink-fill tooltip | Standards (pass 2) | Medium | `aria-label` on the content (e2e finds the dialog by name); ink fill; docs/02 and COMPONENT-STATES §4 note the popover (D-042) |
+| New projection columns without the ADR-0007 security review | Standards (pass 2) | Medium | Addendum in `docs/review/ADR-0007-SECURITY-REVIEW.md` |
+| No database test for the numbering trigger or the contact gate | Standards (pass 2) | Medium | `supabase/tests/profile_projection.test.sql` (8 tests) |
+| Breadcrumb hand-written | Standards (pass 2) | Medium | shadcn Breadcrumb from the pinned CLI, branded ("/" separator, tokens, no `role="link"` on the current page), on `/design-system` |
+| "Sources & freshness" dated log missing (COMPONENT-STATES §4) | Spec (pass 2) | Medium | `evidenceLog`, from recorded dates only; unit and e2e |
+| The reviewed text said "the rest are …" when every capability is checked | Spec (pass 2) | Low | The second sentence only when some are unchecked |
+| `og:title` differed from COPY §10 | Spec (pass 2) | Low | `{Shop}: {City} · Print Shop Atlas` |
+| Backfill order not guaranteed; D-042 "no gaps" overclaimed | Both (pass 2) | Low | `row_number()` by creation, then `setval`; D-042 says a failed publish can skip a number |
+| `PROFILE_EVIDENCE` also rewrote the ticket 01 screenshots | Standards (pass 2) | Low | Ticket 09 uses `PROFILE09_EVIDENCE` |
+| Checked-capability filter duplicated in the page | Standards (pass 2) | Low | `reviewSignal` returns the names |
+| Minimum order, Languages and shop type rows of the approved design | Spec (pass 2) | Low | No schema field yet: noted in the ticket for the owner-edit tickets, never guessed |
+| Catalogue number not a component; `underlineLink` repeats link classes; contact regexes in the page; two template helpers | Standards (pass 2) | Low | Kept: one use each today; the share card (ticket 24) is the second user of the number and extracts it then |
+| `siteUrl()` accepts `http://localhost:3000` in a production build | Spec (pass 2) | Low | Release gate (ticket 66) checks the production value |

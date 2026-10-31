@@ -5,6 +5,7 @@ import { DemoRibbon, SiteFooter, SiteHeader, SkipLink } from "@/components/brand
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { messages } from "@/lib/messages"
+import { siteUrl } from "@/lib/site-url"
 import { FOOTER_NAV, OWNER_CTA, PRIMARY_NAV } from "@/lib/site-nav"
 import "./globals.css"
 
@@ -35,6 +36,8 @@ const ibmPlexMono = localFont({
 })
 
 export const metadata: Metadata = {
+  // Canonical and Open Graph URLs resolve against the configured origin, never localhost (lib/site-url.ts).
+  metadataBase: siteUrl(),
   title: { default: messages.brand.name, template: `%s · ${messages.brand.name}` },
   description: messages.brand.description,
   // Not a public page yet. Remove only with the public-release gate (CLAUDE.md, docs/06).

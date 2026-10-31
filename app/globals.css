@@ -258,6 +258,33 @@ body:has([data-slot="dialog-content"][data-state="open"])
   }
 }
 
+/* The capability sheet (atlas.css .cap-table): a table on wide screens, stacked rows on phones (COMPONENT-STATES §4).
+   The table keeps explicit ARIA roles, so changing its display does not drop its semantics. */
+@utility cap-stack {
+  @media (max-width: 767px) {
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    & tbody,
+    & tr,
+    & td {
+      display: block;
+    }
+    & tr {
+      padding-block: 12px;
+    }
+    & td {
+      padding: 2px 0;
+      border: 0;
+    }
+  }
+}
+
 /* Layout (DESIGN-TOKENS §4): 1440 container, 48/32/16 outer margin (see --margin in tokens.css). */
 /* width: 100% matters: as a flex item with auto side margins the box would otherwise shrink-to-fit its content. */
 @utility page-container {

@@ -15,7 +15,12 @@ const LOCAL_DEFAULTS = {
   NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
   DEMO_MODE: "false",
 }
-const TEST_ONLY = new Set(["PROFILE_EVIDENCE", "STACK_EVIDENCE", "CHROME_EVIDENCE"]) // Playwright evidence screenshot switches
+const TEST_ONLY = new Set([
+  "PROFILE_EVIDENCE",
+  "PROFILE09_EVIDENCE",
+  "STACK_EVIDENCE",
+  "CHROME_EVIDENCE",
+]) // Playwright evidence screenshot switches
 const sources = [
   ...["app", "components", "lib", "scripts", "tests"].flatMap((dir) =>
     (readdirSync(new URL(`${dir}/`, root), { recursive: true }) as string[])

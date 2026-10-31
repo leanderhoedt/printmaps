@@ -51,6 +51,10 @@ const PUBLIC_SHOP_COLUMNS = [
   "last_checked_at",
   "last_owner_update_at",
   "is_demo",
+  // Ticket 09: the breadcrumb's place link, the address's country and the masthead's catalogue number.
+  "place_slug",
+  "country",
+  "catalogue_number",
 ]
 const PUBLIC_CAPABILITY_COLUMNS = [
   "shop_id",

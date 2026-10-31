@@ -5,7 +5,8 @@ import { Missing } from "@/components/shop/missing"
 import type { ShopResult } from "@/lib/discovery/search"
 import { safeExternalUrl } from "@/lib/external-link"
 import { messages } from "@/lib/messages"
-import { evidenceLabel, provisionLabel, type Provision } from "@/lib/shops/capability-labels"
+import { ProvisionMark } from "@/components/shop/provision-mark"
+import { evidenceLabel, provisionLabel } from "@/lib/shops/capability-labels"
 import { panel } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
@@ -19,21 +20,6 @@ const m = messages.explore
 
 const km = (value: number) =>
   new Intl.NumberFormat("en", { maximumFractionDigits: value < 10 ? 1 : 0 }).format(value)
-
-/** The provision mark: filled in-house, outlined outsourced, dashed not confirmed (atlas.css .prov; never colour alone). */
-export function ProvisionMark({ provision }: { provision: Provision }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "inline-block size-3 shrink-0 rounded-full",
-        provision === "in_house" && "bg-current",
-        provision === "outsourced" && "border-(length:--bw-control) border-current",
-        provision === "unknown" && "border-(length:--bw-control) border-dashed border-current",
-      )}
-    />
-  )
-}
 
 export function ShopCard({ shop, position }: { shop: ShopResult; position: number }) {
   const website = safeExternalUrl(shop.website)

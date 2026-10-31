@@ -141,3 +141,18 @@ The ADR-0007 amendment of 2026-10-31 asks for a security review of any function 
 | Ranking inputs are exactly distance, normalised name, id | Holds | The view's columns (pgTAP); the invariance test (claims, capabilities, recency, completeness) |
 
 Residual: an exact listing's ranking distance is the distance to its published point, which the map will also show (ADR-0005 §1); repeated searches from different places could triangulate it, which is acceptable because that point is public by design. Hidden and city-level points are never used.
+
+## Addendum — 2026-10-31: profile columns in `public_shops` (ticket 09)
+
+The ADR-0007 amendment asks for a migration and a security review for each new column a projection exposes. Migration `20261031220000_profile_projection.sql` grants `projection_reader` three more columns of `shops` (`catalogue_number`, `contact_permission_on`, `contact_source`) and appends `place_slug`, `country` and `catalogue_number` to `public_shops`. Reviewed by Claude, with two independent review agents (standards and spec) on lane `t09-shop-profile`.
+
+| Check | Result | Evidence |
+|---|---|---|
+| The new public columns hold nothing private: a place slug and country (already public through the place name) and a catalogue number | Holds | `public-read-boundary.test.ts` column list; pgTAP `public_access` allowlists |
+| `contact_permission_on` and `contact_source` are read only inside the view, to gate the contact columns; neither is a public column | Holds | pgTAP `public_access` (`public_shops` columns); the view definition |
+| Email and phone appear only with a recorded permission and its source | Holds | pgTAP `profile_projection.test.sql` (no permission; permission without source; both); e2e D01 shown, D07 hidden |
+| Catalogue numbers reveal nothing about unpublished listings: drafts take none, and a number is given on first publish | Holds | pgTAP `profile_projection.test.sql` (draft, first publish, publish again) |
+| The numbering trigger function cannot be called by any API role | Holds | `revoke execute … from public, anon, authenticated, service_role`; pgTAP function allowlist |
+| `projection_reader` still cannot read the stored point | Holds | pgTAP test 12 |
+
+Residual: a failed publish transaction can skip a number (sequences are not transactional); a gap says only that a publish was attempted, never which listing.

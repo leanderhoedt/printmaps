@@ -98,6 +98,8 @@ Never show a bare "Verified" or a check icon without one of these strings.
 - Share: **Share this profile** · Copy link · Share… · Download share image (PNG). Help text: "Made only from public listing data. No logo unless the shop allows it."
 - No photos: **No photos yet.** The shop can add rights-cleared photos after claiming. We never use stock or invented shop photography.
 
+- Profile structure *(from the approved profile design, D-025; built in ticket 09)*: masthead "No. {nnn} · {place}" (plus "Demo fixture" on fixtures); **Visit website**; signal cards **Owner claimed** "since {date}" and **Capabilities reviewed: {n} of {m}** "latest editor check · {date}" (or "no editor check yet"); **Capability sheet** "What the shop offers, who does the work, and how we know." with columns Capability · Group · Provision · Evidence and the provision legend; **Products & clients** "Missing details are shown as missing, never guessed."; **Contact** with "Contact details appear only when the business allows public display. Links go straight to the shop."; **Sources & freshness** "Each evidence date on this profile, with its source." (a dated log: "{kind} {capabilities}.", "Claim approved: An editor approved the owner's claim.") with the freshness note; **Photos** with the no-photos text; label buttons "About the {label} label for {capability}".
+
 ## 8. Claim flow
 | Step | Copy |
 |---|---|

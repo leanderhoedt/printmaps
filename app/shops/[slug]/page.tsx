@@ -1,101 +1,352 @@
-import { ExternalLinkIcon } from "lucide-react"
+import { ExternalLinkIcon, FileCheckIcon, KeyRoundIcon } from "lucide-react"
 import type { Metadata } from "next"
+import Link from "next/link"
 import { notFound } from "next/navigation"
+import type { ReactNode } from "react"
 
+import { ContourField } from "@/components/brand/contour-field"
+import { LogoMark } from "@/components/brand/logo"
+import { CapabilitySheet } from "@/components/shop/capability-sheet"
 import { Missing } from "@/components/shop/missing"
-import { Button } from "@/components/ui/button"
 import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb"
+import { Button } from "@/components/ui/button"
+import { exploreHref } from "@/lib/discovery/query"
 import { safeExternalUrl } from "@/lib/external-link"
-import { evidenceLabel, provisionLabel } from "@/lib/shops/capability-labels"
-import { getPublishedShop } from "@/lib/shops/profile"
+import { format, messages } from "@/lib/messages"
+import { evidenceLabel, formatDate } from "@/lib/shops/capability-labels"
+import { jsonLdScript, shopJsonLd } from "@/lib/shops/json-ld"
+import { getPublishedShop, type ShopCapability } from "@/lib/shops/profile"
+import { claimSignal, evidenceLog, reviewSignal } from "@/lib/shops/signals"
+import { siteUrl } from "@/lib/site-url"
+import { band, cardTitle, panel, underlineLink } from "@/lib/surface"
+import { cn } from "@/lib/utils"
 
-// proxy.ts sets the HTTP status before rendering (404 now; 308 and 410 in ticket 31), because the static shell streams
-// first (ADR-0007). The page still resolves the listing before rendering its content (no shared App Shell for the
-// profile body) and calls notFound() as defence in depth.
+// Ticket 09 (FR-014, FR-015, FR-029, FR-042; spec §6; COMPONENT-STATES §4; COPY §6, §7; D-025 profile design): what a
+// visitor needs to judge a shop truthfully. Everything comes from the published projections; a missing value is said
+// to be missing. proxy.ts sets the HTTP status before rendering (404 now; 308 and 410 in ticket 31), because the static
+// shell streams first (ADR-0007). The page still resolves the listing before rendering its content and calls
+// notFound() as defence in depth.
 export const instant = false
+
+const m = messages.profile
+const country = (code: string) => new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code
+// Contact values become links only when they are plainly an address or a number, so no stored text can add mail headers
+// or other URL parts once owners edit them.
+const EMAIL = /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/
+const PHONE = /^\+?[0-9 ()-]{6,24}$/
 
 export async function generateMetadata({ params }: PageProps<"/shops/[slug]">): Promise<Metadata> {
   const shop = await getPublishedShop((await params).slug)
-  return shop ? { title: `${shop.name}: ${shop.place}` } : {}
+  if (!shop) return {}
+  const description =
+    shop.description ?? format(m.metaDescription, { shop: shop.name, place: shop.place })
+  return {
+    title: `${shop.name}: ${shop.place}`,
+    description,
+    alternates: { canonical: `/shops/${shop.slug}` },
+    openGraph: {
+      title: `${shop.name}: ${shop.place} · ${messages.brand.name}`, // COPY §10
+      description,
+      url: `/shops/${shop.slug}`,
+      type: "website",
+    },
+  }
+}
+
+function CapabilityList({ title, items }: { title: string; items: ShopCapability[] }) {
+  return (
+    <div className="border-b border-border py-4">
+      <h3 className="t-label text-muted-foreground">{title}</h3>
+      {items.length ? (
+        <ul className="mt-2 grid gap-2">
+          {items.map((c) => (
+            <li key={c.id}>
+              <span className="block">{c.label}</span>
+              <span className="t-label text-muted-foreground">{evidenceLabel(c)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2">
+          <Missing />
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** A signal card's icon tile (the approved profile design). */
+function SignalIcon({ children }: { children: ReactNode }) {
+  return (
+    <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-sm bg-sage">
+      {children}
+    </span>
+  )
 }
 
 export default async function ShopProfilePage({ params }: PageProps<"/shops/[slug]">) {
   const shop = await getPublishedShop((await params).slug)
   if (!shop) notFound()
   const website = safeExternalUrl(shop.website)
+  const claim = claimSignal(shop)
+  const sheet = shop.capabilities.filter((c) => c.kind === "process" || c.kind === "finishing")
+  const review = reviewSignal(shop.capabilities)
+  const log = evidenceLog(shop)
+  const where = [shop.place, [shop.postalCode, country(shop.country)].filter(Boolean).join(" · ")]
+    .filter(Boolean)
+    .join(", ")
 
   return (
-    <main id="main" className="page-container flex-1 py-12 md:py-16">
-      <p className="t-label text-muted-foreground">Print shop</p>
-      <h1 className="t-h1 mt-2">{shop.name}</h1>
-      <p className="t-lede mt-3">{[shop.place, shop.postalCode].filter(Boolean).join(" · ")}</p>
-      {website ? (
-        <Button asChild className="mt-6">
-          <a href={website} target="_blank" rel="noopener noreferrer">
-            Visit website
-            <span className="sr-only"> of {shop.name} (opens in a new tab)</span>
-            <ExternalLinkIcon aria-hidden="true" />
-          </a>
-        </Button>
-      ) : null}
+    <main id="main" className="page-container flex-1 py-10 md:py-14">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(shopJsonLd(shop, siteUrl().href)) }}
+      />
+      <Breadcrumb aria-label={m.breadcrumb}>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink asChild>
+              <Link href="/explore">{m.explore}</Link>
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbLink asChild>
+              <Link href={exploreHref({ place: shop.placeSlug })}>{shop.place}</Link>
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>{shop.name}</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
 
-      <section aria-labelledby="capabilities" className="mt-12">
-        <h2 id="capabilities" className="t-h2">
-          Capabilities
-        </h2>
-        {shop.capabilities.length ? (
-          <Table className="mt-4">
-            <TableCaption className="sr-only">
-              What {shop.name} makes, where it is made and who checked it
-            </TableCaption>
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col">Capability</TableHead>
-                <TableHead scope="col">Provision</TableHead>
-                <TableHead scope="col">Evidence</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {shop.capabilities.map((c) => (
-                <TableRow key={c.id}>
-                  <TableCell>{c.label}</TableCell>
-                  <TableCell>{provisionLabel(c.provision)}</TableCell>
-                  <TableCell className="t-caption whitespace-normal">{evidenceLabel(c)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        ) : (
-          <p className="mt-4">
-            <Missing />
+      <header className="mt-10 max-w-reading">
+        <p className="t-label text-muted-foreground">
+          {[
+            format(m.number, { n: String(shop.catalogueNumber).padStart(3, "0") }),
+            shop.place,
+            shop.isDemo && m.demo,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+        <h1 className="t-h1 mt-4 break-words">{shop.name}</h1>
+        <p className="mt-4 text-(length:--fs-body)">{where}</p>
+        {shop.precision !== "exact" ? (
+          <p className="mt-1 t-caption italic">
+            {shop.precision === "city" ? m.cityLevel : m.hidden}
           </p>
-        )}
-      </section>
+        ) : null}
+        {shop.description ? <p className="t-lede mt-4">{shop.description}</p> : null}
+        {website ? (
+          <Button asChild className="mt-6">
+            <a href={website} target="_blank" rel="noopener noreferrer">
+              {m.visitWebsite}
+              <span className="sr-only"> {format(m.visitWebsiteSr, { shop: shop.name })}</span>
+              <ExternalLinkIcon aria-hidden="true" />
+            </a>
+          </Button>
+        ) : null}
+      </header>
 
-      <section aria-labelledby="details" className="mt-12">
-        <h2 id="details" className="t-h2">
-          Details
-        </h2>
-        {/* COPY §7: missing data is stated, never inferred. */}
-        <dl className="mt-4 grid max-w-reading grid-cols-[auto_1fr] gap-x-6 gap-y-3">
-          <dt className="t-label text-muted-foreground">About</dt>
-          <dd>{shop.description ?? <Missing />}</dd>
-          <dt className="t-label text-muted-foreground">Website</dt>
-          <dd>{website ? new URL(website).host : <Missing>Website not listed</Missing>}</dd>
-          <dt className="t-label text-muted-foreground">Email</dt>
-          <dd>{shop.publicEmail ?? <Missing>Not public</Missing>}</dd>
-          <dt className="t-label text-muted-foreground">Phone</dt>
-          <dd>{shop.publicPhone ?? <Missing>Not public</Missing>}</dd>
-        </dl>
-      </section>
+      {/* Two signals, never merged (spec §6): an approved claim, and the editor's review count. */}
+      <div className="mt-10 grid gap-4 md:grid-cols-2">
+        {claim ? (
+          <section aria-labelledby="claimed" className={cn(panel, "flex gap-4 p-5")}>
+            <SignalIcon>
+              <KeyRoundIcon className="size-4" />
+            </SignalIcon>
+            <div>
+              <h2 id="claimed" className={cardTitle}>
+                {m.claimedTitle}
+              </h2>
+              <p className="t-label text-muted-foreground">
+                {format(m.claimedSince, { date: formatDate(claim.since) })}
+              </p>
+              <p className="mt-3 text-(length:--fs-small)">{m.claimedBody}</p>
+            </div>
+          </section>
+        ) : null}
+        <section aria-labelledby="reviewed" className={cn(panel, "flex gap-4 p-5")}>
+          <SignalIcon>
+            <FileCheckIcon className="size-4" />
+          </SignalIcon>
+          <div>
+            <h2 id="reviewed" className={cardTitle}>
+              {format(m.reviewedTitle, { n: review.reviewed, m: review.listed })}
+            </h2>
+            <p className="t-label text-muted-foreground">
+              {review.latest
+                ? format(m.reviewedLatest, { date: formatDate(review.latest) })
+                : m.reviewedNone}
+            </p>
+            <p className="mt-3 text-(length:--fs-small)">
+              {review.checked.length
+                ? [
+                    format(m.reviewedChecked, { capabilities: review.checked.join(", ") }),
+                    review.reviewed < review.listed && m.reviewedRest,
+                  ]
+                    .filter(Boolean)
+                    .join(" ")
+                : m.reviewedBody}{" "}
+              <Link href="/methodology" className={cn("text-link", underlineLink)}>
+                {m.howWeCheck}
+              </Link>
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <div className="mt-14 grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0">
+          <section aria-labelledby="capabilities" className="section-head">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+              <h2 id="capabilities" className="t-h2">
+                {m.sheetTitle}
+              </h2>
+              <p className="t-caption">{m.sheetLede}</p>
+            </div>
+            {sheet.length ? (
+              <CapabilitySheet shop={shop.name} capabilities={sheet} />
+            ) : (
+              <p className="mt-4">
+                <Missing />
+              </p>
+            )}
+          </section>
+
+          <section aria-labelledby="products" className="mt-14 section-head">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+              <h2 id="products" className="t-h2">
+                {m.productsTitle}
+              </h2>
+              <p className="t-caption">{m.productsLede}</p>
+            </div>
+            <div className="mt-4 grid gap-x-8 md:grid-cols-2">
+              <CapabilityList
+                title={m.products}
+                items={shop.capabilities.filter((c) => c.kind === "product")}
+              />
+              <CapabilityList
+                title={m.clientTypes}
+                items={shop.capabilities.filter((c) => c.kind === "client_type")}
+              />
+            </div>
+          </section>
+
+          <section aria-labelledby="sources" className="mt-14 section-head">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+              <h2 id="sources" className="t-h2">
+                {m.sourcesTitle}
+              </h2>
+              <p className="t-caption">{m.sourcesLede}</p>
+            </div>
+            {log.length ? (
+              <ol className="mt-4">
+                {log.map((e) => (
+                  <li
+                    key={`${e.date}-${e.kind}`}
+                    className="grid gap-x-6 gap-y-1 border-b border-border py-3 md:grid-cols-[8rem_minmax(0,1fr)]"
+                  >
+                    <time dateTime={e.date} className="t-label text-muted-foreground">
+                      {formatDate(e.date)}
+                    </time>
+                    <span>
+                      <span className="font-semibold">{e.kind}</span> {e.body}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+            <p className={cn(band, "mt-6 text-(length:--fs-small)")}>
+              {format(m.freshness, {
+                checked: shop.lastCheckedAt ? formatDate(shop.lastCheckedAt) : m.notYet,
+                updated: shop.lastOwnerUpdateAt ? formatDate(shop.lastOwnerUpdateAt) : m.notYet,
+              })}
+            </p>
+          </section>
+        </div>
+
+        <aside className="grid content-start gap-6">
+          <section aria-labelledby="contact" className={cn(panel, "p-5")}>
+            <h2 id="contact" className={cardTitle}>
+              {m.contactTitle}
+            </h2>
+            <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 text-(length:--fs-small)">
+              <dt className="t-label text-muted-foreground">{m.website}</dt>
+              <dd className="break-words">
+                {website ? (
+                  <a
+                    href={website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={underlineLink}
+                  >
+                    {new URL(website).host}
+                    <span className="sr-only">
+                      {" "}
+                      {format(m.visitWebsiteSr, { shop: shop.name })}
+                    </span>
+                  </a>
+                ) : (
+                  <Missing>{m.websiteNotListed}</Missing>
+                )}
+              </dd>
+              <dt className="t-label text-muted-foreground">{m.phone}</dt>
+              <dd>
+                {!shop.publicPhone ? (
+                  <Missing>{m.notPublic}</Missing>
+                ) : PHONE.test(shop.publicPhone) ? (
+                  <a
+                    href={`tel:${shop.publicPhone.replace(/[^+0-9]/g, "")}`}
+                    className={underlineLink}
+                  >
+                    {shop.publicPhone}
+                  </a>
+                ) : (
+                  shop.publicPhone
+                )}
+              </dd>
+              <dt className="t-label text-muted-foreground">{m.email}</dt>
+              <dd className="break-words">
+                {!shop.publicEmail ? (
+                  <Missing>{m.notPublic}</Missing>
+                ) : EMAIL.test(shop.publicEmail) ? (
+                  <a href={`mailto:${shop.publicEmail}`} className={underlineLink}>
+                    {shop.publicEmail}
+                  </a>
+                ) : (
+                  shop.publicEmail
+                )}
+              </dd>
+            </dl>
+            <p className="mt-4 t-caption">{m.contactNote}</p>
+          </section>
+
+          <section aria-labelledby="photos" className={cn(panel, "p-5")}>
+            <h2 id="photos" className={cardTitle}>
+              {m.photosTitle}
+            </h2>
+            <div className="relative mt-3 grid min-h-48 place-content-center justify-items-center gap-2 overflow-hidden rounded-md border border-border p-6 text-center">
+              <ContourField seed={shop.slug} />
+              <LogoMark className="relative" />
+              <p className="relative font-semibold">{m.noPhotosTitle}</p>
+              <p className="relative t-caption">{m.noPhotosBody}</p>
+            </div>
+          </section>
+
+          {claim ? <p className={cn(band, "text-(length:--fs-small)")}>{m.claimedNote}</p> : null}
+        </aside>
+      </div>
     </main>
   )
 }

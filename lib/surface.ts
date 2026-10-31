@@ -2,3 +2,7 @@
 export const panel = "rounded-lg border border-border bg-card"
 /** The sage note band (atlas.css .rights-note): the moderation notice, hints and link notices. */
 export const band = "rounded-md bg-sage px-4 py-3"
+/** The title of a card panel (signal cards, contact, photos): display 700 at the small title size. */
+export const cardTitle = "font-display text-(length:--fs-title-sm) font-bold"
+/** An inline text link on a panel or in running text. */
+export const underlineLink = "underline underline-offset-3"

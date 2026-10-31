@@ -81,7 +81,7 @@ Values follow `docs/brand/system/atlas.css`, which D-025 approved (02-BRAND-SYST
 | Masthead | Crop-mark frame (≥ 1024px), catalogue number `No. 001`, H1 name, location-precision line, actions (Visit website primary · Share · Suggest a correction). |
 | Status signals | Two **separate** cards: "Owner claimed · since {date}" (or the unclaimed CTA card) and "Capabilities reviewed: {n} of {m} · {date}". Never merged. |
 | Capability table | Columns: Capability · Group · Provision (mark + word) · Evidence (label + date). On phones it becomes stacked definition rows. Legend under the table. |
-| Evidence label | Mono 12px uppercase text plus an info trigger that opens a tooltip (focusable, Esc closes) with COPY §6 wording. |
+| Evidence label | Mono 12px uppercase text plus an info trigger that opens a tooltip (focusable, Esc closes) with COPY §6 wording. Built as a popover with the tooltip's look, so a tap opens it (D-042). |
 | Missing data | "Not provided" in italic muted. Never a dash or empty cell. |
 | Location block | `exact`: pin on a mini plate. `city`: dashed approximate-area circle, no pin. `hidden`: no map, text only. |
 | Media | Approved photos with credit and alt text. Otherwise the branded placeholder (crop marks + location point + "No photos yet"). |

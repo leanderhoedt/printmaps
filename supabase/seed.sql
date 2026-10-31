@@ -86,6 +86,15 @@ insert into public.shops (id, slug, name, place_id, postal_code, location, locat
   ('d0000000-0000-4000-8000-000000000021', 'demo-proximity-21', 'Demo Proximity 21', 'a0000000-0000-4000-8000-000000000001', '9000', extensions.st_point(3.73100, 51.05622, 4326)::extensions.geography, 'exact', 'https://demo-proximity-21.example', 'published', 'unclaimed', null, null, null, true),
   ('d0000000-0000-4000-8000-000000000022', 'demo-print-house-01-nl', 'Demo Print House 01', 'a0000000-0000-4000-8000-000000000005', '3011 AB', null, 'city', 'https://demo-print-house-01-nl.example', 'draft', 'unclaimed', null, null, null, true);
 
+-- Contact details are public only with a recorded permission and source (ticket 09, docs/03): D01 has both and shows
+-- them; D07 has an email but no permission, so it shows "Not public", like every other fixture. Reserved example
+-- domain, an obviously unassigned number.
+update public.shops set public_email = 'hello@demo-print-house-01.example', public_phone = '+32 000 00 00 01',
+  contact_permission_on = '2026-08-14', contact_source = 'self_report'
+where id = 'd0000000-0000-4000-8000-000000000001';
+update public.shops set public_email = 'orders@demo-copy-shop-07.example'
+where id = 'd0000000-0000-4000-8000-000000000007'; -- no recorded permission: the profile shows "Not public"
+
 insert into public.shop_capabilities (shop_id, term_id, provision, evidence_level, source_id, confirmed_at) values
   ('d0000000-0000-4000-8000-000000000001', 'offset_sheetfed', 'in_house', 'editor_verified', null, '2026-09-03'),
   ('d0000000-0000-4000-8000-000000000001', 'digital', 'in_house', 'owner_declared', null, '2026-10-12'),

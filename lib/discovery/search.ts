@@ -66,7 +66,7 @@ export async function searchShops(query: DiscoveryQuery): Promise<SearchResult> 
   for (let from = 0; ; from += ROWS) {
     const { data, error: capError } = await db
       .from("public_shop_capabilities")
-      .select("shop_id, term_id, label, provision, evidence_level, confirmed_at, source_name")
+      .select("shop_id, term_id, label, kind, provision, evidence_level, confirmed_at, source_name")
       .in("shop_id", ids)
       .order("shop_id")
       .order("kind")

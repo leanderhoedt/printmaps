@@ -124,7 +124,7 @@ The approved Printed Atlas brand is the single design source of truth. The app i
 | `dialog` | Modal §6 | Focus trap, Esc, focus returns to the trigger (Radix). |
 | `sheet` | Filter sheet §2, mobile menu §6 | Page-coloured, ink edge, `rounded-xl` on free corners. |
 | `popover` | Detail popover | Dialog role: give the content `aria-labelledby` or `aria-label`. The MapLibre marker popup is a custom component. |
-| `tooltip` | Evidence tooltip §4 | Ink fill. Wording from COPY.md §6 only. |
+| `tooltip` | Evidence tooltip §4 | Ink fill. Wording from COPY.md §6 only. On the profile the same ink-fill note is a `popover` from a button, so it opens on tap too (D-042). |
 | `table` | Capability, legend and moderation tables §4 | Mono caps heads. A table that scrolls sideways sits in a focusable, named region. The capability table stacks on phones. |
 | `sonner` | Toast §6 | Raise toasts only through `lib/toast.tsx` (ESLint blocks importing `sonner` elsewhere). Ink fill, bottom-left on desktop and bottom-centre on phones (up to 767px), auto-dismiss after 5s, `role="status"`. Errors are a panel with an `--error` border and icon, `role="alert"`, and stay until closed. |
 
