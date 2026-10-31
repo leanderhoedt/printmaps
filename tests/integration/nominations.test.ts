@@ -1,17 +1,13 @@
-import { createClient } from "@supabase/supabase-js"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
-import type { Database } from "../../lib/db/types"
 import { FakeTransport } from "../../lib/mail/transport"
 import { submitNomination, type NominationDeps, type NominationInput } from "../../lib/nominations"
+import { testDb } from "../support/db"
 
-// Ticket 26 (FR-020/AM-17, FR-022, FR-023, FR-049, D-024, D-040; TEST-SEAMS S2) against the local stack: validation
+// Ticket 26 (FR-020/AM-17, FR-022, FR-023, FR-049, D-024, D-040; TEST-SEAMS S2) on the Neon schema (ticket 82): validation
 // linked to fields, the website optional, the honeypot, the per-IP limit with a cooldown, duplicates (published hint,
 // pending linked), the separate unchecked consent, and nothing readable by the public. Rows made here are deleted.
-const API_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const options = { auth: { persistSession: false, autoRefreshToken: false } }
-const service = createClient<Database>(API_URL, process.env.SUPABASE_SERVICE_ROLE_KEY!, options)
-const anon = createClient<Database>(API_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, options)
+const db = testDb()
 const GHENT = "a0000000-0000-4000-8000-000000000001"
 
 const blank: NominationInput = {
@@ -32,22 +28,26 @@ const input = (fields: Partial<NominationInput>): NominationInput => ({
   ...fields,
 })
 const deps = (transport = new FakeTransport()): NominationDeps => ({
-  db: service,
-  publicDb: anon,
+  db: db.pools.app,
+  publicDb: db.pools.public,
   transport,
   hmacSecret: process.env.ABUSE_HMAC_SECRET,
 })
 let ipCounter = 0
 const ip = () => `203.0.113.${++ipCounter}` // a fresh client for every test, so no test shares the limit
-const stored = async (name: string) =>
-  (await service.from("submissions").select("*").eq("shop_name", name)).data ?? []
+const stored = (name: string) =>
+  db.asAdmin<Record<string, unknown> & { id: string; hinted_shop_id: string | null }>(
+    "select * from public.submissions where shop_name = $1",
+    [name],
+  )
 
 beforeEach(async () => {
-  await service.from("nomination_requests").delete().neq("key_hash", "")
+  await db.asAdmin("delete from public.nomination_requests")
 })
 afterAll(async () => {
-  await service.from("submissions").delete().like("shop_name", "Demo Nominated%")
-  await service.from("nomination_requests").delete().neq("key_hash", "")
+  await db.asAdmin("delete from public.submissions where shop_name like 'Demo Nominated%'")
+  await db.asAdmin("delete from public.nomination_requests")
+  await db.end()
 })
 
 describe("nominating a shop", () => {
@@ -69,11 +69,11 @@ describe("nominating a shop", () => {
     const [bare] = await stored(withoutSite.name)
     expect(bare).toMatchObject({ website: null })
     // S2: an audit event, with no submitter details.
-    const { data: events } = await service
-      .from("audit_events")
-      .select("actor, details")
-      .eq("action", "submission.created")
-      .contains("details", { submission_id: bare!.id })
+    const events = await db.asAdmin(
+      `select actor, details from public.audit_events
+       where action = 'submission.created' and details @> $1`,
+      [{ submission_id: bare!.id }],
+    )
     expect(events).toEqual([{ actor: "public", details: { submission_id: bare!.id } }])
   })
 
@@ -123,13 +123,13 @@ describe("nominating a shop", () => {
     const emoji = await submitNomination(input({ identification: "😀".repeat(5) }), ip(), deps())
     expect(emoji.status === "invalid" && Object.keys(emoji.errors)).toEqual(["identification"])
     // The table refuses an IP literal too, whoever writes it.
-    const direct = await service.from("submissions").insert({
-      shop_name: "Demo Nominated Direct",
-      name_key: "demo nominated direct",
-      place_id: GHENT,
-      website: "http://127.0.0.1/",
-    })
-    expect(direct.error?.code).toBe("23514")
+    await expect(
+      db.asAdmin(
+        `insert into public.submissions (shop_name, name_key, place_id, website)
+         values ('Demo Nominated Direct', 'demo nominated direct', $1, 'http://127.0.0.1/')`,
+        [GHENT],
+      ),
+    ).rejects.toMatchObject({ code: "23514" })
   })
 
   it("resolves the city through the gazetteer, and suggests places for an ambiguous one", async () => {
@@ -168,8 +168,10 @@ describe("nominating a shop", () => {
       deps(),
     )
     expect(limited).toMatchObject({ status: "rate_limited", minutes: 60 })
-    const { data } = await service.from("nomination_requests").select("key_hash")
-    for (const { key_hash } of data!) expect(key_hash).toMatch(/^[0-9a-f]{64}$/) // a fingerprint, never the IP
+    const data = await db.asAdmin<{ key_hash: string }>(
+      "select key_hash from public.nomination_requests",
+    )
+    for (const { key_hash } of data) expect(key_hash).toMatch(/^[0-9a-f]{64}$/) // a fingerprint, never the IP
   })
 
   it("hints at a published listing with the same name, and sends only after the visitor confirms", async () => {
@@ -189,7 +191,7 @@ describe("nominating a shop", () => {
     expect(sent.status).toBe("received")
     const [row] = await stored("Demo Print House 01")
     expect(row!.hinted_shop_id).toBe("d0000000-0000-4000-8000-000000000001")
-    await service.from("submissions").delete().eq("shop_name", "Demo Print House 01")
+    await db.asAdmin("delete from public.submissions where shop_name = 'Demo Print House 01'")
   })
 
   it("never names an unpublished listing in the hint", async () => {
@@ -201,10 +203,9 @@ describe("nominating a shop", () => {
       )
       expect(state.status, name).toBe("received")
     }
-    await service
-      .from("submissions")
-      .delete()
-      .in("shop_name", ["Demo Draft 17", "Demo Suppressed 15"])
+    await db.asAdmin(
+      "delete from public.submissions where shop_name in ('Demo Draft 17', 'Demo Suppressed 15')",
+    )
   })
 
   it("links an identical pending suggestion to the first one, keeping both, for an editor to decide", async () => {
@@ -219,13 +220,15 @@ describe("nominating a shop", () => {
       ip(),
       deps(),
     )
-    const rows = (
-      await service
-        .from("submissions")
-        .select("id, identification, possible_duplicate_of")
-        .eq("name_key", first.name.toLowerCase())
-        .order("created_at")
-    ).data!
+    const rows = await db.asAdmin<{
+      id: string
+      identification: string
+      possible_duplicate_of: string
+    }>(
+      `select id, identification, possible_duplicate_of from public.submissions
+       where name_key = $1 order by created_at`,
+      [first.name.toLowerCase()],
+    )
     expect(rows).toHaveLength(2)
     expect(rows[1]!.possible_duplicate_of).toBe(rows[0]!.id)
     expect(rows.map((r) => r.identification)).toEqual([
@@ -253,7 +256,7 @@ describe("nominating a shop", () => {
     await submitNomination(quiet, ip(), deps(transport))
     const [quietRow] = await stored(quiet.name)
     expect(
-      (await service.from("consents").select("id").eq("submission_id", quietRow!.id)).data,
+      await db.asAdmin("select id from public.consents where submission_id = $1", [quietRow!.id]),
     ).toEqual([])
     expect(transport.sent).toEqual([])
     expect(quietRow).not.toHaveProperty("email") // contact details live only in consents
@@ -265,10 +268,10 @@ describe("nominating a shop", () => {
     })
     await submitNomination(asked, ip(), deps(transport))
     const [askedRow] = await stored(asked.name)
-    const { data: consent } = await service
-      .from("consents")
-      .select("purpose, email")
-      .eq("submission_id", askedRow!.id)
+    const consent = await db.asAdmin(
+      "select purpose, email from public.consents where submission_id = $1",
+      [askedRow!.id],
+    )
     expect(consent).toEqual([{ purpose: "nomination_updates", email: "visitor@example.test" }])
     expect(transport.sent.map((m) => m.subject)).toEqual(["We received your suggestion"])
 
@@ -298,33 +301,26 @@ describe("nominating a shop", () => {
     expect(missing.status === "invalid" && missing.errors.email).toBeTruthy()
   })
 
-  it("keeps nominations, consents and the limit private: no public role can read or write them", async () => {
-    // Anonymous, and signed in as an account without roles (a fixture stranger), D-037.
-    const link = await service.auth.admin.generateLink({
-      type: "magiclink",
-      email: "u-stranger@fixtures.example.test",
+  it("keeps nominations, consents and the limit private: the public role can neither read nor write them", async () => {
+    // Signed-in visitors have no database identity of their own (ADR-0008): every visitor reads as atlas_public.
+    for (const table of ["submissions", "consents", "nomination_requests"]) {
+      await expect(db.asPublic(`select * from public.${table}`), table).rejects.toMatchObject({
+        code: "42501",
+      })
+      await expect(
+        db.asPublic(`insert into public.${table} default values`),
+        table,
+      ).rejects.toMatchObject({ code: "42501" })
+    }
+    await expect(
+      db.asPublic("select public.take_nomination_slot($1)", ["0".repeat(64)]),
+    ).rejects.toMatchObject({ code: "42501" })
+    // The app reads only what the duplicate check needs: never the submitter's details or consents.
+    await expect(db.asApp("select identification from public.submissions")).rejects.toMatchObject({
+      code: "42501",
     })
-    const signedIn = createClient<Database>(
-      API_URL,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      options,
-    )
-    const session = await signedIn.auth.verifyOtp({
-      token_hash: link.data.properties!.hashed_token,
-      type: "magiclink",
+    await expect(db.asApp("select email from public.consents")).rejects.toMatchObject({
+      code: "42501",
     })
-    expect(session.error).toBeNull()
-    for (const [who, db] of [
-      ["anon", anon],
-      ["authenticated", signedIn],
-    ] as const)
-      for (const table of ["submissions", "consents", "nomination_requests"] as const) {
-        expect((await db.from(table).select("*")).error?.code, `${who} ${table}`).toBe("42501")
-        expect((await db.from(table).insert({} as never)).error?.code, `${who} ${table}`).toBe(
-          "42501",
-        )
-      }
-    for (const db of [anon, signedIn])
-      expect((await db.rpc("take_nomination_slot", { key: "0".repeat(64) })).error).not.toBeNull()
   })
 })

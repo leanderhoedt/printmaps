@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto"
 import type { Page } from "@playwright/test"
-import { createClient } from "@supabase/supabase-js"
+import pg from "pg"
 
 import { expect, test } from "./fixtures"
 import { expectAccessible, expectNoOverflow, isPhone, JOURNEY } from "./helpers"
@@ -9,13 +9,9 @@ import { expectAccessible, expectNoOverflow, isPhone, JOURNEY } from "./helpers"
 // fields; the consent is unchecked by default; the duplicate hint names a published listing only. Each test is its own
 // client (x-forwarded-for, as the platform sets it), so tests never share the per-IP limit. Each test deletes its own
 // rows (projects run in parallel).
-const service = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  {
-    auth: { persistSession: false, autoRefreshToken: false },
-  },
-)
+// The test runner checks and cleans up as the migration owner (never the app's roles).
+const admin = new pg.Pool({ connectionString: process.env.DATABASE_URL_ADMIN, max: 2 })
+test.afterAll(() => admin.end())
 const ownClient = (page: Page) =>
   page.setExtraHTTPHeaders({
     "x-forwarded-for": `198.18.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}`,
@@ -63,16 +59,16 @@ test(
       `An editor will check your suggestion for ${name}. Nothing about it is published unless an editor approves it.`,
     )
     await expectAccessible(page)
-    const { data } = await service
-      .from("submissions")
-      .select("status, website")
-      .eq("shop_name", name)
-    expect(data).toEqual([{ status: "pending", website: null }])
+    const { rows } = await admin.query(
+      "select status, website from public.submissions where shop_name = $1",
+      [name],
+    )
+    expect(rows).toEqual([{ status: "pending", website: null }])
     // Nothing is public: no profile exists for a pending nomination.
     expect(
       (await page.request.get(`/shops/${name.toLowerCase().replace(/\W+/g, "-")}`)).status(),
     ).toBe(404)
-    await service.from("submissions").delete().eq("shop_name", name)
+    await admin.query("delete from public.submissions where shop_name = $1", [name])
   },
 )
 
@@ -131,7 +127,7 @@ test("a published listing with the same name: the hint, then a deliberate send",
   await page.getByLabel("Shop name").fill(different)
   await page.getByRole("button", { name: "It's a different shop. Send it" }).click()
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Thank you.")
-  await service.from("submissions").delete().eq("shop_name", different)
+  await admin.query("delete from public.submissions where shop_name = $1", [different])
 })
 
 test("over the limit, the form says when to try again, and keeps what was typed", async ({
@@ -141,9 +137,10 @@ test("over the limit, the form says when to try again, and keeps what was typed"
   const key = createHmac("sha256", process.env.ABUSE_HMAC_SECRET!)
     .update(`ip:${client}`)
     .digest("hex")
-  await service
-    .from("nomination_requests")
-    .insert(Array.from({ length: 5 }, () => ({ key_hash: key })))
+  await admin.query(
+    "insert into public.nomination_requests (key_hash) select $1 from generate_series(1, 5)",
+    [key],
+  )
   await page.setExtraHTTPHeaders({ "x-forwarded-for": client })
   await page.goto("/add-shop")
   await page.getByLabel("Shop name").fill("Demo E2E Limited")
@@ -154,5 +151,5 @@ test("over the limit, the form says when to try again, and keeps what was typed"
   await expect(alert).toContainText("Too many suggestions from here.")
   await expect(alert).toContainText(/Nothing was sent\. Try again in (60|59) minutes\./)
   await expect(page.getByLabel("Shop name")).toHaveValue("Demo E2E Limited")
-  await service.from("nomination_requests").delete().eq("key_hash", key)
+  await admin.query("delete from public.nomination_requests where key_hash = $1", [key])
 })

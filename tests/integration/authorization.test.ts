@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js"
 import postgres from "postgres"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
-import type { Database } from "../../lib/db/types"
+import type { Database } from "../../lib/db/supabase-types"
 import { changeRole, listRoles } from "../../scripts/roles"
 
 // Ticket 10 (TEST-SEAMS S4, FR-053.1–2, scenario 5, D-037): the authorisation boundary with real sessions for the

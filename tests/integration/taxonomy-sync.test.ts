@@ -1,18 +1,14 @@
-import { createClient } from "@supabase/supabase-js"
 import { parse, stringify } from "yaml"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
-import type { Database } from "../../lib/db/types"
 import { readContentDir, syncTarget, syncTaxonomy } from "../../scripts/content-sync"
+import { testDb } from "../support/db"
 
 // TEST-SEAMS S8 (ticket 03, ADR-0004, D-035): content/taxonomy is synced idempotently with stable ids; bad content
 // fails with a clear message and writes nothing; profiles read the synced labels; draft definitions go live only in
 // demo mode, and demo mode only targets a local database. The fixtures are derived from the real content, so the
 // tests keep working as editors add terms or approve definitions. The suite restores the real content at the end.
-const API_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const options = { auth: { persistSession: false, autoRefreshToken: false } }
-const service = createClient<Database>(API_URL, process.env.SUPABASE_SERVICE_ROLE_KEY!, options)
-const anon = createClient<Database>(API_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, options)
+const db = testDb()
 
 type Entry = Record<string, unknown>
 const content = readContentDir()
@@ -37,12 +33,17 @@ const edited = (file: string, change: (entries: Entry[]) => unknown) => ({
   [file]: stringify(change(parse(content[file]!) as Entry[])),
 })
 
-const sync = (sources = content, demo = true) => syncTaxonomy(service, sources, { demo })
-const stored = async () => (await service.from("taxonomy_terms").select("*").order("id")).data
+const sync = (sources = content, demo = true) => syncTaxonomy(db.pools.admin, sources, { demo })
+const stored = () => db.asAdmin("select * from public.taxonomy_terms order by id")
 const publicTerms = async () =>
-  ((await anon.from("taxonomy_terms").select("id").order("id")).data ?? []).map((t) => t.id)
+  (await db.asPublic<{ id: string }>("select id from public.taxonomy_terms order by id")).map(
+    (t) => t.id,
+  )
 beforeEach(() => sync())
-afterAll(() => sync())
+afterAll(async () => {
+  await sync()
+  await db.end()
+})
 
 describe("content:sync", () => {
   it("is idempotent: a second run changes nothing", async () => {
@@ -59,31 +60,29 @@ describe("content:sync", () => {
       ),
     )
     expect(report.changed).toEqual(["term offset_sheetfed"])
-    const { data } = await anon
-      .from("public_shop_capabilities")
-      .select("term_id, label")
-      .eq("term_id", "offset_sheetfed")
-    expect(data!.length).toBeGreaterThan(0) // D01 and D03 (ticket 06 fixtures)
-    for (const row of data!)
+    const data = await db.asPublic(
+      "select term_id, label from public.public_shop_capabilities where term_id = 'offset_sheetfed'",
+    )
+    expect(data.length).toBeGreaterThan(0) // D01 and D03 (ticket 06 fixtures)
+    for (const row of data)
       expect(row).toEqual({ term_id: "offset_sheetfed", label: "Renamed in a test" })
   })
 
   it("groups sheetfed and web offset under Offset, public once a member is active", async () => {
-    const { data } = await service
-      .from("taxonomy_terms")
-      .select("id")
-      .eq("group_id", "offset")
-      .order("id")
-    expect(data).toEqual([{ id: "offset_sheetfed" }, { id: "offset_web" }])
+    expect(
+      await db.asAdmin(
+        "select id from public.taxonomy_terms where group_id = 'offset' order by id",
+      ),
+    ).toEqual([{ id: "offset_sheetfed" }, { id: "offset_web" }])
     await sync(approveAll(), false)
-    expect((await anon.from("taxonomy_groups").select("id, kind, label").order("id")).data).toEqual(
-      [
-        { id: "cutting", kind: "finishing", label: "Cutting & finishing" },
-        { id: "offset", kind: "process", label: "Offset" },
-      ],
-    )
+    expect(
+      await db.asPublic("select id, kind, label from public.taxonomy_groups order by id"),
+    ).toEqual([
+      { id: "cutting", kind: "finishing", label: "Cutting & finishing" },
+      { id: "offset", kind: "process", label: "Offset" },
+    ])
     await sync(nothingActive())
-    expect((await anon.from("taxonomy_groups").select("id")).data).toEqual([])
+    expect(await db.asPublic("select id from public.taxonomy_groups")).toEqual([])
   })
 
   it.each([
@@ -188,23 +187,21 @@ describe("content:sync", () => {
 })
 
 describe("content:sync target", () => {
-  const env = { SUPABASE_SERVICE_ROLE_KEY: "key", DEMO_MODE: "true" }
+  const env = { DEMO_MODE: "true" }
+  const hosted = "postgres://neondb_owner:x@ep-cool-name.eu-central-1.aws.neon.tech/atlas"
   it("allows demo mode only against a local database", () => {
-    for (const url of ["http://127.0.0.1:54321", "http://localhost:54321"])
-      expect(syncTarget({ ...env, NEXT_PUBLIC_SUPABASE_URL: url }).demo).toBe(true)
-    expect(() =>
-      syncTarget({ ...env, NEXT_PUBLIC_SUPABASE_URL: "https://abc.supabase.co" }),
-    ).toThrow(/only writes to a local database, not abc\.supabase\.co/)
-    expect(
-      syncTarget({
-        ...env,
-        DEMO_MODE: "false",
-        NEXT_PUBLIC_SUPABASE_URL: "https://abc.supabase.co",
-      }).demo,
-    ).toBe(false)
+    for (const url of [
+      "postgres://p:x@127.0.0.1:55432/atlas",
+      "postgres://p:x@localhost:55432/atlas",
+    ])
+      expect(syncTarget({ ...env, DATABASE_URL_ADMIN: url }).demo).toBe(true)
+    expect(() => syncTarget({ ...env, DATABASE_URL_ADMIN: hosted })).toThrow(
+      /only writes to a local database, not ep-cool-name\.eu-central-1\.aws\.neon\.tech/,
+    )
+    expect(syncTarget({ ...env, DEMO_MODE: "false", DATABASE_URL_ADMIN: hosted }).demo).toBe(false)
   })
 
-  it("needs the URL and the service-role key", () => {
-    expect(() => syncTarget({ DEMO_MODE: "true" })).toThrow(/Set NEXT_PUBLIC_SUPABASE_URL/)
+  it("needs the migration owner's connection", () => {
+    expect(() => syncTarget({ DEMO_MODE: "true" })).toThrow(/Set DATABASE_URL_ADMIN/)
   })
 })

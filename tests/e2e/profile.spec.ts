@@ -70,7 +70,7 @@ test(
   "city-level listings say so and have no coordinates in the HTML or the JSON-LD",
   JOURNEY,
   async ({ page, request }) => {
-    // The stored points of D10 and D14 (supabase/seed.sql) never reach a public payload (FR-014, ADR-0005).
+    // The stored points of D10 and D14 (db/seed.sql) never reach a public payload (FR-014, ADR-0005).
     for (const [path, coordinates] of [
       [D14, ["3.730", "51.052"]],
       [D10, ["3.726", "51.050"]],

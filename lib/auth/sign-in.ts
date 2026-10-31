@@ -4,7 +4,7 @@ import { createHmac } from "node:crypto"
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { CaptchaVerifier } from "@/lib/auth/captcha"
-import type { Database } from "@/lib/db/types"
+import type { Database } from "@/lib/db/supabase-types"
 import { signInLinkMail } from "@/lib/mail/templates"
 import type { MailTransport } from "@/lib/mail/transport"
 

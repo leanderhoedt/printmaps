@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js"
 
 import { fetchWithTimeout } from "@/lib/auth/server"
 
-import type { Database } from "./types"
+import type { Database } from "./supabase-types"
 
 /**
  * Server-only Supabase client with the service-role key, which bypasses RLS. Only for system work that no visitor role

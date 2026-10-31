@@ -2,17 +2,39 @@ import "server-only"
 
 import { cacheLife, cacheTag } from "next/cache"
 
-import { publicDb } from "@/lib/db/public-client"
-import type { Database } from "@/lib/db/types"
+import { publicDb } from "@/lib/db/pool"
+import type { Enum } from "@/lib/db/types"
 
 import { SHOPS_LIST_TAG, shopSlugTag, shopTag } from "./cache-tags"
 import type { CapabilityEvidence, Provision } from "./capability-labels"
+
+/** A row of the public_shops projection (db/migrations/0001_baseline.sql). */
+type PublicShopRow = {
+  id: string
+  slug: string
+  name: string
+  place_name: string
+  place_slug: string
+  country: string
+  postal_code: string | null
+  location_precision: Enum<"location_precision">
+  website: string | null
+  public_email: string | null
+  public_phone: string | null
+  description: string | null
+  claim_status: Enum<"claim_status">
+  claimed_at: string | null
+  last_checked_at: string | null
+  last_owner_update_at: string | null
+  is_demo: boolean
+  catalogue_number: number
+}
 
 export type ShopCapability = CapabilityEvidence & {
   id: string
   label: string
   provision: Provision
-  kind: Database["public"]["Enums"]["taxonomy_kind"]
+  kind: Enum<"taxonomy_kind">
 }
 
 export type ShopProfile = {
@@ -24,12 +46,12 @@ export type ShopProfile = {
   placeSlug: string
   country: string
   postalCode: string | null
-  precision: Database["public"]["Enums"]["location_precision"]
+  precision: Enum<"location_precision">
   website: string | null
   publicEmail: string | null
   publicPhone: string | null
   description: string | null
-  claimStatus: Database["public"]["Enums"]["claim_status"]
+  claimStatus: Enum<"claim_status">
   claimedAt: string | null
   lastCheckedAt: string | null
   lastOwnerUpdateAt: string | null
@@ -37,12 +59,17 @@ export type ShopProfile = {
   capabilities: ShopCapability[]
 }
 
-type CapabilityRow = Pick<
-  Database["public"]["Views"]["public_shop_capabilities"]["Row"],
-  "term_id" | "label" | "kind" | "provision" | "evidence_level" | "confirmed_at" | "source_name"
->
+export type CapabilityRow = {
+  term_id: string
+  label: string
+  kind: Enum<"taxonomy_kind">
+  provision: Enum<"provision">
+  evidence_level: Enum<"evidence_level">
+  confirmed_at: string
+  source_name: string | null
+}
 
-/** A public capability row as the UI reads it. View columns are typed as nullable; validate rather than cast. */
+/** A public capability row as the UI reads it. Rows come from a view, so they are validated rather than cast. */
 export function toShopCapability(r: CapabilityRow): ShopCapability {
   if (!r.term_id || !r.label || !r.kind || !r.provision || !r.evidence_level || !r.confirmed_at)
     throw new Error("Incomplete public_shop_capabilities row")
@@ -68,14 +95,25 @@ export async function getPublishedShop(slug: string): Promise<ShopProfile | null
   cacheTag(SHOPS_LIST_TAG, shopSlugTag(slug))
 
   const db = publicDb()
-  const { data: shop, error } = await db
-    .from("public_shops")
-    .select("*")
-    .eq("slug", slug)
-    .maybeSingle()
-  if (error) throw new Error(`Shop profile query failed: ${error.message}`)
-  if (!shop) return null
-  // View columns are typed as nullable; validate rather than cast (docs/03: validated explicit types).
+  let shop: PublicShopRow | undefined
+  let rows: CapabilityRow[]
+  try {
+    ;[shop] = (
+      await db.query<PublicShopRow>("select * from public.public_shops where slug = $1", [slug])
+    ).rows
+    if (!shop) return null
+    // Processes, products, finishing, client types (the enum's order), then the taxonomy's own sort order.
+    rows = (
+      await db.query<CapabilityRow>(
+        `select term_id, label, kind, provision, evidence_level, confirmed_at, source_name
+         from public.public_shop_capabilities where shop_id = $1 order by kind, sort`,
+        [shop.id],
+      )
+    ).rows
+  } catch (error) {
+    throw new Error(`Shop profile query failed: ${error instanceof Error ? error.message : error}`)
+  }
+  // View columns can be null in principle; validate rather than cast (docs/03: validated explicit types).
   if (
     !shop.id ||
     !shop.slug ||
@@ -89,16 +127,6 @@ export async function getPublishedShop(slug: string): Promise<ShopProfile | null
   )
     throw new Error("Incomplete public_shops row")
   cacheTag(shopTag(shop.id))
-
-  // Processes, products, finishing, client types (the enum's order), then the taxonomy's own sort order.
-  const { data: rows, error: capError } = await db
-    .from("public_shop_capabilities")
-    .select("term_id, label, kind, provision, evidence_level, confirmed_at, source_name")
-    .eq("shop_id", shop.id)
-    .order("kind")
-    .order("sort")
-  if (capError) throw new Error(`Capability query failed: ${capError.message}`)
-
   const capabilities = rows.map(toShopCapability)
 
   return {

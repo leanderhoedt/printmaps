@@ -1,7 +1,7 @@
 # 82: Server data access on pg: public reads, nominations and caching
 
 **Priority:** P0 · **Milestone:** A · Technical foundation · **Size:** L
-**Status:** ready-for-agent
+**Status:** in-progress
 **Blocked by:** 81
 **Sources:** D-044 · ADR-0007 · ADR-0008 §2 · FR-006, FR-010, FR-011, FR-013, FR-015, FR-019, FR-020, FR-046, FR-048 · TEST-SEAMS S1, S2, S6
 
@@ -28,3 +28,4 @@
 
 ## Comments
 - **Lane (D-044):** the migration lane `neon-migration` (one commit per migration ticket; the lane lands when ticket 87 is done and every gate passes). No worktrees (ADR-0002).
+- **Progress (Claude, 2026-10-31, Node 24.14.1):** `lib/db/pool.ts` (pools for `atlas_public` and `atlas_app`, 2-second statement timeout, 5-second connect, dates as text); `lib/db/types.ts` hand-written enums checked against the schema (`tests/integration/db-types.test.ts`, replaces `db:types`); ported `lib/gazetteer.ts`, `lib/shops/profile.ts`, `lib/shops/listing-status.ts`, `lib/discovery/search.ts` (no paging needed without PostgREST's row cap), `lib/nominations.ts`, `app/add-shop/actions.ts`, `scripts/content-sync.ts` and `scripts/data-guard.ts` (migration owner's connection), `lib/demo-mode.ts` (checks the database URLs). Tests ported (each red on the old client, green on the new): integration discovery 7, fixtures 7, gazetteer 17, nominations 13, public read boundary 4 (REST-only checks dropped: there is no browser-facing database API; the bundle scan now covers every database password and server secret), taxonomy sync 18, db-types 1; e2e explore, profile, shop-profile, share and add-shop pass on the new database (292 passed). The auth modules keep the old generated types in `lib/db/supabase-types.ts` until tickets 83–84 (deleted in 87).

@@ -1,16 +1,37 @@
-import { createClient } from "@supabase/supabase-js"
 import { afterAll, describe, expect, it } from "vitest"
 
-import type { Database } from "../../lib/db/types"
 import { resolvePlace } from "../../lib/places"
+import { testDb } from "../support/db"
 
-// Ticket 05 (FR-054; TEST-SEAMS S1 place parsing, S8 gazetteer seed, S10 shop write checks) against the local stack
-// and the labelled fixture gazetteer in supabase/seed.sql. The alias collision with the taxonomy is tested in
+// Ticket 05 (FR-054; TEST-SEAMS S1 place parsing, S8 gazetteer seed, S10 shop write checks) on the Neon schema
+// (ticket 82) and the labelled fixture gazetteer in db/seed.sql. The alias collision with the taxonomy is tested in
 // taxonomy-sync.test.ts. Every row written here is deleted at the end.
-const API_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const options = { auth: { persistSession: false, autoRefreshToken: false } }
-const service = createClient<Database>(API_URL, process.env.SUPABASE_SERVICE_ROLE_KEY!, options)
-const anon = createClient<Database>(API_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, options)
+const db = testDb()
+type Row = Record<string, unknown>
+/** A write as the migration owner, reporting the database's error instead of throwing. */
+const write = async (sql: string, values: unknown[] = []) => {
+  try {
+    return { error: null, data: (await db.pools.admin.query(sql, values)).rows }
+  } catch (e) {
+    const { code, message } = e as { code: string; message: string }
+    return { error: { code, message }, data: null }
+  }
+}
+const insert = (table: string, row: Row) => {
+  const columns = Object.keys(row)
+  return write(
+    `insert into public.${table} (${columns.join(", ")})
+     values (${columns.map((_, i) => `$${i + 1}`).join(", ")}) returning *`,
+    Object.values(row),
+  )
+}
+const updateShop = (slug: string, set: Row) => {
+  const columns = Object.keys(set)
+  return write(
+    `update public.shops set ${columns.map((c, i) => `${c} = $${i + 2}`).join(", ")} where slug = $1`,
+    [slug, ...Object.values(set)],
+  )
+}
 
 const GHENT = "a0000000-0000-4000-8000-000000000001"
 const ROTTERDAM = "a0000000-0000-4000-8000-000000000005"
@@ -18,30 +39,27 @@ const FIXTURE_SOURCE = "b0000000-0000-4000-8000-000000000002"
 const point = (lng: number, lat: number) => `SRID=4326;POINT(${lng} ${lat})`
 const D01 = { lng: 3.731, lat: 51.0555 } // inside Ghent
 
-const shop = (slug: string, fields: Partial<Database["public"]["Tables"]["shops"]["Insert"]>) =>
-  service
-    .from("shops")
-    .insert({
-      slug: `tap-gazetteer-${slug}`,
-      name: `Tap gazetteer ${slug}`,
-      place_id: GHENT,
-      location_precision: "exact",
-      is_demo: true,
-      ...fields,
-    })
-    .select("slug")
+const shop = (slug: string, fields: Row) =>
+  insert("shops", {
+    slug: `tap-gazetteer-${slug}`,
+    name: `Tap gazetteer ${slug}`,
+    place_id: GHENT,
+    location_precision: "exact",
+    is_demo: true,
+    ...fields,
+  })
 afterAll(async () => {
-  await service.from("shops").delete().like("slug", "tap-gazetteer-%")
-  await service.from("places").delete().like("slug", "tap-%")
+  await db.asAdmin("delete from public.shops where slug like 'tap-gazetteer-%'")
+  await db.asAdmin("delete from public.places where slug like 'tap-%'")
+  await db.end()
 })
 
 describe("place resolution against the fixture gazetteer (FR-054.2)", () => {
   it("resolves names, official names, exonyms and postal codes; ambiguous input only suggests", async () => {
-    const { data: places, error } = await anon
-      .from("places")
-      .select("slug, name_en, name_nl, name_fr, name_de, aliases, postal_codes")
-    expect(error).toBeNull()
-    const resolve = (input: string) => resolvePlace(input, places!)
+    const places = await db.asPublic<Parameters<typeof resolvePlace>[1][number]>(
+      "select slug, name_en, name_nl, name_fr, name_de, aliases, postal_codes from public.places",
+    )
+    const resolve = (input: string) => resolvePlace(input, places)
     for (const [inputs, slug] of [
       [["Gent", "Gand", "Ghent", "9000"], "ghent"],
       [["Bruxelles", "Brussel", "Brussels", "1000"], "brussels"],
@@ -58,13 +76,15 @@ describe("place resolution against the fixture gazetteer (FR-054.2)", () => {
 
 describe("the gazetteer schema (FR-054.1, .5)", () => {
   it("records the source of every place with licence, version and attribution; fixtures are labelled", async () => {
-    const { data } = await service
-      .from("places")
-      .select("slug, land_area_km2, sources(name, license, version, attribution)")
-      .not("slug", "like", "tap-%")
-      .order("slug")
-    expect(data!.map((p) => p.slug)).toEqual(["antwerp", "brussels", "ghent", "liege", "rotterdam"])
-    for (const { slug, land_area_km2, sources } of data!) {
+    const data = await db.asAdmin<{ slug: string; land_area_km2: number; sources: Row }>(
+      `select p.slug, p.land_area_km2,
+              json_build_object('name', s.name, 'license', s.license, 'version', s.version,
+                                'attribution', s.attribution) as sources
+       from public.places p join public.sources s on s.id = p.source_id
+       where p.slug not like 'tap-%' order by p.slug`,
+    )
+    expect(data.map((p) => p.slug)).toEqual(["antwerp", "brussels", "ghent", "liege", "rotterdam"])
+    for (const { slug, land_area_km2, sources } of data) {
       expect(land_area_km2, slug).toBeGreaterThan(0)
       expect(sources, slug).toEqual({
         name: "Fixture gazetteer (labelled, local only)",
@@ -86,26 +106,25 @@ describe("the gazetteer schema (FR-054.1, .5)", () => {
       source_id: FIXTURE_SOURCE,
     }
     // The base row is valid, so each case fails on its own constraint.
-    expect((await service.from("places").insert({ ...base, slug: "tap-valid" })).error).toBeNull()
-    const cases: [string, Partial<Database["public"]["Tables"]["places"]["Insert"]>, string][] = [
+    expect((await insert("places", { ...base, slug: "tap-valid" })).error).toBeNull()
+    const cases: [string, Row, string][] = [
       ["tap-zero-area", { land_area_km2: 0 }, "places_land_area_km2_check"],
       ["tap-no-official-name", { name_nl: null }, "places_official_name"],
       ["tap-bad-postal-code", { postal_codes: ["90000"] }, "places_postal_codes_format"],
       ["tap-empty-postal-code", { postal_codes: [""] }, "places_postal_codes_format"],
     ]
     for (const [slug, change, constraint] of cases) {
-      const { error } = await service.from("places").insert({ ...base, slug, ...change })
+      const { error } = await insert("places", { ...base, slug, ...change })
       expect(error?.code, slug).toBe("23514")
       expect(error?.message, slug).toContain(constraint)
     }
   })
 
   it("holds a Netherlands place in the same schema (spec §0.3)", async () => {
-    const { data } = await anon
-      .from("places")
-      .select("country, region, province, municipality, name_nl, postal_codes")
-      .eq("slug", "rotterdam")
-      .single()
+    const [data] = await db.asPublic(
+      `select country, region, province, municipality, name_nl, postal_codes
+       from public.places where slug = 'rotterdam'`,
+    )
     expect(data).toEqual({
       country: "NL",
       region: null,
@@ -129,11 +148,10 @@ describe("shop writes fit their place (FR-054.3)", () => {
   it("stores postal codes in their country's format", async () => {
     await shop("be-code", { postal_code: " 9000 " })
     await shop("nl-code", { place_id: ROTTERDAM, postal_code: "3011ab" })
-    const { data } = await service
-      .from("shops")
-      .select("slug, postal_code")
-      .in("slug", ["tap-gazetteer-be-code", "tap-gazetteer-nl-code"])
-      .order("slug")
+    const data = await db.asAdmin(
+      `select slug, postal_code from public.shops
+       where slug in ('tap-gazetteer-be-code', 'tap-gazetteer-nl-code') order by slug`,
+    )
     expect(data).toEqual([
       { slug: "tap-gazetteer-be-code", postal_code: "9000" },
       { slug: "tap-gazetteer-nl-code", postal_code: "3011 AB" },
@@ -149,18 +167,13 @@ describe("shop writes fit their place (FR-054.3)", () => {
   it("never echoes a stored point to a writer who did not send it", async () => {
     // A test-only second coverage country: a small box around Rotterdam, removed at the end of the test.
     const box = "SRID=4326;POLYGON((4.3 51.8,4.7 51.8,4.7 52.0,4.3 52.0,4.3 51.8))"
-    await service
-      .from("coverage_areas")
-      .insert({ country: "NL", boundary: box, source_id: FIXTURE_SOURCE })
+    await insert("coverage_areas", { country: "NL", boundary: box, source_id: FIXTURE_SOURCE })
     try {
       await shop("moved", { location: point(D01.lng, D01.lat) })
-      const { error } = await service
-        .from("shops")
-        .update({ place_id: ROTTERDAM })
-        .eq("slug", "tap-gazetteer-moved")
+      const { error } = await updateShop("tap-gazetteer-moved", { place_id: ROTTERDAM })
       expect(error?.message).toBe("The stored map point is outside NL.")
     } finally {
-      await service.from("coverage_areas").delete().eq("country", "NL")
+      await db.asAdmin("delete from public.coverage_areas where country = 'NL'")
     }
   })
 
@@ -216,10 +229,7 @@ describe("shop writes fit their place (FR-054.3)", () => {
 
   it("checks updates too, and lets a shop outside the coverage countries be listed without a point", async () => {
     await shop("update", { postal_code: "9000" })
-    const { error } = await service
-      .from("shops")
-      .update({ postal_code: "1000" })
-      .eq("slug", "tap-gazetteer-update")
+    const { error } = await updateShop("tap-gazetteer-update", { postal_code: "1000" })
     expect(error?.message).toMatch(/Postal code 1000 is not in Ghent/)
     expect(
       (await shop("nl-no-point", { place_id: ROTTERDAM, postal_code: "3011 AB" })).error,

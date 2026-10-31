@@ -4,7 +4,7 @@ import { afterAll, describe, expect, it } from "vitest"
 
 import { readStaffSession } from "../../lib/auth/staff"
 import { issueSetupCode, listRoles, resetMfa } from "../../scripts/roles"
-import type { Database } from "../../lib/db/types"
+import type { Database } from "../../lib/db/supabase-types"
 import { FIXTURE_TOTP_SECRET, totp } from "../support/totp"
 
 // Ticket 16 (FR-053.3–7, TEST-SEAMS S4, scenario 16) against the local Supabase Auth: real AAL1 and AAL2 sessions for

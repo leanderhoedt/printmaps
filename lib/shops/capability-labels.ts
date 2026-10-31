@@ -1,10 +1,10 @@
 // Public capability labels. Canonical wording: docs/01-PRODUCT-SPEC.md §6 (docs/brand/COPY.md §6 mirrors it).
 // Never show a bare "verified" or a tick without one of these strings.
-import type { Database } from "@/lib/db/types"
+import type { Enum } from "@/lib/db/types"
 import { format, messages } from "@/lib/messages"
 
-export type EvidenceLevel = Database["public"]["Enums"]["evidence_level"]
-export type Provision = Database["public"]["Enums"]["provision"]
+export type EvidenceLevel = Enum<"evidence_level">
+export type Provision = Enum<"provision">
 export type CapabilityEvidence = {
   evidenceLevel: EvidenceLevel
   confirmedAt: string

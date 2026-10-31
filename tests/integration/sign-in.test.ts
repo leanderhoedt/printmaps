@@ -9,7 +9,7 @@ import { proxy } from "../../proxy"
 
 import { captchaVerifier, TurnstileVerifier } from "../../lib/auth/captcha"
 import { requestSignInLink, type SignInDeps } from "../../lib/auth/sign-in"
-import type { Database } from "../../lib/db/types"
+import type { Database } from "../../lib/db/supabase-types"
 import { FakeTransport, LocalInbox, type MailTransport } from "../../lib/mail/transport"
 import { messages } from "../../lib/messages"
 

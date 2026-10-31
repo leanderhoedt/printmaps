@@ -1,11 +1,11 @@
 // The two profile signals (ticket 09, spec §6, COPY §6), computed from data and shown separately: an approved owner
 // claim, and how many listed capabilities an editor has checked. Neither is a badge, a percentage or stars.
-import type { Database } from "@/lib/db/types"
+import type { Enum } from "@/lib/db/types"
 import { messages } from "@/lib/messages"
 
 import { evidenceSource, type CapabilityEvidence } from "./capability-labels"
 
-type ClaimStatus = Database["public"]["Enums"]["claim_status"]
+type ClaimStatus = Enum<"claim_status">
 
 /** "Owner claimed · since {date}", only for a claim an editor approved, with its date. */
 export function claimSignal(shop: { claimStatus: ClaimStatus; claimedAt: string | null }) {

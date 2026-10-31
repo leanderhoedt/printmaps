@@ -130,18 +130,34 @@ test.describe("shop profile: server responses (S6)", () => {
     }
   })
 
-  test("keeps the service-role key out of client bundles", async ({}, info) => {
+  test("keeps database credentials and server secrets out of client bundles", async ({}, info) => {
     once(info)
-    const secret = process.env.SUPABASE_SERVICE_ROLE_KEY
-    expect(secret, "SUPABASE_SERVICE_ROLE_KEY must be set (pnpm db:env)").toBeTruthy()
+    // Every server-only secret the app reads (ADR-0008): the database URLs (each carries its role's password), the auth
+    // and MFA keys, and the old Supabase service key while it still exists (ticket 87 removes it).
+    const names = [
+      "DATABASE_URL_PUBLIC",
+      "DATABASE_URL_APP",
+      "DATABASE_URL_ADMIN",
+      "BETTER_AUTH_SECRET",
+      "MFA_ENCRYPTION_KEY",
+      "ABUSE_HMAC_SECRET",
+      "SUPABASE_SERVICE_ROLE_KEY",
+    ]
+    const secrets = names.flatMap((name) => {
+      const value = process.env[name]
+      if (!value) return []
+      // A URL's password is the secret part; the whole URL would also contain it.
+      return name.startsWith("DATABASE_URL_") ? [new URL(value).password] : [value]
+    })
+    expect(secrets.length, "set the database URLs and secrets (pnpm db:env)").toBeGreaterThanOrEqual(5)
     const files = (dir: string): string[] =>
       readdirSync(dir).flatMap((f) =>
         statSync(join(dir, f)).isDirectory() ? files(join(dir, f)) : [join(dir, f)],
       )
     for (const file of files(".next/static")) {
       const body = readFileSync(file, "utf8")
-      expect(body.includes(secret!), file).toBe(false)
-      expect(body.includes("SUPABASE_SERVICE_ROLE_KEY"), file).toBe(false)
+      for (const secret of secrets) expect(body.includes(secret), file).toBe(false)
+      for (const name of names) expect(body.includes(name), `${file}: ${name}`).toBe(false)
     }
   })
 })

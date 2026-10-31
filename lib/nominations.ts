@@ -1,11 +1,10 @@
 import "server-only"
 
 import { createHmac } from "node:crypto"
-import type { SupabaseClient } from "@supabase/supabase-js"
 import { z } from "zod"
 
 import { normalizeEmail } from "@/lib/auth/sign-in"
-import type { Database } from "@/lib/db/types"
+import type { Db } from "@/lib/db/pool"
 import { safeExternalUrl } from "@/lib/external-link"
 import { nominationReceivedMail } from "@/lib/mail/templates"
 import type { MailTransport } from "@/lib/mail/transport"
@@ -16,8 +15,8 @@ import { normalize, resolvePlace } from "@/lib/places"
 // Public shop nominations (ticket 26, FR-020/AM-17, FR-022, FR-023, D-024, D-040). Anyone may suggest a shop without an
 // account. Nothing becomes public: a nomination waits for an editor (ticket 32), and submitter data is never shown.
 // Fuzzy duplicate signals (similar names, proximity, country) are ticket 37; here, an exact name in the same place or
-// the same website host. Reads go through the anon client, as any visitor reads; the service role only writes the
-// private tables and counts requests (ADR-0007 §1).
+// the same website host. Reads go through atlas_public, as any visitor reads; atlas_app only writes the private
+// tables and counts requests (ADR-0007 §1, ADR-0008).
 
 export type NominationInput = {
   name: string
@@ -40,8 +39,8 @@ export type NominationState =
   | { status: "received"; shopName: string }
 
 export type NominationDeps = {
-  db: SupabaseClient<Database> // service role: the submissions tables are private (D-040)
-  publicDb: SupabaseClient<Database> // anon: the gazetteer and published listings
+  db: Db // atlas_app: the submissions tables are private (D-040)
+  publicDb: Db // atlas_public: the gazetteer and published listings
   transport: MailTransport
   hmacSecret: string | undefined
 }
@@ -127,7 +126,7 @@ let cached: { at: number; places: GazetteerPlace[] } | undefined
 
 /** The gazetteer, kept for 10 minutes, so posts that fail validation (before the rate limit) never reach the database. */
 // ponytail: one copy per server instance; the gazetteer changes only with a sync (ticket 21), so a short TTL is enough.
-async function gazetteer(db: SupabaseClient<Database>) {
+async function gazetteer(db: Db) {
   if (cached && Date.now() - cached.at < 600_000) return cached.places
   const places = await readGazetteer(db)
   if (places) cached = { at: Date.now(), places }
@@ -180,77 +179,106 @@ export async function submitNomination(
   // comes before the rate limit and the hint costs no attempt.
   // ponytail: by place name, which two municipalities can share; ticket 37 adds proximity.
   const host = hostOf(website)
-  const [sameName, sameSite] = await Promise.all([
-    deps.publicDb.from("public_shops").select("id, name, slug").eq("place_name", place.name_en),
-    host && !SHARED_HOSTS.has(host)
-      ? deps.publicDb
-          .from("public_shops")
-          .select("id, name, slug, website")
-          .ilike("website", `%${host}%`)
-      : { data: [], error: null },
-  ])
-  if (sameName.error || sameSite.error) return failed("duplicate check")
+  type Listed = { id: string; name: string; slug: string; website: string | null }
+  let sameName: Listed[], sameSite: Listed[]
+  try {
+    ;[sameName, sameSite] = await Promise.all([
+      deps.publicDb
+        .query<Listed>(
+          "select id, name, slug, website from public.public_shops where place_name = $1",
+          [place.name_en],
+        )
+        .then((r) => r.rows),
+      host && !SHARED_HOSTS.has(host)
+        ? deps.publicDb
+            .query<Listed>(
+              "select id, name, slug, website from public.public_shops where website ilike $1",
+              [`%${host}%`],
+            )
+            .then((r) => r.rows)
+        : [],
+    ])
+  } catch {
+    return failed("duplicate check")
+  }
   const same =
-    sameName.data.find((shop) => normalize(shop.name ?? "") === nameKey) ??
-    sameSite.data.find((shop) => "website" in shop && hostOf(shop.website) === host)
+    sameName.find((shop) => normalize(shop.name) === nameKey) ??
+    sameSite.find((shop) => hostOf(shop.website) === host)
   if (same?.name && same.slug && same.slug !== input.confirmed)
     return { status: "duplicate", shop: { name: same.name, slug: same.slug }, input }
 
   const secret = deps.hmacSecret
   if (!secret) return failed("configuration")
   const fingerprint = (key: string) => createHmac("sha256", secret).update(key).digest("hex")
-  const slot = await deps.db.rpc("take_nomination_slot", { key: fingerprint(`ip:${ip}`) })
-  if (slot.error || slot.data === null) return failed("rate limit")
-  if (slot.data > 0) return { status: "rate_limited", minutes: Math.ceil(slot.data / 60), input }
+  const slot = await deps.db
+    .query<{ wait: number }>("select public.take_nomination_slot($1) as wait", [
+      fingerprint(`ip:${ip}`),
+    ])
+    .then((r) => r.rows[0]?.wait ?? null)
+    .catch(() => null)
+  if (slot === null) return failed("rate limit")
+  if (slot > 0) return { status: "rate_limited", minutes: Math.ceil(slot / 60), input }
 
   // An earlier pending suggestion with the same name in the same place is linked, never merged: an editor decides
   // whether they are the same shop (FR-022; ticket 37 adds fuzzy signals). The visitor sees the same thank-you.
-  const { data: earlier } = await deps.db
-    .from("submissions")
-    .select("id")
-    .eq("place_id", place.id)
-    .eq("name_key", nameKey)
-    .eq("status", "pending")
-    .order("created_at")
-    .limit(1)
-  const { data: created, error } = await deps.db
-    .from("submissions")
-    .insert({
-      shop_name: input.name,
-      name_key: nameKey,
-      place_id: place.id,
-      website,
-      identification: input.identification || null,
-      context: input.context || null,
-      possible_duplicate_of: earlier?.[0]?.id ?? null,
-      hinted_shop_id: same?.id ?? null,
-    })
-    .select("id")
-    .single()
-  if (error || !created) return failed("insert")
+  let createdId: string
+  try {
+    const earlier = await deps.db.query<{ id: string }>(
+      `select id from public.submissions where place_id = $1 and name_key = $2 and status = 'pending'
+       order by created_at limit 1`,
+      [place.id, nameKey],
+    )
+    const created = await deps.db.query<{ id: string }>(
+      `insert into public.submissions (shop_name, name_key, place_id, website, identification, context,
+                                       possible_duplicate_of, hinted_shop_id)
+       values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`,
+      [
+        input.name,
+        nameKey,
+        place.id,
+        website,
+        input.identification || null,
+        input.context || null,
+        earlier.rows[0]?.id ?? null,
+        same?.id ?? null,
+      ],
+    )
+    createdId = created.rows[0]!.id
+  } catch {
+    return failed("insert")
+  }
   // The audit trail (TEST-SEAMS S2): who sent it is unknown by design, so the actor is "public".
-  const audit = await deps.db.from("audit_events").insert({
-    actor: "public",
-    action: "submission.created",
-    details: { submission_id: created.id },
-  })
-  if (audit.error) console.error("Nomination audit event not written")
+  await deps.db
+    .query(
+      "insert into public.audit_events (actor, action, details) values ('public', 'submission.created', $1)",
+      [{ submission_id: createdId }],
+    )
+    .catch(() => console.error("Nomination audit event not written"))
 
   if (input.notify && email) {
-    const consent = await deps.db
-      .from("consents")
-      .insert({ submission_id: created.id, purpose: "nomination_updates", email })
     // The nomination is in; the acknowledgement mail is best effort, and the page never claims it was sent. It carries
     // nothing the visitor typed, and each address (without a +tag) gets at most 5 an hour from any number of clients,
     // so the form cannot fill someone else's inbox.
     const notSent = (step: string) => console.error(`Nomination acknowledgement not sent (${step})`)
     const mailbox = email.replace(/\+[^@]*@/, "@")
-    const recipient = consent.error
-      ? null
-      : await deps.db.rpc("take_nomination_slot", { key: fingerprint(`mail:${mailbox}`) })
-    if (!recipient) notSent("consent")
-    else if (recipient.error) notSent("recipient limit check")
-    else if (recipient.data !== 0) notSent("recipient limit")
+    const consent = await deps.db
+      .query(
+        "insert into public.consents (submission_id, purpose, email) values ($1, 'nomination_updates', $2)",
+        [createdId, email],
+      )
+      .then(() => true)
+      .catch(() => false)
+    const recipient = consent
+      ? await deps.db
+          .query<{ wait: number }>("select public.take_nomination_slot($1) as wait", [
+            fingerprint(`mail:${mailbox}`),
+          ])
+          .then((r) => r.rows[0]?.wait ?? null)
+          .catch(() => null)
+      : null
+    if (!consent) notSent("consent")
+    else if (recipient === null) notSent("recipient limit check")
+    else if (recipient !== 0) notSent("recipient limit")
     else {
       const sent = await deps.transport.send(nominationReceivedMail(email))
       if (!sent.ok) notSent(`transport: ${sent.reason}`)

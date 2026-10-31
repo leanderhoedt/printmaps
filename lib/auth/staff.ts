@@ -3,7 +3,7 @@ import "server-only"
 import type { AMREntry, Factor, SupabaseClient, User } from "@supabase/supabase-js"
 import { connection } from "next/server"
 
-import type { Database } from "@/lib/db/types"
+import type { Database } from "@/lib/db/supabase-types"
 
 import { authClient } from "./server"
 import { staffAccess, type StaffAccess } from "./staff-access"

@@ -9,16 +9,22 @@
 // completes the sync.
 import { readdirSync, readFileSync, realpathSync } from "node:fs"
 import { fileURLToPath } from "node:url"
-import { createClient, type SupabaseClient } from "@supabase/supabase-js"
+import pg from "pg"
 import { parse } from "yaml"
 
-import type { Database } from "../lib/db/types"
+import type { Enum } from "../lib/db/types.ts"
 import { normalize, placeNames } from "../lib/places.ts"
 
-type Tables = Database["public"]["Tables"]
-type Group = Tables["taxonomy_groups"]["Row"]
-type Term = Tables["taxonomy_terms"]["Row"]
-type Kind = Term["kind"]
+type Kind = Enum<"taxonomy_kind">
+type Group = { id: string; kind: Kind; label: string }
+type Term = Group & {
+  definition: string
+  aliases_nl: string[]
+  aliases_fr: string[]
+  sort: number
+  active: boolean
+  group_id: string | null
+}
 
 export const CONTENT_DIR = "content/taxonomy"
 const TERM_FILES: Record<string, Kind> = {
@@ -194,25 +200,27 @@ function plan<Row extends { id: string; kind: Kind }>(what: string, stored: Row[
 
 /** Brings taxonomy_groups and taxonomy_terms in line with the sources; writes only rows that differ. */
 export async function syncTaxonomy(
-  db: SupabaseClient<Database>,
+  db: pg.Pool | pg.Client,
   sources: Record<string, string>,
   options: { demo: boolean },
 ): Promise<SyncReport> {
   const { groups, terms, draftsActivated } = readTaxonomy(sources, options)
+  type Place = Parameters<typeof placeNames>[0] & { slug: string }
   const [storedGroups, storedTerms, places] = await Promise.all([
-    db.from("taxonomy_groups").select("id, kind, label"),
-    db
-      .from("taxonomy_terms")
-      .select("id, kind, label, definition, aliases_nl, aliases_fr, sort, active, group_id"),
-    db.from("places").select("slug, name_en, name_nl, name_fr, name_de, aliases, postal_codes"),
-  ])
-  const readError = storedGroups.error ?? storedTerms.error ?? places.error
-  if (readError) throw new Error(`Reading the taxonomy or the places failed: ${readError.message}`)
-  const groupPlan = plan("group", storedGroups.data ?? [], groups)
-  const termPlan = plan("term", storedTerms.data ?? [], terms)
+    db.query("select id, kind, label from public.taxonomy_groups"),
+    db.query(`select id, kind, label, definition, aliases_nl, aliases_fr, sort, active, group_id
+              from public.taxonomy_terms`),
+    db.query<Place>(
+      "select slug, name_en, name_nl, name_fr, name_de, aliases, postal_codes from public.places",
+    ),
+  ]).catch((error: Error) => {
+    throw new Error(`Reading the taxonomy or the places failed: ${error.message}`)
+  })
+  const groupPlan = plan("group", storedGroups.rows, groups)
+  const termPlan = plan("term", storedTerms.rows, terms)
   const problems = [...groupPlan.problems, ...termPlan.problems]
   const placeOf = new Map(
-    (places.data ?? []).flatMap((p) => placeNames(p).map((name) => [name, p.slug] as const)),
+    places.rows.flatMap((p) => placeNames(p).map((name) => [name, p.slug] as const)),
   )
   for (const [what, id, names] of [
     ...groups.map((g) => ["group", g.id, [g.label]] as const),
@@ -226,15 +234,44 @@ export async function syncTaxonomy(
   if (problems.length)
     throw new Error(`content/taxonomy does not match the database:\n- ${problems.join("\n- ")}`)
 
+  // Groups first (terms reference them), all in one transaction.
   const groupWrites = [...groupPlan.added, ...groupPlan.changed]
-  if (groupWrites.length) {
-    const { error } = await db.from("taxonomy_groups").upsert(groupWrites)
-    if (error) throw new Error(`Writing taxonomy_groups failed: ${error.message}`)
-  }
   const termWrites = [...termPlan.added, ...termPlan.changed]
-  if (termWrites.length) {
-    const { error } = await db.from("taxonomy_terms").upsert(termWrites)
-    if (error) throw new Error(`Writing taxonomy_terms failed: ${error.message}`)
+  if (groupWrites.length || termWrites.length) {
+    await db.query("begin")
+    try {
+      for (const g of groupWrites)
+        await db.query(
+          `insert into public.taxonomy_groups (id, kind, label) values ($1, $2, $3)
+           on conflict (id) do update set kind = excluded.kind, label = excluded.label`,
+          [g.id, g.kind, g.label],
+        )
+      for (const t of termWrites)
+        await db.query(
+          `insert into public.taxonomy_terms (id, kind, label, definition, aliases_nl, aliases_fr, sort, active, group_id)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+           on conflict (id) do update set kind = excluded.kind, label = excluded.label,
+             definition = excluded.definition, aliases_nl = excluded.aliases_nl, aliases_fr = excluded.aliases_fr,
+             sort = excluded.sort, active = excluded.active, group_id = excluded.group_id`,
+          [
+            t.id,
+            t.kind,
+            t.label,
+            t.definition,
+            t.aliases_nl,
+            t.aliases_fr,
+            t.sort,
+            t.active,
+            t.group_id,
+          ],
+        )
+      await db.query("commit")
+    } catch (error) {
+      await db.query("rollback")
+      throw new Error(
+        `Writing the taxonomy failed: ${error instanceof Error ? error.message : error}`,
+      )
+    }
   }
   const names = (what: string, rows: { id: string }[]) => rows.map((r) => `${what} ${r.id}`)
   return {
@@ -255,18 +292,15 @@ export const readContentDir = (dir = CONTENT_DIR) =>
 
 /** The CLI's connection and mode. Demo mode writes drafts live, so it only ever targets a local database (D-035). */
 export function syncTarget(env: Record<string, string | undefined>) {
-  const url = env.NEXT_PUBLIC_SUPABASE_URL
-  const key = env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !key)
-    throw new Error(
-      "Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (local: pnpm db:env).",
-    )
+  // The migration owner's connection: the taxonomy is part of a release, like a migration (ADR-0004, ADR-0008).
+  const url = env.DATABASE_URL_ADMIN
+  if (!url) throw new Error("Set DATABASE_URL_ADMIN (local: pnpm db:env).")
   const demo = env.DEMO_MODE === "true"
   if (demo && !["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname))
     throw new Error(
       `DEMO_MODE=true syncs draft definitions live, so it only writes to a local database, not ${new URL(url).host}.`,
     )
-  return { url, key, demo }
+  return { url, demo }
 }
 
 // Run as a script (`pnpm content:sync`), not when a test imports the module.
@@ -275,11 +309,10 @@ if (
   realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
 ) {
   try {
-    const { url, key, demo } = syncTarget(process.env)
-    const db = createClient<Database>(url, key, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    })
-    const report = await syncTaxonomy(db, readContentDir(), { demo })
+    const { url, demo } = syncTarget(process.env)
+    const db = new pg.Client({ connectionString: url })
+    await db.connect()
+    const report = await syncTaxonomy(db, readContentDir(), { demo }).finally(() => db.end())
     if (report.draftsActivated.length)
       console.warn(
         `Demo mode: draft definitions are live for the labelled demo: ${report.draftsActivated.join(", ")}`,

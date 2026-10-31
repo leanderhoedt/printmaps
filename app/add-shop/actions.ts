@@ -2,8 +2,7 @@
 
 import { headers } from "next/headers"
 
-import { publicDb } from "@/lib/db/public-client"
-import { serviceDb } from "@/lib/db/service-client"
+import { appDb, publicDb } from "@/lib/db/pool"
 import { mailTransport } from "@/lib/mail/transport"
 import { nominationInput, submitNomination, type NominationState } from "@/lib/nominations"
 
@@ -15,7 +14,7 @@ export async function nominate(
   // The first x-forwarded-for entry is the client as the hosting platform saw it (docs/AUTH.md, rate limits).
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown"
   return submitNomination(nominationInput(form), ip, {
-    db: serviceDb(),
+    db: appDb(),
     publicDb: publicDb(),
     transport: mailTransport(),
     hmacSecret: process.env.ABUSE_HMAC_SECRET,

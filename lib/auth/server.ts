@@ -4,7 +4,7 @@ import { createServerClient, type CookieMethodsServer } from "@supabase/ssr"
 import { cookies } from "next/headers"
 import { connection } from "next/server"
 
-import type { Database } from "@/lib/db/types"
+import type { Database } from "@/lib/db/supabase-types"
 
 // Owner sessions (ticket 07, FR-024, docs/03 "Authentication"): Supabase Auth with the session in httpOnly cookies.
 // Authorisation reads the user that the Auth server verifies (`getUser`), never claims the client supplies. Proxy

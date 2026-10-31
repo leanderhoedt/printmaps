@@ -5,7 +5,8 @@ import { demoModeProblem } from "../../lib/demo-mode"
 // Ticket 06 (FR-050): next.config.ts refuses to build or start in demo mode unless the site and the database are local.
 const local = {
   NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
-  NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+  DATABASE_URL_PUBLIC: "postgres://atlas_public:x@127.0.0.1:55432/atlas",
+  DATABASE_URL_APP: "postgres://atlas_app:x@localhost:55432/atlas",
 }
 
 describe("demo-mode guard", () => {
@@ -28,11 +29,12 @@ describe("demo-mode guard", () => {
     )
     expect(
       demoModeProblem({
+        ...local,
         NEXT_PUBLIC_SITE_URL: undefined,
-        NEXT_PUBLIC_SUPABASE_URL: "https://abc.supabase.co",
+        DATABASE_URL_APP: "postgres://atlas_app:x@ep-cool-name.eu-central-1.aws.neon.tech/atlas",
         DEMO_MODE: "true",
       }),
-    ).toMatch(/NEXT_PUBLIC_SITE_URL and NEXT_PUBLIC_SUPABASE_URL are not local/)
+    ).toMatch(/NEXT_PUBLIC_SITE_URL and DATABASE_URL_APP are not local/)
   })
 
   it("has nothing to say outside demo mode", () => {

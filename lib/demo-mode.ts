@@ -4,7 +4,7 @@
 export const isDemoMode = (value: string | undefined) => value === "true"
 
 const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
-const isLocal = (url: string | undefined) => {
+export const isLocal = (url: string | undefined) => {
   try {
     return LOCAL_HOSTS.includes(new URL(url ?? "").hostname)
   } catch {
@@ -18,7 +18,7 @@ const isLocal = (url: string | undefined) => {
  */
 export function demoModeProblem(env: Record<string, string | undefined>): string | null {
   if (!isDemoMode(env.DEMO_MODE)) return null
-  const remote = ["NEXT_PUBLIC_SITE_URL", "NEXT_PUBLIC_SUPABASE_URL"].filter(
+  const remote = ["NEXT_PUBLIC_SITE_URL", "DATABASE_URL_PUBLIC", "DATABASE_URL_APP"].filter(
     (name) => !isLocal(env[name]),
   )
   return remote.length
