@@ -2,8 +2,8 @@
 -- Supabase loads seeds on a local `db reset` (`pnpm db:seed:demo`), never on a hosted project (docs/GAZETTEER.md).
 -- The taxonomy rows below only satisfy the capability foreign keys: `pnpm content:sync` (run by `pnpm db:reset`)
 -- replaces them with content/taxonomy (ticket 03). Every shop is `is_demo`, named "Demo …", with a `.example` website;
--- never a real business (tests/unit/seed-lint.test.ts). Users, claims, media, imports and submissions arrive with their
--- tickets (TEST-SEAMS §2: D23, D24, N-DUP, C-XSS).
+-- never a real business (tests/unit/seed-lint.test.ts). The fixture accounts, roles and memberships are at the end
+-- (ticket 10). Claims, media, imports and submissions arrive with their tickets (TEST-SEAMS §2: D23, D24, N-DUP, C-XSS).
 
 insert into public.sources (id, source_type, name, license, attribution) values
   ('b0000000-0000-4000-8000-000000000001', 'other', 'Demo fixtures', 'Synthetic test data (no licence needed)', 'Print Shop Atlas demo fixtures');
@@ -110,3 +110,29 @@ insert into public.shop_capabilities (shop_id, term_id, provision, evidence_leve
   ('d0000000-0000-4000-8000-000000000012', 'screen_print', 'in_house', 'imported', 'b0000000-0000-4000-8000-000000000001', '2026-08-01'),
   ('d0000000-0000-4000-8000-000000000015', 'offset_sheetfed', 'in_house', 'editor_verified', null, '2026-09-12'),
   ('d0000000-0000-4000-8000-000000000017', 'offset_sheetfed', 'in_house', 'editor_verified', null, '2026-09-10');
+
+-- Fixture accounts (TEST-SEAMS §2, ticket 10): admin, editor, the owners of D01 and D05, and a stranger with nothing.
+-- Addresses under the reserved `.test` domain; no passwords (sign-in is by one-time link only, D-037).
+insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+                        created_at, updated_at, confirmation_token, recovery_token, email_change_token_new,
+                        email_change, email_change_token_current, reauthentication_token, phone_change,
+                        phone_change_token)
+select '00000000-0000-0000-0000-000000000000', id::uuid, 'authenticated', 'authenticated', email, '2026-08-01',
+       '{"provider":"email","providers":["email"]}', '{}', '2026-08-01', '2026-08-01', '', '', '', '', '', '', '', ''
+from (values ('c0000000-0000-4000-8000-000000000001', 'u-admin@fixtures.example.test'),
+             ('c0000000-0000-4000-8000-000000000002', 'u-editor@fixtures.example.test'),
+             ('c0000000-0000-4000-8000-000000000003', 'u-owner1@fixtures.example.test'),
+             ('c0000000-0000-4000-8000-000000000004', 'u-owner2@fixtures.example.test'),
+             ('c0000000-0000-4000-8000-000000000005', 'u-stranger@fixtures.example.test')) as u(id, email);
+insert into auth.identities (id, user_id, provider_id, provider, identity_data, created_at, updated_at)
+select id, id, id::text, 'email', jsonb_build_object('sub', id::text, 'email', email, 'email_verified', true),
+       '2026-08-01', '2026-08-01'
+from auth.users where email like '%@fixtures.example.test';
+
+select set_config('app.actor', 'seed', false);
+insert into public.role_assignments (user_id, role, granted_by) values
+  ('c0000000-0000-4000-8000-000000000001', 'admin', 'seed'),
+  ('c0000000-0000-4000-8000-000000000002', 'editor', 'seed');
+insert into public.shop_memberships (shop_id, user_id, granted_by) values
+  ('d0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000003', 'seed'),
+  ('d0000000-0000-4000-8000-000000000005', 'c0000000-0000-4000-8000-000000000004', 'seed');

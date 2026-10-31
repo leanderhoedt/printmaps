@@ -31,3 +31,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from ticket 10 (Claude, 2026-10-31):** add the server's role-check helper: it reads `role_assignments` with the user's verified session, and metadata never counts. Editor writes run as audited server actions. If any write runs under RLS instead, grant it `coverage_areas` (ticket 05 note).

@@ -31,3 +31,4 @@
 
 ## Comments
 - **Hand-off from ticket 07 (Claude, 2026-10-31):** purge `sign_in_requests` rows older than an hour on a schedule (today they go only on the next sign-in request), and unconfirmed `auth.users` accounts that never signed in, after the 60-minute link has expired. Access logs keep sign-in link URLs, which carry the address: set their retention (docs/AUTH.md).
+- **Hand-off from ticket 10 (Claude, 2026-10-31):** `audit_events` keeps the operator's name in `actor`, and in `details.before.granted_by` for a changed role or membership. FR-051's pseudonymisation of audit events must cover both.

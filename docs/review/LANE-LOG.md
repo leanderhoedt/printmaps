@@ -785,3 +785,39 @@ Content: ticket 06 (`.scratch/atlas-v1/issues/06-demo-fixtures-visibility-guard.
 | re-check | Both reviewers re-checked `f9fa337`: every finding resolved, nothing new at medium or above. New lows: the lint assumed `is_demo` is the last column (now required and tested); a `;` inside a value would end a statement early (noted; the count still catches lost D01–D22 rows); `guardMode`'s tests live in the integration file (nit) | Low | First fixed, others noted |
 
 Unresolved critical/high findings: **none**.
+
+## t10-roles-rls
+
+Content: ticket 10 (`.scratch/atlas-v1/issues/10-roles-rls-authorization.md`).
+- Migration `20261031180000_roles_memberships.sql`, `scripts/roles.ts` and the fixture accounts.
+- `tests/integration/authorization.test.ts` and `supabase/tests/roles.test.sql`; the pgTAP allowlist gains the user's own roles and memberships.
+- `docs/ROLES.md`.
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude, Node 24.14.1) | Final, after the review fixes, database reset to this lane: `pnpm check` 0 (93 unit) · `pnpm test:integration` 0 (88) · `pnpm test:db` PASS (22) · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (337) · `pnpm budget` 0 · `pnpm audit:deps` 1 low and 1 moderate, both in development tooling, as before · `pnpm secrets:scan` 0. **Process gap found and fixed:** `secrets:scan` had not been run for t07, D-037 or t06. Its first run here found 3 false positives from t07's commit `4a055c2`: a deliberately forged token and a fake attacker password in sign-in tests. They are listed in `.gitleaksignore`, and the current lines carry `gitleaks:allow`. The scan now passes, and it is run for every lane from here on |
+| Review | Two-axis `/code-review` of `164a122...61b9083`. Spec: 2 medium, 7 low. Standards (security focus): 2 medium, 7 low. All fixed or recorded (below) |
+| Landed | By `but land t10-roles-rls --yes` after `but pull --check`; the next lane records the landed commit in STATUS |
+
+### Findings and resolutions (two-axis code review of ticket 10)
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| P1 / S4 | `service_role` could write memberships, without audit; three docs said otherwise | Medium | Every membership write is revoked from `service_role` too; triggers audit memberships; ticket 39 gets the audited privileged path (hand-off); docs corrected |
+| S2 / P5 | UPDATE and TRUNCATE of roles were not audited | Medium | One trigger function audits insert, update, delete and truncate on both tables; pgTAP covers grant, change and revoke |
+| S1 | A malformed `ROLES_DATABASE_URL` printed the password | Medium | The client is built inside `try`; only the message is printed, with the URL masked (checked: "Invalid URL", no password) |
+| P2 | Done claimed before the checks ran | Medium | LANE-LOG and STATUS carry the final results before landing |
+| S3 | `service_role` could forge audit rows | Low | `db_role` column (default `current_user`) without an insert grant for `service_role`; all other privileges revoked except select and column insert; pgTAP |
+| S5 / P8 | Production bootstrap underspecified | Low | docs/ROLES.md: use the hosted `postgres` direct connection in the operator's shell; MFA enrolment follows (ticket 16) |
+| S6 | Privilege tests missed column-level grants | Low | pgTAP uses `has_any_column_privilege` for INSERT, UPDATE and REFERENCES on roles and memberships |
+| S7 / P9 | `ROLES_DATABASE_URL` in `.env.local` contradicted "never in the app's environment" | Low | docs: local `.env.local` only; never in a deployed app's environment |
+| S8 | `data:guard` did not report fixture accounts | Low | It reports any `@fixtures.example.test` account (integration test) |
+| S9 | CLI claimed a change when nothing changed | Low | It says "No change" and writes no event |
+| P3 / P4 | AUTH.md still said "planned"; the new-user test did not check roles or memberships | Low | AUTH.md updated; the registration test asserts no role and no membership |
+| P6 / P7 | Role-check helper and FR-026 progress overstated; ticket 05 note not carried | Low | FR wording corrected; hand-offs to ticket 16 (helper, `coverage_areas`) |
+| P9b | "Denied by RLS" wording | Low | docs: refused for lack of a write privilege, with no write policy either |
+| S6b | S4 insert refusals accept 42501, which an RLS check would also give | Low, kept | No table has a public insert policy, so 42501 can only be the missing privilege (pgTAP proves the privilege side) |
+
+| re-check | Both reviewers re-checked `75a52b2`: every finding resolved, nothing new at medium or above. New lows: `data:guard` read one page of accounts (it pages now; fixtures test passes); the operator's name in audit `details.before` needs FR-051 pseudonymisation (ticket 61 hand-off) | Low | Fixed / handed off |
+
+Unresolved critical/high findings: **none**.

@@ -48,6 +48,12 @@ select results_eq($$
     ('taxonomy_terms', 'active,aliases_fr,aliases_nl,definition,group_id,id,kind,label,sort')
   ) t(relname, cols)
   union all
+  -- A signed-in user's own roles and memberships (ticket 10; RLS keeps them to the user's own rows).
+  select 'authenticated', t.relname, t.cols from (values
+    ('role_assignments', 'granted_at,granted_by,role,user_id'),
+    ('shop_memberships', 'granted_at,granted_by,shop_id,user_id')
+  ) t(relname, cols)
+  union all
   select 'projection_reader', t.relname, t.cols from (values
     ('places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,postal_codes,province,'
       'reference_point,region,slug,source_id'),

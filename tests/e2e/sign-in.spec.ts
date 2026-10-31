@@ -134,7 +134,7 @@ test("a bad or used link returns to /login with a message", async ({ page }) => 
 test("a forged session cookie signs nobody in", async ({ page, context }) => {
   const ref = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname.split(".")[0]
   const forged = {
-    access_token: "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.forged",
+    access_token: "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.forged", // gitleaks:allow (test fixture, not a secret)
     refresh_token: "x",
     expires_at: 4102444800,
     token_type: "bearer",

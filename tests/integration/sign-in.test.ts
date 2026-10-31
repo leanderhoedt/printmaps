@@ -379,12 +379,12 @@ describe("account and session boundaries", () => {
     await service.auth.admin.createUser({ email: known, email_confirm: true })
     const answers: unknown[] = []
     for (const email of [known, address("public-unknown")]) {
-      const signUp = await anon().auth.signUp({ email, password: "Attacker-pass-123" })
+      const signUp = await anon().auth.signUp({ email, password: "Attacker-pass-123" }) // gitleaks:allow (test fixture, not a secret)
       const otp = await anon().auth.signInWithOtp({ email, options: { shouldCreateUser: false } })
       const otpCreate = await anon().auth.signInWithOtp({ email })
       const password = await anon().auth.signInWithPassword({
         email,
-        password: "Attacker-pass-123",
+        password: "Attacker-pass-123", // gitleaks:allow (test fixture, not a secret)
       })
       answers.push([
         signUp.error?.code,
@@ -428,6 +428,11 @@ describe("account and session boundaries", () => {
     expect(data.user?.user_metadata).toEqual(
       expect.not.objectContaining({ role: expect.anything() }),
     )
+    const [roles, memberships] = await Promise.all([
+      service.from("role_assignments").select("role").eq("user_id", data.user!.id),
+      service.from("shop_memberships").select("shop_id").eq("user_id", data.user!.id),
+    ])
+    expect([roles.data, memberships.data]).toEqual([[], []]) // ticket 10: an account grants nothing
   })
 
   it("a newly registered owner cannot change any listing through the API", async () => {
@@ -485,7 +490,7 @@ describe("account and session boundaries", () => {
 
   it("rejects a forged token, and a token after sign-out", async () => {
     expect(
-      (await anon().auth.getUser("eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.forged")).error,
+      (await anon().auth.getUser("eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.forged")).error, // gitleaks:allow (test fixture, not a secret)
     ).not.toBeNull()
     const email = address("revoked")
     const link = await service.auth.admin.generateLink({ type: "magiclink", email })
@@ -503,7 +508,7 @@ describe("account and session boundaries", () => {
   it("Proxy refreshes the session on /login, and a response that sets session cookies is never cacheable", async () => {
     const ref = new URL(API_URL).hostname.split(".")[0]
     const expired = {
-      access_token: "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjF9.expired",
+      access_token: "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjF9.expired", // gitleaks:allow (test fixture, not a secret)
       refresh_token: "not-a-refresh-token",
       expires_at: 1,
       expires_in: 0,

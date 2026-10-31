@@ -18,6 +18,8 @@ writeFileSync(
     `LOCAL_INBOX_URL=${status.INBUCKET_URL ?? status.MAILPIT_URL}`,
     "MAIL_FROM=atlas@localhost",
     `ABUSE_HMAC_SECRET=${randomBytes(32).toString("hex")}`,
+    "# Privileged Postgres connection for `pnpm roles` (ticket 10, docs/ROLES.md). Local only: never in an app environment.",
+    `ROLES_DATABASE_URL=${status.DB_URL}`,
     "# The local stack holds the labelled demo fixtures (D-035: draft taxonomy terms go live only in demo mode).",
     "DEMO_MODE=true",
     "",

@@ -330,7 +330,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 07 | Passwordless sign-in with a mail adapter | A | M | done | 04 |
 | 08 | Explore list: place search with neutral, deterministic ranking (works without JavaScript) | B | L | ready-for-agent | 06 |
 | 09 | Shop profile: the complete public profile | B | M | ready-for-agent | 06 |
-| 10 | Roles, row-level security and the authorization boundary | A | L | ready-for-agent | 07 |
+| 10 | Roles, row-level security and the authorization boundary | A | L | done | 07 |
 | 11 | Map-to-profile tracer: live map, marker, card, profile (early integrated slice) | B | M | ready-for-agent | 08 |
 | 12 | Text search: name and alias ranking with accent folding | B | M | ready-for-agent | 08 |
 | 13 | Capability filters with in-house semantics and accurate counts | B | L | ready-for-agent | 08 |

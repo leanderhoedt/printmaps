@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "coverage_areas": {
+            "audit_events": {
+                  Row: {
+                    "action": string,"actor": string,"at": string,"db_role": string,"details": NonNullable<Json>,"id": number,"subject_user": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor": string,"at"?: string,"db_role"?: string,"details"?: NonNullable<Json>,"id"?: never,"subject_user"?: string | null
+                  }
+                  Update: {
+                    "action"?: string,"actor"?: string,"at"?: string,"db_role"?: string,"details"?: NonNullable<Json>,"id"?: never,"subject_user"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"coverage_areas": {
                   Row: {
                     "boundary": unknown,"country": string,"source_id": string
                   }
@@ -63,6 +77,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"role_assignments": {
+                  Row: {
+                    "granted_at": string,"granted_by": string,"role": Database["public"]['Enums']["app_role"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "granted_at"?: string,"granted_by": string,"role": Database["public"]['Enums']["app_role"],"user_id": string
+                  }
+                  Update: {
+                    "granted_at"?: string,"granted_by"?: string,"role"?: Database["public"]['Enums']["app_role"],"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"shop_capabilities": {
                   Row: {
                     "confirmed_at": string,"evidence_level": Database["public"]['Enums']["evidence_level"],"provision": Database["public"]['Enums']["provision"],"shop_id": string,"source_id": string | null,"term_id": string
@@ -98,6 +126,32 @@ isOneToOne: false
       columns: ["term_id"]
 isOneToOne: false
       referencedRelation: "taxonomy_terms"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"shop_memberships": {
+                  Row: {
+                    "granted_at": string,"granted_by": string,"shop_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "granted_at"?: string,"granted_by": string,"shop_id": string,"user_id": string
+                  }
+                  Update: {
+                    "granted_at"?: string,"granted_by"?: string,"shop_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shop_memberships_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "public_shops"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shop_memberships_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "shops"
       referencedColumns: ["id"]
     }
                   ]
@@ -228,7 +282,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "claim_status": "unclaimed"|"approved","evidence_level": "imported"|"owner_declared"|"editor_verified","listing_status": "draft"|"pending"|"published"|"suppressed"|"archived","location_precision": "exact"|"city"|"hidden","provision": "in_house"|"outsourced"|"unknown","source_type": "osm"|"shop_website"|"self_report"|"manual"|"other","taxonomy_kind": "process"|"product"|"finishing"|"client_type"
+            "app_role": "editor"|"admin","claim_status": "unclaimed"|"approved","evidence_level": "imported"|"owner_declared"|"editor_verified","listing_status": "draft"|"pending"|"published"|"suppressed"|"archived","location_precision": "exact"|"city"|"hidden","provision": "in_house"|"outsourced"|"unknown","source_type": "osm"|"shop_website"|"self_report"|"manual"|"other","taxonomy_kind": "process"|"product"|"finishing"|"client_type"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -348,7 +402,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "claim_status": ["unclaimed", "approved"],"evidence_level": ["imported", "owner_declared", "editor_verified"],"listing_status": ["draft", "pending", "published", "suppressed", "archived"],"location_precision": ["exact", "city", "hidden"],"provision": ["in_house", "outsourced", "unknown"],"source_type": ["osm", "shop_website", "self_report", "manual", "other"],"taxonomy_kind": ["process", "product", "finishing", "client_type"]
+            "app_role": ["editor", "admin"],"claim_status": ["unclaimed", "approved"],"evidence_level": ["imported", "owner_declared", "editor_verified"],"listing_status": ["draft", "pending", "published", "suppressed", "archived"],"location_precision": ["exact", "city", "hidden"],"provision": ["in_house", "outsourced", "unknown"],"source_type": ["osm", "shop_website", "self_report", "manual", "other"],"taxonomy_kind": ["process", "product", "finishing", "client_type"]
           }
         }
 } as const

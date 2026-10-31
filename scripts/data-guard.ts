@@ -1,5 +1,5 @@
-// `pnpm data:guard` (ticket 06, FR-050, FR-049): outside demo mode the database holds no published demo shop and no
-// place from the labelled fixture gazetteer (supabase/seed.sql). Run it against a database before any deployment
+// `pnpm data:guard` (ticket 06, FR-050, FR-049): outside demo mode the database holds no published demo shop, no place
+// from the labelled fixture gazetteer and no fixture account (supabase/seed.sql). Run it against a database before any deployment
 // (ticket 66). It reads with the service role and writes nothing.
 import { realpathSync } from "node:fs"
 import { fileURLToPath } from "node:url"
@@ -9,6 +9,7 @@ import type { Database } from "../lib/db/types"
 import { demoModeProblem, isDemoMode } from "../lib/demo-mode.ts"
 
 export const FIXTURE_GAZETTEER_SOURCE = "b0000000-0000-4000-8000-000000000002"
+export const FIXTURE_ACCOUNT_DOMAIN = "fixtures.example.test"
 
 /**
  * Whether to check: only the labelled local demo (DEMO_MODE=true with a local site and database) may hold demo data.
@@ -30,9 +31,21 @@ export async function demoDataProblems(db: SupabaseClient<Database>): Promise<st
   ])
   const error = shops.error ?? places.error
   if (error) throw new Error(`Reading the database failed: ${error.message}`)
+  // The fixture accounts (ticket 10) carry roles; one left behind in a hosted project would be an admin nobody owns.
+  const accounts: { email?: string }[] = []
+  for (let page = 1; ; page++) {
+    const { data, error: listError } = await db.auth.admin.listUsers({ page, perPage: 1000 })
+    if (listError) throw new Error(`Reading the accounts failed: ${listError.message}`)
+    accounts.push(...data.users)
+    if (data.users.length < 1000) break
+  }
   return [
     ...(shops.data ?? []).map((s) => `published demo shop "${s.slug}"`),
     ...(places.data ?? []).map((p) => `fixture place "${p.slug}"`),
+    ...accounts
+      .filter((u) => u.email?.endsWith(`@${FIXTURE_ACCOUNT_DOMAIN}`))
+      .map((u) => `fixture account "${u.email}"`)
+      .sort(),
   ]
 }
 

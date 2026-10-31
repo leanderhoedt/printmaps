@@ -104,6 +104,7 @@ describe("demo fixtures D01–D22", () => {
     ])
       expect(problems).not.toContain(`published demo shop "${slug}"`)
     expect(problems).toContain('fixture place "ghent"')
+    expect(problems).toContain('fixture account "u-admin@fixtures.example.test"')
   })
 
   it("`pnpm data:guard` checks any database but the local demo, and fails with the list", () => {
