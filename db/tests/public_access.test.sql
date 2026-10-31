@@ -7,7 +7,7 @@ set search_path = extensions, public;
 -- pgTAP's own functions for the role-switched checks; rolled back with everything else.
 grant usage on schema extensions to atlas_public;
 grant execute on all functions in schema extensions to atlas_public;
-select plan(14);
+select plan(15);
 
 select is_empty($$
   select n.nspname || '.' || c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -130,6 +130,15 @@ select is_empty($$
   join pg_roles r on r.oid = p.proowner
   where n.nspname in ('public', 'auth') and p.prosecdef and (r.rolbypassrls or r.rolsuper) $$,
   'no security definer function belongs to a role that bypasses RLS');
+
+-- What Supabase's security advisor checked (ticket 86): every function of ours fixes its search path, so no caller can
+-- slip objects into a schema it reads.
+select is_empty($$
+  select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname in ('public', 'auth')
+    and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')
+    and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') $$,
+  'every function in public and auth fixes its search_path (extensions aside)');
 
 -- Every non-published status, with a capability, stays out of both projections.
 insert into public.shops (id, slug, name, place_id, location_precision, listing_status, is_demo)

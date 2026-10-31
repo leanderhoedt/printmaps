@@ -2,7 +2,7 @@ import { existsSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { defineConfig } from "vitest/config"
 
-// Integration tests run against the local Supabase stack (`pnpm db:start && pnpm db:reset && pnpm db:env`) or, for
+// Integration tests run against the local Postgres stack (`pnpm db:start && pnpm db:reset && pnpm db:env`) or, for
 // Proxy, against local sockets. CI writes .env.local with `pnpm bootstrap` as well.
 if (existsSync(".env.local")) process.loadEnvFile(".env.local")
 

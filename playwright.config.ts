@@ -2,7 +2,7 @@ import { existsSync } from "node:fs"
 
 import { defineConfig, devices, type PlaywrightTestConfig } from "@playwright/test"
 
-// Local Supabase credentials (`pnpm db:env`, gitignored) for tests that need them, such as the bundle secret scan.
+// Local database credentials (`pnpm db:env`, gitignored) for tests that need them, such as the bundle secret scan.
 // next build and next start read .env.local themselves; CI writes it with `pnpm bootstrap` as well.
 if (existsSync(".env.local")) process.loadEnvFile(".env.local")
 // The production build serves on :3100, so that is the site's origin for the build and the tests: canonical and Open

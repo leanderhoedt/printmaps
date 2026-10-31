@@ -1,6 +1,7 @@
 # docs/06 CI acceptance matrix (ticket 02). It cannot run until the repository has a forge remote (owner input,
 # IMPLEMENTATION-PATH §3); every step also runs locally through the same pnpm script. The database is the disposable
-# local Supabase stack inside the runner, never a hosted project. Actions are pinned to commit SHAs.
+# Docker stack inside the runner (Postgres + PostGIS + pgTAP, Mailpit; ADR-0008), never a hosted project. Actions are
+# pinned to commit SHAs.
 name: CI
 
 on:
@@ -41,14 +42,12 @@ jobs:
       - name: Secret scan (git history)
         run: pnpm secrets:scan
 
-      - name: Disposable database (local Supabase stack, migrations, demo seed), as the README does
+      - name: Disposable database (Docker stack, migrations, demo seed), as the README does
         run: pnpm bootstrap
-      - name: Integration tests (REST as anon and authenticated)
+      - name: Integration tests (the login roles, Better Auth sessions, staff MFA)
         run: pnpm test:integration
-      - name: Database tests (pgTAP grants and RLS)
+      - name: Database tests (pgTAP grants, RLS and security properties)
         run: pnpm test:db
-      - name: Supabase security advisor
-        run: pnpm db:advisors
 
       - name: Build without network (loopback only)
         # A new network namespace with only loopback up: Turbopack talks to its loader processes over 127.0.0.1, and any

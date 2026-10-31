@@ -133,7 +133,7 @@ test.describe("shop profile: server responses (S6)", () => {
   test("keeps database credentials and server secrets out of client bundles", async ({}, info) => {
     once(info)
     // Every server-only secret the app reads (ADR-0008): the database URLs (each carries its role's password), the auth
-    // and MFA keys, and the old Supabase service key while it still exists (ticket 87 removes it).
+    // and MFA keys,.
     const names = [
       "DATABASE_URL_PUBLIC",
       "DATABASE_URL_APP",
@@ -141,7 +141,6 @@ test.describe("shop profile: server responses (S6)", () => {
       "BETTER_AUTH_SECRET",
       "MFA_ENCRYPTION_KEY",
       "ABUSE_HMAC_SECRET",
-      "SUPABASE_SERVICE_ROLE_KEY",
     ]
     const secrets = names.flatMap((name) => {
       const value = process.env[name]
