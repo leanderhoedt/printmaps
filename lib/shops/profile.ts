@@ -3,6 +3,7 @@ import "server-only"
 import { cacheLife, cacheTag } from "next/cache"
 
 import { publicDb } from "@/lib/db/public-client"
+import type { Database } from "@/lib/db/types"
 
 import { SHOPS_LIST_TAG, shopSlugTag, shopTag } from "./cache-tags"
 import type { CapabilityEvidence, Provision } from "./capability-labels"
@@ -24,6 +25,25 @@ export type ShopProfile = {
   publicPhone: string | null
   description: string | null
   capabilities: ShopCapability[]
+}
+
+type CapabilityRow = Pick<
+  Database["public"]["Views"]["public_shop_capabilities"]["Row"],
+  "term_id" | "label" | "provision" | "evidence_level" | "confirmed_at" | "source_name"
+>
+
+/** A public capability row as the UI reads it. View columns are typed as nullable; validate rather than cast. */
+export function toShopCapability(r: CapabilityRow): ShopCapability {
+  if (!r.term_id || !r.label || !r.provision || !r.evidence_level || !r.confirmed_at)
+    throw new Error("Incomplete public_shop_capabilities row")
+  return {
+    id: r.term_id,
+    label: r.label,
+    provision: r.provision,
+    evidenceLevel: r.evidence_level,
+    confirmedAt: r.confirmed_at,
+    sourceName: r.source_name,
+  }
 }
 
 /**
@@ -58,19 +78,7 @@ export async function getPublishedShop(slug: string): Promise<ShopProfile | null
     .order("sort")
   if (capError) throw new Error(`Capability query failed: ${capError.message}`)
 
-  const capabilities = rows.map((r) => {
-    if (!r.term_id || !r.label || !r.provision || !r.evidence_level || !r.confirmed_at) {
-      throw new Error("Incomplete public_shop_capabilities row")
-    }
-    return {
-      id: r.term_id,
-      label: r.label,
-      provision: r.provision,
-      evidenceLevel: r.evidence_level,
-      confirmedAt: r.confirmed_at,
-      sourceName: r.source_name,
-    }
-  })
+  const capabilities = rows.map(toShopCapability)
 
   return {
     id: shop.id,

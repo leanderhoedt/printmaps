@@ -31,3 +31,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Note from ticket 08 (Claude, 2026-10-31):** `ranking_distance_m` and `expected_distance_factor` (migration `20261031210000`) already implement R·f(d/R) with the oracle table, pgTAP checks f(0), f(1), f(3) and the interpolation, and the Explore cards show "≈ X km · approximate (city-level location)". Left here: city-level markers at the reference point, no marker for hidden listings, and the scan that no public payload contains D14's stored point.

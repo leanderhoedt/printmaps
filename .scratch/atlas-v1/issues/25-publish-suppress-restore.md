@@ -32,3 +32,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from ticket 08 (Claude, 2026-10-31):** publishing must refuse an exact listing without a point: `search_shops` would give it no distance and sort it last. (A table constraint would also reject draft fixtures, so the check belongs to publishing.)

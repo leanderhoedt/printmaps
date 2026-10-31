@@ -992,3 +992,30 @@ Content: the owner's D-037 conditional acceptance (2026-10-31): verify the hoste
 | Claims beyond the evidence (Supabase per-IP limits; "auth:verify checks the settings"; the replay test; irreproducible rows) | Both | Medium / Low | Removed or reworded; commands and exit codes recorded; how to get a fresh `/login` token |
 | `/invite` not probed; `AUTH_VERIFY_SPENT_TOKEN` documented but unused; a redundant replay test case | Standards | Low | Probed; removed; removed |
 | `lib/db/types.ts` not regenerated for `discard_auth_email` | Standards | Low | No code calls it; ticket 08's lane regenerates the types |
+
+## t08-explore-list
+
+Content: ticket 08 (`.scratch/atlas-v1/issues/08-explore-list-neutral-ranking.md`). `/explore`: server-side place search with ADR-0005 ranking (`20261031210000_discovery_ranking.sql`: `ranking_reader`, `shop_ranking_source`, `expected_distance_factor`, `ranking_distance_m`, `search_shops`), `lib/discovery`, branded directory cards, the empty state, the 404 search form; works without JavaScript. ADR-0007 amendment and security-review addendum for the new role.
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude, Node 24.14.1), final tree | `pnpm check` 0 (234 unit) · `pnpm test:integration` 0 (111) · `pnpm test:db` 0 (30, incl. the f(u) oracle and the `ranking_reader` pins) · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (470 passed, 100 skipped: the 8 new skips are in E2E-SKIPS.md) · `pnpm budget` 0 (`/explore` 192.4 kB) · `pnpm secrets:scan` 0 · visual check at 1440 light, 390 dark and 1280 without JavaScript |
+| Review | Two-axis `/code-review` of `cdd01e1`; findings below |
+| Landed | By `but land t08-explore-list --yes` after `but pull --check` |
+
+| Finding | Axis | Severity | Outcome |
+|---|---|---|---|
+| Search unbounded: `.in()` over every id fails at about 300 shops (414); `max_rows` truncates silently | Spec | High | `search_shops` returns at most 50 rows with the total (FR-046); capabilities are read in pages; integration test for the cap |
+| Search results cached with no invalidation: a suppressed listing stays listed up to an hour (FR-048) | Standards | High | Not cached until ticket 25 adds invalidation; the gazetteer stays cached with a `places` tag |
+| `ranking_reader` attributes and writes not pinned; no security-review record | Standards | Medium | pgTAP pins; ADR-0007-SECURITY-REVIEW addendum |
+| Gazetteer pager and capability mapping duplicated | Standards | Medium | `lib/gazetteer.ts` and `toShopCapability`, shared with nominations and the profile |
+| Zero state untested; Clear filters pointless without a query; no Add a shop | Both | Medium | `NoResults` component with a unit test; Clear filters only with a query; Add a shop (COPY §5) |
+| "{n} shops match" overclaims when nothing filters | Spec | Medium | "{n} shops listed", plus "Showing the nearest {shown}" past the page (COPY draft) |
+| Place search lists every shop (no radius) | Spec | Medium | Kept: FR-011 makes the place an anchor ("distance to the search anchor"); the radius facet is ticket 71. Reported to the owner |
+| `ranking_reader` deviates from ADR-0007's "owned by projection_reader" | Spec | Medium | Needed so projections still cannot read stored points (pgTAP test 12); ADR amendment and security review recorded; reported to the owner |
+| The 404 page lacked the search form and Explore link (ticket 01 hand-off); no no-cookie check on `/explore` (ticket 07 hand-off) | Spec | Medium / Low | Both done and tested |
+| Demo distances from synthetic points unlabelled; `hidden` shown as city level; tracking parameters reported as malformed; no canonical link | Spec | Low | "demo position"; its own line; ignored; canonical `<link>` in metadata (a redirect cannot reach a no-JS visitor once the shell has streamed) |
+| Loading state without `aria-busy`/spinner, stuck after back navigation | Both | Low | COMPONENT-STATES §1 state; reset on `pageshow` |
+| Name key untrimmed and locale-collated; raw sizes in `globals.css`; hand-written enum type | Standards | Low | `trim(...) collate "C"`; tokens; enum from `Database` |
+| An exact listing without a point would sort last | Standards | Low | Handed to ticket 25 (publishing check); a table constraint broke draft fixtures |
+| Invariance test did not check its writes | Spec | Low | Checked |

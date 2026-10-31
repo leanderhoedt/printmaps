@@ -147,6 +147,12 @@ isOneToOne: false
       foreignKeyName: "shop_capabilities_shop_id_fkey"
       columns: ["shop_id"]
 isOneToOne: false
+      referencedRelation: "shop_ranking_source"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shop_capabilities_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
       referencedRelation: "shops"
       referencedColumns: ["id"]
     },{
@@ -180,6 +186,12 @@ isOneToOne: false
       columns: ["shop_id"]
 isOneToOne: false
       referencedRelation: "public_shops"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shop_memberships_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
+      referencedRelation: "shop_ranking_source"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "shop_memberships_shop_id_fkey"
@@ -259,6 +271,12 @@ isOneToOne: false
       foreignKeyName: "submissions_hinted_shop_id_fkey"
       columns: ["hinted_shop_id"]
 isOneToOne: false
+      referencedRelation: "shop_ranking_source"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "submissions_hinted_shop_id_fkey"
+      columns: ["hinted_shop_id"]
+isOneToOne: false
       referencedRelation: "shops"
       referencedColumns: ["id"]
     },{
@@ -328,6 +346,12 @@ isOneToOne: false
       foreignKeyName: "shop_capabilities_shop_id_fkey"
       columns: ["shop_id"]
 isOneToOne: false
+      referencedRelation: "shop_ranking_source"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shop_capabilities_shop_id_fkey"
+      columns: ["shop_id"]
+isOneToOne: false
       referencedRelation: "shops"
       referencedColumns: ["id"]
     },{
@@ -346,10 +370,44 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"shop_ranking_source": {
+                  Row: {
+                    "id": string,"location_precision": Database["public"]['Enums']["location_precision"],"name": string,"place_id": string,"published_point": unknown
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "id"?: string | null,"location_precision"?: Database["public"]['Enums']["location_precision"] | null,"name"?: string | null,"place_id"?: string | null,"published_point"?: never
+                         }
+                        Update: {
+                           "id"?: string | null,"location_precision"?: Database["public"]['Enums']["location_precision"] | null,"name"?: string | null,"place_id"?: string | null,"published_point"?: never
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "shops_place_id_fkey"
+      columns: ["place_id"]
+isOneToOne: false
+      referencedRelation: "places"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Functions: {
-            "take_nomination_slot":
+            "discard_auth_email":
+{ Args: { "event": Json }; Returns: Json
+                           },
+"expected_distance_factor":
+{ Args: { "u": number }; Returns: number
+                           },
+"ranking_distance_m":
+{ Args: { "anchor": unknown,"land_area_km2": number,"listing_precision": Database["public"]['Enums']["location_precision"],"published_point": unknown,"reference_point": unknown }; Returns: number
+                           },
+"search_shops":
+{ Args: { "place_slug": string,"result_limit"?: number }; Returns: {
+              "distance_m": number,"id": string,"total": number
+            }[]
+                           },
+"take_nomination_slot":
 { Args: { "key": string }; Returns: number
                            },
 "take_sign_in_slot":

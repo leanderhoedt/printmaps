@@ -7,6 +7,7 @@ import { messages } from "@/lib/messages"
 export type NavItem = { href: string; label: string }
 
 export const PRIMARY_NAV: NavItem[] = [
+  { href: "/explore", label: messages.nav.explore },
   { href: "/about", label: messages.nav.about },
   { href: "/add-shop", label: messages.nav.addShop },
 ]

@@ -1,0 +1,146 @@
+import { expect, test } from "./fixtures"
+import { expectAccessible, expectNoOverflow, isPhone, JOURNEY } from "./helpers"
+
+// Ticket 08 (FR-006, FR-008, FR-010, FR-013, FR-049; TEST-SEAMS S1, J4): the Explore list renders on the server, works
+// without JavaScript, links each card to its profile and its website, and says what it skipped.
+const cardNames = (page: import("@playwright/test").Page) =>
+  page.getByRole("main").getByRole("listitem").getByRole("heading", { level: 3 }).allTextContents()
+
+test.describe("without JavaScript (J4)", () => {
+  test.use({ javaScriptEnabled: false })
+
+  test(
+    "/explore?place=ghent lists published shops by distance and the GET form submits",
+    JOURNEY,
+    async ({ page }) => {
+      await page.goto("/explore?place=ghent")
+      const names = await cardNames(page)
+      expect(names[0]).toBe("Demo Print House 01")
+      const at = (name: string) => names.indexOf(name)
+      for (const [earlier, later] of [
+        ["Demo Print House 01", "Demo Copy Shop 07"],
+        ["Demo Copy Shop 07", "Demo Print Hub 09"],
+        ["Demo Print Hub 09", "Demo Offset Works 03"],
+        ["Demo Offset Works 03", "Demo Home Studio 14"],
+        ["Demo Home Studio 14", "Demo Quick Print 10"],
+      ])
+        expect(at(earlier), `${earlier} before ${later}`).toBeLessThan(at(later))
+      for (const hidden of [
+        "Demo Suppressed 15",
+        "Demo Archived 16",
+        "Demo Draft 17",
+        "Demo Merged 20",
+      ])
+        expect(names).not.toContain(hidden)
+      await expect(page.getByRole("status").filter({ hasText: "shops listed" })).toContainText(
+        `${names.length} shops listed · demo data`,
+      )
+      // The form is a plain GET form: typing a name in another language reproduces the search as a link.
+      await page.getByLabel("City or postal code").fill("Gand")
+      await page.getByRole("button", { name: "Search" }).click()
+      await expect(page).toHaveURL(/\/explore\?place=Gand$/)
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        "href",
+        /\/explore\?place=ghent$/,
+      )
+      expect((await cardNames(page))[0]).toBe("Demo Print House 01")
+      await expect(page.getByLabel("City or postal code")).toHaveValue("Ghent")
+      // View profile goes to the canonical profile.
+      await page.getByRole("link", { name: "View profile of Demo Print House 01" }).click()
+      await expect(page).toHaveURL(/\/shops\/demo-print-house-01$/)
+    },
+  )
+})
+
+test(
+  "cards: profile and website actions, evidence labels, the city-level line, accessible",
+  JOURNEY,
+  async ({ page }) => {
+    await page.goto("/explore?place=ghent")
+    const card = page
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("heading", { name: "Demo Print House 01" }) })
+    await expect(
+      card.getByRole("link", { name: "View profile of Demo Print House 01" }),
+    ).toHaveAttribute("href", "/shops/demo-print-house-01")
+    const website = card.getByRole("link", {
+      name: "Website of Demo Print House 01 (opens in a new tab)",
+    })
+    await expect(website).toHaveAttribute("target", "_blank")
+    await expect(website).toHaveAttribute("rel", "noopener noreferrer")
+    await expect(card).toContainText("Editor checked · 03 Sep 2026")
+    await expect(card).not.toContainText(/verified/i)
+    const cityLevel = page
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("heading", { name: "Demo Quick Print 10" }) })
+    await expect(cityLevel).toContainText("Shown at city level. The exact address isn't public.")
+    await expect(cityLevel).toContainText(/≈ 4\.7 km · approximate \(city-level location\)/)
+    await expect(page.getByRole("main")).toContainText(
+      "Sorted by relevance, then distance from Ghent centre and name",
+    )
+    await expectAccessible(page)
+    await expectNoOverflow(page)
+  },
+)
+
+test("keyboard: search, then the first card's profile", async ({ page }, info) => {
+  test.skip(isPhone(info), "the keyboard path is checked on wide screens")
+  await page.goto("/explore")
+  await page.getByLabel("City or postal code").focus()
+  await page.keyboard.type("9000")
+  await page.keyboard.press("Enter")
+  await expect(page).toHaveURL(/place=9000/)
+  const first = page.getByRole("link", { name: /^View profile of / }).first()
+  await first.focus()
+  await expect(first).toBeFocused()
+  await page.keyboard.press("Enter")
+  await expect(page).toHaveURL(/\/shops\/demo-print-house-01$/)
+})
+
+test("a link with unknown or malformed parameters says what it skipped and still searches", async ({
+  page,
+}) => {
+  await page.goto("/explore?place=ghent&process=%3Cscript%3E&inHouse=maybe")
+  await expect(page.getByRole("main")).toContainText(
+    "Some filters in this link weren't recognised and were skipped.",
+  )
+  expect((await cardNames(page))[0]).toBe("Demo Print House 01")
+})
+
+test("an unknown place is named and the list falls back to every shop by name; an ambiguous one suggests places", async ({
+  page,
+}) => {
+  await page.goto("/explore?place=Atlantis")
+  await expect(page.getByRole("main")).toContainText("We couldn't find “Atlantis”.")
+  await expect(page.getByRole("main")).toContainText("Sorted by name, never by payment.")
+  const names = await cardNames(page)
+  expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "en")))
+  await page.goto("/explore?place=Bru")
+  const suggestion = page.getByRole("link", { name: "Brussels", exact: true })
+  await expect(suggestion).toHaveAttribute("href", "/explore?place=brussels")
+  await expectAccessible(page)
+})
+
+test("campaign identifiers are ignored silently; the 404 page offers search and Explore", async ({
+  page,
+}) => {
+  await page.goto("/explore?place=ghent&utm_source=reddit&fbclid=abc")
+  await expect(page.getByRole("main")).not.toContainText("weren't recognised")
+  await page.goto("/shops/no-such-shop")
+  await expect(page.getByRole("main")).toContainText(
+    "You can search the atlas or start from Explore.",
+  )
+  await expect(page.getByRole("main").getByRole("search")).toBeVisible()
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "Start from Explore" }),
+  ).toHaveAttribute("href", "/explore")
+})
+
+test("the header links to Explore", async ({ page }, info) => {
+  test.skip(isPhone(info), "the phone menu is covered in chrome.spec.ts")
+  await page.goto("/")
+  await expect(page.getByRole("banner").getByRole("link", { name: "Explore" })).toHaveAttribute(
+    "href",
+    "/explore",
+  )
+})

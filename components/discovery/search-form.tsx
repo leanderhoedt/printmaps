@@ -1,0 +1,60 @@
+"use client"
+
+import { SearchIcon } from "lucide-react"
+import { useEffect, useState } from "react"
+
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { messages } from "@/lib/messages"
+
+/*
+ * The Explore search (ticket 08): a native GET form, so it works without JavaScript and every search is a link
+ * (FR-008). With JavaScript it shows the loading state while the next page loads (COMPONENT-STATES §1 primary button:
+ * "Searching…" with a spinner and aria-busy; COPY §5 status "Finding shops…"). A page restored from the back-forward
+ * cache starts idle again.
+ */
+const m = messages.explore
+
+export function SearchForm({ place }: { place: string }) {
+  const [pending, setPending] = useState(false)
+  useEffect(() => {
+    const reset = () => setPending(false)
+    window.addEventListener("pageshow", reset)
+    return () => window.removeEventListener("pageshow", reset)
+  }, [])
+  return (
+    <form
+      action="/explore"
+      method="get"
+      role="search"
+      className="mt-8 grid max-w-reading gap-2"
+      onSubmit={() => setPending(true)}
+    >
+      <Label htmlFor="place">{m.searchLabel}</Label>
+      <div className="flex flex-wrap gap-3">
+        <Input
+          id="place"
+          name="place"
+          type="search"
+          defaultValue={place}
+          placeholder={m.placeholder}
+          autoComplete="off"
+          maxLength={80}
+          className="min-w-0 flex-1 basis-60"
+        />
+        <Button type="submit" aria-busy={pending || undefined}>
+          {pending ? (
+            <span className="spinner" aria-hidden="true" />
+          ) : (
+            <SearchIcon aria-hidden="true" />
+          )}
+          {pending ? m.searching : m.submit}
+        </Button>
+      </div>
+      <p role="status" className="t-caption min-h-5">
+        {pending ? m.pending : null}
+      </p>
+    </form>
+  )
+}

@@ -1,0 +1,19 @@
+-- Ticket 08 / ADR-0005: the expected-distance factor matches docs/review/tools/expected-distance.py, and the exact
+-- distance is the great-circle distance. Runs as postgres inside a transaction.
+begin;
+create extension if not exists pgtap with schema extensions;
+set search_path = extensions, public;
+select plan(5);
+
+select ok(abs(public.expected_distance_factor(0) - 2.0 / 3) < 1e-4, 'f(0) = 2/3');
+select ok(abs(public.expected_distance_factor(1) - 32 / (9 * pi())) < 1e-4, 'f(1) = 32/(9π)');
+select ok(abs(public.expected_distance_factor(3) - (3 + 1.0 / 24)) < 2e-3, 'f(3) matches the asymptote u + 1/(8u)');
+select ok(abs(public.expected_distance_factor(0.55) - (0.78967 + 0.84248) / 2) < 1e-4, 'f interpolates between steps');
+select ok(
+  abs(public.ranking_distance_m(st_point(3.72, 51.05, 4326)::geography, 'exact', st_point(3.73, 51.05, 4326)::geography,
+                                null, null)
+      - st_distance(st_point(3.72, 51.05, 4326)::geography, st_point(3.73, 51.05, 4326)::geography)) < 1e-6,
+  'an exact listing ranks by its great-circle distance');
+
+select * from finish();
+rollback;

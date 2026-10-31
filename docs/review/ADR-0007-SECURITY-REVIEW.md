@@ -123,3 +123,21 @@ Migration: `supabase/migrations/20261031100000_public_read_hardening.sql`.
 - **`tests/integration/proxy-unavailable.test.ts`:** matcher coverage; the 503 for a refused and for a hanging database.
 - **`tests/e2e/shop-profile.spec.ts`** (S6 and S7): the request matrix, the identical and uncacheable 404s, the published controls, a forged server action, and client prefetch and navigation.
 - Results with exit codes: `docs/review/LANE-LOG.md`, lane `adr-0007-security-review`.
+
+## Addendum — 2026-10-31: `ranking_reader` and `search_shops` (ticket 08)
+
+The ADR-0007 amendment of 2026-10-31 asks for a security review of any function that reads the listing tables. Reviewed by Claude, with two independent review agents (standards and spec) on lane `t08-explore-list`; evidence is in the tests named here.
+
+| Check | Result | Evidence |
+|---|---|---|
+| The new role cannot log in, bypass RLS, create roles or databases, or create in `public` | Holds | pgTAP "ranking_reader (ticket 08) cannot log in…" |
+| It reads only `id, name, place_id, location_precision, location, listing_status` of `shops`, and `places`; it writes nothing | Holds | pgTAP test 4 (column allowlist) and the write-privilege check, which now includes `ranking_reader` |
+| It sees published shops only | Holds | Policy "ranking sees published shops"; `discovery.test.ts`: D15, D16, D17, D20 and D22 never appear |
+| A city-level or hidden listing's stored point never reaches ranking or any output | Holds | `shop_ranking_source` exposes a point only when `location_precision = 'exact'`; the perturbation test moves D14's point 50 km and the output is unchanged |
+| No public role reads the ranking source, the stored point or the helper functions | Holds | `discovery.test.ts` (anon refused on the view, `shops.location` and `expected_distance_factor`); pgTAP function allowlist = `search_shops(text,integer)` only |
+| `projection_reader` still cannot read the stored point | Holds | pgTAP test 12 ("a projection cannot publish the stored point") |
+| The function returns ids, ranking distances and a count only, at most 50 rows | Holds | `discovery.test.ts` (result keys); `limit least(greatest(…, 1), 50)` |
+| `security definer` with an empty search path; every call qualified, including `unaccent` with its dictionary | Holds | Migration `20261031210000`; `pnpm db:advisors` clean |
+| Ranking inputs are exactly distance, normalised name, id | Holds | The view's columns (pgTAP); the invariance test (claims, capabilities, recency, completeness) |
+
+Residual: an exact listing's ranking distance is the distance to its published point, which the map will also show (ADR-0005 §1); repeated searches from different places could triangulate it, which is acceptable because that point is public by design. Hidden and city-level points are never used.

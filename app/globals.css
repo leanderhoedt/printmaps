@@ -218,6 +218,46 @@ body:has([data-slot="dialog-content"][data-state="open"])
   font-variant-numeric: tabular-nums;
 }
 
+/* The list-position badge and map marker (atlas.css .marker, COMPONENT-STATES §3); `marker-approx` is the dashed
+   city-level label, which has no point (FR-014, ADR-0005). */
+@utility marker {
+  @apply font-mono font-medium;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: var(--r-marker);
+  background: var(--marker-bg);
+  color: var(--marker-fg);
+  font-size: var(--fs-label);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  box-shadow: 0 0 0 var(--bw-control) var(--map-land);
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    margin-left: -5px;
+    border: 5px solid transparent;
+    border-top: 6px solid var(--marker-bg);
+    border-bottom: 0;
+  }
+}
+@utility marker-approx {
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: none;
+  outline: var(--bw-control) dashed var(--ink);
+  outline-offset: calc(var(--bw-control) * -1);
+  &::after {
+    content: none;
+  }
+}
+
 /* Layout (DESIGN-TOKENS §4): 1440 container, 48/32/16 outer margin (see --margin in tokens.css). */
 /* width: 100% matters: as a flex item with auto side margins the box would otherwise shrink-to-fit its content. */
 @utility page-container {

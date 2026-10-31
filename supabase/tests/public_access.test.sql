@@ -4,20 +4,23 @@
 -- as its review. Everything here runs in one transaction that is rolled back. Run: `pnpm test:db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(14);
 
 select is_empty($$
   select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind in ('r', 'p') and not c.relrowsecurity $$,
   'every table in public has row-level security');
 
--- Owner-rights views are the documented exception to Supabase lint 0010; they must run as the least-privilege owner.
+-- Owner-rights views are the documented exception to Supabase lint 0010; they must run as a least-privilege owner:
+-- projection_reader for the public projections, ranking_reader for the ranking source (ticket 08), which no public
+-- role can read.
 select is_empty($$
   select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind = 'v'
-    and (pg_get_userbyid(c.relowner) <> 'projection_reader'
+    and (pg_get_userbyid(c.relowner) <> case c.relname when 'shop_ranking_source' then 'ranking_reader'
+                                                       else 'projection_reader' end
          or not coalesce(c.reloptions @> array['security_barrier=true'], false)) $$,
-  'every view in public is owned by projection_reader and has security_barrier');
+  'every view in public is owned by its least-privilege owner and has security_barrier');
 
 select is(
   (select row(rolcanlogin, rolsuper, rolbypassrls, rolcreaterole, rolcreatedb,
@@ -25,6 +28,12 @@ select is(
    from pg_roles where rolname = 'projection_reader'),
   '(f,f,f,f,f,f)',
   'projection_reader cannot log in, has no superuser, BYPASSRLS, CREATEROLE or CREATEDB, and cannot create in public');
+select is(
+  (select row(rolcanlogin, rolsuper, rolbypassrls, rolcreaterole, rolcreatedb,
+              has_schema_privilege('ranking_reader', 'public', 'CREATE'))::text
+   from pg_roles where rolname = 'ranking_reader'),
+  '(f,f,f,f,f,f)',
+  'ranking_reader (ticket 08) cannot log in, has no superuser, BYPASSRLS, CREATEROLE or CREATEDB, and cannot create in public');
 
 -- Readable columns per role and relation. The listing tables are not readable by the public roles at all; the
 -- projection owner reads their allowlisted columns, never the stored point or the timestamps (D-028).
@@ -33,7 +42,7 @@ select results_eq($$
   from pg_class c
   join pg_namespace n on n.oid = c.relnamespace and n.nspname = 'public'
   join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
-  cross join (values ('anon'), ('authenticated'), ('projection_reader')) r(role)
+  cross join (values ('anon'), ('authenticated'), ('projection_reader'), ('ranking_reader')) r(role)
   where c.relkind in ('r', 'p', 'v', 'm', 'f') and has_column_privilege(r.role, c.oid, a.attnum, 'SELECT')
   group by 1, 2 order by 1, 2 $$,
   $$
@@ -66,6 +75,14 @@ select results_eq($$
     ('sources', 'id,name'),
     ('taxonomy_terms', 'active,aliases_fr,aliases_nl,definition,group_id,id,kind,label,sort')
   ) t(relname, cols)
+  union all
+  -- The ranking owner (ticket 08): the only role here that reads the stored point, for its own ranking source.
+  select 'ranking_reader', t.relname, t.cols from (values
+    ('places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,postal_codes,province,'
+      'reference_point,region,slug,source_id'),
+    ('shop_ranking_source', 'id,location_precision,name,place_id,published_point'),
+    ('shops', 'id,listing_status,location,location_precision,name,place_id')
+  ) t(relname, cols)
   order by 1, 2 $$,
   'each role reads exactly its allowlisted columns');
 
@@ -73,7 +90,7 @@ select is_empty($$
   select r.role, c.relname, p.priv
   from pg_class c
   join pg_namespace n on n.oid = c.relnamespace and n.nspname = 'public'
-  cross join (values ('anon'), ('authenticated'), ('projection_reader')) r(role)
+  cross join (values ('anon'), ('authenticated'), ('projection_reader'), ('ranking_reader')) r(role)
   cross join (values ('INSERT'), ('UPDATE'), ('REFERENCES')) p(priv)
   where c.relkind in ('r', 'p', 'v', 'm', 'f') and has_any_column_privilege(r.role, c.oid, p.priv)
     and pg_get_userbyid(c.relowner) <> r.role
@@ -81,20 +98,23 @@ select is_empty($$
   select r.role, c.relname, p.priv
   from pg_class c
   join pg_namespace n on n.oid = c.relnamespace and n.nspname = 'public'
-  cross join (values ('anon'), ('authenticated'), ('projection_reader')) r(role)
+  cross join (values ('anon'), ('authenticated'), ('projection_reader'), ('ranking_reader')) r(role)
   cross join (values ('DELETE'), ('TRUNCATE'), ('TRIGGER')) p(priv)
   where c.relkind in ('r', 'p', 'v', 'm', 'f') and has_table_privilege(r.role, c.oid, p.priv)
     and pg_get_userbyid(c.relowner) <> r.role $$,
   'no write, REFERENCES or TRIGGER privilege in public for the public roles, nor for the projection owner beyond its '
   'own views (which are not updatable, and whose writes would be checked against its privileges on the tables)');
 
--- Functions (ADR-0007 amendment): the public roles may execute only allowlisted functions in public (none yet), and
--- no security definer function belongs to a role that bypasses RLS.
-select is_empty($$
+-- Functions (ADR-0007 amendment): the public roles may execute only allowlisted functions in public, and no security
+-- definer function belongs to a role that bypasses RLS. Allowlist: search_shops (ticket 08), which returns ids and
+-- ranking distances of published listings only.
+select results_eq($$
   select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public'
-    and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE')) $$,
-  'the public roles may execute no function in public (allowlist: none yet)');
+    and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE'))
+  order by 1 $$,
+  $$ values ('search_shops(text,integer)') $$,
+  'the public roles may execute only allowlisted functions in public (search_shops)');
 select is_empty($$
   select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   join pg_roles r on r.oid = p.proowner

@@ -12,6 +12,7 @@ Source: the `pnpm test:e2e` run on the final `t46-press-kit` tree (402 passed, 9
 | Once per engine | 1 test: `shop-profile.spec.ts` S7 (client prefetch and navigation to an unpublished listing end on the 404 page), `@journey` | 9 | `oncePerEngine()`: a browser behaviour that does not depend on the viewport, so once in Chrome, plus WebKit and Firefox | `1440x900-light`, WebKit iPhone 13, Firefox 1280 |
 | Desktop header navigation | 1 test (`chrome.spec.ts:113`) | 4 | Phones show the Menu button instead of inline links (`isPhone`) | The 6 Chrome projects 768 wide and up |
 | Phone menu | 1 test (`chrome.spec.ts:145`, `@journey`) | 7 | Wider screens show the links inline (`!isPhone`); this includes the Firefox 1280 project | The 4 Chrome phone projects and WebKit iPhone 13 |
+| Explore on phones (ticket 08) | 2 tests: the keyboard path search → first card → profile, and the header's Explore link (`explore.spec.ts`) | 8 (2 × 4) | Phones use the Menu sheet and touch; the keyboard path and the inline header link are checked on wide screens (`isPhone`) | The 6 Chrome projects 768 wide and up |
 
 ## Before launch
 

@@ -64,3 +64,10 @@ The owner asked for a focused security review before ADR-0007 becomes the patter
   - `pnpm test:db` (pgTAP) and `pnpm db:advisors` run next to `pnpm test:integration` (CI from ticket 02).
   - The status lookup takes about 2.4 ms per request on the local stack (the unique slug index plus the places primary key).
   - Correction: city and capability pages, which add their own checks, are tickets 40 and 41. The original Consequences say 39–40, but ticket 39 is claim decisions.
+
+## Amendment — 2026-10-31: the ranking owner (ticket 08)
+**Status:** Recorded by Claude, 2026-10-31, under the rule above ("New columns in a projection … needs a migration and a security review"); the owner may change it.
+
+- The ranking function must read the stored point of **exact** listings (ADR-0005 §1). Granting that column to `projection_reader` would let any public projection publish stored points, which `supabase/tests/public_access.test.sql` test 12 forbids (D-028).
+- So the ranking objects have their own owner, `ranking_reader`: NOLOGIN, no BYPASSRLS, published shops only. It reads `id, name, place_id, location_precision, location, listing_status` of `shops`, and `places`. It owns `shop_ranking_source`, which exposes the point only for exact listings and which no public role can read, and the `security definer` function `search_shops`, which returns ids and ranking distances only.
+- The function allowlist for the public roles is now `search_shops` (pgTAP). The rule above ("owned by `projection_reader`") reads "owned by a least-privilege owner without BYPASSRLS: `projection_reader` for projections, `ranking_reader` for ranking".

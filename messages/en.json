@@ -35,12 +35,13 @@
   "system": {
     "notFoundEyebrow": "404 · Page not available",
     "notFoundTitle": "This page isn’t available.",
-    "notFoundLede": "The link may be wrong, or the page may have moved.",
+    "notFoundLede": "The link may be wrong, or the page may have moved. You can search the atlas or start from Explore.",
     "errorEyebrow": "Error",
     "errorTitle": "Something went wrong on our side.",
     "errorLede": "Nothing you did caused this. Please try again.",
     "errorAction": "Try again",
-    "unavailable": "Print Shop Atlas is temporarily unavailable. Please try again in a minute."
+    "unavailable": "Print Shop Atlas is temporarily unavailable. Please try again in a minute.",
+    "notFoundExplore": "Start from Explore"
   },
   "auth": {
     "eyebrow": "For shop owners",
@@ -191,5 +192,40 @@
         "use": "For profile pictures. It survives a circle crop."
       }
     }
+  },
+  "explore": {
+    "eyebrow": "Explore",
+    "title": "Find a print shop",
+    "lede": "Search a city, municipality or Belgian postal code. Shops are listed by distance, then name, never by payment.",
+    "searchLabel": "City or postal code",
+    "placeholder": "Ghent, Gand or 9000",
+    "submit": "Search",
+    "pending": "Finding shops…",
+    "countOne": "1 shop listed",
+    "countMany": "{n} shops listed",
+    "demo": "demo data",
+    "anchor": "{place} centre",
+    "sortNote": "Sorted by relevance, then distance from {anchor} and name, never by payment. City-level shops use the average distance across their municipality.",
+    "sortNoteNoPlace": "Sorted by name, never by payment. Search a city to sort by distance.",
+    "howSorting": "How sorting works",
+    "malformed": "Some filters in this link weren't recognised and were skipped.",
+    "placeUnknown": "We couldn't find “{place}”. Try a Belgian city, municipality or postal code.",
+    "placeAmbiguous": "“{place}” could mean more than one place. Did you mean",
+    "cityLevel": "Shown at city level. The exact address isn't public.",
+    "distance": "{km} km",
+    "approxDistance": "≈ {km} km · approximate (city-level location)",
+    "viewProfile": "View profile",
+    "viewProfileSr": "of {shop}",
+    "website": "Website",
+    "websiteSr": "of {shop} (opens in a new tab)",
+    "zeroTitle": "No perfect match.",
+    "zeroBody": "Try fewer filters, or suggest a printer we've missed.",
+    "clear": "Clear filters",
+    "resultsLabel": "Search results",
+    "shownNearest": "Showing the nearest {shown}.",
+    "shownFirst": "Showing the first {shown}.",
+    "demoPosition": "demo position",
+    "hiddenLocation": "The exact address isn't public.",
+    "searching": "Searching…"
   }
 }

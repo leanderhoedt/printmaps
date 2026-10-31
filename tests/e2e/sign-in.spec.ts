@@ -189,10 +189,10 @@ test("Use a different email starts again with an empty form", async ({ page }, i
     await service.auth.admin.deleteUser(user.id)
 })
 
-test("visitors browse without a session: no cookie on the home page, a profile or /about", async ({
+test("visitors browse without a session: no cookie on the home page, a profile, /about or /explore", async ({
   page,
 }) => {
-  for (const path of ["/", "/shops/demo-print-house-01", "/about"]) {
+  for (const path of ["/", "/shops/demo-print-house-01", "/about", "/explore?place=ghent"]) {
     await page.goto(path)
     await expect(page.getByRole("main")).toBeVisible()
   }

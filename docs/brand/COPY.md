@@ -64,6 +64,7 @@ Within 3 seconds a visitor must know: **you can find print shops here, by place 
 | Tiles unavailable | **Map unavailable right now.** The list still works and shows every result. |
 | Loading | Finding shops… (status message for screen readers) |
 | Malformed link | Some filters in this link weren't recognised and were skipped. |
+| List page without a map *(Claude's draft, 2026-10-31, ticket 08; the owner may change it)* | Eyebrow **Explore** · Heading **Find a print shop** · Lede: Search a city, municipality or Belgian postal code. Shops are listed by distance, then name, never by payment. · Label **City or postal code**, placeholder "Ghent, Gand or 9000", button **Search** · Count without a map: `{n} shops listed` (`1 shop listed`), plus `· demo data`; past the 50-row page: "Showing the nearest {shown}." ("Showing the first {shown}." without a place) · Demo cards add `· demo position` to the place line · A hidden listing: "The exact address isn't public." · 404 action: **Start from Explore** · Sort note without a place: "Sorted by name, never by payment. Search a city to sort by distance." · Unknown place: "We couldn't find “{place}”. Try a Belgian city, municipality or postal code." · Ambiguous: "“{place}” could mean more than one place. Did you mean {places}?" · Card actions: **View profile** · **Website** (with "of {shop}" for screen readers) |
 
 ## 5a. Add a shop (AM-17, approved 2026-10-30)
 | Slot | Copy |

@@ -10,7 +10,8 @@ import { safeExternalUrl } from "@/lib/external-link"
 import { nominationReceivedMail } from "@/lib/mail/templates"
 import type { MailTransport } from "@/lib/mail/transport"
 import { messages } from "@/lib/messages"
-import { normalize, resolvePlace, type PlaceNames } from "@/lib/places"
+import { readGazetteer, type GazetteerPlace } from "@/lib/gazetteer"
+import { normalize, resolvePlace } from "@/lib/places"
 
 // Public shop nominations (ticket 26, FR-020/AM-17, FR-022, FR-023, D-024, D-040). Anyone may suggest a shop without an
 // account. Nothing becomes public: a nomination waits for an editor (ticket 32), and submitter data is never shown.
@@ -122,27 +123,14 @@ const fields = z.object({
   notify: z.boolean(),
 })
 
-let cached: { at: number; places: (PlaceNames & { id: string })[] } | undefined
+let cached: { at: number; places: GazetteerPlace[] } | undefined
 
-/**
- * The gazetteer, read in pages (the API returns at most 1000 rows at a time) and kept for 10 minutes, so posts that fail
- * validation, which come before the rate limit, never reach the database.
- */
+/** The gazetteer, kept for 10 minutes, so posts that fail validation (before the rate limit) never reach the database. */
 // ponytail: one copy per server instance; the gazetteer changes only with a sync (ticket 21), so a short TTL is enough.
 async function gazetteer(db: SupabaseClient<Database>) {
   if (cached && Date.now() - cached.at < 600_000) return cached.places
-  const places: (PlaceNames & { id: string })[] = []
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await db
-      .from("places")
-      .select("id, slug, name_en, name_nl, name_fr, name_de, aliases, postal_codes")
-      .order("slug")
-      .range(from, from + 999)
-    if (error) return null
-    places.push(...data)
-    if (data.length < 1000) break
-  }
-  cached = { at: Date.now(), places }
+  const places = await readGazetteer(db)
+  if (places) cached = { at: Date.now(), places }
   return places
 }
 

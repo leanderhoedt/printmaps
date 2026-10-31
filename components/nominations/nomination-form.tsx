@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { around, messages } from "@/lib/messages"
 import type { NominationField, NominationInput, NominationState } from "@/lib/nominations"
+import { band } from "@/lib/surface"
 
 /*
  * The nomination form (ticket 26, COPY §5a, COMPONENT-STATES §5 form rules): errors are linked to their fields, with a
@@ -20,8 +21,6 @@ import type { NominationField, NominationInput, NominationState } from "@/lib/no
  * unchecked by default; a honeypot field is hidden from people and assistive technology.
  */
 const m = messages.nominate
-// The sage band of the moderation notice and the duplicate hint (atlas.css .rights-note).
-const band = "rounded-md bg-sage px-4 py-3"
 
 function Field(props: {
   id: NominationField
