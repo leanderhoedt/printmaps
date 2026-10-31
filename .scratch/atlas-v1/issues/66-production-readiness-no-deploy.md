@@ -31,3 +31,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from ticket 17 (Claude, 2026-10-31):** the checklist confirms that every feature `/about` and `/methodology` describe exists before launch: suggesting a shop, claims, search and ranking, the evidence labels, and the correction, report and removal forms. Otherwise the pages are edited first. Only the forms are marked "being built" today.

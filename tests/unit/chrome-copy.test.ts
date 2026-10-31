@@ -15,6 +15,9 @@ const FILES = [
   "app/not-found.tsx",
   "app/error.tsx",
   "app/layout.tsx",
+  "components/editorial/markdown.tsx",
+  "app/about/page.tsx",
+  "app/methodology/page.tsx",
 ]
 // Attributes that never hold copy. Every other attribute counts as copy when its value has words, so props of custom
 // components (eyebrow, lede, label) are checked too.
@@ -62,11 +65,15 @@ const textOf = (node: ts.Node) =>
 function hardCodedStrings(code: string): string[] {
   const found: string[] = []
   // Where a string ends up: a JSX attribute or JSX child it renders into, or neither. A string passed as an argument
-  // (to `around`, `cn`, `cva` …) is not rendered itself.
+  // or constructor (`around`, `cn`, `cva`, `new Error` …) is not rendered itself.
   const renderedIn = (node: ts.Node) => {
     for (let n = node; n.parent; n = n.parent) {
       const parent = n.parent
-      if (ts.isCallExpression(parent) && parent.arguments.some((a) => a === n)) return "argument"
+      if (
+        (ts.isCallExpression(parent) || ts.isNewExpression(parent)) &&
+        parent.arguments?.some((a) => a === n)
+      )
+        return "argument"
       if (ts.isJsxAttribute(parent)) return parent
       if (
         ts.isJsxExpression(parent) &&
@@ -111,6 +118,7 @@ describe("chrome copy", () => {
       import { x } from "./x"
       const T = "Saved"
       const a = (x: number, b: number) => x > b && b < x
+      const fail = () => new Error("Developer message, never rendered")
       const C = ({ name, ok, err, closeLabel = "Close" }: Props) => (
         <div className={cn("flex gap-2", ok && "mt-4")} data-slot="x" aria-current={ok ? "page" : undefined}>
           <a href="https://x.example">Visit us</a>

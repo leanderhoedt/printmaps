@@ -579,3 +579,33 @@ Content: the owner's rulings of 2026-10-31 and the git index investigation. No c
 | R8 | D-036 requirements paraphrased | Low | Quoted verbatim |
 
 Unresolved critical/high findings: **none**.
+
+## t17-about-methodology
+
+Content: ticket 17 (`.scratch/atlas-v1/issues/17-about-methodology.md`).
+- `/about` and `/methodology` from `content/pages/*.md` (`lib/editorial.ts`, `components/editorial/markdown.tsx` on marked 18.1.1).
+- Content lint, renderer unit tests, e2e for both pages, nav and footer links, budget baselines for the two routes.
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude, Node 24.14.1) | First commit: `pnpm check` 0 (66) · `pnpm test:e2e` 0 (265) · `pnpm budget` 0. After the review fixes: `pnpm check` 0 (69 unit) · `pnpm test:e2e` 0 (265 passed, 83 skipped) · `pnpm budget` 0, both routes 187.5 kB (baselines added with `--update`; `marked` runs on the server only). One e2e run failed with 503s because Docker had stopped. It was discarded and rerun after restarting the local stack |
+| Review | Two-axis `/code-review` of `8fa45c7...eeecfec`. Standards: 3 medium, 4 low. Spec: 4 medium, 8 low. Fixed or recorded (below). Both reviewers re-checked `1a73279`: every finding resolved, no new critical, high or medium. New lows, all fixed: removal priority scoped to removal and privacy requests (FR-052.2); owner edits "reviewed the same way" (FR-026); the launch hand-off written into ticket 66; escapes in titles and headings unescaped (tested); output tracing of `content/pages/*.md` verified in `.next/server/app/*/page.js.nft.json` |
+| Landed | By `but land t17-about-methodology --yes` after `but pull --check`; the next lane records the landed commit in STATUS |
+
+### Findings and resolutions (two-axis code review of ticket 17)
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| S1 | Unsupported Markdown silently dropped or garbled (nested and loose lists, quotes, code, rules, images, `mailto:`, formatting in headings and the lede) | Medium (standards) | Every unsupported token throws, so `next build` fails; headings and the lede must be plain text |
+| S2 | No test for the renderer's security claims | Medium (standards) | `tests/unit/editorial-markdown.test.tsx`: links (target, rel, screen-reader note), raw HTML and unsafe links throw |
+| S3 | e2e About check skipped itself when the link was hidden | Medium (standards) | `isPhone(info)` as in chrome.spec.ts |
+| P1 | "Three ways in" counted a claim as an entry; "editors review each one" overstated imports | Medium (spec) | Suggestions or licensed imports approved per batch; a claim links an owner and adds no shop |
+| P2 | No public correction path, no "no account", no access requests | Medium (spec) | Corrections section per FR-021 and FR-052 |
+| P3 | No source coverage and no completeness disclosure (docs/05, COPY §3) | Medium (spec) | "Coverage and sources" on Methodology; "not complete" on About |
+| P4 | "Adding an input to this list" read as adding to the never list | Medium (spec) | Moved to the ranking intro, with "a recorded architecture decision" |
+| low | `//host` treated as internal; layout duplicated SystemPage; fs read in `components/` without server-only; stale chrome.spec comment; viewport rule wording, zoom-out note and hidden listings; spotlight permission, stories; never-list without payment, ownership, evidence level; unbacked "PREPTA can't see" claim; unsourced generalisation; label tests incomplete; lint missed "independence" | Low | All fixed: `internal()` rejects `//` and `/\`; EditorialArticle composes SystemPage; `lib/editorial.ts` with server-only; comment; ADR-0005 wording; permission and no stories; COPY §2 one-liner and the full never-list; the pending marker covers what PREPTA can see and legal review; spec §1 wording; all 8 labels and 3 tooltips tested; lint rule |
+| low, kept | The pages describe launch features (suggestions, claims, search) in the present tense | Low | The site is not public. The launch checklist (ticket 66) confirms each described feature exists; only the correction forms, linked from the footer, are marked as being built |
+| low, kept | COPY §12 "claims that a shop uses PREPTA" is not linted | Low | The approved one-liner itself says "whether a shop uses PREPTA". It stays a review item |
+| low | Ticket marked `done` before STATUS and LANE-LOG were in the lane | Low | Both are in the lane before it lands |
+
+Unresolved critical/high findings: **none**.

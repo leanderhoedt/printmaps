@@ -5,8 +5,9 @@ import { expectAccessible, isPhone, JOURNEY, once, settle } from "./helpers"
 
 // Ticket 04: header, phone menu, footer with the maker credit, skip link, favicons and the demo ribbon on every page
 // (COMPONENT-STATES §6, COPY §2 and §4, LOGO-SPEC §4). TEST-SEAMS J8: the maker credit on home and in the footer.
-// The live navigation lists only routes that exist (none yet), so links, the owner button and the phone menu are
-// exercised in the chrome preview on /design-system, which renders the same SiteHeader.
+// The live navigation lists only routes that exist (About so far; Methodology and Corrections in the footer). The owner
+// button and a phone menu with several links are exercised in the chrome preview on /design-system, which renders the
+// same SiteHeader.
 const PAGES = ["/", "/design-system", "/shops/demo-print-house-01", "/shops/no-such-shop"]
 const CREDIT =
   "Print Shop Atlas is a free print-industry resource, a project by PREPTA. Listings are never ranked by commercial affiliation."
