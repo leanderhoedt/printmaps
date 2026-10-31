@@ -1,0 +1,30 @@
+# 87: Remove Supabase from the codebase
+
+**Priority:** P0 · **Milestone:** A · Technical foundation · **Size:** S
+**Status:** ready-for-agent
+**Blocked by:** 85, 86
+**Sources:** D-044 · ADR-0008 · CLAUDE.md stack · docs/03
+
+**What to build:** No runtime, script, dependency, env name or current doc depends on Supabase; history and decisions keep their records.
+
+**Demo:** `grep -ri supabase` finds only historical records (ADRs, DECISIONS, LANE-LOG, STATUS history) and the migration script.
+
+## Boundaries
+- **In:** remove `@supabase/*` and the `supabase` CLI, `supabase/` (its migrations archived under `docs/review/archive/` or removed, recorded), Supabase env names from `.env.example`, `db-env.mjs` and docs; update CLAUDE.md, docs/03, ADR-0006's stack line note, AUTH.md, ROLES.md, README.
+- **Out:** deleting any hosted Supabase resource (owner only).
+
+## Acceptance criteria
+- [ ] No Supabase package or import remains (test).
+- [ ] The env-example test passes with the new names only.
+- [ ] CLAUDE.md and docs/03 describe the Neon and Better Auth stack.
+
+## Verification
+- `pnpm check`, the full gates, and the grep recorded.
+- Standard gates (spec.md §6) on the new stack once ticket 80 has landed in the migration lane: `pnpm check`; `pnpm test:integration`; `pnpm test:db`; `pnpm test:e2e`; two-axis `/code-review` with no unresolved critical or high finding.
+
+## Definition of done
+- [ ] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
+- [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
+
+## Comments
+- **Lane (D-044):** the migration lane `neon-migration` (one commit per migration ticket; the lane lands when ticket 87 is done and every gate passes). No worktrees (ADR-0002).

@@ -2,7 +2,7 @@
 
 **Priority:** P0 · **Milestone:** B · Discoverable atlas · **Size:** M
 **Status:** ready-for-agent
-**Blocked by:** 08 (Explore list)
+**Blocked by:** 08 (Explore list), 82 (Server data access on pg)
 **Sources:** FR-011 (D-028), FR-014 (precision) · ADR-0005 · docs/review/tools/expected-distance.py · TEST-SEAMS S1 (D10, D14) · COPY §5 (approximate distance) · D-028 clarifications 2–4
 
 **What to build:** City-level shops rank fairly by their expected distance over the municipality and are always labelled approximate; their hidden points never leave the server.
@@ -32,3 +32,4 @@
 
 ## Comments
 - **Note from ticket 08 (Claude, 2026-10-31):** `ranking_distance_m` and `expected_distance_factor` (migration `20261031210000`) already implement R·f(d/R) with the oracle table, pgTAP checks f(0), f(1), f(3) and the interpolation, and the Explore cards show "≈ X km · approximate (city-level location)". Left here: city-level markers at the reference point, no marker for hidden listings, and the scan that no public payload contains D14's stored point.
+- **Neon migration (D-044, 2026-10-31):** the remaining work is database ranking and query code, which the migration lane owns until ticket 82 lands; start after it, on the new data access.

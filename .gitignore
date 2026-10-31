@@ -19,3 +19,4 @@ next-env.d.ts
 
 # Preserve any local Markdown issues created by Matt Pocock skills;
 # do NOT add .scratch/ to gitignore blindly: check configured tracker path.
+.neon

@@ -2,7 +2,7 @@
 
 **Priority:** P0 · **Milestone:** B · Discoverable atlas · **Size:** M
 **Status:** ready-for-agent
-**Blocked by:** 08 (Explore list), 09 (Shop profile), 16 (Editor MFA and admin shell)
+**Blocked by:** 08 (Explore list), 09 (Shop profile), 16 (Editor MFA and admin shell), 82 (Server data access on pg), 84 (Staff MFA on the new stack)
 **Sources:** FR-019 (suppressed 404), FR-034 (suppressed records queue), FR-035, FR-048, FR-049 · TEST-SEAMS S2, S6 · docs/03 state and failure handling · docs/05 (location privacy)
 
 **What to build:** Editors control what is public: publishing a draft makes it appear everywhere at once, and suppressing makes it vanish everywhere at once, indistinguishable from a listing that never existed.
@@ -34,3 +34,4 @@
 ## Comments
 - **Hand-off from ticket 08 (Claude, 2026-10-31):** publishing must refuse an exact listing without a point: `search_shops` would give it no distance and sort it last. (A table constraint would also reject draft fixtures, so the check belongs to publishing.)
 - **Hand-off from ticket 16 (Claude, 2026-10-31, D-043):** every editor or admin Server Action starts with `staffSession()` (`lib/auth/staff.ts`) and refuses unless `access.status === "allowed"`; pages under `/admin` get Proxy's 404/403 and still check themselves. Do not add an admin RPC callable by `authenticated`: write through the Server Action (service role, audited). New admin pages need no Proxy change (the matcher covers `/admin/:path*`).
+- **Neon migration (D-044, 2026-10-31):** publishing writes, cache invalidation and admin actions depend on the new data access (82) and the ported staff guard (84); start after both.

@@ -31,3 +31,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Neon migration (D-044, 2026-10-31): split.** The provider-independent portion may proceed now in its own lane: the MapLibre client component loaded with `next/dynamic`, markers, clusters, selection, the list fallback and the card, against a typed `MapShop` contract, tested with unit fixtures (never presented as public data). The query that feeds published points (a projection column and its read) waits for ticket 82, which owns `lib/db` and the schema.

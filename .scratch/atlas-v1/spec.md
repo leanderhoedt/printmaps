@@ -2,9 +2,9 @@
 
 **Status:** published 2026-10-30. The owner approved the breakdown with revisions (D-033): every MUST requirement in P0, the marketing essentials in P0, fewer blocking edges, milestones A–E.
 **Baseline:** local main `bd16f73`. Nothing is deployed.
-**Tracker:** this folder (`docs/agents/issue-tracker.md`). One file per ticket in `issues/`, numbered in dependency order (blockers first). **The ticket files are the only source:** the tables and the graph below are generated from them.
+**Tracker:** this folder (`docs/agents/issue-tracker.md`). One file per ticket in `issues/`, numbered in dependency order (blockers first) for 01–78; tickets added later (the Neon migration, 79–89, D-044) may block earlier ones. **The ticket files are the only source:** the tables and the graph below are generated from them.
 **Requirements live in the canonical documents, not here:** `docs/01-PRODUCT-SPEC.md` v1.3, `docs/review/IMPLEMENTATION-PATH.md`, `docs/review/CONSISTENCY-AUDIT.md` §4, `docs/brand/VISUAL-REVIEW.md` round 2, `docs/brand/BRAND-VALIDATION.md` §9, `docs/adr/0006-frontend-stack-nextjs-shadcn-tailwind.md`, plus COPY, COMPONENT-STATES, DESIGN-TOKENS, TEST-SEAMS and docs/02–06.
-**Consistency check:** `python3 docs/review/tools/check-tickets.py` (numbering, dependency order, P0 depends only on P0, required sections, MUST coverage, the launch gate depends on every P0 ticket, generated sections current). After editing a ticket, run it with `--write` to refresh the generated sections.
+**Consistency check:** `python3 docs/review/tools/check-tickets.py` (numbering, no dependency cycle, P0 depends only on P0, required sections, MUST coverage, the launch gate (68) depends on every P0 ticket, generated sections current). After editing a ticket, run it with `--write` to refresh the generated sections.
 
 ## 1. Already done (not ticketed)
 - The approved brand system: tokens, typography, COPY, COMPONENT-STATES, logo and favicon set (`public/brand`).
@@ -17,12 +17,12 @@ D-025 and D-031 are complete **as approved designs**. The app has no database, s
 <!-- generated: counts -->
 | Priority | Meaning | Tickets | Sizes |
 |---|---|---|---|
-| **P0** | Every MUST requirement of spec v1.3, plus the owner's marketing essentials (D-033). Required for launch. | 68 | 16 S · 38 M · 14 L |
+| **P0** | Every MUST requirement of spec v1.3, plus the owner's marketing essentials (D-033). Required for launch. | 79 | 17 S · 44 M · 18 L |
 | **P1** | Optional enhancements, each with a documented reason (§5) | 2 | 1 S · 1 M · 0 L |
 | **P2** | Post-launch, status `needs-triage`, each with a documented reason (§5) | 8 | 2 S · 4 M · 2 L |
 <!-- /generated -->
 
-No MUST requirement is deferred: every FR-001–054 appears in at least one P0 ticket (§7), and the launch gate depends on every P0 ticket. Sizes: **S** = a few files at one seam; **M** = several files or seams, fits one context window comfortably; **L** = fills one context window (split it before starting if it would not fit).
+No MUST requirement is deferred: every FR-001–054 appears in at least one P0 ticket (§7), and the launch gate (68) depends on every P0 ticket. Sizes: **S** = a few files at one seam; **M** = several files or seams, fits one context window comfortably; **L** = fills one context window (split it before starting if it would not fit).
 
 ## 3. Milestones
 Checkpoints, not permission to omit requirements. A milestone is reached when all its P0 tickets have landed. Independent tickets run as parallel GitButler lanes, so B, C and D overlap.
@@ -30,8 +30,8 @@ Checkpoints, not permission to omit requirements. A milestone is reached when al
 <!-- generated: milestones -->
 | Milestone | P0 tickets | P1 / P2 |
 |---|---|---|
-| A · Technical foundation | 01, 02, 03, 04, 05, 06, 07, 10, 16 | — |
-| B · Discoverable atlas | 08, 09, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 25, 27, 28, 34, 35, 62 | 69, 71, 72 |
+| A · Technical foundation | 01, 02, 03, 04, 05, 06, 07, 10, 16, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88 | — |
+| B · Discoverable atlas | 08, 09, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 25, 27, 28, 34, 35, 62, 89 | 69, 71, 72 |
 | C · Organic distribution | 24, 29, 30, 40, 41, 42, 43, 44, 45, 46, 63 | 70, 73 |
 | D · Shop participation | 26, 31, 32, 33, 36, 37, 38, 39, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58 | 75, 76, 78 |
 | E · Launch readiness | 47, 59, 60, 61, 64, 65, 66, 67, 68 | 74, 77 |
@@ -57,6 +57,16 @@ flowchart TD
     T07["07 Passwordless sign-in with a mail…"]
     T10["10 Roles, row-level security and…"]
     T16["16 Editor and admin MFA with the…"]
+    T79["79 Neon migration plan, dependency…"]
+    T80["80 Local Postgres + PostGIS stack,…"]
+    T81["81 Baseline schema and security…"]
+    T82["82 Server data access on pg"]
+    T83["83 Better Auth"]
+    T84["84 Staff MFA, set-up codes and…"]
+    T85["85 Identity and data migration from…"]
+    T86["86 Tests, CI and tooling on the new…"]
+    T87["87 Remove Supabase from the codebase"]
+    T88["88 Neon development project,…"]
   end
   subgraph MB["B · Discoverable atlas"]
     T08["08 Explore list"]
@@ -79,6 +89,7 @@ flowchart TD
     T34["34 Landscape side panel"]
     T35["35 Landing opens map-first on phones"]
     T62["62 "Serves the trade" filter"]
+    T89["89 Place search with a city/nearby…"]
   end
   subgraph MC["C · Organic distribution"]
     T24["24 Share a profile"]
@@ -138,6 +149,7 @@ flowchart TD
   T08 --> T12
   T08 --> T13
   T08 --> T14
+  T82 --> T14
   T08 --> T15
   T10 --> T16
   T04 --> T17
@@ -157,6 +169,8 @@ flowchart TD
   T08 --> T25
   T09 --> T25
   T16 --> T25
+  T82 --> T25
+  T84 --> T25
   T04 --> T26
   T05 --> T26
   T20 --> T27
@@ -283,6 +297,20 @@ flowchart TD
   T65 --> T68
   T66 --> T68
   T67 --> T68
+  T87 --> T68
+  T88 --> T68
+  T89 --> T68
+  T79 --> T80
+  T80 --> T81
+  T81 --> T82
+  T82 --> T83
+  T83 --> T84
+  T84 --> T85
+  T84 --> T86
+  T85 --> T87
+  T86 --> T87
+  T87 --> T88
+  T82 --> T89
 ```
 <!-- /generated -->
 
@@ -292,15 +320,15 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 <!-- generated: waves -->
 | Wave | Tickets |
 |---|---|
-| 1 | 01 |
-| 2 | 02, 03, 04 |
-| 3 | 05, 07, 17 |
-| 4 | 06, 10, 26, 46 |
-| 5 | 08, 09, 16 |
-| 6 | 11, 12, 13, 14, 15, 24, 25, 33 |
-| 7 | 18, 19, 20, 21, 22, 23, 29, 30, 31, 32, 39, 44, 53, 62 |
-| 8 | 27, 28, 36, 37, 38, 40, 43, 45, 49 |
-| 9 | 34, 35, 41, 47, 48, 52 |
+| 1 | 01, 79 |
+| 2 | 02, 03, 04, 80 |
+| 3 | 05, 07, 17, 81 |
+| 4 | 06, 10, 26, 46, 82 |
+| 5 | 08, 09, 16, 83, 89 |
+| 6 | 11, 12, 13, 14, 15, 24, 25, 33, 84 |
+| 7 | 18, 19, 20, 21, 22, 23, 29, 30, 31, 32, 39, 44, 53, 62, 85, 86 |
+| 8 | 27, 28, 36, 37, 38, 40, 43, 45, 49, 87 |
+| 9 | 34, 35, 41, 47, 48, 52, 88 |
 | 10 | 42, 50, 51, 55, 56, 57, 59, 60, 67 |
 | 11 | 54, 58, 61 |
 | 12 | 63 |
@@ -334,7 +362,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 11 | Map-to-profile tracer: live map, marker, card, profile (early integrated slice) | B | M | ready-for-agent | 08 |
 | 12 | Text search: name and alias ranking with accent folding | B | M | ready-for-agent | 08 |
 | 13 | Capability filters with in-house semantics and accurate counts | B | L | ready-for-agent | 08 |
-| 14 | Precision-aware distance for city-level listings (D-028) | B | M | ready-for-agent | 08 |
+| 14 | Precision-aware distance for city-level listings (D-028) | B | M | ready-for-agent | 08, 82 |
 | 15 | Pagination, sort and API limits | B | M | ready-for-agent | 08 |
 | 16 | Editor and admin MFA with the admin shell | A | L | done | 10 |
 | 17 | About and methodology pages | B | S | done | 04 |
@@ -345,7 +373,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 22 | Production basemap and the Printed Atlas map style | B | M | ready-for-agent | 11 |
 | 23 | Landing page | B | M | ready-for-agent | 04, 08, 11, 13 |
 | 24 | Share a profile: copy link and native share | C | S | done | 09 |
-| 25 | Publish, suppress and restore: one source of public truth | B | M | ready-for-agent | 08, 09, 16 |
+| 25 | Publish, suppress and restore: one source of public truth | B | M | ready-for-agent | 08, 09, 16, 82, 84 |
 | 26 | Nominate a shop | D | M | done | 04, 05 |
 | 27 | "Use my location" | B | S | ready-for-agent | 20 |
 | 28 | Phone map-first layout with the results sheet (D-026) | B | L | ready-for-agent | 20 |
@@ -388,7 +416,18 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 65 | Accessibility, privacy and performance audit | E | M | ready-for-agent | 15, 18, 19, 21, 22, 27, 31, 34, 35, 36, 42, 46, 49, 51, 53, 56, 58, 60, 62, 63 |
 | 66 | Production readiness without deploying | E | M | ready-for-agent | 02, 64 |
 | 67 | Real-device validation on iOS and Android browsers (human) | E | M | ready-for-human | 18, 19, 34, 35, 36 |
-| 68 | Launch readiness: licensed data and Gate C sign-offs (human) | E | L | ready-for-human | 65, 66, 67 |
+| 68 | Launch readiness: licensed data and Gate C sign-offs (human) | E | L | ready-for-human | 65, 66, 67, 87, 88, 89 |
+| 79 | Neon migration plan, dependency inventory and ADR-0008 | A | M | in-progress | — |
+| 80 | Local Postgres + PostGIS stack, migration runner and scripts | A | M | ready-for-agent | 79 |
+| 81 | Baseline schema and security model on plain Postgres | A | L | ready-for-agent | 80 |
+| 82 | Server data access on pg: public reads, nominations and caching | A | L | ready-for-agent | 81 |
+| 83 | Better Auth: magic-link sign-in, registration and sessions | A | L | ready-for-agent | 82 |
+| 84 | Staff MFA, set-up codes and admin guard on the new stack | A | L | ready-for-agent | 83 |
+| 85 | Identity and data migration from Supabase | A | M | ready-for-agent | 84 |
+| 86 | Tests, CI and tooling on the new stack | A | M | ready-for-agent | 84 |
+| 87 | Remove Supabase from the codebase | A | S | ready-for-agent | 85, 86 |
+| 88 | Neon development project, cutover and rollback runbook | A | M | needs-info | 87 |
+| 89 | Place search with a city/nearby scope and an option to widen | B | M | ready-for-agent | 82 |
 <!-- /generated -->
 
 ### P1
@@ -472,25 +511,25 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | FR-003 | 23 |
 | FR-004 | 02, 04, 65 |
 | FR-005 | 11, 20, 28, 34, 35, 67 |
-| FR-006 | 08, 12, 19, 36 |
+| FR-006 | 08, 12, 19, 36, 82 |
 | FR-007 | 13, 62 |
 | FR-008 | 08, 15, 18, 20 |
 | FR-009 | 11, 18, 22, 67 |
-| FR-010 | 08, 18 |
-| FR-011 | 08, 12, 13, 14, 15, 20 |
+| FR-010 | 08, 18, 82, 89 |
+| FR-011 | 08, 12, 13, 14, 15, 20, 81, 82, 89 |
 | FR-012 | 27, 44 |
-| FR-013 | 01, 08, 11, 26, 38 |
-| FR-014 | 01, 09, 14, 21, 24, 33 |
-| FR-015 | 01, 06, 09, 51 |
+| FR-013 | 01, 08, 11, 26, 38, 82 |
+| FR-014 | 01, 09, 14, 21, 24, 33, 81 |
+| FR-015 | 01, 06, 09, 51, 82 |
 | FR-016 | 50, 54, 63 |
 | FR-017 | 29 |
 | FR-018 | 24, 45, 55, 63 |
-| FR-019 | 06, 25, 30, 31, 47, 64 |
-| FR-020 | 26, 36, 37 |
+| FR-019 | 06, 25, 30, 31, 47, 64, 81, 82 |
+| FR-020 | 26, 36, 37, 82 |
 | FR-021 | 38 |
 | FR-022 | 26, 37, 52 |
 | FR-023 | 26, 32 |
-| FR-024 | 07, 10, 33, 39, 64 |
+| FR-024 | 07, 10, 33, 39, 64, 83 |
 | FR-025 | 33, 39, 49, 53 |
 | FR-026 | 10, 48, 51 |
 | FR-027 | 24, 48, 55 |
@@ -512,15 +551,15 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | FR-043 | 17 |
 | FR-044 | 46 |
 | FR-045 | 02, 08, 65 |
-| FR-046 | 08, 15 |
-| FR-047 | 07, 18, 22, 66 |
-| FR-048 | 25 |
-| FR-049 | 06, 10, 25, 29, 30, 37, 47, 64, 68 |
+| FR-046 | 08, 15, 82, 89 |
+| FR-047 | 07, 18, 22, 66, 83 |
+| FR-048 | 25, 82 |
+| FR-049 | 06, 10, 25, 29, 30, 37, 47, 64, 68, 81 |
 | FR-050 | 02, 06, 66, 68 |
-| FR-051 | 49, 53, 61 |
+| FR-051 | 49, 53, 61, 83 |
 | FR-052 | 47, 58, 59, 60 |
-| FR-053 | 10, 16, 64 |
-| FR-054 | 05, 40, 52 |
+| FR-053 | 10, 16, 64, 81, 84, 85 |
+| FR-054 | 05, 40, 52, 81 |
 <!-- /generated -->
 
 ## 8. Owner inputs and open decisions

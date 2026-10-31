@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Consistency check for the local Markdown ticket backlog (.scratch/atlas-v1). The ticket files are the only source.
 
-Checks: contiguous numbering and matching titles; required header lines and sections; blockers exist and come earlier
-(dependency order, so no cycles); P0 depends only on P0; P1/P2 give a documented reason and P2 stays untriaged; every
-MUST FR in the spec appears in a P0 ticket; the last P0 ticket (launch gate) depends on every other P0 ticket; the
+Checks: contiguous numbering and matching titles; required header lines and sections; blockers exist and form no cycle
+(01–78 were numbered in dependency order; later tickets may block earlier ones); P0 depends only on P0; P1/P2 give a documented reason and P2 stays untriaged; every
+MUST FR in the spec appears in a P0 ticket; the launch gate (ticket 68, Gate C) depends on every other P0 ticket; the
 generated sections of spec.md match the tickets.
 Usage: python3 docs/review/tools/check-tickets.py [--write]   (--write regenerates spec.md's generated sections)
 """
@@ -17,6 +17,7 @@ BACKLOG = ROOT / ".scratch/atlas-v1"
 STATUSES = {"needs-triage", "needs-info", "ready-for-agent", "ready-for-human", "wontfix", "in-progress", "blocked", "done"}
 SECTIONS = ["**What to build:**", "**Demo:**", "## Boundaries", "## Acceptance criteria", "## Verification",
             "## Definition of done", "## Comments"]
+LAUNCH_GATE = 68
 MILESTONES = {"A": "A · Technical foundation", "B": "B · Discoverable atlas", "C": "C · Organic distribution",
               "D": "D · Shop participation", "E": "E · Launch readiness"}
 
@@ -132,14 +133,15 @@ def main():
         for b in t["blocked"]:
             if b not in tickets:
                 errors.append(f"{n:02d}: blocked by missing ticket {b:02d}")
-            elif b >= n:
-                errors.append(f"{n:02d}: blocked by {b:02d}, which is not earlier (dependency order)")
+            elif b == n or n in ancestors(tickets, b, {}):
+                # Tickets added later (79 on) may block earlier ones, so the rule is "no cycle", not number order.
+                errors.append(f"{n:02d}: blocked by {b:02d}, which depends on it (cycle)")
             elif t["pri"] == "P0" and tickets[b]["pri"] != "P0":
                 errors.append(f"{n:02d}: P0 depends on {tickets[b]['pri']} ticket {b:02d}")
     p0 = [n for n in sorted(tickets) if tickets[n]["pri"] == "P0"]
     if p0:
-        memo, gate = {}, p0[-1]
-        missing = [n for n in p0[:-1] if n not in ancestors(tickets, gate, memo)]
+        memo, gate = {}, LAUNCH_GATE  # Gate C; tickets added later (the Neon migration, 79 on) are numbered after it
+        missing = [n for n in p0 if n != gate and n not in ancestors(tickets, gate, memo)]
         errors += [f"{n:02d} is P0 but the launch gate {gate:02d} does not depend on it" for n in missing]
 
     spec_text = (ROOT / "docs/01-PRODUCT-SPEC.md").read_text()

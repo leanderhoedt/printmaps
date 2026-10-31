@@ -1,0 +1,33 @@
+# 83: Better Auth: magic-link sign-in, registration and sessions
+
+**Priority:** P0 · **Milestone:** A · Technical foundation · **Size:** L
+**Status:** ready-for-agent
+**Blocked by:** 82
+**Sources:** D-044 · D-037 · ADR-0008 §4 · FR-024, FR-047, FR-051.1 · docs/AUTH.md · TEST-SEAMS S4, S7, S11
+
+**What to build:** Owners sign in and register with a one-time email link through self-hosted Better Auth on Neon, with every D-037 safeguard: Turnstile and rate limits before any link, our own mail, single-use links spent only by the confirm button, no account state disclosed, and no public endpoint that mints links or accounts.
+
+**Demo:** Sign in at `/login` with the link from Mailpit; a direct POST to Better Auth's magic-link endpoint is refused; a used link fails.
+
+## Boundaries
+- **In:** Better Auth 1.7.10 with the `magicLink` and `nextCookies` plugins and the `pg` adapter (tables in schema `auth`), the handler mounted with only the paths we use, the `/login` action and `/auth/callback` confirm page on the new API, sessions and sign-out, Proxy's refresh, the sign-in rate limit and audit, `pnpm auth:verify` rewritten for the new endpoints, docs/AUTH.md rewritten.
+- **Out:** staff MFA (84), identity import (85).
+
+## Acceptance criteria
+- [ ] Registration and sign-in by magic link work end to end (e2e on Chrome, WebKit, Firefox).
+- [ ] Turnstile and both HMAC limits run before any account is created or link sent; the answer is the same for known and unknown addresses (tests).
+- [ ] A link works once, expires, and is never spent by a GET (tests); a replayed token fails.
+- [ ] Direct requests to every Better Auth path return 404 except the ones we use, which refuse calls without our server's checks (`auth:verify`).
+- [ ] New accounts get no role and no membership; metadata confers nothing (S4).
+- [ ] Session cookies are httpOnly, `SameSite=Lax`, `Secure` on https; sign-out deletes the session.
+
+## Verification
+- `pnpm test:integration` (sign-in, S4), `pnpm test:e2e` (sign-in journey), `pnpm auth:verify` against the local app.
+- Standard gates (spec.md §6) on the new stack once ticket 80 has landed in the migration lane: `pnpm check`; `pnpm test:integration`; `pnpm test:db`; `pnpm test:e2e`; two-axis `/code-review` with no unresolved critical or high finding.
+
+## Definition of done
+- [ ] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
+- [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
+
+## Comments
+- **Lane (D-044):** the migration lane `neon-migration` (one commit per migration ticket; the lane lands when ticket 87 is done and every gate passes). No worktrees (ADR-0002).
