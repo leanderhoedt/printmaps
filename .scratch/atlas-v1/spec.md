@@ -344,7 +344,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 21 | Profile mini-map that respects location precision | B | S | ready-for-agent | 09, 11 |
 | 22 | Production basemap and the Printed Atlas map style | B | M | ready-for-agent | 11 |
 | 23 | Landing page | B | M | ready-for-agent | 04, 08, 11, 13 |
-| 24 | Share a profile: copy link and native share | C | S | ready-for-agent | 09 |
+| 24 | Share a profile: copy link and native share | C | S | done | 09 |
 | 25 | Publish, suppress and restore: one source of public truth | B | M | ready-for-agent | 08, 09, 16 |
 | 26 | Nominate a shop | D | M | done | 04, 05 |
 | 27 | "Use my location" | B | S | ready-for-agent | 20 |

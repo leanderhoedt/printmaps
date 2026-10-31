@@ -363,3 +363,8 @@ Approved name/domain (D-001), the D-037 hosted verification (the owner condition
   - fixture TOTP secret for U-ADMIN; lost-factor reset procedure, never email alone.
 - **FR states:** FR-053.3–7 done locally; hosted configuration pending (ticket 66, docs/AUTH.md).
 - **Commands:** see LANE-LOG.
+
+### 2026-10-31 — Ticket 24 share a profile (lane `t24-share-profile`)
+- **Built:** "Share this profile" on the profile: Copy link (canonical URL, announced through `lib/toast`), Share… only where the browser has a share sheet (quiet on cancel), and a text-only card of real fields (name, place, confirmed in-house and outsourced work, link); a masthead "Share" link to the panel.
+- **FR states:** FR-018 partial (share images: ticket 45); FR-027 partial (owner asset download: ticket 55).
+- **Commands:** see LANE-LOG.

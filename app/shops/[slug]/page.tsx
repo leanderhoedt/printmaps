@@ -1,4 +1,4 @@
-import { ExternalLinkIcon, FileCheckIcon, KeyRoundIcon } from "lucide-react"
+import { ExternalLinkIcon, FileCheckIcon, KeyRoundIcon, Share2Icon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -8,6 +8,7 @@ import { ContourField } from "@/components/brand/contour-field"
 import { LogoMark } from "@/components/brand/logo"
 import { CapabilitySheet } from "@/components/shop/capability-sheet"
 import { Missing } from "@/components/shop/missing"
+import { SharePanel } from "@/components/shop/share-panel"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -22,6 +23,7 @@ import { safeExternalUrl } from "@/lib/external-link"
 import { format, messages } from "@/lib/messages"
 import { evidenceLabel, formatDate } from "@/lib/shops/capability-labels"
 import { jsonLdScript, shopJsonLd } from "@/lib/shops/json-ld"
+import { sharePayload } from "@/lib/shops/share"
 import { getPublishedShop, type ShopCapability } from "@/lib/shops/profile"
 import { claimSignal, evidenceLog, reviewSignal } from "@/lib/shops/signals"
 import { siteUrl } from "@/lib/site-url"
@@ -99,6 +101,7 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
   const sheet = shop.capabilities.filter((c) => c.kind === "process" || c.kind === "finishing")
   const review = reviewSignal(shop.capabilities)
   const log = evidenceLog(shop)
+  const shared = sharePayload(shop, sheet, new URL(`/shops/${shop.slug}`, siteUrl()).href)
   const where = [shop.place, [shop.postalCode, country(shop.country)].filter(Boolean).join(" · ")]
     .filter(Boolean)
     .join(", ")
@@ -147,15 +150,23 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
           </p>
         ) : null}
         {shop.description ? <p className="t-lede mt-4">{shop.description}</p> : null}
-        {website ? (
-          <Button asChild className="mt-6">
-            <a href={website} target="_blank" rel="noopener noreferrer">
-              {m.visitWebsite}
-              <span className="sr-only"> {format(m.visitWebsiteSr, { shop: shop.name })}</span>
-              <ExternalLinkIcon aria-hidden="true" />
+        <div className="mt-6 flex flex-wrap gap-3">
+          {website ? (
+            <Button asChild>
+              <a href={website} target="_blank" rel="noopener noreferrer">
+                {m.visitWebsite}
+                <span className="sr-only"> {format(m.visitWebsiteSr, { shop: shop.name })}</span>
+                <ExternalLinkIcon aria-hidden="true" />
+              </a>
+            </Button>
+          ) : null}
+          <Button asChild variant="secondary">
+            <a href="#share">
+              <Share2Icon aria-hidden="true" />
+              {messages.share.masthead}
             </a>
           </Button>
-        ) : null}
+        </div>
       </header>
 
       {/* Two signals, never merged (spec §6): an approved claim, and the editor's review count. */}
@@ -343,6 +354,8 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
               <p className="relative t-caption">{m.noPhotosBody}</p>
             </div>
           </section>
+
+          <SharePanel {...shared} />
 
           {claim ? <p className={cn(band, "text-(length:--fs-small)")}>{m.claimedNote}</p> : null}
         </aside>

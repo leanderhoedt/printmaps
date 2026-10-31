@@ -33,3 +33,4 @@
 
 ## Comments
 - **Hand-off from ticket 46 (Claude, 2026-10-31):** `/press` (FR-044) has no share images yet. Once this ticket's cards exist, add them to the press kit's files (`lib/press.ts`), so FR-044's social kit is complete.
+- **Hand-off from ticket 24 (Claude, 2026-10-31):** the share images join the "Share this profile" panel (`components/shop/share-panel.tsx`), which also takes back COPY §7's "No logo unless the shop allows it.". Also build the approved phone design's sticky Website/Share bar (`profile-claimed-390-share.png`), and extract the catalogue number ("No. 001") into a shared component as the profile masthead's second user (ticket 09 LANE-LOG).

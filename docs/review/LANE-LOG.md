@@ -1049,7 +1049,7 @@ Content: ticket 09 (`.scratch/atlas-v1/issues/09-shop-profile-complete.md`). The
 | `PROFILE_EVIDENCE` also rewrote the ticket 01 screenshots | Standards (pass 2) | Low | Ticket 09 uses `PROFILE09_EVIDENCE` |
 | Checked-capability filter duplicated in the page | Standards (pass 2) | Low | `reviewSignal` returns the names |
 | Minimum order, Languages and shop type rows of the approved design | Spec (pass 2) | Low | No schema field yet: noted in the ticket for the owner-edit tickets, never guessed |
-| Catalogue number not a component; `underlineLink` repeats link classes; contact regexes in the page; two template helpers | Standards (pass 2) | Low | Kept: one use each today; the share card (ticket 24) is the second user of the number and extracts it then |
+| Catalogue number not a component; `underlineLink` repeats link classes; contact regexes in the page; two template helpers | Standards (pass 2) | Low | Kept: one use each today; the share image (ticket 45) is the second user of the number and extracts it then |
 | `siteUrl()` accepts `http://localhost:3000` in a production build | Spec (pass 2) | Low | Release gate (ticket 66) checks the production value |
 
 ## t16-editor-mfa-admin
@@ -1092,3 +1092,25 @@ Content: ticket 16 (`.scratch/atlas-v1/issues/16-editor-mfa-admin-shell.md`). Su
 | D-043 called the change residual-free while listing residuals; set-up codes go beyond FR-053 | Spec | Low | Residuals listed plainly (direct Auth API actions unaudited, preview origin, 404 during outages); the owner asked to confirm the set-up-code step |
 | The seed's U-ADMIN factor has a public TOTP secret | Spec | Low | Ticket 66 hand-off: keep `seed.sql` away from production and branches (extend ticket 06's guard) |
 | `getClaims` falls back to `getUser` with HS256 keys (two Auth calls); staff opening `/admin/forbidden` directly get 200; no test fails if a future action skips the check | Both | Low | Kept: correct, admin-only traffic; the page says what the 403 would; hand-offs in tickets 25, 32 and 39 |
+
+## t24-share-profile
+
+Content: ticket 24 (`.scratch/atlas-v1/issues/24-share-profile-link.md`). "Share this profile" on the profile: Copy link (canonical URL, `lib/toast`), Share… only where `navigator.share` exists (quiet on cancel), a text-only card of real fields, and a masthead "Share" link to the panel.
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude, Node 24.14.1, workspace with this lane and `t16-editor-mfa-admin` applied), final tree | Same run as t16's final checks: `pnpm format:check` 0 · `pnpm typecheck` 0 · `pnpm lint` 0 · `pnpm test` 0 (248 unit, incl. `share-text.test.ts`) · `pnpm test:integration` 0 · `pnpm test:e2e` 0 (563 passed, 127 skipped; `share.spec.ts` on all 12 projects, no new skips) · `pnpm budget` 0 (`/shops/[slug]` 198.0 kB) · `pnpm secrets:scan` 0 |
+| Review | `/code-review` by one review agent reporting the Standards and Spec axes separately (a small lane; the skill's two parallel agents were not used); findings below. No critical or high finding |
+| Landed | By `but land t24-share-profile --yes` after `but pull --check` |
+
+| Finding | Axis | Severity | Outcome |
+|---|---|---|---|
+| Ticket marked done before STATUS and LANE-LOG; `## Comments` twice | Standards | Medium | Records written in the lane; one heading |
+| The approved phone design's sticky Website/Share bar has no owner | Spec | Medium | Handed to ticket 45, with the share images |
+| "In-house: Digital" read as fact, without the evidence label (docs/04, COPY §1) | Spec | Low | "Reported in-house: …", "Reported outsourced: …"; the linked profile carries each label |
+| Share title without "· Print Shop Atlas" (COPY §10); help text and new strings not in COPY | Spec | Low | Title per §10; help "Made only from public listing data."; strings recorded in COPY §7 as Claude's draft |
+| Panel order differed from the design (contact → photos → share) | Spec | Low | Reordered |
+| `"use client"` over the whole panel | Standards | Low | Only the buttons (`share-buttons.tsx`) |
+| Process/finishing filter repeated; `kind: string`; `shareText` returned more than text; `share.short` vague | Standards | Low | The page passes the sheet; typed from `ShopCapability`; `sharePayload`; `share.masthead` |
+| The catalogue-number extraction promised for ticket 24 (ticket 09 log) | Spec | Low | Moved to ticket 45, the share image |
+| Canonical URL built in three places; `justify-start` repeated; default button size where the design has small | Standards / Spec | Low | Kept: one each today; 44 px touch targets need the default size on phones |

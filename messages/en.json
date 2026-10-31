@@ -285,6 +285,20 @@
     "logClaim": "Claim approved",
     "logClaimBody": "An editor approved the owner's claim."
   },
+  "share": {
+    "heading": "Share this profile",
+    "copy": "Copy link",
+    "share": "Share…",
+    "copied": "Link copied.",
+    "copyFailed": "Couldn't copy the link. Select it below and copy it.",
+    "cardLabel": "What gets shared",
+    "help": "Made only from public listing data.",
+    "title": "{shop}: {place} · Print Shop Atlas",
+    "text": "{shop}, {place}.",
+    "inHouse": "Reported in-house: {capabilities}.",
+    "outsourced": "Reported outsourced: {capabilities}.",
+    "masthead": "Share"
+  },
   "evidence": {
     "imported": "Imported",
     "editorChecked": "Editor checked",
