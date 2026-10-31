@@ -35,6 +35,26 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    // TEST-SEAMS ground rules (no ambient network): e2e specs take `test` and `expect` from tests/e2e/fixtures.ts,
+    // which fails any request outside localhost.
+    files: ["tests/e2e/**/*.spec.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@playwright/test",
+              importNames: ["test", "expect"],
+              message:
+                'Import { test, expect } from "./fixtures": it blocks requests outside localhost.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 ])
 
 export default eslintConfig

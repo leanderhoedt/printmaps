@@ -264,7 +264,7 @@ Spec scenarios 14–17 are their end-to-end evidence.
 |---|---|
 | Everything in S1–S11 against the Supabase local stack (Docker), `next build && next start`, Playwright with installed browsers, local mail catcher, bundled fonts, a minimal local map style | Real SMTP deliverability (SPF/DKIM/DMARC), production tile-provider terms and attribution text, hosted Supabase RLS parity (rerun S4 against staging), Vercel CDN/ISR invalidation timing, real dataset quality, legal reviews, Lighthouse numbers on production infra |
 
-## 5. Commands (to be implemented, not yet existing)
+## 5. Commands
 
 `pnpm test` (Vitest unit) · `pnpm test:integration` (S1–S6, S8–S11 against local Supabase) · `pnpm test:e2e` (S7) · `pnpm check` (format, lint, typecheck, `node docs/brand/tools/contrast.mjs`, unit tests) · `pnpm db:start`, `pnpm db:migrate`, `pnpm db:seed:demo`.
-**Nothing here has been run yet: no application code exists.**
+Implemented (2026-10-31; README "Local development" has the full list): `pnpm test` (unit) · `pnpm test:integration` (S4 and the S6 Proxy cases; S8 with ticket 03) · `pnpm test:db` (S4 grants and RLS, pgTAP) · `pnpm test:e2e` (S6 over HTTP, S7) · `pnpm check` · `pnpm bootstrap` (start, migrate, seed) · `pnpm db:migrate` · `pnpm db:reset`. `pnpm db:seed:demo` arrives with ticket 06. Results: `docs/STATUS.md`.

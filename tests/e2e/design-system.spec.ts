@@ -1,5 +1,6 @@
-import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test"
+import type { Locator, Page, TestInfo } from "@playwright/test"
 
+import { expect, test } from "./fixtures"
 import { expectAccessible, expectNoOverflow } from "./helpers"
 
 // Stack check (ADR-0006): the branded shadcn/ui screen renders from a fresh production build, in light and dark, at the widths
@@ -138,18 +139,17 @@ test("brand tokens reach the rendered shadcn components", async ({ page }, info)
   expect(await height(sort)).toBe(isPhone(info) || info.project.use.hasTouch ? 44 : 40)
   // Layers (DESIGN-TOKENS §4): header 20.
   expect(await zIndex(page.locator("header"))).toBe("20")
-  // Fonts: next/font loaded Space Grotesk, IBM Plex Sans and IBM Plex Mono, and the page uses them.
+  // Fonts: next/font loaded the bundled Space Grotesk, IBM Plex Sans and IBM Plex Mono (app/fonts), and the page uses
+  // them. next/font/local names each family after its constant in app/layout.tsx.
   const loaded = await page.evaluate(() =>
     [...document.fonts]
       .filter((f) => f.status === "loaded")
       .map((f) => f.family.replaceAll('"', "")),
   )
-  expect(loaded).toEqual(
-    expect.arrayContaining(["Space Grotesk", "IBM Plex Sans", "IBM Plex Mono"]),
-  )
-  expect(await style("h1", "font-family")).toMatch(/Space Grotesk/)
-  expect(await style("p.t-lede", "font-family")).toMatch(/IBM Plex Sans/)
-  expect(await style(".t-label", "font-family")).toMatch(/IBM Plex Mono/)
+  expect(loaded).toEqual(expect.arrayContaining(["spaceGrotesk", "ibmPlexSans", "ibmPlexMono"]))
+  expect(await style("h1", "font-family")).toMatch(/spaceGrotesk/)
+  expect(await style("p.t-lede", "font-family")).toMatch(/ibmPlexSans/)
+  expect(await style(".t-label", "font-family")).toMatch(/ibmPlexMono/)
   expect(errors).toEqual([])
 })
 

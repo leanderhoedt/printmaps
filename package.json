@@ -19,10 +19,15 @@
     "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm contrast",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
+    "db:migrate": "supabase migration up --local",
     "db:reset": "supabase db reset",
     "db:env": "node scripts/db-env.mjs",
     "db:types": "supabase gen types typescript --local > lib/db/types.ts",
-    "db:advisors": "node scripts/db-advisors.mjs"
+    "db:advisors": "node scripts/db-advisors.mjs",
+    "bootstrap": "pnpm db:start && pnpm db:reset && pnpm db:env",
+    "budget": "node scripts/js-budget.mjs",
+    "audit:deps": "pnpm audit --audit-level high",
+    "secrets:scan": "docker run --rm -v \"$PWD:/repo:ro\" -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --redact --no-banner"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.118.0",

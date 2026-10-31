@@ -1,0 +1,7 @@
+(version 1)
+; macOS sandbox for the offline build check (ticket 02): `sandbox-exec -f scripts/no-network.sb pnpm build`.
+; Outbound connections are denied except loopback, which Turbopack needs for its loader processes.
+(allow default)
+(deny network-outbound (remote ip "*:*"))
+(allow network-outbound (remote ip "localhost:*"))
+(allow network-outbound (remote unix-socket))

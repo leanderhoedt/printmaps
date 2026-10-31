@@ -32,14 +32,15 @@
 | Unit | `pnpm test` | Every PR |
 | DB/integration | `pnpm test:integration` | DB changes + nightly |
 | DB grants and RLS | `pnpm test:db` (pgTAP) and `pnpm db:advisors` (security advisor) | DB changes + nightly |
-| Browser e2e | `pnpm test:e2e` | Main and release |
-| Build | `pnpm build` | Main and release |
+| Browser e2e | `pnpm test:e2e` (Chrome at 1440, 390 and 360 in light and dark, and at 1280 and 768 in light; tests tagged `@journey` also on WebKit as an iPhone and on Firefox) | Main and release |
+| Build | `pnpm build`, with no network except loopback (the fonts are bundled; Turbopack needs loopback) | Main and release |
+| JS budget | `pnpm budget` after a build: first-load JavaScript of every route in the build, within the tolerance of its baseline in `docs/review/js-budget.json`; a new route fails until its baseline is recorded. Record a baseline with `pnpm budget --update` only when a ticket adds a route or first-load JavaScript on purpose, and say why in the lane log | Main and release |
 | Accessibility | Playwright + axe + manual keyboard | Every main UX surface |
-| Dependency/security | package audit + secret scan | Release |
+| Dependency/security | `pnpm audit:deps` (fails on high or critical) and `pnpm secrets:scan` (gitleaks over the git history) | Release |
 | Image export | PNG header/dimensions/text/approved data | Release |
 | Licensing/privacy | human checklist | Public release |
 
-Implement the actual scripts, not just document them. If an external provider cannot be tested locally, use an adapter contract and mark staging verification pending.
+The workflow `.github/workflows/ci.yml` runs every automated row on each push to `main`, each pull request and nightly, which is stricter than the column above, against a disposable local Supabase stack (ticket 02). Image export joins with its ticket; the licensing and privacy row is a human checklist. It cannot run until the repository has a forge remote (owner input). Every step runs locally through the same `pnpm` script; only the network-less build needs an OS sandbox: a Linux network namespace in CI, and on macOS `sandbox-exec -f scripts/no-network.sb pnpm build`. Implement the actual scripts, not just document them. If an external provider cannot be tested locally, use an adapter contract and mark staging verification pending.
 
 ## Core launch smoke test
 - Homepage loads under realistic network + mobile emulation; maker disclosure visible.

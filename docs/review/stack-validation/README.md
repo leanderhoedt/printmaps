@@ -114,7 +114,7 @@ The CLI is pinned in `package.json` (shadcn 4.23.0), so use `pnpm exec shadcn`, 
 
 ## Known gaps and decisions needing a human look
 - **COMPONENT-STATES §1** still describes the button differently from the approved rendering (atlas.css). Reword it; the app follows atlas.css.
-- **Fonts need network at build time** (`next/font/google`, self-hosted output). TEST-SEAMS wants bundled fonts for offline runs: `next/font/local` in SL3.
+- **Fonts need network at build time** (`next/font/google`, self-hosted output). TEST-SEAMS wants bundled fonts for offline runs: `next/font/local` in SL3. *Resolved in ticket 02: bundled OFL files in `app/fonts`.*
 - **Vitest 5 and axe-playwright exclude Node 25** in their `engines`. The suite passed on 25.9.0 anyway. `.nvmrc` pins 24.
 - **ESLint 9** is marked deprecated by npm and TypeScript 7 exists. Both stay at the Next 16.4.3 template majors until a dedicated upgrade ticket.
 - **MapLibre and Supabase are documented, not installed** (no keys, no data). First use must verify `next/dynamic` loading under Turbopack.

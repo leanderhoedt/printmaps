@@ -1,27 +1,35 @@
 import type { Metadata } from "next"
-import { IBM_Plex_Mono, IBM_Plex_Sans, Space_Grotesk } from "next/font/google"
+import localFont from "next/font/local"
 
 import { SiteFooter, SiteHeader } from "@/components/brand/site-chrome"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import "./globals.css"
 
-// DESIGN-TOKENS §3. Self-hosted by next/font at build time: no runtime requests to Google.
-// The CSS variables sit on <html> so Tailwind's font-sans / font-display / font-mono resolve everywhere.
-const display = Space_Grotesk({
-  subsets: ["latin"],
-  weight: ["500", "700"],
+// DESIGN-TOKENS §3. Bundled OFL files (app/fonts/README.md), so the build needs no network (ticket 02).
+// The CSS variables sit on <html> so Tailwind's font-sans / font-display / font-mono resolve everywhere. next/font/local
+// names each font family after its constant, so the constants carry the family names.
+const spaceGrotesk = localFont({
+  src: "./fonts/space-grotesk-latin-wght.woff2",
+  weight: "300 700",
   variable: "--font-space-grotesk",
 })
-const text = IBM_Plex_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+const ibmPlexSans = localFont({
+  src: [
+    { path: "./fonts/ibm-plex-sans-400-latin1.woff2", weight: "400" },
+    { path: "./fonts/ibm-plex-sans-500-latin1.woff2", weight: "500" },
+    { path: "./fonts/ibm-plex-sans-600-latin1.woff2", weight: "600" },
+  ],
   variable: "--font-ibm-plex-sans",
 })
-const mono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
+// A metric-matched fallback exists only for proportional faces, so the mono stack falls back to ui-monospace.
+const ibmPlexMono = localFont({
+  src: [
+    { path: "./fonts/ibm-plex-mono-400-latin1.woff2", weight: "400" },
+    { path: "./fonts/ibm-plex-mono-500-latin1.woff2", weight: "500" },
+  ],
   variable: "--font-ibm-plex-mono",
+  adjustFontFallback: false,
 })
 
 export const metadata: Metadata = {
@@ -42,7 +50,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${text.variable} ${mono.variable}`}>
+    <html
+      lang="en"
+      className={`${spaceGrotesk.variable} ${ibmPlexSans.variable} ${ibmPlexMono.variable}`}
+    >
       <body className="flex min-h-dvh flex-col">
         <TooltipProvider>
           <a

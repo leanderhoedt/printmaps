@@ -461,3 +461,34 @@ Content: the owner-requested security review of ADR-0007 before it becomes the p
 | R1–R8 | Standards re-check lows: rollback note did not revoke the role's grants; misleading red-check count; `no-store` asserted on 404s only; embedding test accepted any error and skipped the reachable projection path; no-retry trade-off undocumented for page reads; Proxy test vacuous without the anon key and with no lower bound on the hang; no pin for `projection_reader` CREATE; ticket numbers 39–40 vs 40–41 | Low | All fixed: rollback revokes first; wording corrected; e2e asserts `no-store` on the profile; exact 42501 and the `taxonomy_terms → public_shop_capabilities` path asserted; trade-off documented; the test sets its own key and bounds the hang at ≥ 1.9 s; pgTAP pins no CREATE; the amendment notes the correction |
 
 Unresolved critical/high findings: **none**.
+
+## t02-offline-setup-ci
+
+Content: ticket 02 (`.scratch/atlas-v1/issues/02-offline-setup-ci-quality-gates.md`).
+- Bundled OFL fonts and `.env.example` with its test.
+- README fresh-clone path, plus `pnpm bootstrap` and `pnpm db:migrate`.
+- CI workflow; WebKit and Firefox journey projects; the e2e no-outside-network guard.
+- `pnpm budget`, `pnpm audit:deps` and `pnpm secrets:scan`.
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude, Node 24.14.1) | First commit: `pnpm check` exit 0 (43 unit) · `pnpm test:e2e` exit 0 (134; the first run caught the font family names, fixed) · fresh clone all exit 0. After the review fixes: `pnpm check` exit 0 (43) · `pnpm budget` exit 0 (5 routes) · `pnpm test:e2e` exit 0 (134 passed, no outside requests) · `actionlint` exit 0 · Linux `unshare --net` build exit 0 · README commands in a fresh clone, all exit 0 (STATUS). Red checks: `.env.example` with two variables removed fails its test; a lowered baseline and a route without a baseline both exit 1; actionlint flags a broken workflow; a spec fetching example.com fails the network guard; a build with loopback denied fails, which is why loopback stays on |
+| Review | Two-axis `/code-review` of `70ef0ad...d7471d8`. Standards: 1 high, 1 medium, 5 low. Spec: 4 medium, 9 low. All fixed (below). Both re-checked `efb3521`: every finding resolved except 2 partial; new: 1 latent medium (the budget would count route handlers and metadata routes) and lows, all fixed (R rows below) |
+| Landed | **yes**, 2026-10-31: `but land t02-offline-setup-ci --yes` after `but pull --check`. The next lane records the commit in STATUS |
+
+### Findings and resolutions (two-axis code review of ticket 02)
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| S1 | The CI step `sudo unshare --net` leaves loopback down, but Turbopack reaches its loader processes over 127.0.0.1, so the step would fail. The macOS proof had allowed localhost, and sudo dropped the build's environment | High (standards) | The step brings loopback up and passes PATH, `NEXT_TELEMETRY_DISABLED` and `CI`. Checked in a privileged Linux container: no external network, build exit 0. A macOS build with loopback denied fails, so the docs now say "no network except loopback" |
+| S2 | `.env.example` test passed for the wrong reasons: missed `DEMO_MODE=true`, checked three values only, and missed bracket and destructured reads and the root configs | Medium (standards) | All three gaps closed; the README must name every variable too |
+| P1 | TEST-SEAMS "no ambient network" was not enforced in Playwright | Medium (spec) | `tests/e2e/fixtures.ts` aborts and fails any request outside localhost; red-checked |
+| P2 | TEST-SEAMS §5 listed commands that did not exist and said nothing had run | Medium (spec) | §5 lists the real commands; `pnpm db:migrate` added; `db:seed:demo` noted for ticket 06 |
+| P9 | Budget routes were hard-coded, so `/design-system` (204.3 kB) and future routes went unmeasured | Medium (spec, standards) | Routes come from the build's route manifest; a route without a baseline fails; baselines per route; `--update` keeps the tolerance |
+| P10 | The `.env.example` MFA comment said MFA was configured, but TOTP is off in `config.toml` | Medium (spec) | The comment says it is off until ticket 16 |
+| low | Status and LANE-LOG out of step; the README skipped `--offline` and CI skipped `bootstrap`; no nightly run; docs/06 policy column widened without a decision; the docs/03 sentence was dropped; the font coverage note was misleading; the audit wording was wrong (ESLint also brings `minimatch`); "five widths in light and dark" was inaccurate; ADR-0006 #11 and the stack-validation note were stale; scripts were missing from CLAUDE.md and docs/03; stale "CI sets the variables" comments; the gitleaks image was pinned by tag; numbers repeated across docs; a dead line; cancel-in-progress cancelled `main` runs | Low | All fixed: the fresh clone re-ran the exact README commands; CI uses `bootstrap`, runs nightly, and cancels only pull-request runs; docs/06 keeps its policy column and notes that CI is stricter; the docs/03 sentence is restored and the README lists every variable; the font note states the Latin-1 fallback; audit wording corrected; widths stated exactly; ADR-0006 and the stack note marked done; commands added; comments fixed; gitleaks pinned by digest; docs/06 points to the baseline file; the dead line removed |
+| P8 | Font coverage shrank from all subsets to Latin-1 | Low | Accepted for the Belgian pilot and documented in `app/fonts/README.md`, with the trigger: a listing that needs Latin Extended letters |
+| R1 | The budget measured every manifest entry, so route handlers and metadata routes (sitemap, robots, Open Graph images) would crash it or get fake baselines; `--update` could absorb a regression | Medium (latent, both re-checks) | Reads Next's `route-bundle-stats.json` (page routes only, no `vm` evaluation); `--update` adds missing routes only, `--update-all` rewrites; red-checked |
+| R2 | The network guard was opt-in; docs claimed CI ran every row on every push, S8 coverage, and no network after install; no committed sandbox profile; audit and polyfill wording | Low | ESLint `no-restricted-imports` for specs (red-checked); docs/06 states what CI runs and when; TEST-SEAMS §5 says S8 comes with ticket 03; the README names the browser download; `scripts/no-network.sb` committed; wording fixed; the fixture notes that routing turns off the HTTP cache |
+
+Unresolved critical/high findings: **none**.

@@ -1,16 +1,19 @@
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
-import { expect, test, type TestInfo } from "@playwright/test"
+import type { TestInfo } from "@playwright/test"
 
+import { expect, test } from "./fixtures"
 import { expectAccessible, expectNoOverflow } from "./helpers"
 
 // Ticket 01 walking skeleton. TEST-SEAMS S6 (HTTP against the production server) and S7 (browser + axe).
-// Needs the seeded local database: `pnpm db:start && pnpm db:reset && pnpm db:env` before `pnpm test:e2e`.
+// Needs the seeded local database: `pnpm bootstrap` before `pnpm test:e2e`.
 // PROFILE_EVIDENCE=1 also writes screenshots to docs/review/evidence/01-walking-skeleton/ (docs/06 evidence).
 const PROFILE = "/shops/demo-print-house-01"
 const once = (info: TestInfo) =>
   test.skip(info.project.name !== "1440x900-light", "server checks run once")
 const isPhone = (info: TestInfo) => (info.project.use.viewport?.width ?? 1440) <= 767
+// TEST-SEAMS J1 (profile → website), J5 (keyboard) and J6 (axe): also run on WebKit and Firefox (ticket 02).
+const JOURNEY = { tag: "@journey" }
 
 // D01 as TEST-SEAMS §2 defines it: capability, provision, evidence (spec §6 wording).
 const D01 = [
@@ -123,43 +126,53 @@ test.describe("shop profile: server responses (S6)", () => {
 })
 
 test.describe("shop profile: in the browser (S7)", () => {
-  test("shows every capability with its provision and evidence label", async ({ page }) => {
-    await page.goto(PROFILE)
-    await expect(page.getByRole("heading", { level: 1, name: "Demo Print House 01" })).toBeVisible()
-    for (const [capability, provision, evidence] of D01) {
-      const row = page.getByRole("row").filter({ hasText: capability })
-      await expect(row).toContainText(provision)
-      await expect(row).toContainText(evidence)
-    }
-  })
+  test(
+    "shows every capability with its provision and evidence label",
+    JOURNEY,
+    async ({ page }) => {
+      await page.goto(PROFILE)
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Demo Print House 01" }),
+      ).toBeVisible()
+      for (const [capability, provision, evidence] of D01) {
+        const row = page.getByRole("row").filter({ hasText: capability })
+        await expect(row).toContainText(provision)
+        await expect(row).toContainText(evidence)
+      }
+    },
+  )
 
-  test("offers a safe, keyboard-reachable website link with a visible focus ring", async ({
-    page,
-  }, info) => {
-    await page.goto(PROFILE)
-    const website = page.getByRole("link", { name: /Visit website of Demo Print House 01/ })
-    await expect(website).toHaveAttribute("href", "https://demo-print-house-01.example/")
-    await expect(website).toHaveAttribute("target", "_blank")
-    await expect(website).toHaveAttribute("rel", /noopener/)
-    await expect(website).toHaveAttribute("rel", /noreferrer/)
-    for (
-      let i = 0;
-      i < 30 && !(await website.evaluate((el) => el === document.activeElement));
-      i++
-    ) {
-      await page.keyboard.press("Tab")
-    }
-    await expect(website).toBeFocused()
-    const ring = await website.evaluate((el) => ({
-      visible: el.matches(":focus-visible"),
-      width: parseFloat(getComputedStyle(el).outlineWidth),
-    }))
-    expect(ring.visible).toBe(true)
-    expect(ring.width).toBeGreaterThanOrEqual(2) // TEST-SEAMS J5: computed outline ≥ 2px
-    if (isPhone(info)) expect((await website.boundingBox())!.height).toBeGreaterThanOrEqual(44)
-  })
+  test(
+    "offers a safe, keyboard-reachable website link with a visible focus ring",
+    JOURNEY,
+    async ({ page, browserName }, info) => {
+      await page.goto(PROFILE)
+      const website = page.getByRole("link", { name: /Visit website of Demo Print House 01/ })
+      // Safari moves through links with Option+Tab; Tab alone skips them unless the user changes a setting.
+      const next = browserName === "webkit" ? "Alt+Tab" : "Tab"
+      await expect(website).toHaveAttribute("href", "https://demo-print-house-01.example/")
+      await expect(website).toHaveAttribute("target", "_blank")
+      await expect(website).toHaveAttribute("rel", /noopener/)
+      await expect(website).toHaveAttribute("rel", /noreferrer/)
+      for (
+        let i = 0;
+        i < 30 && !(await website.evaluate((el) => el === document.activeElement));
+        i++
+      ) {
+        await page.keyboard.press(next)
+      }
+      await expect(website).toBeFocused()
+      const ring = await website.evaluate((el) => ({
+        visible: el.matches(":focus-visible"),
+        width: parseFloat(getComputedStyle(el).outlineWidth),
+      }))
+      expect(ring.visible).toBe(true)
+      expect(ring.width).toBeGreaterThanOrEqual(2) // TEST-SEAMS J5: computed outline ≥ 2px
+      if (isPhone(info)) expect((await website.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    },
+  )
 
-  test("is accessible with no horizontal overflow", async ({ page }, info) => {
+  test("is accessible with no horizontal overflow", JOURNEY, async ({ page }, info) => {
     await page.goto(PROFILE)
     await expectAccessible(page)
     await expectNoOverflow(page)
@@ -208,7 +221,7 @@ test.describe("shop profile: in the browser (S7)", () => {
     }
   })
 
-  test("the 404 page is accessible", async ({ page }) => {
+  test("the 404 page is accessible", JOURNEY, async ({ page }) => {
     await page.goto("/shops/no-such-shop")
     await expect(
       page.getByRole("heading", { level: 1, name: "This page isn’t available." }),

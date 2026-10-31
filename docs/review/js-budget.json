@@ -1,0 +1,9 @@
+{
+  "tolerance": 0.1,
+  "routes": {
+    "/design-system": 209195,
+    "/": 184088,
+    "/_not-found": 184088,
+    "/shops/[slug]": 184088
+  }
+}

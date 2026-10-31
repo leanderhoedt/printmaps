@@ -1,8 +1,8 @@
 # Project Status — Print Shop Atlas
 
 **Updated:** 2026-10-31
-**Current phase:** **D-025 approved and landed (2026-10-30).** The brand and validation set are implementation baselines. D-028 is confirmed with clarifications and the landscape side panel decided (D-031); both are in spec v1.3, and the side panel is validated in prototype renders. The frontend stack is locked (D-032, ADR-0006) and landed. **The ticket backlog is published** (`.scratch/atlas-v1/`, 78 tickets: P0 68 · P1 2 · P2 8; owner approved the breakdown with revisions on 2026-10-30, D-033). Ticket 01 landed (`9d7ba6b`); the owner-requested ADR-0007 security review landed as lane `adr-0007-security-review` (D-034). Next: tickets 02, 03 and 04 (`.scratch/atlas-v1/spec.md` §4).
-**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`, then the D-025 stack `0a76790`, `5d2af8c`, `578f612`, `b363aef`, `5735eb4`, `b8cfb98`, `c122241`, `1b43bbc`, `5f81c25`, `fc0b40f`, then `arch-stack-nextjs-shadcn` `c32b355` … `bd16f73`. then `tickets-atlas-v1` `037270c`, then `t01-walking-skeleton` `9d7ba6b` (ticket 01), then `adr-0007-security-review` (its landed commit is recorded by the next lane).
+**Current phase:** **D-025 approved and landed (2026-10-30).** The brand and validation set are implementation baselines. D-028 is confirmed with clarifications and the landscape side panel decided (D-031); both are in spec v1.3, and the side panel is validated in prototype renders. The frontend stack is locked (D-032, ADR-0006) and landed. **The ticket backlog is published** (`.scratch/atlas-v1/`, 78 tickets: P0 68 · P1 2 · P2 8; owner approved the breakdown with revisions on 2026-10-30, D-033). Ticket 01 landed (`9d7ba6b`); the owner-requested ADR-0007 security review landed as lane `adr-0007-security-review` (D-034). Ticket 02 (offline setup, CI file, quality gates) landed. Next: tickets 03 and 04 (`.scratch/atlas-v1/spec.md` §4).
+**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`, then the D-025 stack `0a76790`, `5d2af8c`, `578f612`, `b363aef`, `5735eb4`, `b8cfb98`, `c122241`, `1b43bbc`, `5f81c25`, `fc0b40f`, then `arch-stack-nextjs-shadcn` `c32b355` … `bd16f73`. then `tickets-atlas-v1` `037270c`, then `t01-walking-skeleton` `9d7ba6b` (ticket 01), then `adr-0007-security-review` `70ef0ad`, then `t02-offline-setup-ci` (ticket 02; its landed commit is recorded by the next lane).
 **Issue tracker:** local Markdown (`docs/agents/issue-tracker.md`): `.scratch/atlas-v1/spec.md` (milestones, dependency graph, rules) and `.scratch/atlas-v1/issues/01-…78-…`. Consistency check: `python3 docs/review/tools/check-tickets.py`.
 **Brand gate:** Direction A + Mark 1 **approved with conditions** (ADR-0003). Small-size mark approved (D-029). Validation designs **approved** (D-025, 2026-10-30).
 **Production launch:** Not authorized. Landing a lane never authorises deployment.
@@ -39,6 +39,7 @@
 | Next.js baseline, Node 24.14.1 (lane `arch-stack-nextjs-shadcn`, after the rebase): `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm build`, `pnpm test:e2e` | all exit 0; 35 unit tests, 88 e2e (11 tests × 8 projects) |
 | Ticket 01 (Node 24.14.1, local Supabase), after the review fixes: `pnpm check`, `pnpm test:integration`, `pnpm test:e2e` | exit 0 (40 unit), exit 0 (4 passed), exit 0 (123 passed) |
 | ADR-0007 security review (Node 24.14.1, local Supabase), after the review fixes: `pnpm check`, `pnpm test:integration`, `pnpm test:db`, `pnpm db:advisors`, `pnpm test:e2e` | exit 0 (40 unit), exit 0 (15), PASS (13 pgTAP), exit 0 (only the two evaluated lint-0010 exceptions), exit 0 (126 passed, 42 skipped server-only duplicates) |
+| Ticket 02, the README commands in a fresh clone of the lane branch (Node 24.14.1, after the review fixes): `pnpm install --frozen-lockfile`, `pnpm exec playwright install webkit firefox`, `pnpm bootstrap`, `pnpm check`, `pnpm test:integration`, `pnpm test:db`, `pnpm db:advisors`, `pnpm build` in a sandbox with no network but loopback, `pnpm budget`, `pnpm test:e2e`, `pnpm audit:deps`, `pnpm secrets:scan` | all exit 0: 43 unit, 15 integration, 13 pgTAP, advisor clean, offline build, budget within tolerance for all 5 routes, 134 e2e passed (42 skipped server-only duplicates), audit 1 low + 1 moderate (development tooling only), no leaks |
 | Application tests | Stack baseline plus ticket 01: label and link units, the anon read boundary (S4 part), the profile over HTTP (S6 part) and in the browser with axe (S7). |
 
 ## Validation set (approved, D-025, 2026-10-30)
@@ -178,4 +179,16 @@ Approved name/domain (D-001), PREPTA URL and brand assets (D-008), licensed star
 - **New gates:** `pnpm test:db` (pgTAP, 13), `pnpm db:advisors` (fails outside the two evaluated lint-0010 exceptions), the e2e request matrix, and client prefetch and navigation.
 - **GitButler:** the stale `tests/unit/labels.test.ts` entry was removed with two `but discard` calls. `but status` is clean. The raw git index still differs from HEAD; GitButler does not use it, and fixing it would need a git write.
 - **Unresolved high-severity findings:** none.
+
+### 2026-10-31 — Ticket 02 offline setup, CI and quality gates (lane `t02-offline-setup-ci`)
+- **Built:**
+  - fonts bundled through `next/font/local` (offline build);
+  - `.env.example` with a completeness test;
+  - the README fresh-clone path and `pnpm bootstrap`;
+  - `.github/workflows/ci.yml`, actions pinned to SHAs and validated with actionlint;
+  - WebKit (iPhone 13) and Firefox journey projects;
+  - `pnpm budget`, `pnpm audit:deps` and `pnpm secrets:scan`.
+- **FR states:** FR-050 partly done; the demo guards are ticket 06 and the deployment checklist ticket 66. FR-045 budget gate in place. FR-004 checks now also run on WebKit and Firefox.
+- **Commands:** the fresh-clone run above, all exit 0. Two-axis review: see LANE-LOG.
+- **Blockers:** CI cannot run until the owner adds a forge remote (spec.md §8). The audit's low and moderate findings are in development tooling only (shadcn CLI, ESLint).
 

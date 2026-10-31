@@ -322,7 +322,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | # | Ticket | Milestone | Size | Status | Blocked by |
 |---|---|---|---|---|---|
 | 01 | Walking skeleton: a demo shop profile served from the database | A | L | done | — |
-| 02 | Reproducible offline setup, CI workflow and early quality gates | A | M | ready-for-agent | 01 |
+| 02 | Reproducible offline setup, CI workflow and early quality gates | A | M | done | 01 |
 | 03 | Taxonomy from `content/` with an idempotent sync | A | M | ready-for-agent | 01 |
 | 04 | Site header, footer, maker credit and message catalogue | A | M | ready-for-agent | 01 |
 | 05 | Place gazetteer, place parsing and shop place validation | A | L | ready-for-agent | 03 |
