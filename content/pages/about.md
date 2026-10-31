@@ -25,9 +25,7 @@ Every capability on a profile shows who does the work and how we know it. "Owner
 
 Print Shop Atlas is a free print-industry resource, a project by PREPTA. Listings are never ranked by commercial affiliation.
 
-PREPTA makes prepress software for print businesses. We built Print Shop Atlas as a free, editorially neutral resource. Listings don't depend on using PREPTA, and PREPTA can't see what you search.
-
-_This description of PREPTA, including what PREPTA can see, is pending confirmation by PREPTA and legal review before launch._
+PREPTA helps print shops check customer artwork against production requirements and prepare files for print. Print Shop Atlas is a free industry directory created by the team behind PREPTA. Listings and organic search rankings do not depend on PREPTA subscriptions or commercial relationships.
 
 ## Corrections and removal
 

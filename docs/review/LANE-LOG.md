@@ -684,3 +684,31 @@ Content: ticket 07 (`.scratch/atlas-v1/issues/07-magic-link-sign-in.md`).
 | process | A stray `git rm --cached app/auth/callback/route.ts` wrote the raw index while the route became a page | n/a | Reported to the owner. The index is not used by GitButler (GIT-INDEX.md), and the lane carries the deletion through `but` |
 
 Unresolved critical/high findings: **none** (P1 fixed; its residual is an owner decision, recorded as D-037).
+
+## owner-wave-3-records
+
+Content: the owner's 2026-10-31 rulings on content and the taxonomy (one e2e test changed with the About text).
+- About's PREPTA description (D-038; COPY §9).
+- `docs/review/TAXONOMY-DECISIONS-SUMMARY.md` (D-035, 12 decisions).
+- STATUS records `4a055c2` (ticket 07).
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude, Node 24.14.1) | After the review fixes: `pnpm typecheck` 0 · `pnpm lint` 0 · `pnpm exec playwright test tests/e2e/editorial.spec.ts` 0 (every width and theme, WebKit and Firefox) · `vitest tests/unit/content-lint.test.ts` 0 · `pnpm format:check` 0 · `python3 docs/review/tools/check-tickets.py` 0. The full e2e suite is not rerun: only About's text and its test changed |
+| Review | One reviewer, both axes (owner instructions and COPY rules; doc conventions): 0 critical or high, 3 medium, 7 low; resolved below |
+| Landed | By `but land owner-wave-3-records --yes` after `but pull --check`; the next lane records the landed commit in STATUS |
+
+### Findings and resolutions (review of owner-wave-3-records)
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| 1 | prepta.app appears nowhere else; D-008 says the PREPTA URL is owner-supplied | Medium | D-038 records the provenance: a public web search, used only to check the wording. The credit's URL stays an owner input (D-008) |
+| 2 | Ticket 17 still said the text stays pending | Medium | Ticket 17 comment: blocker resolved by D-038 |
+| 3 | No typecheck or lint recorded for the changed test | Medium | Both run and recorded above |
+| 4 | The removed marker also named legal review | Low | D-038: legal review stays with D-010 |
+| 5 | The disclosure sentence was not asserted | Low | e2e asserts "created by the team behind PREPTA" |
+| 6 | Two attribution sentences back to back on About | Low, owner | Transparent and not promotional; raised with the owner in the wave report |
+| 7–9 | Summary wording: DTG has no chip, the offset words are a proposal, contour cutting is the pack's proposed addition | Low | Reworded |
+| 10 | Lane entry said no code and had no findings table | Low | Fixed |
+
+Unresolved critical/high findings: **none**.

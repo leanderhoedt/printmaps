@@ -61,3 +61,4 @@
   - FR-043: About and Methodology done (Press is ticket 46, legal pages ticket 60).
   - FR-030: About page part done.
   - FR-032: the public explanation of ranking neutrality done; the ranking tests come with ticket 08.
+- **Owner blocker resolved (2026-10-31, D-038):** the owner supplied the PREPTA description, checked against prepta.app. About uses it with "do not depend on" in place of "are independent of" (COPY §9 and §12), and the pending marker is removed. The PREPTA URL for the credit is still an owner input (D-008).

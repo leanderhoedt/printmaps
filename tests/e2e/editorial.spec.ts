@@ -96,10 +96,19 @@ test("the chrome links to both pages; Corrections lands on its section", async (
   await expect(page.locator("#corrections")).toBeInViewport()
 })
 
-test("About marks the PREPTA product description as pending (COPY §9)", async ({ page }) => {
+test("About describes PREPTA plainly and says rankings do not depend on it (COPY §9, D-038)", async ({
+  page,
+}) => {
   await page.goto("/about#who-builds")
-  await expect(page.getByRole("main")).toContainText(
-    "including what PREPTA can see, is pending confirmation by PREPTA and legal review before launch",
+  const main = page.getByRole("main")
+  await expect(main).toContainText(
+    "PREPTA helps print shops check customer artwork against production requirements and prepare files for print.",
+  )
+  await expect(main).toContainText(
+    "Print Shop Atlas is a free industry directory created by the team behind PREPTA.",
+  )
+  await expect(main).toContainText(
+    "Listings and organic search rankings do not depend on PREPTA subscriptions or commercial relationships.",
   )
   // Body links stand out by more than colour (WCAG 1.4.1): always underlined, as atlas.css draws `a`.
   const link = page.getByRole("main").getByRole("link", { name: "methodology", exact: true })

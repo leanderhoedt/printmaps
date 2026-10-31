@@ -121,7 +121,7 @@ Never show a bare "Verified" or a check icon without one of these strings.
 |---|---|---|
 | Footer | Long attribution (§2) | Always |
 | Landing | Attribution line (§3) | Always |
-| About → "Who builds Print Shop Atlas" | PREPTA makes prepress software for print businesses. We built Print Shop Atlas as a free, editorially neutral resource. Listings don't depend on using PREPTA, and PREPTA can't see what you search. *(Product description to be confirmed by PREPTA before launch.)* | Always (approved copy pending) |
+| About → "Who builds Print Shop Atlas" | PREPTA helps print shops check customer artwork against production requirements and prepare files for print. Print Shop Atlas is a free industry directory created by the team behind PREPTA. Listings and organic search rankings do not depend on PREPTA subscriptions or commercial relationships. *(Owner wording, 2026-10-31, checked against prepta.app the same day; "are independent of" became "do not depend on" under the §9 and §12 wording rule, D-038)* | Always |
 | Owner dashboard: resource panel, labelled **Provided by PREPTA** | Preparing files for print? PREPTA's preflight checks can help. Optional, and never needed to claim, edit or publish your listing. [Open PREPTA ↗] | Only when `NEXT_PUBLIC_PREPTA_URL` + approved claims exist (FR-031) |
 | Transactional email footer | Print Shop Atlas is a free resource, a project by PREPTA. You're receiving this because of your listing request. | Transactional emails only |
 | Methodology page | "Who builds Print Shop Atlas" paragraph + how ranking stays independent of commercial affiliation (never "independent" as a claim) | Always |
