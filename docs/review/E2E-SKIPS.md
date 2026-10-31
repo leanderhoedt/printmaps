@@ -1,0 +1,22 @@
+# Skipped e2e tests: inventory (2026-10-31)
+
+Owner request (2026-10-31): inventory the 92 skipped e2e tests, explain each group, and say which must run before launch.
+
+Source: the `pnpm test:e2e` run on the final `t46-press-kit` tree (402 passed, 92 skipped, exit 0); updated after the S7 change (see below). A skip in Playwright's count is one test in one project. There are 12 projects: 10 Chrome viewports (360, 390, 768, 1280 and 1440 wide, light and dark), plus WebKit (iPhone 13) and Firefox (1280), which run only the `@journey` tests.
+
+**Result: no test is disabled.** Every skip is a deliberate per-project condition, and every skipped test passed in at least one project of the same run (checked in the run log).
+
+| Group | Tests | Skips | Why | Where it runs |
+|---|---|---|---|---|
+| Once only | 8 tests: `chrome.spec.ts` (no chrome link to a missing route; favicon wiring), `press.spec.ts` (every download serves its file), `shop-profile.spec.ts` S6 (published shop from the database; identical uncacheable 404 for unknown and unpublished slugs; no request variant reaches an unpublished listing; page, HEAD and RSC requests; the service-role key stays out of client bundles) | 72 (8 × 9) | `once()` in `tests/e2e/helpers.ts`: HTTP responses, bundle contents and link and favicon wiring give the same answer at every viewport and colour scheme (some use a browser page to read them) | `1440x900-light` |
+| Once per engine | 1 test: `shop-profile.spec.ts` S7 (client prefetch and navigation to an unpublished listing end on the 404 page), `@journey` | 9 | `oncePerEngine()`: a browser behaviour that does not depend on the viewport, so once in Chrome, plus WebKit and Firefox | `1440x900-light`, WebKit iPhone 13, Firefox 1280 |
+| Desktop header navigation | 1 test (`chrome.spec.ts:113`) | 4 | Phones show the Menu button instead of inline links (`isPhone`) | The 6 Chrome projects 768 wide and up |
+| Phone menu | 1 test (`chrome.spec.ts:145`, `@journey`) | 7 | Wider screens show the links inline (`!isPhone`); this includes the Firefox 1280 project | The 4 Chrome phone projects and WebKit iPhone 13 |
+
+## Before launch
+
+None of these skips hides a gap in today's local runs. One thing still needs to run before the public release: **the once-only checks against the production build on the hosted stack** (staging), not only the local one. That means the S6 404 identity, `no-store`, RSC and HEAD variants, the service-role bundle scan, the favicon and chrome-link wiring and the press downloads. Ticket 66 (production readiness) runs them on staging, and ticket 64 (security verification) owns the S6 and bundle results.
+
+The S7 client-navigation test was Chrome-only when this inventory started. It now runs on WebKit and Firefox as well (`oncePerEngine`, 2026-10-31).
+
+When a new `once()` or `oncePerEngine()` test is added, it belongs in this table.

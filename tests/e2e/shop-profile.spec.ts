@@ -2,7 +2,14 @@ import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
 
 import { expect, test } from "./fixtures"
-import { expectAccessible, expectNoOverflow, isPhone, JOURNEY, once } from "./helpers"
+import {
+  expectAccessible,
+  expectNoOverflow,
+  isPhone,
+  JOURNEY,
+  once,
+  oncePerEngine,
+} from "./helpers"
 
 // Ticket 01 walking skeleton. TEST-SEAMS S6 (HTTP against the production server) and S7 (browser + axe).
 // Needs the seeded local database: `pnpm bootstrap` before `pnpm test:e2e`.
@@ -51,9 +58,9 @@ test.describe("shop profile: server responses (S6)", () => {
       expect(res.headers()["cache-control"], path).toContain("no-store")
       bodies.push(await res.text())
       // Every header but the date: no header may tell an unpublished listing from a missing one.
-      const { date: _date, ...rest } = res.headers()
       headers.push(
-        Object.entries(rest)
+        Object.entries(res.headers())
+          .filter(([name]) => name !== "date")
           .map(([k, v]) => `${k}: ${v}`)
           .sort(),
       )
@@ -198,42 +205,44 @@ test.describe("shop profile: in the browser (S7)", () => {
     }
   })
 
-  test("client prefetch and navigation to an unpublished listing end on the 404 page", async ({
-    page,
-  }, info) => {
-    once(info)
-    // Start on another route: from a listing page the shared App Shell of /shops/[slug] is already cached, so a
-    // prefetch sends nothing (Partial Prefetching carries no URL-specific data in the shell).
-    await page.goto("/")
-    // window.next.router is the App Router's debugging handle; links to listings arrive with the list (ticket 08).
-    type NextWindow = {
-      next: { router: { prefetch(href: string): void; push(href: string): void } }
-    }
-    // Every browser request for the draft goes through here, so each body is read before the page can discard it.
-    const seen: { prefetch: boolean; status: number; body: string }[] = []
-    await page.route(/\/shops\/demo-draft-17/, async (route) => {
-      const res = await route.fetch()
-      const prefetch = "next-router-prefetch" in route.request().headers()
-      seen.push({ prefetch, status: res.status(), body: await res.text() })
-      await route.fulfill({ response: res })
-    })
+  test(
+    "client prefetch and navigation to an unpublished listing end on the 404 page",
+    JOURNEY,
+    async ({ page }, info) => {
+      oncePerEngine(info)
+      // Start on another route: from a listing page the shared App Shell of /shops/[slug] is already cached, so a
+      // prefetch sends nothing (Partial Prefetching carries no URL-specific data in the shell).
+      await page.goto("/")
+      // window.next.router is the App Router's debugging handle; links to listings arrive with the list (ticket 08).
+      type NextWindow = {
+        next: { router: { prefetch(href: string): void; push(href: string): void } }
+      }
+      // Every browser request for the draft goes through here, so each body is read before the page can discard it.
+      const seen: { prefetch: boolean; status: number; body: string }[] = []
+      await page.route(/\/shops\/demo-draft-17/, async (route) => {
+        const res = await route.fetch()
+        const prefetch = "next-router-prefetch" in route.request().headers()
+        seen.push({ prefetch, status: res.status(), body: await res.text() })
+        await route.fulfill({ response: res })
+      })
 
-    await page.evaluate(() =>
-      (window as unknown as NextWindow).next.router.prefetch("/shops/demo-draft-17"),
-    )
-    await expect.poll(() => seen.some((r) => r.prefetch)).toBe(true)
-    await page.evaluate(() =>
-      (window as unknown as NextWindow).next.router.push("/shops/demo-draft-17"),
-    )
-    await expect(
-      page.getByRole("heading", { level: 1, name: "This page isn’t available." }),
-    ).toBeVisible()
-    expect(seen.some((r) => !r.prefetch)).toBe(true)
-    for (const { status, body } of seen) {
-      expect(status).toBe(404)
-      expect(body).not.toContain("Demo Draft 17")
-    }
-  })
+      await page.evaluate(() =>
+        (window as unknown as NextWindow).next.router.prefetch("/shops/demo-draft-17"),
+      )
+      await expect.poll(() => seen.some((r) => r.prefetch)).toBe(true)
+      await page.evaluate(() =>
+        (window as unknown as NextWindow).next.router.push("/shops/demo-draft-17"),
+      )
+      await expect(
+        page.getByRole("heading", { level: 1, name: "This page isn’t available." }),
+      ).toBeVisible()
+      expect(seen.some((r) => !r.prefetch)).toBe(true)
+      for (const { status, body } of seen) {
+        expect(status).toBe(404)
+        expect(body).not.toContain("Demo Draft 17")
+      }
+    },
+  )
 
   test("the 404 page is accessible", JOURNEY, async ({ page }) => {
     await page.goto("/shops/no-such-shop")

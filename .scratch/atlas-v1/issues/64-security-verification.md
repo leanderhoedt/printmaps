@@ -28,3 +28,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from the e2e skip inventory (Claude, 2026-10-31, `docs/review/E2E-SKIPS.md`):** before launch, run the once-only checks against the production build on staging: the S6 404 identity, `no-store`, RSC and HEAD, the service-role bundle scan, the favicon and chrome-link wiring, and the press downloads. The S7 client-navigation test already runs on WebKit and Firefox (`oncePerEngine`).

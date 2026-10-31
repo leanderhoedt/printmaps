@@ -41,6 +41,12 @@ export async function expectNoOverflow(page: Page) {
 /** Server-side checks (plain HTTP) run once, in one project. */
 export const once = (info: TestInfo) =>
   test.skip(info.project.name !== "1440x900-light", "server checks run once")
+/** Browser behaviour that does not depend on the viewport: once in Chrome, plus WebKit and Firefox (tag it JOURNEY). */
+export const oncePerEngine = (info: TestInfo) =>
+  test.skip(
+    /^\d+x\d+-(light|dark)$/.test(info.project.name) && info.project.name !== "1440x900-light",
+    "browser checks run once per engine",
+  )
 /** Phone-width projects (below md). */
 export const isPhone = (info: TestInfo) => (info.project.use.viewport?.width ?? 1440) <= 767
 /** TEST-SEAMS journeys: these tests also run on WebKit and Firefox (playwright.config.ts). */

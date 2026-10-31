@@ -932,3 +932,19 @@ Content: the owner's request (2026-10-31) to investigate raw git-index writes an
 | Read-only commands blocked (`ls-remote`, `cherry`, `range-diff`, `fsck`, `format-patch`, `symbolic-ref --short`, `tag --sort`, `config <key>`, `--help`, `clone` to another directory) | Standards | Low | Allowed |
 | The read-only list repeated in three places | Standards | Low | CLAUDE.md and the stderr message point to the hook's lists |
 | Text piped into a shell, script files, `git init` elsewhere, `man git commit` unquoted | Standards | Low | Kept as documented limits or harmless blocks |
+
+## e2e-skips-lint
+
+Content: the owner's request (2026-10-31) to inventory the 92 skipped e2e tests, name the ones that must run before launch, and fix the remaining lint warning. `docs/review/E2E-SKIPS.md`; `oncePerEngine()` in `tests/e2e/helpers.ts`, so the S7 client-navigation test now also runs on WebKit and Firefox; the `shop-profile.spec.ts` lint warning; hand-offs to tickets 64 and 66.
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude, Node 24.14.1), combined wave-4 tree | `pnpm check` 0 (lint: no warnings) · `pnpm test:e2e` 0 (404 passed, 92 skipped: S7 now passes on Chrome, WebKit and Firefox) · `pnpm budget` 0 · `pnpm secrets:scan` 0 |
+| Review | Two-axis `/code-review`; findings below |
+| Landed | By `but land e2e-skips-lint --yes` after `but pull --check` |
+
+| Finding | Axis | Severity | Outcome |
+|---|---|---|---|
+| The hand-off said tagging S7 `@journey` would run it on WebKit and Firefox, but `once()` skips every other project | Both | Medium | Fixed in code instead: `oncePerEngine()`, and S7 passes on all three engines |
+| "Plain HTTP checks" was not true of the browser-based once-only tests | Standards | Low | Reworded |
+| Ticket 66 co-owns the staging run but had no note; the ticket 64 note left out the favicon, chrome-link and press checks | Standards | Low–medium | Both tickets now list every once-only check |
