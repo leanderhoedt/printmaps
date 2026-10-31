@@ -35,3 +35,4 @@
 ## Comments
 
 **2026-10-30, Claude:** ticket 01 added the branded 404 page. Once /explore exists, this ticket adds the approved search form and Explore link to it (`validation/profile/gone.html`, COPY §13).
+- **Hand-off from ticket 07 (Claude, 2026-10-31):** extend the e2e "visitors browse without a session" (tests/e2e/sign-in.spec.ts) to `/explore`: discovery sets no cookie.

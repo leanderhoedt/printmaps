@@ -2,9 +2,11 @@
   "tolerance": 0.1,
   "routes": {
     "/design-system": 208753,
+    "/login": 194997,
     "/": 191986,
     "/_not-found": 191986,
     "/about": 192035,
+    "/auth/callback": 192903,
     "/methodology": 192035,
     "/shops/[slug]": 191986
   }

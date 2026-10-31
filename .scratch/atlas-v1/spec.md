@@ -327,7 +327,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 04 | Site header, footer, maker credit and message catalogue | A | M | done | 01 |
 | 05 | Place gazetteer, place parsing and shop place validation | A | L | done | 03 |
 | 06 | Labelled demo fixtures, public visibility guard and demo-mode build guard | A | L | ready-for-agent | 05 |
-| 07 | Passwordless sign-in with a mail adapter | A | M | ready-for-agent | 04 |
+| 07 | Passwordless sign-in with a mail adapter | A | M | done | 04 |
 | 08 | Explore list: place search with neutral, deterministic ranking (works without JavaScript) | B | L | ready-for-agent | 06 |
 | 09 | Shop profile: the complete public profile | B | M | ready-for-agent | 06 |
 | 10 | Roles, row-level security and the authorization boundary | A | L | ready-for-agent | 07 |

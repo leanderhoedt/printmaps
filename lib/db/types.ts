@@ -121,6 +121,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"sign_in_requests": {
+                  Row: {
+                    "key_hash": string,"requested_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "key_hash": string,"requested_at"?: string
+                  }
+                  Update: {
+                    "key_hash"?: string,"requested_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"sources": {
                   Row: {
                     "attribution": string | null,"captured_at": string,"id": string,"license": string,"name": string,"origin_url": string | null,"source_type": Database["public"]['Enums']["source_type"],"version": string | null
@@ -209,7 +223,9 @@ isOneToOne: false
                 }
           }
           Functions: {
-            [_ in never]: never
+            "take_sign_in_slot":
+{ Args: { "email_key": string,"ip_key": string }; Returns: number
+                           }
           }
           Enums: {
             "claim_status": "unclaimed"|"approved","evidence_level": "imported"|"owner_declared"|"editor_verified","listing_status": "draft"|"pending"|"published"|"suppressed"|"archived","location_precision": "exact"|"city"|"hidden","provision": "in_house"|"outsourced"|"unknown","source_type": "osm"|"shop_website"|"self_report"|"manual"|"other","taxonomy_kind": "process"|"product"|"finishing"|"client_type"

@@ -10,21 +10,21 @@ const options = { auth: { persistSession: false, autoRefreshToken: false } }
 const anon = createClient(API_URL, ANON_KEY, options)
 const service = createClient(API_URL, process.env.SUPABASE_SERVICE_ROLE_KEY!, options)
 
-// A signed-in user with no role yet: `authenticated` must see no more than `anon`.
+// A signed-in user with no role yet: `authenticated` must see no more than `anon`. Signed in the way owners are: a
+// one-time link from the admin API (password sign-in is off, ticket 07).
 const signedIn = createClient(API_URL, ANON_KEY, options)
-const credentials = {
-  email: `boundary-${Date.now()}@example.com`,
-  password: "boundary-test-password-1",
-}
 let userId = ""
 beforeAll(async () => {
-  const { data, error } = await service.auth.admin.createUser({
-    ...credentials,
-    email_confirm: true,
+  const link = await service.auth.admin.generateLink({
+    type: "magiclink",
+    email: `boundary-${Date.now()}@example.com`,
   })
-  if (error) throw error
-  userId = data.user.id
-  const signIn = await signedIn.auth.signInWithPassword(credentials)
+  if (link.error) throw link.error
+  userId = link.data.user.id
+  const signIn = await signedIn.auth.verifyOtp({
+    token_hash: link.data.properties.hashed_token,
+    type: link.data.properties.verification_type as "signup",
+  })
   if (signIn.error) throw signIn.error
 })
 afterAll(async () => {

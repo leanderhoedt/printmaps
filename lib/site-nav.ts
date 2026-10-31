@@ -11,5 +11,5 @@ export const FOOTER_NAV: NavItem[] = [
   { href: "/methodology", label: messages.footer.methodology },
   { href: "/methodology#corrections", label: messages.footer.corrections },
 ]
-/** The "For shop owners" button (COMPONENT-STATES §6); ticket 07 sets it once sign-in exists. */
-export const OWNER_CTA: NavItem | undefined = undefined
+/** The "For shop owners" button (COMPONENT-STATES §6): owner sign-in (ticket 07). */
+export const OWNER_CTA: NavItem | undefined = { href: "/login", label: messages.nav.owners }

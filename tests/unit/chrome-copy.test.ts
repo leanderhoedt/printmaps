@@ -18,6 +18,9 @@ const FILES = [
   "components/editorial/markdown.tsx",
   "app/about/page.tsx",
   "app/methodology/page.tsx",
+  "app/login/page.tsx",
+  "components/auth/sign-in-form.tsx",
+  "components/auth/sign-in-notice.tsx",
 ]
 // Attributes that never hold copy. Every other attribute counts as copy when its value has words, so props of custom
 // components (eyebrow, lede, label) are checked too.
@@ -48,6 +51,17 @@ const TECHNICAL = new Set([
   "lang",
   "aria-controls",
   "aria-expanded",
+  "name",
+  "htmlFor",
+  "autoComplete",
+  "seed",
+])
+const COMPARISONS = new Set([
+  ts.SyntaxKind.EqualsEqualsEqualsToken,
+  ts.SyntaxKind.ExclamationEqualsEqualsToken,
+  ts.SyntaxKind.EqualsEqualsToken,
+  ts.SyntaxKind.ExclamationEqualsToken,
+  ts.SyntaxKind.InKeyword, // `"email" in state`
 ])
 const words = (text: string) => /[A-Za-z]{2,}/.test(text)
 // Outside JSX, a string is copy when it reads like a sentence (a capital followed by a lowercase letter): class lists,
@@ -57,8 +71,13 @@ const isString = (node: ts.Node) =>
   ts.isStringLiteral(node) ||
   ts.isNoSubstitutionTemplateLiteral(node) ||
   ts.isTemplateExpression(node)
+// A template's own text: its literal parts, without the embedded expressions (`${Math.floor(n)}` is code, not copy).
 const textOf = (node: ts.Node) =>
-  ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) ? node.text : node.getText()
+  ts.isTemplateExpression(node)
+    ? [node.head.text, ...node.templateSpans.map((span) => span.literal.text)].join("")
+    : ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)
+      ? node.text
+      : node.getText()
 
 /** Hard-coded copy in a TSX file, parsed with TypeScript: JSX text, any string in JSX children or copy attributes
  * (ternaries and `&&` included), and sentence-like strings anywhere else (constants, default parameters). */
@@ -73,6 +92,9 @@ function hardCodedStrings(code: string): string[] {
         (ts.isCallExpression(parent) || ts.isNewExpression(parent)) &&
         parent.arguments?.some((a) => a === n)
       )
+        return "argument"
+      // An operand of a comparison (`link === "invalid"`, `"email" in state`) is compared, not rendered.
+      if (ts.isBinaryExpression(parent) && COMPARISONS.has(parent.operatorToken.kind))
         return "argument"
       if (ts.isJsxAttribute(parent)) return parent
       if (
@@ -89,7 +111,8 @@ function hardCodedStrings(code: string): string[] {
       !node.parent ||
       ts.isImportDeclaration(node.parent) ||
       ts.isExportDeclaration(node.parent) ||
-      ts.isExpressionStatement(node.parent)
+      ts.isExpressionStatement(node.parent) ||
+      ts.isLiteralTypeNode(node.parent) // a type, such as Pick<Props, "searchParams">
     if (isString(node) && !skip) {
       const text = textOf(node)
       const target = renderedIn(node)
@@ -119,6 +142,9 @@ describe("chrome copy", () => {
       const T = "Saved"
       const a = (x: number, b: number) => x > b && b < x
       const fail = () => new Error("Developer message, never rendered")
+      type P = Pick<Props, "searchParams">
+      const clock = \`\${Math.floor(n / 60)}:\${n % 60}\`
+      const said = \`Hello \${name}\`
       const C = ({ name, ok, err, closeLabel = "Close" }: Props) => (
         <div className={cn("flex gap-2", ok && "mt-4")} data-slot="x" aria-current={ok ? "page" : undefined}>
           <a href="https://x.example">Visit us</a>
@@ -130,10 +156,13 @@ describe("chrome copy", () => {
           <Page eyebrow="Error" lede={"Try later."} />
           <svg viewBox="0 0 32 32" shapeRendering="crispEdges"><path d="M1 8h5v2H1zM8 1h2v5H8z" /></svg>
           <button aria-label={"Open"} title='Shut'>{around(name, "maker")}</button>
+          <input id="email" name="Email" autoComplete="email" disabled={name === "Locked"} />
+          <label htmlFor="Email">{"Email"}</label>
         </div>
       )`
     expect(hardCodedStrings(code)).toEqual([
       "Saved",
+      "Hello ", // a template's literal text; the clock template has none
       "Close",
       "Visit us",
       "Hello",
@@ -145,6 +174,7 @@ describe("chrome copy", () => {
       "Try later.",
       "Open",
       "Shut",
+      "Email",
     ])
   })
 

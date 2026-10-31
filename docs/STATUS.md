@@ -1,8 +1,8 @@
 # Project Status — Print Shop Atlas
 
 **Updated:** 2026-10-31
-**Current phase:** **D-025 approved and landed (2026-10-30).** The brand and validation set are implementation baselines. D-028 is confirmed with clarifications and the landscape side panel decided (D-031); both are in spec v1.3, and the side panel is validated in prototype renders. The frontend stack is locked (D-032, ADR-0006) and landed. **The ticket backlog is published** (`.scratch/atlas-v1/`, 78 tickets: P0 68 · P1 2 · P2 8; owner approved the breakdown with revisions on 2026-10-30, D-033). Ticket 01 landed (`9d7ba6b`); the owner-requested ADR-0007 security review landed as lane `adr-0007-security-review` (D-034). Tickets 02 (offline setup, CI file, quality gates) and 03 (taxonomy from `content/`) landed; ticket 04 (site chrome, message catalogue) landed (`8fa45c7`). The owner accepted D-034 and D-036 and approved five taxonomy concepts for development and demo use; the definitions are not approved (D-035, 2026-10-31). Ticket 17 (About and methodology) landed (`96bc9c7`); ticket 05 (place gazetteer) lands with lane `t05-place-gazetteer`. Now: ticket 07 (magic-link sign-in); then 06 and 08.
-**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`, then the D-025 stack `0a76790`, `5d2af8c`, `578f612`, `b363aef`, `5735eb4`, `b8cfb98`, `c122241`, `1b43bbc`, `5f81c25`, `fc0b40f`, then `arch-stack-nextjs-shadcn` `c32b355` … `bd16f73`. then `tickets-atlas-v1` `037270c`, then `t01-walking-skeleton` `9d7ba6b` (ticket 01), then `adr-0007-security-review` `70ef0ad`, then `t02-offline-setup-ci` `d322284` (ticket 02), then `t03-taxonomy-content-sync` `6c416ee` (ticket 03, status `blocked` on the owner's approval of definitions), then `t04-site-chrome` `8fa45c7` (ticket 04), then `owner-rulings-git-index` `aa14e98` (owner rulings, git index note, taxonomy decision pack), then `t17-about-methodology` `96bc9c7` (ticket 17), then `t05-place-gazetteer` (ticket 05; its landed commit is recorded by the next lane).
+**Current phase:** **D-025 approved and landed (2026-10-30).** The brand and validation set are implementation baselines. D-028 is confirmed with clarifications and the landscape side panel decided (D-031); both are in spec v1.3, and the side panel is validated in prototype renders. The frontend stack is locked (D-032, ADR-0006) and landed. **The ticket backlog is published** (`.scratch/atlas-v1/`, 78 tickets: P0 68 · P1 2 · P2 8; owner approved the breakdown with revisions on 2026-10-30, D-033). Ticket 01 landed (`9d7ba6b`); the owner-requested ADR-0007 security review landed as lane `adr-0007-security-review` (D-034). Tickets 02 (offline setup, CI file, quality gates) and 03 (taxonomy from `content/`) landed; ticket 04 (site chrome, message catalogue) landed (`8fa45c7`). The owner accepted D-034 and D-036 and approved five taxonomy concepts for development and demo use; the definitions are not approved (D-035, 2026-10-31). Ticket 17 (About and methodology) landed (`96bc9c7`); ticket 05 (place gazetteer) landed (`39bbece`); ticket 07 (magic-link sign-in) lands with lane `t07-magic-link-sign-in`. Next: 06 (demo fixtures and visibility guard) and 08 (Explore list with neutral ranking).
+**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`, then the D-025 stack `0a76790`, `5d2af8c`, `578f612`, `b363aef`, `5735eb4`, `b8cfb98`, `c122241`, `1b43bbc`, `5f81c25`, `fc0b40f`, then `arch-stack-nextjs-shadcn` `c32b355` … `bd16f73`. then `tickets-atlas-v1` `037270c`, then `t01-walking-skeleton` `9d7ba6b` (ticket 01), then `adr-0007-security-review` `70ef0ad`, then `t02-offline-setup-ci` `d322284` (ticket 02), then `t03-taxonomy-content-sync` `6c416ee` (ticket 03, status `blocked` on the owner's approval of definitions), then `t04-site-chrome` `8fa45c7` (ticket 04), then `owner-rulings-git-index` `aa14e98` (owner rulings, git index note, taxonomy decision pack), then `t17-about-methodology` `96bc9c7` (ticket 17), then `t05-place-gazetteer` `39bbece` (ticket 05), then `t07-magic-link-sign-in` (ticket 07; its landed commit is recorded by the next lane).
 **Issue tracker:** local Markdown (`docs/agents/issue-tracker.md`): `.scratch/atlas-v1/spec.md` (milestones, dependency graph, rules) and `.scratch/atlas-v1/issues/01-…78-…`. Consistency check: `python3 docs/review/tools/check-tickets.py`.
 **Brand gate:** Direction A + Mark 1 **approved with conditions** (ADR-0003). Small-size mark approved (D-029). Validation designs **approved** (D-025, 2026-10-30).
 **Production launch:** Not authorized. Landing a lane never authorises deployment.
@@ -65,7 +65,7 @@
 - [ ] **You:** supply the owner inputs listed in `.scratch/atlas-v1/spec.md` §8 when available (name/domain, tiles, PREPTA URL, licensed data, legal, hosting, SMTP, git remote).
 
 ## Human input required before public deployment
-Approved name/domain (D-001), approved taxonomy definitions (D-035: five concepts approved for development and demo only; production sync needs the owner's review of `docs/review/TAXONOMY-DECISION-PACK.md`), PREPTA URL and brand assets (D-008), licensed starter dataset and gazetteer source licence (D-009), data controller + contact email + privacy/terms review incl. GDPR Art. 14 approach (D-010), tile provider (DP-16), SMTP provider (DP-29), EU hosting region (DP-28), trademark clearance of name and mark (Gate C).
+Approved name/domain (D-001), Supabase Auth CAPTCHA or another fix for the residual sign-in existence check (D-037), approved taxonomy definitions (D-035: five concepts approved for development and demo only; production sync needs the owner's review of `docs/review/TAXONOMY-DECISION-PACK.md`), PREPTA URL and brand assets (D-008), licensed starter dataset and gazetteer source licence (D-009), data controller + contact email + privacy/terms review incl. GDPR Art. 14 approach (D-010), tile provider (DP-16), SMTP provider (DP-29), EU hosting region (DP-28), trademark clearance of name and mark (Gate C).
 
 ## Visual QA artifacts
 - Gate A concepts: `docs/brand/screenshots/concept-a/`, `docs/brand/screenshots/concept-b/` (each with `REVIEW.md`), `docs/brand/screenshots/marks-board-1440.png`.
@@ -254,3 +254,28 @@ Approved name/domain (D-001), approved taxonomy definitions (D-035: five concept
 - **FR states:** FR-054 done except the production gazetteer data (D-009). FR-037 collision part done.
 - **Commands:** `pnpm check` 0 (73 unit) · `pnpm test:integration` 0 (43) · `pnpm test:db` PASS (13) · `pnpm db:advisors` 0 (one INFO: `coverage_areas` has RLS without policies, on purpose) · `pnpm test:e2e` 0 (265) · `pnpm budget` 0. The migration rollback was dry-run in a rolled-back transaction. Two-axis review: see LANE-LOG.
 - **Owner input:** a licensed gazetteer source (D-009) before production.
+
+### 2026-10-31 — Ticket 07 magic-link sign-in (lane `t07-magic-link-sign-in`)
+- **Built** (design and limits: `docs/AUTH.md`):
+  - `/login` and `/auth/callback` with Supabase Auth one-time links, sent through our own `MailTransport` (`LocalInbox` to Mailpit, `FakeTransport` for tests);
+  - "sent" only after the transport accepts the mail, and a truthful failure;
+  - the same answer for known and unknown addresses;
+  - rate limits of 5 per address and 20 per IP per hour, in Postgres with hashed keys;
+  - verified sessions in httpOnly cookies, sign-out, and same-site redirects only;
+  - "For shop owners" in the header;
+  - transactional mail with the COPY §11 subject and the §9 footer.
+- **After review:**
+  - Public sign-up and the Supabase email provider are off, so the public Auth API creates no account, starts no session and sends no mail.
+  - Links are spent on a confirm page's POST, not by opening them.
+  - Proxy sends no-store headers with session cookies.
+  - Rate-limit keys are HMAC fingerprints (`ABUSE_HMAC_SECRET`), and the page says when to try again.
+  - The approved "sent" panel has the contour field, a countdown and "Use a different email".
+  - Decision D-037.
+- **New dependency:** `@supabase/ssr` 0.12.7 (Supabase Auth cookies for Next.js; part of the locked stack's Supabase Auth).
+- **FR states:** FR-024 sign-in done (claims: ticket 33). FR-047 done for sign-in mail.
+- **Commands (after the review fixes):** `pnpm check` 0 (81 unit) · `pnpm test:integration` 0 (62) · `pnpm test:db` PASS (17) · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (337) · `pnpm budget` 0 (baselines added for `/login` and `/auth/callback`). Two-axis review: see LANE-LOG.
+- **Follow-up:** one e2e repeat showed a truthful "couldn't send" on WebKit under 36 parallel journeys, and it was not reproduced. The server now logs the failed step, so watch the next runs.
+- **Owner input:**
+  - a production mail provider and DNS (DP-29); until then production sends nothing and says so;
+  - Supabase Auth CAPTCHA to close the residual `/otp` existence check (D-037);
+  - the §9 footer wording for sign-in mail (D-037).

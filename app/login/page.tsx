@@ -1,0 +1,44 @@
+import type { Metadata } from "next"
+import { Suspense } from "react"
+
+import { signOut } from "@/app/login/actions"
+import { SignInForm, SignInIntro } from "@/components/auth/sign-in-form"
+import { ContourField } from "@/components/brand/contour-field"
+import { Button } from "@/components/ui/button"
+import { verifiedUser } from "@/lib/auth/server"
+import { around, messages } from "@/lib/messages"
+
+// Ticket 07 (FR-024): owners sign in with a one-time email link. Discovery never needs this page. The session is read
+// at request time, so it streams in behind Suspense; the fallback is the same heading and lede.
+export const metadata: Metadata = { title: messages.auth.title, robots: { index: false } }
+
+export default function LoginPage({ searchParams }: PageProps<"/login">) {
+  return (
+    <main id="main" className="page-container flex-1 py-16 md:py-24">
+      <p className="t-label text-muted-foreground">{messages.auth.eyebrow}</p>
+      <Suspense fallback={<SignInIntro />}>
+        <SessionPanel searchParams={searchParams} />
+      </Suspense>
+    </main>
+  )
+}
+
+async function SessionPanel({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
+  const user = await verifiedUser()
+  if (!user) {
+    const { link } = await searchParams
+    return <SignInForm linkInvalid={link === "invalid"} contour={<ContourField seed="inbox" />} />
+  }
+  const [before, after] = around(messages.auth.signedInBody, "email")
+  const signedInAs = `${before}${user.email}${after}`
+  return (
+    <>
+      <SignInIntro title={messages.auth.signedInTitle} lede={signedInAs} />
+      <form action={signOut} className="mt-8">
+        <Button type="submit" variant="secondary">
+          {messages.auth.signOut}
+        </Button>
+      </form>
+    </>
+  )
+}

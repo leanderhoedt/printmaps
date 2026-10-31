@@ -40,5 +40,39 @@
     "errorLede": "Nothing you did caused this. Please try again.",
     "errorAction": "Try again",
     "unavailable": "Print Shop Atlas is temporarily unavailable. Please try again in a minute."
+  },
+  "auth": {
+    "eyebrow": "For shop owners",
+    "title": "Sign in",
+    "lede": "Enter your work email. We'll email you a one-time sign-in link. No password.",
+    "emailLabel": "Work email",
+    "submit": "Email me a sign-in link",
+    "sending": "Sending…",
+    "sentTitle": "Check your inbox.",
+    "sentBody": "We sent a sign-in link to {email}. It expires in 60 minutes.",
+    "sendAgain": "Send again",
+    "failedTitle": "We couldn't send the email.",
+    "failedBody": "Nothing was sent. Try again in a minute.",
+    "limitedTitle": "Too many sign-in requests.",
+    "limitedBody": "Nothing was sent. Try again in {wait}.",
+    "invalidEmail": "Enter an email address, like name@example.com.",
+    "linkInvalid": "This sign-in link has expired or was already used. Ask for a new one below.",
+    "signedInTitle": "You're signed in.",
+    "signedInBody": "Signed in as {email}.",
+    "signOut": "Sign out",
+    "minute": "1 minute",
+    "minutes": "{n} minutes",
+    "resendIn": "Available again in {time}",
+    "differentEmail": "Use a different email",
+    "sentHint": "Didn't get it? Check spam, or wait a minute and send again.",
+    "confirmTitle": "Finish signing in",
+    "confirmLede": "Sign in to Print Shop Atlas as {email}.",
+    "confirmButton": "Sign in",
+    "confirmNote": "Didn't ask for this link? Close this page; nothing happens until you press Sign in."
+  },
+  "mail": {
+    "footer": "Print Shop Atlas is a free resource, a project by PREPTA. You're receiving this because of your listing request.",
+    "signInSubject": "Your Print Shop Atlas sign-in link",
+    "signInBody": "Use this link to sign in to Print Shop Atlas. It works once and expires in 60 minutes.\n\n{link}\n\nIf you didn't ask for it, you can ignore this email."
   }
 }

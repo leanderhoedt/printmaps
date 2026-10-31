@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 
+import { sessionClient } from "@/lib/auth/server"
 import { messages } from "@/lib/messages"
 import { isPublishedSlug } from "@/lib/shops/listing-status"
 
@@ -8,6 +9,7 @@ import { isPublishedSlug } from "@/lib/shops/listing-status"
 // listing is rewritten to a path with no route, which Next.js answers with its 404 page and a real 404 status, the same
 // for unknown and unpublished slugs (FR-019). Ticket 31 adds 308 (slug history) and 410 (archived) here.
 export async function proxy(request: NextRequest) {
+  if (!request.nextUrl.pathname.startsWith("/shops/")) return refreshSession(request)
   const slug = request.nextUrl.pathname.split("/")[2] ?? ""
   try {
     if (await isPublishedSlug(slug)) return NextResponse.next()
@@ -26,5 +28,27 @@ export async function proxy(request: NextRequest) {
   return NextResponse.rewrite(new URL("/_listing-not-found", request.url))
 }
 
-// Every path under a listing, so a later sub-route (share card, Open Graph image) cannot skip the check.
-export const config = { matcher: "/shops/:slug/:path*" }
+/**
+ * Ticket 07: on the routes that read the owner session, the session is refreshed here and the new cookies are written
+ * to the request and the response, because a Server Component cannot write cookies. This is not an authorisation
+ * check: the page and every action verify the user themselves (D-034).
+ */
+async function refreshSession(request: NextRequest) {
+  let response = NextResponse.next({ request })
+  const supabase = sessionClient({
+    getAll: () => request.cookies.getAll(),
+    setAll: (list, headers) => {
+      for (const { name, value } of list) request.cookies.set(name, value)
+      response = NextResponse.next({ request })
+      for (const { name, value, options } of list) response.cookies.set(name, value, options)
+      // No shared cache may keep a response that carries a session (Cache-Control: private, no-store, …).
+      for (const [key, value] of Object.entries(headers)) response.headers.set(key, value)
+    },
+  })
+  await supabase.auth.getUser()
+  return response
+}
+
+// Every path under a listing, so a later sub-route (share card, Open Graph image) cannot skip the check; and the
+// routes that read the owner session.
+export const config = { matcher: ["/shops/:slug/:path*", "/login"] }

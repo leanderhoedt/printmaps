@@ -642,3 +642,45 @@ Content: ticket 05 (`.scratch/atlas-v1/issues/05-place-gazetteer.md`).
 | P9 | Ticket 10 hand-off named the wrong error | Low | 42501 without the grant; "outside the coverage countries" with the grant and no policy |
 
 Unresolved critical/high findings: **none**.
+
+## t07-magic-link-sign-in
+
+Content: ticket 07 (`.scratch/atlas-v1/issues/07-magic-link-sign-in.md`).
+- `/login`, the `/auth/callback` confirm page, and the Server Actions.
+- `lib/auth`, `lib/mail` (transport and templates), and the rate-limit migration.
+- Proxy session refresh, Supabase Auth settings, and the S6 contour field port.
+- Tests and docs (docs/AUTH.md, D-037).
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude, Node 24.14.1) | First commit `8d498fa`: `pnpm check` 0 (80) · `pnpm test:integration` 0 (57) · `pnpm test:db` PASS · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (307) · `pnpm budget` 0. After the review fixes: `pnpm check` 0 (81 unit) · `pnpm test:integration` 0 (62) · `pnpm test:db` PASS (17) · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (337) · `pnpm budget` 0 (baselines added for `/login` and `/auth/callback`). The sign-in e2e passed 216/216 over 3 repeats; one earlier repeat showed a truthful "couldn't send" on WebKit under 36 parallel journeys, cause not reproduced, so failures are now logged by step |
+| Review | Two-axis `/code-review` of `39bbece...8d498fa`. Standards (security focus): 2 medium, 6 low. Spec: 1 high, 6 medium, 5 low. Fixed or recorded (below). Spec re-check of `91e144a`: the high is resolved for landing (residual recorded); new: 1 medium (ticket 66 did not list the D-037 CAPTCHA as a launch blocker; fixed) and 2 lows (the address in the link URL, documented and handed to tickets 61 and 66; the unexplained WebKit send failure, now logged by step and listed in STATUS next actions). Standards re-check of `91e144a`: all eight resolved; a hung Auth server can still hold a refresh for about 30 s through auth-js retries (low, kept). New lows, fixed: only an account created by this request is deleted after a failed send; the address in the link URL is documented and handed to tickets 61 and 66 |
+| Landed | By `but land t07-magic-link-sign-in --yes` after `but pull --check`; the next lane records the landed commit in STATUS |
+
+### Findings and resolutions (two-axis code review of ticket 07)
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| P1 | The public Supabase Auth API bypassed the lane. `/signup` gave an auto-confirmed session for any address (account takeover in advance), enumerated addresses, and `/otp` sent Supabase's own mail outside our limits | High (spec) | `enable_signup = false` and the email provider off (`supabase/config.toml`). Probed and tested: no account, no session and no mail through the public API, and our admin-link flow still works. Residual: `/otp` with `create_user: false` still distinguishes addresses (GoTrue looks the user up first). Recorded as an owner decision: Auth CAPTCHA (D-037, docs/AUTH.md) |
+| S1 | Proxy dropped @supabase/ssr's no-store headers, so a prefetch with a refreshed session was cacheable for a year | Medium | Headers copied onto the response; tested through `proxy()` with an expired session |
+| S2 | The one-time token was spent on GET: mail scanners and login CSRF | Medium | The confirm page; the token is spent by an origin-checked POST, and the verified user must match the address shown |
+| P2 | Accounts were made when a link was requested, even when nothing was sent | Medium | The new account is deleted when the send fails (tested). Purge of unused unconfirmed accounts handed to ticket 61. Docs corrected |
+| P3 / S6 | Unsalted SHA-256 keys (FR-051.1 asks for HMAC) | Medium | HMAC-SHA-256 keyed with `ABUSE_HMAC_SECRET` (`.env.example`, README, `pnpm db:env`); tested |
+| P4 | The "sent" state differed from the approved claim.html | Medium | State panel with the S6 contour field (ported from `signatures.js`, parity test), h1 "Check your inbox.", countdown "Available again in m:ss", "Use a different email", the hint line |
+| P5 | Session and authorisation boundaries were barely tested | Medium | Forged cookie (e2e), forged and revoked tokens (integration), Proxy refresh headers (integration), and a pgTAP file for the new table and function (4 tests) |
+| P6 | Failure states never ran in a browser | Medium | The rate-limit state runs in the browser at every width with axe; send-failed shares the banner (unit) and the action path (integration) |
+| P7 | Ticket claimed review, landing and runs not yet recorded | Medium | STATUS and LANE-LOG carry the commands and results; the final status lands with the lane, as for earlier tickets |
+| S3 | `x-forwarded-for` can be chosen off Vercel; lockout by filling an address's limit | Low | Documented in docs/AUTH.md; ticket 66 checks the host |
+| S4 | No fail-fast timeouts on Auth and database calls | Low | 5-second fetch timeout on the session and service clients, `db.timeout` on the service client; the inbox timeout is tested with a hanging server |
+| S5 | A missing `NEXT_PUBLIC_SITE_URL` threw after the slot was taken | Low | Checked first, truthful failure, nothing counted (tested) |
+| S7 | Tests could not catch a missing refresh or an untested timeout | Low | Both tested now |
+| S8 | `safeNext` unused; redundant table grant; `connection()` "redundant" | Low | `next` is carried through the confirm page for later tickets; the grant is removed; `connection()` kept, because without it Next.js reported `Date.now()` while prerendering (observed) |
+| P8 | The §9 footer reads oddly on sign-in mail | Low, owner | Kept verbatim; owner question in D-037 |
+| P9 | "Try again in an hour" was not a real cooldown | Low | The function returns the wait; the page says "Try again in N minutes" |
+| P10 | The service role used by a public action was not recorded | Low | D-037 |
+| P11 | A failed resend leaves the earlier link dead | Low, documented | docs/AUTH.md; "Nothing was sent" stays true |
+| P12 | `/explore` no-cookie check had no owner | Low | Hand-off in ticket 08 |
+| also | An existing S4 integration test signed in with a password, which is now off | n/a | It signs in with an admin link, like owners |
+| process | A stray `git rm --cached app/auth/callback/route.ts` wrote the raw index while the route became a page | n/a | Reported to the owner. The index is not used by GitButler (GIT-INDEX.md), and the lane carries the deletion through `but` |
+
+Unresolved critical/high findings: **none** (P1 fixed; its residual is an owner decision, recorded as D-037).

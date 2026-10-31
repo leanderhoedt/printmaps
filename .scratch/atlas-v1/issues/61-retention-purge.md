@@ -30,3 +30,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from ticket 07 (Claude, 2026-10-31):** purge `sign_in_requests` rows older than an hour on a schedule (today they go only on the next sign-in request), and unconfirmed `auth.users` accounts that never signed in, after the 60-minute link has expired. Access logs keep sign-in link URLs, which carry the address: set their retention (docs/AUTH.md).

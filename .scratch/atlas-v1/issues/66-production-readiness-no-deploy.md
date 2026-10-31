@@ -32,3 +32,5 @@
 
 ## Comments
 - **Hand-off from ticket 17 (Claude, 2026-10-31):** the checklist confirms that every feature `/about` and `/methodology` describe exists before launch: suggesting a shop, claims, search and ranking, the evidence labels, and the correction, report and removal forms. Otherwise the pages are edited first. Only the forms are marked "being built" today.
+- **Hand-off from ticket 07 (Claude, 2026-10-31):** the checklist compares the hosted Supabase Auth settings with docs/AUTH.md: sign-up off, email provider off, `otp_expiry` 3600, and `token_verifications` raised for launch traffic. It also confirms that the host overwrites `x-forwarded-for` (or the per-IP limit moves to a header the host sets), and that `ABUSE_HMAC_SECRET` and the mail transport are configured.
+- **Launch blocker from ticket 07 (D-037):** Supabase Auth CAPTCHA (or another owner-approved fix) closes the residual `/auth/v1/otp` existence check before launch ("Prevent account enumeration", owner 2026-10-31). Also: the platform's access-log retention covers the sign-in link URL, which carries the address (docs/AUTH.md).
