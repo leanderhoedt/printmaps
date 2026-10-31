@@ -299,5 +299,53 @@
     "inHouseTooltip": "Production happens at this shop, as reported.",
     "outsourcedTooltip": "The shop arranges this through a partner.",
     "unknownTooltip": "No source says who does this work."
+  },
+  "admin": {
+    "eyebrow": "Atlas admin",
+    "title": "Admin",
+    "shellTitle": "Moderation",
+    "signedInAs": "Signed in as {email} · {roles}.",
+    "roles": {
+      "editor": "editor",
+      "admin": "admin"
+    },
+    "sessionEnds": "This admin session ends at {time} UTC, 12 hours after you signed in. Then sign in again.",
+    "queuesTitle": "Queues",
+    "queuesEmptyTitle": "No queues yet.",
+    "queuesEmptyBody": "Nominations, claims and corrections appear here as their review tools are built.",
+    "mfaLink": "Two-step verification",
+    "signOut": "Sign out",
+    "mfaRequiredTitle": "Two-step verification required.",
+    "mfaRequiredBody": "Editor and admin pages need a code from an authenticator app as well as the sign-in link, so a stolen mailbox can't open them.",
+    "mfaContinue": "Continue to two-step verification",
+    "mfa": {
+      "title": "Two-step verification",
+      "enrolTitle": "Set up two-step verification",
+      "enrolLede": "Add Print Shop Atlas to an authenticator app on your phone. You need the set-up code your admin gave you, and then a code from the app each time you sign in to the admin.",
+      "enrolStart": "Continue",
+      "enrolScan": "Scan this QR code with your authenticator app, or enter the key by hand.",
+      "qrAlt": "QR code that adds Print Shop Atlas to an authenticator app",
+      "key": "Key",
+      "enrolConfirm": "Turn on two-step verification",
+      "challengeTitle": "Enter your authenticator code",
+      "challengeLede": "Open your authenticator app and enter the 6-digit code for Print Shop Atlas.",
+      "codeLabel": "6-digit code",
+      "verify": "Verify",
+      "checking": "Checking…",
+      "codeFormat": "Enter the 6 digits from your app.",
+      "codeInvalid": "That code didn't work. Codes change every 30 seconds: enter the current one.",
+      "failed": "Something went wrong. Nothing changed. Try again.",
+      "onTitle": "Two-step verification is on.",
+      "onBody": "Authenticator added on {date}.",
+      "lost": "Lost or changed your phone? Ask an admin to reset two-step verification. They check who you are first; there is no email reset.",
+      "back": "Back to admin",
+      "setupCodeLabel": "Set-up code from your admin",
+      "setupCodeHint": "12 letters and digits, given to you in person or by phone. It works once, for 24 hours.",
+      "setupInvalid": "That set-up code isn't valid, or it has expired or been used. Ask your admin for a new one.",
+      "pendingTitle": "Finish setting up two-step verification",
+      "pendingLede": "An authenticator was added to this account without a set-up code. If you added it, enter your set-up code and the current code from that app. If you didn't, don't continue: ask an admin to reset two-step verification.",
+      "finish": "Finish set-up",
+      "onLede": "Each admin sign-in asks for a code from your authenticator app."
+    }
   }
 }

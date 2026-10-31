@@ -4,9 +4,22 @@ import type { ReactNode } from "react"
 import { around, messages } from "@/lib/messages"
 
 /** Error banner (COMPONENT-STATES §6): error rule, icon, plain text; the form around it is the recovery action. */
-export function AlertBanner({ title, children }: { title?: ReactNode; children?: ReactNode }) {
+export function AlertBanner({
+  title,
+  children,
+  id,
+}: {
+  title?: ReactNode
+  children?: ReactNode
+  /** For `aria-describedby` on the fields the error belongs to (docs/02: invalid fields link their message). */
+  id?: string
+}) {
   return (
-    <div role="alert" className="flex gap-3 border-l-4 border-destructive bg-card px-4 py-3">
+    <div
+      id={id}
+      role="alert"
+      className="flex gap-3 border-l-4 border-destructive bg-card px-4 py-3"
+    >
       <CircleAlertIcon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-destructive" />
       <p>
         {title ? <strong className="block font-semibold">{title}</strong> : null}

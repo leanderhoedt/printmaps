@@ -336,7 +336,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 13 | Capability filters with in-house semantics and accurate counts | B | L | ready-for-agent | 08 |
 | 14 | Precision-aware distance for city-level listings (D-028) | B | M | ready-for-agent | 08 |
 | 15 | Pagination, sort and API limits | B | M | ready-for-agent | 08 |
-| 16 | Editor and admin MFA with the admin shell | A | L | ready-for-agent | 10 |
+| 16 | Editor and admin MFA with the admin shell | A | L | done | 10 |
 | 17 | About and methodology pages | B | S | done | 04 |
 | 18 | Map completeness and accessible selection | B | L | ready-for-agent | 11 |
 | 19 | Unified specialty search (AM-16) | B | L | ready-for-agent | 12, 13 |

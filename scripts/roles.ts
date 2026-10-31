@@ -1,7 +1,9 @@
-// `pnpm roles grant|revoke <email> <editor|admin>` and `pnpm roles list` (ticket 10, FR-053.1–2, docs/ROLES.md): the only
-// way to change a role. It uses ROLES_DATABASE_URL, a privileged Postgres connection that the app never has; no API
+// `pnpm roles grant|revoke <email> <editor|admin>`, `pnpm roles list`, `pnpm roles setup-code <email>` and
+// `pnpm roles reset-mfa <email>` (tickets 10 and 16, FR-053.1–4, D-043, docs/ROLES.md): the only way to change a role,
+// the one-time set-up codes that register a second factor, and the lost-factor recovery. It uses ROLES_DATABASE_URL, a privileged Postgres connection that the app never has; no API
 // role (anon, authenticated, service_role) can write role_assignments. Every change writes an audit event (trigger),
 // with the operator's name as actor.
+import { randomInt } from "node:crypto"
 import { realpathSync } from "node:fs"
 import { userInfo } from "node:os"
 import { fileURLToPath } from "node:url"
@@ -37,12 +39,72 @@ export async function changeRole(
   })
 }
 
-/** Every role assignment, with the account's email. */
+/** Every role assignment, with the account's email and whether it has a registered second factor. */
 export const listRoles = (sql: Sql) =>
-  sql<{ email: string; role: Role; granted_at: Date; granted_by: string }[]>`
-    select u.email, r.role, r.granted_at, r.granted_by
+  sql<{ email: string; role: Role; granted_at: Date; granted_by: string; mfa: boolean }[]>`
+    select u.email, r.role, r.granted_at, r.granted_by,
+           exists (select 1 from public.staff_factors s join auth.mfa_factors f on f.id = s.factor_id
+                   where s.user_id = u.id and f.status = 'verified') as mfa
     from public.role_assignments r join auth.users u on u.id = r.user_id
     order by u.email, r.role`
+
+const SETUP_CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ" // Crockford base32: no I, L, O or U to misread
+const SETUP_CODE_HOURS = 24
+
+/**
+ * A one-time set-up code (D-043): the person enters it when adding their authenticator at /admin/mfa, and only a factor
+ * registered with it opens /admin. 60 random bits, stored as a hash, valid 24 hours, replacing any earlier code. Give it
+ * to the person outside email (in person, by phone or video), never through the mailbox it protects.
+ */
+export async function issueSetupCode(sql: Sql, email: string, actor: string) {
+  if (!actor.trim()) throw new Error("The operator name is empty.")
+  const code = Array.from({ length: 3 }, () =>
+    Array.from({ length: 4 }, () => SETUP_CODE_ALPHABET[randomInt(32)]).join(""),
+  ).join("-")
+  await sql.begin(async (tx) => {
+    const [user] = await tx<
+      { id: string }[]
+    >`select id from auth.users where lower(email) = lower(${email.trim()})`
+    if (!user) throw new Error(`No account uses ${email}.`)
+    await tx`insert into public.staff_enrolment_codes (user_id, code_hash, expires_at, created_by)
+             values (${user.id}, public.setup_code_hash(${code}),
+                     now() + make_interval(hours => ${SETUP_CODE_HOURS}), ${actor})
+             on conflict (user_id) do update
+             set code_hash = excluded.code_hash, expires_at = excluded.expires_at,
+                 created_by = excluded.created_by, created_at = now()`
+    // Who issued a code, and when, stays on record after a later code replaces it.
+    await tx`insert into public.audit_events (actor, action, subject_user, details)
+             values (${actor}, 'mfa.setup_code_issued', ${user.id},
+                     ${tx.json({ valid_hours: SETUP_CODE_HOURS })})`
+  })
+  return code
+}
+
+/**
+ * Lost-factor recovery (FR-053.4): removes every second factor of the account and ends all its sessions, in one
+ * transaction with an `mfa.reset` audit event, then issues a new set-up code. Only after the operator has confirmed who
+ * is asking, never by email alone (docs/ROLES.md). Returns how many factors were removed, and the code.
+ */
+export async function resetMfa(sql: Sql, email: string, actor: string) {
+  if (!actor.trim()) throw new Error("The operator name is empty.")
+  const removed = await sql.begin(async (tx) => {
+    const [user] = await tx<
+      { id: string }[]
+    >`select id from auth.users where lower(email) = lower(${email.trim()})`
+    if (!user) throw new Error(`No account uses ${email}.`)
+    await tx`select set_config('app.actor', ${actor}, true)` // names the operator on the mfa.removed events
+    const factors = await tx`delete from auth.mfa_factors where user_id = ${user.id} returning id`
+    await tx`delete from auth.sessions where user_id = ${user.id}` // refresh tokens go with their sessions
+    await tx`insert into public.audit_events (actor, action, subject_user, details)
+             values (${actor}, 'mfa.reset', ${user.id}, ${tx.json({ factors: factors.length })})`
+    return factors.length
+  })
+  return { factors: removed, code: await issueSetupCode(sql, email, actor) }
+}
+
+const handOver = (email: string, code: string) =>
+  `Set-up code for ${email}: ${code} (valid ${SETUP_CODE_HOURS} hours, works once). Give it to the person in person, ` +
+  `by phone or by video, never by email. They sign in, open /admin/mfa and enter it when adding their authenticator.`
 
 // Run as a script, not when a test imports the module.
 if (
@@ -61,8 +123,15 @@ if (
     if (action === "list") {
       for (const r of await listRoles(sql))
         console.log(
-          `${r.email}\t${r.role}\tgranted ${r.granted_at.toISOString()} by ${r.granted_by}`,
+          `${r.email}\t${r.role}\tgranted ${r.granted_at.toISOString()} by ${r.granted_by}\t${r.mfa ? "two-step on" : "no second factor yet"}`,
         )
+    } else if ((action === "reset-mfa" || action === "setup-code") && email) {
+      const actor = process.env.ROLES_ACTOR || userInfo().username
+      if (action === "reset-mfa") {
+        const { factors, code } = await resetMfa(sql, email, actor)
+        console.log(`Removed ${factors} second factor(s) of ${email} and ended its sessions.`)
+        console.log(handOver(email, code))
+      } else console.log(handOver(email, await issueSetupCode(sql, email, actor)))
     } else if ((action === "grant" || action === "revoke") && email && role) {
       const actor = process.env.ROLES_ACTOR || userInfo().username
       const changed = await changeRole(sql, action, email, role as Role, actor)
@@ -72,8 +141,16 @@ if (
           ? `${verb} ${email}.`
           : `No change: ${email} ${action === "grant" ? "already has" : "does not have"} ${role}.`,
       )
+      // A new editor or admin needs a set-up code for their authenticator, unless one is registered already.
+      if (
+        action === "grant" &&
+        !(await listRoles(sql)).some((r) => r.email === email.toLowerCase() && r.mfa)
+      )
+        console.log(handOver(email, await issueSetupCode(sql, email, actor)))
     } else {
-      console.error("Usage: pnpm roles grant|revoke <email> <editor|admin>, or pnpm roles list")
+      console.error(
+        "Usage: pnpm roles grant|revoke <email> <editor|admin>, pnpm roles setup-code|reset-mfa <email>, or pnpm roles list",
+      )
       process.exitCode = 1
     }
   } catch (error) {

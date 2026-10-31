@@ -1051,3 +1051,44 @@ Content: ticket 09 (`.scratch/atlas-v1/issues/09-shop-profile-complete.md`). The
 | Minimum order, Languages and shop type rows of the approved design | Spec (pass 2) | Low | No schema field yet: noted in the ticket for the owner-edit tickets, never guessed |
 | Catalogue number not a component; `underlineLink` repeats link classes; contact regexes in the page; two template helpers | Standards (pass 2) | Low | Kept: one use each today; the share card (ticket 24) is the second user of the number and extracts it then |
 | `siteUrl()` accepts `http://localhost:3000` in a production build | Spec (pass 2) | Low | Release gate (ticket 66) checks the production value |
+
+## t16-editor-mfa-admin
+
+Content: ticket 16 (`.scratch/atlas-v1/issues/16-editor-mfa-admin-shell.md`). Supabase MFA (TOTP) on; one server check for every `/admin` page, Server Action and Proxy decision (`lib/auth/staff.ts`, `lib/auth/staff-access.ts`): role, a TOTP factor registered with an operator's one-time set-up code, `aal2`, a sign-in under 12 hours old. Proxy: 404 for non-staff, 403 (the branded refusal page fetched from the configured origin) for staff without a factor, sign-out after 12 hours. `/admin` shell, `/admin/mfa` (set-up code, QR, first code; finish a factor added without a code; the sign-in challenge). Migration `20261031230000_staff_factors.sql`; `pnpm roles setup-code` and `reset-mfa`; account audit events; fixture TOTP secret. D-043; ADR-0007 amendment; security-review addendum.
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude, Node 24.14.1, workspace with this lane and `t24-share-profile` applied), final tree | `pnpm format:check` 0 · `pnpm typecheck` 0 · `pnpm lint` 0 · `pnpm test` 0 (248 unit) · `pnpm test:integration` 0 (118) · `pnpm test:db` PASS (50, incl. `staff_factors.test.sql`) · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (563 passed, 127 skipped: the 27 new ones in E2E-SKIPS.md) · `pnpm budget` 0 (new baselines for `/admin`, `/admin/mfa`, `/admin/forbidden`) · `pnpm secrets:scan` 0 |
+| Review | Two-axis `/code-review` of the first commit (`47f57be`), then a second two-axis pass on the revised design (`9c5baf0`); findings below. No critical or high finding in either pass |
+| Landed | By `but land t16-editor-mfa-admin --yes` after `but pull --check` |
+
+| Finding | Axis | Severity | Outcome |
+|---|---|---|---|
+| Whoever holds the mailbox could enrol first (before the person, after a reset or a self-removal), or enrol straight through Supabase Auth; only an accepted residual covered it | Spec | Medium-high | One-time set-up codes handed over outside email: a factor counts only once `register_staff_factor` registers it with the code (pgTAP, integration, e2e); self-service removal dropped; reset issues a new code. The mailbox path needs no accepted residual |
+| Factor changes made straight through Supabase Auth were not audited | Spec | Medium-high | Trigger on `staff_factors` audits registration and removal, whoever makes them (Supabase Auth's removals through a narrow insert policy). Codes typed straight against Supabase Auth's API stay unaudited: documented in D-043, and such a factor still cannot be registered |
+| The 403 fetch trusted the Host header's port | Both | Medium / Low | URL from `NEXT_PUBLIC_SITE_URL`; the e2e build serves and tests on that origin (:3100) |
+| A request header skipped Proxy for the refusal page | Standards | Low | Removed; `/admin/forbidden` renders only for staff without a factor |
+| Non-staff learned that the admin area exists (docs/03) | Standards | Low | Signed-out and no-role visitors get the ordinary 404 on every `/admin` path (e2e) |
+| Actions answer "failed", not 403; no shared guard; no admin RPC rule | Spec | Medium | Kept: a Server Action has no HTTP status (as D-040); each calls `readStaffSession`; no admin RPC exists, and tickets 25, 32 and 39 carry the rule |
+| Ticket marked done before review, STATUS and LANE-LOG | Both | Medium | Records written in the lane before landing; the ticket's evidence rewritten after the second pass |
+| Self-service factor removal not asked for, and it reopened the mailbox window | Spec | Medium | Dropped; replacing an authenticator is the admin's reset |
+| Proxy fetching its own page is a change to ADR-0007's model | Standards | Medium | Dated ADR-0007 amendment and security-review addendum |
+| Form errors were bare alerts, not the COMPONENT-STATES §6 banner | Standards | Medium | `AlertBanner` |
+| The verified-TOTP filter repeated in four places | Standards | Medium | `readStaffSession` returns `factor` and `pendingFactor` |
+| Every sign-in audited, owners included (docs/05 minimisation) | Spec | Low | Staff sign-ins only |
+| `getUser` twice per admin request; `staff()` name; `.env.example` said TOTP off; `AccountEvent` list | Standards | Low | One `getUser` in Proxy; `currentStaff`; updated; trimmed to the app's events |
+| 12-hour sign-out not tested end to end | Spec | Low | Kept: the decision is unit- and integration-tested; Proxy's branch is three lines |
+| `/admin` uses the public header and footer | Spec | Low | Kept: one design system (CLAUDE.md); the admin is isolated by route, check and noindex |
+| A failed role query reads as "no role" | Standards | Low | Kept: fails closed (404 now, so it reveals nothing) |
+| *Second pass* | | | |
+| An unregistered factor added at AAL2 beside the registered one would still open `/admin` (its codes also put `totp` in `amr`) | Spec | Medium | Any unregistered verified factor blocks access until registered or reset (unit, integration); `max_enrolled_factors = 1` (integration: refused even at AAL2) |
+| The non-staff 404 carried admin-only headers | Spec | Medium | The 404 is returned before those headers are set; e2e compares with a missing page's headers |
+| Field errors were not linked to their fields | Standards | Medium | `AlertBanner` takes an `id`; invalid fields point to it with `aria-describedby` |
+| Issuing a set-up code wrote no audit event, and a re-issue overwrote who issued it | Standards | Medium | `mfa.setup_code_issued` in the same transaction |
+| Admin pages copied the `SystemPage` layout | Standards | Medium | They use `SystemPage` |
+| The code hash had two sources of truth (SQL and TypeScript) | Standards | Low-medium | `public.setup_code_valid` checks a code; TypeScript only checks the length |
+| `audit_staff_factor()` kept default execute privileges; off-token `tracking-*` and `rounded-sm`; issuer literal; `AccountEvent` list; `grant` compared an untrimmed address | Standards | Low | Revoked; removed and `rounded-md`; `messages.brand.name`; trimmed list; trimmed |
+| No keyboard path in the admin e2e | Spec | Low | The set-up code is submitted with Enter |
+| D-043 called the change residual-free while listing residuals; set-up codes go beyond FR-053 | Spec | Low | Residuals listed plainly (direct Auth API actions unaudited, preview origin, 404 during outages); the owner asked to confirm the set-up-code step |
+| The seed's U-ADMIN factor has a public TOTP secret | Spec | Low | Ticket 66 hand-off: keep `seed.sql` away from production and branches (extend ticket 06's guard) |
+| `getClaims` falls back to `getUser` with HS256 keys (two Auth calls); staff opening `/admin/forbidden` directly get 200; no test fails if a future action skips the check | Both | Low | Kept: correct, admin-only traffic; the page says what the 403 would; hand-offs in tickets 25, 32 and 39 |

@@ -156,3 +156,21 @@ The ADR-0007 amendment asks for a migration and a security review for each new c
 | `projection_reader` still cannot read the stored point | Holds | pgTAP test 12 |
 
 Residual: a failed publish transaction can skip a number (sequences are not transactional); a gap says only that a publish was attempted, never which listing.
+
+## Addendum — 2026-10-31: the admin area and staff factors (ticket 16)
+
+Reviewed by Claude, with two independent review agents (standards and spec) on lane `t16-editor-mfa-admin`; the design changed after their first pass (set-up codes, 404 for non-staff, origin-pinned refusal fetch).
+
+| Check | Result | Evidence |
+|---|---|---|
+| A factor added straight through Supabase Auth (anyone with the mailbox) does not open `/admin` | Holds | `staff-mfa.test.ts`: an AAL2 session with an unregistered factor stays `needs_mfa` |
+| A second, unregistered factor beside the registered one blocks access; Supabase Auth allows one factor | Holds | `staff-mfa.test.ts` (enrol refused at AAL2; an inserted second factor blocks); unit |
+| Registration needs the account's own unexpired set-up code, once | Holds | pgTAP `staff_factors.test.sql` (wrong, another account's, expired, reused) |
+| No public role reads set-up codes or writes registrations; `service_role` cannot change or delete a registration | Holds | pgTAP `staff_factors.test.sql`; `public_access.test.sql` column allowlist |
+| `supabase_auth_admin` can write only `mfa.removed` audit rows | Holds | Column grant plus RLS insert policy (migration `20261031230000`); `staff-mfa.test.ts` removal through Supabase Auth's API |
+| Removing a factor removes its registration and is audited, whoever removes it | Holds | Cascade plus trigger; pgTAP and integration |
+| Proxy's 403 fetch cannot be pointed elsewhere | Holds | The URL comes from `NEXT_PUBLIC_SITE_URL`; no request header or Host value is used |
+| Non-staff learn nothing about `/admin` | Holds | e2e: signed-out and no-role accounts get the ordinary 404, with a missing page's headers, on `/admin`, `/admin/mfa`, `/admin/forbidden` and an unknown admin path |
+| Stale `aal2` tokens after a factor is removed or reset are refused | Holds | `staffAccess` needs a registered factor (unit); `reset-mfa` ends sessions at once (integration) |
+
+Residual: codes, factor additions and sign-ins made straight against Supabase Auth's API are limited by Supabase and are not in the atlas's audit log; such a factor neither counts nor can be registered without the set-up code. Hosted: the foreign key to `auth.mfa_factors` and the grant to `supabase_auth_admin` are verified locally only; ticket 66 runs the migration and `staff-mfa.test.ts`'s checks once against the hosted project.

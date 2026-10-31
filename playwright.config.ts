@@ -5,6 +5,9 @@ import { defineConfig, devices, type PlaywrightTestConfig } from "@playwright/te
 // Local Supabase credentials (`pnpm db:env`, gitignored) for tests that need them, such as the bundle secret scan.
 // next build and next start read .env.local themselves; CI writes it with `pnpm bootstrap` as well.
 if (existsSync(".env.local")) process.loadEnvFile(".env.local")
+// The production build serves on :3100, so that is the site's origin for the build and the tests: canonical and Open
+// Graph links, and the admin refusal page that Proxy fetches from this origin (ticket 16).
+process.env.NEXT_PUBLIC_SITE_URL = "http://localhost:3100"
 
 // Production build, served on :3100. It is always rebuilt and never reuses a running server, so a stale build cannot pass.
 // Uses the installed Google Chrome (no browser download, as docs/brand/tools/axe-check.mjs).

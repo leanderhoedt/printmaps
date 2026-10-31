@@ -34,3 +34,4 @@
 ## Comments
 - **Hand-off from D-037 (Claude, 2026-10-31):** only an editor's approval grants management rights. Test that a pending or rejected claim grants none.
 - **Hand-off from ticket 10 (Claude, 2026-10-31):** `shop_memberships` is not writable by any API role, `service_role` included. The claim decision needs an audited privileged path, for example a security-definer function owned by a dedicated role that checks the editor's role and MFA. Every membership change is audited by trigger.
+- **Hand-off from ticket 16 (Claude, 2026-10-31, D-043):** every editor or admin Server Action starts with `staffSession()` (`lib/auth/staff.ts`) and refuses unless `access.status === "allowed"`; pages under `/admin` get Proxy's 404/403 and still check themselves. Do not add an admin RPC callable by `authenticated`: write through the Server Action (service role, audited). New admin pages need no Proxy change (the matcher covers `/admin/:path*`).

@@ -3,6 +3,7 @@
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
+import { auditAccount } from "@/lib/auth/audit"
 import { captchaVerifier } from "@/lib/auth/captcha"
 import { safeNext } from "@/lib/auth/redirect"
 import { authClient } from "@/lib/auth/server"
@@ -48,10 +49,16 @@ export async function confirmSignIn(form: FormData) {
     redirect("/login?link=invalid")
   const auth = await authClient()
   const { data, error } = await auth.auth.verifyOtp({ token_hash: tokenHash, type })
-  if (error || data.user?.email !== email) {
+  if (error || !data.user || data.user.email !== email) {
     if (!error) await auth.auth.signOut({ scope: "local" })
     redirect("/login?link=invalid")
   }
+  // FR-053.6: editor and admin sign-ins are audited; owners' are not kept (docs/05 data minimisation).
+  const { data: roles } = await auth
+    .from("role_assignments")
+    .select("role")
+    .eq("user_id", data.user.id)
+  if (roles?.length) await auditAccount("auth.signed_in", data.user.id)
   redirect(safeNext(form.get("next")))
 }
 

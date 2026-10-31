@@ -249,6 +249,34 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"staff_enrolment_codes": {
+                  Row: {
+                    "code_hash": string,"created_at": string,"created_by": string,"expires_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code_hash": string,"created_at"?: string,"created_by": string,"expires_at": string,"user_id": string
+                  }
+                  Update: {
+                    "code_hash"?: string,"created_at"?: string,"created_by"?: string,"expires_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"staff_factors": {
+                  Row: {
+                    "factor_id": string,"registered_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "factor_id": string,"registered_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "factor_id"?: string,"registered_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"submissions": {
                   Row: {
                     "context": string | null,"created_at": string,"hinted_shop_id": string | null,"id": string,"identification": string | null,"name_key": string,"place_id": string,"possible_duplicate_of": string | null,"shop_name": string,"status": Database["public"]['Enums']["submission_status"],"website": string | null
@@ -402,10 +430,19 @@ isOneToOne: false
 "ranking_distance_m":
 { Args: { "anchor": unknown,"land_area_km2": number,"listing_precision": Database["public"]['Enums']["location_precision"],"published_point": unknown,"reference_point": unknown }; Returns: number
                            },
+"register_staff_factor":
+{ Args: { "account": string,"factor": string,"setup_code": string }; Returns: boolean
+                           },
 "search_shops":
 { Args: { "place_slug": string,"result_limit"?: number }; Returns: {
               "distance_m": number,"id": string,"total": number
             }[]
+                           },
+"setup_code_hash":
+{ Args: { "code": string }; Returns: string
+                           },
+"setup_code_valid":
+{ Args: { "account": string,"setup_code": string }; Returns: boolean
                            },
 "take_nomination_slot":
 { Args: { "key": string }; Returns: number

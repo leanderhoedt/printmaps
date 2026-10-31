@@ -85,6 +85,7 @@ Our form's limits are counted in Postgres (`take_sign_in_slot`, migration `20261
 - Proxy refreshes the session on `/login` (and later on owner routes) and sends no-store cache headers with session cookies (tested). It is not an authorisation boundary (D-034).
 - Public pages never read the session, so visitors get no cookie (e2e).
 - Auth, database, CAPTCHA and mail calls give up after 5 seconds (ADR-0007 F8).
+- **Editors and admins (ticket 16, FR-053.3–5, D-043):** every `/admin` page, Server Action and Proxy decision reads `lib/auth/staff.ts`: the user verified by the Auth server, the access token's signature checked (`getClaims`), roles from `role_assignments`, a TOTP factor registered with an operator's one-time set-up code (`staff_factors`) and `aal2`. The admin session lasts 12 hours from sign-in (the earliest `amr` time), then Proxy signs the person out. Supabase Auth refuses to add or remove a factor at AAL1 (`insufficient_aal`), and a factor added without the set-up code never counts, so a stolen mailbox cannot open `/admin`. Non-staff get the ordinary 404 there. Recovery: docs/ROLES.md.
 
 ## Mail
 
@@ -154,4 +155,5 @@ The always-fail and already-spent runs show that GoTrue asks Cloudflare and refu
 | `ABUSE_HMAC_SECRET` (long random value) | App environment |
 | SMTP provider, DNS (SPF, DKIM, DMARC), `MAIL_FROM` and the production transport (DP-29) | Owner choice, then a small transport ticket |
 | `NEXT_PUBLIC_SITE_URL` on the approved domain (D-001) | App environment |
+| MFA TOTP enrolment and verification on (`[auth.mfa.totp]`), `max_enrolled_factors = 1`, phone and WebAuthn factors off; each preview deployment's `NEXT_PUBLIC_SITE_URL` set to its own origin (the admin refusal page is fetched from it); migration `20261031230000_staff_factors.sql` applied (its foreign key to `auth.mfa_factors` and the grant to `supabase_auth_admin` are verified locally only); then `tests/integration/staff-mfa.test.ts`'s refusals (`insufficient_aal` at AAL1, an unregistered factor refused) checked once against the hosted project, and `pnpm roles setup-code` and `reset-mfa` tried once on a test account over the hosted `postgres` connection | Hosted Supabase Auth, ticket 66 |
 | Host overwrites `x-forwarded-for`; access-log retention; the privacy notice names Cloudflare Turnstile | Tickets 66, 61 and 60 |

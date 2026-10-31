@@ -138,10 +138,20 @@ select id, id, id::text, 'email', jsonb_build_object('sub', id::text, 'email', e
        '2026-08-01', '2026-08-01'
 from auth.users where email like '%@fixtures.example.test';
 
+-- Ticket 16 (FR-053.7): U-ADMIN has a verified TOTP factor with a fixture secret, so tests compute its codes with no
+-- external service (tests/support/totp.ts, FIXTURE_TOTP_SECRET). U-EDITOR has none: the S4 "editor without MFA" case.
+-- Local only: a real account's factor is enrolled by its owner at /admin/mfa.
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+values ('f0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000001', 'Fixture authenticator',
+        'totp', 'verified', '2026-08-01', '2026-08-01', 'JBSWY3DPEHPK3PXP'); -- gitleaks:allow (public test fixture)
+
 select set_config('app.actor', 'seed', false);
 insert into public.role_assignments (user_id, role, granted_by) values
   ('c0000000-0000-4000-8000-000000000001', 'admin', 'seed'),
   ('c0000000-0000-4000-8000-000000000002', 'editor', 'seed');
+-- U-ADMIN's fixture factor is registered, as if set up with an operator's set-up code (D-043).
+insert into public.staff_factors (factor_id, user_id) values
+  ('f0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000001');
 insert into public.shop_memberships (shop_id, user_id, granted_by) values
   ('d0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000003', 'seed'),
   ('d0000000-0000-4000-8000-000000000005', 'c0000000-0000-4000-8000-000000000004', 'seed');

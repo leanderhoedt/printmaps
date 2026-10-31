@@ -9,7 +9,7 @@ import type { Database } from "./types"
 /**
  * Server-only Supabase client with the service-role key, which bypasses RLS. Only for system work that no visitor role
  * may do itself: today, creating sign-in links and accounts and counting sign-in requests (ticket 07, D-037), and
- * writing nominations, consents and their request counts (ticket 26, D-040). Never for page reads, or for reading what
+ * writing nominations, consents and their request counts (ticket 26, D-040), and, for staff, writing account audit events and checking and registering set-up codes (ticket 16, D-043). Never for page reads, or for reading what
  * the public client can read (ADR-0007 §1). Fails fast like the public client (ADR-0007 F8).
  */
 export function serviceDb() {

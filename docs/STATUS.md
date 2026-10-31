@@ -352,3 +352,14 @@ Approved name/domain (D-001), the D-037 hosted verification (the owner condition
 - **FR states this wave:** FR-020, FR-022 and FR-023 partial (moderation 32, duplicate signals 37); FR-044 partial (share images 45); D-037's auth requirements implemented except claims (33, 39).
 - **Next (dependency-unblocked):** 08, 09, 16 (P0); 73 (P2, needs triage).
 - **Blockers:** the owner decisions in "Human input required" above (D-037 residual, D-035 definitions, D-041, production inputs). No deployment is authorised.
+
+### 2026-10-31 — Ticket 16 editor and admin MFA with the admin shell (lane `t16-editor-mfa-admin`)
+- **Built** (`docs/ROLES.md`, D-043):
+  - Supabase MFA (TOTP) on; one server check for every `/admin` page, Server Action and Proxy decision: role, a TOTP factor registered with a one-time set-up code, `aal2`, a sign-in under 12 hours old;
+  - set-up codes from `pnpm roles grant`, `setup-code` and `reset-mfa`, handed over outside email: a factor added by whoever holds the mailbox never opens `/admin`;
+  - Proxy: the ordinary 404 for anyone without a role, 403 with the branded refusal page for staff without a factor, sign-out after 12 hours;
+  - `/admin` shell (noindex, empty queue list), `/admin/mfa` (set-up code, QR code, first code; finishing a factor added without a code; the sign-in challenge);
+  - audit events for staff sign-ins, codes, registrations, removals (also those Supabase Auth makes), resets and role changes;
+  - fixture TOTP secret for U-ADMIN; lost-factor reset procedure, never email alone.
+- **FR states:** FR-053.3–7 done locally; hosted configuration pending (ticket 66, docs/AUTH.md).
+- **Commands:** see LANE-LOG.

@@ -5,12 +5,15 @@
     "/press": 200566,
     "/add-shop": 199015,
     "/login": 194997,
-    "/explore": 196855,
+    "/admin/mfa": 203772,
+    "/shops/[slug]": 191986,
     "/": 191986,
     "/_not-found": 191986,
     "/about": 192035,
+    "/admin": 200932,
+    "/admin/forbidden": 200932,
     "/auth/callback": 192903,
-    "/methodology": 192035,
-    "/shops/[slug]": 191986
+    "/explore": 196855,
+    "/methodology": 192035
   }
 }
