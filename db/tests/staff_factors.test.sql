@@ -1,0 +1,71 @@
+-- Ticket 16's rules on the Neon schema (D-043, ADR-0008; code in ticket 84): one factor per account; it counts only once
+-- registered with the account's own unexpired set-up code, used once; registration and removal are audited; the app can
+-- never remove a registered factor or rewrite a secret. Rolled back.
+begin;
+create extension if not exists pgtap with schema extensions;
+set search_path = extensions, public;
+grant usage on schema extensions to atlas_app;
+grant execute on all functions in schema extensions to atlas_app;
+select plan(12);
+
+delete from public.staff_enrolment_codes; -- whatever an earlier run left
+insert into public.staff_factors (id, user_id, secret_ciphertext)
+values ('f0000000-0000-4000-8000-0000000000e1', 'c0000000-0000-4000-8000-000000000002', 'ciphertext');
+insert into public.staff_enrolment_codes (user_id, code_hash, expires_at, created_by)
+values ('c0000000-0000-4000-8000-000000000002', public.setup_code_hash('ABCD-EFGH-JKMN'), now() + interval '1 day',
+        'tap'),
+       ('c0000000-0000-4000-8000-000000000005', public.setup_code_hash('OLD0-OLD0-OLD0'), now() - interval '1 second',
+        'tap');
+
+select is(public.setup_code_hash(' abcd efgh-jkmn '), public.setup_code_hash('ABCDEFGHJKMN'),
+          'set-up codes compare without case, spaces or dashes');
+select throws_ok($$ insert into public.staff_factors (user_id, secret_ciphertext)
+                    values ('c0000000-0000-4000-8000-000000000002', 'second') $$, '23505', null,
+                 'one factor per account');
+
+set local role atlas_app;
+select is(public.register_staff_factor('c0000000-0000-4000-8000-000000000002', 'WRONG-CODE-0000',
+                                       'f0000000-0000-4000-8000-0000000000e1'), false, 'a wrong code registers nothing');
+select is(public.register_staff_factor('c0000000-0000-4000-8000-000000000001', 'ABCD-EFGH-JKMN',
+                                       'f0000000-0000-4000-8000-0000000000e1'), false,
+          'another account''s code registers nothing');
+select is(public.register_staff_factor('c0000000-0000-4000-8000-000000000005', 'OLD0-OLD0-OLD0',
+                                       'f0000000-0000-4000-8000-0000000000e1'), false, 'an expired code registers nothing');
+select is(public.register_staff_factor('c0000000-0000-4000-8000-000000000002', 'abcd efgh jkmn',
+                                       'f0000000-0000-4000-8000-0000000000e1'), true, 'the right code registers the factor');
+select is(public.register_staff_factor('c0000000-0000-4000-8000-000000000002', 'ABCD-EFGH-JKMN',
+                                       'f0000000-0000-4000-8000-0000000000e1'), false, 'a code works once');
+select throws_ok($$ update public.staff_factors set secret_ciphertext = 'swapped'
+                    where id = 'f0000000-0000-4000-8000-0000000000e1' $$, '42501', null,
+                 'the app cannot rewrite a secret');
+delete from public.staff_factors where id = 'f0000000-0000-4000-8000-0000000000e1';
+reset role;
+select isnt((select registered_at from public.staff_factors where id = 'f0000000-0000-4000-8000-0000000000e1'), null,
+            'the app cannot remove a registered factor (only an operator reset can)');
+
+select results_eq($$ select actor, action from public.audit_events
+                     where details ->> 'factor_id' = 'f0000000-0000-4000-8000-0000000000e1' $$,
+  $$ values ('c0000000-0000-4000-8000-000000000002', 'mfa.registered') $$,
+  'registration writes an audit event naming the account');
+
+set local role atlas_operator;
+select set_config('app.actor', 'tap-operator', true);
+delete from public.staff_factors where id = 'f0000000-0000-4000-8000-0000000000e1';
+reset role;
+select results_eq($$ select actor, action from public.audit_events
+                     where details ->> 'factor_id' = 'f0000000-0000-4000-8000-0000000000e1' order by id $$,
+  $$ values ('c0000000-0000-4000-8000-000000000002', 'mfa.registered'), ('tap-operator', 'mfa.removed') $$,
+  'an operator reset removes the factor, audited with the operator''s name');
+
+-- An abandoned set-up (never registered) is no factor: removing it is not an event.
+insert into public.staff_factors (id, user_id, secret_ciphertext)
+values ('f0000000-0000-4000-8000-0000000000e2', 'c0000000-0000-4000-8000-000000000005', 'ciphertext');
+set local role atlas_app;
+delete from public.staff_factors where id = 'f0000000-0000-4000-8000-0000000000e2';
+reset role;
+select is_empty($$ select 1 from public.audit_events where details ->> 'factor_id' = 'f0000000-0000-4000-8000-0000000000e2'
+                   union all select 1 from public.staff_factors where id = 'f0000000-0000-4000-8000-0000000000e2' $$,
+  'the app drops an abandoned set-up, and that is not an audit event');
+
+select * from finish();
+rollback;

@@ -1,0 +1,179 @@
+-- TEST-SEAMS S4, database part, on the Neon schema (ticket 81, ADR-0008, D-034): what each login role and each owner
+-- role may read, write and execute in schemas public and auth. A new grant changes these allowlists on purpose, in the
+-- same lane as its review. Everything runs in one transaction that is rolled back. Run: `pnpm test:db`.
+begin;
+create extension if not exists pgtap with schema extensions;
+set search_path = extensions, public;
+-- pgTAP's own functions for the role-switched checks; rolled back with everything else.
+grant usage on schema extensions to atlas_public;
+grant execute on all functions in schema extensions to atlas_public;
+select plan(14);
+
+select is_empty($$
+  select n.nspname || '.' || c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname in ('public', 'auth') and c.relkind in ('r', 'p') and not c.relrowsecurity
+    and c.relname <> 'schema_migrations' $$,
+  'every table in public and auth has row-level security (the migration runner''s own table aside)');
+
+select is_empty($$
+  select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'public' and c.relkind = 'v'
+    and (pg_get_userbyid(c.relowner) <> case c.relname when 'shop_ranking_source' then 'ranking_reader'
+                                                       else 'projection_reader' end
+         or not coalesce(c.reloptions @> array['security_barrier=true'], false)) $$,
+  'every view is owned by its least-privilege owner and has security_barrier');
+
+select results_eq($$
+  select rolname::text collate "default", row(rolcanlogin, rolsuper, rolbypassrls, rolcreaterole, rolcreatedb, rolinherit,
+                             has_schema_privilege(rolname, 'public', 'CREATE'))::text
+  from pg_roles where rolname in ('atlas_public', 'atlas_app', 'atlas_operator', 'projection_reader', 'ranking_reader')
+  order by 1 $$,
+  $$ values ('atlas_app', '(t,f,f,f,f,f,f)'), ('atlas_operator', '(t,f,f,f,f,f,f)'), ('atlas_public', '(t,f,f,f,f,f,f)'),
+            ('projection_reader', '(f,f,f,f,f,f,f)'), ('ranking_reader', '(f,f,f,f,f,f,f)') $$,
+  'the login roles and owner roles have no superuser, BYPASSRLS, CREATEROLE, CREATEDB, inheritance or CREATE in public; owners cannot log in');
+
+select ok(not exists (select from pg_auth_members m join pg_roles r on r.oid = m.member
+                      where r.rolname in ('atlas_public', 'atlas_app', 'atlas_operator')),
+  'no login role is a member of another role');
+
+select results_eq($$
+  select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(a.attname::text, ',' order by a.attname) collate "default"
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
+  join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_operator'), ('projection_reader'), ('ranking_reader')) r(role)
+  where c.relkind in ('r', 'p', 'v', 'm', 'f') and has_column_privilege(r.role, c.oid, a.attnum, 'SELECT')
+  group by 1, 2 order by 1, 2 $$,
+  $$ values
+    ('atlas_app', 'auth.account', 'accessToken,accessTokenExpiresAt,accountId,createdAt,id,idToken,password,providerId,refreshToken,refreshTokenExpiresAt,scope,updatedAt,userId'),
+    ('atlas_app', 'auth.session', 'createdAt,expiresAt,id,ipAddress,token,updatedAt,userAgent,userId'),
+    ('atlas_app', 'auth.user', 'createdAt,email,emailVerified,id,image,name,updatedAt'),
+    ('atlas_app', 'auth.verification', 'createdAt,expiresAt,id,identifier,updatedAt,value'),
+    ('atlas_app', 'public.nomination_requests', 'key_hash,requested_at'),
+    ('atlas_app', 'public.role_assignments', 'granted_at,granted_by,role,user_id'),
+    ('atlas_app', 'public.shop_memberships', 'granted_at,granted_by,shop_id,user_id'),
+    ('atlas_app', 'public.sign_in_requests', 'key_hash,requested_at'),
+    ('atlas_app', 'public.staff_enrolment_codes', 'code_hash,expires_at,user_id'),
+    ('atlas_app', 'public.staff_factors', 'created_at,id,last_used_step,registered_at,secret_ciphertext,user_id'),
+    ('atlas_app', 'public.staff_step_ups', 'factor_id,session_id,user_id,verified_at'),
+    ('atlas_app', 'public.submissions', 'created_at,id,name_key,place_id,status'),
+    ('atlas_operator', 'auth.session', 'userId'),
+    ('atlas_operator', 'auth.user', 'email,id'),
+    ('atlas_operator', 'public.audit_events', 'action,actor,at,db_role,details,id,subject_user'),
+    ('atlas_operator', 'public.role_assignments', 'granted_at,granted_by,role,user_id'),
+    ('atlas_operator', 'public.shop_memberships', 'granted_at,granted_by,shop_id,user_id'),
+    ('atlas_operator', 'public.staff_enrolment_codes', 'code_hash,created_at,created_by,expires_at,user_id'),
+    ('atlas_operator', 'public.staff_factors', 'id,registered_at,user_id'),
+    ('atlas_public', 'public.places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,postal_codes,province,reference_point,region,slug,source_id'),
+    ('atlas_public', 'public.public_shop_capabilities', 'confirmed_at,evidence_level,kind,label,provision,shop_id,sort,source_name,term_id'),
+    ('atlas_public', 'public.public_shops', 'catalogue_number,claim_status,claimed_at,country,description,id,is_demo,last_checked_at,last_owner_update_at,location_precision,name,place_name,place_slug,postal_code,public_email,public_phone,slug,website'),
+    ('atlas_public', 'public.sources', 'attribution,id,license,name'),
+    ('atlas_public', 'public.taxonomy_groups', 'id,kind,label'),
+    ('atlas_public', 'public.taxonomy_terms', 'active,aliases_fr,aliases_nl,definition,group_id,id,kind,label,sort'),
+    ('projection_reader', 'public.places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,postal_codes,province,reference_point,region,slug,source_id'),
+    ('projection_reader', 'public.public_shop_capabilities', 'confirmed_at,evidence_level,kind,label,provision,shop_id,sort,source_name,term_id'),
+    ('projection_reader', 'public.public_shops', 'catalogue_number,claim_status,claimed_at,country,description,id,is_demo,last_checked_at,last_owner_update_at,location_precision,name,place_name,place_slug,postal_code,public_email,public_phone,slug,website'),
+    ('projection_reader', 'public.shop_capabilities', 'confirmed_at,evidence_level,provision,shop_id,source_id,term_id'),
+    ('projection_reader', 'public.shops', 'catalogue_number,claim_status,claimed_at,contact_permission_on,contact_source,description,id,is_demo,last_checked_at,last_owner_update_at,listing_status,location_precision,name,place_id,postal_code,public_email,public_phone,slug,website'),
+    ('projection_reader', 'public.sources', 'id,name'),
+    ('projection_reader', 'public.taxonomy_terms', 'active,aliases_fr,aliases_nl,definition,group_id,id,kind,label,sort'),
+    ('ranking_reader', 'public.places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,postal_codes,province,reference_point,region,slug,source_id'),
+    ('ranking_reader', 'public.shop_ranking_source', 'id,location_precision,name,place_id,published_point'),
+    ('ranking_reader', 'public.shops', 'id,listing_status,location,location_precision,name,place_id') $$,
+  'each role reads exactly its allowlisted columns');
+
+select results_eq($$
+  select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(p.priv, ',' order by p.priv)
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
+  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_operator'), ('projection_reader'), ('ranking_reader')) r(role)
+  cross join (values ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) p(priv)
+  where c.relkind in ('r', 'p', 'v') and pg_get_userbyid(c.relowner) <> r.role
+    and case when p.priv in ('INSERT', 'UPDATE', 'REFERENCES') then has_any_column_privilege(r.role, c.oid, p.priv)
+             else has_table_privilege(r.role, c.oid, p.priv) end
+  group by 1, 2 order by 1, 2 $$,
+  $$ values
+    ('atlas_app', 'auth.account', 'DELETE,INSERT,UPDATE'),
+    ('atlas_app', 'auth.session', 'DELETE,INSERT,UPDATE'),
+    ('atlas_app', 'auth.user', 'DELETE,INSERT,UPDATE'),
+    ('atlas_app', 'auth.verification', 'DELETE,INSERT,UPDATE'),
+    ('atlas_app', 'public.audit_events', 'INSERT'),
+    ('atlas_app', 'public.consents', 'INSERT'),
+    ('atlas_app', 'public.nomination_requests', 'DELETE,INSERT'),
+    ('atlas_app', 'public.sign_in_requests', 'DELETE,INSERT'),
+    ('atlas_app', 'public.staff_enrolment_codes', 'DELETE'),
+    ('atlas_app', 'public.staff_factors', 'DELETE,INSERT,UPDATE'),
+    ('atlas_app', 'public.staff_step_ups', 'DELETE,INSERT'),
+    ('atlas_app', 'public.submissions', 'INSERT'),
+    ('atlas_operator', 'auth.session', 'DELETE'),
+    ('atlas_operator', 'public.audit_events', 'INSERT'),
+    ('atlas_operator', 'public.role_assignments', 'DELETE,INSERT'),
+    ('atlas_operator', 'public.shop_memberships', 'DELETE,INSERT'),
+    ('atlas_operator', 'public.staff_enrolment_codes', 'DELETE,INSERT,UPDATE'),
+    ('atlas_operator', 'public.staff_factors', 'DELETE') $$,
+  'each role writes exactly its allowlisted tables (no TRUNCATE, REFERENCES or TRIGGER for anyone)');
+
+select results_eq($$
+  select r.role, p.oid::regprocedure::text collate "default" from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_operator')) r(role)
+  where n.nspname = 'public' and has_function_privilege(r.role, p.oid, 'EXECUTE') order by 1, 2 $$,
+  $$ values
+    ('atlas_app', 'register_staff_factor(uuid,text,uuid)'),
+    ('atlas_app', 'setup_code_hash(text)'),
+    ('atlas_app', 'setup_code_valid(uuid,text)'),
+    ('atlas_app', 'take_nomination_slot(text)'),
+    ('atlas_app', 'take_sign_in_slot(text,text)'),
+    ('atlas_operator', 'setup_code_hash(text)'),
+    ('atlas_public', 'search_shops(text,integer)') $$,
+  'each login role executes exactly its allowlisted functions in public');
+
+select is_empty($$
+  select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  join pg_roles r on r.oid = p.proowner
+  where n.nspname in ('public', 'auth') and p.prosecdef and (r.rolbypassrls or r.rolsuper) $$,
+  'no security definer function belongs to a role that bypasses RLS');
+
+-- Every non-published status, with a capability, stays out of both projections.
+insert into public.shops (id, slug, name, place_id, location_precision, listing_status, is_demo)
+select ('e0000000-0000-4000-8000-00000000000' || n)::uuid, 'tap-' || s, 'Tap ' || s,
+       'a0000000-0000-4000-8000-000000000001', 'exact', s::public.listing_status, true
+from unnest(array['draft', 'pending', 'suppressed', 'archived']) with ordinality as u(s, n);
+insert into public.shop_capabilities (shop_id, term_id, provision, evidence_level, confirmed_at)
+select id, 'digital', 'in_house', 'owner_declared', '2026-10-01' from public.shops where slug like 'tap-%';
+set local role atlas_public;
+select is_empty($$ select slug from public.public_shops where slug like 'tap-%' $$,
+  'atlas_public: no draft, pending, suppressed or archived shop in public_shops');
+select is_empty($$ select c.shop_id from public.public_shop_capabilities c
+                   where c.shop_id::text like 'e0000000-%' $$,
+  'atlas_public: no capability of an unpublished shop in public_shop_capabilities');
+select throws_ok($$ select location from public.shops $$, '42501', null,
+  'atlas_public cannot read the listing table, its stored points included');
+reset role;
+
+-- Defence in depth: a projection written without the published filter, or one selecting the stored point, still
+-- cannot publish more than projection_reader may read.
+grant create on schema public to projection_reader;
+create view public.tap_unfiltered with (security_barrier = true) as select slug from public.shops;
+create view public.tap_location as select location from public.shops;
+alter view public.tap_unfiltered owner to projection_reader;
+alter view public.tap_location owner to projection_reader;
+grant select on public.tap_unfiltered, public.tap_location to atlas_public;
+create temporary table tap_published as select slug from public.shops where listing_status = 'published';
+grant select on tap_published to atlas_public;
+set local role atlas_public;
+select results_eq($$ select slug from public.tap_unfiltered order by slug $$,
+  $$ select slug from tap_published order by slug $$,
+  'a projection without the published filter still shows published shops only');
+select throws_ok($$ select location from public.tap_location $$, '42501', null,
+  'a projection cannot publish the stored point');
+reset role;
+
+-- Default privileges: an object a later migration creates starts closed.
+create table public.tap_probe (id int);
+create function public.tap_probe_fn() returns int language sql as 'select 1';
+select ok(
+  not exists (select from (values ('atlas_public'), ('atlas_app'), ('atlas_operator')) r(role)
+              where has_table_privilege(r.role, 'public.tap_probe', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+                 or has_function_privilege(r.role, 'public.tap_probe_fn()', 'EXECUTE')),
+  'a new table or function grants nothing to the login roles');
+
+select * from finish();
+rollback;

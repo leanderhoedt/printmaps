@@ -1,7 +1,7 @@
 # 81: Baseline schema and security model on plain Postgres
 
 **Priority:** P0 · **Milestone:** A · Technical foundation · **Size:** L
-**Status:** ready-for-agent
+**Status:** in-progress
 **Blocked by:** 80
 **Sources:** D-044 · ADR-0008 §3 · ADR-0005 · ADR-0007 · FR-011, FR-014, FR-019, FR-049, FR-053.1, FR-054 · TEST-SEAMS S4
 
@@ -14,10 +14,10 @@
 - **Out:** Better Auth tables (83), staff MFA tables' new shape (84).
 
 ## Acceptance criteria
-- [ ] Every pgTAP property of the Supabase suite holds on the new roles (projection column allowlists, function allowlist, no SECURITY DEFINER owned by a role that bypasses RLS, published-only, private points never public, contact provenance, catalogue numbers, ranking oracle).
-- [ ] `ranking_reader` reads only what ranking needs and cannot log in or write (negative tests).
-- [ ] The schema has no reference to `auth.uid()`, `auth.jwt()`, `anon`, `authenticated`, `service_role` or Supabase schemas.
-- [ ] Rollback documented for the baseline.
+- [x] Every pgTAP property of the Supabase suite holds on the new roles (projection column allowlists, function allowlist, no SECURITY DEFINER owned by a role that bypasses RLS, published-only, private points never public, contact provenance, catalogue numbers, ranking oracle).
+- [x] `ranking_reader` reads only what ranking needs and cannot log in or write (negative tests).
+- [x] The schema has no reference to `auth.uid()`, `auth.jwt()`, `anon`, `authenticated`, `service_role` or Supabase schemas.
+- [x] Rollback documented for the baseline.
 
 ## Verification
 - `pnpm test:db` with the ported and new pgTAP files; a diff of the old and new object lists, recorded.
@@ -29,3 +29,4 @@
 
 ## Comments
 - **Lane (D-044):** the migration lane `neon-migration` (one commit per migration ticket; the lane lands when ticket 87 is done and every gate passes). No worktrees (ADR-0002).
+- **Progress (Claude, 2026-10-31, Node 24.14.1):** `db/migrations/0001_baseline.sql` (every object of the eleven Supabase migrations; roles `atlas_public`, `atlas_app`, `atlas_operator`, `projection_reader`, `ranking_reader`; RLS on every table with policies per role; Better Auth tables in schema `auth` with uuid ids; staff MFA tables in their ticket 84 shape), `0002_coverage_be.sql` (the boundary, data only), `db/seed.sql` (fixtures; Better Auth users). pgTAP in `db/tests/` (6 files, 49 tests): allowlists of readable columns, writes and executable functions per role pinned from a reviewed listing, no security definer owned by a role that bypasses RLS, published-only projections, the stored point unreadable, default privileges closed, roles and memberships writable only by the operator with audit, the ranking oracle, contact provenance and catalogue numbers, the sign-in limit, and the staff-factor rules. `ranking_reader` least-privilege review: it cannot log in, reads `places` and six columns of published `shops` only, writes nothing, executes only its ranking functions (pgTAP). The object list matches the old schema except for Supabase's mail hook (`discard_auth_email`, gone: our server sends every mail) and the staff tables (reshaped for app-owned MFA). Local database: Postgres 17.11, PostGIS 3.7.0.
