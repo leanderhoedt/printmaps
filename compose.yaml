@@ -1,0 +1,21 @@
+# Local development and CI stack (ticket 80, ADR-0008): Postgres 17 + PostGIS + pgTAP, and Mailpit for sign-in mail.
+# `pnpm db:start` / `pnpm db:stop`. Ports sit beside the old Supabase stack's (5432x) until ticket 87 removes it.
+name: print-shop-atlas
+services:
+  db:
+    build: db/docker
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres # local only; the app never uses this account
+      POSTGRES_DB: atlas
+    ports: ["127.0.0.1:55432:5432"]
+    volumes:
+      - ./db/tests:/tests:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d atlas"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  mail:
+    image: axllent/mailpit:v1.31.3
+    ports: ["127.0.0.1:55025:8025", "127.0.0.1:55125:1025"]
