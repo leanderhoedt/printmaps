@@ -948,3 +948,25 @@ Content: the owner's request (2026-10-31) to inventory the 92 skipped e2e tests,
 | The hand-off said tagging S7 `@journey` would run it on WebKit and Firefox, but `once()` skips every other project | Both | Medium | Fixed in code instead: `oncePerEngine()`, and S7 passes on all three engines |
 | "Plain HTTP checks" was not true of the browser-based once-only tests | Standards | Low | Reworded |
 | Ticket 66 co-owns the staging run but had no note; the ticket 64 note left out the favicon, chrome-link and press checks | Standards | Low–medium | Both tickets now list every once-only check |
+
+## owner-wave-4-rulings
+
+Content: the owner's rulings of 2026-10-31. D-038 to D-041 approved; D-037 conditional acceptance; taxonomy rulings (D-035) in the decision pack §0 and applied to drafts only: group `cutting` ("Cutting & finishing") with `die_cutting` and two new inactive drafts, `digital_contour_cutting` and `kiss_cutting`; `uv_print` relabelled "UV inkjet"; `gravure` relabelled "Rotogravure"; spec §3 finishing list; ticket hand-offs (03, 13, 19); STATUS's open decisions. No definition approved; nothing synced to production.
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude, Node 24.14.1), combined wave-4 tree | `pnpm check` 0 · `pnpm test:integration` 0 (taxonomy sync 18) · `pnpm content:sync` 0 locally (demo mode) · `check-tickets.py` 0 · `pnpm test:e2e` 0 · `pnpm secrets:scan` 0. The production-mode taxonomy check still refuses the five active unapproved drafts, as intended |
+| Review | Two-axis `/code-review`; findings below |
+| Landed | By `but land owner-wave-4-rulings --yes` after `but pull --check` |
+
+| Finding | Axis | Severity | Outcome |
+|---|---|---|---|
+| The pack's `die_cutting` entry still proposed including kiss and contour cutting, with their aliases, "Recommended: yes" | Spec | High | Rewritten as die-only; the aliases moved to the new terms |
+| The two new drafts were missing from the pack's table and entries; the pack still said 34 terms and "changes no YAML" | Both | Medium | Rows 35 and 36, §3 entries with the definition text, counts and §1 updated (36 terms) |
+| `laser_cutting` was put in the cutting group without a ruling | Spec | Medium | Removed from the group; its overlap with "digitally controlled cutting without a physical die" is open in decision 9; the contour draft no longer narrows to "a blade" |
+| The pack still implied the 19 drafts could be approved as written | Spec | Medium | "Drafted, wording review pending"; decision 12 says the owner reviews the wording first |
+| A group goes public with its first approved member, without a definition | Spec | Low | Ordering rule in §0 and ticket 03: group definitions and approval first |
+| Spec §3's finishing list lacked the new ids | Spec | Low | Added with the ruling's reference |
+| STATUS still listed D-041 and the old D-037 question as open | Spec | Low | Updated |
+| The FR alias in the pack and the YAML differed | Standards | Low | Aligned ("impression jet d'encre UV") |
+| The taxonomy test lists every group; "Cutting & finishing" holds only cutting terms | Standards | Low | Kept: explicit test; the label is the owner's wording |

@@ -33,3 +33,4 @@
 
 ## Comments
 - **Note from ticket 06 (Claude, 2026-10-31):** "zeefdruk antwerpen" (D12), "riso" (D02) and the other facet queries use inactive terms until D-035 approves them; test with explicit activation.
+- **Owner ruling, 2026-10-31 (D-035):** a broad query ("cutting", "snijden", "découpe") may surface several capability chips, but matching must not imply machinery or production a shop has not reported or shown: die cutting, digital contour cutting and kiss cutting stay separate. English aliases and group aliases come from the schema lane handed to ticket 03.

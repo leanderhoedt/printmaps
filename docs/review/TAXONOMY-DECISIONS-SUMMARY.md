@@ -7,6 +7,9 @@ The owner's 2026-10-31 ruling allows development and demo use of five concepts (
 
 **Terms used.** Unified search (ticket 19, not built yet) matches query words against term labels and aliases. A _false positive_ is a shop shown for a query it does not fit. A _false negative_ is a fitting shop that is missed. "Check" marks a recommendation that waits on a native-speaker or trade check (pack §6).
 
+
+**Owner rulings, 2026-10-31 (second round):** decision 1 is settled the other way: die cutting, digital contour cutting and kiss cutting are separate capabilities under a broad "Cutting & finishing" category, and matching never implies machinery a shop has not reported. Decisions 3 and 4 are approved in principle, and 6, 7 and 8 are settled. Every definition still needs its wording reviewed. The full table is in TAXONOMY-DECISION-PACK.md §0. Still open: 2, 5, 9 (except cutting), 10, 11 and 12.
+
 ## A. Decide before launch (affects search results or the demo terms)
 
 **1. `die_cutting` (demo term).** Include digital contour cutting (knife table, plotter) and kiss cutting?
@@ -33,7 +36,7 @@ The owner's 2026-10-31 ruling allows development and demo use of five concepts (
 - **Search:** while the term is inactive, the placeholder invites a query that gives no chip, only name search. If the label changes, "risograph" stays searchable only as an alias, which needs the `en` list (decision 3). Ticket 19's demo queries ("Gand risograph", "zeefdruk Antwerpen") need `risograph` and `screen_print` active. Both are inactive drafts and outside the five approved demo concepts.
 - **Check:** NL "risodruk" and "risografie" may be Netherlands-only.
 
-**12. Defaults in "ready to approve" terms (veto any).** Digital foil in `foil`, flags in `banners`, non-UV spot varnish in `spot_uv`, encapsulation in `lamination`, office-class colour printers in `digital`.
+**12. Defaults in the drafted terms (veto any; the wording of all 19 is reviewed before approval).** Digital foil in `foil`, flags in `banners`, non-UV spot varnish in `spot_uv`, encapsulation in `lamination`, office-class colour printers in `digital`.
 
 - **Recommend:** keep all five. Then approve the 19 ready terms in one lane after the §6 check, demo terms first.
 - **Search:** each default widens a term to the effect buyers search for, not the machine. More fitting shops are found, and results are more mixed. For the demo terms, "foil" or "dorure" also returns digital-foil shops, which a buyer who needs hot foil may not want, and "digital" includes copy shops with office-class printers. A veto narrows the term and turns those shops into misses.

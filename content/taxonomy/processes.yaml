@@ -62,16 +62,16 @@
   active: false
   approved: null
 - id: gravure
-  label: Gravure
+  label: Rotogravure
   definition: Intaglio printing from engraved cylinders, for very long runs of packaging, magazines and decorative surfaces.
   aliases: { nl: [], fr: [héliogravure] }
   sort: 90
   active: false
   approved: null
 - id: uv_print
-  label: UV printing
-  definition: Inkjet printing with inks cured by ultraviolet light, often directly onto rigid boards, glass, wood or plastics.
-  aliases: { nl: [UV-druk], fr: [impression UV] }
+  label: UV inkjet
+  definition: Inkjet printing with inks cured by ultraviolet light, often directly onto rigid boards, glass, wood or plastics. Not UV coating, spot UV or UV-cured offset varnish.
+  aliases: { nl: [UV-inkjet], fr: [impression jet d'encre UV] }
   sort: 100
   active: false
   approved: null

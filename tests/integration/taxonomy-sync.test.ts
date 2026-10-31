@@ -76,9 +76,12 @@ describe("content:sync", () => {
       .order("id")
     expect(data).toEqual([{ id: "offset_sheetfed" }, { id: "offset_web" }])
     await sync(approveAll(), false)
-    expect((await anon.from("taxonomy_groups").select("id, kind, label")).data).toEqual([
-      { id: "offset", kind: "process", label: "Offset" },
-    ])
+    expect((await anon.from("taxonomy_groups").select("id, kind, label").order("id")).data).toEqual(
+      [
+        { id: "cutting", kind: "finishing", label: "Cutting & finishing" },
+        { id: "offset", kind: "process", label: "Offset" },
+      ],
+    )
     await sync(nothingActive())
     expect((await anon.from("taxonomy_groups").select("id")).data).toEqual([])
   })

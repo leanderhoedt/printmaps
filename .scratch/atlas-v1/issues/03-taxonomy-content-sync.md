@@ -14,7 +14,7 @@
 - **Out:** Place-alias collision check (05), search use of aliases (19), capability pages (41).
 
 ## Owner blockers
-- Review the decision pack of all 34 definitions (`docs/review/TAXONOMY-DECISION-PACK.md`), then approve (or edit) them in `content/taxonomy/` by adding `approved: { by, date }` to each approved term. The five demo concepts (Digital, Offset (sheetfed), Foil, Die cutting, Binding) are approved for development and demo use only (owner, 2026-10-31); their definitions are not approved. Until then, active drafts go live in demo mode only and the production sync fails (D-035, spec.md §8).
+- Review the decision pack of all 36 definitions (34 when written; two cutting drafts added by the owner's ruling, D-035) (`docs/review/TAXONOMY-DECISION-PACK.md`), then approve (or edit) them in `content/taxonomy/` by adding `approved: { by, date }` to each approved term. The five demo concepts (Digital, Offset (sheetfed), Foil, Die cutting, Binding) are approved for development and demo use only (owner, 2026-10-31); their definitions are not approved. Until then, active drafts go live in demo mode only and the production sync fails (D-035, spec.md §8).
 
 ## Acceptance criteria
 - [ ] The candidate processes, product tags and finishing tags of spec §3 exist; only values with an approved definition are active. *(Owner-blocked: every term exists, and outside demo mode the sync enforces the rule, but no definition is approved yet; see Owner blockers.)*
@@ -66,5 +66,6 @@
 - **Owner, 2026-10-31 (D-035):**
   - Approved for development and demo only: Digital printing, Offset (sheetfed), Foil, Die cutting, Binding.
   - This approves neither the drafted definitions nor publication as verified production taxonomy. Every term keeps `approved: null`, so the production sync still fails, as intended.
-  - Before a production sync, the owner reviews `docs/review/TAXONOMY-DECISION-PACK.md` (all 34 definitions).
+  - Before a production sync, the owner reviews `docs/review/TAXONOMY-DECISION-PACK.md` (all 36 definitions).
   - Status stays `blocked` on that review. Unrelated tickets proceed.
+- **Owner rulings, 2026-10-31 (D-035, pack §0):** applied to the drafts: group `cutting` ("Cutting & finishing") with `die_cutting`, `laser_cutting` and two new inactive drafts, `digital_contour_cutting` and `kiss_cutting`; `uv_print` relabelled "UV inkjet" (UV-druk and impression UV removed); `gravure` relabelled "Rotogravure". Approved in principle, still to build in their own lane before ticket 19: an `aliases.en` list (schema, sync, collision check) and a definition, aliases and approval on groups (the Offset parent category). No definition is approved; production sync stays blocked.

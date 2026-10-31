@@ -1,12 +1,27 @@
 # Taxonomy Decision Pack
 
-**Date:** 2026-10-31 · **Drafted by:** Claude · **Status:** proposal for owner approval; nothing here is approved yet.
+**Date:** 2026-10-31 · **Drafted by:** Claude · **Status:** proposal for owner approval. The owner's rulings of 2026-10-31 (§0) settle the model for several decisions; no definition is approved yet, and nothing unapproved is synced to production.
+
+## 0. Owner rulings, second round (2026-10-31, D-035)
+
+| Ruling (owner's words, shortened) | Effect on this pack | Applied in `content/taxonomy/` (drafts, inactive unless noted) |
+|---|---|---|
+| "I do NOT approve treating die cutting, digital contour cutting and kiss cutting as equivalent capabilities." Cutting & finishing is the broad discovery category; die cutting is physical die-based cutting; digital contour cutting is digitally controlled cutting without a physical die; kiss cutting is a cutting-depth technique that different processes can support | Decision 1 is settled against the recommendation: `die_cutting` stays die-only (its definition already says so) and gains no "contoursnijden" alias | New group `cutting` ("Cutting & finishing", finishing) with `die_cutting` (active, demo) and the new drafts `digital_contour_cutting` and `kiss_cutting` (inactive, entries in §3.3). `laser_cutting` is not in the group: the owner has not ruled on it (decision 9), and it overlaps "digitally controlled cutting without a physical die" |
+| "Users searching for broadly related concepts may see multiple relevant capabilities, but matching must not imply the shop possesses machinery or production capabilities it has not reported or demonstrated" | A rule for search and display, not for one term | Handed to tickets 13 and 19: a group or broad query is an OR over member terms; a result shows only the terms the shop reported, never a sibling or the group as a capability |
+| English aliases and a properly documented Offset parent category: approved in principle | Decisions 3 and 4 settled: schema change for `aliases.en`, and a definition, aliases and approval on groups | Not yet: a schema change in its own lane (handed to ticket 03), before ticket 19 |
+| Keep `large_format` as an umbrella concept | Decision 7 settled (the 60 cm figure stays a draft for wording review) | No change |
+| Narrow UV printing terminology so UV inkjet is not confused with UV coating or varnishing | Decision 6 settled: narrow, relabel | `uv_print` relabelled "UV inkjet"; "UV-druk" and "impression UV" removed; the definition excludes UV coating, spot UV and UV-cured offset varnish; NL "UV-inkjet" and FR "impression jet d'encre UV" (stored as first aliases, the NL and FR label convention) stay flagged (?) for the trade check (§4.3) |
+| "Rotogravure" is acceptable as a more specific English label, subject to consistency with the canonical taxonomy | Decision 8 settled for the EN label; the id stays `gravure` | `gravure` relabelled "Rotogravure"; still inactive |
+| Keep ambiguous definitions inactive until approved | Applies to every "needs a decision" and new term | All new and changed terms are inactive, except the demo term `die_cutting` |
+| The 19 "ready" definitions still need their actual wording reviewed before final approval | "Ready to approve" below means "drafted, wording review pending", not approval | No `approved` field is set |
+
+Still open for the owner: decisions 2, 5, 9 (including whether `laser_cutting` joins the cutting group), 10, 11 and 12, and the wording of every definition, including the two new cutting drafts. **Order:** the `cutting` and `offset` groups get their definition and approval (the group schema change) before any member term is approved, because an approved active member makes the group label public.
 
 ## 1. Purpose and how approval works
 
-This pack reviews the 34 terms in `content/taxonomy/` (13 processes, 12 products, 9 finishing) and the Offset group before any production taxonomy sync. The owner has approved five concepts for development and demo use (Digital, Offset (sheetfed), Foil, Die cutting, Binding). That covers the concepts, not their definitions. All 34 definitions are still drafts (`approved: null`).
+This pack reviews the 36 terms in `content/taxonomy/` (13 processes, 12 products, 11 finishing, including the two cutting drafts added after the owner's ruling, §0) and the Offset group before any production taxonomy sync. The owner has approved five concepts for development and demo use (Digital, Offset (sheetfed), Foil, Die cutting, Binding). That covers the concepts, not their definitions. All 34 definitions are still drafts (`approved: null`).
 
-- **Recording approval (D-035, ADR-0004).** An editor sets `approved: { by: <editor>, date: <YYYY-MM-DD> }` on the term in `content/taxonomy/*.yaml`, in a reviewed lane. This pack changes no YAML. Outside demo mode, `pnpm content:sync` fails on a term that is `active` but not approved. Activation is a separate call: spec §3 activates a term only when shops are represented under it.
+- **Recording approval (D-035, ADR-0004).** An editor sets `approved: { by: <editor>, date: <YYYY-MM-DD> }` on the term in `content/taxonomy/*.yaml`, in a reviewed lane. The pack itself approves nothing; the owner's rulings in §0 were applied to the drafts, and nothing else in the YAML changed. Outside demo mode, `pnpm content:sync` fails on a term that is `active` but not approved. Activation is a separate call: spec §3 activates a term only when shops are represented under it.
 - **What approval means.** The definition is correct and fit to publish, and its labels and aliases may be shown and searched. It says nothing about any shop. A shop's capability stays "as reported" (Imported or Owner reported, COPY §6) until an editor checks documented evidence against the definition (**Editor checked · {date}**). In-house or outsourced is a separate provision field (**In-house** / **Outsourced** / **Not confirmed**), never part of a term.
 - **So definitions** describe a technique or product class, make no quality claim, and are precise enough to check evidence against. Example: a platen press used only for die cutting is not evidence of letterpress. A keyword on a website is never evidence on its own (spec §3).
 - **Schema limits.** The UI is English only (DP-24), and the YAML has no NL or FR label field. The NL and FR labels below are preferred trade terms, stored as the first alias until ticket 74 (decision 2). The YAML has no `en` alias list either, so this pack's own EN synonym examples (such as "litho", "silkscreen", "foil blocking") cannot be stored yet (decision 3).
@@ -14,47 +29,49 @@ This pack reviews the 34 terms in `content/taxonomy/` (13 processes, 12 products
 
 ## 2. Summary
 
-Status: **ready to approve** (the wording below can be approved as written, defaults included), **needs a decision** (an owner choice changes definition, label or scope), **consider deactivating or merging** (wrong kind, duplicate facet, or unlikely to be represented).
+Status: **drafted** (the wording is complete, defaults included, but the owner reviews the actual wording before any approval, 2026-10-31), **ruled** (an owner ruling in §0 settled it; the wording is still reviewed), **needs a decision** (an owner choice changes definition, label or scope), **consider deactivating or merging** (wrong kind, duplicate facet, or unlikely to be represented).
 
 | #   | id                     | kind      | EN / NL / FR label                                                            | Status                           | Note                                                     |
 | --- | ---------------------- | --------- | ----------------------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------- |
-| 1   | `digital`              | process   | Digital / Digitaal drukken / Impression numérique                             | ready to approve                 | Sheet-based toner and production inkjet only             |
-| 2   | `offset_sheetfed`      | process   | Offset (sheetfed) / Vellenoffset / Offset feuilles                            | ready to approve                 | Generic "offset" belongs on the group                    |
-| 3   | `offset_web`           | process   | Offset (web) / Rotatieoffset / Offset rotative                                | ready to approve                 | Keep inactive until a web printer is listed              |
-| 4   | `large_format`         | process   | Large format / Grootformaat / Grand format                                    | needs a decision                 | A size class, not one process                            |
-| 5   | `screen_print`         | process   | Screen printing / Zeefdruk / Sérigraphie                                      | ready to approve                 | Solid translations                                       |
+| 1   | `digital`              | process   | Digital / Digitaal drukken / Impression numérique                             | drafted                          | Sheet-based toner and production inkjet only             |
+| 2   | `offset_sheetfed`      | process   | Offset (sheetfed) / Vellenoffset / Offset feuilles                            | drafted                          | Generic "offset" belongs on the group                    |
+| 3   | `offset_web`           | process   | Offset (web) / Rotatieoffset / Offset rotative                                | drafted                          | Keep inactive until a web printer is listed              |
+| 4   | `large_format`         | process   | Large format / Grootformaat / Grand format                                    | ruled: umbrella (§0)             | A size class, not one process                            |
+| 5   | `screen_print`         | process   | Screen printing / Zeefdruk / Sérigraphie                                      | drafted                          | Solid translations                                       |
 | 6   | `letterpress`          | process   | Letterpress / Letterpress (boekdruk) / Impression typographique               | needs a decision                 | FR term; equipment is not capability                     |
 | 7   | `risograph`            | process   | Risograph / Risodruk (?) / Risographie                                        | needs a decision                 | Trademark label; in the placeholder but inactive         |
-| 8   | `flexography`          | process   | Flexography / Flexodruk / Flexographie                                        | ready to approve                 | Not textile "flex" vinyl                                 |
-| 9   | `gravure`              | process   | Rotogravure / Diepdruk / Héliogravure                                         | consider deactivating or merging | EN "gravure" reads as engraving in NL/FR; keep inactive  |
-| 10  | `uv_print`             | process   | UV inkjet / UV-inkjet (?) / Impression jet d'encre UV (?)                     | needs a decision                 | "UV" has four meanings; narrow to inkjet                 |
-| 11  | `dtf`                  | process   | DTF (direct to film) / DTF-transfer (?) / Transfert DTF                       | ready to approve                 | Excludes UV DTF; DTG missing                             |
-| 12  | `sublimation`          | process   | Dye sublimation / Sublimatiedruk / Sublimation                                | ready to approve                 | Excludes dye-sub photo printers                          |
+| 8   | `flexography`          | process   | Flexography / Flexodruk / Flexographie                                        | drafted                          | Not textile "flex" vinyl                                 |
+| 9   | `gravure`              | process   | Rotogravure / Diepdruk / Héliogravure                                         | ruled: "Rotogravure" (§0)        | EN "gravure" reads as engraving in NL/FR; keep inactive  |
+| 10  | `uv_print`             | process   | UV inkjet / UV-inkjet (?) / Impression jet d'encre UV (?)                     | ruled: narrowed (§0)             | "UV" has four meanings; narrow to inkjet                 |
+| 11  | `dtf`                  | process   | DTF (direct to film) / DTF-transfer (?) / Transfert DTF                       | drafted                          | Excludes UV DTF; DTG missing                             |
+| 12  | `sublimation`          | process   | Dye sublimation / Sublimatiedruk / Sublimation                                | drafted                          | Excludes dye-sub photo printers                          |
 | 13  | `3d_print`             | process   | 3D printing / 3D-printen / Impression 3D                                      | consider deactivating or merging | Not graphic print                                        |
-| 14  | `business_cards`       | product   | Business cards / Visitekaartjes / Cartes de visite                            | ready to approve                 | Generic, low signal                                      |
-| 15  | `brochures`            | product   | Brochures and leaflets / Brochures en folders / Brochures et dépliants        | ready to approve                 | NL "folder" = leaflet                                    |
-| 16  | `books`                | product   | Books / Boeken / Livres                                                       | ready to approve                 | Binding often outsourced                                 |
-| 17  | `posters`              | product   | Posters / Affiches / Affiches                                                 | ready to approve                 | Many processes                                           |
-| 18  | `banners`              | product   | Banners / Spandoeken / Banderoles et bâches                                   | ready to approve                 | Default: roll-ups and flags included                     |
+| 14  | `business_cards`       | product   | Business cards / Visitekaartjes / Cartes de visite                            | drafted                          | Generic, low signal                                      |
+| 15  | `brochures`            | product   | Brochures and leaflets / Brochures en folders / Brochures et dépliants        | drafted                          | NL "folder" = leaflet                                    |
+| 16  | `books`                | product   | Books / Boeken / Livres                                                       | drafted                          | Binding often outsourced                                 |
+| 17  | `posters`              | product   | Posters / Affiches / Affiches                                                 | drafted                          | Many processes                                           |
+| 18  | `banners`              | product   | Banners / Spandoeken / Banderoles et bâches                                   | drafted                          | Default: roll-ups and flags included                     |
 | 19  | `signage`              | product   | Signage / Signalisatie en belettering / Signalétique et enseignes             | needs a decision                 | Wraps, cut vinyl, fabrication                            |
 | 20  | `stickers_labels`      | product   | Stickers and labels / Stickers en etiketten / Autocollants et étiquettes      | needs a decision                 | Sheet stickers vs roll labels                            |
-| 21  | `folding_cartons`      | product   | Folding cartons / Vouwdozen / Boîtes pliantes                                 | ready to approve                 | Future Packaging group                                   |
-| 22  | `corrugated_packaging` | product   | Corrugated packaging / Golfkartonverpakking (?) / Emballages en carton ondulé | ready to approve                 | Excludes unprinted stock boxes                           |
+| 21  | `folding_cartons`      | product   | Folding cartons / Vouwdozen / Boîtes pliantes                                 | drafted                          | Future Packaging group                                   |
+| 22  | `corrugated_packaging` | product   | Corrugated packaging / Golfkartonverpakking (?) / Emballages en carton ondulé | drafted                          | Excludes unprinted stock boxes                           |
 | 23  | `textiles`             | product   | Textiles / Textielbedrukking / Marquage textile                               | needs a decision                 | Garments vs fabric; embroidery                           |
 | 24  | `mailing`              | product   | Mailing services / Mailing / Mise sous pli (?)                                | needs a decision                 | A service; also means e-mail campaigns                   |
 | 25  | `trade_print`          | product   | Trade print / Drukwerk voor de handel (?) / Marque blanche (?)                | consider deactivating or merging | A client type (ticket 62)                                |
-| 26  | `foil`                 | finishing | Foil / Foliedruk / Dorure                                                     | ready to approve                 | Default: hot, cold and digital foil                      |
-| 27  | `emboss_deboss`        | finishing | Embossing and debossing / Preegdruk (?) / Gaufrage                            | ready to approve                 | Excludes thermography                                    |
-| 28  | `die_cutting`          | finishing | Die cutting / Stansen / Découpe à la forme                                    | needs a decision                 | Digital contour cutting in?                              |
-| 29  | `lamination`           | finishing | Lamination / Lamineren / Pelliculage                                          | ready to approve                 | Default: encapsulation included                          |
-| 30  | `spot_uv`              | finishing | Spot UV / Partiële UV-lak / Vernis sélectif                                   | ready to approve                 | Default: non-UV spot varnish included                    |
-| 31  | `binding`              | finishing | Binding / Inbinden / Reliure                                                  | ready to approve                 | Wide method range                                        |
+| 26  | `foil`                 | finishing | Foil / Foliedruk / Dorure                                                     | drafted                          | Default: hot, cold and digital foil                      |
+| 27  | `emboss_deboss`        | finishing | Embossing and debossing / Preegdruk (?) / Gaufrage                            | drafted                          | Excludes thermography                                    |
+| 28  | `die_cutting`          | finishing | Die cutting / Stansen / Découpe à la forme                                    | ruled: die only (§0)             | Contour and kiss cutting are separate terms              |
+| 29  | `lamination`           | finishing | Lamination / Lamineren / Pelliculage                                          | drafted                          | Default: encapsulation included                          |
+| 30  | `spot_uv`              | finishing | Spot UV / Partiële UV-lak / Vernis sélectif                                   | drafted                          | Default: non-UV spot varnish included                    |
+| 31  | `binding`              | finishing | Binding / Inbinden / Reliure                                                  | drafted                          | Wide method range                                        |
 | 32  | `folding`              | finishing | Folding / Vouwen / Pliage                                                     | consider deactivating or merging | Generic                                                  |
 | 33  | `laser_cutting`        | finishing | Laser cutting / Lasersnijden / Découpe laser                                  | needs a decision                 | Engraving; non-print materials                           |
 | 34  | `white_ink`            | finishing | White ink / Witte inkt / Encre blanche                                        | consider deactivating or merging | An ink, not a finishing                                  |
-| G   | `offset` (group)       | process   | Offset / Offset / Offset                                                      | needs a decision                 | No definition, aliases or approval field                 |
+| 35  | `digital_contour_cutting` | finishing | Digital contour cutting / Contoursnijden (?) / Découpe numérique (?)     | new draft (§0)                   | Inactive; overlap with `laser_cutting` open              |
+| 36  | `kiss_cutting`         | finishing | Kiss cutting / — (?) / Découpe mi-chair (?)                                   | new draft (§0)                   | A cutting depth; inactive                                |
+| G   | `offset` (group)       | process   | Offset / Offset / Offset                                                      | ruled in principle (§0)          | Schema change for definition, aliases, approval pending  |
 
-**Counts (34 terms):** ready to approve 19 · needs a decision 10 · consider deactivating or merging 5. Demo terms: `digital`, `offset_sheetfed`, `foil`, `binding` ready; `die_cutting` needs decision 1.
+**Counts (36 terms):** drafted 19 · ruled 4 (`large_format`, `uv_print`, `gravure`, `die_cutting`) · new drafts 2 · needs a decision 7 · consider deactivating or merging 4. Demo terms: `digital`, `offset_sheetfed`, `foil`, `binding` drafted; `die_cutting` ruled die-only. No term is approved.
 
 ## 3. Per-term entries
 
@@ -200,7 +217,7 @@ Status: **ready to approve** (the wording below can be approved as written, defa
 - **Definition:** Self-adhesive prints: stickers and decals on sheets or cut to shape, and product labels on rolls for hand or machine application.
 - **Aliases:** NL stickers, etiketten, zelfklevers (BE), roletiketten · FR autocollants, étiquettes, étiquettes adhésives, stickers · EN decals, roll labels, product labels
 - **Includes / excludes:** Includes sheet and roll stickers and labels. Excludes woven clothing labels, wet-glue labels and shrink sleeves.
-- **Overlaps:** `digital`, `die_cutting` (kiss cutting). **Open:** Roll labels for an applicator and sheet stickers are different trades. One term at launch (recommended) or split? **Changed:** decals and "zelfklevers" added.
+- **Overlaps:** `digital`, `kiss_cutting`, `digital_contour_cutting`. **Open:** Roll labels for an applicator and sheet stickers are different trades. One term at launch (recommended) or split? **Changed:** decals and "zelfklevers" added.
 
 #### `folding_cartons` · product: EN Folding cartons · NL Vouwdozen · FR Boîtes pliantes
 
@@ -255,10 +272,24 @@ Status: **ready to approve** (the wording below can be approved as written, defa
 
 #### `die_cutting` · finishing: EN Die cutting · NL Stansen · FR Découpe à la forme
 
-- **Definition:** Cutting printed sheets or rolls into custom shapes with a steel-rule or rotary die, often with creasing or perforating in the same pass. Includes kiss cutting, which cuts a sticker without cutting its backing.
-- **Aliases:** NL stansen, stanswerk, contoursnijden (if decision 1 includes it) · FR découpe à la forme, découpe à l'emporte-pièce, découpe mi-chair (kiss cut) · EN die-cut, kiss cut, steel-rule die
-- **Includes / excludes:** Includes flatbed, platen and rotary die cutting and kiss cutting. Excludes laser cutting and straight guillotine trimming.
-- **Overlaps:** `laser_cutting`, `folding` (creasing). **Open:** Include digital contour cutting on a knife table or plotter ("with a cutting die or a digital cutting table")? Recommended: yes (decision 1). Creasing (NL "rillen", FR "rainage") has no term. **Changed:** rolls, rotary dies, kiss cutting, "emporte-pièce" and "mi-chair" added.
+- **Definition (ruled, §0):** Cutting printed sheets or rolls into custom shapes with a physical die (steel-rule or rotary), often with creasing or perforating in the same pass.
+- **Aliases:** NL stansen, stanswerk · FR découpe à la forme, découpe à l'emporte-pièce · EN die-cut, steel-rule die
+- **Includes / excludes:** Includes flatbed, platen and rotary die cutting. Excludes digital contour cutting and kiss cutting, which are separate capabilities (owner ruling), laser cutting and straight guillotine trimming. A shop that kiss-cuts with a die reports both terms.
+- **Overlaps:** `digital_contour_cutting`, `kiss_cutting`, `laser_cutting`, `folding` (creasing). **Open:** creasing (NL "rillen", FR "rainage") has no term. **Changed:** narrowed to physical dies after the ruling; "contoursnijden", "kiss cut" and "mi-chair" moved to the new terms.
+
+#### `digital_contour_cutting` · finishing (new draft, §0): EN Digital contour cutting · NL Contoursnijden (?) · FR Découpe numérique (?)
+
+- **Definition (draft):** Digitally controlled cutting of printed material into custom shapes without a physical die, for example on a cutting table or plotter.
+- **Aliases:** NL contoursnijden (?) · FR découpe numérique (?) · EN contour cut, digital die cutting (?)
+- **Includes / excludes:** Includes knife tables, flatbed cutters and plotters cutting along a printed contour. Excludes die cutting. Laser cutting fits the owner's words ("digitally controlled cutting without a physical die"); whether it stays a separate term or joins this one is open (decision 9).
+- **Overlaps:** `die_cutting`, `kiss_cutting`, `laser_cutting`, `stickers_labels`. **Open:** NL and FR terms need the trade check; "digital die cutting" is a marketing phrase that could imply a die. Inactive until approved.
+
+#### `kiss_cutting` · finishing (new draft, §0): EN Kiss cutting · NL — (?) · FR Découpe mi-chair (?)
+
+- **Definition (draft):** Cutting through the top layer of self-adhesive material but not its backing, so shapes peel off a sheet or roll. A cutting depth, done with a die or a digital cutter; it says nothing about which machine a shop uses.
+- **Aliases:** NL none yet (trade check; "kiss-cut" is used in Dutch) · FR découpe mi-chair (?) · EN kiss cut
+- **Includes / excludes:** Includes kiss cutting on dies, cutting tables and plotters. Excludes through-cutting (die or contour cutting). A shop reports the cutting method as well, if it wants it shown.
+- **Overlaps:** `die_cutting`, `digital_contour_cutting`, `stickers_labels`. **Open:** NL term; whether buyers search it at all. Inactive until approved.
 
 #### `lamination` · finishing: EN Lamination · NL Lamineren · FR Pelliculage
 
@@ -360,18 +391,18 @@ Status: **ready to approve** (the wording below can be approved as written, defa
 
 ## 5. Decisions needed from the owner
 
-1. **Die cutting (demo term):** include digital contour and kiss cutting? Recommended: yes.
+1. **Die cutting (demo term):** include digital contour and kiss cutting? Recommended: yes. **Ruled (§0): no; three separate capabilities under "Cutting & finishing".**
 2. **NL and FR labels:** first alias now (DP-24), or label fields now (schema change, ADR, ahead of ticket 74)? Recommended: first alias.
-3. **English aliases:** add an `en` alias list to the YAML schema and sync before ticket 19? Recommended: yes.
-4. **Offset group:** allow aliases and an approved definition on groups, and show the chip while only sheetfed is active? Recommended: yes.
+3. **English aliases:** add an `en` alias list to the YAML schema and sync before ticket 19? Recommended: yes. **Approved in principle (§0).**
+4. **Offset group:** allow aliases and an approved definition on groups, and show the chip while only sheetfed is active? Recommended: yes. **Approved in principle (§0).**
 5. **`trade_print`:** keep inactive permanently; use the client-type facet (ticket 62)? Recommended: yes.
-6. **`uv_print`:** narrow to UV inkjet and drop "UV-druk" and "impression UV", or fold into `large_format`? Recommended: narrow.
-7. **`large_format`:** keep as the umbrella; keep or drop the 60 cm figure? Recommended: keep the term, drop the number if in doubt.
-8. **`gravure`:** relabel "Rotogravure", keep inactive? Recommended: yes.
+6. **`uv_print`:** narrow to UV inkjet and drop "UV-druk" and "impression UV", or fold into `large_format`? Recommended: narrow. **Ruled (§0): narrowed.**
+7. **`large_format`:** keep as the umbrella; keep or drop the 60 cm figure? Recommended: keep the term, drop the number if in doubt. **Ruled (§0): umbrella; the figure goes to the wording review.**
+8. **`gravure`:** relabel "Rotogravure", keep inactive? Recommended: yes. **Ruled (§0): yes.**
 9. **Scope:** `textiles` (embroidery; garments and fabric together), `signage` (wraps, cut vinyl), `stickers_labels` (one term), `laser_cutting` (engraving), `3d_print` (in scope at all).
 10. **Labels:** `risograph` (trademark; placeholder), `letterpress` FR term, `mailing` relabel.
 11. **`white_ink` and `folding`:** keep inactive at launch? Recommended: yes.
-12. **Defaults in "ready to approve" terms (veto if wanted):** digital foil in `foil`, flags in `banners`, non-UV spot varnish in `spot_uv`, encapsulation in `lamination`, office-class printers in `digital`. Then approve the 19 in one lane after the §6 check, demo terms first.
+12. **Defaults in the drafted terms (veto if wanted):** digital foil in `foil`, flags in `banners`, non-UV spot varnish in `spot_uv`, encapsulation in `lamination`, office-class printers in `digital`. Then the owner reviews the actual wording of the 19 drafts (owner, 2026-10-31); approval follows that review, demo terms first, after the §6 check.
 
 ## 6. Sources and confidence
 

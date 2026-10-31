@@ -32,3 +32,4 @@
 
 ## Comments
 - **Note from ticket 06 (Claude, 2026-10-31):** 8 of the 13 fixture terms are inactive until the owner approves their definitions (D-035), so facet tests on them need activated terms (or explicit test activation, as `tests/integration/taxonomy-sync.test.ts` does).
+- **Owner ruling, 2026-10-31 (D-035):** a group such as "Cutting & finishing" filters with OR over its member terms. A result shows only the terms the shop reported; never show the group, or a sibling term, as the shop's capability.

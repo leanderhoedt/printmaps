@@ -85,7 +85,7 @@
 ### Filter taxonomy (canonical IDs, user-facing translations)
 - `digital`, `offset_sheetfed`, `offset_web`, `large_format`, `screen_print`, `letterpress`, `risograph`, `flexography`, `gravure`, `uv_print`, `dtf`, `sublimation`, `3d_print` as candidate processes; public launch activates only those represented and correctly understood, with short explanations.
 - Product tags: `business_cards`, `brochures`, `books`, `posters`, `banners`, `signage`, `stickers_labels`, `folding_cartons`, `corrugated_packaging`, `textiles`, `mailing`, `trade_print`.
-- Finishing tags: `foil`, `emboss_deboss`, `die_cutting`, `lamination`, `spot_uv`, `binding`, `folding`, `laser_cutting`, `white_ink`.
+- Finishing tags: `foil`, `emboss_deboss`, `die_cutting`, `digital_contour_cutting`, `kiss_cutting`, `lamination`, `spot_uv`, `binding`, `folding`, `laser_cutting`, `white_ink`. Die cutting, digital contour cutting and kiss cutting are separate capabilities under the "Cutting & finishing" discovery group (owner ruling 2026-10-31, D-035).
 - Additional facets: city/region, radius near manually entered location, `in_house_only` (exclude unknown), print buyer vs trade, listed languages if known. Do not provide guaranteed capability or delivery-time claims absent evidence.
 - Taxonomy (ids, labels, definitions, aliases including NL/FR search aliases, sort order, active flag) is canonical in version-controlled `content/taxonomy/*.yaml` and synced to the database by a tested script (FR-037). A taxonomy value is active only with an approved definition. The filter UI groups `offset_sheetfed` and `offset_web` under "Offset"; selecting the group selects both (OR within the facet). Distinguish a company's specialty from generic equipment descriptions.
 

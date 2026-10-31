@@ -15,10 +15,28 @@
   approved: null
 - id: die_cutting
   label: Die cutting
+  group: cutting
   definition: Cutting printed sheets into custom shapes with a cutting die.
   aliases: { nl: [stansen], fr: [découpe à la forme] }
   sort: 30
   active: true
+  approved: null
+# Owner ruling 2026-10-31 (D-035): separate from die cutting; drafts, inactive until their wording is approved.
+- id: digital_contour_cutting
+  label: Digital contour cutting
+  group: cutting
+  definition: Digitally controlled cutting of printed material into custom shapes without a physical die, for example on a cutting table or plotter.
+  aliases: { nl: [contoursnijden], fr: [découpe numérique] }
+  sort: 31
+  active: false
+  approved: null
+- id: kiss_cutting
+  label: Kiss cutting
+  group: cutting
+  definition: Cutting through the top layer of self-adhesive material but not its backing, so shapes peel off a sheet or roll. A cutting depth, done with a die or a digital cutter; it says nothing about which machine a shop uses.
+  aliases: { nl: [], fr: [] }
+  sort: 32
+  active: false
   approved: null
 - id: lamination
   label: Lamination
