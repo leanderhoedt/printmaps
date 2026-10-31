@@ -1,8 +1,8 @@
 import "server-only"
 
-import { createHmac } from "node:crypto"
 import { z } from "zod"
 
+import { fingerprint } from "@/lib/abuse"
 import { normalizeEmail } from "@/lib/auth/sign-in"
 import type { Db } from "@/lib/db/pool"
 import { safeExternalUrl } from "@/lib/external-link"
@@ -209,10 +209,9 @@ export async function submitNomination(
 
   const secret = deps.hmacSecret
   if (!secret) return failed("configuration")
-  const fingerprint = (key: string) => createHmac("sha256", secret).update(key).digest("hex")
   const slot = await deps.db
     .query<{ wait: number }>("select public.take_nomination_slot($1) as wait", [
-      fingerprint(`ip:${ip}`),
+      fingerprint(secret, `ip:${ip}`),
     ])
     .then((r) => r.rows[0]?.wait ?? null)
     .catch(() => null)
@@ -271,7 +270,7 @@ export async function submitNomination(
     const recipient = consent
       ? await deps.db
           .query<{ wait: number }>("select public.take_nomination_slot($1) as wait", [
-            fingerprint(`mail:${mailbox}`),
+            fingerprint(secret, `mail:${mailbox}`),
           ])
           .then((r) => r.rows[0]?.wait ?? null)
           .catch(() => null)

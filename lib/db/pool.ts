@@ -22,10 +22,10 @@ const appTypes = {
     parsers[oid] ?? pg.types.getTypeParser(oid, format)) as typeof pg.types.getTypeParser,
 }
 
-type Role = "DATABASE_URL_PUBLIC" | "DATABASE_URL_APP"
+type PoolUrl = "DATABASE_URL_PUBLIC" | "DATABASE_URL_APP"
 const pools = new Map<string, pg.Pool>()
 
-function pool(role: Role, name: string = role, types: typeof appTypes | undefined = appTypes) {
+function pool(role: PoolUrl, name: string = role, types: typeof appTypes | undefined = appTypes) {
   let existing = pools.get(name)
   if (!existing) {
     const connectionString = process.env[role]

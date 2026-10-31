@@ -2,12 +2,13 @@ import pg from "pg"
 import postgres from "postgres"
 import { afterAll, describe, expect, it } from "vitest"
 
+import { createAuth } from "../../lib/auth/auth"
 import { open, seal } from "../../lib/auth/secret-box"
-import { readStaffSession } from "../../lib/auth/staff"
+import { readStaffSession, spendCode } from "../../lib/auth/staff"
 import { issueSetupCode, listRoles, resetMfa } from "../../scripts/roles"
 import { signIn, testAuth } from "../support/auth"
 import { testDb } from "../support/db"
-import { FIXTURE_TOTP_SECRET } from "../support/totp"
+import { FIXTURE_TOTP_SECRET, totp } from "../support/totp"
 
 // Tickets 16 and 84 on Better Auth (FR-053.3–7, D-043, D-046, TEST-SEAMS S4, scenario 16): real sessions for the fixture
 // accounts (db/seed.sql). U-ADMIN has a registered factor with the fixture secret; U-EDITOR has none. The enrolment and
@@ -74,6 +75,23 @@ describe("staff sessions and MFA (S4)", () => {
     // Signing out ends the session and its step-up.
     await auth.api.signOut({ headers: editor })
     expect((await read(editor)).access).toEqual({ status: "signed_out" })
+  })
+
+  it("a code works once, even when two requests race with it or one replays an old step (FR-053.4)", async () => {
+    await db.asAdmin("delete from public.staff_factors where user_id = $1", [EDITOR])
+    const { factorId } = await enrolAndRegister(
+      EDITOR,
+      await issueSetupCode(operator, "u-editor@fixtures.example.test", "test"),
+    )
+    const factor = { id: factorId, lastUsedStep: null }
+    const code = totp("JBSWY3DPEHPK3PXP")
+    const raced = await Promise.all([
+      spendCode(db.pools.app, factor, "JBSWY3DPEHPK3PXP", code),
+      spendCode(db.pools.app, factor, "JBSWY3DPEHPK3PXP", code),
+    ])
+    expect(raced.sort()).toEqual([false, true])
+    // A request that read the factor before the code was used still cannot use it again.
+    expect(await spendCode(db.pools.app, factor, "JBSWY3DPEHPK3PXP", code)).toBe(false)
   })
 
   it("the fixture admin's factor is sealed with this environment's key and holds the fixture secret", async () => {
@@ -155,5 +173,26 @@ describe("staff sessions and MFA (S4)", () => {
       await broken.end()
     }
     expect((await read(new Headers())).access).toEqual({ status: "signed_out" })
+  })
+
+  it("D-046: during an outage a request without a session still gets the ordinary 404, not the 503", async () => {
+    const broken = new pg.Pool({ connectionString: "postgres://nobody:x@127.0.0.1:9/atlas" })
+    const down = createAuth({
+      pool: broken,
+      secret: process.env.BETTER_AUTH_SECRET!,
+      baseURL: "http://localhost:3000",
+      nextCookies: false,
+    })
+    try {
+      expect((await readStaffSession(down, broken, new Headers())).access).toEqual({
+        status: "signed_out",
+      })
+      const admin = await signIn(auth, "u-admin@fixtures.example.test")
+      expect((await readStaffSession(down, broken, admin)).access).toEqual({
+        status: "unavailable",
+      })
+    } finally {
+      await broken.end()
+    }
   })
 })

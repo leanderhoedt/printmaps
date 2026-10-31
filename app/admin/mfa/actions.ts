@@ -1,16 +1,16 @@
 "use server"
 
-import { createHmac } from "node:crypto"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { renderSVG } from "uqr"
 
+import { clientIp, fingerprint } from "@/lib/abuse"
 import { auditAccount } from "@/lib/auth/audit"
 import { open, seal } from "@/lib/auth/secret-box"
 import { appAuth } from "@/lib/auth/server"
 import { isSetupCode, setupCodeValid } from "@/lib/auth/setup-code"
-import { readStaffSession } from "@/lib/auth/staff"
-import { generateSecret, otpauthUri, verifyTotp } from "@/lib/auth/totp"
+import { readStaffSession, spendCode } from "@/lib/auth/staff"
+import { generateSecret, otpauthUri } from "@/lib/auth/totp"
 import { appDb } from "@/lib/db/pool"
 import { messages } from "@/lib/messages"
 
@@ -44,26 +44,14 @@ function sealKey() {
 /** Five code attempts an hour per account and twenty per client address (the sign-in limiter, its own keys). */
 async function takeAttempt(userId: string, h: Headers) {
   const secret = process.env.ABUSE_HMAC_SECRET
-  if (!secret) return false
-  const key = (v: string) => createHmac("sha256", secret).update(v).digest("hex")
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown"
+  if (!secret) throw new Error("Set ABUSE_HMAC_SECRET.")
+  const key = (v: string) => fingerprint(secret, v)
+  const ip = clientIp(h)
   const { rows } = await appDb().query<{ wait: number }>(
     "select public.take_sign_in_slot($1, $2) as wait",
     [key(`mfa:${userId}`), key(`mfa-ip:${ip}`)],
   )
   return rows[0]?.wait === 0
-}
-
-/** Checks a code against a factor and records its step, atomically: two requests cannot both use one code. */
-async function spendCode(factorId: string, secret: string, code: string, lastStep: number | null) {
-  const step = verifyTotp(secret, code, Date.now(), lastStep)
-  if (step === null) return false
-  const { rowCount } = await appDb().query(
-    `update public.staff_factors set last_used_step = $2
-     where id = $1 and (last_used_step is null or last_used_step < $2)`,
-    [factorId, step],
-  )
-  return rowCount === 1
 }
 
 async function stepUp(sessionId: string, userId: string, factorId: string) {
@@ -109,7 +97,7 @@ export async function enrol(previous: EnrolState, form: FormData): Promise<Enrol
   if (!factor || factor.registeredAt) return { status: "start", error: "failed" }
   if (!(await takeAttempt(user.id, h))) return { ...previous, error: "limited" }
   const secret = open(factor.secretCiphertext, sealKey())
-  if (!(await spendCode(factor.id, secret, code, factor.lastUsedStep))) {
+  if (!(await spendCode(appDb(), factor, secret, code))) {
     await auditAccount("mfa.failed", user.id, { step: "enrol" })
     return { ...previous, error: "invalid" }
   }
@@ -138,7 +126,7 @@ export async function verify(_previous: CodeState, form: FormData): Promise<Code
   if (!/^\d{6}$/.test(code)) return { error: "format" }
   if (!(await takeAttempt(user.id, h))) return { error: "limited" }
   const secret = open(factor.secretCiphertext, sealKey())
-  if (!(await spendCode(factor.id, secret, code, factor.lastUsedStep))) {
+  if (!(await spendCode(appDb(), factor, secret, code))) {
     await auditAccount("mfa.failed", user.id, { step: "challenge" })
     return { error: "invalid" }
   }

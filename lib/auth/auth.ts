@@ -6,6 +6,9 @@ import { nextCookies } from "better-auth/next-js"
 import { magicLink } from "better-auth/plugins"
 import type pg from "pg"
 
+/** Our cookies are `atlas.*` (`__Secure-atlas.*` on https). */
+export const COOKIE_PREFIX = "atlas"
+
 // Better Auth, self-hosted on our database (ticket 83, D-044, ADR-0008 §4). No HTTP handler is mounted: nothing outside
 // this server can call Better Auth, so no public endpoint can mint a link or create an account (D-037). Our Server
 // Actions call it only after Turnstile, validation and the rate limits. The magic-link plugin hands its token to
@@ -38,7 +41,7 @@ export function createAuth(options: {
     session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24 },
     advanced: {
       database: { generateId: "uuid" },
-      cookiePrefix: "atlas",
+      cookiePrefix: COOKIE_PREFIX,
       useSecureCookies: options.baseURL.startsWith("https:"),
     },
     plugins: [

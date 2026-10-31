@@ -35,7 +35,7 @@ describe("totp", () => {
     const secret = generateSecret()
     expect(secret).toMatch(/^[A-Z2-7]{32}$/)
     expect(generateSecret()).not.toBe(secret)
-    expect(otpauthUri(secret, "editor@example.test")).toBe(
+    expect(otpauthUri(secret, "editor@example.test", "Print Shop Atlas")).toBe(
       `otpauth://totp/Print%20Shop%20Atlas:editor%40example.test?secret=${secret}&issuer=Print%20Shop%20Atlas&algorithm=SHA1&digits=6&period=30`,
     )
   })

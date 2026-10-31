@@ -419,15 +419,15 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 66 | Production readiness without deploying | E | M | ready-for-agent | 02, 64 |
 | 67 | Real-device validation on iOS and Android browsers (human) | E | M | ready-for-human | 18, 19, 34, 35, 36 |
 | 68 | Launch readiness: licensed data and Gate C sign-offs (human) | E | L | ready-for-human | 65, 66, 67, 87, 88, 89 |
-| 79 | Neon migration plan, dependency inventory and ADR-0008 | A | M | in-progress | — |
-| 80 | Local Postgres + PostGIS stack, migration runner and scripts | A | M | in-progress | 79 |
-| 81 | Baseline schema and security model on plain Postgres | A | L | in-progress | 80 |
-| 82 | Server data access on pg: public reads, nominations and caching | A | L | in-progress | 81 |
-| 83 | Better Auth: magic-link sign-in, registration and sessions | A | L | in-progress | 82 |
-| 84 | Staff MFA, set-up codes and admin guard on the new stack | A | L | in-progress | 83 |
+| 79 | Neon migration plan, dependency inventory and ADR-0008 | A | M | done | — |
+| 80 | Local Postgres + PostGIS stack, migration runner and scripts | A | M | done | 79 |
+| 81 | Baseline schema and security model on plain Postgres | A | L | done | 80 |
+| 82 | Server data access on pg: public reads, nominations and caching | A | L | done | 81 |
+| 83 | Better Auth: magic-link sign-in, registration and sessions | A | L | done | 82 |
+| 84 | Staff MFA, set-up codes and admin guard on the new stack | A | L | done | 83 |
 | 85 | Identity and data migration from Supabase | A | M | needs-info | 84 |
-| 86 | Tests, CI and tooling on the new stack | A | M | ready-for-agent | 84 |
-| 87 | Remove Supabase from the codebase | A | S | in-progress | 10, 31, 85, 86 |
+| 86 | Tests, CI and tooling on the new stack | A | M | done | 84 |
+| 87 | Remove Supabase from the codebase | A | S | done | 10, 31, 85, 86 |
 | 88 | Neon development project, cutover and rollback runbook | A | M | needs-info | 87 |
 | 89 | Place search with a city/nearby scope and an option to widen | B | M | ready-for-agent | 82 |
 <!-- /generated -->

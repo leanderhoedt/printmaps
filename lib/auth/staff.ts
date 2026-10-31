@@ -1,13 +1,15 @@
 import "server-only"
 
+import { getSessionCookie } from "better-auth/cookies"
 import { headers as requestHeaders } from "next/headers"
 import { connection } from "next/server"
 
 import { appDb, type Db } from "@/lib/db/pool"
 
-import type { Auth } from "./auth"
+import { COOKIE_PREFIX, type Auth } from "./auth"
 import { appAuth } from "./server"
 import { staffAccess, type StaffAccess } from "./staff-access"
+import { verifyTotp } from "./totp"
 
 // The server's staff check (tickets 16 and 84, FR-053.2–5, D-043, D-046, ADR-0008). Every /admin page, Server Action
 // and Proxy decision reads it. The session comes from Better Auth's session table (revocation is immediate); roles,
@@ -45,6 +47,9 @@ export async function readStaffSession(
   headers: Headers,
   now = Date.now() / 1000,
 ): Promise<StaffSession> {
+  // Without a session cookie there is nothing to look up, so the database's state cannot change the answer: the
+  // ordinary 404, never the outage's 503 (D-046). Better Auth would otherwise check its schema first.
+  if (!getSessionCookie(headers, { cookiePrefix: COOKIE_PREFIX })) return SIGNED_OUT
   let session: Awaited<ReturnType<Auth["api"]["getSession"]>>
   try {
     session = await auth.api.getSession({ headers })
@@ -96,6 +101,27 @@ export async function readStaffSession(
     )
     return { ...UNAVAILABLE, user, sessionId: session.session.id }
   }
+}
+
+/**
+ * Checks a code against the factor and records its step in the same statement, so a code works once: a replay, or two
+ * requests racing with one code, finds the step already used (FR-053.4).
+ */
+export async function spendCode(
+  db: Db,
+  factor: Pick<StaffFactor, "id" | "lastUsedStep">,
+  secret: string,
+  code: string,
+  now = Date.now(),
+) {
+  const step = verifyTotp(secret, code, now, factor.lastUsedStep)
+  if (step === null) return false
+  const { rowCount } = await db.query(
+    `update public.staff_factors set last_used_step = $2
+     where id = $1 and (last_used_step is null or last_used_step < $2)`,
+    [factor.id, step],
+  )
+  return rowCount === 1
 }
 
 /** The staff decision for this request's session (Server Components and Server Actions). */

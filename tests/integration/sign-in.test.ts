@@ -170,6 +170,25 @@ describe("requesting a sign-in link", () => {
     expect(JSON.stringify(stored)).not.toContain(token)
   })
 
+  it("a link expires after 60 minutes", async () => {
+    const email = address("expired")
+    const transport = new FakeTransport()
+    await requestSignInLink({ email, captchaToken: "test" }, "198.51.100.13", deps(transport))
+    const token = linkIn(transport.sent[0]!.text).searchParams.get("token")
+    const [row] = await db.asAdmin<{ minutes: number }>(
+      `select round(extract(epoch from "expiresAt" - "createdAt") / 60)::int as minutes
+       from auth.verification where value like $1`,
+      [`%${email}%`],
+    )
+    expect(row?.minutes).toBe(60)
+    await db.asAdmin(
+      `update auth.verification set "expiresAt" = now() - interval '1 second' where value like $1`,
+      [`%${email}%`],
+    )
+    expect(await confirmSignInLink(auth, { token, email }, new Headers())).toBeNull()
+    expect(await accountOf(email)).toBeUndefined()
+  })
+
   it("reports a failed send truthfully, sends nothing, and leaves no account", async () => {
     const email = address("fails")
     const transport = new FakeTransport("reject")
@@ -389,6 +408,13 @@ describe("account and session boundaries", () => {
     expect(
       await confirmSignInLink(auth, { token, email: address("other") }, new Headers()),
     ).toBeNull()
+    // The session the link started is ended again, not just its cookie.
+    expect(
+      await db.asAdmin(
+        `select s.id from auth.session s join auth."user" u on u.id = s."userId" where u.email = $1`,
+        [email],
+      ),
+    ).toEqual([])
   })
 
   it("rejects a forged session cookie, and a session after sign-out", async () => {

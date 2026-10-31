@@ -37,8 +37,9 @@ export async function proxy(request: NextRequest) {
  * streams. Anyone without an editor or admin role gets the same 404 as a missing page (docs/03); an editor or admin
  * without a registered factor entered in this session reaches only /admin/mfa (and the refusal page) and gets 403
  * elsewhere; past the 12-hour admin session the session is ended and the person signs in again. When the session or the
- * staff tables cannot be read, the answer is 503 (D-046): an outage, not a missing page, for staff and for monitoring;
- * it reveals nothing, because the rest of the site answers 503 then too. Pages and actions check again.
+ * staff tables cannot be read, the answer is 503 (D-046): an outage, not a missing page, for staff and for monitoring.
+ * Roles live in the database, so during an outage any request with a session gets the 503, as every profile does; a
+ * request without one keeps the 404 (documented residual, D-046). Pages and actions check again.
  */
 async function guardAdmin(request: NextRequest) {
   const path = request.nextUrl.pathname

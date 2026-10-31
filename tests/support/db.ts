@@ -6,6 +6,7 @@ import pg from "pg"
 const parsers: Record<number, (value: string) => unknown> = {
   [pg.types.builtins.DATE]: (v) => v,
   [pg.types.builtins.TIMESTAMPTZ]: (v) => v,
+  [pg.types.builtins.TIMESTAMP]: (v) => v,
   [pg.types.builtins.INT8]: (v) => Number(v),
   [pg.types.builtins.NUMERIC]: (v) => Number(v),
 }

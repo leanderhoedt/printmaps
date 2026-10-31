@@ -1114,3 +1114,44 @@ Content: ticket 24 (`.scratch/atlas-v1/issues/24-share-profile-link.md`). "Share
 | Process/finishing filter repeated; `kind: string`; `shareText` returned more than text; `share.short` vague | Standards | Low | The page passes the sheet; typed from `ShopCapability`; `sharePayload`; `share.masthead` |
 | The catalogue-number extraction promised for ticket 24 (ticket 09 log) | Spec | Low | Moved to ticket 45, the share image |
 | Canonical URL built in three places; `justify-start` repeated; default button size where the design has small | Standards / Spec | Low | Kept: one each today; 44 px touch targets need the default size on phones |
+
+## neon-migration
+
+Content: tickets 79–84, 86 and 87 (`.scratch/atlas-v1/issues/79-…87-*.md`), owner decision D-044 (ADR-0008). Supabase replaced by Postgres 17 + PostGIS (Neon in hosted environments, Docker locally) reached only by the server through least-privileged login roles (`atlas_public`, `atlas_app`, `atlas_operator`; `projection_reader` and `ranking_reader` unchanged), and Supabase Auth by self-hosted Better Auth 1.7.10 with no HTTP handler mounted; staff TOTP MFA is the app's own and keeps every D-043 rule. Local and CI stack: Docker Compose (Postgres + PostGIS + pgTAP, Mailpit). No hosted Neon check has run: ticket 88 waits for the owner's Neon organisation; ticket 85 waits for the owner's answer on hosted Supabase data (none on record).
+
+| Field | Value |
+|---|---|
+| Commits | `54db20a` (79) · `da19fd4` (80) · `7dab28b` (81) · `a129acd` (82) · `0f08319` (83, 84) · `4abb9a4` (86) · `772ee12` (87, 88 runbook, 85 on hold) · review fixes (this entry's last commit) |
+| Checks (2026-11-01, Claude, Node 24.14.1, workspace with only this lane applied; the owner's uncommitted `neon.ts` makes `format:check` and `typecheck` report that one file) | `pnpm db:reset` 0 · `pnpm test:db` PASS (51 pgTAP) · `prettier --check` only `neon.ts` · `pnpm typecheck` 0 errors outside `neon.ts` · `pnpm lint` 0 · `pnpm test` 0 (253 unit) · `pnpm contrast` 0 · `pnpm test:integration` 0 (108, incl. the link-expiry test added after the run of the other gates) · `pnpm test:e2e` 0 (564 passed, 136 skipped, as E2E-SKIPS) · `pnpm secrets:scan` 0 · `pnpm budget` 0 · `pnpm auth:verify` against a local production build 13/13 (before the review fixes, ticket 86) |
+| Fresh copy (ticket 86) | The lane's files without `neon.ts`, `node_modules`, `.next` or `.env.local`, in an empty directory: `pnpm install --frozen-lockfile` 0 · `pnpm bootstrap` 0 · `pnpm check` 0 · `pnpm test:integration` 0 · `pnpm test:db` 0 · `pnpm test:e2e` 0 · `pnpm budget` 0; `gitleaks dir` hits only Next's per-build keys in `.next/` and the generated `.env.local` (untracked) |
+| Hosted | **None run.** Neon project, hosted pgTAP, `auth:verify` on a deployment, SMTP and Turnstile: PENDING (ticket 88, docs/review/NEON-CUTOVER.md, docs/AUTH.md "Verification") |
+| Review | Two-axis `/code-review` (`8a81d92...772ee12`, parallel Standards and Spec agents); findings below. One high (Standards), fixed; no critical. Re-checked after the fixes with the full gates above |
+| Landed | By `but land neon-migration --yes` after `but pull --check` |
+
+| Finding | Axis | Severity | Outcome |
+|---|---|---|---|
+| `atlas_app` could delete accounts (the cascade drops roles and memberships) and change an account's address | Standards | High | Grants cut to what Better Auth uses: no DELETE on `auth."user"` or `auth.account`, UPDATE only on `name`, `emailVerified`, `image`, `updatedAt`; pgTAP pins the columns |
+| A cold Better Auth instance checks its schema even without a cookie, so after a restart during an outage an anonymous `/admin` request got 503 (found while testing the D-046 finding) | Spec | Medium | `readStaffSession` answers "signed out" without any lookup when no session cookie is present; integration test with a broken database and a Proxy test (503 with a session, the ordinary 404 without) |
+| D-046: a signed-in non-staff account gets 503 on `/admin` during an outage; the Proxy comment said the whole site answers 503 then | Both | Medium | Kept and documented as a residual in D-046: roles live in the database, so staff status cannot be read during an outage; profiles answer 503 then too. Comment corrected; ADR-0007's old "404 during outages" line marked as changed by D-046. Owner may rule otherwise |
+| `atlas_app` registers a factor with a direct UPDATE; its policies are `using (true)` | Standards | Medium | Kept: the app role writes Better Auth's tables and `staff_step_ups`, so its credential already equals sign-in as anyone; a definer function would not change that. ADR-0008 now says what the grants guarantee for `atlas_app` and that `DATABASE_URL_APP` is as sensitive as `BETTER_AUTH_SECRET`; docs/03's RLS sentence corrected |
+| An address mismatch on the confirm page signed out the request's own session, not the one the link had just started | Spec | Low | Signs out with the cookie the link issued; integration test asserts no session remains (red, then green) |
+| The atomic TOTP guard (`last_used_step`) had no test | Spec | Low | `spendCode` moved to `lib/auth/staff.ts`; integration test: two racing requests with one code, one succeeds, a stale read fails; fails when the guard is removed |
+| ADR-0008 said the handler is mounted with paths disabled | Standards | Low | "No Better Auth HTTP handler is mounted at all" |
+| Missing `ABUSE_HMAC_SECRET` showed "too many tries" at `/admin/mfa` | Standards | Low | Throws, like a missing `MFA_ENCRYPTION_KEY` (fails closed) |
+| Client-IP parsing and HMAC fingerprints copied three times | Standards | Low | One `lib/abuse.ts` (`clientIp`, `fingerprint`) |
+| Test pools lacked the TIMESTAMP parser; `type Role` held URL names; `otpauthUri`'s default issuer | Standards | Low | Added; `PoolUrl`; issuer required (the app passes `messages.brand.name`) |
+| `staffAccess` modelled Supabase's `aal`/`amr` claims, faked by `staff.ts` | Standards | Low | Takes the session's sign-in time and its step-up; same rules, unit tests rewritten (found before the review, ticket 87) |
+| Ticket 86 lacked its evidence and LANE-LOG entry | Spec | Medium | Ticket comments and this entry |
+| `@neon/config` and `@neon/env` are installed but imported by nothing in the lane | Spec | Low | Added by the owner's `neon init` with the uncommitted `neon.ts`; kept for the owner, flagged in the report |
+| Neon organisations and project names were listed before the owner confirmed "Ella" is not PREPTA's | Spec | Low | Read-only listing of names only (no database, branch or setting opened or changed); recorded in NEON-MIGRATION and the report; nothing is created until the owner names the organisation |
+| Ticket 85's script not written | Spec | Info | Deliberate: no hosted Supabase data on record; ticket `needs-info` |
+
+Assertions changed or dropped with the move (ticket 86):
+
+| Test | Change | Why |
+|---|---|---|
+| sign-in: the public Auth API answers alike; the public Auth endpoints refuse every CAPTCHA token; email-change and reauthentication mail discarded; the admin API answers only the service role | Dropped | They tested Supabase's public Auth API, which no longer exists. Replaced by HTTP probes that every Better Auth, REST, GraphQL and Supabase-style path answers 404 and creates nothing (`tests/e2e/sign-in.spec.ts`, `pnpm auth:verify`) |
+| sign-in: a newly registered owner cannot change any listing through the API | Moved | `tests/integration/authorization.test.ts` scenario 5 and the app-role write refusals |
+| sign-in: Proxy refreshes the session on `/login`; cookie-setting responses never cacheable | Dropped | Proxy no longer touches sessions (Better Auth sessions are database rows; only the confirm and sign-out actions set cookies, and Server Action responses are not cached); admin responses still assert `private, no-store` (e2e) |
+| `staff-access` unit tests | Rewritten | Same rules over `signedInAt` and `steppedUp`; the pending-factor case is gone (one factor per account, only in our table) |
+| `pnpm db:advisors` | Replaced | pgTAP: no SECURITY DEFINER owned by a role that bypasses RLS, RLS on every table, every function fixes its search path, per-role read, write and execute allowlists |

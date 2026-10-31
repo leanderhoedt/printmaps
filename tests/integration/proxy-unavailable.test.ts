@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { endPools } from "../../lib/db/pool"
 import { config, proxy } from "../../proxy"
+import { signIn, testAuth } from "../support/auth"
 
 // ADR-0007 §4 and its amendment: the status check covers every path under a listing, and fails closed with a generic,
 // uncacheable 503 when the database refuses connections (at once) or never answers (after the 2-second timeout), so
@@ -18,6 +19,7 @@ const silent = createServer(() => {}) // accepts connections and never answers
 let silentDatabase = ""
 let closedDatabase = ""
 const real = process.env.DATABASE_URL_PUBLIC
+const realApp = process.env.DATABASE_URL_APP
 beforeAll(async () => {
   silentDatabase = `postgres://atlas_public:x@127.0.0.1:${await listen(silent)}/atlas`
   const probe = createServer()
@@ -27,6 +29,7 @@ beforeAll(async () => {
 afterAll(async () => {
   silent.close()
   process.env.DATABASE_URL_PUBLIC = real
+  process.env.DATABASE_URL_APP = realApp
   await endPools()
 })
 
@@ -64,4 +67,19 @@ describe("proxy status check", () => {
       )
     },
   )
+
+  it("D-046: /admin answers the outage's 503 to a request with a session, and the ordinary 404 to one without", async () => {
+    const { auth, end } = testAuth()
+    const cookie = (await signIn(auth, "u-admin@fixtures.example.test")).get("cookie")!
+    await end()
+    process.env.DATABASE_URL_APP = closedDatabase.replace("atlas_public", "atlas_app")
+    await endPools()
+    const withSession = await proxy(
+      new NextRequest("http://localhost/admin", { headers: { cookie } }),
+    )
+    expect(withSession.status).toBe(503)
+    expect(withSession.headers.get("retry-after")).toBe("60")
+    const without = await proxy(new NextRequest("http://localhost/admin"))
+    expect(without.headers.get("x-middleware-rewrite")).toContain("/_admin-not-found")
+  })
 })

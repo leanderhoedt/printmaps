@@ -58,6 +58,6 @@ export function generateSecret(): string {
 }
 
 /** The otpauth:// URI an authenticator app reads from the QR code. */
-export const otpauthUri = (secret: string, account: string, issuer = "Print Shop Atlas") =>
+export const otpauthUri = (secret: string, account: string, issuer: string) =>
   `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(account)}?secret=${secret}` +
   `&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`

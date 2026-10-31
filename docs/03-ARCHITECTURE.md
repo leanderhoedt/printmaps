@@ -67,7 +67,7 @@ Application services (few deep boundaries)
 Typed DB gateway (pg, least-privileged roles) / PostgreSQL PostGIS on Neon / Better Auth
 ```
 
-Only one module owns query semantics. UI filtering, SSR listings and map markers must use consistent search criteria. An admin-only service coordinates moderation; RLS blocks access even if a route handler is mistaken.
+Only one module owns query semantics. UI filtering, SSR listings and map markers must use consistent search criteria. An admin-only service coordinates moderation; grants and RLS block what no request may do (listing, role and membership writes, private columns, the audit log) even if a route handler is mistaken, and per-account checks run on the server (ADR-0008).
 
 ## Proposed schema (migrations define source of truth)
 - `shops`: id, slug, canonical_name, aliases, address fields + place_id, lat/lng `geography(Point,4326)` or `geometry`, location_precision (`exact`/`city`/`hidden`), coordinates_source, website, description, public_email/phone with permission/source, website_domain, status, source/date, created/updated.

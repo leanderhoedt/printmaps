@@ -1,7 +1,6 @@
 import "server-only"
 
-import { createHmac } from "node:crypto"
-
+import { fingerprint } from "@/lib/abuse"
 import { issueLinkToken, type Auth } from "@/lib/auth/auth"
 import type { CaptchaVerifier } from "@/lib/auth/captcha"
 import type { Db } from "@/lib/db/pool"
@@ -56,7 +55,7 @@ export async function requestSignInLink(
     return failed("NEXT_PUBLIC_SITE_URL is missing or not a URL")
   }
   if (!deps.hmacSecret) return failed("ABUSE_HMAC_SECRET is missing")
-  const key = (value: string) => createHmac("sha256", deps.hmacSecret!).update(value).digest("hex")
+  const key = (value: string) => fingerprint(deps.hmacSecret!, value)
   const wait = await deps.db
     .query<{ wait: number }>("select public.take_sign_in_slot($1, $2) as wait", [
       key(`email:${email}`),
@@ -94,9 +93,18 @@ export async function confirmSignInLink(
   if (typeof input.token !== "string" || !/^[A-Za-z0-9_-]{16,256}$/.test(input.token) || !email)
     return null
   try {
-    const { user } = await auth.api.magicLinkVerify({ query: { token: input.token }, headers })
-    if (user.email === email) return { id: user.id, email }
-    await auth.api.signOut({ headers }).catch(() => {})
+    const { response, headers: issued } = await auth.api.magicLinkVerify({
+      query: { token: input.token },
+      headers,
+      returnHeaders: true,
+    })
+    if (response.user.email === email) return { id: response.user.id, email }
+    // End the session this link just started (the request's own cookie names another, or none).
+    const cookie = issued
+      .getSetCookie()
+      .map((c) => c.split(";")[0])
+      .join("; ")
+    await auth.api.signOut({ headers: new Headers({ cookie }) }).catch(() => {})
     return null
   } catch {
     return null

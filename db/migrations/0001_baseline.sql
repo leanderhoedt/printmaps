@@ -669,7 +669,11 @@ grant usage on schema auth to atlas_app, atlas_operator;
 -- Better Auth names its tables without a schema; the app role finds them in `auth` (a role setting, so it also holds
 -- behind Neon's connection pooler, which does not pass startup options).
 alter role atlas_app set search_path = public, auth;
-grant select, insert, update, delete on auth."user", auth.session, auth.account, auth.verification to atlas_app;
+-- Only what Better Auth's sign-in needs. No DELETE on accounts (the cascade would drop roles and memberships) and no
+-- change of an address: the app never deletes or renames an account.
+grant select, insert on auth."user", auth.account to atlas_app;
+grant update (name, "emailVerified", image, "updatedAt") on auth."user" to atlas_app;
+grant select, insert, update, delete on auth.session, auth.verification to atlas_app;
 
 create policy "app reads factors" on public.staff_factors for select to atlas_app using (true);
 create policy "app starts a set-up" on public.staff_factors for insert to atlas_app with check (registered_at is null);

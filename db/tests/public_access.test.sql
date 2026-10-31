@@ -7,7 +7,7 @@ set search_path = extensions, public;
 -- pgTAP's own functions for the role-switched checks; rolled back with everything else.
 grant usage on schema extensions to atlas_public;
 grant execute on all functions in schema extensions to atlas_public;
-select plan(15);
+select plan(16);
 
 select is_empty($$
   select n.nspname || '.' || c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -91,9 +91,9 @@ select results_eq($$
              else has_table_privilege(r.role, c.oid, p.priv) end
   group by 1, 2 order by 1, 2 $$,
   $$ values
-    ('atlas_app', 'auth.account', 'DELETE,INSERT,UPDATE'),
+    ('atlas_app', 'auth.account', 'INSERT'),
     ('atlas_app', 'auth.session', 'DELETE,INSERT,UPDATE'),
-    ('atlas_app', 'auth.user', 'DELETE,INSERT,UPDATE'),
+    ('atlas_app', 'auth.user', 'INSERT,UPDATE'),
     ('atlas_app', 'auth.verification', 'DELETE,INSERT,UPDATE'),
     ('atlas_app', 'public.audit_events', 'INSERT'),
     ('atlas_app', 'public.consents', 'INSERT'),
@@ -130,6 +130,13 @@ select is_empty($$
   join pg_roles r on r.oid = p.proowner
   where n.nspname in ('public', 'auth') and p.prosecdef and (r.rolbypassrls or r.rolsuper) $$,
   'no security definer function belongs to a role that bypasses RLS');
+
+select results_eq($$
+  select a.attname::text collate "default" from pg_attribute a
+  where a.attrelid = 'auth."user"'::regclass and a.attnum > 0 and not a.attisdropped
+    and has_column_privilege('atlas_app', a.attrelid, a.attnum, 'UPDATE') order by 1 $$,
+  $$ values ('emailVerified'), ('image'), ('name'), ('updatedAt') $$,
+  'the app may not change an account''s id or address (no takeover by a changed email)');
 
 -- What Supabase's security advisor checked (ticket 86): every function of ours fixes its search path, so no caller can
 -- slip objects into a schema it reads.
