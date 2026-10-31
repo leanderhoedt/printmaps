@@ -17,9 +17,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { Checkbox } from "@/components/ui/checkbox"
+import { checkboxLabel } from "@/lib/field-control"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { Textarea } from "@/components/ui/textarea"
 import {
   Popover,
   PopoverContent,
@@ -238,7 +241,7 @@ export default function DesignSystemPage() {
         </div>
       </Section>
 
-      <Section id="forms" index="04" title="Input and selects">
+      <Section id="forms" index="04" title="Inputs, selects, textarea and checkbox">
         <div className="grid max-w-3xl gap-6 md:grid-cols-2">
           <Field>
             <Label htmlFor="ds-search">Search a city, print shop or specialty</Label>
@@ -294,6 +297,21 @@ export default function DesignSystemPage() {
               Demo reason: available after sign-in.
             </p>
           </Field>
+          <Field>
+            <Label htmlFor="ds-notes">How can an editor identify this shop?</Label>
+            <Textarea
+              id="ds-notes"
+              defaultValue="Demo text: near the station, risograph posters."
+            />
+          </Field>
+          <Label className={checkboxLabel}>
+            <Checkbox id="ds-notify" />
+            Email me about this suggestion
+          </Label>
+          <Label className={checkboxLabel}>
+            <Checkbox id="ds-notify-on" defaultChecked />
+            Checked
+          </Label>
         </div>
       </Section>
 

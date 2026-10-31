@@ -32,3 +32,5 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from ticket 26 (Claude, 2026-10-31):** the queue reads `submissions` (status `pending`), with `possible_duplicate_of` linking an identical earlier suggestion, and `consents` for the visitor's address when they asked for updates. Each nomination has an audit event `submission.created` (actor `public`). Decision mails exist as templates (D-037).
+- **Update from ticket 26 (Claude, 2026-10-31):** show `hinted_shop_id` (the listing the duplicate hint named, which the visitor said is a different shop) next to `possible_duplicate_of`.

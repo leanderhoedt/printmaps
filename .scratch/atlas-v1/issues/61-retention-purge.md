@@ -32,3 +32,4 @@
 ## Comments
 - **Hand-off from ticket 07 (Claude, 2026-10-31):** purge `sign_in_requests` rows older than an hour on a schedule (today they go only on the next sign-in request), and unconfirmed `auth.users` accounts that never signed in, after the 60-minute link has expired. Access logs keep sign-in link URLs, which carry the address: set their retention (docs/AUTH.md).
 - **Hand-off from ticket 10 (Claude, 2026-10-31):** `audit_events` keeps the operator's name in `actor`, and in `details.before.granted_by` for a changed role or membership. FR-051's pseudonymisation of audit events must cover both.
+- **Hand-off from ticket 26 (Claude, 2026-10-31):** purge `nomination_requests` (per-IP and per-address HMAC keys) older than an hour on a schedule; today they go only on the next nomination. Set the retention of `consents` (the visitor's address for updates about one suggestion) and of rejected `submissions`.

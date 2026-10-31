@@ -79,8 +79,8 @@
       "body": "You requested a sign-in link for Print Shop Atlas.\n\n{link}\n\nThe link works once and expires in 60 minutes.\n\nIf you didn't request this, you can safely ignore this email."
     },
     "nominationReceived": {
-      "subject": "We received your suggestion: {shop}",
-      "body": "Thank you for suggesting {shop} for Print Shop Atlas. An editor checks every suggestion before anything is published, so it can take a while to appear. We'll email you when there is a decision.\n\nYou're receiving this because you asked to hear about your suggestion."
+      "subject": "We received your suggestion",
+      "body": "Thank you for suggesting a print shop for Print Shop Atlas. An editor checks every suggestion, and nothing is published unless an editor approves it. We'll email you when there is a decision.\n\nYou're receiving this because you asked to hear about your suggestion."
     },
     "claimReceived": {
       "subject": "We received your claim for {shop}",
@@ -102,5 +102,45 @@
       "subject": "Your print shop profile is live on Print Shop Atlas",
       "body": "The listing of {shop} is now published on Print Shop Atlas.\n\n{link}\n\nSee something wrong? Every listing can be corrected from its page."
     }
+  },
+  "nominate": {
+    "eyebrow": "Add a shop",
+    "title": "Suggest a print shop",
+    "lede": "Know a print shop that should be in the atlas? Tell us about it.",
+    "notice": "Every nomination is checked by an editor before anything is published. Your notes and contact details are never shown publicly.",
+    "nameLabel": "Shop name",
+    "placeLabel": "City or postcode",
+    "placeHint": "For example Ghent, Gand or 9000.",
+    "websiteLabel": "Website (optional)",
+    "identificationLabel": "How can an editor identify this shop?",
+    "identificationHint": "Street or area, what they print, how you know them. Needed when there is no website.",
+    "contextLabel": "Anything else? (optional)",
+    "emailLabel": "Your email (optional)",
+    "notifyLabel": "Email me about this suggestion",
+    "notifyHint": "Only about this suggestion. Leave it unticked to stay anonymous.",
+    "submit": "Send suggestion",
+    "sending": "Sending…",
+    "errorSummary": "Please check the fields marked below.",
+    "duplicate": "This might already be listed: {shop}. Is it the same business?",
+    "duplicateView": "Open the listing",
+    "duplicateSend": "It's a different shop. Send it",
+    "limitedTitle": "Too many suggestions from here.",
+    "limitedBody": "Nothing was sent. Try again in {wait}.",
+    "failedTitle": "We couldn't save your suggestion.",
+    "failedBody": "Nothing was sent. Please try again in a minute.",
+    "receivedTitle": "Thank you.",
+    "receivedBody": "An editor will check your suggestion for {shop}. Nothing about it is published unless an editor approves it.",
+    "another": "Suggest another shop",
+    "errors": {
+      "name": "Enter the shop's name.",
+      "place": "We couldn't find that place. Try the city name or the postcode.",
+      "placeAmbiguous": "That matches more than one place, or only part of a name. Did you mean:",
+      "website": "Enter a website address that starts with https:// or http://, or leave it empty.",
+      "identification": "Without a website, tell us how an editor can identify the shop (at least 10 characters).",
+      "tooLong": "This is too long.",
+      "email": "Enter an email address, like name@example.com.",
+      "emailForUpdates": "Enter your email to get updates, or untick the box."
+    },
+    "honeypot": "Leave this field empty"
   }
 }

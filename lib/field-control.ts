@@ -18,3 +18,7 @@ export const fieldControl = cva(
     defaultVariants: { size: "default" },
   },
 )
+
+/** The label row a Checkbox sits in, as atlas.css .check: it wraps the box, so the whole 44px row is the target. */
+export const checkboxLabel =
+  "min-h-11 items-start gap-3 justify-self-start pt-2.5 text-(length:--fs-small) font-normal"

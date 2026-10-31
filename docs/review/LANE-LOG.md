@@ -821,3 +821,52 @@ Content: ticket 10 (`.scratch/atlas-v1/issues/10-roles-rls-authorization.md`).
 | re-check | Both reviewers re-checked `75a52b2`: every finding resolved, nothing new at medium or above. New lows: `data:guard` read one page of accounts (it pages now; fixtures test passes); the operator's name in audit `details.before` needs FR-051 pseudonymisation (ticket 61 hand-off) | Low | Fixed / handed off |
 
 Unresolved critical/high findings: **none**.
+
+## t26-nominate-a-shop
+
+Content: ticket 26 (`.scratch/atlas-v1/issues/26-nominate-a-shop.md`).
+- `/add-shop`, `lib/nominations.ts`, and migration `20261031190000_nominations.sql`.
+- The shadcn Textarea and Checkbox (CLI, restyled, on `/design-system`), and the shared `AlertBanner`.
+- Integration and e2e tests; D-040.
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude, Node 24.14.1), after the second-pass fixes, on the final tree | `pnpm check` 0 (97 unit; 1 lint warning in `tests/e2e/shop-profile.spec.ts`, from ticket 06, not this lane) · `supabase db reset` 0 · `pnpm test:integration` 0 (101) · `pnpm test:db` 0 (24) · `pnpm db:advisors` 0 (no unexpected findings) · `pnpm test:e2e` 0 (389 passed, 83 skipped) · `pnpm budget` 0 (`/add-shop` 194.4 kB, baseline added with `--update`; `/design-system` 208.4 kB within its limit) · `pnpm secrets:scan` 0 after the amend |
+| Review | Two-axis `/code-review` of `c9d7cb6`, then a second two-axis pass on `70021d9`: findings and fixes below |
+| Landed | By `but land t26-nominate-a-shop --yes` after `but pull --check`; the next lane records the landed commit in STATUS |
+
+| Finding | Axis | Severity | Fix |
+|---|---|---|---|
+| The acknowledgement mail could reach any address, 5 per IP an hour, with the visitor's shop name in the subject | Standards | High | 5 an hour per address (HMAC key, any client); fixed subject "We received your suggestion"; tested |
+| Website check accepted IP literals (`127.0.0.1`, `0x7f.1`, `2130706433`, `169.254.169.254`, `[::1]`) | Standards | Medium | Named public host only (letters or punycode TLD), in code and in the table check; tested. Fetch-time SSRF checks handed to ticket 37 |
+| An identical pending nomination was folded into the first (`repeat_count`), dropping its details | Both | Medium | Stored and linked (`possible_duplicate_of`), never merged; tested |
+| The whole gazetteer was read for every post, before the rate limit, capped at 1000 rows | Standards | Medium | Read in pages, kept for 10 minutes per server instance |
+| A ticked consent was lost after any error (React form reset, Radix initial state) | Standards | Medium | The checkbox remounts with what was sent; e2e |
+| Checkbox touch target 24px | Standards | Medium | The label wraps the box: a 44px row; e2e measures it |
+| Duplicate hint ignored the website domain; no zod; no S2 audit event | Spec | Medium | Same-host hint (published only), a zod schema, `submission.created` audit event (actor `public`); tested |
+| Code checks weaker than the table checks (`!!`, emoji, `localhost.`, long encoded URLs) | Standards | Low | Code points, non-empty name key, URL cap 2048 in code and table; tested |
+| "Nothing appears in the atlas until then" read as a promise of inclusion | Spec | Low | "Nothing about it is published unless an editor approves it." (page and mail) |
+| No focus target on the thank-you; failures not logged | Standards | Low | The heading takes focus (e2e); each failure logs its step, never the input |
+| FR-020 and FR-023 recorded as done | Spec | Low | Partial: moderation is ticket 32, fuzzy duplicates 37 |
+
+Second pass (`70021d9`): no critical or high finding.
+
+| Finding | Axis | Severity | Outcome |
+|---|---|---|---|
+| The acknowledgement body still carried the visitor's shop name to an unverified address; `+tag` addresses had separate limits | Standards | Medium | Fixed: no visitor text in the mail; the limit key drops `+tags`; tested |
+| The duplicate hint and gazetteer read with the service role (ADR-0007 §1 "never for page reads") | Standards | Medium | Fixed: anon client, `public_shops` and `places`; the service role only writes and counts; docstring updated |
+| An overridden hint left no trace for the editor (FR-022 "human decision") | Spec | Medium | Fixed: `hinted_shop_id`; a stale confirmation shows the hint again; tested |
+| `.localhost`, `.local`, `.internal` hosts passed | Standards | Low | Fixed in code and table; tested |
+| The hint used one of the 5 hourly attempts | Spec | Low | Fixed: the hint comes before the rate limit (public data) |
+| Shared hosts (facebook.com …) gave false website hints | Spec | Low | Fixed: excluded until ticket 37's canonical URLs |
+| Honeypot named `fax` could be autofilled | Both | Low | Fixed: `leave_blank`, labelled "Leave this field empty" |
+| Transport failures and RPC errors not told apart in logs | Standards | Low | Fixed: each step logged, never the input |
+| Checkbox label: repeated class string, `/design-system` demo used the old pattern, weight and size differed from `.check` | Standards | Low | Fixed: one `checkboxLabel` in `lib/field-control.ts`, used by the form and the demo |
+| `take_nomination_slot(ip_key)` also takes mail keys | Standards | Low | Fixed: parameter `key` |
+| Authenticated privacy test never asserted the sign-in; RPC tried as anon only | Spec | Low | Fixed |
+| FR-022 not marked partial; stale test header | Spec | Low | Fixed |
+| A failed audit insert only logs | Spec | Low | Kept: the nomination is in; the log tells operations |
+| Rows in `nomination_requests` stay until the next request | Spec | Low | Kept: the scheduled purge is ticket 61 (hand-off) |
+| Same-name query unpaged (1000-row cap per place); place matched by name | Standards | Low | Kept, `ponytail:` comment: no municipality has 1000 published shops; ticket 37 adds proximity |
+| `x-forwarded-for` parsing and the HMAC helper repeat sign-in's; `minutesText` sits in `alert-banner.tsx` | Standards | Low (judgement) | Kept: two short call sites; extract when a third appears |
+| The acknowledgement mail is beyond the ticket's In list | Spec | Low | Kept: the owner asked for a nomination template (D-037 §2) |

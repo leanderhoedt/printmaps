@@ -37,6 +37,26 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"consents": {
+                  Row: {
+                    "email": string,"given_at": string,"id": string,"purpose": string,"submission_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "email": string,"given_at"?: string,"id"?: string,"purpose": string,"submission_id": string
+                  }
+                  Update: {
+                    "email"?: string,"given_at"?: string,"id"?: string,"purpose"?: string,"submission_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "consents_submission_id_fkey"
+      columns: ["submission_id"]
+isOneToOne: false
+      referencedRelation: "submissions"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"coverage_areas": {
                   Row: {
                     "boundary": unknown,"country": string,"source_id": string
@@ -56,6 +76,20 @@ isOneToOne: false
       referencedRelation: "sources"
       referencedColumns: ["id"]
     }
+                  ]
+                },"nomination_requests": {
+                  Row: {
+                    "key_hash": string,"requested_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "key_hash": string,"requested_at"?: string
+                  }
+                  Update: {
+                    "key_hash"?: string,"requested_at"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"places": {
                   Row: {
@@ -203,6 +237,44 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"submissions": {
+                  Row: {
+                    "context": string | null,"created_at": string,"hinted_shop_id": string | null,"id": string,"identification": string | null,"name_key": string,"place_id": string,"possible_duplicate_of": string | null,"shop_name": string,"status": Database["public"]['Enums']["submission_status"],"website": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "context"?: string | null,"created_at"?: string,"hinted_shop_id"?: string | null,"id"?: string,"identification"?: string | null,"name_key": string,"place_id": string,"possible_duplicate_of"?: string | null,"shop_name": string,"status"?: Database["public"]['Enums']["submission_status"],"website"?: string | null
+                  }
+                  Update: {
+                    "context"?: string | null,"created_at"?: string,"hinted_shop_id"?: string | null,"id"?: string,"identification"?: string | null,"name_key"?: string,"place_id"?: string,"possible_duplicate_of"?: string | null,"shop_name"?: string,"status"?: Database["public"]['Enums']["submission_status"],"website"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "submissions_hinted_shop_id_fkey"
+      columns: ["hinted_shop_id"]
+isOneToOne: false
+      referencedRelation: "public_shops"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "submissions_hinted_shop_id_fkey"
+      columns: ["hinted_shop_id"]
+isOneToOne: false
+      referencedRelation: "shops"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "submissions_place_id_fkey"
+      columns: ["place_id"]
+isOneToOne: false
+      referencedRelation: "places"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "submissions_possible_duplicate_of_fkey"
+      columns: ["possible_duplicate_of"]
+isOneToOne: false
+      referencedRelation: "submissions"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"taxonomy_groups": {
                   Row: {
                     "id": string,"kind": Database["public"]['Enums']["taxonomy_kind"],"label": string
@@ -277,12 +349,15 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "take_sign_in_slot":
+            "take_nomination_slot":
+{ Args: { "key": string }; Returns: number
+                           },
+"take_sign_in_slot":
 { Args: { "email_key": string,"ip_key": string }; Returns: number
                            }
           }
           Enums: {
-            "app_role": "editor"|"admin","claim_status": "unclaimed"|"approved","evidence_level": "imported"|"owner_declared"|"editor_verified","listing_status": "draft"|"pending"|"published"|"suppressed"|"archived","location_precision": "exact"|"city"|"hidden","provision": "in_house"|"outsourced"|"unknown","source_type": "osm"|"shop_website"|"self_report"|"manual"|"other","taxonomy_kind": "process"|"product"|"finishing"|"client_type"
+            "app_role": "editor"|"admin","claim_status": "unclaimed"|"approved","evidence_level": "imported"|"owner_declared"|"editor_verified","listing_status": "draft"|"pending"|"published"|"suppressed"|"archived","location_precision": "exact"|"city"|"hidden","provision": "in_house"|"outsourced"|"unknown","source_type": "osm"|"shop_website"|"self_report"|"manual"|"other","submission_status": "pending"|"approved"|"rejected","taxonomy_kind": "process"|"product"|"finishing"|"client_type"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -402,7 +477,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["editor", "admin"],"claim_status": ["unclaimed", "approved"],"evidence_level": ["imported", "owner_declared", "editor_verified"],"listing_status": ["draft", "pending", "published", "suppressed", "archived"],"location_precision": ["exact", "city", "hidden"],"provision": ["in_house", "outsourced", "unknown"],"source_type": ["osm", "shop_website", "self_report", "manual", "other"],"taxonomy_kind": ["process", "product", "finishing", "client_type"]
+            "app_role": ["editor", "admin"],"claim_status": ["unclaimed", "approved"],"evidence_level": ["imported", "owner_declared", "editor_verified"],"listing_status": ["draft", "pending", "published", "suppressed", "archived"],"location_precision": ["exact", "city", "hidden"],"provision": ["in_house", "outsourced", "unknown"],"source_type": ["osm", "shop_website", "self_report", "manual", "other"],"submission_status": ["pending", "approved", "rejected"],"taxonomy_kind": ["process", "product", "finishing", "client_type"]
           }
         }
 } as const

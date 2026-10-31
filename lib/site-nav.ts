@@ -6,7 +6,10 @@ import { messages } from "@/lib/messages"
  */
 export type NavItem = { href: string; label: string }
 
-export const PRIMARY_NAV: NavItem[] = [{ href: "/about", label: messages.nav.about }]
+export const PRIMARY_NAV: NavItem[] = [
+  { href: "/about", label: messages.nav.about },
+  { href: "/add-shop", label: messages.nav.addShop },
+]
 export const FOOTER_NAV: NavItem[] = [
   { href: "/methodology", label: messages.footer.methodology },
   { href: "/methodology#corrections", label: messages.footer.corrections },

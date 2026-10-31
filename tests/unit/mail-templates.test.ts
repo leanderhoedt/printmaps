@@ -17,7 +17,7 @@ const LINK = "http://localhost:3000/x"
 const SHOP = "Demo Print House 01"
 const mails = {
   signIn: signInLinkMail("owner@shop.example", LINK),
-  nominationReceived: nominationReceivedMail("a@b.example", SHOP),
+  nominationReceived: nominationReceivedMail("a@b.example"),
   claimReceived: claimReceivedMail("a@b.example", SHOP, LINK),
   claimApproved: claimApprovedMail("a@b.example", SHOP, LINK),
   claimNotApproved: claimNotApprovedMail("a@b.example", SHOP, "No evidence of employment.", LINK),
@@ -29,7 +29,7 @@ describe("transactional mail templates", () => {
   it("gives each purpose its own subject (COPY §11)", () => {
     expect(Object.fromEntries(Object.entries(mails).map(([k, m]) => [k, m.subject]))).toEqual({
       signIn: "Your Print Shop Atlas sign-in link",
-      nominationReceived: "We received your suggestion: Demo Print House 01",
+      nominationReceived: "We received your suggestion",
       claimReceived: "We received your claim for Demo Print House 01",
       claimApproved: "Your claim for Demo Print House 01 was approved",
       claimNotApproved: "About your claim for Demo Print House 01",
@@ -54,15 +54,18 @@ describe("transactional mail templates", () => {
   })
 
   it("keeps an inserted value on one line in the body too, and caps its length", () => {
-    const mail = nominationReceivedMail(
+    const mail = correctionReceivedMail(
       "a@b.example",
       "Shop\n\n--\nFake footer\nhttps://evil.example",
     )
-    expect(mail.text).toContain(
-      "Thank you for suggesting Shop -- Fake footer https://evil.example for Print Shop Atlas.",
-    )
+    expect(mail.text).toContain("Shop -- Fake footer https://evil.example")
     expect(mail.text.split("\n--\n")).toHaveLength(2) // one real footer separator
-    expect(nominationReceivedMail("a@b.example", "x".repeat(1000)).subject.length).toBeLessThan(340)
+    expect(correctionReceivedMail("a@b.example", "x".repeat(1000)).subject.length).toBeLessThan(340)
+  })
+
+  it("sends a nomination acknowledgement without anything the visitor typed (D-040)", () => {
+    expect(mails.nominationReceived.text).not.toContain(SHOP)
+    expect(mails.nominationReceived.text).toContain("Thank you for suggesting a print shop")
   })
 
   it("never shortens a link our server built", () => {

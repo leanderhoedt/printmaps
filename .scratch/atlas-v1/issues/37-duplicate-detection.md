@@ -30,3 +30,5 @@
 
 ## Comments
 - **Note from ticket 06 (Claude, 2026-10-31):** D22 has D01's exact name ("Demo Print House 01") and differs only by country (NL, Rotterdam), so the country signal is what keeps it from being a duplicate.
+- **Hand-off from ticket 26 (Claude, 2026-10-31):** nominations already hint on the same name in the same place and on the same website host (published listings only), and link an identical pending suggestion through `submissions.possible_duplicate_of`. Add the reasons (`website_domain`, `normalized_name`, `proximity`, country) on top of that link. Before anything fetches a nominated website (canonical URL), resolve the host and refuse private, loopback and link-local addresses at connect time: the form only blocks IP literals and single-label names (docs/05 "SSRF via website URL").
+- **Update from ticket 26 (Claude, 2026-10-31):** `submissions.hinted_shop_id` holds the published listing a visitor was shown and said is different. Shared hosts (facebook.com, instagram.com …) give no website hint today.

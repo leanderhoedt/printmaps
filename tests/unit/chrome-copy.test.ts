@@ -21,6 +21,9 @@ const FILES = [
   "app/login/page.tsx",
   "components/auth/sign-in-form.tsx",
   "components/auth/sign-in-notice.tsx",
+  "components/brand/alert-banner.tsx",
+  "app/add-shop/page.tsx",
+  "components/nominations/nomination-form.tsx",
 ]
 // Attributes that never hold copy. Every other attribute counts as copy when its value has words, so props of custom
 // components (eyebrow, lede, label) are checked too.
@@ -55,6 +58,7 @@ const TECHNICAL = new Set([
   "htmlFor",
   "autoComplete",
   "seed",
+  "inputMode",
 ])
 const COMPARISONS = new Set([
   ts.SyntaxKind.EqualsEqualsEqualsToken,

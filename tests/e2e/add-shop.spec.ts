@@ -1,0 +1,158 @@
+import { createHmac } from "node:crypto"
+import type { Page } from "@playwright/test"
+import { createClient } from "@supabase/supabase-js"
+
+import { expect, test } from "./fixtures"
+import { expectAccessible, expectNoOverflow, isPhone, JOURNEY } from "./helpers"
+
+// Ticket 26 (FR-020/AM-17, FR-023, COPY §5a): anyone suggests a shop without an account; errors are linked to their
+// fields; the consent is unchecked by default; the duplicate hint names a published listing only. Each test is its own
+// client (x-forwarded-for, as the platform sets it), so tests never share the per-IP limit. Each test deletes its own
+// rows (projects run in parallel).
+const service = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!,
+  {
+    auth: { persistSession: false, autoRefreshToken: false },
+  },
+)
+const ownClient = (page: Page) =>
+  page.setExtraHTTPHeaders({
+    "x-forwarded-for": `198.18.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}`,
+  })
+const uniqueName = (project: string) => `Demo E2E ${project.replace(/\W/g, "-")} ${Date.now()}`
+
+test("/add-shop: the form, the moderation notice and the header link, accessible", async ({
+  page,
+}, info) => {
+  await page.goto("/")
+  if (!isPhone(info))
+    await expect(
+      page.getByRole("banner").getByRole("link", { name: "Add a shop" }),
+    ).toHaveAttribute("href", "/add-shop")
+  await page.goto("/add-shop")
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Suggest a print shop")
+  await expect(page.getByRole("main")).toContainText(
+    "Every nomination is checked by an editor before anything is published. Your notes and contact details are never shown publicly.",
+  )
+  await expect(
+    page.getByRole("checkbox", { name: "Email me about this suggestion" }),
+  ).not.toBeChecked()
+  await expect(page.getByLabel("Website (optional)")).toBeVisible()
+  await expectAccessible(page)
+  await expectNoOverflow(page)
+})
+
+test(
+  "a suggestion without a website, with identifying details, is received",
+  JOURNEY,
+  async ({ page }, info) => {
+    await ownClient(page)
+    const name = uniqueName(info.project.name)
+    await page.goto("/add-shop")
+    await page.getByLabel("Shop name").fill(name)
+    await page.getByLabel("City or postcode").fill("9000")
+    await page
+      .getByLabel("How can an editor identify this shop?")
+      .fill("Near the station; prints risograph posters.")
+    await page.getByRole("button", { name: "Send suggestion" }).click()
+    const thanks = page.getByRole("status")
+    await expect(thanks.getByRole("heading", { level: 1 })).toHaveText("Thank you.")
+    await expect(thanks.getByRole("heading", { level: 1 })).toBeFocused()
+    await expect(thanks).toContainText(
+      `An editor will check your suggestion for ${name}. Nothing about it is published unless an editor approves it.`,
+    )
+    await expectAccessible(page)
+    const { data } = await service
+      .from("submissions")
+      .select("status, website")
+      .eq("shop_name", name)
+    expect(data).toEqual([{ status: "pending", website: null }])
+    // Nothing is public: no profile exists for a pending nomination.
+    expect(
+      (await page.request.get(`/shops/${name.toLowerCase().replace(/\W+/g, "-")}`)).status(),
+    ).toBe(404)
+    await service.from("submissions").delete().eq("shop_name", name)
+  },
+)
+
+test("missing details: a summary takes focus and each error is linked to its field", async ({
+  page,
+}, info) => {
+  await ownClient(page)
+  await page.goto("/add-shop")
+  await page.getByLabel("Shop name").fill(uniqueName(info.project.name))
+  await page.getByLabel("City or postcode").fill("Ghent")
+  await page.getByLabel("Website (optional)").fill("javascript:alert(1)")
+  await page.getByRole("button", { name: "Send suggestion" }).click()
+  const summary = page.getByRole("main").getByRole("alert")
+  await expect(summary).toContainText("Please check the fields marked below.")
+  await expect(summary.locator("..")).toBeFocused()
+  const website = page.getByLabel("Website (optional)")
+  await expect(website).toHaveAttribute("aria-invalid", "true")
+  await expect(website).toHaveAccessibleDescription(/starts with https:\/\/ or http:\/\//)
+  await expect(website).toHaveValue("javascript:alert(1)")
+  // Without a website, the identifying details become required, and their error is linked too.
+  await website.fill("")
+  await page.getByRole("button", { name: "Send suggestion" }).click()
+  const identification = page.getByLabel("How can an editor identify this shop?")
+  await expect(identification).toHaveAttribute("aria-invalid", "true")
+  await expect(identification).toHaveAccessibleDescription(/Without a website/)
+  await expect(website).not.toHaveAttribute("aria-invalid", "true")
+  // A ticked consent survives an error: asking for updates without an address keeps the box ticked.
+  const notify = page.getByRole("checkbox", { name: "Email me about this suggestion" })
+  await notify.click()
+  await page.getByRole("button", { name: "Send suggestion" }).click()
+  await expect(page.getByLabel("Your email (optional)")).toHaveAttribute("aria-invalid", "true")
+  await expect(notify).toBeChecked()
+  // The whole label row is the touch target.
+  const row = await page.locator("label", { has: notify }).boundingBox()
+  expect(row!.height).toBeGreaterThanOrEqual(44)
+  await expectAccessible(page)
+})
+
+test("a published listing with the same name: the hint, then a deliberate send", async ({
+  page,
+}) => {
+  await ownClient(page)
+  await page.goto("/add-shop")
+  await page.getByLabel("Shop name").fill("Demo Print House 01")
+  await page.getByLabel("City or postcode").fill("Gand")
+  await page.getByLabel("Website (optional)").fill("https://another-print-house.example/")
+  await page.getByRole("button", { name: "Send suggestion" }).click()
+  await expect(page.getByRole("main")).toContainText(
+    "This might already be listed: Demo Print House 01. Is it the same business?",
+  )
+  await expect(page.getByRole("link", { name: "Open the listing" })).toHaveAttribute(
+    "href",
+    "/shops/demo-print-house-01",
+  )
+  const different = `Demo E2E Print House 01 ${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+  await page.getByLabel("Shop name").fill(different)
+  await page.getByRole("button", { name: "It's a different shop. Send it" }).click()
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Thank you.")
+  await service.from("submissions").delete().eq("shop_name", different)
+})
+
+test("over the limit, the form says when to try again, and keeps what was typed", async ({
+  page,
+}) => {
+  const client = `198.18.250.${Math.floor(Math.random() * 250) + 1}`
+  const key = createHmac("sha256", process.env.ABUSE_HMAC_SECRET!)
+    .update(`ip:${client}`)
+    .digest("hex")
+  await service
+    .from("nomination_requests")
+    .insert(Array.from({ length: 5 }, () => ({ key_hash: key })))
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": client })
+  await page.goto("/add-shop")
+  await page.getByLabel("Shop name").fill("Demo E2E Limited")
+  await page.getByLabel("City or postcode").fill("Ghent")
+  await page.getByLabel("Website (optional)").fill("https://demo-e2e-limited.example/")
+  await page.getByRole("button", { name: "Send suggestion" }).click()
+  const alert = page.getByRole("main").getByRole("alert")
+  await expect(alert).toContainText("Too many suggestions from here.")
+  await expect(alert).toContainText(/Nothing was sent\. Try again in (60|59) minutes\./)
+  await expect(page.getByLabel("Shop name")).toHaveValue("Demo E2E Limited")
+  await service.from("nomination_requests").delete().eq("key_hash", key)
+})

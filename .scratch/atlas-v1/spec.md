@@ -346,7 +346,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 23 | Landing page | B | M | ready-for-agent | 04, 08, 11, 13 |
 | 24 | Share a profile: copy link and native share | C | S | ready-for-agent | 09 |
 | 25 | Publish, suppress and restore: one source of public truth | B | M | ready-for-agent | 08, 09, 16 |
-| 26 | Nominate a shop | D | M | ready-for-agent | 04, 05 |
+| 26 | Nominate a shop | D | M | done | 04, 05 |
 | 27 | "Use my location" | B | S | ready-for-agent | 20 |
 | 28 | Phone map-first layout with the results sheet (D-026) | B | L | ready-for-agent | 20 |
 | 29 | Link-preview images for home and shop profiles | C | M | ready-for-agent | 09, 25 |
