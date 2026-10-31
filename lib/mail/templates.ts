@@ -1,18 +1,49 @@
-import { around, messages } from "@/lib/messages"
+import { messages } from "@/lib/messages"
 
 import type { Mail } from "./transport"
 
-// Transactional mail content (ticket 07): each mail has its COPY §11 subject and ends with the COPY §9 footer. Every
-// later mail (claims, corrections, publication) is built with `transactional`.
+// Transactional mail (D-037, COPY §11): one plain-text template per purpose, each with its own subject, body and the
+// short attribution footer. Informative, never promotional: PREPTA appears only in the footer.
 
-/** A mail body with the COPY §9 transactional footer appended. */
-export const transactional = (to: string, subject: string, body: string): Mail => ({
+type Template = { subject: string; body: string }
+
+/**
+ * Fills `{name}` placeholders. Every value but `{link}` (which our server builds) becomes one line of at most 300
+ * characters, so a value such as a shop name from a nomination can never add a header line to a subject, nor forge a
+ * paragraph, a link block or the footer in a body. An editor's multi-line reason arrives as one paragraph.
+ */
+const fill = (text: string, values: Record<string, string>) =>
+  text.replace(/\{(\w+)\}/g, (_, name: string) => {
+    const value = values[name] ?? ""
+    return name === "link" ? value : value.replace(/\s+/g, " ").trim().slice(0, 300)
+  })
+
+const mail = (template: Template, to: string, values: Record<string, string>): Mail => ({
   to,
-  subject,
-  text: `${body}\n\n--\n${messages.mail.footer}\n`,
+  subject: fill(template.subject, values),
+  text: `${fill(template.body, values)}\n\n--\n${messages.mail.footer}\n`,
 })
 
-export function signInLinkMail(to: string, link: string): Mail {
-  const [before, after] = around(messages.mail.signInBody, "link")
-  return transactional(to, messages.mail.signInSubject, `${before}${link}${after}`)
-}
+const {
+  signIn,
+  nominationReceived,
+  claimReceived,
+  claimApproved,
+  claimNotApproved,
+  correctionReceived,
+  profileLive,
+} = messages.mail
+
+export const signInLinkMail = (to: string, link: string) => mail(signIn, to, { link })
+export const nominationReceivedMail = (to: string, shop: string) =>
+  mail(nominationReceived, to, { shop })
+export const claimReceivedMail = (to: string, shop: string, link: string) =>
+  mail(claimReceived, to, { shop, link })
+export const claimApprovedMail = (to: string, shop: string, link: string) =>
+  mail(claimApproved, to, { shop, link })
+export const claimNotApprovedMail = (to: string, shop: string, reason: string, link: string) =>
+  mail(claimNotApproved, to, { shop, reason, link })
+export const correctionReceivedMail = (to: string, shop: string) =>
+  mail(correctionReceived, to, { shop })
+export const profileLiveMail = (to: string, shop: string, link: string) =>
+  mail(profileLive, to, { shop, link })

@@ -1,4 +1,5 @@
 import { createHash, createHmac } from "node:crypto"
+import { createServer as createHttpServer } from "node:http"
 import { createServer } from "node:net"
 import { createClient } from "@supabase/supabase-js"
 import { NextRequest } from "next/server"
@@ -6,6 +7,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import { proxy } from "../../proxy"
 
+import { captchaVerifier, TurnstileVerifier } from "../../lib/auth/captcha"
 import { requestSignInLink, type SignInDeps } from "../../lib/auth/sign-in"
 import type { Database } from "../../lib/db/types"
 import { FakeTransport, LocalInbox, type MailTransport } from "../../lib/mail/transport"
@@ -33,6 +35,7 @@ const deps = (
   transport,
   siteUrl: "http://localhost:3000",
   hmacSecret: SECRET,
+  captcha: { verify: async () => true },
   ...overrides,
 })
 const accountOf = async (email: string) =>
@@ -125,8 +128,8 @@ describe("requesting a sign-in link", () => {
     await service.auth.admin.createUser({ email: known, email_confirm: true })
     const unknown = address("unknown")
     const answers = [
-      await requestSignInLink(known, "198.51.100.1", deps()),
-      await requestSignInLink(unknown, "198.51.100.1", deps()),
+      await requestSignInLink({ email: known, captchaToken: "test" }, "198.51.100.1", deps()),
+      await requestSignInLink({ email: unknown, captchaToken: "test" }, "198.51.100.1", deps()),
     ]
     expect(answers).toEqual([
       { status: "sent", email: known },
@@ -134,9 +137,10 @@ describe("requesting a sign-in link", () => {
     ])
     for (const email of [known, unknown]) {
       const [mail] = await inbox(email)
-      expect(mail?.Subject).toBe(messages.mail.signInSubject) // COPY §11
+      expect(mail?.Subject).toBe(messages.mail.signIn.subject) // COPY §11
       const body = await text(mail!.ID)
-      expect(body.trimEnd().endsWith(messages.mail.footer)).toBe(true) // COPY §9
+      expect(body).toContain("You requested a sign-in link for Print Shop Atlas.") // D-037
+      expect(body.trimEnd().endsWith(messages.mail.footer)).toBe(true)
       const link = new URL(/http\S+\/auth\/callback\S+/.exec(body)![0])
       const type = link.searchParams.get("type") as "magiclink" | "signup"
       const client = anon()
@@ -157,7 +161,13 @@ describe("requesting a sign-in link", () => {
   it("reports a failed send truthfully, sends nothing, and leaves no account for a new address", async () => {
     const email = address("fails")
     const transport = new FakeTransport("reject")
-    expect(await requestSignInLink(email, "198.51.100.2", deps(transport))).toEqual({
+    expect(
+      await requestSignInLink(
+        { email: email, captchaToken: "test" },
+        "198.51.100.2",
+        deps(transport),
+      ),
+    ).toEqual({
       status: "send_failed",
       email,
     })
@@ -167,9 +177,15 @@ describe("requesting a sign-in link", () => {
     // An existing account stays when a send fails.
     const known = address("fails-known")
     await service.auth.admin.createUser({ email: known, email_confirm: true })
-    expect((await requestSignInLink(known, "198.51.100.2", deps(transport))).status).toBe(
-      "send_failed",
-    )
+    expect(
+      (
+        await requestSignInLink(
+          { email: known, captchaToken: "test" },
+          "198.51.100.2",
+          deps(transport),
+        )
+      ).status,
+    ).toBe("send_failed")
     expect(await accountOf(known)).toBeDefined()
   })
 
@@ -181,7 +197,7 @@ describe("requesting a sign-in link", () => {
     ])
       expect(
         await requestSignInLink(
-          address("misconfigured"),
+          { email: address("misconfigured"), captchaToken: "test" },
           "198.51.100.8",
           deps(new FakeTransport(), overrides),
         ),
@@ -189,9 +205,100 @@ describe("requesting a sign-in link", () => {
     expect((await service.from("sign_in_requests").select("key_hash")).data).toEqual([])
   })
 
+  it("checks the CAPTCHA before counting, creating or sending anything (D-037)", async () => {
+    const email = address("bot")
+    const transport = new FakeTransport()
+    const refuse = { verify: async () => false }
+    expect(
+      await requestSignInLink(
+        { email, captchaToken: "x" },
+        "198.51.100.9",
+        deps(transport, { captcha: refuse }),
+      ),
+    ).toEqual({ status: "check_failed", email })
+    expect(transport.sent).toEqual([])
+    expect((await service.from("sign_in_requests").select("key_hash")).data).toEqual([])
+    expect(await accountOf(email)).toBeUndefined()
+  })
+
+  it("Turnstile: passes only Cloudflare's success for our hostname, sends the secret, and fails closed", async () => {
+    let answer: object = { success: true, hostname: "localhost" }
+    let status = 200
+    const received: URLSearchParams[] = []
+    const siteverify = createHttpServer((request, response) => {
+      let body = ""
+      request.on("data", (chunk) => (body += chunk))
+      request.on("end", () => {
+        received.push(new URLSearchParams(body))
+        response.statusCode = status
+        response.setHeader("content-type", "application/json")
+        response.end(JSON.stringify(answer))
+      })
+    })
+    await new Promise<void>((resolve) => siteverify.listen(0, "127.0.0.1", resolve))
+    const url = `http://127.0.0.1:${(siteverify.address() as { port: number }).port}/siteverify`
+    try {
+      const turnstile = new TurnstileVerifier("test-secret", "localhost", url)
+      expect(await turnstile.verify("token-1", "198.51.100.10")).toBe(true)
+      expect(Object.fromEntries(received[0]!)).toEqual({
+        secret: "test-secret",
+        response: "token-1",
+        remoteip: "198.51.100.10",
+      })
+      answer = { success: true, hostname: "preview.example" } // solved on another hostname
+      expect(await turnstile.verify("token-2", "unknown")).toBe(false)
+      expect(received[1]!.has("remoteip")).toBe(false)
+      answer = { success: false, hostname: "localhost" }
+      expect(await turnstile.verify("token-3", "unknown")).toBe(false)
+      answer = { success: true, hostname: "localhost" }
+      status = 500
+      expect(await turnstile.verify("token-4", "unknown")).toBe(false)
+      for (const token of ["", "x".repeat(2049), 42, undefined])
+        expect(await turnstile.verify(token, "unknown")).toBe(false)
+      expect(received).toHaveLength(4) // malformed tokens never reach Cloudflare
+      expect(
+        await new TurnstileVerifier("s", "localhost", "http://127.0.0.1:9/x").verify(
+          "t",
+          "unknown",
+        ),
+      ).toBe(false)
+    } finally {
+      siteverify.close()
+    }
+  })
+
+  it("skips the check only in the local demo, read at request time; elsewhere it needs the key", async () => {
+    const local = {
+      NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
+      NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+    }
+    expect(
+      await captchaVerifier({ ...local, DEMO_MODE: "true" }).verify(undefined, "unknown"),
+    ).toBe(true)
+    expect(await captchaVerifier({}).verify("anything", "unknown")).toBe(false)
+    expect(await captchaVerifier({ ...local }).verify("anything", "unknown")).toBe(false)
+    // A deployment started with DEMO_MODE=true still checks: its site is not local.
+    expect(
+      await captchaVerifier({
+        ...local,
+        NEXT_PUBLIC_SITE_URL: "https://atlas.example",
+        DEMO_MODE: "true",
+      }).verify(undefined, "unknown"),
+    ).toBe(false)
+    expect(
+      captchaVerifier({ ...local, TURNSTILE_SECRET_KEY: "k", DEMO_MODE: "true" }),
+    ).toBeInstanceOf(TurnstileVerifier)
+  })
+
   it("rejects an invalid address without counting it", async () => {
     for (const raw of ["", "not-an-email", "a@b", 42, null, `${"x".repeat(250)}@example.test`])
-      expect(await requestSignInLink(raw, "198.51.100.3", deps(new FakeTransport()))).toEqual({
+      expect(
+        await requestSignInLink(
+          { email: raw, captchaToken: "test" },
+          "198.51.100.3",
+          deps(new FakeTransport()),
+        ),
+      ).toEqual({
         status: "invalid",
       })
     expect((await service.from("sign_in_requests").select("key_hash")).data).toEqual([])
@@ -201,18 +308,44 @@ describe("requesting a sign-in link", () => {
     const transport = new FakeTransport()
     const email = address("limited")
     for (let i = 0; i < 5; i++)
-      expect((await requestSignInLink(email, "198.51.100.4", deps(transport))).status).toBe("sent")
-    expect(await requestSignInLink(email, "198.51.100.5", deps(transport))).toEqual({
+      expect(
+        (
+          await requestSignInLink(
+            { email: email, captchaToken: "test" },
+            "198.51.100.4",
+            deps(transport),
+          )
+        ).status,
+      ).toBe("sent")
+    expect(
+      await requestSignInLink(
+        { email: email, captchaToken: "test" },
+        "198.51.100.5",
+        deps(transport),
+      ),
+    ).toEqual({
       status: "rate_limited",
       email,
       minutes: 60, // until the oldest of the five leaves the hour
     })
     for (let i = 0; i < 20; i++)
       expect(
-        (await requestSignInLink(address(`ip-${i}`), "198.51.100.6", deps(transport))).status,
+        (
+          await requestSignInLink(
+            { email: address(`ip-${i}`), captchaToken: "test" },
+            "198.51.100.6",
+            deps(transport),
+          )
+        ).status,
       ).toBe("sent")
     const next = address("ip-20")
-    expect(await requestSignInLink(next, "198.51.100.6", deps(transport))).toEqual({
+    expect(
+      await requestSignInLink(
+        { email: next, captchaToken: "test" },
+        "198.51.100.6",
+        deps(transport),
+      ),
+    ).toEqual({
       status: "rate_limited",
       email: next,
       minutes: 60,
@@ -222,7 +355,11 @@ describe("requesting a sign-in link", () => {
 
   it("stores only HMAC fingerprints of the address and the IP, keyed with the server secret", async () => {
     const email = address("hashed")
-    await requestSignInLink(email, "198.51.100.7", deps(new FakeTransport()))
+    await requestSignInLink(
+      { email: email, captchaToken: "test" },
+      "198.51.100.7",
+      deps(new FakeTransport()),
+    )
     const { data } = await service.from("sign_in_requests").select("key_hash")
     const hmac = (value: string) => createHmac("sha256", SECRET).update(value).digest("hex")
     expect(data!.map((r) => r.key_hash).sort()).toEqual(
@@ -234,24 +371,116 @@ describe("requesting a sign-in link", () => {
 })
 
 describe("account and session boundaries", () => {
-  it("the public Auth API creates no account, starts no session and sends no mail", async () => {
-    // Residual (docs/AUTH.md, D-037): GoTrue's /otp with create_user=false still tells known from unknown addresses
-    // ("otp_disabled" vs "email_provider_disabled"); closing it needs Auth CAPTCHA in the hosted project.
+  it("the public Auth API answers known and unknown addresses alike, and creates, signs in and sends nothing", async () => {
+    // Supabase Auth's own endpoints require a Turnstile token (supabase/config.toml [auth.captcha]): without one every
+    // call fails the same way, before any address is looked up. A CAPTCHA slows automated probing; it does not make
+    // enumeration impossible for someone who solves challenges (docs/AUTH.md).
     const known = address("public-known")
     await service.auth.admin.createUser({ email: known, email_confirm: true })
+    const answers: unknown[] = []
     for (const email of [known, address("public-unknown")]) {
       const signUp = await anon().auth.signUp({ email, password: "Attacker-pass-123" })
-      expect([signUp.error?.code, signUp.data.session], email).toEqual(["signup_disabled", null])
-      const otp = await anon().auth.signInWithOtp({ email })
-      expect(otp.error?.code, email).toBe("email_provider_disabled")
+      const otp = await anon().auth.signInWithOtp({ email, options: { shouldCreateUser: false } })
+      const otpCreate = await anon().auth.signInWithOtp({ email })
       const password = await anon().auth.signInWithPassword({
         email,
         password: "Attacker-pass-123",
       })
-      expect(password.data.session, email).toBeNull()
+      answers.push([
+        signUp.error?.code,
+        otp.error?.code,
+        otpCreate.error?.code,
+        password.error?.code,
+      ])
+      expect([signUp.data.session, password.data.session], email).toEqual([null, null])
       expect(await inbox(email), email).toEqual([])
     }
+    expect(answers[0]).toEqual([
+      "captcha_failed",
+      "captcha_failed",
+      "captcha_failed",
+      "captcha_failed",
+    ])
+    expect(answers[1]).toEqual(answers[0])
     expect(await accountOf(address("public-unknown"))).toBeUndefined()
+  })
+
+  it("registers a new owner with a verified address and no privileges", async () => {
+    const email = address("new-owner")
+    expect(
+      await requestSignInLink({ email, captchaToken: "test" }, "198.51.100.11", deps()),
+    ).toEqual({
+      status: "sent",
+      email,
+    })
+    const account = await accountOf(email)
+    expect(account?.email_confirmed_at ?? null).toBeNull() // not verified until the link is used
+    const [mail] = await inbox(email)
+    const link = new URL(/http\S+\/auth\/callback\S+/.exec(await text(mail!.ID))![0])
+    const { data, error } = await anon().auth.verifyOtp({
+      token_hash: link.searchParams.get("token_hash")!,
+      type: link.searchParams.get("type") as "signup",
+    })
+    expect(error).toBeNull()
+    expect(data.user?.email_confirmed_at).toBeTruthy()
+    // No role, membership or other privilege comes with an account (roles: ticket 10).
+    expect(data.user?.app_metadata).toEqual({ provider: "email", providers: ["email"] })
+    expect(data.user?.user_metadata).toEqual(
+      expect.not.objectContaining({ role: expect.anything() }),
+    )
+  })
+
+  it("a newly registered owner cannot change any listing through the API", async () => {
+    // D-037: an account grants nothing. With the new owner's verified session, every write to a listing is refused,
+    // and the listing is unchanged. (The full role matrix, memberships and claims: tickets 10, 33 and 39.)
+    const email = address("no-privilege")
+    const link = await service.auth.admin.generateLink({ type: "magiclink", email })
+    const owner = anon()
+    const signedIn = await owner.auth.verifyOtp({
+      token_hash: link.data.properties!.hashed_token,
+      type: link.data.properties!.verification_type as "signup",
+    })
+    expect(signedIn.error).toBeNull() // the writes below run as this owner, not as anon
+    expect(signedIn.data.session).not.toBeNull()
+    const D01 = "d0000000-0000-4000-8000-000000000001"
+    const before = (await service.from("shops").select("*").eq("id", D01).single()).data
+    const attempts = [
+      await owner.from("shops").update({ name: "Taken over" }).eq("id", D01).select(),
+      await owner.from("shops").delete().eq("id", D01).select(),
+      await owner.from("shops").insert({
+        slug: "tap-takeover",
+        name: "Tap takeover",
+        place_id: "a0000000-0000-4000-8000-000000000001",
+        location_precision: "city",
+      }),
+      await owner.from("shop_capabilities").insert({
+        shop_id: D01,
+        term_id: "digital",
+        provision: "in_house",
+        evidence_level: "editor_verified",
+        confirmed_at: "2026-10-31",
+      }),
+    ]
+    for (const [i, { error }] of attempts.entries())
+      expect(error?.code, `attempt ${i}`).toBe("42501")
+    // The public projection is not writable either (a join view: Postgres refuses the update outright).
+    const view = await owner
+      .from("public_shops")
+      .update({ name: "Taken over" } as never)
+      .eq("id", D01)
+    expect(view.error, "public_shops").not.toBeNull()
+    expect((await service.from("shops").select("*").eq("id", D01).single()).data).toEqual(before)
+  })
+
+  it("failed verification: a wrong, malformed or used token signs nobody in", async () => {
+    for (const [token_hash, type] of [
+      ["0".repeat(56), "magiclink"],
+      ["not-a-token", "signup"],
+    ] as const) {
+      const { data, error } = await anon().auth.verifyOtp({ token_hash, type })
+      expect(error, token_hash).not.toBeNull()
+      expect(data.session).toBeNull()
+    }
   })
 
   it("rejects a forged token, and a token after sign-out", async () => {

@@ -32,3 +32,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from D-037 (Claude, 2026-10-31):** the owner's release-blocking test list includes claim initiation. A signed-in user starts a claim that stays `pending` and grants no membership and no write access to the listing.

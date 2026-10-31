@@ -3,6 +3,7 @@ import "server-only"
 import { createHmac } from "node:crypto"
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+import type { CaptchaVerifier } from "@/lib/auth/captcha"
 import type { Database } from "@/lib/db/types"
 import { signInLinkMail } from "@/lib/mail/templates"
 import type { MailTransport } from "@/lib/mail/transport"
@@ -14,7 +15,7 @@ import type { MailTransport } from "@/lib/mail/transport"
 
 export type SignInState =
   | { status: "idle" | "invalid" }
-  | { status: "sent" | "send_failed"; email: string }
+  | { status: "sent" | "send_failed" | "check_failed"; email: string }
   | { status: "rate_limited"; email: string; minutes: number }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -31,15 +32,17 @@ export type SignInDeps = {
   transport: MailTransport
   siteUrl: string | undefined
   hmacSecret: string | undefined // ABUSE_HMAC_SECRET: rate-limit keys are fingerprints, not addresses (FR-051.1)
+  captcha: CaptchaVerifier // Turnstile, checked before anything is counted, created or sent (D-037)
 }
 
 export async function requestSignInLink(
-  rawEmail: unknown,
+  input: { email: unknown; captchaToken: unknown },
   ip: string,
   deps: SignInDeps,
 ): Promise<SignInState> {
-  const email = normalizeEmail(rawEmail)
+  const email = normalizeEmail(input.email)
   if (!email) return { status: "invalid" }
+  if (!(await deps.captcha.verify(input.captchaToken, ip))) return { status: "check_failed", email }
   // Fail closed, and say so. The log names the step and the error for operations, never the address.
   const failed = (step: string, reason?: string) => {
     console.error(`Sign-in link not sent (${step})${reason ? `: ${reason}` : ""}`)

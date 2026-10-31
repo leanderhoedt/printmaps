@@ -14,18 +14,20 @@ export function SignInNotice({
   const notice =
     state.status === "send_failed"
       ? [messages.auth.failedTitle, messages.auth.failedBody]
-      : state.status === "rate_limited"
-        ? [
-            messages.auth.limitedTitle,
-            around(messages.auth.limitedBody, "wait").join(
-              state.minutes === 1
-                ? messages.auth.minute
-                : around(messages.auth.minutes, "n").join(String(state.minutes)),
-            ),
-          ]
-        : linkInvalid && state.status === "idle"
-          ? [null, messages.auth.linkInvalid]
-          : null
+      : state.status === "check_failed"
+        ? [messages.auth.checkFailedTitle, messages.auth.checkFailedBody]
+        : state.status === "rate_limited"
+          ? [
+              messages.auth.limitedTitle,
+              around(messages.auth.limitedBody, "wait").join(
+                state.minutes === 1
+                  ? messages.auth.minute
+                  : around(messages.auth.minutes, "n").join(String(state.minutes)),
+              ),
+            ]
+          : linkInvalid && state.status === "idle"
+            ? [null, messages.auth.linkInvalid]
+            : null
   if (!notice) return null
   const [title, body] = notice
   return (

@@ -5,6 +5,7 @@ import { useActionState, useEffect, useState, type ReactNode } from "react"
 
 import { requestLink } from "@/app/login/actions"
 import { SignInNotice } from "@/components/auth/sign-in-notice"
+import { TurnstileField } from "@/components/auth/turnstile-field"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -38,7 +39,22 @@ function useCountdown(seconds: number) {
   return left
 }
 
+/**
+ * A number that changes with every answer from the server. A Turnstile token can be checked once, so each form keys its
+ * widget on it and every submit after the first gets a fresh token (D-037).
+ */
+function useAttempt(state: SignInState) {
+  const [attempt, setAttempt] = useState(0)
+  const [seen, setSeen] = useState(state)
+  if (seen !== state) {
+    setSeen(state)
+    setAttempt(attempt + 1)
+  }
+  return attempt
+}
+
 function LinkSent(props: {
+  attempt: number
   email: string
   action: (form: FormData) => void
   pending: boolean
@@ -65,6 +81,7 @@ function LinkSent(props: {
         <div className="relative mt-2 flex flex-wrap items-center gap-3">
           <form action={props.action}>
             <input type="hidden" name="email" value={props.email} />
+            <TurnstileField key={props.attempt} />
             <Button
               type="submit"
               variant="secondary"
@@ -101,9 +118,11 @@ function SignInFlow({
   contour: ReactNode
 }) {
   const [state, action, pending] = useActionState(requestLink, { status: "idle" } as SignInState)
+  const attempt = useAttempt(state)
   if (state.status === "sent")
     return (
       <LinkSent
+        attempt={attempt}
         email={state.email}
         action={action}
         pending={pending}
@@ -136,6 +155,7 @@ function SignInFlow({
             </p>
           ) : null}
         </div>
+        <TurnstileField key={attempt} />
         <Button type="submit" disabled={pending} className="justify-self-start">
           {pending ? messages.auth.sending : messages.auth.submit}
         </Button>

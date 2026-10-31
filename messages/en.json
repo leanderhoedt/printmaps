@@ -68,11 +68,39 @@
     "confirmTitle": "Finish signing in",
     "confirmLede": "Sign in to Print Shop Atlas as {email}.",
     "confirmButton": "Sign in",
-    "confirmNote": "Didn't ask for this link? Close this page; nothing happens until you press Sign in."
+    "confirmNote": "Didn't ask for this link? Close this page; nothing happens until you press Sign in.",
+    "checkFailedTitle": "The security check didn't go through.",
+    "checkFailedBody": "Nothing was sent. Please try again."
   },
   "mail": {
-    "footer": "Print Shop Atlas is a free resource, a project by PREPTA. You're receiving this because of your listing request.",
-    "signInSubject": "Your Print Shop Atlas sign-in link",
-    "signInBody": "Use this link to sign in to Print Shop Atlas. It works once and expires in 60 minutes.\n\n{link}\n\nIf you didn't ask for it, you can ignore this email."
+    "footer": "Print Shop Atlas is a free print-industry resource by the team behind PREPTA.",
+    "signIn": {
+      "subject": "Your Print Shop Atlas sign-in link",
+      "body": "You requested a sign-in link for Print Shop Atlas.\n\n{link}\n\nThe link works once and expires in 60 minutes.\n\nIf you didn't request this, you can safely ignore this email."
+    },
+    "nominationReceived": {
+      "subject": "We received your suggestion: {shop}",
+      "body": "Thank you for suggesting {shop} for Print Shop Atlas. An editor checks every suggestion before anything is published, so it can take a while to appear. We'll email you when there is a decision.\n\nYou're receiving this because you asked to hear about your suggestion."
+    },
+    "claimReceived": {
+      "subject": "We received your claim for {shop}",
+      "body": "We received your request to manage the listing of {shop} on Print Shop Atlas. An editor will review it, and nothing changes publicly until then.\n\nFollow your claim: {link}"
+    },
+    "claimApproved": {
+      "subject": "Your claim for {shop} was approved",
+      "body": "An editor approved your request. You manage the listing of {shop} on Print Shop Atlas now, and your edits are reviewed before they go live.\n\n{link}"
+    },
+    "claimNotApproved": {
+      "subject": "About your claim for {shop}",
+      "body": "An editor reviewed your request to manage the listing of {shop} and did not approve it.\n\nReason: {reason}\n\nYou can reply with more evidence: {link}"
+    },
+    "correctionReceived": {
+      "subject": "We received your correction for {shop}",
+      "body": "Thank you for your correction to the listing of {shop}. An editor reviews every change before it is published."
+    },
+    "profileLive": {
+      "subject": "Your print shop profile is live on Print Shop Atlas",
+      "body": "The listing of {shop} is now published on Print Shop Atlas.\n\n{link}\n\nSee something wrong? Every listing can be corrected from its page."
+    }
   }
 }

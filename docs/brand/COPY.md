@@ -103,8 +103,7 @@ Never show a bare "Verified" or a check icon without one of these strings.
 | Sign in | Enter your work email. We'll email you a one-time sign-in link. No password. |
 | Link sent | **Check your inbox.** We sent a sign-in link to {email}. It expires in 60 minutes. Didn't get it? [Send again] |
 | Send failed (truthful) | **We couldn't send the email.** Nothing was sent. Try again in a minute. |
-| Sign-in page details *(Claude's draft, 2026-10-31, ticket 07; the owner may change them)* | Eyebrow: For shop owners · Heading: Sign in · Field: Work email · Button: Email me a sign-in link (Sending… while it sends) · Sent (approved claim.html step): Send again · Available again in {m:ss} · Use a different email · Didn't get it? Check spam, or wait a minute and send again. · Rate limited: **Too many sign-in requests.** Nothing was sent. Try again in {n} minutes. · Confirm page: **Finish signing in** · Sign in to Print Shop Atlas as {email}. · [Sign in] · Didn't ask for this link? Close this page; nothing happens until you press Sign in. · Invalid address: Enter an email address, like name@example.com. · Bad or used link: This sign-in link has expired or was already used. Ask for a new one below. · Signed in: **You're signed in.** Signed in as {email}. [Sign out] |
-| Sign-in email *(Claude's draft, 2026-10-31)* | Subject (§11): Your Print Shop Atlas sign-in link. Body: Use this link to sign in to Print Shop Atlas. It works once and expires in 60 minutes. {link} If you didn't ask for it, you can ignore this email. Then the §9 transactional footer. |
+| Sign-in page details *(Claude's draft, 2026-10-31, ticket 07; the owner may change them)* | Eyebrow: For shop owners · Heading: Sign in · Field: Work email · Button: Email me a sign-in link (Sending… while it sends) · Sent (approved claim.html step): Send again · Available again in {m:ss} · Use a different email · Didn't get it? Check spam, or wait a minute and send again. · Security check failed: **The security check didn't go through.** Nothing was sent. Please try again. · Rate limited: **Too many sign-in requests.** Nothing was sent. Try again in {n} minutes. · Confirm page: **Finish signing in** · Sign in to Print Shop Atlas as {email}. · [Sign in] · Didn't ask for this link? Close this page; nothing happens until you press Sign in. · Invalid address: Enter an email address, like name@example.com. · Bad or used link: This sign-in link has expired or was already used. Ask for a new one below. · Signed in: **You're signed in.** Signed in as {email}. [Sign out] |
 | Evidence intro | Help an editor confirm you represent {shop name}. Pick what you can share. More signals mean a faster review. |
 | Evidence options | Your role at the business · An email address at the shop's website domain (signal only) · A document (optional, private) · A phone callback to **the shop's public number on record** (never a number the claimant supplies) |
 | Private upload note | Documents are private. Only editors see them, and we delete them 90 days after a decision. |
@@ -123,7 +122,7 @@ Never show a bare "Verified" or a check icon without one of these strings.
 | Landing | Attribution line (§3) | Always |
 | About → "Who builds Print Shop Atlas" | PREPTA helps print shops check customer artwork against production requirements and prepare files for print. Print Shop Atlas is a free industry directory created by the team behind PREPTA. Listings and organic search rankings do not depend on PREPTA subscriptions or commercial relationships. *(Owner wording, 2026-10-31, checked against prepta.app the same day; "are independent of" became "do not depend on" under the §9 and §12 wording rule, D-038)* | Always |
 | Owner dashboard: resource panel, labelled **Provided by PREPTA** | Preparing files for print? PREPTA's preflight checks can help. Optional, and never needed to claim, edit or publish your listing. [Open PREPTA ↗] | Only when `NEXT_PUBLIC_PREPTA_URL` + approved claims exist (FR-031) |
-| Transactional email footer | Print Shop Atlas is a free resource, a project by PREPTA. You're receiving this because of your listing request. | Transactional emails only |
+| Transactional email footer | Print Shop Atlas is a free print-industry resource by the team behind PREPTA. *(owner, 2026-10-31, D-037; informative, never promotional)* | Transactional emails only |
 | Methodology page | "Who builds Print Shop Atlas" paragraph + how ranking stays independent of commercial affiliation (never "independent" as a claim) | Always |
 | Privacy policy | Controller identity (PREPTA legal entity, pending D-010) + the short attribution | Always |
 | Press page | Long attribution; creator credit "A project by PREPTA" | Always |
@@ -142,8 +141,18 @@ Never show a bare "Verified" or a check icon without one of these strings.
   - Description: real fields only, no contact data.
 - Demo watermark until real data: `ILLUSTRATIVE · DEMO DATA`.
 
-## 11. Transactional email subjects
-Your Print Shop Atlas sign-in link · We received your claim for {shop} · Your claim for {shop} was approved · About your claim for {shop} · We received your correction for {shop} · Your print shop profile is live on Print Shop Atlas
+## 11. Transactional email (owner direction 2026-10-31, D-037; templates in `lib/mail/templates.ts`, plain text, the §9 footer on every mail, PREPTA only in that footer)
+| Purpose | Subject | Body *(Claude's drafts except the owner's sign-in sentences)* |
+|---|---|---|
+| Sign-in | Your Print Shop Atlas sign-in link | You requested a sign-in link for Print Shop Atlas. {link} The link works once and expires in 60 minutes. If you didn't request this, you can safely ignore this email. *(first and last sentences: owner)* |
+| Nomination received | We received your suggestion: {shop} | Thank you for suggesting {shop} for Print Shop Atlas. An editor checks every suggestion before anything is published, so it can take a while to appear. We'll email you when there is a decision. You're receiving this because you asked to hear about your suggestion. |
+| Claim received | We received your claim for {shop} | We received your request to manage the listing of {shop} on Print Shop Atlas. An editor will review it, and nothing changes publicly until then. Follow your claim: {link} |
+| Claim approved | Your claim for {shop} was approved | An editor approved your request. You manage the listing of {shop} on Print Shop Atlas now, and your edits are reviewed before they go live. {link} |
+| Claim not approved | About your claim for {shop} | An editor reviewed your request to manage the listing of {shop} and did not approve it. Reason: {reason} You can reply with more evidence: {link} |
+| Correction received | We received your correction for {shop} | Thank you for your correction to the listing of {shop}. An editor reviews every change before it is published. |
+| Profile live | Your print shop profile is live on Print Shop Atlas | The listing of {shop} is now published on Print Shop Atlas. {link} See something wrong? Every listing can be corrected from its page. |
+
+Later transactional mail (for example the inactive-account notice, ticket 61) gets its own template with its ticket, following the same rules.
 
 ## 12. Never say
 `#1 printer marketplace` · `every print shop` · `verified quality` · `instant quotes` · `powered by AI` · `independent` as a claim about Print Shop Atlas or its ownership ("not independently checked" in evidence tooltips is fine) · `trusted partner` · `best printers` · claims that a shop uses PREPTA · any number not computed from the database (or labelled demo data).

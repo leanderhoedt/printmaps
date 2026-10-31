@@ -712,3 +712,42 @@ Content: the owner's 2026-10-31 rulings on content and the taxonomy (one e2e tes
 | 10 | Lane entry said no code and had no findings table | Low | Fixed |
 
 Unresolved critical/high findings: **none**.
+
+## d037-auth-turnstile-mail
+
+Content: D-037 (owner direction 2026-10-31).
+- Turnstile on `/login` and on Supabase Auth's public endpoints.
+- Purpose-specific mail templates and the new footer.
+- docs/AUTH.md rewritten as the final design.
+- COPY §8, §9 and §11; `.env.example` and the README.
+- Tests; hand-offs to tickets 06, 60 and 66.
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude, Node 24.14.1) | First commit: `pnpm check` 0 (84) · `pnpm test:integration` 0 (66) · `pnpm test:e2e` 0 (337). Final, after the review fixes, on this lane's tree alone (the ticket 06 lane unapplied with `but unapply`, the database reset to this lane): `pnpm check` 0 (89 unit) · `pnpm test:integration` 0 (68) · `pnpm test:db` PASS (17) · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (337) · `pnpm budget` 0. The local stack was restarted with `[auth.captcha]` and Cloudflare's test secret; GoTrue's behaviour was probed by hand and in integration tests. The link-cap fix after the last re-check is unit-tested (6 template tests) |
+| Review | Two-axis `/code-review` of `19f0991...dab1c2c`. Spec: 2 high, 4 medium, 5 low. Standards (security focus): 3 medium, 3 low (two overlap with the spec's). All fixed or recorded (below) |
+| Landed | By `but land d037-auth-turnstile-mail --yes` after `but pull --check`; the next lane records the landed commit in STATUS |
+
+### Findings and resolutions (two-axis code review of D-037)
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| P1 / S1 | The Turnstile widget was never reset. A token is single-use, so every retry after a refusal (and a second "Send again") failed until reload | High (spec) | A fresh widget after every answer from the server (`useAttempt` keys the widget). The real widget cannot run offline; a manual check with real keys is handed to ticket 66 |
+| P2 | AUTH.md said Turnstile "closes" the `/otp` check, against "do not claim enumeration is eliminated" | High (spec) | Reworded: it narrows the residual; the limits are stated plainly |
+| S2 | The demo bypass read `DEMO_MODE` at request time, and the build guard was not on `main` | Medium | The bypass also needs a local site and database, read at request time (`demoModeProblem`, in this lane); tested, including a deployment started with `DEMO_MODE=true` |
+| P4 / S3 | "Same or a second widget" left `/otp` reachable with `/login` tokens | Medium | A dedicated, undeployed widget for Supabase Auth; production table updated |
+| P3 | Stale launch-blocker wording; no explicit owner decision on the residual | Medium | D-037, STATUS and ticket 66 ask the owner to accept the residual (recommended) or remove it with a larger change |
+| P5 | Claim initiation is ticket 33, not 10; no hand-offs; the unauthorised-modification test could be added now | Medium | Test added (a new owner's session cannot write `shops`, `shop_capabilities` or `public_shops`); hand-offs to tickets 10, 33 and 39 |
+| P6 | Roles and claims described in the present tense | Medium | Marked "planned, release-blocking" (tickets 10, 33, 39) |
+| S4 | No hostname check on siteverify results | Low | The answer must name our own hostname; tested |
+| S5 | Body placeholders could forge paragraphs or the footer | Low | Every value is one line of at most 300 characters; tested |
+| S6 | Verifier test did not check the request or the error paths | Low | Secret, token, client IP, non-2xx, other hostname and the 2048-character bound are tested. The action wiring stays covered by the manual widget check (ticket 66) |
+| P7 | `/magiclink` and `/resend` missing from the list | Low | Listed |
+| P8 | Production list incomplete | Low | Anonymous, phone and OAuth off, `enable_confirmations`, allowed hostnames, CSP note, host rate rule |
+| P9 | Failed CAPTCHAs are not counted by our limits | Low | Documented; host rate rule (ticket 66) |
+| P10 | Ticket 07 cited `transactional()` and the old footer | Low | Updated |
+| P11 | No inactivity-notice template | Low | COPY §11 says later templates come with their tickets (61) |
+
+| re-check | Spec: all fixed; new medium: the recorded counts predated the fixes (rerun and recorded above); lows: the no-privilege test did not assert the sign-in worked (asserted now); the exact-hostname rule (production table). Standards: all fixed; new low: the 300-character cap could cut a sign-in link (links are never capped or flattened now; tested) | Medium, low | Fixed |
+
+Unresolved critical/high findings: **none**.

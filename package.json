@@ -17,7 +17,7 @@
     "test:e2e:evidence": "STACK_EVIDENCE=1 playwright test",
     "contrast": "node docs/brand/tools/contrast.mjs",
     "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm contrast",
-    "db:start": "supabase start",
+    "db:start": "SUPABASE_AUTH_CAPTCHA_SECRET=${SUPABASE_AUTH_CAPTCHA_SECRET:-1x0000000000000000000000000000000AA} supabase start",
     "db:stop": "supabase stop",
     "db:migrate": "supabase migration up --local",
     "db:reset": "supabase db reset && pnpm content:sync",

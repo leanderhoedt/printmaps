@@ -56,7 +56,7 @@
     - 5 links per address and 20 per IP in any rolling hour. They are counted in Postgres with HMAC fingerprints (`ABUSE_HMAC_SECRET`, FR-051.1) and called by the service role only.
     - The page says when to try again ("Try again in 42 minutes.").
     - Documented in `docs/AUTH.md`; integration-tested at both limits and in the browser.
-  - **Mail:** `transactional()` gives every mail its COPY §11 subject and the COPY §9 footer (unit and integration). The MailTransport contract (S11) is tested for `LocalInbox` (Mailpit; unreachable; hanging with a timeout) and `FakeTransport` (accept, reject, timeout).
+  - **Mail:** the per-purpose templates in `lib/mail/templates.ts` (D-037) gives every mail its COPY §11 subject and the COPY §9 footer (unit and integration). The MailTransport contract (S11) is tested for `LocalInbox` (Mailpit; unreachable; hanging with a timeout) and `FakeTransport` (accept, reject, timeout).
   - **Boundaries:** a forged cookie signs nobody in (e2e); forged and revoked tokens are rejected (integration); pgTAP keeps the new table and function closed to the public roles.
   - **ADR-0006:**
     - existing shadcn Input, Label and Button, Lucide icons, and the S6 contour field ported from the approved `signatures.js` (parity unit test);
@@ -66,6 +66,6 @@
     - axe clean on `/login` and the confirm page at every width and theme.
   - **Inputs:** the address is validated on the server, rate-limited and escaped by React; the token, its type and the address are checked before `verifyOtp`; Server Actions check the origin.
 - **Header:** "For shop owners" links to `/login`.
-- **Copy:** the new strings are Claude's drafts, recorded in COPY §8. The §9 footer is used verbatim, but its wording for sign-in mail is an owner question (D-037).
+- **Copy:** the new strings are Claude's drafts, recorded in COPY §8. The mail footer and the sign-in wording follow the owner's D-037 direction (2026-10-31).
 - **Not done (owner input):** a production mail provider (DP-29); Auth CAPTCHA for the residual `/otp` check (D-037).
 - **FR states:** FR-024 sign-in done (claims: ticket 33). FR-047 done for sign-in mail. FR-051.1 HMAC fingerprints in place for the sign-in limit.

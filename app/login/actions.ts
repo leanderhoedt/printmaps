@@ -3,6 +3,7 @@
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
+import { captchaVerifier } from "@/lib/auth/captcha"
 import { safeNext } from "@/lib/auth/redirect"
 import { authClient } from "@/lib/auth/server"
 import { normalizeEmail, requestSignInLink, type SignInState } from "@/lib/auth/sign-in"
@@ -16,12 +17,17 @@ export async function requestLink(_previous: SignInState, form: FormData): Promi
   // The first x-forwarded-for entry is the client as the hosting platform saw it (Vercel overwrites the header). Without
   // it, all requests share one rate-limit bucket.
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown"
-  return requestSignInLink(form.get("email"), ip, {
-    admin: serviceDb(),
-    transport: mailTransport(),
-    siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
-    hmacSecret: process.env.ABUSE_HMAC_SECRET,
-  })
+  return requestSignInLink(
+    { email: form.get("email"), captchaToken: form.get("cf-turnstile-response") },
+    ip,
+    {
+      admin: serviceDb(),
+      transport: mailTransport(),
+      siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
+      hmacSecret: process.env.ABUSE_HMAC_SECRET,
+      captcha: captchaVerifier(),
+    },
+  )
 }
 
 /**

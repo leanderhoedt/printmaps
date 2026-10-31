@@ -35,3 +35,4 @@
   - `shops_place_check` validates every shop write with the writer's rights (security invoker, D-034). It reads `places` and `coverage_areas`.
   - `coverage_areas` has RLS with no policy and no grant, so today only the service role and postgres can read it.
   - A role that writes shops under RLS (editors) needs SELECT on `coverage_areas` and a policy. Without the grant, every shop write fails with 42501 (permission denied); with the grant but no policy, every map point fails with "outside the coverage countries".
+- **Hand-off from D-037 (Claude, 2026-10-31):** the owner asked for tests of unauthorised attempts to modify listings. A first test (a newly registered owner's session cannot write `shops`, `shop_capabilities` or `public_shops`) is in `tests/integration/sign-in.test.ts`. The full anon, stranger, owner and editor matrix belongs here.

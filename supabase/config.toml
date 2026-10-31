@@ -214,10 +214,13 @@ token_verifications = 30
 web3 = 30
 
 # Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
-# [auth.captcha]
-# enabled = true
-# provider = "hcaptcha"
-# secret = ""
+# Ticket 07 / D-037: Cloudflare Turnstile protects Supabase Auth's own public endpoints (/otp, /signup, /token with a
+# password, /recover), not only our /login form (docs/AUTH.md). Locally `pnpm db:start` supplies Cloudflare's
+# documented always-pass test secret; the hosted project gets the real secret.
+[auth.captcha]
+enabled = true
+provider = "turnstile"
+secret = "env(SUPABASE_AUTH_CAPTCHA_SECRET)"
 
 [auth.email]
 # Allow/disallow new user signups via email to your project. Off: see `enable_signup` above (ticket 07).
