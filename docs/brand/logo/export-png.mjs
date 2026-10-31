@@ -1,5 +1,6 @@
 // Export logo PNGs from logo-board.html (?view=export) with real transparency, then verify them.
-// Run: PW_DIR=<dir containing node_modules/playwright-core> node docs/brand/logo/export-png.mjs
+// Run: PW_DIR=<dir containing node_modules/playwright-core> node docs/brand/logo/export-png.mjs [part of a file name]
+// With an argument, only the matching files are exported (`4x` for the press lockups).
 // Uses the installed Google Chrome (channel "chrome"); no browser download.
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
@@ -12,7 +13,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const board = 'file://' + path.join(here, 'logo-board.html');
 const out = (f) => path.join(here, 'png', f);
 
-// [what, size, file, transparent]; size = px for marks/icons, font-size for lockups
+// [what, size, file, transparent, pixel ratio]; size = px for marks/icons, font-size for lockups
 const jobs = [
   // <= 24px: small tickless mark (full-bleed sheet, so these are opaque by design)
   ['mark', 16, 'psa-mark-16.png', false],
@@ -30,6 +31,10 @@ const jobs = [
   ['lockup-h', 48, 'psa-lockup-horizontal.png', true],
   ['lockup-h-rev', 48, 'psa-lockup-horizontal-reversed.png', true],
   ['lockup-s', 48, 'psa-lockup-stacked.png', true],
+  // The same lockups at 4× pixel density, for print and press (ticket 46)
+  ['lockup-h', 48, 'psa-lockup-horizontal-4x.png', true, 4],
+  ['lockup-h-rev', 48, 'psa-lockup-horizontal-reversed-4x.png', true, 4],
+  ['lockup-s', 48, 'psa-lockup-stacked-4x.png', true, 4],
 ];
 
 // PNG facts: size, colour type, and alpha of pixel (0,0). For the first pixel every filter type reduces to the raw bytes.
@@ -47,9 +52,12 @@ function inspect(file) {
 }
 
 const browser = await chromium.launch({ channel: 'chrome' });
-const page = await browser.newPage({ deviceScaleFactor: 1, viewport: { width: 1600, height: 1200 } });
+const pages = {};
+const pageAt = async (ratio) =>
+  (pages[ratio] ??= await browser.newPage({ deviceScaleFactor: ratio, viewport: { width: 1600, height: 1200 } }));
 let bad = 0;
-for (const [what, size, file, transparent] of jobs) {
+for (const [what, size, file, transparent, ratio = 1] of jobs.filter(([, , file]) => file.includes(process.argv[2] ?? ''))) {
+  const page = await pageAt(ratio);
   await page.goto(`${board}?view=export&what=${what}&size=${size}`);
   await page.evaluate(() => document.fonts.ready);
   await page.locator('#export').screenshot({ path: out(file), omitBackground: transparent });

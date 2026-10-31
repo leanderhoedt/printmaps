@@ -29,7 +29,8 @@
     "privacy": "Privacy",
     "terms": "Terms",
     "corrections": "Corrections",
-    "contact": "Contact"
+    "contact": "Contact",
+    "press": "Press"
   },
   "system": {
     "notFoundEyebrow": "404 · Page not available",
@@ -142,5 +143,53 @@
       "emailForUpdates": "Enter your email to get updates, or untick the box."
     },
     "honeypot": "Leave this field empty"
+  },
+  "press": {
+    "filesTitle": "Logo files",
+    "filesLede": "The approved files, as they are. The large PNGs suit print and big screens; the SVGs scale to any size.",
+    "download": "Download",
+    "formats": {
+      "svg": "SVG",
+      "svgInk": "SVG, ink",
+      "svgPaper": "SVG, paper",
+      "svgReversed": "SVG, reversed",
+      "svgGrid24": "SVG, 24 px grid",
+      "svgGrid16": "SVG, 16 px grid",
+      "png": "PNG, {width} × {height} px"
+    },
+    "files": {
+      "lockup": {
+        "title": "Horizontal lockup",
+        "use": "Name, mark and credit, for light backgrounds."
+      },
+      "lockupReversed": {
+        "title": "Horizontal lockup, reversed",
+        "use": "For dark backgrounds."
+      },
+      "lockupStacked": {
+        "title": "Stacked lockup",
+        "use": "For square and narrow spaces, on light backgrounds."
+      },
+      "mark": {
+        "title": "Mark",
+        "use": "The mark on its own, from 32 pixels up."
+      },
+      "markReversed": {
+        "title": "Mark, reversed",
+        "use": "For dark and red backgrounds."
+      },
+      "markOneColour": {
+        "title": "Mark, one colour",
+        "use": "For one-colour printing, in ink or in paper, with the point knocked out."
+      },
+      "markSmall": {
+        "title": "Small mark",
+        "use": "At 24 pixels or smaller, without crop marks. The reversed file is for dark backgrounds."
+      },
+      "avatar": {
+        "title": "Social avatar",
+        "use": "For profile pictures. It survives a circle crop."
+      }
+    }
   }
 }

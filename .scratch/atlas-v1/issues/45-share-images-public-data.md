@@ -32,3 +32,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from ticket 46 (Claude, 2026-10-31):** `/press` (FR-044) has no share images yet. Once this ticket's cards exist, add them to the press kit's files (`lib/press.ts`), so FR-044's social kit is complete.

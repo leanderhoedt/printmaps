@@ -13,6 +13,7 @@ export const PRIMARY_NAV: NavItem[] = [
 export const FOOTER_NAV: NavItem[] = [
   { href: "/methodology", label: messages.footer.methodology },
   { href: "/methodology#corrections", label: messages.footer.corrections },
+  { href: "/press", label: messages.footer.press },
 ]
 /** The "For shop owners" button (COMPONENT-STATES §6): owner sign-in (ticket 07). */
 export const OWNER_CTA: NavItem | undefined = { href: "/login", label: messages.nav.owners }

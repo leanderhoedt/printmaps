@@ -62,6 +62,9 @@ const anchor = (text: string) => {
       }
 }
 
+/** A section heading of an editorial page (also the press kit's file section). */
+export const sectionHeading = "t-h2 mt-14 scroll-mt-28"
+
 // Body links: link colour and an underline, as atlas.css draws `a` (COMPONENT-STATES §1 text link: 2px on hover).
 const link = "text-link underline underline-offset-3 hover:decoration-2"
 // A site path or a fragment; `//host` and `/\host` lead off-site, so they are not internal.
@@ -126,10 +129,7 @@ function Block({ token }: { token: Token }): ReactNode {
       const { id, text } = anchor(plain(heading, "heading"))
       const Heading = heading.depth <= 2 ? "h2" : "h3"
       return (
-        <Heading
-          id={id}
-          className={Heading === "h2" ? "t-h2 mt-14 scroll-mt-28" : "t-h3 mt-8 scroll-mt-28"}
-        >
+        <Heading id={id} className={Heading === "h2" ? sectionHeading : "t-h3 mt-8 scroll-mt-28"}>
           {text}
         </Heading>
       )

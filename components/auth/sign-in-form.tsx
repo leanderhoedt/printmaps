@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import type { SignInState } from "@/lib/auth/sign-in"
 import { around, messages } from "@/lib/messages"
+import { panel } from "@/lib/surface"
+import { cn } from "@/lib/utils"
 
 /*
  * The magic-link form (COMPONENT-STATES §5, approved claim.html "sent" step): default → sending → sent (state panel
@@ -68,7 +70,10 @@ function LinkSent(props: {
     <>
       <div
         role="status"
-        className="relative mt-4 grid max-w-reading justify-items-start gap-3 overflow-hidden rounded-lg border border-border bg-card p-8"
+        className={cn(
+          panel,
+          "relative mt-4 grid max-w-reading justify-items-start gap-3 overflow-hidden p-8",
+        )}
       >
         {props.contour}
         <MailIcon aria-hidden="true" className="relative size-8 text-cobalt" strokeWidth={1.5} />

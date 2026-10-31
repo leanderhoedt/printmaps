@@ -366,7 +366,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 43 | Editor social asset generator (Instagram templates) | C | L | ready-for-agent | 13, 16, 29 |
 | 44 | Privacy-safe aggregate analytics | C | M | ready-for-agent | 09, 13, 16, 26 |
 | 45 | Shop share assets from public data (4:5, 9:16, 1200×630) | C | M | ready-for-agent | 24, 29, 44 |
-| 46 | Press kit page | C | S | ready-for-agent | 17 |
+| 46 | Press kit page | C | S | done | 17 |
 | 47 | Removal and privacy requests | E | M | ready-for-agent | 38 |
 | 48 | Owner dashboard and reviewed profile edits | D | M | ready-for-agent | 38, 39, 44 |
 | 49 | Unclaim, delete requests and ownership disputes | D | S | ready-for-agent | 39 |

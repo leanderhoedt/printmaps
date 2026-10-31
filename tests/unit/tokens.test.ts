@@ -48,4 +48,10 @@ describe("app/tokens.css mirrors docs/brand/DESIGN-TOKENS.md §1", () => {
     expect(dark).not.toContain("--logo-point")
     expect(darkSystem).not.toContain("--logo-point")
   })
+
+  it("keeps the logo grounds fixed at the light theme's paper and ink (DESIGN-TOKENS §6, D-041)", () => {
+    expect(value(css, "--logo-ground")).toBe(value(light, "--paper"))
+    expect(value(css, "--logo-ground-ink")).toBe(value(light, "--ink"))
+    for (const block of [dark, darkSystem]) expect(block).not.toContain("--logo-ground")
+  })
 })

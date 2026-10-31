@@ -870,3 +870,32 @@ Second pass (`70021d9`): no critical or high finding.
 | Same-name query unpaged (1000-row cap per place); place matched by name | Standards | Low | Kept, `ponytail:` comment: no municipality has 1000 published shops; ticket 37 adds proximity |
 | `x-forwarded-for` parsing and the HMAC helper repeat sign-in's; `minutesText` sits in `alert-banner.tsx` | Standards | Low (judgement) | Kept: two short call sites; extract when a third appears |
 | The acknowledgement mail is beyond the ticket's In list | Spec | Low | Kept: the owner asked for a nomination template (D-037 §2) |
+
+## t46-press-kit
+
+Content: ticket 46 (`.scratch/atlas-v1/issues/46-press-kit.md`).
+- `/press` from `content/pages/press.md`; `components/press/logo-downloads.tsx`; `lib/press.ts`.
+- Approved logo copies in `public/brand`; 4× lockup exports in `docs/brand/logo/png`; logo-ground tokens.
+- Unit and e2e tests.
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude, Node 24.14.1), after the review fixes, on the final tree | `pnpm check` 0 (123 unit; 1 lint warning in `tests/e2e/shop-profile.spec.ts`, from ticket 06) · `pnpm test:integration` 0 (101) · `pnpm test:db` 0 (24) · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (402 passed, 92 skipped) · `pnpm budget` 0 (`/press` 195.9 kB, baseline added with `--update`; no other baseline changed) · `pnpm secrets:scan` 0 · visual check of `/press` at 1440 light and dark and 390 light and dark (screenshots in the session scratchpad, not tracked) |
+| Review | Two-axis `/code-review` of `eb61f3a`: no critical or high finding; findings and outcomes below |
+| Landed | By `but land t46-press-kit --yes` after `but pull --check`; the next lane records the landed commit in STATUS |
+
+| Finding | Axis | Severity | Outcome |
+|---|---|---|---|
+| "Social kit" mostly missing but FR-044 marked done | Spec | Medium | FR-044 partial; share images handed to ticket 45 |
+| The facts left out licensed imports and their "not checked by us" label | Spec | Medium | Added: imports, their label, and how they name source and date |
+| The 4× lockups are new renders, counted as approved by the lane itself | Spec | Medium | Kept, recorded as D-041 for the owner's confirmation (same generator and geometry), with the one-line removal path |
+| Press strings missing from COPY.md | Standards | Medium | COPY §9 "Press page details" row, Claude's draft |
+| Card class repeated (sign-in form and press cards); editorial heading style copied | Standards | Medium | `panel` in `lib/surface.ts`, used by both; `sectionHeading` exported by the editorial renderer |
+| Logo-ground tokens without owner sign-off or a test | Standards | Medium | D-041 (owner may veto); `tokens.test.ts` keeps them fixed at the light paper and ink |
+| No reversed or 24-grid small mark; "reversed on red" overstated LOGO-SPEC | Both | Low | Small mark: 24 grid (preview at 24px), 16 grid and reversed; "on red, the reversed mark only" |
+| Logo rules incomplete (lockup ≥ 120px, 25–31px, small-mark clear space, beyond the tick ends) | Spec | Low | Added |
+| One-sentence description unlabelled | Spec | Low | Marked as Claude's draft in COPY §9 |
+| Preview data and switches in the component; `format` name clash; key union restated; e2e count hard-coded; eyebrow duplicated the footer label | Standards | Low | Preview size in `LOGO_FILES`; `fileLabel`; keys typed from the catalogue; count from `LOGO_FILES`; eyebrow uses `footer.press` |
+| Ticket status `done` before landing | Spec | Low | Kept: the lane records the landed state, as earlier lanes do; landing is the last step |
+| `export-png.mjs` does not check lockup sizes; 4× rows repeat the 1× rows | Standards | Low | Kept: `tests/unit/press-kit.test.ts` checks every listed size |
+| Two placeholders replaced without `around()` | Standards | Low | Kept: `around()` splits at one name for elements; this is text |

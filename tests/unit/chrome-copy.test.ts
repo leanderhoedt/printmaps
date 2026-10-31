@@ -24,6 +24,8 @@ const FILES = [
   "components/brand/alert-banner.tsx",
   "app/add-shop/page.tsx",
   "components/nominations/nomination-form.tsx",
+  "app/press/page.tsx",
+  "components/press/logo-downloads.tsx",
 ]
 // Attributes that never hold copy. Every other attribute counts as copy when its value has words, so props of custom
 // components (eyebrow, lede, label) are checked too.
@@ -31,6 +33,7 @@ const TECHNICAL = new Set([
   "className",
   "href",
   "id",
+  "aria-labelledby",
   "key",
   "side",
   "variant",
@@ -199,6 +202,7 @@ describe("chrome copy", () => {
       "Terms",
       "Corrections",
       "Contact",
+      "Press",
     ])
     expect(messages.system.notFoundTitle).toBe("This page isn’t available.")
   })

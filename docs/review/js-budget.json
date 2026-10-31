@@ -2,6 +2,7 @@
   "tolerance": 0.1,
   "routes": {
     "/design-system": 208753,
+    "/press": 200566,
     "/add-shop": 199015,
     "/login": 194997,
     "/": 191986,

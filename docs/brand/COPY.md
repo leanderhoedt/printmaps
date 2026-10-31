@@ -40,7 +40,7 @@ Within 3 seconds a visitor must know: **you can find print shops here, by place 
 
 ## 4. Navigation and footer
 - Nav: **Explore** · **About** · **Add a shop** · **For shop owners** (sign in). **Stories** appears only when editorial content exists.
-- Footer links: Methodology · Privacy · Terms · Corrections · Contact.
+- Footer links: Methodology · Privacy · Terms · Corrections · Contact · Press *(Press: Claude's addition, 2026-10-31, ticket 46, so journalists find the kit; the owner may drop it)*.
 - Footer note when no PREPTA URL is configured: "PREPTA" stays plain text (no link).
 - With `NEXT_PUBLIC_PREPTA_URL` set to an https URL, "PREPTA" in the maker credit links there, opens in a new tab (a visible ↗, announced to screen readers) and carries only these static referral parameters (FR-033): `utm_source=print-shop-atlas`, `utm_medium=referral`, `utm_campaign=maker-credit`; any query in the configured URL is dropped. Never user, search or shop data. *(Claude's addition, ticket 04, D-036; the owner may change it.)*
 - Interface strings ship from `messages/en.json`; this file stays the source (ticket 04).
@@ -127,6 +127,7 @@ Never show a bare "Verified" or a check icon without one of these strings.
 | Methodology page | "Who builds Print Shop Atlas" paragraph + how ranking stays independent of commercial affiliation (never "independent" as a claim) | Always |
 | Privacy policy | Controller identity (PREPTA legal entity, pending D-010) + the short attribution | Always |
 | Press page | Long attribution; creator credit "A project by PREPTA" | Always |
+| Press page details *(Claude's draft, 2026-10-31, ticket 46; the owner may change them; source: `content/pages/press.md` and `messages/en.json` `press.*`)* | One-sentence description (the page lede, also for quoting): Print Shop Atlas is a free map and directory of print shops, searchable by place and by what each shop prints, starting in Belgium. · Sections: Who makes it (the long attribution and the D-038 paragraph) · Facts to get right (free, starting in Belgium and not complete, no shop count, the methodology one-liner, the evidence labels including imports, how shops get in) · How to credit (name in full; credit line "Print Shop Atlas, a project by PREPTA."; short credit; keep map credits; shop photos belong to the shop) · Using the logo (LOGO-SPEC §3, §5, §6) · Logo files: "The approved files, as they are. The large PNGs suit print and big screens; the SVGs scale to any size." · each card: title, use line, "Download {format}" | Always |
 | Social / OG | "A project by PREPTA" (small, bottom) | Always |
 | Educational sidebar (`docs/04` "clearly bounded educational sidebar") | A boxed "From PREPTA" note on editorial pages about preparing print files, linking to PREPTA's material | LATER with Stories, approved content only, and never on search, map or profiles |
 | **Never** | Search results, map, markers, profiles' main content, ranking, nomination forms, any banner | — |

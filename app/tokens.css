@@ -102,6 +102,9 @@
   ); /* atlas.css: hover on panel surfaces */
   --scrim: rgb(25 33 38 / 0.55); /* atlas.css .dialog::backdrop; same in both themes */
   --logo-point: #c2381f; /* Mark 1 point: fixed in every theme (DESIGN-TOKENS §6, ADR-0003) */
+  /* The grounds the logo files are drawn for (light --paper and --ink), fixed in every theme as the files are (§6) */
+  --logo-ground: #f7f4ed;
+  --logo-ground-ink: #192126;
 
   /* Derived from atlas.css, the approved rendering. Components never inline colour or shadow maths. */
   --action-hover: color-mix(

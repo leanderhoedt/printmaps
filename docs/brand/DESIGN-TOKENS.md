@@ -107,6 +107,7 @@ See `docs/brand/logo/` (added in the `brand-system-validation` lane) once valida
 | Mark | Mark 1 "Sheet Point": ink sheet + outward crop marks + one location point, **always `#C2381F` in every theme** (owner instruction, ADR-0003; not the theme-switching `--vermillion-ink` token). Geometry and files: `docs/brand/logo/` (validated master; the nav uses `psa-mark-32`, the favicon uses `favicon.svg`). |
 | Clear space | ≥ the crop-mark length on all sides |
 | Minimum sizes | **Owner decision 2026-10-30 (D-029):** full Sheet Point with crop marks at **≥ 32px**. At **16–24px**, the optically optimised **tickless** small-size variant (ink sheet + `#C2381F` point). Lockup with wordmark ≥ 120px wide. Responsive usage table: `docs/brand/logo/LOGO-SPEC.md`. |
+| Logo grounds | `--logo-ground` `#F7F4ED` and `--logo-ground-ink` `#192126` (the light theme's paper and ink), **fixed in every theme**, like the files: the grounds the press kit shows each file on. *(Claude, 2026-10-31, ticket 46, D-041; existing values, no new colour; the owner may veto)* |
 | Wordmark | "Print Shop Atlas", Space Grotesk 700, −0.02em, mixed case |
 | Attribution | **"A project by PREPTA"**: Plex Sans 13–14px `--muted`. Cap height ≤ 40% of the wordmark's. Never above or before the product name. Text only until official PREPTA assets are supplied. |
 

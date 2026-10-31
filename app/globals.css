@@ -50,6 +50,8 @@
   --color-error: var(--error);
   --color-on-accent: var(--on-accent);
   --color-scrim: var(--scrim);
+  --color-logo-ground: var(--logo-ground);
+  --color-logo-ground-ink: var(--logo-ground-ink);
   --color-link: var(--cobalt);
 
   /* shadcn semantic colours (DESIGN-TOKENS §2 aliases): what components use. */
