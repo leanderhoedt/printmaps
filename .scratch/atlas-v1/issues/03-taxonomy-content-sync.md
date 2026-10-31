@@ -14,7 +14,7 @@
 - **Out:** Place-alias collision check (05), search use of aliases (19), capability pages (41).
 
 ## Owner blockers
-- Approve (or edit) the drafted definitions in `content/taxonomy/`: add `approved: { by, date }` to each approved term, at least the five the demo uses (Digital, Offset (sheetfed), Foil, Die cutting, Binding). Until then, active drafts go live in demo mode only and the production sync fails (D-035, spec.md §8).
+- Review the decision pack of all 34 definitions (`docs/review/TAXONOMY-DECISION-PACK.md`), then approve (or edit) them in `content/taxonomy/` by adding `approved: { by, date }` to each approved term. The five demo concepts (Digital, Offset (sheetfed), Foil, Die cutting, Binding) are approved for development and demo use only (owner, 2026-10-31); their definitions are not approved. Until then, active drafts go live in demo mode only and the production sync fails (D-035, spec.md §8).
 
 ## Acceptance criteria
 - [ ] The candidate processes, product tags and finishing tags of spec §3 exist; only values with an approved definition are active. *(Owner-blocked: every term exists, and outside demo mode the sync enforces the rule, but no definition is approved yet; see Owner blockers.)*
@@ -63,3 +63,8 @@
   - Editorial copy (city intros, pages) follows with its tickets (17, 40, 41).
   - The NL and FR aliases are stored for search (ticket 19). The alias collision check with places is ticket 05.
 
+- **Owner, 2026-10-31 (D-035):**
+  - Approved for development and demo only: Digital printing, Offset (sheetfed), Foil, Die cutting, Binding.
+  - This approves neither the drafted definitions nor publication as verified production taxonomy. Every term keeps `approved: null`, so the production sync still fails, as intended.
+  - Before a production sync, the owner reviews `docs/review/TAXONOMY-DECISION-PACK.md` (all 34 definitions).
+  - Status stays `blocked` on that review. Unrelated tickets proceed.

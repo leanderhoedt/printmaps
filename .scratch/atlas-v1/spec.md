@@ -535,7 +535,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | Hosting region, Supabase and Vercel projects | DP-28 | Local stack |
 | SMTP provider and DNS | DP-29 | Local inbox and fake transport |
 | Git remote | IMPLEMENTATION-PATH §3 | CI workflow committed, not running |
-| Approved taxonomy definitions (at least the five the demo uses) | D-035 | Draft terms live in demo mode only; the production sync fails on an active draft |
+| Approved taxonomy definitions: the owner reviews the decision pack of all 34 (`docs/review/TAXONOMY-DECISION-PACK.md`) before any production sync; five concepts are approved for development and demo use only (2026-10-31) | D-035 | Draft terms live in demo mode only; the production sync fails on an active draft |
 | Moderators and moderation turnaround; claim workload | D-012 | Fixture editor accounts |
 | Claude's choices awaiting veto: landscape prototype choices (COMPONENT-STATES §3a), the 14 ADR-0006 choices, share assets for every listing (VISUAL-REVIEW round 2), K-01…K-04 | ADR-0006, CONSISTENCY-AUDIT | Implemented as documented |
 

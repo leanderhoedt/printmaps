@@ -550,3 +550,32 @@ Content: ticket 04 (`.scratch/atlas-v1/issues/04-site-chrome-message-catalogue.m
 | low, kept | +7.7 kB of sheet code on every page while the live nav is empty; `content-sync.ts` keeps its own `=== "true"` check; the footer uses the 32 px lockup (unchanged since the stack lane, LOGO-SPEC §5 asks for the small mark) | Low | Ticket 08 renders the nav on every page anyway, so no lazy loading. The script cannot import `.ts` modules without extensions under Node's type stripping. The footer lockup follows with the landing (ticket 23) |
 
 Unresolved critical/high findings: **none**.
+
+## owner-rulings-git-index
+
+Content: the owner's rulings of 2026-10-31 and the git index investigation. No code.
+- DECISIONS and ADR-0007: D-034 accepted with conditions. D-035: five concepts approved for development and demo use; the definitions are not approved. D-036 approved with requirements. Spec §8 and ticket 03 now name the decision pack as the owner input.
+- STATUS records `8fa45c7` (ticket 04); ticket 03 gets the D-035 comment.
+- `docs/review/GIT-INDEX.md`: why `git status` differs from `but status`.
+- `docs/review/TAXONOMY-DECISION-PACK.md` (D-035): every one of the 34 terms with labels, definition, aliases, kind, scope, overlaps and open questions, plus a critical review and 12 owner decisions. Nothing in it is approved, and no YAML changed.
+
+| Field | Value |
+|---|---|
+| Checks (2026-10-31, Claude) | `pnpm format:check` 0 · `python3 docs/review/tools/check-tickets.py` 0 · the git index facts re-run read-only (`GIT_OPTIONAL_LOCKS=0`) before writing |
+| Review | One reviewer checked both axes, the owner's message (spec) and the docs conventions (standards), on `acbde64`; then the decision pack on `4bacbe0`. Records: 0 critical or high, 2 medium, 7 low, all fixed (below) |
+| Landed | By `but land owner-rulings-git-index --yes` after `but pull --check`; the next lane records the landed commit in STATUS |
+
+### Findings and resolutions (review of the records lane)
+
+| # | Finding | Severity | Resolution |
+|---|---|---|---|
+| R1 | ADR-0007 still said "Accepted by Claude"; the owner's acceptance and its binding conditions were only in a DECISIONS cell | Medium | ADR-0007 status line gives the dated owner acceptance and the six conditions verbatim |
+| R2 | Spec §8 and ticket 03 still asked to approve "at least the five the demo uses" | Medium | Both now name the 34-term decision pack as the owner input; the five concepts are demo-only, definitions not approved |
+| R3 | GIT-INDEX: wrong base tree, and "in this case" understated a recurring drift | Low | Base tree `1606196` (on `a2fa6f9`); drift recurs after commits and amends until the next apply-branch checkout; cleared at 11:30 |
+| R4 | GIT-INDEX: cite ADR-0002, not the owner alone; `git diff HEAD` without `GIT_OPTIONAL_LOCKS=0`; muddled consistency line | Low | Fixed as suggested |
+| R5 | "D-035 approved for development and demo only" overstated the scope | Low | "Five concepts approved for development and demo use; the definitions are not approved" in STATUS and here |
+| R6 | No findings table; no `Commands` bullet in STATUS | Low | Added |
+| R7 | The decision pack, referenced here, landed in another lane | Low | The pack is in this lane |
+| R8 | D-036 requirements paraphrased | Low | Quoted verbatim |
+
+Unresolved critical/high findings: **none**.

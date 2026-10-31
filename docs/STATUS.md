@@ -1,8 +1,8 @@
 # Project Status — Print Shop Atlas
 
 **Updated:** 2026-10-31
-**Current phase:** **D-025 approved and landed (2026-10-30).** The brand and validation set are implementation baselines. D-028 is confirmed with clarifications and the landscape side panel decided (D-031); both are in spec v1.3, and the side panel is validated in prototype renders. The frontend stack is locked (D-032, ADR-0006) and landed. **The ticket backlog is published** (`.scratch/atlas-v1/`, 78 tickets: P0 68 · P1 2 · P2 8; owner approved the breakdown with revisions on 2026-10-30, D-033). Ticket 01 landed (`9d7ba6b`); the owner-requested ADR-0007 security review landed as lane `adr-0007-security-review` (D-034). Tickets 02 (offline setup, CI file, quality gates) and 03 (taxonomy from `content/`) landed; ticket 04 (site chrome, message catalogue) lands with lane `t04-site-chrome`. Next: the frontier in `.scratch/atlas-v1/spec.md` §4 (05 gazetteer, 07 magic-link sign-in, then 06 and 08).
-**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`, then the D-025 stack `0a76790`, `5d2af8c`, `578f612`, `b363aef`, `5735eb4`, `b8cfb98`, `c122241`, `1b43bbc`, `5f81c25`, `fc0b40f`, then `arch-stack-nextjs-shadcn` `c32b355` … `bd16f73`. then `tickets-atlas-v1` `037270c`, then `t01-walking-skeleton` `9d7ba6b` (ticket 01), then `adr-0007-security-review` `70ef0ad`, then `t02-offline-setup-ci` `d322284` (ticket 02), then `t03-taxonomy-content-sync` `6c416ee` (ticket 03, status `blocked` on the owner's approval of definitions), then `t04-site-chrome` (ticket 04; its landed commit is recorded by the next lane).
+**Current phase:** **D-025 approved and landed (2026-10-30).** The brand and validation set are implementation baselines. D-028 is confirmed with clarifications and the landscape side panel decided (D-031); both are in spec v1.3, and the side panel is validated in prototype renders. The frontend stack is locked (D-032, ADR-0006) and landed. **The ticket backlog is published** (`.scratch/atlas-v1/`, 78 tickets: P0 68 · P1 2 · P2 8; owner approved the breakdown with revisions on 2026-10-30, D-033). Ticket 01 landed (`9d7ba6b`); the owner-requested ADR-0007 security review landed as lane `adr-0007-security-review` (D-034). Tickets 02 (offline setup, CI file, quality gates) and 03 (taxonomy from `content/`) landed; ticket 04 (site chrome, message catalogue) landed (`8fa45c7`). The owner accepted D-034 and D-036 and approved five taxonomy concepts for development and demo use; the definitions are not approved (D-035, 2026-10-31). Now: tickets 05 (gazetteer), 07 (magic-link sign-in) and 17 (About and methodology), one lane each; then 06 and 08.
+**Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`, then the D-025 stack `0a76790`, `5d2af8c`, `578f612`, `b363aef`, `5735eb4`, `b8cfb98`, `c122241`, `1b43bbc`, `5f81c25`, `fc0b40f`, then `arch-stack-nextjs-shadcn` `c32b355` … `bd16f73`. then `tickets-atlas-v1` `037270c`, then `t01-walking-skeleton` `9d7ba6b` (ticket 01), then `adr-0007-security-review` `70ef0ad`, then `t02-offline-setup-ci` `d322284` (ticket 02), then `t03-taxonomy-content-sync` `6c416ee` (ticket 03, status `blocked` on the owner's approval of definitions), then `t04-site-chrome` `8fa45c7` (ticket 04), then `owner-rulings-git-index` (owner rulings, git index note; its landed commit is recorded by the next lane).
 **Issue tracker:** local Markdown (`docs/agents/issue-tracker.md`): `.scratch/atlas-v1/spec.md` (milestones, dependency graph, rules) and `.scratch/atlas-v1/issues/01-…78-…`. Consistency check: `python3 docs/review/tools/check-tickets.py`.
 **Brand gate:** Direction A + Mark 1 **approved with conditions** (ADR-0003). Small-size mark approved (D-029). Validation designs **approved** (D-025, 2026-10-30).
 **Production launch:** Not authorized. Landing a lane never authorises deployment.
@@ -65,7 +65,7 @@
 - [ ] **You:** supply the owner inputs listed in `.scratch/atlas-v1/spec.md` §8 when available (name/domain, tiles, PREPTA URL, licensed data, legal, hosting, SMTP, git remote).
 
 ## Human input required before public deployment
-Approved name/domain (D-001), approved taxonomy definitions (D-035, `content/taxonomy`), PREPTA URL and brand assets (D-008), licensed starter dataset and gazetteer source licence (D-009), data controller + contact email + privacy/terms review incl. GDPR Art. 14 approach (D-010), tile provider (DP-16), SMTP provider (DP-29), EU hosting region (DP-28), trademark clearance of name and mark (Gate C).
+Approved name/domain (D-001), approved taxonomy definitions (D-035: five concepts approved for development and demo only; production sync needs the owner's review of `docs/review/TAXONOMY-DECISION-PACK.md`), PREPTA URL and brand assets (D-008), licensed starter dataset and gazetteer source licence (D-009), data controller + contact email + privacy/terms review incl. GDPR Art. 14 approach (D-010), tile provider (DP-16), SMTP provider (DP-29), EU hosting region (DP-28), trademark clearance of name and mark (Gate C).
 
 ## Visual QA artifacts
 - Gate A concepts: `docs/brand/screenshots/concept-a/`, `docs/brand/screenshots/concept-b/` (each with `REVIEW.md`), `docs/brand/screenshots/marks-board-1440.png`.
@@ -216,3 +216,15 @@ Approved name/domain (D-001), approved taxonomy definitions (D-035, `content/tax
 - **Decision D-036 (the owner may veto it):** the PREPTA link carries only `utm_source=print-shop-atlas`, `utm_medium=referral` and `utm_campaign=maker-credit`, opens in a new tab and shows ↗.
 - **Evidence:** `docs/review/evidence/04-site-chrome/`.
 
+### 2026-10-31 — Owner rulings and git index (lane `owner-rulings-git-index`)
+- **Ticket 04 landed** as `8fa45c7` on `main`.
+- **Owner rulings recorded in DECISIONS:**
+  - D-034 accepted, with conditions for every later migration and API feature. One condition: a new public view gets negative-access tests.
+  - D-035: five concepts approved for development and demo use (Digital printing, Offset (sheetfed), Foil, Die cutting, Binding); the definitions are not approved. Before a production sync, the owner reviews the decision pack of all 34 definitions (`docs/review/TAXONOMY-DECISION-PACK.md`).
+  - D-036 approved, with the owner's link requirements.
+- **Git index:**
+  - `git status` lists "staged" entries. They are a stale raw index left by GitButler's workspace checkout, not staged work.
+  - Worktree = `HEAD` tree = `8fa45c7`, and `but status` is clean.
+  - No reset was done (`docs/review/GIT-INDEX.md`).
+- **Taxonomy decision pack:** `docs/review/TAXONOMY-DECISION-PACK.md`, for the owner. Of the 34 terms, 19 are ready to approve, 10 need a decision and 5 should be deactivated or merged. It lists 12 owner decisions. No YAML changed.
+- **Commands:** `pnpm format:check` 0 · `python3 docs/review/tools/check-tickets.py` 0. Two-axis review: see LANE-LOG.
