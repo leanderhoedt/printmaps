@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  DEFAULT_SCOPE,
   exploreHref,
   parseQuery,
   serializeQuery,
+  widerScope,
   type DiscoveryQuery,
 } from "../../lib/discovery/query"
 import type { PlaceNames } from "../../lib/places"
@@ -35,7 +37,13 @@ const PLACES: PlaceNames[] = [
 
 describe("parseQuery and serializeQuery", () => {
   it("round-trips every query: parse(serialize(q)) equals q", () => {
-    const queries: DiscoveryQuery[] = [{}, ...PLACES.map((p) => ({ place: p.slug }))]
+    const queries: DiscoveryQuery[] = [
+      {},
+      ...PLACES.map((p) => ({ place: p.slug })),
+      { place: "ghent", within: 30 },
+      { place: "ghent", within: 60 },
+      { place: "liege", within: "all" },
+    ]
     // A seeded walk over the same space, in case a slug ever needs escaping.
     let seed = 7
     for (let i = 0; i < 25; i++) {
@@ -102,5 +110,34 @@ describe("parseQuery and serializeQuery", () => {
   it("builds the canonical Explore link", () => {
     expect(exploreHref({})).toBe("/explore")
     expect(exploreHref({ place: "ghent" })).toBe("/explore?place=ghent")
+  })
+})
+
+// Ticket 89 (D-045): a place search reaches 15 km by default and widens to 30 and 60 km, then everywhere.
+describe("the place-search scope", () => {
+  it("defaults to 15 km, widens step by step, and keeps the default out of the link", () => {
+    expect(DEFAULT_SCOPE).toBe(15)
+    expect([15, 30, 60, "all"].map((s) => widerScope(s as never))).toEqual([30, 60, "all", null])
+    expect(parseQuery({ place: "ghent" }, PLACES).query).toEqual({ place: "ghent" })
+    expect(parseQuery({ place: "ghent", within: "15" }, PLACES).query).toEqual({ place: "ghent" })
+    expect(parseQuery({ place: "ghent", within: "60" }, PLACES).query).toEqual({
+      place: "ghent",
+      within: 60,
+    })
+    expect(serializeQuery({ place: "ghent", within: "all" })).toBe("place=ghent&within=all")
+    expect(exploreHref({ place: "ghent", within: 15 })).toBe("/explore?place=ghent")
+  })
+
+  it("drops a radius it does not offer, or one without a place, and reports it", () => {
+    for (const params of [
+      { place: "ghent", within: "25" },
+      { place: "ghent", within: "-1" },
+      { place: "ghent", within: ["30", "60"] },
+      { within: "30" },
+    ]) {
+      const parsed = parseQuery(params, PLACES)
+      expect(parsed.query.within, JSON.stringify(params)).toBeUndefined()
+      expect(parsed.dropped, JSON.stringify(params)).toBe(true)
+    }
   })
 })

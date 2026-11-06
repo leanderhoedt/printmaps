@@ -26,6 +26,8 @@ With a search text:
 
 Without a search text, results are ordered by distance to the anchor, then by name, then by the identifier.
 
+**Which shops a place search includes.** Searching for a place lists every shop in that place and every shop whose distance, the same distance used for the order, is within 15 km of the place's centre. You can widen the search to 30 km, then 60 km, then everywhere; each step keeps the order and only adds shops further away. A shop listed at city level is placed by its expected distance, never by its private address.
+
 **Never an input:** payment of any kind, claim status and who owns a shop, any relationship with PREPTA, how a capability is evidenced (editor checked, owner reported or imported), photos and other media, how complete a listing is, how many capabilities a shop reports, and how recently a listing changed.
 
 ## What the labels mean {#labels}

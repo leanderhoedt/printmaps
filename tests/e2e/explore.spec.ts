@@ -32,8 +32,9 @@ test.describe("without JavaScript (J4)", () => {
         "Demo Merged 20",
       ])
         expect(names).not.toContain(hidden)
-      await expect(page.getByRole("status").filter({ hasText: "shops listed" })).toContainText(
-        `${names.length} shops listed · demo data`,
+      // Ticket 89 (D-045): Ghent and its surroundings, not the whole country.
+      await expect(page.getByRole("status").filter({ hasText: "within 15 km" })).toContainText(
+        `${names.length} shops within 15 km of Ghent · demo data`,
       )
       // The form is a plain GET form: typing a name in another language reproduces the search as a link.
       await page.getByLabel("City or postal code").fill("Gand")
@@ -50,6 +51,64 @@ test.describe("without JavaScript (J4)", () => {
       await expect(page).toHaveURL(/\/shops\/demo-print-house-01$/)
     },
   )
+})
+
+test.describe("place-search scope without JavaScript (ticket 89, D-045)", () => {
+  test.use({ javaScriptEnabled: false })
+
+  test(
+    "a city search lists that city and nearby, and widens step by step to everywhere",
+    JOURNEY,
+    async ({ page }) => {
+      await page.goto("/explore?place=ghent")
+      let names = await cardNames(page)
+      expect(names).toContain("Demo Quick Print 10") // city-level, by its expected distance
+      for (const far of ["Demo Brussels Print 13", "Demo Drukkerij 12", "Demo Imprimerie 11"])
+        expect(names, far).not.toContain(far)
+      const main = page.getByRole("main")
+      await expect(main).toContainText(`${names.length} shops within 15 km of Ghent`)
+      await expect(main).toContainText("3 more further away.")
+      await main.getByRole("link", { name: "Include shops up to 30 km away" }).click()
+      await expect(page).toHaveURL(/\/explore\?place=ghent&within=30$/)
+      await main.getByRole("link", { name: "Include shops up to 60 km away" }).click()
+      await expect(page).toHaveURL(/\/explore\?place=ghent&within=60$/)
+      names = await cardNames(page)
+      expect(names).toContain("Demo Brussels Print 13")
+      expect(names).not.toContain("Demo Imprimerie 11")
+      await expect(main).toContainText("1 more further away.")
+      await main.getByRole("link", { name: "Show shops everywhere" }).click()
+      await expect(page).toHaveURL(/\/explore\?place=ghent&within=all$/)
+      names = await cardNames(page)
+      expect(names).toContain("Demo Imprimerie 11")
+      expect(names[0]).toBe("Demo Print House 01") // the same order, only more of it
+      await expect(main).toContainText(`${names.length} shops listed`)
+      await expect(
+        main.getByRole("link", { name: /Include shops|Show shops everywhere/ }),
+      ).toHaveCount(0)
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        "href",
+        /\/explore\?place=ghent&within=all$/,
+      )
+    },
+  )
+})
+
+test("an empty scope says so and offers to widen; accessible and without overflow", async ({
+  page,
+}) => {
+  // Rotterdam is in the gazetteer and has no listed shop nearby.
+  await page.goto("/explore?place=rotterdam")
+  const main = page.getByRole("main")
+  await expect(main.getByRole("status").filter({ hasText: "No shops within" })).toHaveText(
+    "No shops within 15 km of Rotterdam yet.",
+  )
+  await expect(main).toContainText("17 more further away.")
+  await expect(main.getByRole("link", { name: "Include shops up to 30 km away" })).toHaveAttribute(
+    "href",
+    "/explore?place=rotterdam&within=30",
+  )
+  await expectAccessible(page)
+  await expectNoOverflow(page)
 })
 
 test(

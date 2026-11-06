@@ -128,7 +128,7 @@ select results_eq($$
     ('atlas_app', 'take_nomination_slot(text)'),
     ('atlas_app', 'take_sign_in_slot(text,text)'),
     ('atlas_operator', 'setup_code_hash(text)'),
-    ('atlas_public', 'search_shops(text,integer)'),
+    ('atlas_public', 'search_shops(text,integer,integer)'),
     ('staff_registrar', 'register_staff_factor(uuid,text,uuid)'),
     ('staff_registrar', 'setup_code_hash(text)'),
     ('staff_registrar', 'setup_code_valid(uuid,text)') $$,

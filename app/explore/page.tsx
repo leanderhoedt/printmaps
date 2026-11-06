@@ -2,9 +2,10 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { NoResults } from "@/components/discovery/no-results"
+import { ScopeEmpty } from "@/components/discovery/scope-empty"
 import { SearchForm } from "@/components/discovery/search-form"
 import { ShopCard } from "@/components/discovery/shop-card"
-import { exploreHref, parseQuery } from "@/lib/discovery/query"
+import { exploreHref, parseQuery, widerScope } from "@/lib/discovery/query"
 import { getGazetteer, searchShops } from "@/lib/discovery/search"
 import { around, messages } from "@/lib/messages"
 import { band } from "@/lib/surface"
@@ -34,8 +35,25 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   const places = await getGazetteer()
   const parsed = parseQuery(await searchParams, places)
   const anchor = places.find((p) => p.slug === parsed.query.place)
-  const { shops, total, demo } = await searchShops(parsed.query)
-  const count = (total === 1 ? m.countOne : m.countMany).replace("{n}", String(total))
+  const { shops, total, everywhere, scope, demo } = await searchShops(parsed.query)
+  // Ticket 89 (D-045): a place search covers the place and nearby; the visitor widens it step by step.
+  const km = anchor && scope !== null && scope !== "all" ? scope : null
+  const count =
+    km !== null
+      ? (total === 1 ? m.scopeCountOne : m.scopeCountMany)
+          .replace("{n}", String(total))
+          .replace("{km}", String(km))
+          .replace("{place}", anchor!.name_en)
+      : (total === 1 ? m.countOne : m.countMany).replace("{n}", String(total))
+  const more = everywhere - total
+  const wider = km !== null && more > 0 ? widerScope(km) : null
+  const widen = wider
+    ? {
+        href: exploreHref({ ...parsed.query, within: wider }),
+        label: wider === "all" ? m.widenAll : m.widen.replace("{km}", String(wider)),
+        more: (more === 1 ? m.scopeMoreOne : m.scopeMoreMany).replace("{n}", String(more)),
+      }
+    : null
   const shown =
     total > shops.length
       ? (anchor ? m.shownNearest : m.shownFirst).replace("{shown}", String(shops.length))
@@ -81,6 +99,14 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
               {demo ? ` · ${m.demo}` : null}
             </p>
             {shown ? <p className="mt-1 t-caption">{shown}</p> : null}
+            {widen ? (
+              <p className="mt-1 t-caption">
+                {widen.more}{" "}
+                <Link href={widen.href} className="text-link underline underline-offset-3">
+                  {widen.label}
+                </Link>
+              </p>
+            ) : null}
             <p className="mt-2 max-w-reading t-caption">
               {anchor
                 ? m.sortNote.replace("{anchor}", m.anchor.replace("{place}", anchor.name_en))
@@ -95,6 +121,13 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
               ))}
             </ol>
           </>
+        ) : widen && km !== null ? (
+          <ScopeEmpty
+            title={m.scopeEmpty.replace("{km}", String(km)).replace("{place}", anchor!.name_en)}
+            more={widen.more}
+            href={widen.href}
+            label={widen.label}
+          />
         ) : (
           <NoResults canClear={Object.keys(parsed.query).length > 0} />
         )}

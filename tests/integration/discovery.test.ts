@@ -145,3 +145,63 @@ describe("Explore search (S1)", () => {
     expect(Object.keys(rows[0]!).sort()).toEqual(["distance_m", "id", "total"]) // ids, distances and the count only
   })
 })
+
+// Ticket 89 (D-045): a place search lists the shops in that place and nearby, not the whole country, and widens on
+// request: 15, 30 and 60 km, then everywhere. Inclusion uses the ranking distance (ADR-0005) and the shop's place,
+// never a stored private point; the order inside a scope is the unscoped order.
+describe("Place-search scope (ticket 89, D-045)", () => {
+  type Scoped = Ranked & { everywhere: number }
+  const within = (place: string, km: number | null) =>
+    db.asPublic<Scoped>(
+      "select id, distance_m, total, everywhere from public.search_shops($1, 50, $2)",
+      [place, km],
+    )
+  const GHENT = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 18, 19, 21].map(D)
+
+  it("by default lists Ghent and its surroundings only, with the count everywhere", async () => {
+    const rows = await within("ghent", 15)
+    expect(rows.map((r) => r.id).sort()).toEqual([...GHENT].sort())
+    expect(rows.every((r) => r.total === GHENT.length && r.everywhere === 17)).toBe(true)
+  })
+
+  it("widens to 30 and 60 km, then everywhere, reproducing the unscoped order at every step", async () => {
+    const all = (await search("ghent")).map((r) => r.id)
+    for (const [km, expected] of [
+      [30, GHENT.length],
+      [60, GHENT.length + 2], // Brussels (D13) and Antwerp (D12), about 50 km away
+      [null, 17], // and Liège (D11)
+    ] as const) {
+      const ids = (await within("ghent", km)).map((r) => r.id)
+      expect(ids, `${km} km`).toHaveLength(expected)
+      expect(ids, `${km} km keeps the order`).toEqual(all.filter((id) => ids.includes(id)))
+    }
+    expect(await within("ghent", 60)).not.toContainEqual(expect.objectContaining({ id: D(11) }))
+  })
+
+  it("always includes the searched place's own shops, however small the radius", async () => {
+    const ids = (await within("ghent", 1)).map((r) => r.id)
+    expect(ids.sort()).toEqual([...GHENT].sort())
+  })
+
+  it("a city-level listing's private point never decides whether it is in scope", async () => {
+    const before = await within("brussels", 15)
+    const [original] = await db.asAdmin<{ location: string }>(
+      "select location from public.shops where id = $1",
+      [D(14)],
+    )
+    try {
+      // D14 is a city-level Ghent listing; a stored point in Brussels must not bring it into a Brussels search.
+      await db.asAdmin(
+        "update public.shops set location = 'SRID=4326;POINT(4.3517 50.8503)' where id = $1",
+        [D(14)],
+      )
+      expect(await within("brussels", 15)).toEqual(before)
+      expect((await within("brussels", 15)).map((r) => r.id)).not.toContain(D(14))
+    } finally {
+      await db.asAdmin("update public.shops set location = $2 where id = $1", [
+        D(14),
+        original!.location,
+      ])
+    }
+  })
+})
