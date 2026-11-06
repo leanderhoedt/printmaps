@@ -72,6 +72,46 @@ describe("S4: no app role writes a listing, reference or authorisation table", (
   })
 })
 
+describe("S4: only Better Auth's own role writes sign-in state (owner §5, ADR-0008)", () => {
+  const session = `insert into auth.session ("expiresAt", token, "userId") values (now() + interval '1 day', 'forged', '${USERS.admin}')`
+  const token = `insert into auth.verification (identifier, value, "expiresAt") values ('forged', '{}', now() + interval '1 hour')`
+  const account = `insert into auth."user" (email) values ('forged@fixtures.example.test')`
+
+  it("atlas_public and atlas_app cannot read or write accounts, sessions or sign-in tokens", async () => {
+    for (const who of ["asPublic", "asApp"] as const) {
+      for (const sql of [
+        session,
+        token,
+        account,
+        "select * from auth.session",
+        'select * from auth."user"',
+      ])
+        await expect(db[who](sql), `${who}: ${sql}`).rejects.toMatchObject({ code: "42501" })
+    }
+  })
+
+  it("atlas_auth reads and writes only Better Auth's tables, never roles, factors, step-ups or the audit log", async () => {
+    for (const table of [
+      "role_assignments",
+      "shop_memberships",
+      "staff_factors",
+      "staff_step_ups",
+      "audit_events",
+      "shops",
+    ])
+      await expect(db.asAuth(`select * from public.${table} limit 1`), table).rejects.toMatchObject(
+        {
+          code: "42501",
+        },
+      )
+    await expect(
+      db.asAuth(`delete from auth."user" where id = $1`, [USERS.admin]),
+    ).rejects.toMatchObject({
+      code: "42501",
+    })
+  })
+})
+
 describe("S4: roles are read for the verified account only; the audit log is closed to the app", () => {
   it("each signed-in account's staff decision comes from its own role assignments", async () => {
     const read = async (email: string) =>

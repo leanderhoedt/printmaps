@@ -115,6 +115,7 @@ describe("demo fixtures D01–D22", () => {
       NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
       DATABASE_URL_PUBLIC: process.env.DATABASE_URL_PUBLIC,
       DATABASE_URL_APP: process.env.DATABASE_URL_APP,
+      DATABASE_URL_AUTH: process.env.DATABASE_URL_AUTH,
       DATABASE_URL_ADMIN: process.env.DATABASE_URL_ADMIN,
     }
     expect(guardMode({ ...local, DEMO_MODE: "true" })).toBe("skip")

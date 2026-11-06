@@ -36,7 +36,7 @@ DATABASE_URL_ADMIN='postgresql://neondb_owner:…@ep-….neon.tech/neondb?sslmod
 
 - The baseline creates the extensions (`postgis`, `unaccent`, `pgcrypto` in schema `extensions`) and the roles `projection_reader`, `ranking_reader` (no login) and `atlas_public`, `atlas_app`, `atlas_operator` (login, no password yet). If Neon refuses an extension or a role attribute, stop and record it; do not edit an applied migration.
 - Give each login role a long random password, stored only in the secret store and the deployment's environment:
-  `alter role atlas_public password '…'; alter role atlas_app password '…'; alter role atlas_operator password '…';`
+  `alter role atlas_public password '…'; alter role atlas_app password '…'; alter role atlas_auth password '…'; alter role atlas_operator password '…';`
   (`pnpm db:reset` and `db:env` refuse non-local hosts on purpose.)
 - Fixtures on `dev` only, never `main`: `psql "$DATABASE_URL_ADMIN" -f db/seed.sql`, then `DATABASE_URL_ADMIN=… pnpm content:sync` and `pnpm data:guard` (the guard must report the labelled fixtures and nothing else).
 
@@ -47,7 +47,7 @@ DATABASE_URL_ADMIN='postgresql://neondb_owner:…@ep-….neon.tech/neondb?sslmod
 | Security model | `pg_prove -d "$DATABASE_URL_ADMIN" db/tests/*.sql` (needs `pgtap` on Neon; if unavailable, record it and run the S4 integration suite instead) | 50 tests, `Result: PASS` |
 | S4 boundary and auth rules | `.env.local` pointed at the `dev` branch (`DATABASE_URL_*` per role), `pnpm test:integration` | exit 0 |
 | PostGIS parity | the discovery and gazetteer suites inside `pnpm test:integration` (distance order, coverage, place search) | exit 0 |
-| Pooled connections | the app's `DATABASE_URL_PUBLIC` and `DATABASE_URL_APP` use Neon's pooled host (`-pooler`); one page load and one sign-in through a preview | no "prepared statement" or timeout errors in the logs |
+| Pooled connections | the app's `DATABASE_URL_PUBLIC`, `DATABASE_URL_APP` and `DATABASE_URL_AUTH` use Neon's pooled host (`-pooler`); one page load and one sign-in through a preview | no "prepared statement" or timeout errors in the logs |
 | Endpoints and cookies | `AUTH_VERIFY_URL=<preview origin> pnpm auth:verify` | 13 checks, 0 failed |
 | Sign-in and MFA | docs/AUTH.md "Verification", hosted checklist | each box ticked with date |
 
@@ -63,7 +63,7 @@ When a production release is approved (docs/06), in this order:
 
 1. Create a Neon restore point (snapshot or a named branch `pre-cutover-<date>`) of the production branch.
 2. Run `pnpm db:migrate` against the production branch (no seed, no fixtures: `pnpm data:guard` must pass with `DEMO_MODE=false`).
-3. Set the production environment: `DATABASE_URL_PUBLIC`, `DATABASE_URL_APP` (pooled), `BETTER_AUTH_SECRET`, `MFA_ENCRYPTION_KEY`, `ABUSE_HMAC_SECRET`, Turnstile keys, SMTP, `NEXT_PUBLIC_SITE_URL` (docs/AUTH.md "Production configuration").
+3. Set the production environment: `DATABASE_URL_PUBLIC`, `DATABASE_URL_APP`, `DATABASE_URL_AUTH` (pooled), `BETTER_AUTH_SECRET`, `MFA_ENCRYPTION_KEY`, `ABUSE_HMAC_SECRET`, Turnstile keys, SMTP, `NEXT_PUBLIC_SITE_URL` (docs/AUTH.md "Production configuration").
 4. Deploy, then run §3's `auth:verify` and the sign-in and MFA checks against production.
 5. Grant the first admin with `pnpm roles grant` from the operator's shell; the admin enrols with the set-up code (docs/ROLES.md).
 

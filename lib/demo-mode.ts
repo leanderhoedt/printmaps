@@ -18,9 +18,12 @@ export const isLocal = (url: string | undefined) => {
  */
 export function demoModeProblem(env: Record<string, string | undefined>): string | null {
   if (!isDemoMode(env.DEMO_MODE)) return null
-  const remote = ["NEXT_PUBLIC_SITE_URL", "DATABASE_URL_PUBLIC", "DATABASE_URL_APP"].filter(
-    (name) => !isLocal(env[name]),
-  )
+  const remote = [
+    "NEXT_PUBLIC_SITE_URL",
+    "DATABASE_URL_PUBLIC",
+    "DATABASE_URL_APP",
+    "DATABASE_URL_AUTH",
+  ].filter((name) => !isLocal(env[name]))
   return remote.length
     ? `DEMO_MODE=true builds and runs only with a local site and database, but ${remote.join(" and ")} ${remote.length > 1 ? "are" : "is"} not local. Unset DEMO_MODE for any deployment.`
     : null

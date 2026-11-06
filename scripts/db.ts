@@ -95,6 +95,7 @@ async function reset(url: string) {
 /** The login roles the app and operator use (ADR-0008); their passwords are set here locally, never in a migration. */
 const LOGIN_ROLES = {
   DATABASE_URL_APP: "atlas_app",
+  DATABASE_URL_AUTH: "atlas_auth",
   DATABASE_URL_PUBLIC: "atlas_public",
   DATABASE_URL_OPERATOR: "atlas_operator",
 } as const

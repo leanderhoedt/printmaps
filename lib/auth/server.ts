@@ -11,7 +11,7 @@ import { auth } from "./auth"
 // sessions in httpOnly cookies (`atlas.session_token`, `Secure` on https). Every check reads the session from the
 // database through Better Auth, so sign-out and revocation take effect at once; no claim from the browser is trusted.
 
-/** The app's Better Auth instance (atlas_app, schema auth). */
+/** The app's Better Auth instance (atlas_auth, schema auth). */
 export const appAuth = () => auth(authDb)
 
 export type VerifiedUser = { id: string; email: string }

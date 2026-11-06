@@ -40,14 +40,10 @@ select results_eq($$
   select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(a.attname::text, ',' order by a.attname) collate "default"
   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
   join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
-  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_operator'), ('projection_reader'), ('ranking_reader')) r(role)
+  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('projection_reader'), ('ranking_reader')) r(role)
   where c.relkind in ('r', 'p', 'v', 'm', 'f') and has_column_privilege(r.role, c.oid, a.attnum, 'SELECT')
   group by 1, 2 order by 1, 2 $$,
   $$ values
-    ('atlas_app', 'auth.account', 'accessToken,accessTokenExpiresAt,accountId,createdAt,id,idToken,password,providerId,refreshToken,refreshTokenExpiresAt,scope,updatedAt,userId'),
-    ('atlas_app', 'auth.session', 'createdAt,expiresAt,id,ipAddress,token,updatedAt,userAgent,userId'),
-    ('atlas_app', 'auth.user', 'createdAt,email,emailVerified,id,image,name,updatedAt'),
-    ('atlas_app', 'auth.verification', 'createdAt,expiresAt,id,identifier,updatedAt,value'),
     ('atlas_app', 'public.nomination_requests', 'key_hash,requested_at'),
     ('atlas_app', 'public.role_assignments', 'granted_at,granted_by,role,user_id'),
     ('atlas_app', 'public.shop_memberships', 'granted_at,granted_by,shop_id,user_id'),
@@ -56,6 +52,10 @@ select results_eq($$
     ('atlas_app', 'public.staff_factors', 'created_at,id,last_used_step,registered_at,secret_ciphertext,user_id'),
     ('atlas_app', 'public.staff_step_ups', 'factor_id,session_id,user_id,verified_at'),
     ('atlas_app', 'public.submissions', 'created_at,id,name_key,place_id,status'),
+    ('atlas_auth', 'auth.account', 'accessToken,accessTokenExpiresAt,accountId,createdAt,id,idToken,password,providerId,refreshToken,refreshTokenExpiresAt,scope,updatedAt,userId'),
+    ('atlas_auth', 'auth.session', 'createdAt,expiresAt,id,ipAddress,token,updatedAt,userAgent,userId'),
+    ('atlas_auth', 'auth.user', 'createdAt,email,emailVerified,id,image,name,updatedAt'),
+    ('atlas_auth', 'auth.verification', 'createdAt,expiresAt,id,identifier,updatedAt,value'),
     ('atlas_operator', 'auth.session', 'userId'),
     ('atlas_operator', 'auth.user', 'email,id'),
     ('atlas_operator', 'public.audit_events', 'action,actor,at,db_role,details,id,subject_user'),
@@ -84,17 +84,13 @@ select results_eq($$
 select results_eq($$
   select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(p.priv, ',' order by p.priv)
   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
-  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_operator'), ('projection_reader'), ('ranking_reader')) r(role)
+  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('projection_reader'), ('ranking_reader')) r(role)
   cross join (values ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) p(priv)
   where c.relkind in ('r', 'p', 'v') and pg_get_userbyid(c.relowner) <> r.role
     and case when p.priv in ('INSERT', 'UPDATE', 'REFERENCES') then has_any_column_privilege(r.role, c.oid, p.priv)
              else has_table_privilege(r.role, c.oid, p.priv) end
   group by 1, 2 order by 1, 2 $$,
   $$ values
-    ('atlas_app', 'auth.account', 'INSERT'),
-    ('atlas_app', 'auth.session', 'DELETE,INSERT,UPDATE'),
-    ('atlas_app', 'auth.user', 'INSERT,UPDATE'),
-    ('atlas_app', 'auth.verification', 'DELETE,INSERT,UPDATE'),
     ('atlas_app', 'public.audit_events', 'INSERT'),
     ('atlas_app', 'public.consents', 'INSERT'),
     ('atlas_app', 'public.nomination_requests', 'DELETE,INSERT'),
@@ -103,6 +99,10 @@ select results_eq($$
     ('atlas_app', 'public.staff_factors', 'DELETE,INSERT,UPDATE'),
     ('atlas_app', 'public.staff_step_ups', 'DELETE,INSERT,UPDATE'),
     ('atlas_app', 'public.submissions', 'INSERT'),
+    ('atlas_auth', 'auth.account', 'INSERT'),
+    ('atlas_auth', 'auth.session', 'DELETE,INSERT,UPDATE'),
+    ('atlas_auth', 'auth.user', 'INSERT,UPDATE'),
+    ('atlas_auth', 'auth.verification', 'DELETE,INSERT,UPDATE'),
     ('atlas_operator', 'auth.session', 'DELETE'),
     ('atlas_operator', 'public.audit_events', 'INSERT'),
     ('atlas_operator', 'public.role_assignments', 'DELETE,INSERT'),
@@ -113,7 +113,7 @@ select results_eq($$
 
 select results_eq($$
   select r.role, p.oid::regprocedure::text collate "default" from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_operator')) r(role)
+  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator')) r(role)
   where n.nspname = 'public' and has_function_privilege(r.role, p.oid, 'EXECUTE') order by 1, 2 $$,
   $$ values
     ('atlas_app', 'register_staff_factor(uuid,text,uuid)'),
@@ -134,9 +134,9 @@ select is_empty($$
 select results_eq($$
   select a.attname::text collate "default" from pg_attribute a
   where a.attrelid = 'auth."user"'::regclass and a.attnum > 0 and not a.attisdropped
-    and has_column_privilege('atlas_app', a.attrelid, a.attnum, 'UPDATE') order by 1 $$,
+    and has_column_privilege('atlas_auth', a.attrelid, a.attnum, 'UPDATE') order by 1 $$,
   $$ values ('emailVerified'), ('image'), ('name'), ('updatedAt') $$,
-  'the app may not change an account''s id or address (no takeover by a changed email)');
+  'Better Auth''s role may not change an account''s id or address (no takeover by a changed email)');
 
 -- What Supabase's security advisor checked (ticket 86): every function of ours fixes its search path, so no caller can
 -- slip objects into a schema it reads.

@@ -7,6 +7,7 @@ const local = {
   NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
   DATABASE_URL_PUBLIC: "postgres://atlas_public:x@127.0.0.1:55432/atlas",
   DATABASE_URL_APP: "postgres://atlas_app:x@localhost:55432/atlas",
+  DATABASE_URL_AUTH: "postgres://atlas_auth:x@localhost:55432/atlas",
 }
 
 describe("demo-mode guard", () => {
@@ -35,6 +36,13 @@ describe("demo-mode guard", () => {
         DEMO_MODE: "true",
       }),
     ).toMatch(/NEXT_PUBLIC_SITE_URL and DATABASE_URL_APP are not local/)
+    expect(
+      demoModeProblem({
+        ...local,
+        DATABASE_URL_AUTH: "postgres://atlas_auth:x@ep-cool-name.eu-central-1.aws.neon.tech/atlas",
+        DEMO_MODE: "true",
+      }),
+    ).toMatch(/DATABASE_URL_AUTH is not local/)
   })
 
   it("has nothing to say outside demo mode", () => {

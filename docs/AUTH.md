@@ -15,7 +15,7 @@ Since 2026-10-31 sign-in runs on **self-hosted Better Auth 1.7.10** on the proje
 | Generic responses | Known and unknown addresses get the same answers, limits and failures |
 | Abuse protection | Turnstile on our form; per-address and per-IP limits; single-use links spent by POST; **no Better Auth endpoint served at all** |
 | Public auth endpoints protected, not only the interface | There are none: Better Auth runs inside the server, with no HTTP handler mounted (tested over HTTP: `/api/auth/*`, `/rest/v1`, `/auth/v1/otp` answer 404 and create nothing) |
-| Server-side authorisation; least-privileged database | Sessions are read from the database on every check; the server queries as `atlas_app` (ADR-0008); RLS and the projection owner stay (D-034) |
+| Server-side authorisation; least-privileged database | Sessions are read from the database on every check; the server queries as `atlas_app` and Better Auth as `atlas_auth`, which reaches only its own tables (ADR-0008 "Blast radius"); RLS and the projection owner stay (D-034) |
 | No privileged credentials in client code | Database URLs, `BETTER_AUTH_SECRET`, `MFA_ENCRYPTION_KEY`, the Turnstile secret and `ABUSE_HMAC_SECRET` are read only in server-only modules; the e2e bundle scan checks every one |
 
 ## Flow
@@ -80,7 +80,7 @@ The owner accepts "a documented low-severity residual account-enumeration risk w
 
 | Item | Where |
 |---|---|
-| `DATABASE_URL_PUBLIC`, `DATABASE_URL_APP` (pooled Neon connection strings for `atlas_public` and `atlas_app`), `BETTER_AUTH_SECRET`, `MFA_ENCRYPTION_KEY`, `ABUSE_HMAC_SECRET` | App environment (ticket 88) |
+| `DATABASE_URL_PUBLIC`, `DATABASE_URL_APP`, `DATABASE_URL_AUTH` (pooled Neon connection strings for `atlas_public`, `atlas_app` and `atlas_auth`), `BETTER_AUTH_SECRET`, `MFA_ENCRYPTION_KEY`, `ABUSE_HMAC_SECRET` | App environment (ticket 88) |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`; allowed hostname the production domain only | App environment |
 | `NEXT_PUBLIC_SITE_URL` on the approved domain (D-001); each preview deployment's set to its own origin (the admin refusal page is fetched from it) | App environment |
 | SMTP provider, DNS (SPF, DKIM, DMARC), `MAIL_FROM` and the production transport (DP-29) | Owner choice, then a small transport ticket |

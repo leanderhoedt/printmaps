@@ -22,7 +22,7 @@ const appTypes = {
     parsers[oid] ?? pg.types.getTypeParser(oid, format)) as typeof pg.types.getTypeParser,
 }
 
-type PoolUrl = "DATABASE_URL_PUBLIC" | "DATABASE_URL_APP"
+type PoolUrl = "DATABASE_URL_PUBLIC" | "DATABASE_URL_APP" | "DATABASE_URL_AUTH"
 const pools = new Map<string, pg.Pool>()
 
 function pool(role: PoolUrl, name: string = role, types: typeof appTypes | undefined = appTypes) {
@@ -47,8 +47,8 @@ function pool(role: PoolUrl, name: string = role, types: typeof appTypes | undef
 export const publicDb = () => pool("DATABASE_URL_PUBLIC")
 /** atlas_app: the request-handling server's writes, each one granted explicitly (ADR-0008). */
 export const appDb = () => pool("DATABASE_URL_APP")
-/** atlas_app for Better Auth (its tables in schema auth), with pg's default value types. */
-export const authDb = () => pool("DATABASE_URL_APP", "auth", undefined)
+/** atlas_auth: Better Auth's own role, its tables in schema auth only, with pg's default value types. */
+export const authDb = () => pool("DATABASE_URL_AUTH", "auth", undefined)
 
 export type Db = pg.Pool | pg.PoolClient
 

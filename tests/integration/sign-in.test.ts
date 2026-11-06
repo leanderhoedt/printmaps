@@ -283,6 +283,7 @@ describe("requesting a sign-in link", () => {
       NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
       DATABASE_URL_PUBLIC: "postgres://atlas_public:x@127.0.0.1:55432/atlas",
       DATABASE_URL_APP: "postgres://atlas_app:x@127.0.0.1:55432/atlas",
+      DATABASE_URL_AUTH: "postgres://atlas_auth:x@127.0.0.1:55432/atlas",
     }
     expect(
       await captchaVerifier({ ...local, DEMO_MODE: "true" }).verify(undefined, "unknown"),

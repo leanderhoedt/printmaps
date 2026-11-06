@@ -59,6 +59,7 @@ If the person cannot be identified, revoke the role instead (`pnpm roles revoke`
 
 - `tests/integration/authorization.test.ts` (TEST-SEAMS S4) uses real Better Auth sessions for the fixture accounts (`db/seed.sql`) and the real login roles:
   - every insert, update and delete on the listing, reference and authorisation tables is refused for `atlas_public` and `atlas_app`;
+  - only `atlas_auth` (Better Auth) reads or writes accounts, sessions and sign-in tokens, and it reaches no `public` table;
   - nothing lets a stranger, or the shop's own owner, change a shop (scenario 5): no endpoint exposes the database, and the app roles have no write privilege;
   - each account's staff decision comes from its own role assignments;
   - a profile field saying admin confers nothing;

@@ -137,6 +137,7 @@ test.describe("shop profile: server responses (S6)", () => {
     const names = [
       "DATABASE_URL_PUBLIC",
       "DATABASE_URL_APP",
+      "DATABASE_URL_AUTH",
       "DATABASE_URL_ADMIN",
       "BETTER_AUTH_SECRET",
       "MFA_ENCRYPTION_KEY",

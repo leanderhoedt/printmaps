@@ -2,9 +2,9 @@ import pg from "pg"
 
 import { createAuth, issueLinkToken, type Auth } from "../../lib/auth/auth"
 
-// Test-side Better Auth (tickets 83, 84): the app's own configuration on atlas_app, without Next.js cookies.
+// Test-side Better Auth (tickets 83, 84): the app's own configuration on atlas_auth, without Next.js cookies.
 export function testAuth() {
-  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL_APP, max: 2 })
+  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL_AUTH, max: 2 })
   const auth = createAuth({
     pool,
     secret: process.env.BETTER_AUTH_SECRET!,

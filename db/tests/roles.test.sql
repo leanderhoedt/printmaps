@@ -6,16 +6,16 @@ set search_path = extensions, public;
 select plan(7);
 
 select is_empty($$
-  select r.role, t.name, p.priv from (values ('atlas_public'), ('atlas_app')) r(role)
+  select r.role, t.name, p.priv from (values ('atlas_public'), ('atlas_app'), ('atlas_auth')) r(role)
   cross join (values ('public.role_assignments'), ('public.shop_memberships')) t(name)
   cross join (values ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) p(priv)
   where case when p.priv in ('INSERT', 'UPDATE', 'REFERENCES') then has_any_column_privilege(r.role, t.name, p.priv)
              else has_table_privilege(r.role, t.name, p.priv) end $$,
-  'the public and app roles cannot insert, update, delete or truncate roles or memberships (FR-053.1)');
+  'the public, app and Better Auth roles cannot insert, update, delete or truncate roles or memberships (FR-053.1)');
 select ok(not (has_column_privilege('atlas_app', 'public.audit_events', 'db_role', 'INSERT')
             or has_column_privilege('atlas_operator', 'public.audit_events', 'db_role', 'INSERT')),
   'the app and the operator can log events but cannot set db_role, so they cannot forge a trigger-written row');
-select ok(not exists (select from (values ('atlas_public'), ('atlas_app'), ('atlas_operator')) r(role)
+select ok(not exists (select from (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator')) r(role)
                       where has_table_privilege(r.role, 'public.audit_events', 'UPDATE')
                          or has_table_privilege(r.role, 'public.audit_events', 'DELETE')
                          or has_table_privilege(r.role, 'public.audit_events', 'TRUNCATE')),

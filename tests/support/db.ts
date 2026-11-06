@@ -26,6 +26,7 @@ export function testDb() {
   const pools = {
     public: pool("DATABASE_URL_PUBLIC"),
     app: pool("DATABASE_URL_APP"),
+    auth: pool("DATABASE_URL_AUTH"),
     admin: pool("DATABASE_URL_ADMIN"),
   }
   const rows =
@@ -36,6 +37,7 @@ export function testDb() {
     pools,
     asPublic: rows("public"),
     asApp: rows("app"),
+    asAuth: rows("auth"),
     asAdmin: rows("admin"),
     end: () => Promise.all(Object.values(pools).map((p) => p.end())),
   }
