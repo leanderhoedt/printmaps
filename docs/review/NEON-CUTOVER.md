@@ -4,7 +4,7 @@ D-044, ADR-0008, docs/06 release rules. Written 2026-10-31, **before any cutover
 
 ## Scope and limits
 
-- One **dedicated** Neon project for Print Shop Atlas, in the organisation the owner names. Never a PREPTA project or organisation; nothing here reads or changes one.
+- One **dedicated** Neon project for Print Shop Atlas: `print-maps` (`orange-unit-66879651`, AWS Frankfurt) in the **Prepta** organisation (`org-weathered-leaf-88167306`), as the owner ruled on 2026-11-06 (D-048). Its own project, branches and credentials; no other PREPTA project, database, branch or credential is read or changed, no organisation-wide setting is changed, and the Ella organisation is never used.
 - Development branches only. A production branch, production deployment, live credentials or deleting any Supabase resource needs the owner (CLAUDE.md, owner message §7).
 - No production data exists on Supabase (ticket 85): the cutover moves code and schema, not data.
 
@@ -15,15 +15,15 @@ D-044, ADR-0008, docs/06 release rules. Written 2026-10-31, **before any cutover
 - **Not used:** `@neon/env` (removed; it injects the owner role's connection string, against the per-role URLs of ADR-0008) and Neon Managed Auth.
 - The app reads only the `DATABASE_URL_*` variables of `.env.example`; CI runs on the Docker stack and needs no Neon account.
 
-## Owner inputs before step 1
+## Owner inputs
 
-1. The Neon organisation to create the project in, confirmed not PREPTA's.
-2. The region (EU, for docs/05 data residency, unless the owner rules otherwise).
-3. Who holds the operator credentials (`atlas_operator`), outside the repository.
+1. ~~The Neon organisation~~: Prepta, project `print-maps` (owner, 2026-11-06, D-048).
+2. ~~The region~~: AWS Frankfurt (`aws-eu-central-1`), set when the project was created.
+3. Who holds the operator credentials (`atlas_operator`) for production, outside the repository: open.
 
 ## 1. Create the development project
 
-1. Create project `print-shop-atlas` (Postgres 17) in the named organisation. Default branch `main` stays empty of fixtures; create branch `dev` from it for fixtures and checks.
+1. The project exists: `print-maps`, Postgres 18. Check the policy first: `neon config plan --project-id orange-unit-66879651 --branch main` must report no changes (Neon Managed Auth off). Default branch `main` stays empty of fixtures; branch `dev` (`neon branches create --name dev --parent main`, so it gets no TTL) holds fixtures and checks.
 2. Keep the generated owner role (`neondb_owner`) as the migration owner: its connection string is `DATABASE_URL_ADMIN`, operator and CI only.
 3. Record the project id, region and branch ids in STATUS (ids, never passwords).
 
@@ -53,7 +53,7 @@ DATABASE_URL_ADMIN='postgresql://neondb_owner:…@ep-….neon.tech/neondb?sslmod
 
 ## 4. Preview deployments
 
-- One Neon branch per preview (from `dev`), so fixtures and test sessions never mix. Set its own `DATABASE_URL_*` and `NEXT_PUBLIC_SITE_URL` (its own origin; the admin refusal page is fetched from it, D-043).
+- One Neon branch per preview (from `dev`, `neon checkout <name>`: `neon.ts` gives it a 7-day TTL), so fixtures and test sessions never mix. Set its own `DATABASE_URL_*` and `NEXT_PUBLIC_SITE_URL` (its own origin; the admin refusal page is fetched from it, D-043).
 - The deployment environment never holds `DATABASE_URL_ADMIN` or `DATABASE_URL_OPERATOR`.
 - Delete the branch with the preview.
 
