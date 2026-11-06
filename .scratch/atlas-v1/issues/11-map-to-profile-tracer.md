@@ -32,3 +32,4 @@
 
 ## Comments
 - **Neon migration (D-044, 2026-10-31): split.** The provider-independent portion may proceed now in its own lane: the MapLibre client component loaded with `next/dynamic`, markers, clusters, selection, the list fallback and the card, against a typed `MapShop` contract, tested with unit fixtures (never presented as public data). The query that feeds published points (a projection column and its read) waits for ticket 82, which owns `lib/db` and the schema.
+- **Hand-off from ticket 14 (Claude, 2026-11-06):** the map's markers follow ADR-0005: an exact listing at its published point, a city-level listing at its place's public reference point (never its stored point), a hidden listing with no marker. The marker payload must pass the `STORED_POINTS` scan (`tests/e2e/helpers.ts`), and the map shows the current scope's results (ticket 89).

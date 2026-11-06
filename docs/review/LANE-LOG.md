@@ -1229,3 +1229,14 @@ Content: ticket 89 (`.scratch/atlas-v1/issues/89-place-search-scope.md`), owner 
 | Stale docs (ADR-0007, ADR-0008 allowlists, the ticket) and no S1 seam for the scope | 2 | Low | Updated; TEST-SEAMS S1 bullet |
 | "Show all N shops" shows the nearest 50 when N > 50 until ticket 15 pages | 2 | Low | Kept: the existing "Showing the nearest 50." line says so |
 | A hidden-listing fixture for the scope; a scope with an unresolved place is not reported | 1 | Low | Kept: hidden listings take the same expected distance as city-level ones (ADR-0005); the unknown-place notice already explains |
+
+## t14-stored-point-scan
+
+Content: ticket 14 (`.scratch/atlas-v1/issues/14-precision-aware-distance.md`), without the markers. The expected-distance ranking, the displayed distance and the labels came with tickets 08 and 89; this lane adds the scan that no Explore payload (with or without a place, every scope) carries the stored point of a city-level listing, and tightens the profile scan: its strings "3.730" and "51.050" could never match how a number prints. `STORED_POINTS` in `tests/e2e/helpers.ts` matches the exact numbers with or without trailing zeros, never a longer one such as Ghent's reference point. City-level and hidden markers moved to ticket 11, which builds the map.
+
+| Field | Value |
+|---|---|
+| Commits | the lane's commit (this entry) |
+| Checks | T14_CHECKS |
+| Review | One agent, both axes (a test-only lane): T14_REVIEW |
+| Landed | By `but land t14-stored-point-scan --yes` after `but pull --check` |

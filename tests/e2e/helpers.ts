@@ -51,3 +51,12 @@ export const oncePerEngine = (info: TestInfo) =>
 export const isPhone = (info: TestInfo) => (info.project.use.viewport?.width ?? 1440) <= 767
 /** TEST-SEAMS journeys: these tests also run on WebKit and Firefox (playwright.config.ts). */
 export const JOURNEY = { tag: "@journey" }
+
+/**
+ * The stored points of the city-level fixtures D10 (3.726, 51.05) and D14 (3.73, 51.052), db/seed.sql, as numbers in
+ * any notation (trailing zeros or not), never a longer number such as Ghent's reference point 51.054 (ticket 14).
+ */
+export const STORED_POINTS = {
+  D10: [/(?<![\d.])3\.7260*(?!\d)/, /(?<![\d.])51\.050*(?!\d)/],
+  D14: [/(?<![\d.])3\.730*(?!\d)/, /(?<![\d.])51\.0520*(?!\d)/],
+}

@@ -364,7 +364,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 11 | Map-to-profile tracer: live map, marker, card, profile (early integrated slice) | B | M | ready-for-agent | 08 |
 | 12 | Text search: name and alias ranking with accent folding | B | M | ready-for-agent | 08 |
 | 13 | Capability filters with in-house semantics and accurate counts | B | L | ready-for-agent | 08 |
-| 14 | Precision-aware distance for city-level listings (D-028) | B | M | ready-for-agent | 08, 82 |
+| 14 | Precision-aware distance for city-level listings (D-028) | B | M | done | 08, 82 |
 | 15 | Pagination, sort and API limits | B | M | ready-for-agent | 08 |
 | 16 | Editor and admin MFA with the admin shell | A | L | done | 10 |
 | 17 | About and methodology pages | B | S | done | 04 |
