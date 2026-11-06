@@ -182,6 +182,8 @@ test("the admin pages are accessible and fit at every width, light and dark", as
   page,
 }, info) => {
   once(info)
+  // 60 axe scans in one browser: about 15 seconds on an idle machine, past the 30-second default under load.
+  test.slow()
   const editor = await account("widths")
   const widths = [360, 390, 768, 1280, 1440]
   const sweep = async (heading: string) => {

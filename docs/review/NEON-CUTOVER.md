@@ -47,8 +47,8 @@ pnpm data:guard                                     # must FAIL on dev, listing 
 
 | Check | Command | Pass |
 |---|---|---|
-| Security model and PostGIS | pgTAP from the local db container: `docker compose exec -T -e PGHOST=… -e PGUSER=neondb_owner -e PGPASSWORD=… -e PGDATABASE=neondb -e PGSSLMODE=require db sh -c 'pg_prove /tests/*.sql'` | 54 tests, `Result: PASS` |
-| S4 boundary, sign-in, staff MFA, PostGIS search and gazetteer | `pnpm test:integration` with `.env.local` on `dev` | 110 passed |
+| Security model and PostGIS | pgTAP from the local db container, with `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` exported in the operator's shell (never typed on the command line): `docker compose exec -T -e PGHOST -e PGUSER -e PGPASSWORD -e PGDATABASE -e PGSSLMODE=verify-full -e PGSSLROOTCERT=system db sh -c 'pg_prove /tests/*.sql'` | 58 tests, `Result: PASS` |
+| S4 boundary, sign-in, staff MFA, PostGIS search and gazetteer | `pnpm test:integration` with `.env.local` on `dev` | 111 passed |
 | Public journeys | `pnpm test:e2e` with `.env.local` on `dev` and `DEMO_MODE` off | every explore, profile, share, nomination and visibility test passes; sign-in, admin and the demo ribbon are configuration-blocked (below) |
 | Pooled connections | the run above uses the pooled host for the three app roles | no prepared-statement, startup-parameter or timeout error in the logs |
 | Endpoints and cookies | `pnpm build && pnpm start -p 3200` on `dev`, then `AUTH_VERIFY_URL=http://localhost:3200 pnpm auth:verify` | 13 checks, 0 failed |
@@ -92,7 +92,7 @@ Written before any cutover, as ticket 88 requires.
 | Login-role passwords | `pnpm db:env` | `pnpm db:passwords` from the operator's `.env.local` |
 | Fixtures and demo taxonomy | `pnpm db:reset` | `pnpm db:seed --fixtures-on`, `content:sync --demo-on` |
 | Demo mode (ribbon, Turnstile stand-in) | on | off: it needs local databases |
-| Connections | direct, `sslmode` off | TLS (`sslmode=verify-full`); app roles through the pooler; round trips of tens of milliseconds, so two tests that loop over many statements allow 30 seconds |
+| Connections | direct, `sslmode` off (the db container carries the CA bundle only to reach Neon with `verify-full`) | TLS (`sslmode=verify-full`); app roles through the pooler; round trips of tens of milliseconds, so two tests that loop over many statements allow 30 seconds |
 | Mail | Mailpit | Mailpit in these runs; SMTP needs the owner's provider (DP-29) |
 
 ## Results
@@ -101,9 +101,9 @@ Written before any cutover, as ticket 88 requires.
 |---|---|---|---|
 | 2026-11-06 | Verify | `neon me`, `neon orgs list`, `neon projects get orange-unit-66879651` | Prepta (`org-weathered-leaf-88167306`), project `print-maps`, AWS Frankfurt, Postgres 18; the org holds no other project; Neon Managed Auth not configured (`neon config plan`: no changes) |
 | 2026-11-06 | 1 | `neon branches create --name dev --parent main` | `br-weathered-haze-b9u9fe8s`, no TTL; `main` untouched |
-| 2026-11-06 | 2 | migrate, passwords, seed, content sync (after `neon branches reset dev --parent` once, when 0003's comment changed after it was applied) | 0001–0004 applied; 22 shops (17 published), 5 places, 36 terms (5 active), exactly as locally; `data:guard` exit 1 listing the fixtures (expected) |
-| 2026-11-06 | 3 | pgTAP | 54/54, PASS |
-| 2026-11-06 | 3 | `pnpm test:integration` | 110/110 |
-| 2026-11-06 | 3 | `pnpm test:e2e` | 515 passed, 49 configuration-blocked (above), 136 skipped as E2E-SKIPS |
+| 2026-11-06 | 2 | migrate, passwords, seed, content sync (after `neon branches reset dev --parent` once, when 0003's comment changed after it was applied; 0005 applied on top after the second review) | 0001–0005 applied; 22 shops (17 published), 5 places, 36 terms (5 active), exactly as locally; `data:guard` exit 1 listing the fixtures (expected) |
+| 2026-11-06 | 3 | pgTAP (`verify-full`) | 58/58, PASS |
+| 2026-11-06 | 3 | `pnpm test:integration` | 111/111 (with 0005) |
+| 2026-11-06 | 3 | `pnpm test:e2e` (with 0001–0004) | 515 passed, 49 configuration-blocked (above), 136 skipped as E2E-SKIPS |
 | 2026-11-06 | 3 | `pnpm auth:verify` against a production build on `dev` | 13/13 |
 | — | 3 | browser sign-in, MFA, SMTP, Turnstile on a deployment | PENDING (no deployment authorised; ticket 66) |

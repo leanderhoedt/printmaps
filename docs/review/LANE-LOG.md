@@ -1155,3 +1155,54 @@ Assertions changed or dropped with the move (ticket 86):
 | sign-in: Proxy refreshes the session on `/login`; cookie-setting responses never cacheable | Dropped | Proxy no longer touches sessions (Better Auth sessions are database rows; only the confirm and sign-out actions set cookies, and Server Action responses are not cached); admin responses still assert `private, no-store` (e2e) |
 | `staff-access` unit tests | Rewritten | Same rules over `signedInAt` and `steppedUp`; the pending-factor case is gone (one factor per account, only in our table) |
 | `pnpm db:advisors` | Replaced | pgTAP: no SECURITY DEFINER owned by a role that bypasses RLS, RLS on every table, every function fixes its search path, per-role read, write and execute allowlists |
+
+## neon-tooling
+
+Content: owner ruling 2026-11-06 §4 (Neon dependencies) and §1 (organisation, D-048) for ticket 88. `neon.ts` formatted and commented (Neon Managed Auth off, 7-day TTL for throwaway branches), `@neon/config` kept as a dev dependency for the Neon CLI (`neon config plan` reports no changes on `main`), `@neon/env` removed (it injects the owner role's connection string, against ADR-0008's per-role URLs), `.neon` stays gitignored (organisation and project ids only). Runbook scope rewritten for the Prepta organisation.
+
+| Field | Value |
+|---|---|
+| Commits | `104ec63`, `8b0d90a` |
+| Checks | Final tree, below (`neon-tooling`, `auth-db-role` and `t88-neon-dev` applied together): FINAL_CHECKS |
+| Review | Two passes (one agent, both axes, with `auth-db-role`). First pass: "high" that the runbook named the Prepta organisation against D-044 — the review predated the owner's ruling; resolved by recording it (D-048) and rewriting the scope; lows: neon.ts never applied by the runbook (now step 1 and 4), project name, Postgres major. Second pass: no finding |
+| Landed | By `but land neon-tooling --yes` after `but pull --check` |
+
+## auth-db-role
+
+Content: owner ruling 2026-11-06 §5 (`DATABASE_URL_APP` privilege review) and §3 (accept the D-046 limitation), D-047, plus the hosted-branch tooling ticket 88 needed. Migration 0003: Better Auth's own login role `atlas_auth` (`DATABASE_URL_AUTH`); `atlas_app` loses schema `auth`. Migration 0004: `register_staff_factor` runs as the NOLOGIN owner `staff_registrar`, the only role that sets `registered_at`; `atlas_auth` trimmed to what magic-link sign-in writes. Migration 0005: `setup_code_valid` also runs as `staff_registrar` (the app never reads a code hash or deletes a code) and the replay guard cannot be pushed into the future. Tooling: `pnpm db:passwords`, `pnpm db:seed --fixtures-on <host>`, `content:sync --demo-on <host>`; `isLocal`/`targetHost` refuse a URL whose `host` parameter could redirect it; pgTAP takes role membership inside its rolled-back transaction (Neon's owner is no superuser).
+
+| Field | Value |
+|---|---|
+| Commits | `2d07fee`, `2d70a18`, and the second-review commit (this entry) |
+| Checks | Final tree, below: FINAL_CHECKS |
+| Review | Two passes. First: one high, fixed; second: no critical or high; findings below |
+| Landed | By `but land auth-db-role --yes` after `but pull --check` |
+
+| Finding | Pass | Severity | Outcome |
+|---|---|---|---|
+| With `DATABASE_URL_APP`, an editor holding an admin's mailbox could clear the admin's factor (`registered_at` → null), delete it, insert their own sealed secret and register it without the set-up code; the ADR claimed this impossible | 1 | High | 0004: only `register_staff_factor`, as `staff_registrar`, sets `registered_at`; pgTAP: the app can neither unregister, register nor insert a registered factor, and the function's owner and SECURITY DEFINER are pinned |
+| The app role could still read set-up code hashes (offline guessing within 24 hours) and delete an operator's code | 2 | Medium | 0005: `setup_code_valid` runs as `staff_registrar`; the app has no right on `staff_enrolment_codes` (pgTAP) |
+| Role-attribute and membership tests left out `atlas_auth` (a console-created role with more rights would pass) | 1 | Medium | Both tests list `atlas_auth` and `staff_registrar` |
+| `atlas_auth` had grants Better Auth's magic-link flow never uses | 1 | Low | Revoked: account INSERT, verification UPDATE, user `name`/`image` UPDATE (checked against Better Auth 1.7.10's code) |
+| The app role could set `last_used_step` far ahead and lock every editor out of step-up | 2 | Low | 0005: at most two 30-second steps ahead of the database clock (pgTAP) |
+| A `?host=` parameter overrides a URL's host in pg, so `isLocal`, `localOnly`, the seed and the demo sync could be fooled | 2 | Low | `targetHost` returns null for such a URL; every guard uses it (unit and integration tests) |
+| `db:passwords` reported success when it skipped a role | 2 | Low | Lists the roles set; exits 1 naming any role skipped |
+| Bundle scan lacked `DATABASE_URL_OPERATOR`; the Proxy outage test did not model a full outage or the accepted non-staff 503 | 1 | Low | Added; the test covers admin and stranger sessions with the staff tables down, then everything down, and no session (404) |
+| The runbook's pgTAP command put the password on the command line and used `sslmode=require` | 2 | Low | Variables inherited from the shell; `verify-full` with the system CA bundle (added to the db image) |
+| 0003 had no rollback line; a pool comment still said the app role handles sessions; a redundant pool parameter; three copies of the local-host list | 1, 2 | Low | Fixed; the scripts reuse `isLocal` |
+| The everything-down Proxy case relies on Better Auth keeping its ended pool | 2 | Low | Kept, commented: it models the session store refusing connections |
+| No unit test of the seed host guard | 2 | Low | `seedTarget` tested in `tests/integration/db-migrate.test.ts` |
+
+Changed tests (ticket 86 rule): `tests/integration/authorization.test.ts` S4 write loop allows 30 seconds (29 round trips against Neon); `tests/integration/fixtures.test.ts` checks the guard with literal local URLs and asserts the hosted branch is checked, not skipped; `tests/e2e/admin.spec.ts` width sweep is `test.slow()` (60 axe scans, 15 seconds idle, past 30 under load averages of 30–60 on the development machine; it passed alone each time and no assertion changed).
+
+## t88-neon-dev
+
+Content: tickets 88 (done for the development branch) and 85 (`wontfix`), D-048. Verified the Neon organisation (Prepta) and project (`print-maps`) with the Neon CLI; created branch `dev`; migrated, seeded and checked it (docs/review/NEON-CUTOVER.md "Results"); documented the differences from the local stack, which moved to Postgres 18 to match. Ticket 85 closed with evidence that no hosted Supabase project or real data existed. Stacked on `auth-db-role` (it records that lane's results).
+
+| Field | Value |
+|---|---|
+| Commits | `cb7437b` and the records commit (this entry) |
+| Hosted (Neon `dev`, 2026-11-06) | migrations 0001–0005 · pgTAP 58/58 (`verify-full`) · integration 111/111 · e2e (before 0005) 515 passed, 49 configuration-blocked (sign-in and admin need Turnstile; the demo ribbon needs local demo mode), 136 skipped · `auth:verify` against a production build on `dev` 13/13 · no pooler or timeout errors |
+| Not verified | browser sign-in and MFA with real Turnstile and SMTP on a deployment (ticket 66) |
+| Review | With `auth-db-role` (second pass): STATUS stale and ticket 88's records ticked before they existed (both written in this lane before landing); ADR wording "never a PREPTA project" → "never another PREPTA project" |
+| Landed | By `but land t88-neon-dev --yes` after `but pull --check` |

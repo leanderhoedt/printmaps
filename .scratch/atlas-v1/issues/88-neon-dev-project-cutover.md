@@ -15,7 +15,7 @@
 
 ## Acceptance criteria
 - [x] The project exists in the organisation the owner chose, separate from PREPTA; no PREPTA project is read or changed. (`print-maps` in Prepta, D-048; its own branches and credentials; the org holds no other project; nothing organisation-wide changed; Ella never used.)
-- [x] Migrations, pgTAP and the auth checks pass against the Neon development branch, with results recorded (not claimed without running). (docs/review/NEON-CUTOVER.md "Results": 0001–0004, pgTAP 54/54, integration 110/110, e2e 515 passed with 49 configuration-blocked runs listed, `auth:verify` 13/13.)
+- [x] Migrations, pgTAP and the auth checks pass against the Neon development branch, with results recorded (not claimed without running). (docs/review/NEON-CUTOVER.md "Results": 0001–0005, pgTAP 58/58, integration 111/111, e2e 515 passed with 49 configuration-blocked runs listed, `auth:verify` 13/13.)
 - [x] The rollback procedure restores the previous release and data path, and is written before any cutover (NEON-CUTOVER §6).
 
 ## Verification
