@@ -411,6 +411,6 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
 
 ### 2026-11-06 — Ticket 89: place search with a geographic scope (lane `t89-place-search-scope`, D-045)
 - A city search lists that city and its surroundings (15 km by ranking distance), not every shop in the country; links widen to 30 and 60 km, then everywhere, skipping a step that adds no shop. Works without JavaScript; the link is the state. Private points never decide inclusion; the order inside a scope is unchanged.
-- Checks: T89_CHECKS
+- Checks: `pnpm db:reset` 0 · `pnpm check` 0 (format, typecheck, lint, 256 unit, contrast) · `pnpm test:db` PASS (58) · `pnpm test:integration` 117/117 · `pnpm test:e2e` 0 (586 passed, 136 skipped as E2E-SKIPS) · `pnpm budget` 0 · `pnpm secrets:scan` 0
 - Docs: ADR-0005 §5 and FR-011 amended for D-045; methodology "Which shops a place search includes"; COPY §5 (Claude's draft, the owner may change the wording).
 

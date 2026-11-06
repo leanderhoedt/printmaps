@@ -1214,7 +1214,7 @@ Content: ticket 89 (`.scratch/atlas-v1/issues/89-place-search-scope.md`), owner 
 | Field | Value |
 |---|---|
 | Commits | `d59c39c`, `8f5f13b`, and the second-review commit (this entry) |
-| Checks (2026-11-06, Claude, Node 24.14.1, Postgres 18.6) | T89_CHECKS |
+| Checks (2026-11-06, Claude, Node 24.14.1, Postgres 18.6) | `pnpm db:reset` 0 · `pnpm check` 0 (format, typecheck, lint, 256 unit, contrast) · `pnpm test:db` PASS (58) · `pnpm test:integration` 117/117 · `pnpm test:e2e` 0 (586 passed, 136 skipped as E2E-SKIPS) · `pnpm budget` 0 · `pnpm secrets:scan` 0 |
 | Review | Two passes, each one agent reporting Standards and Spec separately (a mid-size lane); no critical or high in either |
 | Landed | By `but land t89-place-search-scope --yes` after `but pull --check` |
 
