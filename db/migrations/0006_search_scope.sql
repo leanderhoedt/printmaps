@@ -6,7 +6,7 @@
 -- published shop is listed by name, as before. The order is unchanged. Rollback: recreate 0001's two-argument
 -- search_shops and its grant, and drop the two new functions, in a new migration.
 create function public.in_scope(anchored boolean, in_place boolean, distance_m double precision, km integer)
-returns boolean language sql immutable set search_path = '' as $$
+returns boolean language sql immutable parallel safe set search_path = '' as $$
   select km is null or not anchored or in_place or distance_m <= greatest(km, 0) * 1000.0
 $$;
 
@@ -39,16 +39,17 @@ $$;
 create function public.search_scope_counts(place_slug text, steps_km integer[])
 returns table (km integer, shops bigint)
 language sql stable security definer set search_path = '' as $$
-  select s.km,
-         count(*) filter (where public.in_scope(true, r.place_id = a.id,
-                                                 public.ranking_distance_m(a.reference_point, r.location_precision,
-                                                                           r.published_point, p.reference_point,
-                                                                           p.land_area_km2),
-                                                 s.km))
-  from (select id, reference_point from public.places where slug = place_slug) a
-  cross join unnest(steps_km[1:8]) s(km)
-  cross join public.shop_ranking_source r
-  join public.places p on p.id = r.place_id
+  select s.km, count(*) filter (where public.in_scope(true, d.in_place, d.distance_m, s.km))
+  from (
+    select r.place_id = a.id as in_place,
+           public.ranking_distance_m(a.reference_point, r.location_precision, r.published_point, p.reference_point,
+                                     p.land_area_km2) as distance_m
+    from (select id, reference_point from public.places where slug = place_slug) a
+    cross join public.shop_ranking_source r
+    join public.places p on p.id = r.place_id
+    offset 0 -- each distance once, not once per step
+  ) d
+  cross join (select distinct km from unnest(steps_km[1:8]) km) s
   group by s.km
 $$;
 

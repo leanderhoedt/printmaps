@@ -85,6 +85,7 @@ Ghent coordinates are placed so the exact-shop distance order from the Ghent ref
 - Same query with `inHouse:true` → `[D01, D07, D09]` (A-01).
 - `{place:'ghent', inHouse:true}` (no capability selected) → every result has ≥ 1 `in_house` capability. D10 (only `unknown`) and D03 (only `outsourced`) are excluded.
 - For **every** query in the S1 table, D15, D16, D17 and D20 never appear (FR-049).
+- Place-search scope (ticket 89, D-045): `?place=ghent` reaches the 14 Ghent shops (15 km), 60 km adds D13 and D12, everywhere adds D11; `search_scope_counts` gives the same count as the list at every step, including just short of and just inside a shop's ranking distance (exact D13 from Ghent, city-level D14 from Brussels); a place's own shops are always in; a city-level stored point never decides inclusion; every step keeps the unscoped order (`tests/integration/discovery.test.ts`, `tests/e2e/explore.spec.ts`).
 - Ranking invariance: approving a claim on D07, adding approved media to D10, or adding 5 owner-declared capabilities to D03 leaves the order unchanged (FR-011/032).
 - The ranking function's source view exposes **exactly** the allowlisted columns. The assertion on its column list proves claim, media, completeness and commercial columns cannot be ranking inputs (FR-011, CONSISTENCY-AUDIT K-06).
 - `bbox=[3.65,51.00,3.80,51.10]` (lng,lat order) returns Ghent shops and no Liège ones. A swapped-order bbox returns 0 rows. This is the regression test for PostGIS axis order.

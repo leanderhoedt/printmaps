@@ -57,7 +57,9 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
         href: exploreHref({ ...parsed.query, within: next.scope }),
         label:
           next.scope === "all"
-            ? m.widenAll.replace("{n}", String(next.total))
+            ? next.total === 1
+              ? m.widenAllOne
+              : m.widenAll.replace("{n}", String(next.total))
             : (next.total - total === 1 ? m.widenOne : m.widenMany)
                 .replace("{n}", String(next.total - total))
                 .replace("{km}", String(next.scope)),
@@ -124,7 +126,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
               {anchor
                 ? m.sortNote.replace("{anchor}", m.anchor.replace("{place}", anchor.name_en))
                 : m.sortNoteNoPlace}{" "}
-              <Link href="/methodology#ranking" className="text-link underline underline-offset-3">
+              <Link href="/methodology#ranking" className={cn("text-link", underlineLink)}>
                 {m.howSorting}
               </Link>
             </p>
@@ -134,13 +136,13 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
               ))}
             </ol>
           </>
-        ) : widen && km !== null ? (
+        ) : widen ? (
           <EmptyPanel
             seed="explore-scope"
             title={m.scopeEmpty.replace("{km}", String(km)).replace("{place}", anchor!.name_en)}
           >
-            <p className="relative">{widen.more}</p>
-            <Button asChild variant="secondary" className="relative">
+            <p>{widen.more}</p>
+            <Button asChild variant="secondary">
               <Link href={widen.href}>{widen.label}</Link>
             </Button>
           </EmptyPanel>

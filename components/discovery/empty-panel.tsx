@@ -28,7 +28,7 @@ export function EmptyPanel({
       <p role="status" className="relative t-h3">
         {title}
       </p>
-      {children}
+      <div className="relative grid justify-items-start gap-3">{children}</div>
     </div>
   )
 }

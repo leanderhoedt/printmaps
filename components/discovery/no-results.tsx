@@ -13,8 +13,8 @@ const m = messages.explore
 export function NoResults({ canClear }: { canClear: boolean }) {
   return (
     <EmptyPanel seed="explore-empty" title={m.zeroTitle}>
-      <p className="relative">{m.zeroBody}</p>
-      <div className="relative flex flex-wrap gap-3">
+      <p>{m.zeroBody}</p>
+      <div className="flex flex-wrap gap-3">
         {canClear ? (
           <Button asChild variant="secondary">
             <Link href="/explore">{m.clear}</Link>

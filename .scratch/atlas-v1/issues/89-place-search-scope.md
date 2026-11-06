@@ -1,7 +1,7 @@
 # 89: Place search with a city/nearby scope and an option to widen
 
 **Priority:** P0 · **Milestone:** B · Discoverable atlas · **Size:** M
-**Status:** in-progress
+**Status:** done
 **Blocked by:** 82
 **Sources:** D-045 (owner ruling) · ADR-0005 · D-028 · FR-010, FR-011, FR-046 · ticket 71 (radius facet)
 
@@ -23,9 +23,10 @@
 - Standard gates (spec.md §6) on the new stack once ticket 80 has landed in the migration lane: `pnpm check`; `pnpm test:integration`; `pnpm test:db`; `pnpm test:e2e`; two-axis `/code-review` with no unresolved critical or high finding.
 
 ## Definition of done
-- [ ] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
-- [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
+- [x] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
+- [x] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
 - **Lane:** its own lane once ticket 82 has landed (it needs the new data access).
-- **Built 2026-11-06 (Claude), lane `t89-place-search-scope`.** `search_shops(place, limit, within_km)` returns the scope's matches and the count everywhere; a shop is in scope when it is in the searched place or its ranking distance (ADR-0005) is within the radius. Explore says "{n} shops within {km} km of {place}", "{n} more further away." with the widen link, and an empty scope offers to widen (copy: Claude's draft in COPY §5). The radius facet stays with ticket 71.
+- **Built 2026-11-06 (Claude), lane `t89-place-search-scope`.** `search_shops(place, limit, within_km)` returns the scope's matches and `search_scope_counts(place, steps)` how many shops each step reaches (a step that adds none is skipped by the widen link); a shop is in scope when it is in the searched place or its ranking distance (ADR-0005) is within the radius. Explore says "{n} shops within {km} km of {place}", "{n} more further away." with the widen link, and an empty scope offers to widen (copy: Claude's draft in COPY §5). The radius facet stays with ticket 71.
+- **Landed 2026-11-06** (lane `t89-place-search-scope`; checks, review findings and outcomes in LANE-LOG).

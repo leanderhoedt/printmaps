@@ -429,7 +429,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 86 | Tests, CI and tooling on the new stack | A | M | done | 84 |
 | 87 | Remove Supabase from the codebase | A | S | done | 10, 31, 85, 86 |
 | 88 | Neon development project, cutover and rollback runbook | A | M | done | 87 |
-| 89 | Place search with a city/nearby scope and an option to widen | B | M | in-progress | 82 |
+| 89 | Place search with a city/nearby scope and an option to widen | B | M | done | 82 |
 <!-- /generated -->
 
 ### P1

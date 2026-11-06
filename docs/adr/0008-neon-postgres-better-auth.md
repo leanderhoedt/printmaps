@@ -24,7 +24,7 @@ So Managed Better Auth cannot satisfy the approved requirements today. The owner
 
    | Supabase | Neon |
    |---|---|
-   | `anon` reads the published projections through PostgREST | `atlas_public` (login) may read only `public_shops`, `public_shop_capabilities`, places, taxonomy and sources, and execute `search_shops`; nothing else (pgTAP allowlist) |
+   | `anon` reads the published projections through PostgREST | `atlas_public` (login) may read only `public_shops`, `public_shop_capabilities`, places, taxonomy and sources, and execute `search_shops` and `search_scope_counts` (ticket 89); nothing else (pgTAP allowlist) |
    | `authenticated` reads own roles and memberships under RLS keyed on `auth.uid()` | No database identity per visitor. The server reads a user's rows with an explicit `where user_id = $verified` through `atlas_app`; RLS stays on every table as a backstop with no permissive policy for API roles |
    | `service_role` (bypasses RLS) for nominations, sign-in counters, audit | `atlas_app` (login, no BYPASSRLS): column-level grants for exactly those writes, nothing on role or membership writes (FR-053.1), nothing in schema `auth` |
    | Supabase Auth's own database roles | `atlas_auth` (login, from migration 0003): Better Auth's four tables only, no DELETE on accounts, no change of an address; nothing in schema `public` |
@@ -36,7 +36,7 @@ So Managed Better Auth cannot satisfy the approved requirements today. The owner
 
    | Credential | Can | Cannot |
    |---|---|---|
-   | `DATABASE_URL_PUBLIC` (`atlas_public`) | read the published projections, places, active taxonomy, sources; run `search_shops` | write anything; read a base table, private coordinates, drafts, the audit log or schema `auth` |
+   | `DATABASE_URL_PUBLIC` (`atlas_public`) | read the published projections, places, active taxonomy, sources; run `search_shops` and `search_scope_counts` | write anything; read a base table, private coordinates, drafts, the audit log or schema `auth` |
    | `DATABASE_URL_APP` (`atlas_app`) | the app's writes: nominations and consents, rate-limit counters, audit inserts, pending staff factors (sealed) and the replay guard (`last_used_step`, at most two steps ahead of the database clock), step-ups; checking and using a set-up code only through `setup_code_valid` and `register_staff_factor` | read or write schema `auth` (no account, session or sign-in token can be made or read); read set-up code hashes or delete a code; register, unregister or delete a registered factor; write listings, roles or memberships; read the audit log; set `db_role` |
    | `DATABASE_URL_AUTH` (`atlas_auth`) | what Better Auth's magic-link sign-in writes: create accounts and mark them verified, insert and consume sign-in tokens, create, refresh and end sessions | delete or re-address an account; insert provider accounts; read or write any `public` table (roles, factors, step-ups, audit, listings) |
    | `staff_registrar` (NOLOGIN, owner of `setup_code_valid` and `register_staff_factor`) | check a set-up code; mark a pending factor registered when the account's code matches, consuming the code | log in; anything else |

@@ -1206,3 +1206,26 @@ Content: tickets 88 (done for the development branch) and 85 (`wontfix`), D-048.
 | Not verified | browser sign-in and MFA with real Turnstile and SMTP on a deployment (ticket 66) |
 | Review | With `auth-db-role` (second pass): STATUS stale and ticket 88's records ticked before they existed (both written in this lane before landing); ADR wording "never a PREPTA project" → "never another PREPTA project" |
 | Landed | By `but land t88-neon-dev --yes` after `but pull --check` |
+
+## t89-place-search-scope
+
+Content: ticket 89 (`.scratch/atlas-v1/issues/89-place-search-scope.md`), owner ruling D-045. A place search lists the place's shops and those within 15 km of its centre by ranking distance, widening to 30 and 60 km, then everywhere, through links that work without JavaScript and live in the URL (`within`). Migration 0006: `search_shops(place, limit, within_km)`, `search_scope_counts(place, steps)` and one `in_scope` predicate; never a stored private point. Explore: the scoped count, "{n} more further away.", a link to the next step that adds shops with how many it adds, and an empty scope that offers it. ADR-0005 §5, FR-011, the methodology, COPY §5 (Claude's draft) and TEST-SEAMS S1 describe it.
+
+| Field | Value |
+|---|---|
+| Commits | `d59c39c`, `8f5f13b`, and the second-review commit (this entry) |
+| Checks (2026-11-06, Claude, Node 24.14.1, Postgres 18.6) | T89_CHECKS |
+| Review | Two passes, each one agent reporting Standards and Spec separately (a mid-size lane); no critical or high in either |
+| Landed | By `but land t89-place-search-scope --yes` after `but pull --check` |
+
+| Finding | Pass | Severity | Outcome |
+|---|---|---|---|
+| ADR-0005 §5, FR-011 and the methodology still said a search always includes city-level listings | 1 | Medium | Amended: always included within the scope, at any zoom (the owner's verbatim clarification untouched) |
+| "Counts per scope" only partly built: a widen step could add nothing (Ghent 15 → 30), and Rotterdam took three dead clicks | 1 | Medium | `search_scope_counts`; the link goes to the next step that adds shops and says how many |
+| No test showed the ranking distance deciding inclusion across places | 1 | Medium | Boundary tests just short of and just inside the distance of an exact (D13) and a city-level (D14) listing, for the list and the counts |
+| The empty-scope panel copied the no-results panel | 1 | Medium | One `EmptyPanel` for both |
+| Repeated link classes, an inline second query, a reach test on named columns, `within` vs ticket 15's `radiusKm`, methodology wording | 1 | Low | `underlineLink`; the counts replace the second query; `select *`; hand-off in ticket 15; reworded |
+| Duplicate steps double-counted; the distance computed once per step; `in_scope` not `parallel safe`; "Show all 1 shops" | 2 | Low | `distinct` steps, one distance per shop, `parallel safe`, "Show the 1 shop" |
+| Stale docs (ADR-0007, ADR-0008 allowlists, the ticket) and no S1 seam for the scope | 2 | Low | Updated; TEST-SEAMS S1 bullet |
+| "Show all N shops" shows the nearest 50 when N > 50 until ticket 15 pages | 2 | Low | Kept: the existing "Showing the nearest 50." line says so |
+| A hidden-listing fixture for the scope; a scope with an unresolved place is not reported | 1 | Low | Kept: hidden listings take the same expected distance as city-level ones (ADR-0005); the unknown-place notice already explains |

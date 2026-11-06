@@ -408,3 +408,9 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
 - **Final local checks (Node 24.14.1, Postgres 18.6):** `pnpm db:reset` 0 · `pnpm check` 0 (format, typecheck, lint, 254 unit, contrast) · `pnpm test:db` PASS (58) · `pnpm test:integration` 111/111 · `pnpm test:e2e` 0 (564 passed, 136 skipped as E2E-SKIPS; two earlier full runs each had one load-related timeout, fixed without changing an assertion) · `pnpm budget` 0 · `pnpm auth:verify` 13/13 against a local production build · `pnpm secrets:scan` 0 (71 commits) · `pnpm audit:deps` 0 (1 low, 1 moderate advisory; the gate fails on high)
 - **Blockers to production launch:** owner approval for a production deployment; the production domain (D-001); SMTP provider and DNS (DP-29); Turnstile keys; the production Neon branch and who holds the operator credentials; browser sign-in and MFA on that deployment (docs/AUTH.md hosted checklist, ticket 66); the remaining P0 tickets and Gate C (ticket 68), including map tiles and data rights.
 - **Next:** ticket 89 (place-search scope), then 14 and 25 (graph: 14 waits for the map of ticket 11, which may proceed; 25 is unblocked by 82 and 84).
+
+### 2026-11-06 — Ticket 89: place search with a geographic scope (lane `t89-place-search-scope`, D-045)
+- A city search lists that city and its surroundings (15 km by ranking distance), not every shop in the country; links widen to 30 and 60 km, then everywhere, skipping a step that adds no shop. Works without JavaScript; the link is the state. Private points never decide inclusion; the order inside a scope is unchanged.
+- Checks: T89_CHECKS
+- Docs: ADR-0005 §5 and FR-011 amended for D-045; methodology "Which shops a place search includes"; COPY §5 (Claude's draft, the owner may change the wording).
+

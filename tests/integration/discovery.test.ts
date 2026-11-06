@@ -213,8 +213,18 @@ describe("Place-search scope (ticket 89, D-045)", () => {
     ] as const) {
       const meters = (await search(place)).find((r) => r.id === shop)!.distance_m!
       const ids = async (km: number) => (await within(place, km)).map((r) => r.id)
-      expect(await ids(Math.floor(meters / 1000)), `${place}: just short`).not.toContain(shop)
-      expect(await ids(Math.ceil(meters / 1000)), `${place}: just inside`).toContain(shop)
+      const [short, inside] = [Math.floor(meters / 1000), Math.ceil(meters / 1000)]
+      expect(await ids(short), `${place}: just short`).not.toContain(shop)
+      expect(await ids(inside), `${place}: just inside`).toContain(shop)
+      // The counts apply the same rule: they equal the list at both radii.
+      const counted = await db.asPublic<{ shops: number }>(
+        "select shops from public.search_scope_counts($1, array[$2, $3]::integer[]) order by km",
+        [place, short, inside],
+      )
+      expect(counted.map((r) => r.shops)).toEqual([
+        (await ids(short)).length,
+        (await ids(inside)).length,
+      ])
     }
   })
 
