@@ -68,18 +68,24 @@ describe("proxy status check", () => {
     },
   )
 
-  it("D-046: /admin answers the outage's 503 to a request with a session, and the ordinary 404 to one without", async () => {
+  it("D-046 (accepted limitation): /admin answers 503 to any session whose roles cannot be read, 404 without one", async () => {
     const { auth, end } = testAuth()
-    const cookie = (await signIn(auth, "u-admin@fixtures.example.test")).get("cookie")!
+    const admin = (await signIn(auth, "u-admin@fixtures.example.test")).get("cookie")!
+    const stranger = (await signIn(auth, "u-stranger@fixtures.example.test")).get("cookie")!
     await end()
+    const admitted = (cookie?: string) =>
+      proxy(new NextRequest("http://localhost/admin", cookie ? { headers: { cookie } } : {}))
+    // The staff tables are down, the session store is up: neither session counts as staff, both get the outage answer.
     process.env.DATABASE_URL_APP = closedDatabase.replace("atlas_public", "atlas_app")
     await endPools()
-    const withSession = await proxy(
-      new NextRequest("http://localhost/admin", { headers: { cookie } }),
-    )
-    expect(withSession.status).toBe(503)
-    expect(withSession.headers.get("retry-after")).toBe("60")
-    const without = await proxy(new NextRequest("http://localhost/admin"))
-    expect(without.headers.get("x-middleware-rewrite")).toContain("/_admin-not-found")
+    for (const cookie of [admin, stranger]) {
+      const res = await admitted(cookie)
+      expect(res.status).toBe(503)
+      expect(res.headers.get("retry-after")).toBe("60")
+    }
+    // Everything is down (endPools also ends the session store's pool): still 503 with a session, 404 without.
+    await endPools()
+    expect((await admitted(admin)).status).toBe(503)
+    expect((await admitted()).headers.get("x-middleware-rewrite")).toContain("/_admin-not-found")
   })
 })

@@ -132,13 +132,14 @@ test.describe("shop profile: server responses (S6)", () => {
 
   test("keeps database credentials and server secrets out of client bundles", async ({}, info) => {
     once(info)
-    // Every server-only secret the app reads (ADR-0008): the database URLs (each carries its role's password), the auth
-    // and MFA keys,.
+    // Every server-only secret (ADR-0008): the database URLs (each carries its role's password) and the auth, MFA and
+    // abuse keys.
     const names = [
       "DATABASE_URL_PUBLIC",
       "DATABASE_URL_APP",
       "DATABASE_URL_AUTH",
       "DATABASE_URL_ADMIN",
+      "DATABASE_URL_OPERATOR",
       "BETTER_AUTH_SECRET",
       "MFA_ENCRYPTION_KEY",
       "ABUSE_HMAC_SECRET",

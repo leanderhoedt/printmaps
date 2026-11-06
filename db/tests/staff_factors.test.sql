@@ -2,11 +2,14 @@
 -- registered with the account's own unexpired set-up code, used once; registration and removal are audited; the app can
 -- never remove a registered factor or rewrite a secret. Rolled back.
 begin;
+-- The checks switch roles. On Neon the migration owner is not a superuser, so it takes membership for this
+-- transaction only (rolled back).
+grant atlas_app, atlas_operator to current_user;
 create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
 grant usage on schema extensions to atlas_app;
 grant execute on all functions in schema extensions to atlas_app;
-select plan(12);
+select plan(15);
 
 delete from public.staff_enrolment_codes; -- whatever an earlier run left
 insert into public.staff_factors (id, user_id, secret_ciphertext)
@@ -38,8 +41,17 @@ select is(public.register_staff_factor('c0000000-0000-4000-8000-000000000002', '
 select throws_ok($$ update public.staff_factors set secret_ciphertext = 'swapped'
                     where id = 'f0000000-0000-4000-8000-0000000000e1' $$, '42501', null,
                  'the app cannot rewrite a secret');
+select throws_ok($$ update public.staff_factors set registered_at = null
+                    where id = 'f0000000-0000-4000-8000-0000000000e1' $$, '42501', null,
+                 'the app cannot unregister a factor, so it cannot clear one to delete it (migration 0004)');
+select throws_ok($$ update public.staff_factors set registered_at = now()
+                    where user_id = 'c0000000-0000-4000-8000-000000000002' $$, '42501', null,
+                 'the app cannot register a factor without the set-up code');
 delete from public.staff_factors where id = 'f0000000-0000-4000-8000-0000000000e1';
 reset role;
+select is((select pg_get_userbyid(p.proowner)::text || ',' || p.prosecdef from pg_proc p
+           where p.oid = 'public.register_staff_factor(uuid, text, uuid)'::regprocedure),
+          'staff_registrar,true', 'registration runs as its own NOLOGIN owner, the only role that sets registered_at');
 select isnt((select registered_at from public.staff_factors where id = 'f0000000-0000-4000-8000-0000000000e1'), null,
             'the app cannot remove a registered factor (only an operator reset can)');
 

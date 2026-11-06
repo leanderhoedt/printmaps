@@ -1,6 +1,9 @@
 -- Ticket 10 on the Neon schema (FR-053.1, ADR-0008): no login role but the operator's can write role assignments or
 -- memberships; the audit log is append-only for the app; every change writes an audit event. Rolled back.
 begin;
+-- The checks switch roles. On Neon the migration owner is not a superuser, so it takes membership for this
+-- transaction only (rolled back).
+grant atlas_operator to current_user;
 create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
 select plan(7);

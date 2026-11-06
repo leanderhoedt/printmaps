@@ -59,7 +59,7 @@ describe("S4: no app role writes a listing, reference or authorisation table", (
         "delete from public.audit_events",
       ])
         await expect(db[who](sql), sql).rejects.toMatchObject({ code: "42501" })
-    })
+    }, 30_000) // 29 round trips: seconds against a hosted branch (ticket 88)
 
   it("scenario 5: no request path lets a stranger or the shop's owner change a shop", async () => {
     // The app's own roles cannot (above), and no endpoint exposes the database (tests/e2e/sign-in.spec.ts checks

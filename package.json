@@ -26,6 +26,8 @@
     "data:guard": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/data-guard.ts",
     "content:sync": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/content-sync.ts",
     "db:env": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/db.ts env",
+    "db:passwords": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/db.ts passwords",
+    "db:seed": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/db.ts seed",
     "bootstrap": "pnpm db:start && pnpm db:env && pnpm db:reset",
     "budget": "node scripts/js-budget.mjs",
     "audit:deps": "pnpm audit --audit-level high",

@@ -4,7 +4,8 @@ import pg from "pg"
 
 // Server-only database access (ticket 82, ADR-0008 §2, ADR-0007). Each pool logs in as the least-privileged role for its
 // job: `publicDb` as atlas_public (the published projections, reference data and search_shops only), `appDb` as
-// atlas_app (the server's own writes: nominations, rate limits, audit events, sessions, staff factors). No browser ever
+// atlas_app (the server's own writes: nominations, rate limits, audit events, staff factors and step-ups), `authDb` as
+// atlas_auth (Better Auth's tables only; migrations 0003, 0004). No browser ever
 // gets a database URL. Reads fail fast (2 seconds to connect and to answer, no retries): an unreachable
 // database must give Proxy's 503 at once (ADR-0007 F8).
 
@@ -23,10 +24,10 @@ const appTypes = {
 }
 
 type PoolUrl = "DATABASE_URL_PUBLIC" | "DATABASE_URL_APP" | "DATABASE_URL_AUTH"
-const pools = new Map<string, pg.Pool>()
+const pools = new Map<PoolUrl, pg.Pool>()
 
-function pool(role: PoolUrl, name: string = role, types: typeof appTypes | undefined = appTypes) {
-  let existing = pools.get(name)
+function pool(role: PoolUrl, types: typeof appTypes | undefined = appTypes) {
+  let existing = pools.get(role)
   if (!existing) {
     const connectionString = process.env[role]
     if (!connectionString) throw new Error(`Set ${role} (local: pnpm db:env).`)
@@ -38,7 +39,7 @@ function pool(role: PoolUrl, name: string = role, types: typeof appTypes | undef
       query_timeout: 2_000,
       types,
     })
-    pools.set(name, existing)
+    pools.set(role, existing)
   }
   return existing
 }
@@ -48,7 +49,7 @@ export const publicDb = () => pool("DATABASE_URL_PUBLIC")
 /** atlas_app: the request-handling server's writes, each one granted explicitly (ADR-0008). */
 export const appDb = () => pool("DATABASE_URL_APP")
 /** atlas_auth: Better Auth's own role, its tables in schema auth only, with pg's default value types. */
-export const authDb = () => pool("DATABASE_URL_AUTH", "auth", undefined)
+export const authDb = () => pool("DATABASE_URL_AUTH", undefined)
 
 export type Db = pg.Pool | pg.PoolClient
 

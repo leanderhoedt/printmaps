@@ -290,15 +290,19 @@ export const readContentDir = (dir = CONTENT_DIR) =>
       .map((f) => [f, readFileSync(`${dir}/${f}`, "utf8")]),
   )
 
-/** The CLI's connection and mode. Demo mode writes drafts live, so it only ever targets a local database (D-035). */
-export function syncTarget(env: Record<string, string | undefined>) {
+/**
+ * The CLI's connection and mode. Demo mode writes drafts live, so it only ever targets a local database (D-035), or a
+ * hosted development branch whose host the caller names (`--demo-on <host>`, ticket 88).
+ */
+export function syncTarget(env: Record<string, string | undefined>, confirmedHost?: string) {
   // The migration owner's connection: the taxonomy is part of a release, like a migration (ADR-0004, ADR-0008).
   const url = env.DATABASE_URL_ADMIN
   if (!url) throw new Error("Set DATABASE_URL_ADMIN (local: pnpm db:env).")
   const demo = env.DEMO_MODE === "true"
-  if (demo && !["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname))
+  const { hostname, host } = new URL(url)
+  if (demo && !["localhost", "127.0.0.1", "[::1]", confirmedHost].includes(hostname))
     throw new Error(
-      `DEMO_MODE=true syncs draft definitions live, so it only writes to a local database, not ${new URL(url).host}.`,
+      `DEMO_MODE=true syncs draft definitions live, so it only writes to a local database, not ${host} (a development branch: --demo-on ${hostname}).`,
     )
   return { url, demo }
 }
@@ -309,7 +313,8 @@ if (
   realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
 ) {
   try {
-    const { url, demo } = syncTarget(process.env)
+    const flag = process.argv.indexOf("--demo-on")
+    const { url, demo } = syncTarget(process.env, flag > 0 ? process.argv[flag + 1] : undefined)
     const db = new pg.Client({ connectionString: url })
     await db.connect()
     const report = await syncTaxonomy(db, readContentDir(), { demo }).finally(() => db.end())

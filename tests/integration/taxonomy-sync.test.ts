@@ -199,6 +199,12 @@ describe("content:sync target", () => {
       /only writes to a local database, not ep-cool-name\.eu-central-1\.aws\.neon\.tech/,
     )
     expect(syncTarget({ ...env, DEMO_MODE: "false", DATABASE_URL_ADMIN: hosted }).demo).toBe(false)
+    // A hosted development branch only when its host is named on the command line (ticket 88), never another host.
+    const host = "ep-cool-name.eu-central-1.aws.neon.tech"
+    expect(syncTarget({ ...env, DATABASE_URL_ADMIN: hosted }, host).demo).toBe(true)
+    expect(() => syncTarget({ ...env, DATABASE_URL_ADMIN: hosted }, "ep-other.neon.tech")).toThrow(
+      /only writes to a local database/,
+    )
   })
 
   it("needs the migration owner's connection", () => {

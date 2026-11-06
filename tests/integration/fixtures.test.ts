@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process"
 import { afterAll, describe, expect, it } from "vitest"
 
+import { isLocal } from "../../lib/demo-mode"
 import { demoDataProblems, guardMode } from "../../scripts/data-guard"
 import { testDb } from "../support/db"
 
@@ -113,10 +114,10 @@ describe("demo fixtures D01–D22", () => {
   it("`pnpm data:guard` checks any database but the local demo, and fails with the list", () => {
     const local = {
       NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
-      DATABASE_URL_PUBLIC: process.env.DATABASE_URL_PUBLIC,
-      DATABASE_URL_APP: process.env.DATABASE_URL_APP,
-      DATABASE_URL_AUTH: process.env.DATABASE_URL_AUTH,
-      DATABASE_URL_ADMIN: process.env.DATABASE_URL_ADMIN,
+      DATABASE_URL_PUBLIC: "postgres://atlas_public:x@127.0.0.1:55432/atlas",
+      DATABASE_URL_APP: "postgres://atlas_app:x@127.0.0.1:55432/atlas",
+      DATABASE_URL_AUTH: "postgres://atlas_auth:x@127.0.0.1:55432/atlas",
+      DATABASE_URL_ADMIN: "postgres://postgres:x@127.0.0.1:55432/atlas",
     }
     expect(guardMode({ ...local, DEMO_MODE: "true" })).toBe("skip")
     expect(guardMode({ ...local, DEMO_MODE: "false" })).toBe("check")
@@ -147,10 +148,12 @@ describe("demo fixtures D01–D22", () => {
         return { code: e.status, out: e.stderr }
       }
     }
-    expect(run({ DEMO_MODE: "true" })).toEqual({
-      code: 0,
-      out: expect.stringContaining("Local demo"),
-    })
+    // On the local stack the labelled demo skips the check; on a hosted development branch (ticket 88) it never does.
+    expect(run({ DEMO_MODE: "true" })).toEqual(
+      isLocal(process.env.DATABASE_URL_ADMIN)
+        ? { code: 0, out: expect.stringContaining("Local demo") }
+        : { code: 1, out: expect.stringContaining('published demo shop "demo-print-house-01"') },
+    )
     const failed = run({ DEMO_MODE: "true", NEXT_PUBLIC_SITE_URL: "https://atlas.example" })
     expect(failed.code).toBe(1)
     expect(failed.out).toContain('published demo shop "demo-print-house-01"')

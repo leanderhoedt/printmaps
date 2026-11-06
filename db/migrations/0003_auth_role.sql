@@ -1,7 +1,8 @@
 -- Better Auth's own login role (ticket 88 privilege review, owner ruling 2026-11-06 §5, ADR-0008). Until now Better
 -- Auth shared atlas_app, so the credential that files nominations and records staff step-ups could also mint sign-in
 -- tokens and sessions for any account. Now only atlas_auth writes schema auth, and it reaches nothing else: no role,
--- membership, factor, step-up, audit or listing table. atlas_app keeps no right on schema auth at all.
+-- membership, factor, step-up, audit or listing table. atlas_app keeps no right on schema auth at all. Rollback: grant
+-- atlas_app 0001's rights on schema auth again and drop atlas_auth, in a new migration; no data changes.
 do $$
 begin
   if not exists (select from pg_roles where rolname = 'atlas_auth') then

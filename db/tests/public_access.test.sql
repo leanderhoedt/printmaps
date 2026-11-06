@@ -2,6 +2,9 @@
 -- role may read, write and execute in schemas public and auth. A new grant changes these allowlists on purpose, in the
 -- same lane as its review. Everything runs in one transaction that is rolled back. Run: `pnpm test:db`.
 begin;
+-- The checks switch roles. On Neon the migration owner is not a superuser, so it takes membership for this
+-- transaction only (rolled back).
+grant atlas_public to current_user;
 create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
 -- pgTAP's own functions for the role-switched checks; rolled back with everything else.
@@ -26,21 +29,22 @@ select is_empty($$
 select results_eq($$
   select rolname::text collate "default", row(rolcanlogin, rolsuper, rolbypassrls, rolcreaterole, rolcreatedb, rolinherit,
                              has_schema_privilege(rolname, 'public', 'CREATE'))::text
-  from pg_roles where rolname in ('atlas_public', 'atlas_app', 'atlas_operator', 'projection_reader', 'ranking_reader')
+  from pg_roles where rolname in ('atlas_public', 'atlas_app', 'atlas_auth', 'atlas_operator', 'projection_reader', 'ranking_reader', 'staff_registrar')
   order by 1 $$,
-  $$ values ('atlas_app', '(t,f,f,f,f,f,f)'), ('atlas_operator', '(t,f,f,f,f,f,f)'), ('atlas_public', '(t,f,f,f,f,f,f)'),
-            ('projection_reader', '(f,f,f,f,f,f,f)'), ('ranking_reader', '(f,f,f,f,f,f,f)') $$,
+  $$ values ('atlas_app', '(t,f,f,f,f,f,f)'), ('atlas_auth', '(t,f,f,f,f,f,f)'), ('atlas_operator', '(t,f,f,f,f,f,f)'),
+            ('atlas_public', '(t,f,f,f,f,f,f)'), ('projection_reader', '(f,f,f,f,f,f,f)'), ('ranking_reader', '(f,f,f,f,f,f,f)'),
+            ('staff_registrar', '(f,f,f,f,f,f,f)') $$,
   'the login roles and owner roles have no superuser, BYPASSRLS, CREATEROLE, CREATEDB, inheritance or CREATE in public; owners cannot log in');
 
 select ok(not exists (select from pg_auth_members m join pg_roles r on r.oid = m.member
-                      where r.rolname in ('atlas_public', 'atlas_app', 'atlas_operator')),
+                      where r.rolname in ('atlas_public', 'atlas_app', 'atlas_auth', 'atlas_operator')),
   'no login role is a member of another role');
 
 select results_eq($$
   select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(a.attname::text, ',' order by a.attname) collate "default"
   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
   join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
-  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('projection_reader'), ('ranking_reader')) r(role)
+  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('projection_reader'), ('ranking_reader'), ('staff_registrar')) r(role)
   where c.relkind in ('r', 'p', 'v', 'm', 'f') and has_column_privilege(r.role, c.oid, a.attnum, 'SELECT')
   group by 1, 2 order by 1, 2 $$,
   $$ values
@@ -78,13 +82,15 @@ select results_eq($$
     ('projection_reader', 'public.taxonomy_terms', 'active,aliases_fr,aliases_nl,definition,group_id,id,kind,label,sort'),
     ('ranking_reader', 'public.places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,postal_codes,province,reference_point,region,slug,source_id'),
     ('ranking_reader', 'public.shop_ranking_source', 'id,location_precision,name,place_id,published_point'),
-    ('ranking_reader', 'public.shops', 'id,listing_status,location,location_precision,name,place_id') $$,
+    ('ranking_reader', 'public.shops', 'id,listing_status,location,location_precision,name,place_id'),
+    ('staff_registrar', 'public.staff_enrolment_codes', 'code_hash,expires_at,user_id'),
+    ('staff_registrar', 'public.staff_factors', 'id,registered_at,user_id') $$,
   'each role reads exactly its allowlisted columns');
 
 select results_eq($$
   select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(p.priv, ',' order by p.priv)
   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
-  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('projection_reader'), ('ranking_reader')) r(role)
+  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('projection_reader'), ('ranking_reader'), ('staff_registrar')) r(role)
   cross join (values ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) p(priv)
   where c.relkind in ('r', 'p', 'v') and pg_get_userbyid(c.relowner) <> r.role
     and case when p.priv in ('INSERT', 'UPDATE', 'REFERENCES') then has_any_column_privilege(r.role, c.oid, p.priv)
@@ -99,16 +105,18 @@ select results_eq($$
     ('atlas_app', 'public.staff_factors', 'DELETE,INSERT,UPDATE'),
     ('atlas_app', 'public.staff_step_ups', 'DELETE,INSERT,UPDATE'),
     ('atlas_app', 'public.submissions', 'INSERT'),
-    ('atlas_auth', 'auth.account', 'INSERT'),
     ('atlas_auth', 'auth.session', 'DELETE,INSERT,UPDATE'),
     ('atlas_auth', 'auth.user', 'INSERT,UPDATE'),
-    ('atlas_auth', 'auth.verification', 'DELETE,INSERT,UPDATE'),
+    ('atlas_auth', 'auth.verification', 'DELETE,INSERT'),
     ('atlas_operator', 'auth.session', 'DELETE'),
     ('atlas_operator', 'public.audit_events', 'INSERT'),
     ('atlas_operator', 'public.role_assignments', 'DELETE,INSERT'),
     ('atlas_operator', 'public.shop_memberships', 'DELETE,INSERT'),
     ('atlas_operator', 'public.staff_enrolment_codes', 'DELETE,INSERT,UPDATE'),
-    ('atlas_operator', 'public.staff_factors', 'DELETE') $$,
+    ('atlas_operator', 'public.staff_factors', 'DELETE'),
+    ('staff_registrar', 'public.audit_events', 'INSERT'),
+    ('staff_registrar', 'public.staff_enrolment_codes', 'DELETE'),
+    ('staff_registrar', 'public.staff_factors', 'UPDATE') $$,
   'each role writes exactly its allowlisted tables (no TRUNCATE, REFERENCES or TRIGGER for anyone)');
 
 select results_eq($$
@@ -135,7 +143,7 @@ select results_eq($$
   select a.attname::text collate "default" from pg_attribute a
   where a.attrelid = 'auth."user"'::regclass and a.attnum > 0 and not a.attisdropped
     and has_column_privilege('atlas_auth', a.attrelid, a.attnum, 'UPDATE') order by 1 $$,
-  $$ values ('emailVerified'), ('image'), ('name'), ('updatedAt') $$,
+  $$ values ('emailVerified'), ('updatedAt') $$,
   'Better Auth''s role may not change an account''s id or address (no takeover by a changed email)');
 
 -- What Supabase's security advisor checked (ticket 86): every function of ours fixes its search path, so no caller can

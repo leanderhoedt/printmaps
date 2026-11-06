@@ -1,5 +1,6 @@
-// The database toolbox (ticket 80, ADR-0008): `pnpm db:migrate`, `pnpm db:reset` (local only), `pnpm db:env`
-// (local only) and `pnpm test:db`. Migrations are plain SQL files in db/migrations, applied in name order, each in its
+// The database toolbox (tickets 80 and 88, ADR-0008): `pnpm db:migrate`, `pnpm db:reset` (local only), `pnpm db:env`
+// (local only), `pnpm test:db`, and for a hosted development branch `db:passwords` and `db:seed`
+// (docs/review/NEON-CUTOVER.md). Migrations are plain SQL files in db/migrations, applied in name order, each in its
 // own transaction, recorded with a checksum so an applied file can never change silently.
 import { execFileSync } from "node:child_process"
 import { createHash, randomBytes } from "node:crypto"
@@ -90,6 +91,18 @@ async function reset(url: string) {
   await applyPasswords(url, process.env)
   await seedStaffFactor(url, process.env.MFA_ENCRYPTION_KEY)
   return applied
+}
+
+/**
+ * The labelled fixtures on a hosted development branch (ticket 88). Never implied: the caller names the target's host
+ * (`--fixtures-on <host>`), so a production URL in the environment cannot receive fixtures by accident.
+ */
+async function seed(url: string, confirmedHost: string | undefined) {
+  const { hostname } = new URL(url)
+  if (confirmedHost !== hostname)
+    throw new Error(`Refusing: pass --fixtures-on ${hostname} to seed fixtures into that database.`)
+  await run(url, readFileSync("db/seed.sql", "utf8"))
+  await seedStaffFactor(url, process.env.MFA_ENCRYPTION_KEY)
 }
 
 /** The login roles the app and operator use (ADR-0008); their passwords are set here locally, never in a migration. */
@@ -194,9 +207,18 @@ if (
     } else if (command === "env") {
       await env(url)
       console.log("Wrote the local database settings into .env.local.")
+    } else if (command === "passwords") {
+      // The operator's step on a hosted branch: each login role gets the password its DATABASE_URL_* carries.
+      await applyPasswords(url, process.env)
+      console.log(
+        `Set the passwords of ${Object.values(LOGIN_ROLES).join(", ")} where a URL gives one.`,
+      )
+    } else if (command === "seed") {
+      await seed(url, process.argv[3] === "--fixtures-on" ? process.argv[4] : undefined)
+      console.log(`Seeded the labelled fixtures into ${new URL(url).hostname}.`)
     } else if (command === "test") testDb()
     else {
-      console.error("Usage: node scripts/db.ts migrate|reset|env|test")
+      console.error("Usage: node scripts/db.ts migrate|reset|env|passwords|seed|test")
       process.exitCode = 1
     }
   } catch (error) {
