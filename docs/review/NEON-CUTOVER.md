@@ -8,6 +8,13 @@ D-044, ADR-0008, docs/06 release rules. Written 2026-10-31, **before any cutover
 - Development branches only. A production branch, production deployment, live credentials or deleting any Supabase resource needs the owner (CLAUDE.md, owner message §7).
 - No production data exists on Supabase (ticket 85): the cutover moves code and schema, not data.
 
+## Neon tooling
+
+- **Neon CLI** (`neon`, operator machines only), signed in to the Prepta organisation. `.neon` (gitignored) pins the local context: organisation `org-weathered-leaf-88167306`, project `orange-unit-66879651`, a branch.
+- **`neon.ts`** + `@neon/config` (dev dependency): the CLI's policy, `neon config plan` / `apply`. It keeps Neon Managed Auth off and gives throwaway branches a 7-day TTL. The app and CI never read it.
+- **Not used:** `@neon/env` (removed; it injects the owner role's connection string, against the per-role URLs of ADR-0008) and Neon Managed Auth.
+- The app reads only the `DATABASE_URL_*` variables of `.env.example`; CI runs on the Docker stack and needs no Neon account.
+
 ## Owner inputs before step 1
 
 1. The Neon organisation to create the project in, confirmed not PREPTA's.
