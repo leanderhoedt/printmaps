@@ -1,4 +1,4 @@
-# Local development and CI stack (ticket 80, ADR-0008): Postgres 17 + PostGIS + pgTAP, and Mailpit for sign-in mail.
+# Local development and CI stack (ticket 80, ADR-0008): Postgres 18 + PostGIS + pgTAP, and Mailpit for sign-in mail.
 # `pnpm db:start` / `pnpm db:stop`.
 name: print-shop-atlas
 services:

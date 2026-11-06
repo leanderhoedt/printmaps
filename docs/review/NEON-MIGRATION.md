@@ -38,6 +38,6 @@ The migration lane `neon-migration` owns: `db/`, `supabase/`, `compose.yaml`, `l
 
 ## Owner inputs needed
 
-1. **Neon organisation for the dedicated project.** The connected Neon account shows one organisation, "Ella" (Launch plan), and no Print Shop Atlas project. Confirm that "Ella" is not PREPTA's (or create a separate organisation); then ticket 88 creates project `print-shop-atlas` in an EU region (DP-28). Nothing has been created.
-2. **Hosted Supabase:** whether any hosted Supabase project for Print Shop Atlas exists and holds data (ticket 85 needs read access only if it does).
+1. ~~**Neon organisation for the dedicated project.**~~ Resolved 2026-11-06 (D-048): project `print-maps` in the Prepta organisation, verified with the Neon CLI; the Neon MCP connection belongs to another account ("Ella") and is not used. Branch `dev` verified (docs/review/NEON-CUTOVER.md).
+2. ~~**Hosted Supabase:**~~ Resolved 2026-11-06: none exists; ticket 85 closed as `wontfix` with the evidence.
 3. Unchanged from before: SMTP provider (DP-29), Turnstile keys, production domain (D-001). Not needed for local work.

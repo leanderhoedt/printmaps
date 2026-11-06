@@ -425,10 +425,10 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 82 | Server data access on pg: public reads, nominations and caching | A | L | done | 81 |
 | 83 | Better Auth: magic-link sign-in, registration and sessions | A | L | done | 82 |
 | 84 | Staff MFA, set-up codes and admin guard on the new stack | A | L | done | 83 |
-| 85 | Identity and data migration from Supabase | A | M | needs-info | 84 |
+| 85 | Identity and data migration from Supabase | A | M | wontfix | 84 |
 | 86 | Tests, CI and tooling on the new stack | A | M | done | 84 |
 | 87 | Remove Supabase from the codebase | A | S | done | 10, 31, 85, 86 |
-| 88 | Neon development project, cutover and rollback runbook | A | M | needs-info | 87 |
+| 88 | Neon development project, cutover and rollback runbook | A | M | done | 87 |
 | 89 | Place search with a city/nearby scope and an option to widen | B | M | ready-for-agent | 82 |
 <!-- /generated -->
 

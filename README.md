@@ -13,7 +13,7 @@ pnpm install --frozen-lockfile
 pnpm exec playwright install webkit firefox   # browsers for the WebKit and Firefox journey projects
 pnpm bootstrap          # local stack: start (first run builds the database image), .env.local, migrations + demo seed + taxonomy sync
 pnpm check              # format, typecheck, lint, unit tests, contrast
-pnpm test:integration   # database seams against the local stack (REST as anon and as a signed-in user)
+pnpm test:integration   # database seams against the local stack (each login role, real Better Auth sessions)
 pnpm test:db            # pgTAP: grants, RLS, the per-role allowlists and security properties (db/tests)
 pnpm auth:verify        # probes a running site: no auth or database endpoint served, links not spent by a GET
 pnpm build              # needs no network: the fonts are bundled (app/fonts)
@@ -23,6 +23,8 @@ pnpm audit:deps         # dependency audit; fails on high or critical
 pnpm secrets:scan       # gitleaks over the git history (Docker)
 pnpm dev                # http://localhost:3000/shops/demo-print-house-01
 ```
+
+The stack runs Postgres 18, the major the Neon project runs. A checkout started before 2026-11-06 (Postgres 17) moves with `pnpm db:stop && pnpm bootstrap`; the database holds fixtures only. Supabase's local containers are no longer used (ticket 87); a hosted development branch is set up with docs/review/NEON-CUTOVER.md.
 
 `pnpm install` needs the npm registry, or a filled pnpm store with `--offline`, and `playwright install` downloads the browsers once. After that only `pnpm audit:deps` and the first Docker image pulls need the network; on macOS, `sandbox-exec -f scripts/no-network.sb pnpm build` checks the offline build. Also: `pnpm db:migrate` (apply new migrations, keep the data), `pnpm db:reset` (empty database → migrations → demo seed → `pnpm content:sync`), `pnpm content:sync` (taxonomy from `content/taxonomy` into the database; a second run changes nothing), `tests/integration/db-types.test.ts` (fails when a migration changes an enum that `lib/db/types.ts` lists), `PROFILE_EVIDENCE=1 pnpm test:e2e`, `PROFILE09_EVIDENCE=1 pnpm test:e2e` and `CHROME_EVIDENCE=1 pnpm test:e2e` (refresh the ticket 01, 09 and 04 screenshots), `pnpm db:stop`. CI runs the same scripts (`.github/workflows/ci.yml`). The last fresh-clone run, with exit codes, is in `docs/STATUS.md`.
 

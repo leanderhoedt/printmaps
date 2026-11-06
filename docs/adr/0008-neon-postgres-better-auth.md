@@ -18,7 +18,7 @@ So Managed Better Auth cannot satisfy the approved requirements today. The owner
 
 ## Decision
 
-1. **Database: Neon Postgres 17 with PostGIS**, in a dedicated Neon project for Print Shop Atlas only (never a PREPTA project or database). Locally and in CI: the same Postgres major with PostGIS (and pgTAP) in Docker. Version-controlled SQL migrations in `db/migrations/`, applied by a small runner that records each file and its checksum. Because nothing is deployed, the eleven Supabase migrations are ported into a reviewed baseline, then numbered migrations continue from it.
+1. **Database: Neon Postgres with PostGIS**, in a dedicated Neon project for Print Shop Atlas only (never a PREPTA project or database). *(Amended 2026-11-06, D-048: the project is `print-maps` in the Prepta organisation, by the owner's ruling; it shares no database, branch or credential with any other project. It runs Postgres 18, so the local and CI stack moved to 18.)* Locally and in CI: the same Postgres major with PostGIS (and pgTAP) in Docker. Version-controlled SQL migrations in `db/migrations/`, applied by a small runner that records each file and its checksum. Because nothing is deployed, the eleven Supabase migrations are ported into a reviewed baseline, then numbered migrations continue from it.
 2. **Data access: server only, through `pg`**, one pool per database login role. No database API is exposed to browsers (no PostgREST, no anon key). The service-role pattern disappears: each server path uses the least-privileged role that can do its job.
 3. **Security model, ported explicitly** (not assumed to carry over):
 

@@ -1,6 +1,6 @@
 # Neon: development project, cutover and rollback (ticket 88)
 
-D-044, ADR-0008, docs/06 release rules. Written 2026-10-31, **before any cutover**. Nothing here has been run against Neon yet: every hosted step below is PENDING until its result is recorded in LANE-LOG and STATUS.
+D-044, D-047, D-048, ADR-0008, docs/06 release rules. Written 2026-10-31, **before any cutover**. Steps 1–3 ran on the `dev` branch on 2026-11-06 (Results below); steps 4–5 need a deployment, which is not authorised.
 
 ## Scope and limits
 
@@ -29,27 +29,32 @@ D-044, ADR-0008, docs/06 release rules. Written 2026-10-31, **before any cutover
 
 ## 2. Migrate and seed the `dev` branch
 
+Run from a directory whose `.env.local` holds the branch's settings (the operator's own copy, never committed): `DATABASE_URL_ADMIN` and `DATABASE_URL_OPERATOR` on the direct host, `DATABASE_URL_PUBLIC`, `DATABASE_URL_APP` and `DATABASE_URL_AUTH` on the pooled host (`-pooler`), each with its own random password, `?sslmode=verify-full`, and the branch's own `BETTER_AUTH_SECRET`, `MFA_ENCRYPTION_KEY` and `ABUSE_HMAC_SECRET`. Get the owner's URL with `neon connection-string dev --role-name neondb_owner` (never printed into logs).
+
 ```sh
-# Direct (unpooled) connection for DDL; the migration runner records each file with a checksum.
-DATABASE_URL_ADMIN='postgresql://neondb_owner:…@ep-….neon.tech/neondb?sslmode=require' pnpm db:migrate
+pnpm db:migrate                                     # direct host; each file recorded with its checksum
+pnpm db:passwords                                   # each login role gets the password its DATABASE_URL_* carries
+pnpm db:seed --fixtures-on <dev direct host>        # labelled fixtures + the fixture admin's sealed factor; dev only
+DEMO_MODE=true pnpm content:sync --demo-on <dev direct host>   # demo taxonomy live on dev only (D-035)
+pnpm data:guard                                     # must FAIL on dev, listing the fixtures (the guard works)
 ```
 
-- The baseline creates the extensions (`postgis`, `unaccent`, `pgcrypto` in schema `extensions`) and the roles `projection_reader`, `ranking_reader` (no login) and `atlas_public`, `atlas_app`, `atlas_operator` (login, no password yet). If Neon refuses an extension or a role attribute, stop and record it; do not edit an applied migration.
-- Give each login role a long random password, stored only in the secret store and the deployment's environment:
-  `alter role atlas_public password '…'; alter role atlas_app password '…'; alter role atlas_auth password '…'; alter role atlas_operator password '…';`
-  (`pnpm db:reset` and `db:env` refuse non-local hosts on purpose.)
-- Fixtures on `dev` only, never `main`: `psql "$DATABASE_URL_ADMIN" -f db/seed.sql`, then `DATABASE_URL_ADMIN=… pnpm content:sync` and `pnpm data:guard` (the guard must report the labelled fixtures and nothing else).
+- The migrations create the extensions (`postgis`, `unaccent`, `pgcrypto` in schema `extensions`) and the roles; `neondb_owner` creates them (it has CREATEROLE) and takes membership of the owner roles it needs.
+- `db:reset` and `db:env` refuse non-local hosts; `db:seed` and `content:sync --demo-on` refuse any host but the one named on the command line, so production can never receive fixtures from a stray environment.
+- If an applied migration file changes, the runner refuses (checksum). On `dev`, start again with `neon branches reset dev --parent`, then this step.
 
 ## 3. Hosted checks on `dev` (results recorded, not claimed)
 
 | Check | Command | Pass |
 |---|---|---|
-| Security model | `pg_prove -d "$DATABASE_URL_ADMIN" db/tests/*.sql` (needs `pgtap` on Neon; if unavailable, record it and run the S4 integration suite instead) | 50 tests, `Result: PASS` |
-| S4 boundary and auth rules | `.env.local` pointed at the `dev` branch (`DATABASE_URL_*` per role), `pnpm test:integration` | exit 0 |
-| PostGIS parity | the discovery and gazetteer suites inside `pnpm test:integration` (distance order, coverage, place search) | exit 0 |
-| Pooled connections | the app's `DATABASE_URL_PUBLIC`, `DATABASE_URL_APP` and `DATABASE_URL_AUTH` use Neon's pooled host (`-pooler`); one page load and one sign-in through a preview | no "prepared statement" or timeout errors in the logs |
-| Endpoints and cookies | `AUTH_VERIFY_URL=<preview origin> pnpm auth:verify` | 13 checks, 0 failed |
-| Sign-in and MFA | docs/AUTH.md "Verification", hosted checklist | each box ticked with date |
+| Security model and PostGIS | pgTAP from the local db container: `docker compose exec -T -e PGHOST=… -e PGUSER=neondb_owner -e PGPASSWORD=… -e PGDATABASE=neondb -e PGSSLMODE=require db sh -c 'pg_prove /tests/*.sql'` | 54 tests, `Result: PASS` |
+| S4 boundary, sign-in, staff MFA, PostGIS search and gazetteer | `pnpm test:integration` with `.env.local` on `dev` | 110 passed |
+| Public journeys | `pnpm test:e2e` with `.env.local` on `dev` and `DEMO_MODE` off | every explore, profile, share, nomination and visibility test passes; sign-in, admin and the demo ribbon are configuration-blocked (below) |
+| Pooled connections | the run above uses the pooled host for the three app roles | no prepared-statement, startup-parameter or timeout error in the logs |
+| Endpoints and cookies | `pnpm build && pnpm start -p 3200` on `dev`, then `AUTH_VERIFY_URL=http://localhost:3200 pnpm auth:verify` | 13 checks, 0 failed |
+| Sign-in and MFA in the browser | docs/AUTH.md "Verification", hosted checklist | needs Turnstile keys and SMTP on a deployment: PENDING |
+
+**Configuration-blocked, not failed:** with `DEMO_MODE` off (it only runs against local databases, ticket 06) the sign-in form needs Cloudflare Turnstile, so every browser test that signs in answers "The security check didn't go through" (sign-in and admin specs, 37 runs), and the demo ribbon test expects the local demo (12 runs). Sign-in, magic links, sessions, roles, set-up codes, step-ups and MFA are verified on `dev` by the integration suite instead, which uses a stand-in for the bot check and the local Mailpit.
 
 ## 4. Preview deployments
 
@@ -77,8 +82,28 @@ Written before any cutover, as ticket 88 requires.
 - **Back to Supabase:** not a rollback path. No Supabase project holds production data, and the Supabase code is removed (ticket 87); restoring it means reverting the `neon-migration` lane, which needs the owner.
 - **Secrets:** rotating `BETTER_AUTH_SECRET` signs everyone out; losing `MFA_ENCRYPTION_KEY` forces `pnpm roles reset-mfa` for every editor and admin. Back both up in the secret store before cutover.
 
+## 7. Local stack and Neon: the differences
+
+| | Local and CI (Docker) | Neon `dev` |
+|---|---|---|
+| Postgres | 18.6 (`postgres:18-bookworm`) | 18.6 |
+| PostGIS / pgTAP | 3.7.0 / 1.3.4 (PGDG) | 3.6.4 / 1.3.3 |
+| Migration role | `postgres`, superuser | `neondb_owner`: no superuser, CREATEROLE, BYPASSRLS; it takes membership of the roles it switches to or makes owners (migrations, pgTAP) |
+| Login-role passwords | `pnpm db:env` | `pnpm db:passwords` from the operator's `.env.local` |
+| Fixtures and demo taxonomy | `pnpm db:reset` | `pnpm db:seed --fixtures-on`, `content:sync --demo-on` |
+| Demo mode (ribbon, Turnstile stand-in) | on | off: it needs local databases |
+| Connections | direct, `sslmode` off | TLS (`sslmode=verify-full`); app roles through the pooler; round trips of tens of milliseconds, so two tests that loop over many statements allow 30 seconds |
+| Mail | Mailpit | Mailpit in these runs; SMTP needs the owner's provider (DP-29) |
+
 ## Results
 
 | Date | Step | Command | Exit / result |
 |---|---|---|---|
-| — | — | Not run: waiting for the owner's Neon organisation (owner input 1) | PENDING |
+| 2026-11-06 | Verify | `neon me`, `neon orgs list`, `neon projects get orange-unit-66879651` | Prepta (`org-weathered-leaf-88167306`), project `print-maps`, AWS Frankfurt, Postgres 18; the org holds no other project; Neon Managed Auth not configured (`neon config plan`: no changes) |
+| 2026-11-06 | 1 | `neon branches create --name dev --parent main` | `br-weathered-haze-b9u9fe8s`, no TTL; `main` untouched |
+| 2026-11-06 | 2 | migrate, passwords, seed, content sync (after `neon branches reset dev --parent` once, when 0003's comment changed after it was applied) | 0001–0004 applied; 22 shops (17 published), 5 places, 36 terms (5 active), exactly as locally; `data:guard` exit 1 listing the fixtures (expected) |
+| 2026-11-06 | 3 | pgTAP | 54/54, PASS |
+| 2026-11-06 | 3 | `pnpm test:integration` | 110/110 |
+| 2026-11-06 | 3 | `pnpm test:e2e` | 515 passed, 49 configuration-blocked (above), 136 skipped as E2E-SKIPS |
+| 2026-11-06 | 3 | `pnpm auth:verify` against a production build on `dev` | 13/13 |
+| — | 3 | browser sign-in, MFA, SMTP, Turnstile on a deployment | PENDING (no deployment authorised; ticket 66) |
