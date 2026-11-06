@@ -5,7 +5,7 @@ import {
   isPhone,
   JOURNEY,
   once,
-  STORED_POINTS,
+  storedPointsIn,
 } from "./helpers"
 
 // Ticket 08 (FR-006, FR-008, FR-010, FR-013, FR-049; TEST-SEAMS S1, J4): the Explore list renders on the server, works
@@ -101,17 +101,19 @@ test("no Explore payload carries a city-level listing's stored point (ticket 14,
   request,
 }, info) => {
   once(info)
-  // Their cards show the place and the approximate distance only.
-  const stored = [...STORED_POINTS.D10, ...STORED_POINTS.D14]
+  // D10 and D14 are city-level: their cards show the place and the approximate distance only.
   for (const path of [
     "/explore",
     "/explore?place=ghent",
+    "/explore?place=ghent&within=30",
+    "/explore?place=ghent&within=60",
     "/explore?place=ghent&within=all",
     "/explore?place=brussels&within=all",
   ]) {
     const html = await (await request.get(path)).text()
-    expect(html, path).toContain("Demo Home Studio 14")
-    for (const coordinate of stored) expect(html, `${path} ${coordinate}`).not.toMatch(coordinate)
+    for (const name of ["Demo Quick Print 10", "Demo Home Studio 14"])
+      expect(html, path).toContain(name)
+    expect(storedPointsIn(html), path).toEqual([])
   }
 })
 

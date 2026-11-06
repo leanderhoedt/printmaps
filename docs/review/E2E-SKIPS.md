@@ -1,4 +1,4 @@
-# Skipped e2e tests: inventory (2026-10-31)
+# Skipped e2e tests: inventory (2026-10-31; updated 2026-11-06: 145 skips)
 
 Owner request (2026-10-31): inventory the 92 skipped e2e tests, explain each group, and say which must run before launch.
 
@@ -8,7 +8,7 @@ Source: the `pnpm test:e2e` run on the final `t46-press-kit` tree (402 passed, 9
 
 | Group | Tests | Skips | Why | Where it runs |
 |---|---|---|---|---|
-| Once only | 9 tests: `chrome.spec.ts` (no chrome link to a missing route; favicon wiring), `press.spec.ts` (every download serves its file), `shop-profile.spec.ts` S6 (published shop from the database; identical uncacheable 404 for unknown and unpublished slugs; no request variant reaches an unpublished listing; page, HEAD and RSC requests; database passwords and server secrets stay out of client bundles), `sign-in.spec.ts` (no Better Auth or database endpoint is served, ticket 83) | 81 (9 × 9) | `once()` in `tests/e2e/helpers.ts`: HTTP responses, bundle contents and link and favicon wiring give the same answer at every viewport and colour scheme (some use a browser page to read them) | `1440x900-light` |
+| Once only | 10 tests: `chrome.spec.ts` (no chrome link to a missing route; favicon wiring), `explore.spec.ts` (no Explore payload carries a city-level stored point, ticket 14), `press.spec.ts` (every download serves its file), `shop-profile.spec.ts` S6 (published shop from the database; identical uncacheable 404 for unknown and unpublished slugs; no request variant reaches an unpublished listing; page, HEAD and RSC requests; database passwords and server secrets stay out of client bundles), `sign-in.spec.ts` (no Better Auth or database endpoint is served, ticket 83) | 90 (10 × 9) | `once()` in `tests/e2e/helpers.ts`: HTTP responses, bundle contents and link and favicon wiring give the same answer at every viewport and colour scheme (some use a browser page to read them) | `1440x900-light` |
 | Once per engine | 1 test: `shop-profile.spec.ts` S7 (client prefetch and navigation to an unpublished listing end on the 404 page), `@journey` | 9 | `oncePerEngine()`: a browser behaviour that does not depend on the viewport, so once in Chrome, plus WebKit and Firefox | `1440x900-light`, WebKit iPhone 13, Firefox 1280 |
 | Desktop header navigation | 1 test (`chrome.spec.ts:113`) | 4 | Phones show the Menu button instead of inline links (`isPhone`) | The 6 Chrome projects 768 wide and up |
 | Phone menu | 1 test (`chrome.spec.ts:145`, `@journey`) | 7 | Wider screens show the links inline (`!isPhone`); this includes the Firefox 1280 project | The 4 Chrome phone projects and WebKit iPhone 13 |

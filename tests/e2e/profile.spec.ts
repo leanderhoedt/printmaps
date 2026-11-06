@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures"
-import { expectAccessible, expectNoOverflow, JOURNEY, STORED_POINTS } from "./helpers"
+import { expectAccessible, expectNoOverflow, JOURNEY, storedPointsIn } from "./helpers"
 
 // Ticket 09 (FR-014, FR-015, FR-029, FR-042; spec §6; COMPONENT-STATES §4; COPY §6, §7): the complete public profile.
 // PROFILE09_EVIDENCE=1 also writes screenshots to docs/review/evidence/09-shop-profile/ (docs/06 evidence).
@@ -71,14 +71,8 @@ test(
   JOURNEY,
   async ({ page, request }) => {
     // The stored points of D10 and D14 (db/seed.sql) never reach a public payload (FR-014, ADR-0005).
-    for (const [path, coordinates] of [
-      [D14, STORED_POINTS.D14],
-      [D10, STORED_POINTS.D10],
-    ] as const) {
-      const html = await (await request.get(path)).text()
-      for (const coordinate of coordinates)
-        expect(html, `${path} ${coordinate}`).not.toMatch(coordinate)
-    }
+    for (const path of [D14, D10])
+      expect(storedPointsIn(await (await request.get(path)).text()), path).toEqual([])
     await page.goto(D10)
     await expect(page.getByRole("main")).toContainText(
       "Shown at city level. The exact address isn't public.",

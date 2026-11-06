@@ -53,10 +53,13 @@ export const isPhone = (info: TestInfo) => (info.project.use.viewport?.width ?? 
 export const JOURNEY = { tag: "@journey" }
 
 /**
- * The stored points of the city-level fixtures D10 (3.726, 51.05) and D14 (3.73, 51.052), db/seed.sql, as numbers in
- * any notation (trailing zeros or not), never a longer number such as Ghent's reference point 51.054 (ticket 14).
+ * The coordinates of the city-level fixtures' stored points, D10 (3.726, 51.05) and D14 (3.73, 51.052) in db/seed.sql,
+ * that appear in `text`: every decimal number is compared by value, so trailing zeros and float noise
+ * (3.7260000000000004) are caught too (ticket 14). An empty list means no stored point leaked.
  */
-export const STORED_POINTS = {
-  D10: [/(?<![\d.])3\.7260*(?!\d)/, /(?<![\d.])51\.050*(?!\d)/],
-  D14: [/(?<![\d.])3\.730*(?!\d)/, /(?<![\d.])51\.0520*(?!\d)/],
+export function storedPointsIn(text: string): number[] {
+  const stored = [3.726, 51.05, 3.73, 51.052]
+  return [...text.matchAll(/\d+\.\d+/g)]
+    .map((m) => Number(m[0]))
+    .filter((n) => stored.some((s) => Math.abs(n - s) < 1e-6))
 }

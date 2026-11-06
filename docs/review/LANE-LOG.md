@@ -1232,11 +1232,11 @@ Content: ticket 89 (`.scratch/atlas-v1/issues/89-place-search-scope.md`), owner 
 
 ## t14-stored-point-scan
 
-Content: ticket 14 (`.scratch/atlas-v1/issues/14-precision-aware-distance.md`), without the markers. The expected-distance ranking, the displayed distance and the labels came with tickets 08 and 89; this lane adds the scan that no Explore payload (with or without a place, every scope) carries the stored point of a city-level listing, and tightens the profile scan: its strings "3.730" and "51.050" could never match how a number prints. `STORED_POINTS` in `tests/e2e/helpers.ts` matches the exact numbers with or without trailing zeros, never a longer one such as Ghent's reference point. City-level and hidden markers moved to ticket 11, which builds the map.
+Content: ticket 14 (`.scratch/atlas-v1/issues/14-precision-aware-distance.md`), without the markers. The expected-distance ranking, the displayed distance and the labels came with tickets 08 and 89; this lane adds the scan that no Explore payload (with or without a place, every scope) carries the stored point of a city-level listing, and tightens the profile scan: its strings "3.730" and "51.050" could never match how a number prints. `storedPointsIn` in `tests/e2e/helpers.ts` compares every decimal number in a response with the stored coordinates by value, so trailing zeros and float noise are caught and Ghent's reference point (51.054) is not. City-level and hidden markers moved to ticket 11, which builds the map.
 
 | Field | Value |
 |---|---|
 | Commits | the lane's commit (this entry) |
 | Checks | T14_CHECKS |
-| Review | One agent, both axes (a test-only lane): T14_REVIEW |
+| Review | One agent, both axes (a test-only lane), no critical or high: the first matcher (exact-number regexes) missed float noise such as 3.7260000000000004 (medium; now compared by value); ticket 14 still listed the markers as in scope and ticket 11 had only a comment (medium; moved to 14's Out, an acceptance criterion in 11, the API scan handed to 15); lows: D10 not guarded, the 30 and 60 km scopes not scanned, the ADR-0006 criterion without evidence, FR-014 missing from 11's sources (all fixed) |
 | Landed | By `but land t14-stored-point-scan --yes` after `but pull --check` |

@@ -3,7 +3,7 @@
 **Priority:** P0 · **Milestone:** B · Discoverable atlas · **Size:** M
 **Status:** ready-for-agent
 **Blocked by:** 08 (Explore list)
-**Sources:** FR-005 (desktop split, part), FR-009 (selected-shop journey, release-critical), FR-013 · ADR-0006 (`next/dynamic`) · docs/03 mapping · owner D-025 ticket instructions ("Selected shop interaction") · TEST-SEAMS J1 · D-033 (early integrated map-to-profile slice)
+**Sources:** FR-005 (desktop split, part), FR-009 (selected-shop journey, release-critical), FR-013, FR-014 (markers by precision, from ticket 14) · ADR-0006 (`next/dynamic`) · docs/03 mapping · owner D-025 ticket instructions ("Selected shop interaction") · TEST-SEAMS J1 · D-033 (early integrated map-to-profile slice)
 
 **What to build:** An early, tested proof of the release-critical journey: on /explore a live MapLibre map shows the current results; selecting a marker reveals that shop's card with "View profile" and the website action, and the profile opens. The list keeps working if the map never loads.
 
@@ -18,6 +18,7 @@
 - [ ] Selecting a card highlights its marker; selecting a marker marks its card `aria-current`.
 - [ ] With MapLibre blocked, the list and profile links still work without errors.
 - [ ] Markers use the approved marker tokens; the map lives only in a client leaf and loads on demand within the bundle budget.
+- [ ] Markers follow ADR-0005: an exact listing at its published point, a city-level listing at its place's public reference point with the city-level marker style (ADR-0005 §1, §4), a hidden listing without a marker; an e2e test shows D10's marker at Ghent's reference point and checks the marker payload with `storedPointsIn` (`tests/e2e/helpers.ts`). (From ticket 14, 2026-11-06.)
 - [ ] Markers come from the bbox-capped search, never a full-table query (test).
 - [ ] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
 

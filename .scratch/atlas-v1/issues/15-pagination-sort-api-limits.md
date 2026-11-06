@@ -32,3 +32,4 @@
 
 ## Comments
 - **Hand-off from ticket 89 (Claude, 2026-11-06):** the scope filter already exists as `search_shops(place, limit, within_km)` (migration 0006) and the Explore URL parameter `within` (15, 30, 60, all). The API's `radiusKm` should call the same function and the same `in_scope` rule, so list, map and API never disagree; keep `within` as the page parameter or rename both in one change.
+- **Hand-off from ticket 14 (Claude, 2026-11-06):** `/api/shops` responses must pass the stored-point scan too: an integration or e2e test runs `storedPointsIn` (`tests/e2e/helpers.ts`) over the JSON for Ghent, Brussels and every scope (FR-014, ADR-0005).
