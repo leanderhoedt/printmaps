@@ -10,9 +10,9 @@ import { fileURLToPath } from "node:url"
 import pg from "pg"
 
 import { seal } from "../lib/auth/secret-box.ts"
+import { isLocal, targetHost } from "../lib/demo-mode.ts"
 
 const MIGRATIONS = "db/migrations"
-const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/
 
 /** Applies the pending migrations in `dir` to the database at `url`; returns the names it applied. */
 export async function migrate(url: string, dir = MIGRATIONS): Promise<string[]> {
@@ -60,8 +60,8 @@ export async function migrate(url: string, dir = MIGRATIONS): Promise<string[]> 
 
 /** Refuses anything but the local Docker database: reset and env never touch a hosted one. */
 function localOnly(url: string) {
-  const { hostname } = new URL(url)
-  if (!LOCAL.test(hostname)) throw new Error(`Refusing: ${hostname} is not the local database.`)
+  if (!isLocal(url))
+    throw new Error(`Refusing: ${targetHost(url) ?? "that URL"} is not the local database.`)
 }
 
 const withDatabase = (url: string, database: string) => {
@@ -97,10 +97,18 @@ async function reset(url: string) {
  * The labelled fixtures on a hosted development branch (ticket 88). Never implied: the caller names the target's host
  * (`--fixtures-on <host>`), so a production URL in the environment cannot receive fixtures by accident.
  */
+/** The host fixtures may go to: the URL's single host, and only when the caller named it. */
+export function seedTarget(url: string, confirmedHost: string | undefined) {
+  const host = targetHost(url)
+  if (!host)
+    throw new Error("Refusing: the URL has no single host (a host parameter would redirect it).")
+  if (confirmedHost !== host)
+    throw new Error(`Refusing: pass --fixtures-on ${host} to seed fixtures into that database.`)
+  return host
+}
+
 async function seed(url: string, confirmedHost: string | undefined) {
-  const { hostname } = new URL(url)
-  if (confirmedHost !== hostname)
-    throw new Error(`Refusing: pass --fixtures-on ${hostname} to seed fixtures into that database.`)
+  seedTarget(url, confirmedHost)
   await run(url, readFileSync("db/seed.sql", "utf8"))
   await seedStaffFactor(url, process.env.MFA_ENCRYPTION_KEY)
 }
@@ -115,12 +123,16 @@ const LOGIN_ROLES = {
 
 /** Gives each existing login role the password its URL in `env` carries. */
 async function applyPasswords(url: string, env: Record<string, string | undefined>) {
+  const set: string[] = []
   for (const [name, role] of Object.entries(LOGIN_ROLES)) {
     const password = env[name] ? new URL(env[name]!).password : ""
     const exists = (await run(url, "select 1 from pg_roles where rolname = $1", [role])).rowCount
-    if (exists && /^[A-Za-z0-9_-]+$/.test(password))
+    if (exists && /^[A-Za-z0-9_-]+$/.test(password)) {
       await run(url, `alter role ${role} password '${password}'`)
+      set.push(role)
+    }
   }
+  return set
 }
 
 /**
@@ -209,10 +221,14 @@ if (
       console.log("Wrote the local database settings into .env.local.")
     } else if (command === "passwords") {
       // The operator's step on a hosted branch: each login role gets the password its DATABASE_URL_* carries.
-      await applyPasswords(url, process.env)
-      console.log(
-        `Set the passwords of ${Object.values(LOGIN_ROLES).join(", ")} where a URL gives one.`,
-      )
+      const set = await applyPasswords(url, process.env)
+      const skipped = Object.values(LOGIN_ROLES).filter((role) => !set.includes(role))
+      console.log(`Set the passwords of ${set.join(", ") || "no role"}.`)
+      if (skipped.length) {
+        // A missing role or URL, or a password with characters other than letters, digits, - and _.
+        console.error(`Not set: ${skipped.join(", ")}.`)
+        process.exitCode = 1
+      }
     } else if (command === "seed") {
       await seed(url, process.argv[3] === "--fixtures-on" ? process.argv[4] : undefined)
       console.log(`Seeded the labelled fixtures into ${new URL(url).hostname}.`)

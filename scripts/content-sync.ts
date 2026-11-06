@@ -13,6 +13,7 @@ import pg from "pg"
 import { parse } from "yaml"
 
 import type { Enum } from "../lib/db/types.ts"
+import { isLocal, targetHost } from "../lib/demo-mode.ts"
 import { normalize, placeNames } from "../lib/places.ts"
 
 type Kind = Enum<"taxonomy_kind">
@@ -299,10 +300,10 @@ export function syncTarget(env: Record<string, string | undefined>, confirmedHos
   const url = env.DATABASE_URL_ADMIN
   if (!url) throw new Error("Set DATABASE_URL_ADMIN (local: pnpm db:env).")
   const demo = env.DEMO_MODE === "true"
-  const { hostname, host } = new URL(url)
-  if (demo && !["localhost", "127.0.0.1", "[::1]", confirmedHost].includes(hostname))
+  const host = targetHost(url)
+  if (demo && !isLocal(url) && !(host && host === confirmedHost))
     throw new Error(
-      `DEMO_MODE=true syncs draft definitions live, so it only writes to a local database, not ${host} (a development branch: --demo-on ${hostname}).`,
+      `DEMO_MODE=true syncs draft definitions live, so it only writes to a local database, not ${host ?? "that URL"} (a development branch: --demo-on ${host ?? "<its host>"}).`,
     )
   return { url, demo }
 }

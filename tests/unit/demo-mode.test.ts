@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { demoModeProblem } from "../../lib/demo-mode"
+import { demoModeProblem, isLocal, targetHost } from "../../lib/demo-mode"
 
 // Ticket 06 (FR-050): next.config.ts refuses to build or start in demo mode unless the site and the database are local.
 const local = {
@@ -50,5 +50,26 @@ describe("demo-mode guard", () => {
       expect(
         demoModeProblem({ NEXT_PUBLIC_SITE_URL: "https://atlas.example", DEMO_MODE }),
       ).toBeNull()
+  })
+})
+
+describe("which host a connection targets", () => {
+  it("a host parameter can redirect a connection string (pg honours it), so it never counts as local", () => {
+    expect(isLocal("postgres://atlas_app:x@127.0.0.1:55432/atlas")).toBe(true)
+    expect(isLocal("postgres://atlas_app:x@localhost/atlas?host=ep-cool-name.neon.tech")).toBe(
+      false,
+    )
+    expect(targetHost("postgres://u:x@ep-cool-name.neon.tech/db?sslmode=verify-full")).toBe(
+      "ep-cool-name.neon.tech",
+    )
+    expect(targetHost("postgres://u:x@localhost/db?host=ep-cool-name.neon.tech")).toBeNull()
+    expect(targetHost(undefined)).toBeNull()
+    expect(
+      demoModeProblem({
+        ...local,
+        DATABASE_URL_APP: "postgres://atlas_app:x@localhost/atlas?host=ep-cool-name.neon.tech",
+        DEMO_MODE: "true",
+      }),
+    ).toMatch(/DATABASE_URL_APP is not local/)
   })
 })

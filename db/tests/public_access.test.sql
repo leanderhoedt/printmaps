@@ -52,7 +52,6 @@ select results_eq($$
     ('atlas_app', 'public.role_assignments', 'granted_at,granted_by,role,user_id'),
     ('atlas_app', 'public.shop_memberships', 'granted_at,granted_by,shop_id,user_id'),
     ('atlas_app', 'public.sign_in_requests', 'key_hash,requested_at'),
-    ('atlas_app', 'public.staff_enrolment_codes', 'code_hash,expires_at,user_id'),
     ('atlas_app', 'public.staff_factors', 'created_at,id,last_used_step,registered_at,secret_ciphertext,user_id'),
     ('atlas_app', 'public.staff_step_ups', 'factor_id,session_id,user_id,verified_at'),
     ('atlas_app', 'public.submissions', 'created_at,id,name_key,place_id,status'),
@@ -101,7 +100,6 @@ select results_eq($$
     ('atlas_app', 'public.consents', 'INSERT'),
     ('atlas_app', 'public.nomination_requests', 'DELETE,INSERT'),
     ('atlas_app', 'public.sign_in_requests', 'DELETE,INSERT'),
-    ('atlas_app', 'public.staff_enrolment_codes', 'DELETE'),
     ('atlas_app', 'public.staff_factors', 'DELETE,INSERT,UPDATE'),
     ('atlas_app', 'public.staff_step_ups', 'DELETE,INSERT,UPDATE'),
     ('atlas_app', 'public.submissions', 'INSERT'),
@@ -121,7 +119,7 @@ select results_eq($$
 
 select results_eq($$
   select r.role, p.oid::regprocedure::text collate "default" from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator')) r(role)
+  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('staff_registrar')) r(role)
   where n.nspname = 'public' and has_function_privilege(r.role, p.oid, 'EXECUTE') order by 1, 2 $$,
   $$ values
     ('atlas_app', 'register_staff_factor(uuid,text,uuid)'),
@@ -130,8 +128,11 @@ select results_eq($$
     ('atlas_app', 'take_nomination_slot(text)'),
     ('atlas_app', 'take_sign_in_slot(text,text)'),
     ('atlas_operator', 'setup_code_hash(text)'),
-    ('atlas_public', 'search_shops(text,integer)') $$,
-  'each login role executes exactly its allowlisted functions in public');
+    ('atlas_public', 'search_shops(text,integer)'),
+    ('staff_registrar', 'register_staff_factor(uuid,text,uuid)'),
+    ('staff_registrar', 'setup_code_hash(text)'),
+    ('staff_registrar', 'setup_code_valid(uuid,text)') $$,
+  'each login role and the registrar execute exactly their allowlisted functions in public');
 
 select is_empty($$
   select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace

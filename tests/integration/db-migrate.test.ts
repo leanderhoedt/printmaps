@@ -4,7 +4,7 @@ import { join } from "node:path"
 import pg from "pg"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
-import { migrate } from "../../scripts/db"
+import { migrate, seedTarget } from "../../scripts/db"
 
 // Ticket 80 (ADR-0008): version-controlled migrations, each applied once, in name order, in its own transaction, and
 // never silently changed after it was applied. Runs against a scratch database beside the app's.
@@ -68,5 +68,21 @@ describe("db migrate", () => {
     expect(
       await query("select name from public.schema_migrations where name = '0003_c.sql'"),
     ).toEqual([])
+  })
+
+  it("seeds fixtures only into the host named on the command line, never one a host parameter redirects to", () => {
+    const dev =
+      "postgresql://neondb_owner:x@ep-dev.eu-central-1.aws.neon.tech/neondb?sslmode=verify-full"
+    expect(seedTarget(dev, "ep-dev.eu-central-1.aws.neon.tech")).toBe(
+      "ep-dev.eu-central-1.aws.neon.tech",
+    )
+    expect(() => seedTarget(dev, undefined)).toThrow(/--fixtures-on ep-dev/)
+    expect(() => seedTarget(dev, "ep-prod.eu-central-1.aws.neon.tech")).toThrow(/Refusing/)
+    expect(() =>
+      seedTarget(
+        `${dev}&host=ep-prod.eu-central-1.aws.neon.tech`,
+        "ep-dev.eu-central-1.aws.neon.tech",
+      ),
+    ).toThrow(/no single host/)
   })
 })

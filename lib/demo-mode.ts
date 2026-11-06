@@ -4,13 +4,18 @@
 export const isDemoMode = (value: string | undefined) => value === "true"
 
 const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
-export const isLocal = (url: string | undefined) => {
+
+/** The host a URL targets, or null if it has none or a `host` parameter could redirect it (pg honours one). */
+export const targetHost = (url: string | undefined) => {
   try {
-    return LOCAL_HOSTS.includes(new URL(url ?? "").hostname)
+    const parsed = new URL(url ?? "")
+    return parsed.searchParams.has("host") ? null : parsed.hostname
   } catch {
-    return false
+    return null
   }
 }
+
+export const isLocal = (url: string | undefined) => LOCAL_HOSTS.includes(targetHost(url) ?? "")
 
 /**
  * Why this environment may not build or run in demo mode, or null (ticket 06, FR-050). Demo mode needs a local site and

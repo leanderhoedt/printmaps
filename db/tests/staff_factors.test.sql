@@ -9,7 +9,7 @@ create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
 grant usage on schema extensions to atlas_app;
 grant execute on all functions in schema extensions to atlas_app;
-select plan(15);
+select plan(19);
 
 delete from public.staff_enrolment_codes; -- whatever an earlier run left
 insert into public.staff_factors (id, user_id, secret_ciphertext)
@@ -47,6 +47,16 @@ select throws_ok($$ update public.staff_factors set registered_at = null
 select throws_ok($$ update public.staff_factors set registered_at = now()
                     where user_id = 'c0000000-0000-4000-8000-000000000002' $$, '42501', null,
                  'the app cannot register a factor without the set-up code');
+select throws_ok($$ insert into public.staff_factors (user_id, secret_ciphertext, registered_at)
+                    values ('c0000000-0000-4000-8000-000000000005', 'x', now()) $$, '42501', null,
+                 'the app cannot insert a factor already registered');
+select throws_ok($$ select code_hash from public.staff_enrolment_codes $$, '42501', null,
+                 'the app cannot read set-up code hashes (migration 0005)');
+select throws_ok($$ delete from public.staff_enrolment_codes $$, '42501', null,
+                 'the app cannot delete an operator''s set-up code');
+select throws_ok($$ update public.staff_factors set last_used_step = 99999999999
+                    where id = 'f0000000-0000-4000-8000-0000000000e1' $$, '42501', null,
+                 'the app cannot push the replay guard into the future and lock staff out');
 delete from public.staff_factors where id = 'f0000000-0000-4000-8000-0000000000e1';
 reset role;
 select is((select pg_get_userbyid(p.proowner)::text || ',' || p.prosecdef from pg_proc p
