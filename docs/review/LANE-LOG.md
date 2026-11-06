@@ -1236,7 +1236,7 @@ Content: ticket 14 (`.scratch/atlas-v1/issues/14-precision-aware-distance.md`), 
 
 | Field | Value |
 |---|---|
-| Commits | the lane's commit (this entry) |
-| Checks | T14_CHECKS |
+| Commits | `kyo` (scan), `vvo` (review fixes) and the records commit |
+| Checks | `pnpm check` 0 (256 unit) · targeted `explore.spec.ts` + `profile.spec.ts` 155 passed · full `pnpm test:e2e --workers=4` 0 (587 passed, 145 skipped as E2E-SKIPS; 2026-11-07 at load ~20, after an earlier run under load averages near 300 timed out 96 tests and was discarded) · `pnpm secrets:scan` 0. No database or application code changed, so pgTAP and integration were not rerun for this lane (last run on main: 58 and 117) |
 | Review | One agent, both axes (a test-only lane), no critical or high: the first matcher (exact-number regexes) missed float noise such as 3.7260000000000004 (medium; now compared by value); ticket 14 still listed the markers as in scope and ticket 11 had only a comment (medium; moved to 14's Out, an acceptance criterion in 11, the API scan handed to 15); lows: D10 not guarded, the 30 and 60 km scopes not scanned, the ADR-0006 criterion without evidence, FR-014 missing from 11's sources (all fixed) |
 | Landed | By `but land t14-stored-point-scan --yes` after `but pull --check` |
