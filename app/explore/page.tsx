@@ -1,14 +1,15 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
+import { EmptyPanel } from "@/components/discovery/empty-panel"
 import { NoResults } from "@/components/discovery/no-results"
-import { ScopeEmpty } from "@/components/discovery/scope-empty"
 import { SearchForm } from "@/components/discovery/search-form"
 import { ShopCard } from "@/components/discovery/shop-card"
-import { exploreHref, parseQuery, widerScope } from "@/lib/discovery/query"
+import { Button } from "@/components/ui/button"
+import { exploreHref, parseQuery, SCOPES } from "@/lib/discovery/query"
 import { getGazetteer, searchShops } from "@/lib/discovery/search"
 import { around, messages } from "@/lib/messages"
-import { band } from "@/lib/surface"
+import { band, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
 // Ticket 08 (FR-006, FR-008, FR-010, FR-011, FR-032; TEST-SEAMS S1, J4): the Explore list. The URL is the whole state,
@@ -35,8 +36,9 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   const places = await getGazetteer()
   const parsed = parseQuery(await searchParams, places)
   const anchor = places.find((p) => p.slug === parsed.query.place)
-  const { shops, total, everywhere, scope, demo } = await searchShops(parsed.query)
-  // Ticket 89 (D-045): a place search covers the place and nearby; the visitor widens it step by step.
+  const { shops, total, scope, steps, demo } = await searchShops(parsed.query)
+  // Ticket 89 (D-045): a place search covers the place and nearby; the visitor widens it to the next step that adds
+  // shops (a step that reaches no one more is skipped).
   const km = anchor && scope !== null && scope !== "all" ? scope : null
   const count =
     km !== null
@@ -45,13 +47,24 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
           .replace("{km}", String(km))
           .replace("{place}", anchor!.name_en)
       : (total === 1 ? m.countOne : m.countMany).replace("{n}", String(total))
-  const more = everywhere - total
-  const wider = km !== null && more > 0 ? widerScope(km) : null
-  const widen = wider
+  const everywhere = steps?.find((s) => s.scope === "all")?.total ?? total
+  const next =
+    km === null
+      ? undefined
+      : steps?.find((s) => SCOPES.indexOf(s.scope) > SCOPES.indexOf(km) && s.total > total)
+  const widen = next
     ? {
-        href: exploreHref({ ...parsed.query, within: wider }),
-        label: wider === "all" ? m.widenAll : m.widen.replace("{km}", String(wider)),
-        more: (more === 1 ? m.scopeMoreOne : m.scopeMoreMany).replace("{n}", String(more)),
+        href: exploreHref({ ...parsed.query, within: next.scope }),
+        label:
+          next.scope === "all"
+            ? m.widenAll.replace("{n}", String(next.total))
+            : (next.total - total === 1 ? m.widenOne : m.widenMany)
+                .replace("{n}", String(next.total - total))
+                .replace("{km}", String(next.scope)),
+        more: (everywhere - total === 1 ? m.scopeMoreOne : m.scopeMoreMany).replace(
+          "{n}",
+          String(everywhere - total),
+        ),
       }
     : null
   const shown =
@@ -102,7 +115,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
             {widen ? (
               <p className="mt-1 t-caption">
                 {widen.more}{" "}
-                <Link href={widen.href} className="text-link underline underline-offset-3">
+                <Link href={widen.href} className={cn("text-link", underlineLink)}>
                   {widen.label}
                 </Link>
               </p>
@@ -122,12 +135,15 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
             </ol>
           </>
         ) : widen && km !== null ? (
-          <ScopeEmpty
+          <EmptyPanel
+            seed="explore-scope"
             title={m.scopeEmpty.replace("{km}", String(km)).replace("{place}", anchor!.name_en)}
-            more={widen.more}
-            href={widen.href}
-            label={widen.label}
-          />
+          >
+            <p className="relative">{widen.more}</p>
+            <Button asChild variant="secondary" className="relative">
+              <Link href={widen.href}>{widen.label}</Link>
+            </Button>
+          </EmptyPanel>
         ) : (
           <NoResults canClear={Object.keys(parsed.query).length > 0} />
         )}

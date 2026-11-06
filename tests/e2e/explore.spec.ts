@@ -68,23 +68,20 @@ test.describe("place-search scope without JavaScript (ticket 89, D-045)", () => 
       const main = page.getByRole("main")
       await expect(main).toContainText(`${names.length} shops within 15 km of Ghent`)
       await expect(main).toContainText("3 more further away.")
-      await main.getByRole("link", { name: "Include shops up to 30 km away" }).click()
-      await expect(page).toHaveURL(/\/explore\?place=ghent&within=30$/)
-      await main.getByRole("link", { name: "Include shops up to 60 km away" }).click()
+      // 30 km reaches no one more here, so the link goes straight to the step that does, and says how many it adds.
+      await main.getByRole("link", { name: "Include 2 more shops up to 60 km away" }).click()
       await expect(page).toHaveURL(/\/explore\?place=ghent&within=60$/)
       names = await cardNames(page)
       expect(names).toContain("Demo Brussels Print 13")
       expect(names).not.toContain("Demo Imprimerie 11")
       await expect(main).toContainText("1 more further away.")
-      await main.getByRole("link", { name: "Show shops everywhere" }).click()
+      await main.getByRole("link", { name: "Show all 17 shops" }).click()
       await expect(page).toHaveURL(/\/explore\?place=ghent&within=all$/)
       names = await cardNames(page)
       expect(names).toContain("Demo Imprimerie 11")
       expect(names[0]).toBe("Demo Print House 01") // the same order, only more of it
       await expect(main).toContainText(`${names.length} shops listed`)
-      await expect(
-        main.getByRole("link", { name: /Include shops|Show shops everywhere/ }),
-      ).toHaveCount(0)
+      await expect(main.getByRole("link", { name: /^Include \d|^Show all/ })).toHaveCount(0)
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         "href",
         /\/explore\?place=ghent&within=all$/,
@@ -103,9 +100,10 @@ test("an empty scope says so and offers to widen; accessible and without overflo
     "No shops within 15 km of Rotterdam yet.",
   )
   await expect(main).toContainText("17 more further away.")
-  await expect(main.getByRole("link", { name: "Include shops up to 30 km away" })).toHaveAttribute(
+  // Nothing within 30 or 60 km either, so the one step that adds shops is everywhere.
+  await expect(main.getByRole("link", { name: "Show all 17 shops" })).toHaveAttribute(
     "href",
-    "/explore?place=rotterdam&within=30",
+    "/explore?place=rotterdam&within=all",
   )
   await expectAccessible(page)
   await expectNoOverflow(page)

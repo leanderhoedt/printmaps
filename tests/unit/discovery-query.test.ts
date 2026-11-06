@@ -5,7 +5,6 @@ import {
   exploreHref,
   parseQuery,
   serializeQuery,
-  widerScope,
   type DiscoveryQuery,
 } from "../../lib/discovery/query"
 import type { PlaceNames } from "../../lib/places"
@@ -115,9 +114,8 @@ describe("parseQuery and serializeQuery", () => {
 
 // Ticket 89 (D-045): a place search reaches 15 km by default and widens to 30 and 60 km, then everywhere.
 describe("the place-search scope", () => {
-  it("defaults to 15 km, widens step by step, and keeps the default out of the link", () => {
+  it("defaults to 15 km and keeps the default out of the link", () => {
     expect(DEFAULT_SCOPE).toBe(15)
-    expect([15, 30, 60, "all"].map((s) => widerScope(s as never))).toEqual([30, 60, "all", null])
     expect(parseQuery({ place: "ghent" }, PLACES).query).toEqual({ place: "ghent" })
     expect(parseQuery({ place: "ghent", within: "15" }, PLACES).query).toEqual({ place: "ghent" })
     expect(parseQuery({ place: "ghent", within: "60" }, PLACES).query).toEqual({

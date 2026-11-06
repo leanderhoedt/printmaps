@@ -26,7 +26,7 @@ With a search text:
 
 Without a search text, results are ordered by distance to the anchor, then by name, then by the identifier.
 
-**Which shops a place search includes.** Searching for a place lists every shop in that place and every shop whose distance, the same distance used for the order, is within 15 km of the place's centre. You can widen the search to 30 km, then 60 km, then everywhere; each step keeps the order and only adds shops further away. A shop listed at city level is placed by its expected distance, never by its private address.
+**Which shops a place search includes.** Searching for a place lists every shop in that place and every shop whose distance, the same distance used for the order, is within 15 km of the place's centre. You can widen the search to 30 km, then 60 km, then everywhere; each step keeps the same order and adds the shops beyond the previous radius. A step that would add no shop is skipped. A shop listed at city level is placed by its expected distance, never by its private address.
 
 **Never an input:** payment of any kind, claim status and who owns a shop, any relationship with PREPTA, how a capability is evidenced (editor checked, owner reported or imported), photos and other media, how complete a listing is, how many capabilities a shop reports, and how recently a listing changed.
 
@@ -61,7 +61,7 @@ This model has limits:
 
 - A municipality is not a disc. For irregular or off-centre towns, the estimate is better from some directions than from others.
 - Large municipalities carry large uncertainty. A shop that is really downtown can rank behind downtown shops with an exact address. That is the price of privacy, and on average it is fair.
-- On the map, a city-level shop joins the results for the visible area only when the town's reference point is in view and the visible area is at least a quarter of the town's land area. Closer in, the list says so and offers to zoom out: counts never drop the shop silently. A normal search always includes it.
+- On the map, a city-level shop joins the results for the visible area only when the town's reference point is in view and the visible area is at least a quarter of the town's land area. Closer in, the list says so and offers to zoom out: counts never drop the shop silently. A normal search always includes it when it is within the search's reach, at any zoom.
 
 ## Corrections and removal {#corrections}
 

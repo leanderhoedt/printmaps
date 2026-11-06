@@ -8,7 +8,7 @@ import { readGazetteer } from "@/lib/gazetteer"
 import type { PlaceNames } from "@/lib/places"
 import { toShopCapability, type CapabilityRow, type ShopCapability } from "@/lib/shops/profile"
 
-import { DEFAULT_SCOPE, type DiscoveryQuery, type Scope } from "./query"
+import { DEFAULT_SCOPE, SCOPES, type DiscoveryQuery, type Scope } from "./query"
 
 // The Explore search (ticket 08, TEST-SEAMS S1). The order comes from the database's `search_shops` (ADR-0005: ranking
 // distance, then normalised name, then id); this module only adds what the cards show, from the public projections.
@@ -30,14 +30,15 @@ export type ShopResult = {
   capabilities: ShopCapability[]
 }
 /**
- * The first page of results (at most 50, FR-046), how many match in the scope, and how many match everywhere (ticket
- * 89: the difference is what widening adds). `scope` is null for a search without a place, which has none.
+ * The first page of results (at most 50, FR-046) and how many match in the scope. A place search also says how many
+ * shops each scope reaches (ticket 89, D-045), so Explore can offer the next step that adds some; a search without a
+ * place has no scope (`scope` and `steps` null).
  */
 export type SearchResult = {
   shops: ShopResult[]
   total: number
-  everywhere: number
   scope: Scope | null
+  steps: { scope: Scope; total: number }[] | null
   demo: boolean
 }
 
@@ -69,29 +70,34 @@ export async function searchShops(query: DiscoveryQuery): Promise<SearchResult> 
     website: string | null
     is_demo: boolean
   }
-  type Ranked = { id: string; distance_m: number | null; total: number; everywhere: number }
+  type Ranked = { id: string; distance_m: number | null; total: number }
   const scope = query.place ? (query.within ?? DEFAULT_SCOPE) : null
-  const rank = (km: number | null, limit = 50) =>
-    db.query<Ranked>(
-      "select id, distance_m, total, everywhere from public.search_shops($1, $2, $3)",
-      [
-        query.place ?? "", // no slug matches "", so without a place the order is by name alone
-        limit,
-        km,
-      ],
-    )
+  const km = (s: Scope) => (s === "all" ? null : s)
   let ranked: Ranked[]
-  let everywhere: number
+  let steps: SearchResult["steps"] = null
   let shops: Listed[]
   const byShop = new Map<string, ShopCapability[]>()
   try {
-    ranked = (await rank(scope === null || scope === "all" ? null : scope)).rows
-    // An empty scope has no row to carry the count everywhere, so it is counted on its own.
-    everywhere =
-      ranked[0]?.everywhere ??
-      (scope && scope !== "all" ? ((await rank(null, 1)).rows[0]?.total ?? 0) : 0)
+    const [list, counts] = await Promise.all([
+      db.query<Ranked>("select id, distance_m, total from public.search_shops($1, 50, $2)", [
+        query.place ?? "", // no slug matches "", so without a place the order is by name alone
+        scope === null ? null : km(scope),
+      ]),
+      query.place
+        ? db.query<{ km: number | null; shops: number }>(
+            "select km, shops from public.search_scope_counts($1, $2::integer[])",
+            [query.place, SCOPES.map(km)],
+          )
+        : null,
+    ])
+    ranked = list.rows
+    if (counts)
+      steps = SCOPES.map((s) => ({
+        scope: s,
+        total: counts.rows.find((r) => r.km === km(s))?.shops ?? 0,
+      }))
     const ids = ranked.map((r) => r.id)
-    if (!ids.length) return { shops: [], total: 0, everywhere, scope, demo: false }
+    if (!ids.length) return { shops: [], total: 0, scope, steps, demo: false }
     shops = (
       await db.query<Listed>(
         `select id, slug, name, place_name, postal_code, location_precision, website, is_demo
@@ -136,8 +142,8 @@ export async function searchShops(query: DiscoveryQuery): Promise<SearchResult> 
   return {
     shops: results,
     total: ranked[0]!.total,
-    everywhere,
     scope,
+    steps,
     demo: results.some((s) => s.isDemo),
   }
 }

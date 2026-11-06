@@ -10,8 +10,6 @@ import { resolvePlace, type PlaceNames } from "@/lib/places"
 export const SCOPES = [15, 30, 60, "all"] as const
 export type Scope = (typeof SCOPES)[number]
 export const DEFAULT_SCOPE: Scope = 15
-/** The next wider scope, or null when the search already reaches everywhere. */
-export const widerScope = (scope: Scope): Scope | null => SCOPES[SCOPES.indexOf(scope) + 1] ?? null
 
 export type DiscoveryQuery = {
   place?: string // a gazetteer slug

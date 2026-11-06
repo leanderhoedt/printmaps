@@ -141,8 +141,13 @@ describe("Explore search (S1)", () => {
     await denied("select * from public.shop_ranking_source")
     await denied("select location from public.shops")
     await denied("select public.expected_distance_factor(0)")
-    const rows = await search("ghent")
-    expect(Object.keys(rows[0]!).sort()).toEqual(["distance_m", "id", "total"]) // ids, distances and the count only
+    const [row] = await db.asPublic("select * from public.search_shops('ghent')")
+    expect(Object.keys(row!).sort()).toEqual(["distance_m", "id", "total"]) // ids, distances and the count only
+    const [count] = await db.asPublic(
+      "select * from public.search_scope_counts('ghent', array[15])",
+    )
+    expect(Object.keys(count!).sort()).toEqual(["km", "shops"]) // counts only, never a shop
+    await denied("select public.in_scope(true, false, 0, 15)")
   })
 })
 
@@ -150,37 +155,67 @@ describe("Explore search (S1)", () => {
 // request: 15, 30 and 60 km, then everywhere. Inclusion uses the ranking distance (ADR-0005) and the shop's place,
 // never a stored private point; the order inside a scope is the unscoped order.
 describe("Place-search scope (ticket 89, D-045)", () => {
-  type Scoped = Ranked & { everywhere: number }
   const within = (place: string, km: number | null) =>
-    db.asPublic<Scoped>(
-      "select id, distance_m, total, everywhere from public.search_shops($1, 50, $2)",
-      [place, km],
-    )
+    db.asPublic<Ranked>("select * from public.search_shops($1, 50, $2)", [place, km])
+  const counts = async (place: string) =>
+    (
+      await db.asPublic<{ km: number | null; shops: number }>(
+        "select * from public.search_scope_counts($1, array[15, 30, 60, null]::integer[]) order by km nulls last",
+        [place],
+      )
+    ).map((r) => [r.km, r.shops])
   const GHENT = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 18, 19, 21].map(D)
 
-  it("by default lists Ghent and its surroundings only, with the count everywhere", async () => {
+  it("by default lists Ghent and its surroundings only", async () => {
     const rows = await within("ghent", 15)
     expect(rows.map((r) => r.id).sort()).toEqual([...GHENT].sort())
-    expect(rows.every((r) => r.total === GHENT.length && r.everywhere === 17)).toBe(true)
+    expect(rows.every((r) => r.total === GHENT.length)).toBe(true)
+  })
+
+  it("counts what each step reaches, so the page can skip a step that adds nothing", async () => {
+    expect(await counts("ghent")).toEqual([
+      [15, GHENT.length],
+      [30, GHENT.length],
+      [60, GHENT.length + 2], // Brussels (D13) and Antwerp (D12), about 50 km away
+      [null, 17], // and Liège (D11)
+    ])
+    expect(await counts("rotterdam")).toEqual([
+      [15, 0],
+      [30, 0],
+      [60, 0],
+      [null, 17],
+    ])
+    expect(await counts("nowhere")).toEqual([])
   })
 
   it("widens to 30 and 60 km, then everywhere, reproducing the unscoped order at every step", async () => {
     const all = (await search("ghent")).map((r) => r.id)
     for (const [km, expected] of [
       [30, GHENT.length],
-      [60, GHENT.length + 2], // Brussels (D13) and Antwerp (D12), about 50 km away
-      [null, 17], // and Liège (D11)
+      [60, GHENT.length + 2],
+      [null, 17],
     ] as const) {
       const ids = (await within("ghent", km)).map((r) => r.id)
       expect(ids, `${km} km`).toHaveLength(expected)
       expect(ids, `${km} km keeps the order`).toEqual(all.filter((id) => ids.includes(id)))
     }
-    expect(await within("ghent", 60)).not.toContainEqual(expect.objectContaining({ id: D(11) }))
   })
 
   it("always includes the searched place's own shops, however small the radius", async () => {
     const ids = (await within("ghent", 1)).map((r) => r.id)
     expect(ids.sort()).toEqual([...GHENT].sort())
+  })
+
+  it("the ranking distance decides at the boundary: an exact shop's point, a city-level shop's expected distance", async () => {
+    for (const [place, shop] of [
+      ["ghent", D(13)], // exact, in Brussels
+      ["brussels", D(14)], // city level, in Ghent: its expected distance, not a point
+    ] as const) {
+      const meters = (await search(place)).find((r) => r.id === shop)!.distance_m!
+      const ids = async (km: number) => (await within(place, km)).map((r) => r.id)
+      expect(await ids(Math.floor(meters / 1000)), `${place}: just short`).not.toContain(shop)
+      expect(await ids(Math.ceil(meters / 1000)), `${place}: just inside`).toContain(shop)
+    }
   })
 
   it("a city-level listing's private point never decides whether it is in scope", async () => {

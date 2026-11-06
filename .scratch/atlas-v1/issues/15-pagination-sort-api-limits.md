@@ -31,3 +31,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from ticket 89 (Claude, 2026-11-06):** the scope filter already exists as `search_shops(place, limit, within_km)` (migration 0006) and the Explore URL parameter `within` (15, 30, 60, all). The API's `radiusKm` should call the same function and the same `in_scope` rule, so list, map and API never disagree; keep `within` as the page parameter or rename both in one change.
