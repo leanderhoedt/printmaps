@@ -58,8 +58,9 @@ const wholeNumber = (max: number) =>
     .pipe(z.number().min(1).max(max))
 const box = z.string().transform((text, ctx): Box => {
   const read = readBox(text)
-  if (!read) ctx.addIssue({ code: "custom", message: "bbox" })
-  return read!
+  if (read) return read
+  ctx.addIssue({ code: "custom", message: "bbox" })
+  return z.NEVER
 })
 const cursor = z.string().transform((text, ctx) => {
   const decoded = decodeCursor(text)

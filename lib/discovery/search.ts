@@ -219,7 +219,7 @@ export async function searchShops(search: Search): Promise<SearchResult> {
 }
 
 /** A place whose city-level listings a view leaves out under the 25% rule (ADR-0005 §5), and how many. */
-export type LeftOut = { place: string; landAreaKm2: number; shops: number }
+export type LeftOut = { slug: string; place: string; landAreaKm2: number; shops: number }
 
 /**
  * What a view leaves out, per place (ticket 20, D-028): city-level and hidden listings whose place's reference point is
@@ -229,15 +229,17 @@ export async function viewCityLevel(search: Search): Promise<LeftOut[]> {
   if (!search.bbox) return []
   try {
     const { rows } = await publicDb().query<{
+      slug: string
       place: string
       land_area_km2: number
       shops: number
     }>(
-      `select place, land_area_km2, shops from public.search_view_city_level(bbox => $1, processes => $2,
+      `select slug, place, land_area_km2, shops from public.search_view_city_level(bbox => $1, processes => $2,
          products => $3, finishings => $4, regions => $5, in_house => $6)`,
       [search.bbox, ...filterArgs(search)],
     )
     return rows.map((r) => ({
+      slug: r.slug,
       place: r.place,
       landAreaKm2: Number(r.land_area_km2),
       shops: Number(r.shops),

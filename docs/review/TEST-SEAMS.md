@@ -119,7 +119,7 @@ Ghent coordinates are placed so the exact-shop distance order from the Ghent ref
     - a 50 km² bbox around the reference point includes D10;
     - a 30 km² bbox excludes D10, and the response carries `cityLevelOutside: [{place: ghent, count: 1}]` so the UI can show the note;
     - a 50 km² bbox that does not contain the reference point excludes D10.
-    - *Ticket 20 (2026-11-07):* these cases in `tests/integration/discovery.test.ts` ("Results in a view"); the page's note row and Zoom out, the empty view, panning with Back and Forward, and the follow toggle in `tests/e2e/map-results.spec.ts`. The note's counts come from `search_view_city_level` (per place, under the same filters), not from a `cityLevelOutside` field of the API.
+    - *Ticket 20 (2026-11-07):* these cases in `tests/integration/discovery.test.ts` ("Results in a view"); the page's note row and Zoom out, the empty view, panning with Back and Forward, and the follow toggle in `tests/e2e/map-results.spec.ts`. The note's counts and the API's `cityLevelOutside` come from `search_view_city_level` (per place, under the same filters); the API case is in `tests/e2e/api.spec.ts`.
   - **Zoom transitions:** zooming in past the threshold removes D10 from the "in this view" count and shows the note. The note's Zoom out restores D10 in one step, and the count equals the listed cards before and after.
   - **Consistent search:** a place or text search without a bbox (`?q=Ghent`) returns D10 at every zoom, in the same order as the map and list endpoints. On phones, a new search, a `select=D10` link or picking D10 frames the map so D10 is included.
   - The radius facet compares the ranking distance.

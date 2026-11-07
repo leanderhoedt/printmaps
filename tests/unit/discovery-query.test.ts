@@ -4,13 +4,18 @@ vi.mock("server-only", () => ({}))
 const { parseApiQuery } = await import("../../lib/discovery/api-query")
 
 import {
+  boxKm2,
   DEFAULT_SCOPE,
   decodeCursor,
   encodeCursor,
   exploreHref,
   parseQuery,
+  readBox,
+  scaleBox,
   searchFor,
   serializeQuery,
+  zoomToInclude,
+  type Box,
   type FacetOptions,
   type Cursor,
   type DiscoveryQuery,
@@ -444,5 +449,26 @@ describe("the view in the link", () => {
   it("drops and reports a malformed, inverted or too wide view", () => {
     for (const bbox of ["a,b,c,d", "3.8,51,3.7,51.1", "0,40,10,50", "3.7,51,3.8"])
       expect(parseQuery({ bbox }, PLACES), bbox).toMatchObject({ query: {}, dropped: true })
+  })
+
+  it("drops a view that rounding to 3 decimals closes up", () => {
+    expect(parseQuery({ bbox: "3.7101,51,3.7104,51.1" }, PLACES)).toMatchObject({
+      query: {},
+      dropped: true,
+    })
+  })
+
+  it("zooms out about the centre, rounded outward, never past the widest box a search takes", () => {
+    expect(scaleBox([3.7, 51, 3.8, 51.1], 2)).toEqual([3.65, 50.95, 3.85, 51.15])
+    expect(scaleBox([3.7001, 51.0001, 3.7999, 51.0999], 1)).toEqual([3.7, 51, 3.8, 51.1])
+    const widest = scaleBox([4, 50, 4.1, 50.1], 1000)
+    expect(readBox(widest.join(","))).toEqual(widest)
+  })
+
+  it("Zoom out reaches a quarter of the place left out (ADR-0005 §5)", () => {
+    // 30 km² around Ghent's reference point; Ghent is 156 km², so the view must reach 39 km².
+    const view: Box = [3.686, 51.029, 3.764, 51.079]
+    expect(boxKm2(view)).toBeLessThan(39)
+    expect(boxKm2(zoomToInclude(view, 156))).toBeGreaterThanOrEqual(39)
   })
 })

@@ -24,7 +24,7 @@ import {
   MAP_VIEW,
   type MapTokens,
 } from "@/lib/map/atlas-style"
-import { roundBox, type Box } from "@/lib/discovery/query"
+import { MAX_BOX_DEG2, outwardBox, type Box } from "@/lib/discovery/query"
 import { groupMarkers } from "@/lib/map/clusters"
 import type { MapShop } from "@/lib/map/shops"
 import { format, messages } from "@/lib/messages"
@@ -53,6 +53,23 @@ const NARROW_MAP = 480
 const CARD = "[data-shop-card]"
 /** Groups closer than the largest cluster (48px) plus a little air, so no two buttons ever touch. */
 const CLUSTER_RADIUS = 52
+
+/**
+ * What the controls cover: zoom top right on a wide map, bottom right on a narrow one; the follow toggle top left; the
+ * scale and credit along the bottom. Markers are framed inside it, and it is all a view counts (COMPONENT-STATES §3).
+ */
+const paddingFor = (narrow: boolean) =>
+  narrow
+    ? { top: 40, right: 64, bottom: 136, left: 40 }
+    : { top: 104, right: 72, bottom: 48, left: 48 }
+type Padding = ReturnType<typeof paddingFor>
+/** The part of the map the controls leave clear, as the link holds a view. */
+function unobstructed(map: MapLibreMap, padding: Padding): Box {
+  const { clientWidth: w, clientHeight: h } = map.getContainer()
+  const nw = map.unproject([padding.left, padding.top])
+  const se = map.unproject([w - padding.right, h - padding.bottom])
+  return outwardBox([nw.lng, se.lat, se.lng, nw.lat])
+}
 
 const number = (shop: MapShop) => String(shop.position).padStart(2, "0")
 // The name starts with the number the marker shows (WCAG 2.5.3); `aria-pressed` says whether it is selected.
@@ -179,8 +196,11 @@ export function AtlasMap({
   /** The view the link holds, when results follow the map (ticket 20). */
   view?: Box
   onState: (state: "ready" | "failed") => void
-  /** Called with the new view after the visitor moves the map. */
-  onMove?: (view: Box) => void
+  /**
+   * Called with the new view after the visitor moves the map: null when it is wider than a search takes. True when the
+   * page follows it, so the results that come back keep the camera where the visitor put it.
+   */
+  onMove?: (view: Box | null) => boolean
 }) {
   const container = useRef<HTMLDivElement>(null)
   const live = useRef<MapLibreMap | null>(null)
@@ -190,6 +210,9 @@ export function AtlasMap({
   const moved = useRef(onMove)
   const viewNow = useRef(view)
   const fitted = useRef(false)
+  const keepCamera = useRef(false)
+  // The shop whose marker or cluster had focus when the markers were rebuilt, to hand focus back to.
+  const refocus = useRef<string | undefined>(undefined)
   useEffect(() => {
     moved.current = onMove
     viewNow.current = view
@@ -201,10 +224,7 @@ export function AtlasMap({
     if (!root) return
     let map: MapLibreMap
     const narrow = root.clientWidth < NARROW_MAP
-    // Keep markers clear of the control corners: zoom top right on a wide map, bottom right on a narrow one.
-    const padding = narrow
-      ? { top: 40, right: 64, bottom: 136, left: 40 }
-      : { top: 104, right: 72, bottom: 48, left: 48 }
+    const padding = paddingFor(narrow)
     try {
       map = new MapLibreMap({
         container: root,
@@ -215,7 +235,7 @@ export function AtlasMap({
           : first.current.shops.length
             ? boundsOf(first.current.shops)
             : new LngLatBounds(MAP_VIEW),
-        fitBoundsOptions: first.current.view ? { padding: 0 } : { padding, maxZoom: 12 },
+        fitBoundsOptions: first.current.view ? { padding } : { padding, maxZoom: 12 },
         maxBounds: MAP_BOUNDS,
         minZoom: 5,
         maxZoom: 17, // close enough to part shops a few dozen metres apart; one shared point lists instead
@@ -261,17 +281,17 @@ export function AtlasMap({
       setLoaded(true)
     })
     // A visitor's own move (drag, wheel, the zoom buttons) tells the page, which may follow it (ticket 20), once it has
-    // settled, inertia included. Moves the map makes itself (fitting results, a cluster's zoom, centring a popover)
-    // start without an original event and stay quiet.
+    // settled, inertia included. Moves the map makes itself start without an original event and stay quiet, so the
+    // results stay those of the link: fitting results or a view, centring a popover, and a cluster's zoom, which
+    // shows the shops it holds and would otherwise drop a city-level one among them under the 25% rule.
     let byVisitor = false
-    map.on("dragstart", () => (byVisitor = true))
     map.on("movestart", (e) => (byVisitor ||= Boolean(e.originalEvent)))
-    map.on("zoomstart", (e) => (byVisitor ||= Boolean(e.originalEvent)))
     map.on("moveend", () => {
       if (!byVisitor) return
       byVisitor = false
-      const b = map.getBounds()
-      moved.current?.(roundBox([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]))
+      const [west, south, east, north] = unobstructed(map, padding)
+      const fits = (east - west) * (north - south) <= MAX_BOX_DEG2
+      if (moved.current?.(fits ? [west, south, east, north] : null)) keepCamera.current = true
     })
     live.current = map
     const abort = new AbortController()
@@ -288,6 +308,8 @@ export function AtlasMap({
       abort.abort()
       scheme.removeEventListener("change", repaint)
       live.current = null
+      fitted.current = false
+      setLoaded(false)
       map.remove()
     }
   }, [onState])
@@ -299,11 +321,12 @@ export function AtlasMap({
     if (!map || !loaded || !root) return
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     const narrow = root.clientWidth < NARROW_MAP
-    const padding = narrow
-      ? { top: 40, right: 64, bottom: 136, left: 40 }
-      : { top: 104, right: 72, bottom: 48, left: 48 }
-    // New results without a view in the link (another page, another order): show them all, as a new map would.
-    if (fitted.current && !viewNow.current && shops.length)
+    const padding = paddingFor(narrow)
+    // New results without a view in the link (another page, another order): show them all, as a new map would. Not
+    // those that follow the visitor's own move, such as zooming out past the widest view a search takes.
+    const keep = keepCamera.current
+    keepCamera.current = false
+    if (fitted.current && !viewNow.current && !keep && shops.length)
       map.fitBounds(boundsOf(shops), { padding, maxZoom: 12, animate: false })
     fitted.current = true
     // Markers: added last to first, so where two overlap the higher-ranked one is on top.
@@ -527,6 +550,12 @@ export function AtlasMap({
       if (focused) shown(focused)?.focus()
     }
     layout()
+    // Rebuilt under focus (the results followed the map): focus goes back to what stands for the same shop, or to the
+    // map when the shop has left the results.
+    if (refocus.current) {
+      ;(shown(refocus.current) ?? map.getCanvas()).focus({ preventScroll: true })
+      refocus.current = undefined
+    }
 
     // Esc closes the popover and returns focus to what stands for its shop (COMPONENT-STATES §3).
     const onKey = (e: KeyboardEvent) => {
@@ -558,6 +587,9 @@ export function AtlasMap({
     map.on("moveend", cover)
 
     return () => {
+      refocus.current =
+        [...markers.values()].find((x) => x.el === document.activeElement)?.shop.id ??
+        clusters.find((c) => c.el === document.activeElement)?.ids[0]
       cancelAnimationFrame(frame)
       closePopup()
       for (const c of clusters.splice(0)) c.marker.remove()
@@ -573,14 +605,16 @@ export function AtlasMap({
     }
   }, [shops, loaded])
 
-  // The link's view changed without the visitor moving the map (Back, Forward, a Zoom out link): show it.
+  // The link's view changed without the visitor moving the map (Back, Forward, a Zoom out link): show it. Never during
+  // a gesture: the visitor's newer move wins, and reports itself when it settles.
   useEffect(() => {
     const map = live.current
-    if (!map || !loaded || !view) return
-    const b = map.getBounds()
-    const now = roundBox([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()])
+    const root = container.current
+    if (!map || !loaded || !view || !root || map.isMoving()) return
+    const padding = paddingFor(root.clientWidth < NARROW_MAP)
+    const now = unobstructed(map, padding)
     if (now.every((v, i) => Math.abs(v - view[i]!) < 0.002)) return
-    map.fitBounds(view, { padding: 0, animate: false })
+    map.fitBounds(view, { padding, animate: false })
   }, [view, loaded])
 
   // MapLibre makes this element `position: relative`, so it takes its size from the slot, not from inset.

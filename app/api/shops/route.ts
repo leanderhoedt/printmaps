@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import { parseApiQuery } from "@/lib/discovery/api-query"
 import { encodeCursor } from "@/lib/discovery/query"
 import { getFacetOptions } from "@/lib/discovery/facets"
-import { getGazetteer, searchShops, type ShopResult } from "@/lib/discovery/search"
+import { getGazetteer, searchShops, viewCityLevel, type ShopResult } from "@/lib/discovery/search"
 import { safeExternalUrl } from "@/lib/external-link"
 
 /*
@@ -24,13 +24,20 @@ export async function GET(request: NextRequest) {
     const parsed = parseApiQuery(params, places, facets)
     if ("issues" in parsed) return json({ error: "invalid_request", issues: parsed.issues }, 400)
     const { search } = parsed
-    const { shops, total, next } = await searchShops(search)
+    const [{ shops, total, next }, leftOut] = await Promise.all([
+      searchShops(search),
+      viewCityLevel(search),
+    ])
     return json({
       items: shops.map(publicItem),
       total,
       nextCursor: next ? encodeCursor(next) : null,
       place: search.place ?? null,
       radiusKm: search.radiusKm,
+      // Ticket 20 (ADR-0005 §5, TEST-SEAMS S1): with a box, the city-level listings it leaves out, per place.
+      ...(search.bbox && {
+        cityLevelOutside: leftOut.map((p) => ({ place: p.slug, count: p.shops })),
+      }),
     })
   } catch (error) {
     console.error("Shop API search failed", error instanceof Error ? error.message : error)

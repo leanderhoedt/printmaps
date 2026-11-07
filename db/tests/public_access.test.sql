@@ -88,7 +88,7 @@ select results_eq($$
     ('ranking_reader', 'public.places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,postal_codes,province,reference_point,region,slug,source_id'),
     ('ranking_reader', 'public.shop_capabilities', 'provision,shop_id,term_id'),
     ('ranking_reader', 'public.shop_ranking_source', 'id,location_precision,name,place_id,published_point'),
-    ('ranking_reader', 'public.shops', 'id,listing_status,location,location_precision,name,place_id'),
+    ('ranking_reader', 'public.shops', 'exact_lat,exact_lng,id,listing_status,location,location_precision,name,place_id'),
     ('ranking_reader', 'public.taxonomy_terms', 'active,id'),
     ('staff_registrar', 'public.staff_enrolment_codes', 'code_hash,expires_at,user_id'),
     ('staff_registrar', 'public.staff_factors', 'id,registered_at,user_id') $$,

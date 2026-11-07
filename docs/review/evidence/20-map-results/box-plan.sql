@@ -13,18 +13,22 @@ cross join lateral (select id, reference_point from public.places where referenc
                     order by id offset (g % (select count(*) from public.places where reference_point is not null and country = 'BE'))
                     limit 1) pl;
 analyze public.shops;
--- The candidates step of search_shops for a 2 km box in Ghent, as the function runs it.
-explain (analyze, costs off, timing off, summary off)
-with box as (select extensions.st_makeenvelope(3.715, 51.045, 3.735, 51.060, 4326)::extensions.geography as env)
-select s.id from public.shops s join box on true
-where s.listing_status = 'published' and s.location_precision = 'exact' and s.location operator(extensions.&&) box.env
-union all
-select s.id from public.shops s join public.places p on p.id = s.place_id join box on true
-where s.listing_status = 'published' and s.location_precision <> 'exact'
-  and p.reference_point operator(extensions.&&) box.env;
+-- The plans search_shops and search_view_city_level run, as their definer runs them: auto_explain logs each function
+-- body's statement with its plan (nested statements over 1 ms, so the per-row helpers stay out).
+load 'auto_explain';
+set auto_explain.log_min_duration = 1;
+set auto_explain.log_nested_statements = on;
+set auto_explain.log_analyze = on;
+set auto_explain.log_timing = off;
+set auto_explain.log_level = notice;
+set client_min_messages = notice;
 set local role atlas_public;
-explain (analyze, costs off, timing on, summary on)
-  select * from public.search_shops(place_slug => '', bbox => array[3.715, 51.045, 3.735, 51.060]);
-explain (analyze, costs off, timing on, summary on)
-  select * from public.search_shops(place_slug => '', bbox => array[2.6, 49.5, 6.4, 51.5]);
+\echo '== 1. a 2 km box in Ghent'
+select count(*) from public.search_shops(place_slug => '', bbox => array[3.715, 51.045, 3.735, 51.060]);
+\echo '== 2. the widest box a search takes: all of Belgium'
+select count(*) from public.search_shops(place_slug => '', bbox => array[2.6, 49.5, 6.4, 51.5]);
+\echo '== 3. what a 30 km2 view in Ghent leaves out'
+select * from public.search_view_city_level(bbox => array[3.680, 51.029, 3.770, 51.079]);
+\echo '== 4. no box: Ghent within 15 km, as before ticket 20'
+select count(*) from public.search_shops(place_slug => 'ghent', within_km => 15);
 rollback;

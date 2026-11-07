@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation"
 import { Component, useCallback, useState, type ReactNode } from "react"
 
 import { Checkbox } from "@/components/ui/checkbox"
+import { Label } from "@/components/ui/label"
 import { exploreHref, type Box, type DiscoveryQuery } from "@/lib/discovery/query"
+import { checkboxLabel } from "@/lib/field-control"
 import type { MapShop } from "@/lib/map/shops"
 import { messages } from "@/lib/messages"
 import { panel } from "@/lib/surface"
@@ -15,7 +17,8 @@ import { cn } from "@/lib/utils"
 // renders. Loading says so; if the library, WebGL or the chunk fails, the plate stays with the "Map unavailable" note
 // and the list keeps working (COMPONENT-STATES §3 "Map loading", "Map unavailable"). Ticket 20: when the visitor
 // moves the map and "Update results when the map moves" is on (always on phones, where the list follows the view),
-// the view goes into the link as a new history entry, so the results follow and Back returns to the view before.
+// the view goes into the link as a new history entry, so the results follow and Back returns to the view before. A
+// view wider than a search takes (MAX_BOX_DEG2) leaves the box out of the link: the search runs without it.
 const m = messages.explore
 const t = m.map
 const PHONE = "(max-width: 767px)"
@@ -38,23 +41,18 @@ class MapBoundary extends Component<
   }
 }
 
-export function ExploreMap({
-  shops,
-  view,
-  query,
-}: {
-  shops: MapShop[]
-  view?: Box
-  query: DiscoveryQuery
-}) {
+export function ExploreMap({ shops, query }: { shops: MapShop[]; query: DiscoveryQuery }) {
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading")
   const onState = useCallback((next: "ready" | "failed") => setState(next), [])
   const router = useRouter()
   const [follow, setFollow] = useState(true)
   const onMove = useCallback(
-    (next: Box) => {
-      if (!follow && !window.matchMedia(PHONE).matches) return
-      router.push(exploreHref({ ...query, cursor: undefined, bbox: next }), { scroll: false })
+    (next: Box | null) => {
+      if (!follow && !window.matchMedia(PHONE).matches) return false
+      const href = exploreHref({ ...query, cursor: undefined, bbox: next ?? undefined })
+      if (href === exploreHref({ ...query, cursor: undefined })) return false
+      router.push(href, { scroll: false })
+      return true
     },
     [follow, query, router],
   )
@@ -75,18 +73,15 @@ export function ExploreMap({
       ) : (
         <>
           <MapBoundary onFail={() => setState("failed")}>
-            <AtlasMap shops={shops} view={view} onState={onState} onMove={onMove} />
+            <AtlasMap shops={shops} view={query.bbox} onState={onState} onMove={onMove} />
           </MapBoundary>
           {state === "ready" ? (
-            <label
-              className={cn(
-                panel,
-                "absolute top-4 left-4 z-10 inline-flex min-h-11 cursor-pointer items-center gap-2.5 px-3 text-(length:--fs-small) font-medium max-md:hidden",
-              )}
+            <Label
+              className={cn(checkboxLabel, panel, "absolute top-4 left-4 z-10 px-3 max-md:hidden")}
             >
               <Checkbox checked={follow} onCheckedChange={(on) => setFollow(on === true)} />
               {m.followMap}
-            </label>
+            </Label>
           ) : null}
         </>
       )}

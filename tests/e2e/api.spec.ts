@@ -170,6 +170,19 @@ test("takes the box longitude first: Ghent's box has Ghent and no Liège; swappe
   expect((await ok(request, "bbox=51.0,3.65,51.1,3.8")).items).toEqual([])
 })
 
+test("a box names the city-level listings it leaves out, per place (TEST-SEAMS S1)", async ({
+  request,
+}) => {
+  type Outside = Answer & { cityLevelOutside?: { place: string; count: number }[] }
+  const view = async (bbox: string) => (await ok(request, `bbox=${bbox}`)) as Outside
+  // 30 km² around Ghent's reference point, under a quarter of its 156 km²: city-level D10 and hidden D14 stay out.
+  const close = await view("3.686,51.029,3.764,51.079")
+  expect(close.items.map((i) => i.id)).not.toContain(D(10))
+  expect(close.cityLevelOutside).toEqual([{ place: "ghent", count: 2 }])
+  expect((await view("3.674,51.022,3.776,51.086")).cityLevelOutside).toEqual([]) // 50 km²
+  expect(await ok(request, "place=ghent")).not.toHaveProperty("cityLevelOutside")
+})
+
 test("radiusKm compares the ranking distance: city-level D10 joins Brussels' search at its expected distance", async ({
   request,
 }) => {

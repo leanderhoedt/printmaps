@@ -61,18 +61,39 @@ export function boxKm2([west, south, east, north]: Box) {
   return (east - west) * 111.32 * Math.cos(middle) * (north - south) * 111.2
 }
 
-/** The same view zoomed out by `factor` about its centre, kept inside the world and MAX_BOX_DEG2. */
+/**
+ * The same view zoomed out by `factor` about its centre, kept inside the world and MAX_BOX_DEG2, rounded outward so the
+ * link never ends short of the zoom it was asked for.
+ */
 export function scaleBox([west, south, east, north]: Box, factor: number): Box {
-  const f = Math.min(factor, Math.sqrt(MAX_BOX_DEG2 / ((east - west) * (north - south))))
+  const f = Math.min(factor, Math.sqrt(MAX_BOX_DEG2 / ((east - west) * (north - south))) * 0.999)
   const [x, y] = [(west + east) / 2, (south + north) / 2]
   const [w, h] = [((east - west) / 2) * f, ((north - south) / 2) * f]
-  return roundBox([
+  return outwardBox([
     Math.max(x - w, -180),
     Math.max(y - h, -90),
     Math.min(x + w, 180),
     Math.min(y + h, 90),
   ])
 }
+
+/** A box rounded outward to the link's 3 decimals: it never ends short of what it was, and never closes up. */
+export function outwardBox([west, south, east, north]: Box): Box {
+  // The 1e-6 absorbs float noise (51.05 - 0.1 is 50.94999…), so a whole number of thousandths stays itself.
+  const down = (v: number) => Math.floor(v * 1000 + 1e-6) / 1000
+  const up = (v: number) => Math.ceil(v * 1000 - 1e-6) / 1000
+  return [down(west), down(south), up(east), up(north)]
+}
+
+/**
+ * The share of a place's land area a view must cover before its city-level listings count in it (ADR-0005 §5, D-028).
+ * The database applies the same rule (search_shops, search_view_city_level).
+ */
+export const CITY_LEVEL_SHARE = 0.25
+
+/** The view zoomed out about its centre until a place of `km2` counts in it again, with a 20% margin. */
+export const zoomToInclude = (view: Box, km2: number) =>
+  scaleBox(view, Math.sqrt((CITY_LEVEL_SHARE * 1.2 * km2) / boxKm2(view)))
 
 /** A view as the link holds it: 3 decimals (FR-008), about 100 m. */
 export const roundBox = (box: Box) => box.map((v) => Math.round(v * 1000) / 1000) as Box
@@ -208,7 +229,9 @@ export function parseQuery(
   }
   if (params.bbox !== undefined) {
     const box = typeof params.bbox === "string" ? readBox(params.bbox) : null
-    if (box) parsed.query.bbox = roundBox(box)
+    const rounded = box && roundBox(box)
+    // A box that rounding closes up (narrower than about 100 m) is no view.
+    if (rounded && rounded[0] < rounded[2] && rounded[1] < rounded[3]) parsed.query.bbox = rounded
     else parsed.dropped = true
   }
   if (params.inHouse !== undefined) {

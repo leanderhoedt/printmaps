@@ -601,6 +601,16 @@ describe("Results in a view (ticket 20)", () => {
     expect(await leftOut(bbox)).toEqual([])
   })
 
+  it("without a place, a view is ordered by distance from its centre (FR-011)", async () => {
+    const rows = await db.asPublic<Ranked>(
+      "select id, distance_m from public.search_shops(place_slug => '', bbox => $1)",
+      [square(...GHENT_REF, 50)],
+    )
+    const distances = rows.map((r) => r.distance_m!)
+    expect(distances.every((d) => d !== null)).toBe(true)
+    expect(distances).toEqual([...distances].sort((a, b) => a - b))
+  })
+
   it("filters apply to what a view leaves out, as to what it holds", async () => {
     const bbox = square(...GHENT_REF, 30)
     const digital = await db.asPublic<{ place: string; shops: number }>(

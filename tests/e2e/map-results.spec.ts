@@ -5,7 +5,8 @@ import { expectAccessible, expectNoOverflow, isPhone, JOURNEY, once } from "./he
 
 // Ticket 20 (FR-005, FR-008, D-028, ADR-0005 §5; TEST-SEAMS S1 viewport cases): results follow the map. A visitor's
 // move puts the view in the link (3 decimals) as a history entry; the list counts "in this view"; city-level listings
-// the view leaves out are named with a Zoom out that brings them back; an empty view offers Zoom out and Show all.
+// the view leaves out are named with a Zoom out that brings them back; an empty view keeps the map and offers Zoom out
+// and Show all; a view wider than a search takes leaves the link.
 const ready = (page: Page) =>
   expect(page.locator(".atlas-map")).toHaveAttribute("data-state", "ready", { timeout: 20_000 })
 const cardNames = (page: Page) =>
@@ -15,6 +16,9 @@ const countLine = (page: Page) =>
     .getByRole("main")
     .getByRole("status")
     .filter({ hasText: /^\d+ shops? / })
+const mapButton = (page: Page, name: string) =>
+  page.locator(".atlas-map").getByRole("button", { name, exact: true })
+const sort = (page: Page) => page.getByRole("combobox", { name: "Sort" })
 /** Drags the map sideways, as a visitor does with the mouse. */
 async function pan(page: Page, dx: number) {
   const canvas = page.locator(".atlas-map .maplibregl-canvas")
@@ -46,6 +50,8 @@ test(
     await expect(page).toHaveURL(/bbox=-?\d+\.\d{1,3}%2C/)
     await expect(countLine(page)).toHaveText(/match(es)? in this view/)
     const inView = await cardNames(page)
+    const n = Number((await countLine(page).textContent())!.match(/^\d+/)![0])
+    expect(inView).toHaveLength(Math.min(n, 50)) // the count is the cards': one page holds 50
     await page.goBack()
     await expect(page).not.toHaveURL(/bbox=/)
     await expect(countLine(page)).toHaveText(/within 15 km of Ghent/)
@@ -54,6 +60,85 @@ test(
     expect(await cardNames(page)).toEqual(inView)
   },
 )
+
+test("Back and Forward restore a view with its filters and its order", async ({ page }, info) => {
+  test.skip(isPhone(info), "a mouse drag pans on wide screens; phones pan with two fingers")
+  await page.goto("/explore?place=ghent&process=digital")
+  await ready(page)
+  await pan(page, 160)
+  await expect(page).toHaveURL(/process=digital.*bbox=/)
+  await expect(countLine(page)).toHaveText(/in this view/)
+  const followed = await cardNames(page)
+  await sort(page).focus()
+  await sort(page).selectOption("name")
+  await expect(page).toHaveURL(/process=digital.*bbox=.*sort=name/)
+  await expect(page.getByRole("main")).toContainText("Sorted by name")
+  const byName = await cardNames(page)
+  await page.goBack()
+  await expect(page).not.toHaveURL(/sort=name/)
+  await expect.poll(() => cardNames(page)).toEqual(followed)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/explore\?place=ghent&process=digital$/)
+  await expect(countLine(page)).toHaveText(/within 15 km of Ghent/)
+  await page.goForward()
+  await page.goForward()
+  await expect(page).toHaveURL(/process=digital.*bbox=.*sort=name/)
+  await expect.poll(() => cardNames(page)).toEqual(byName)
+})
+
+test("zoomed out past the widest view a search takes, the view leaves the link and the map stays put", async ({
+  page,
+}, info) => {
+  once(info)
+  await page.goto(`/explore?place=ghent&bbox=${square(3.725, 51.054, 30)}`)
+  await ready(page)
+  for (let i = 0; i < 10 && page.url().includes("bbox="); i++) {
+    await mapButton(page, "Zoom out").click()
+    await page.waitForTimeout(500)
+  }
+  await expect(page).not.toHaveURL(/bbox=/)
+  await expect(countLine(page)).toHaveText(/within 15 km of Ghent/)
+  await expect(page.getByRole("main")).not.toContainText("weren't recognised")
+  // Still zoomed out: the new results did not pull the map back to Ghent.
+  const scale = (await page.locator(".maplibregl-ctrl-scale").textContent())!
+  expect(scale).toMatch(/^\d+ km$/)
+  expect(parseInt(scale)).toBeGreaterThanOrEqual(20)
+})
+
+test("the toggle works from the keyboard; off, the zoom buttons leave the link alone; on, they move it", async ({
+  page,
+}, info) => {
+  test.skip(isPhone(info), "phones always follow the map")
+  await page.goto("/explore?place=ghent")
+  await ready(page)
+  const toggle = page.getByRole("checkbox", { name: "Update results when the map moves" })
+  await toggle.focus()
+  await page.keyboard.press("Space")
+  await expect(toggle).not.toBeChecked()
+  const before = page.url()
+  await mapButton(page, "Zoom in").press("Enter")
+  await page.waitForTimeout(800)
+  expect(page.url()).toBe(before)
+  await toggle.focus()
+  await page.keyboard.press("Space")
+  await expect(toggle).toBeChecked()
+  await mapButton(page, "Zoom in").press("Enter")
+  await expect(page).toHaveURL(/bbox=/)
+})
+
+test("when the results change under keyboard focus on the map, focus stays on the map", async ({
+  page,
+}, info) => {
+  test.skip(isPhone(info), "a mouse drag pans on wide screens; phones pan with two fingers")
+  await page.goto("/explore?place=ghent")
+  await ready(page)
+  await pan(page, 160)
+  await expect(page).toHaveURL(/bbox=/)
+  await page.locator(".atlas-map").locator(".map-marker:visible, .map-cluster").first().focus()
+  await page.goBack()
+  await expect(countLine(page)).toHaveText(/within 15 km of Ghent/)
+  await expect(page.locator(".atlas-map :focus")).toHaveCount(1)
+})
 
 test("with the toggle off, moving the map leaves the results and the link alone", async ({
   page,
@@ -78,8 +163,8 @@ test("a view the 25% rule leaves Ghent's city-level shops out of names them; Zoo
     "2 more shops in Ghent are listed at city level. Zoom out to include them.",
   )
   expect(await cardNames(page)).not.toContain("Demo Quick Print 10")
-  await page.getByRole("link", { name: "Zoom out" }).click()
-  await expect(page.getByRole("main")).not.toContainText("listed at city level. Zoom out")
+  await page.getByRole("link", { name: "Zoom out to include them" }).click()
+  await expect(page.getByRole("main")).not.toContainText("listed at city level")
   expect(await cardNames(page)).toEqual(
     expect.arrayContaining(["Demo Quick Print 10", "Demo Home Studio 14"]),
   )
@@ -89,6 +174,8 @@ test("an empty view says so and offers Zoom out and Show all", async ({ page }, 
   once(info)
   await page.goto("/explore?bbox=2.6,49.6,2.7,49.7")
   await expect(page.getByRole("main")).toContainText("No shops in this view")
+  // The map stays, so the visitor can move it back to where the shops are.
+  await expect(page.getByRole("region", { name: "Map of these results" })).toBeVisible()
   await page.getByRole("link", { name: /^Show all \d+$/ }).click()
   await expect(page).toHaveURL(/\/explore$/)
   expect((await cardNames(page)).length).toBeGreaterThan(0)
@@ -108,6 +195,10 @@ test("results in a view are accessible and fit at every width", async ({ page },
     await expect(
       page.getByRole("checkbox", { name: "Update results when the map moves" }),
     ).toHaveCount(0)
+  await expectAccessible(page)
+  await expectNoOverflow(page)
+  await page.goto("/explore?bbox=2.6,49.6,2.7,49.7") // the empty view
+  await expect(page.getByRole("main")).toContainText("No shops in this view")
   await expectAccessible(page)
   await expectNoOverflow(page)
 })

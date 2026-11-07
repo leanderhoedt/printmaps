@@ -1,12 +1,25 @@
 -- Ticket 20 (FR-005, FR-011, D-028, ADR-0005 §5; TEST-SEAMS S1 viewport cases): results follow the map.
--- 1. A box search never reads every listing: GIST indexes on the published exact points and on the places' reference
---    points, and search_shops finds a box's candidates through them before anything else (EXPLAIN in
---    docs/review/evidence/20-map-results/). Same signature, so owner and grants stay.
--- 2. search_view_city_level: per place, the city-level and hidden listings a view leaves out under the 25% rule
+-- 1. A box search never reads every listing. The definer reads shops under its row policy, and a policy keeps any
+--    operator that is not leakproof (PostGIS && among them) from being an index condition, so a GIST index on the
+--    point would never be used. Instead: exact_lng and exact_lat, the published point of an exact listing as plain
+--    numbers (null for every other precision, so no stored private point is copied), behind a btree whose leakproof
+--    float comparisons the policy lets through; places by their reference point (GIST; places have no row filter);
+--    then each candidate looked up by id through shop_ranking_source (uuid equality is leakproof, so it reaches the
+--    primary key past the view's barrier). EXPLAIN as the definer: docs/review/evidence/20-map-results/.
+-- 2. Without a place, a box's distances are measured from its centre (FR-011: "place reference point or map centre"),
+--    so a view's results are ordered by distance from the middle of what the visitor sees.
+-- 3. search_view_city_level: per place, the city-level and hidden listings a view leaves out under the 25% rule
 --    (reference point inside, the view smaller than a quarter of the place's land area), under the same filters, so
 --    Explore can say "1 more shop in Ghent is listed at city level. Zoom out to include it." Counts never drop silently.
--- Rollback: drop search_view_city_level and the three indexes, and recreate 0010's search_shops, in a new migration.
-create index shops_published_exact_location on public.shops using gist (location)
+-- Rollback: drop search_view_city_level, the indexes and the two columns, and recreate 0010's search_shops, in a new
+-- migration.
+alter table public.shops
+  add column exact_lng double precision generated always as
+    (case when location_precision = 'exact' then extensions.st_x(location::extensions.geometry) end) stored,
+  add column exact_lat double precision generated always as
+    (case when location_precision = 'exact' then extensions.st_y(location::extensions.geometry) end) stored;
+grant select (exact_lng, exact_lat) on public.shops to ranking_reader;
+create index shops_published_exact_point on public.shops (exact_lat, exact_lng)
   where listing_status = 'published' and location_precision = 'exact';
 create index shops_published_place on public.shops (place_id) where listing_status = 'published';
 create index places_reference_point on public.places using gist (reference_point);
@@ -36,28 +49,35 @@ language sql stable security definer set search_path = '' as $$
              as m2
     where bbox is not null
   ),
-  -- With a box, only shops whose public geometry is in it can match: found through the GIST indexes, never by reading
-  -- every listing (ticket 20). Exact listings by their point, the others by their place's reference point.
+  -- With a box, only shops whose public geometry is in it can match, found through indexes (point 1): exact listings
+  -- by their published point, the others by their place's reference point.
   candidates as (
-    select s.id from public.shops s join box on true
-    where s.listing_status = 'published' and s.location_precision = 'exact' and s.location operator(extensions.&&) box.env
+    select s.id from public.shops s
+    where bbox is not null and s.listing_status = 'published' and s.location_precision = 'exact'
+      and s.exact_lat between bbox[2] and bbox[4] and s.exact_lng between bbox[1] and bbox[3]
     union all
     select s.id from public.shops s join public.places p on p.id = s.place_id join box on true
     where s.listing_status = 'published' and s.location_precision <> 'exact'
       and p.reference_point operator(extensions.&&) box.env
   ),
+  -- The listings a search reads: all of them, or with a box its candidates only, each by id.
+  source as (
+    select r.* from public.shop_ranking_source r where bbox is null
+    union all
+    select r.* from public.shop_ranking_source r where r.id = any(array(select id from candidates))
+  ),
   scored as (
     select r.id, r.location_precision, p.land_area_km2,
            a.id is not null as anchored,
            r.place_id = a.id as in_place,
-           case when a.reference_point is not null then
-             public.ranking_distance_m(a.reference_point, r.location_precision, r.published_point, p.reference_point,
+           case when anchor.point is not null then
+             public.ranking_distance_m(anchor.point, r.location_precision, r.published_point, p.reference_point,
                                        p.land_area_km2)
            end as distance_m,
            trim(regexp_replace(lower(extensions.unaccent('extensions.unaccent', r.name)), '[^a-z0-9]+', ' ', 'g'))
              collate "C" as name_key,
            g.point
-    from public.shop_ranking_source r
+    from source r
     join public.places p on p.id = r.place_id
     -- The public geometry: what the radius and the box test and, except for a hidden listing, where the marker sits.
     cross join lateral (
@@ -70,11 +90,16 @@ language sql stable security definer set search_path = '' as $$
              greatest(within_km, 0) / 110.0 + 0.01 as reach -- degrees of latitude, with room to spare
       from public.places where slug = place_slug
     ) a on true
+    -- What the distance is measured from: the searched place, or without one the centre of the view (FR-011).
+    cross join lateral (
+      select coalesce(a.reference_point,
+                      (select extensions.st_setsrid(extensions.st_makepoint((west + east) / 2, (south + north) / 2), 4326)
+                                ::extensions.geography from box)) as point
+    ) anchor
     -- A cheap first cut for a radius, before any distance is measured: the ranking distance is never shorter than the
     -- distance to the public geometry (a disc's mean distance is at least the distance to its centre), and a degree of
     -- latitude is more than 110 km, so nothing outside this box of degrees can be in scope. in_scope decides exactly.
-    where (bbox is null or r.id in (select id from candidates))
-      and (within_km is null or a.reference_point is null or r.place_id = a.id
+    where (within_km is null or a.reference_point is null or r.place_id = a.id
            or (abs(extensions.st_y(g.point) - a.lat) <= a.reach
                and abs(extensions.st_x(g.point) - a.lng) <= a.reach / cos(radians(least(abs(a.lat) + a.reach, 89)))))
       and public.listing_matches(r.id, p.region, processes, products, finishings, regions, in_house)
@@ -100,25 +125,28 @@ language sql stable security definer set search_path = '' as $$
   limit least(greatest(coalesce(result_limit, 50), 1), 50)
 $$;
 
-
-
+-- The same 25% rule as search_shops' scoped step, the other way round: what it leaves out. Each place's listings are
+-- counted by place id through the view (an equality its barrier lets through to shops_published_place).
 create function public.search_view_city_level(bbox double precision[], processes text[] default null,
                                               products text[] default null, finishings text[] default null,
                                               regions text[] default null, in_house boolean default false)
-returns table (place text, land_area_km2 double precision, lng double precision, lat double precision, shops bigint)
+returns table (slug text, place text, land_area_km2 double precision, shops bigint)
 language sql stable security definer set search_path = '' as $$
-  select p.name_en, p.land_area_km2, extensions.st_x(p.reference_point::extensions.geometry),
-         extensions.st_y(p.reference_point::extensions.geometry), count(*)
-  from public.shop_ranking_source r
-  join public.places p on p.id = r.place_id
-  where bbox is not null and r.location_precision <> 'exact'
-    and extensions.st_x(p.reference_point::extensions.geometry) between bbox[1] and bbox[3]
-    and extensions.st_y(p.reference_point::extensions.geometry) between bbox[2] and bbox[4]
-    and extensions.st_area(extensions.st_makeenvelope(bbox[1], bbox[2], bbox[3], bbox[4], 4326)::extensions.geography)
-        < 0.25 * p.land_area_km2 * 1e6
-    and public.listing_matches(r.id, p.region, processes, products, finishings, regions, in_house)
-  group by p.id, p.name_en, p.land_area_km2, p.reference_point
-  order by p.name_en
+  select p.slug, p.name_en, p.land_area_km2, n.shops
+  from public.places p
+  cross join (
+    select extensions.st_makeenvelope(bbox[1], bbox[2], bbox[3], bbox[4], 4326)::extensions.geography as env
+  ) box
+  cross join lateral (
+    select count(*) as shops from public.shop_ranking_source r
+    where r.place_id = p.id and r.location_precision <> 'exact'
+      and public.listing_matches(r.id, p.region, processes, products, finishings, regions, in_house)
+  ) n
+  where bbox is not null
+    and p.reference_point operator(extensions.&&) box.env -- through places_reference_point
+    and extensions.st_area(box.env) < 0.25 * p.land_area_km2 * 1e6
+    and n.shops > 0
+  order by p.name_en, p.slug
 $$;
 
 grant create on schema public to ranking_reader;
