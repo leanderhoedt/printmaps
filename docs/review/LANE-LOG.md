@@ -1451,7 +1451,7 @@ Changed tests: new `tests/e2e/map-select.spec.ts` (9), `tests/e2e/map.spec.ts` (
 
 ## t29-og-images
 
-Content: ticket 29 (`.scratch/atlas-v1/issues/29-link-preview-images-home-shop.md`), the owner's "social images" priority. The home page and every shop profile get a 1200×630 PNG link preview: `opengraph-image` routes drawn by Next.js `ImageResponse` (ADR-0009, no new dependency), following the approved designs.
+Content: ticket 29 (`.scratch/atlas-v1/issues/29-og-images-home-shop.md`), the owner's "social images" priority. The home page and every shop profile get a 1200×630 PNG link preview: `opengraph-image` routes drawn by Next.js `ImageResponse` (ADR-0009, no new dependency), following the approved designs.
 
 - **Content.** A shop's preview reads only its published record: place, name, up to three capabilities with a known provision and their evidence wording, the mark, and the maker credit. It carries the demo stamp in demo mode and no contact data.
 - **When a shop is not public.** It gets the profile's own 404 (K-11), and suppression reaches the image through the shop's tags.
@@ -1476,3 +1476,29 @@ Content: ticket 29 (`.scratch/atlas-v1/issues/29-link-preview-images-home-shop.m
 | A missing colour token drew silently in black; crop marks at hand-set numbers; the alt text is the same for every shop; the background differs from the approved design | Low | Throws on a missing token; geometry from one constant; the alt and the background recorded (owner sign-off asked for the background) |
 
 Changed tests: new `tests/integration/og.test.ts` (2), new `tests/e2e/og.spec.ts` (3), new `tests/unit/og-card.test.ts` (2), `tests/e2e/publishing.spec.ts` (the image follows suppression and restore).
+
+## t30-sitemap-robots
+
+Content: ticket 30 (`.scratch/atlas-v1/issues/30-sitemap-robots.md`), the first of the owner's "SEO pages" priority.
+
+- `/sitemap.xml` holds the public pages and exactly the published profiles, read from the published projection at every request.
+- `/robots.txt` keeps crawlers out of `/admin`, `/dashboard`, `/api`, `/report`, the sign-in flow and `/design-system`, and not out of the preview images.
+- An Explore link whose canonical is not the plain `/explore` is noindex.
+- The site's rule (noindex, nofollow until the release gate) lives in `lib/seo.ts`, and no page loosens it.
+- The home, about, methodology and press pages have canonical tags.
+
+| Field | Value |
+|---|---|
+| Commits | `36a36d9` (build); `5f13d46` (review); this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1) | On `5f13d46`: `pnpm check` 0 (303 unit); `pnpm test:integration` 0 (148); `pnpm exec playwright test --workers=3`: 879 passed, 590 skipped (classified), 0 failed; `pnpm budget` 0; `pnpm secrets:scan` no leaks. An earlier full run on `36a36d9` (879 passed, 0 failed) is superseded |
+| Review | Two axes in one pass. One high: the sitemap's list was cached per instance, so a suppression expired it only where it happened, and another instance kept a suppressed shop listed for up to an hour (ADR-0007 amendment). Mediums: noindex on tracking and presentation parameters; noindex assertions that could not fail before launch. All fixed |
+| Landed | By `but land t30-sitemap-robots --yes` after `but pull --check` |
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| A suppressed shop stayed in other instances' cached sitemap | High | Not cached: the published projection is read at every request; `publicTags` keeps `sitemap` for a CDN purge (S6, 64) |
+| Tracking or presentation parameters made /explore noindex | Medium | Noindex by canonical (`exploreRobots`) |
+| The noindex e2e could not fail before launch | Medium | `tests/unit/seo.test.ts` |
+| `/add-shop` in the sitemap; `lastModified` that misses editor edits; no `server-only`; D16 and D20 untested; no canonical on four pages; login and callback dropped the site's nofollow | Low | Fixed |
+
+Changed tests: new `tests/e2e/seo.spec.ts` (3), new `tests/unit/seo.test.ts` (2), `tests/e2e/publishing.spec.ts` (the sitemap follows suppression), `tests/unit/listing-actions.test.ts` (the `sitemap` tag).

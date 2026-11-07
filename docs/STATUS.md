@@ -504,9 +504,22 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
   - **Recorded:**
     - previews already fetched by Facebook, X, Slack and messaging apps stay in their caches after a suppression (the runbook, 64);
     - the images are drawn per request until a rate limit (64).
+- **Ticket 29 landed** (main `fb71644`).
+- **Ticket 30:** sitemap, robots and index eligibility (lane `t30-sitemap-robots`).
+  - **Sitemap.** `/sitemap.xml` holds the public pages and exactly the published profiles, read at every request, so a suppression leaves it at once on every instance.
+  - **robots.txt.** It keeps crawlers out of the admin, the owner dashboard, the API, reports and the sign-in flow, but not out of the previews.
+  - **Explore.** Variants are noindex.
+  - **Site rule.** It sits in one place (`lib/seo.ts`) and stays noindex, nofollow until the release gate.
+  - **Checks on `5f13d46`:**
+    - `pnpm check` 0 (303 unit);
+    - `pnpm test:integration` 0 (148);
+    - full e2e 879 passed, 590 skipped, 0 failed;
+    - `pnpm budget` 0;
+    - `pnpm secrets:scan` no leaks.
+  - **FR states:** FR-042 is implemented for the profiles and the public pages; place and capability pages are 40 and 41.
 - **Next, by the owner's priorities of 2026-11-07** ("filters; responsive map; social images; SEO pages; claims and moderation; Instagram templates; PREPTA owner tools and analytics; final readiness"):
   - responsive map: 20, 28 and 18 done; 34 (landscape phones, safe areas) next in that line; 22 (production tiles) waits on the owner's tile decision;
-  - social images: 29 done; SEO pages next: 30, then 40 and 41; claims and moderation: 32, 33, 39; text search 12 (blocks 19 and 23);
+  - social images: 29 done; SEO pages: 30 done, next 40 and 41; claims and moderation: 32, 33, 39; text search 12 (blocks 19 and 23);
   - owner decisions open: production map tiles; page links or an appending "Show more"; ticket 90's priority; the copy drafts in COPY §5 and §14; ADR-free note in docs/02 rule 9 (native fallback for the filters) for awareness.
 - **External launch requirements, unchanged:** hosted sign-in, Turnstile, SMTP and staff MFA on the hosted stack; production map tiles; domain and legal; production deployment and credentials (owner approval).
 
