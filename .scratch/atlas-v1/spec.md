@@ -389,7 +389,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 36 | Add a shop: entry points on explore and the landing page | D | S | ready-for-agent | 08, 23, 26 |
 | 37 | Duplicate detection | D | M | ready-for-agent | 32 |
 | 38 | Suggest a correction and report a problem | D | M | ready-for-agent | 25, 32 |
-| 39 | Editor claim decisions | D | M | ready-for-agent | 16, 33 |
+| 39 | Editor claim decisions | D | M | done | 16, 33 |
 | 40 | City pages | C | M | ready-for-human | 08, 30 |
 | 41 | Capability pages | C | S | ready-for-human | 40 |
 | 42 | Link-preview images for city and capability pages | C | S | ready-for-agent | 29, 41 |

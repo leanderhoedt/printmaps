@@ -557,9 +557,16 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
   - **Checks on `896f3ae`:** `pnpm check` 0 (313 unit); `pnpm test:integration` 0 (168); `pnpm test:db` PASS; e2e 915 passed with 3 timing failures under load, all passing on rerun (LANE-LOG); `pnpm budget` 0 (four new routes' baselines); `pnpm secrets:scan` no leaks.
   - **Owner decisions open:** Claude's drafts in COPY §8 "Built pages".
   - **FR states:** FR-025 (claim request), FR-014 (the claim action on profiles) and FR-031 (the neutrality line on the claim) are implemented for requests; the decision is 39, document evidence 53.
+- **Ticket 33 landed** (main `2b86dbb`); a test fix for the filters keyboard path landed (main `b0168bf`).
+- **Ticket 39:** editors decide claims (lane `t39-claim-decisions`).
+  - **What it does.** `/admin/claims`: approve a claim (the claimant becomes the listing's one owner; the profile says "Owner claimed") or reject it with a reason; approving over an owner needs an override reason and ends that ownership, with a mail to the replaced owner. Migration 0014 adds the NOLOGIN `claim_reviewer`.
+  - **Checks on `64429e2`:** `pnpm check` 0 (313 unit); `pnpm test:integration` 0 (175); `pnpm test:db` PASS; full e2e 921 passed, 680 skipped, 0 failed; `pnpm budget` 0 (two new routes' baselines); `pnpm secrets:scan` no leaks.
+  - **Owner decisions open:** Claude's drafts in COPY §11 ("About {shop} on Print Shop Atlas" for a replaced owner) and §14 (claims); the rejection mail's "You can reply with more evidence" has no reply path until 53.
+  - **FR states:** FR-025 (decisions, conflicts, hijack prevention), FR-029 ("Owner claimed" label) and FR-024 (decision mails) are implemented; owner editing is 48, document evidence 53.
+- **Claims and moderation priority:** 32, 33 and 39 are done; next in the owner's order are the Instagram templates.
 - **Next, by the owner's priorities of 2026-11-07** ("filters; responsive map; social images; SEO pages; claims and moderation; Instagram templates; PREPTA owner tools and analytics; final readiness"):
   - responsive map: 20, 28 and 18 done; 34 (landscape phones, safe areas) next in that line; 22 (production tiles) waits on the owner's tile decision;
-  - social images: 29 done; SEO pages: 30 done, 40 and 41 built (Ghent's intro and the definitions await approval); claims and moderation: 32 and 33 built, then 39; text search 12 (blocks 19 and 23);
+  - social images: 29 done; SEO pages: 30 done, 40 and 41 built (Ghent's intro and the definitions await approval); claims and moderation: 32, 33 and 39 done; text search 12 (blocks 19 and 23);
   - owner decisions open: production map tiles; page links or an appending "Show more"; ticket 90's priority; the copy drafts in COPY §5 and §14; ADR-free note in docs/02 rule 9 (native fallback for the filters) for awareness.
 - **External launch requirements, unchanged:** hosted sign-in, Turnstile, SMTP and staff MFA on the hosted stack; production map tiles; domain and legal; production deployment and credentials (owner approval).
 

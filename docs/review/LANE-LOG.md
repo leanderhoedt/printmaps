@@ -1639,3 +1639,38 @@ Content: a test fix, the follow-up recorded under t33-request-a-claim. `tests/e2
 | Checks (2026-11-07, Claude) | `pnpm lint` and `pnpm typecheck` 0; the test at 1440 light, 1440 dark and 1280 light, `--repeat-each=3`: 9 passed, after the review fix |
 | Review | Two axes (one reviewer, test-only diff): high: the first wait (`switch` visible) matched the no-JavaScript input too, so it did not wait for hydration; medium: its comment said the same. Both fixed |
 | Landed | By `but land fix-filters-keyboard-flake --yes` after `but pull --check` |
+
+## t39-claim-decisions
+
+Content: ticket 39 (`.scratch/atlas-v1/issues/39-claim-decisions.md`), the "claims and moderation" priority.
+
+- `/admin/claims` lists claims; a claim's page shows the claimant's role and signals (none approves), notes, the listing's current owner and every claim on it, and the decision form.
+- **Approval:** makes the claimant the listing's one owner (a membership, audited by its trigger with the editor as actor). The profile says "Owner claimed · since {date}" at once.
+- **Approving over an owner:** needs an override reason. The previous membership ends, that owner's claim reads as ended, and they are mailed. Without the reason the answer is `needs_override`, so competing claims are never both approved silently.
+- **Rejection:** the claimant gets the reason, never the internal note.
+- **Own claim:** an editor cannot decide their own claim.
+- **Claimant's page:** shows the decision (approved, rejected in the error colour, or ended).
+- **Migration 0014:** adds the NOLOGIN `claim_reviewer`. It is reversible, with the rollback written in it.
+
+| Field | Value |
+|---|---|
+| Commits | `f3d4bf2` (build); `64429e2` (review fixes); this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1) | On `64429e2`: `pnpm check` 0 (313 unit); `pnpm test:integration` 0 (175, and the new file passed a second run without a reset); `pnpm test:db` PASS; full e2e 921 passed, 680 skipped (classified), 0 failed (10.4 min); `pnpm budget` 0; `pnpm secrets:scan` no leaks. The full run on `f3d4bf2` had 2 failures, both in this lane's new tests (a locator matching the route announcer; the admin sweep's timeout too short for its scans), fixed in `64429e2` |
+| JS budget (docs/06) | `/admin/claims` and `/admin/claims/[id]` are new routes: baselines recorded with `pnpm budget --update` |
+| Review | Two axes, one pass: no critical or high. Mediums fixed: an override left the old owner's page saying "You manage" and told them nothing; a rejection showed a success tick; an editor could approve their own claim; the audit test failed on a rerun |
+| Landed | By `but land t39-claim-decisions --yes` after `but pull --check` |
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| An override left the replaced owner's claim "approved" and unmailed | Medium | `ended_at`; "You no longer manage {shop}."; "About {shop} on Print Shop Atlas" mail (Claude's draft) |
+| A rejected decision rendered as a done tick | Medium | A `rejected` step: error colour, ×, `aria-current` |
+| An editor could decide their own claim | Medium | Refused in `decide_claim` (42501), tested |
+| The audit assertion failed on a second run | Medium | Reads from this run's first audit id; per-run addresses; passed twice |
+| No test of two approvals of different claims at once | Low | Added: one owner, one `needs_override` |
+| Override text only in a mutable column | Low | Also in the `claim.approved` event |
+| Rejections expired public cache tags | Low | Approvals only |
+| Repeated queue-card classes; duplicated result type; an alias; unused fields and copy; the badge's type | Low | `queueCard`, `DecisionResult`, `Account`, removed, a union type |
+| Approved and override views unswept; `claim.rejected` unasserted; copy that promised a mailed reason on approval; the page title | Low | Swept, asserted, reworded, "Claim progress" |
+| Likely duplicates and fuller prior ownership | Low | Recorded as not built (37, audit log) |
+
+Changed tests: new `tests/integration/claim-decisions.test.ts` (7), new `tests/e2e/claim-decisions-publishing.spec.ts` (1, `publishing` project), `tests/e2e/admin.spec.ts` (claims in the sweep), `tests/e2e/claims.spec.ts` (decided states), `tests/unit/mail-templates.test.ts`, `db/tests/public_access.test.sql`, `tests/support/staff-session.ts` (`verifiedAccount`).
