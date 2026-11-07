@@ -250,6 +250,48 @@ test("the admin pages are accessible and fit at every width, light and dark", as
       "Ownership overridden: The previous owner sold",
     )
     await sweep("Demo Offset Works 03")
+    // Ticket 43: the social generator with a preview, and each template's PNG at its exact size; a download names its
+    // file. Signed out, the image route is the ordinary 404 (Proxy).
+    await page.goto(
+      "/admin/social?template=printMap&size=post&place=ghent&process=digital&number=1",
+    )
+    await expect(page.getByRole("img", { name: /^The Print Map/ })).toBeVisible()
+    await sweep("Social images")
+    const pngSize = (body: Buffer) => [body.readUInt32BE(16), body.readUInt32BE(20)]
+    for (const [query, size] of [
+      ["template=printMap&size=post&place=ghent", [1080, 1350]],
+      ["template=printMap&size=story&place=ghent", [1080, 1920]],
+      ["template=printMap&size=link&place=ghent", [1200, 630]],
+      ["template=finishing&size=post&finishing=foil", [1080, 1350]],
+      ["template=spotlight&size=post&shop=demo-print-house-01", [1080, 1350]],
+    ] as const) {
+      const response = await page.request.get(`/admin/social/image?${query}`)
+      expect(response.status(), query).toBe(200)
+      expect(response.headers()["content-type"]).toBe("image/png")
+      expect(pngSize(await response.body()), query).toEqual(size)
+    }
+    const download = await page.request.get(
+      "/admin/social/image?template=printMap&size=post&place=ghent&download=1",
+    )
+    expect(download.headers()["content-disposition"]).toBe(
+      'attachment; filename="print-map-ghent-1080x1350.png"',
+    )
+    expect(
+      (
+        await page.request.get(
+          "/admin/social/image?template=printMap&size=story&place=ghent&headline=best%20printers",
+        )
+      ).status(),
+    ).toBe(400) // words the brand never says (COPY §12)
+    const signedOut = await page.context().browser()!.newContext()
+    expect(
+      (
+        await signedOut.request.get(
+          `${new URL(page.url()).origin}/admin/social/image?template=printMap&size=post&place=ghent`,
+        )
+      ).status(),
+    ).toBe(404)
+    await signedOut.close()
   } finally {
     await admin.query('delete from auth."user" where email = any($1)', [claimants]) // their claims go too
     await admin.query("delete from public.submissions where id = any($1::uuid[])", [

@@ -671,6 +671,42 @@
         "refused": "Your session can’t make this decision. Enter a code at two-step verification and try again."
       },
       "endedBadge": "Ownership ended"
+    },
+    "social": {
+      "link": "Social images",
+      "linkBody": "Make Instagram posts and stories, and link cards, from live listing data, and download them.",
+      "title": "Social images",
+      "lede": "Posts, stories and link cards drawn from the published listings. Every number is counted from the database when the image is made.",
+      "templateLabel": "Template",
+      "templates": {
+        "printMap": "The Print Map (city cover)",
+        "finishing": "Finishing Finder",
+        "spotlight": "Shop spotlight"
+      },
+      "sizeLabel": "Size",
+      "sizes": {
+        "post": "Post · 1080 × 1350",
+        "story": "Story or Reel cover · 1080 × 1920",
+        "link": "Link card · 1200 × 630"
+      },
+      "placeLabel": "City",
+      "everywhere": "All places",
+      "processLabel": "Process counted in-house",
+      "finishingLabel": "Finishing",
+      "shopLabel": "Shop",
+      "numberLabel": "Issue number",
+      "headlineLabel": "Headline (optional)",
+      "headlineHelp": "Up to 60 characters; empty uses the template’s own. Words the brand never says (COPY §12) are refused.",
+      "spotlightRule": "Spotlight a shop by an editor’s choice or at the shop’s own request, never for a commercial relationship (methodology).",
+      "make": "Make the image",
+      "download": "Download PNG",
+      "previewTitle": "Preview",
+      "previewAlt": "{template}, {size}",
+      "errors": {
+        "invalid": "Choose a template, a size it comes in, and what it needs: a city, a finishing or a shop.",
+        "headline": "That headline uses words the brand never says. Write it another way.",
+        "empty": "No published shop matches, so there is nothing to count."
+      }
     }
   },
   "claim": {
@@ -760,5 +796,23 @@
     "rejectedOn": "Not approved · {date}",
     "endedTitle": "You no longer manage {shop}.",
     "endedLede": "An editor gave the listing to another account on {date}."
+  },
+  "social": {
+    "printMapSeries": "The Print Map — No. {n}",
+    "printMapAsk": "Where do people print in",
+    "storyHeadline": "where people print",
+    "shopsMapped": "shops mapped",
+    "demoShopsMapped": "demo shops mapped",
+    "inHouse": "{m} print {process} in-house",
+    "plate": "Plate {n} — {place}",
+    "dashed": "Dashed marker: a shop shown at city level, not its address",
+    "cta": "Explore the map · link in bio",
+    "finishingSeries": "{place} — No. {n}",
+    "finishingTitle": "Finishing Finder:",
+    "reportIt": "Shops that report it",
+    "notGuarantee": "As reported by each shop, not a quality guarantee.",
+    "spotlightSeries": "Shop spotlight — No. {n}",
+    "counts": "Counts from Print Shop Atlas, {date}",
+    "demoCounts": "Counts from demo fixtures, {date}"
   }
 }

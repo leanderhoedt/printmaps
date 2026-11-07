@@ -81,6 +81,10 @@ export default async function AdminPage() {
             })}
           </span>
         </Link>
+        <Link href="/admin/social" className={cn(queueCard, "mt-4")}>
+          <span className="t-h3">{m.social.link}</span>
+          <span>{m.social.linkBody}</span>
+        </Link>
         <div className={cn(panel, "mt-4 grid max-w-reading justify-items-start gap-2 p-8")}>
           <InboxIcon aria-hidden="true" className="size-8 text-cobalt" strokeWidth={1.5} />
           <p className="font-semibold">{m.queuesEmptyTitle}</p>

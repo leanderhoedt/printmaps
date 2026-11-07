@@ -21,8 +21,8 @@ const INNER = CARD.width - 2 * CARD.pad
 const t = messages.og
 
 type Font = { name: string; data: Buffer; weight: 400 | 500 | 600 | 700; style: "normal" }
-type Palette = Record<
-  "paper" | "panel" | "ink" | "muted" | "line" | "vermillionInk" | "ground",
+export type Palette = Record<
+  "paper" | "panel" | "ink" | "muted" | "line" | "vermillion" | "vermillionInk" | "ground",
   string
 >
 
@@ -59,6 +59,7 @@ function palette(css: string): Palette {
     ink: token(light, "ink"),
     muted: token(light, "muted"),
     line: token(light, "line"),
+    vermillion: token(light, "vermillion"),
     vermillionInk: token(light, "vermillion-ink"),
     ground: token(dark, "paper"),
   }
@@ -69,7 +70,8 @@ function palette(css: string): Palette {
 let inputs:
   | Promise<{ fonts: Font[]; colours: Palette; marks: { colour: string; reversed: string } }>
   | undefined
-const load = () =>
+/** The faces, the brand's colours and the marks, shared with the social templates (ticket 43). */
+export const load = () =>
   (inputs ??= (async () => {
     const cwd = process.cwd()
     const [fonts, css, colour, reversed] = await Promise.all([
@@ -102,7 +104,7 @@ const load = () =>
 /** The faces the cards use (ADR-0009: WOFF, as Satori reads no WOFF2). */
 export const ogFonts = async () => (await load()).fonts
 
-const mono = {
+export const mono = {
   fontFamily: "IBM Plex Mono",
   fontWeight: 400,
   letterSpacing: 1,
@@ -110,10 +112,14 @@ const mono = {
   whiteSpace: "nowrap",
 } as const
 /** One line that ends in an ellipsis when it is too long for its box. */
-const oneLine = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } as const
+export const oneLine = {
+  whiteSpace: "nowrap",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+} as const
 
 /** The demo stamp, until the atlas holds real data (COPY §10). */
-const Stamp = ({ colour }: { colour: string }) => (
+export const Stamp = ({ colour }: { colour: string }) => (
   <div
     style={{
       ...mono,
