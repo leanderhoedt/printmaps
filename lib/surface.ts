@@ -8,3 +8,6 @@ export const cardTitle = "font-display text-(length:--fs-title-sm) font-bold"
 export const underlineLink = "underline underline-offset-3"
 /** The small label link back to the page above (admin pages). */
 export const backLink = `t-label text-muted-foreground ${underlineLink}`
+/** An applied filter (COMPONENT-STATES §2 "Applied pill"): sage fill, ink label, a remove control at its end. */
+export const appliedPill =
+  "inline-flex min-h-9 items-center gap-1 rounded-full bg-sage pr-1 pl-3 text-(length:--fs-small) font-medium text-ink"

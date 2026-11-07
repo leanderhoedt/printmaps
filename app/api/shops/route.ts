@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 
 import { encodeCursor, parseApiQuery } from "@/lib/discovery/query"
+import { getFacetOptions } from "@/lib/discovery/facets"
 import { getGazetteer, searchShops, type ShopResult } from "@/lib/discovery/search"
 import { safeExternalUrl } from "@/lib/external-link"
 
@@ -18,7 +19,8 @@ export async function GET(request: NextRequest) {
   // Read before the try: reading the query is what tells Next.js this route cannot be prerendered.
   const params = new URLSearchParams(request.nextUrl.search)
   try {
-    const parsed = parseApiQuery(params, await getGazetteer())
+    const [places, facets] = await Promise.all([getGazetteer(), getFacetOptions()])
+    const parsed = parseApiQuery(params, places, facets)
     if ("issues" in parsed) return json({ error: "invalid_request", issues: parsed.issues }, 400)
     const { search } = parsed
     const { shops, total, next } = await searchShops(search)

@@ -274,6 +274,30 @@
         "northSea": "North Sea"
       },
       "clusterList": "{n} shops here"
+    },
+    "filters": {
+      "title": "Filters",
+      "open": "Filters",
+      "openCount": "Filters ({n})",
+      "process": "Process",
+      "product": "Product",
+      "finishing": "Finishing",
+      "region": "Region",
+      "inHouse": "In-house only",
+      "inHouseHelp": "Only shops that do this work themselves. Outsourced and unconfirmed are hidden.",
+      "apply": "Apply filters",
+      "hintAny": "Any selected",
+      "hintProcess": "process",
+      "hintAll": "all",
+      "hintRest": "selected groups must match",
+      "applied": "Applied filters",
+      "remove": "Remove {value} filter",
+      "clearAll": "Clear all",
+      "reset": "Reset",
+      "showOne": "Show 1 shop",
+      "showMany": "Show {n} shops",
+      "showResults": "Show results",
+      "counting": "Counting shops…"
     }
   },
   "profile": {

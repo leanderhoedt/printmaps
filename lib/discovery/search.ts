@@ -60,16 +60,30 @@ export async function getGazetteer(): Promise<PlaceNames[]> {
   return places
 }
 
+/** The filter arguments of both search functions: term ids per facet, region names, in-house only (ticket 13). */
+const filterArgs = (search: Search) => [
+  search.terms?.process ?? null,
+  search.terms?.product ?? null,
+  search.terms?.finishing ?? null,
+  search.regions ?? null,
+  search.inHouse ?? false,
+]
+
 /**
- * How many shops each scope reaches from a place (ticket 89, D-045), so Explore can offer the next step that adds some.
+ * How many shops each scope reaches from a place (ticket 89, D-045), under the search's filters (ticket 13), so
+ * Explore can offer the next step that adds some.
  * Not cached, for the same reason as the search.
  */
-export async function scopeSteps(place: string): Promise<{ scope: Scope; total: number }[]> {
+export async function scopeSteps(
+  place: string,
+  search: Search,
+): Promise<{ scope: Scope; total: number }[]> {
   const km = (s: Scope) => (s === "all" ? null : s)
   try {
     const { rows } = await publicDb().query<{ km: number | null; shops: number }>(
-      "select km, shops from public.search_scope_counts($1, $2::integer[])",
-      [place, SCOPES.map(km)],
+      `select km, shops from public.search_scope_counts(place_slug => $1, steps_km => $2::integer[],
+         processes => $3, products => $4, finishings => $5, regions => $6, in_house => $7)`,
+      [place, SCOPES.map(km), ...filterArgs(search)],
     )
     return SCOPES.map((s) => ({
       scope: s,
@@ -115,7 +129,8 @@ export async function searchShops(search: Search): Promise<SearchResult> {
   const page = (keys: Cursor | undefined, limit: number) =>
     db.query<Ranked>(
       `select * from public.search_shops(place_slug => $1, result_limit => $2, within_km => $3, by_name => $4,
-         after_distance_m => $5, after_name_key => $6, after_id => $7, bbox => $8)`,
+         after_distance_m => $5, after_name_key => $6, after_id => $7, bbox => $8, processes => $9,
+         products => $10, finishings => $11, regions => $12, in_house => $13)`,
       [
         search.place ?? "", // no slug matches "", so without a place the order is by name alone
         limit,
@@ -125,6 +140,7 @@ export async function searchShops(search: Search): Promise<SearchResult> {
         keys?.nameKey ?? null,
         keys?.id ?? null,
         search.bbox ?? null,
+        ...filterArgs(search),
       ],
     )
   try {

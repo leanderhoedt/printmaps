@@ -1,3 +1,4 @@
+import { XIcon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 
@@ -7,6 +8,8 @@ import { ExploreMap } from "@/components/discovery/explore-map"
 import { NoResults } from "@/components/discovery/no-results"
 import { SearchForm } from "@/components/discovery/search-form"
 import { ShopCard } from "@/components/discovery/shop-card"
+import { FILTER_KEYS } from "@/components/discovery/filter-fields"
+import { FilterForm } from "@/components/discovery/filter-form"
 import { SortForm } from "@/components/discovery/sort-form"
 import { Button } from "@/components/ui/button"
 import {
@@ -18,10 +21,11 @@ import {
   searchFor,
   serializeQuery,
 } from "@/lib/discovery/query"
+import { getFacetOptions } from "@/lib/discovery/facets"
 import { getGazetteer, scopeSteps, searchShops } from "@/lib/discovery/search"
 import { mapShops } from "@/lib/map/shops"
-import { around, messages } from "@/lib/messages"
-import { band, underlineLink } from "@/lib/surface"
+import { around, format, messages } from "@/lib/messages"
+import { appliedPill, band, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
 // Ticket 08 (FR-006, FR-008, FR-010, FR-011, FR-032; TEST-SEAMS S1, J4): the Explore list. The URL is the whole state,
@@ -34,7 +38,7 @@ const m = messages.explore
 // Equal searches share one canonical link (?place=ghent), whatever was typed: a place name in any language or a postal
 // code. A redirect cannot do it here: the shell has streamed, so without JavaScript it would never arrive.
 export async function generateMetadata({ searchParams }: PageProps<"/explore">): Promise<Metadata> {
-  const parsed = parseQuery(await searchParams, await getGazetteer())
+  const parsed = parseQuery(await searchParams, await getGazetteer(), await getFacetOptions())
   return {
     title: m.eyebrow,
     description: m.lede,
@@ -45,13 +49,36 @@ export async function generateMetadata({ searchParams }: PageProps<"/explore">):
 const placeNotice = (template: string, place: string) => around(template, "place").join(place)
 
 export default async function ExplorePage({ searchParams }: PageProps<"/explore">) {
-  const places = await getGazetteer()
-  const parsed = parseQuery(await searchParams, places)
+  const [places, facets] = await Promise.all([getGazetteer(), getFacetOptions()])
+  const parsed = parseQuery(await searchParams, places, facets)
   const anchor = places.find((p) => p.slug === parsed.query.place)
-  const search = searchFor(parsed.query)
+  const search = searchFor(parsed.query, facets)
+  // Ticket 13: the filters as applied pills, each with a link that removes it; the rest of the search stays.
+  const { place, within, sort, pageSize } = parsed.query
+  const unfiltered = { place, within, sort, pageSize }
+  const pills = [
+    ...FILTER_KEYS.flatMap((key) =>
+      (parsed.query[key] ?? []).map((id) => ({
+        label: facets[key].find((o) => o.id === id)?.label ?? id,
+        href: exploreHref({
+          ...parsed.query,
+          [key]: parsed.query[key]!.filter((v) => v !== id),
+          cursor: undefined,
+        }),
+      })),
+    ),
+    ...(parsed.query.inHouse
+      ? [
+          {
+            label: m.filters.inHouse,
+            href: exploreHref({ ...parsed.query, inHouse: undefined, cursor: undefined }),
+          },
+        ]
+      : []),
+  ]
   const [{ shops, total, from, next: nextPage, demo }, steps] = await Promise.all([
     searchShops(search),
-    anchor ? scopeSteps(anchor.slug) : null,
+    anchor ? scopeSteps(anchor.slug, search) : null,
   ])
   const scope = anchor ? (parsed.query.within ?? DEFAULT_SCOPE) : null
   // Ticket 89 (D-045): a place search covers the place and nearby; the visitor widens it to the next step that adds
@@ -111,6 +138,42 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
       <h1 className="t-h1 mt-4">{m.title}</h1>
       <p className="t-lede mt-4 max-w-reading">{m.lede}</p>
       <SearchForm place={anchor?.name_en ?? parsed.placeInput ?? ""} />
+      <div className="mt-6 grid gap-3">
+        <FilterForm
+          facets={facets}
+          query={parsed.query}
+          keep={[...new URLSearchParams(serializeQuery(unfiltered))]}
+          applied={pills.length}
+          total={total}
+        />
+        {pills.length ? (
+          <div className="grid gap-2">
+            <ul aria-label={m.filters.applied} className="flex flex-wrap items-center gap-2">
+              {pills.map((pill) => (
+                <li key={pill.href} className={appliedPill}>
+                  {pill.label}
+                  <Link
+                    href={pill.href}
+                    aria-label={format(m.filters.remove, { value: pill.label })}
+                    className="grid size-7 place-items-center rounded-sm pointer-coarse:size-11 max-md:size-11"
+                  >
+                    <XIcon aria-hidden="true" className="size-4" />
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <Link href={exploreHref(unfiltered)} className={cn("text-link", underlineLink)}>
+                  {m.filters.clearAll}
+                </Link>
+              </li>
+            </ul>
+            <p className="t-caption">
+              {m.filters.hintAny} <b>{m.filters.hintProcess}</b> · <b>{m.filters.hintAll}</b>{" "}
+              {m.filters.hintRest}
+            </p>
+          </div>
+        ) : null}
+      </div>
 
       {parsed.dropped || parsed.placeInput ? (
         <div className={cn(band, "mt-2 grid max-w-reading gap-2 text-(length:--fs-small)")}>
@@ -247,7 +310,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
             </Button>
           </EmptyPanel>
         ) : (
-          <NoResults canClear={Object.keys(parsed.query).length > 0} />
+          <NoResults clearHref={pills.length ? exploreHref(unfiltered) : undefined} />
         )}
       </section>
     </main>

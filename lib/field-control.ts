@@ -22,3 +22,11 @@ export const fieldControl = cva(
 /** The label row a Checkbox sits in, as atlas.css .check: it wraps the box, so the whole 44px row is the target. */
 export const checkboxLabel =
   "min-h-11 items-start gap-3 justify-self-start pt-2.5 text-(length:--fs-small) font-normal"
+
+/*
+ * A filter value (atlas.css .chip, COMPONENT-STATES §2 "Filter chip"): a label around a visually hidden native
+ * checkbox, so filters work as a GET form without JavaScript (ticket 13). Off: panel and hairline capsule; on: ink fill,
+ * paper label and a tick (never colour alone); the focus ring shows on the capsule. 44px on phones and coarse pointers.
+ */
+export const facetChip =
+  "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-card px-3.5 text-(length:--fs-small) font-medium t-fade select-none hover:border-ink has-checked:border-ink has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus pointer-coarse:min-h-11 max-md:min-h-11"

@@ -7,7 +7,9 @@ import {
   exploreHref,
   parseApiQuery,
   parseQuery,
+  searchFor,
   serializeQuery,
+  type FacetOptions,
   type Cursor,
   type DiscoveryQuery,
 } from "../../lib/discovery/query"
@@ -264,6 +266,9 @@ describe("parseApiQuery", () => {
         pageSize: 50,
         cursor: undefined,
         bbox: undefined,
+        terms: {},
+        regions: undefined,
+        inHouse: false,
       },
     })
     expect(api("")).toMatchObject({ search: { place: undefined, radiusKm: null } })
@@ -310,5 +315,87 @@ describe("parseApiQuery", () => {
     expect(api("place=Bru")).toMatchObject({
       issues: [{ param: "place", suggestions: ["bruges", "brussels"] }],
     })
+  })
+})
+
+// Ticket 13 (FR-007, FR-008, D-035; TEST-SEAMS S1): filters are part of the link. Only known options are kept, each once,
+// in the options' order, so equal filters give equal links; a group stands for its active terms; region slugs map to
+// the gazetteer's names; in-house only is inHouse=1.
+describe("filters in the link", () => {
+  const FACETS: FacetOptions = {
+    process: [
+      { id: "digital", label: "Digital", terms: ["digital"] },
+      { id: "offset", label: "Offset", terms: ["offset_sheetfed", "offset_web"] },
+    ],
+    product: [{ id: "posters", label: "Posters", terms: ["posters"] }],
+    finishing: [
+      { id: "foil", label: "Foil", terms: ["foil"] },
+      { id: "cutting", label: "Cutting", terms: ["die_cutting"] },
+    ],
+    region: [
+      { id: "flemish-region", label: "Flemish Region" },
+      { id: "walloon-region", label: "Walloon Region" },
+    ],
+  }
+  const parse = (params: Record<string, string | string[]>) => parseQuery(params, PLACES, FACETS)
+  /** A link's parameters as Next.js passes them: a string once, an array when repeated. */
+  const asSearchParams = (link: string) => {
+    const params: Record<string, string | string[]> = {}
+    for (const [k, v] of new URLSearchParams(link)) {
+      const seen = params[k]
+      params[k] = seen === undefined ? v : [seen, v].flat()
+    }
+    return params
+  }
+
+  it("keeps known options in the options' order, once, and round-trips", () => {
+    const parsed = parse({
+      place: "ghent",
+      process: ["offset", "digital", "offset"],
+      finishing: "cutting",
+      inHouse: "1",
+    })
+    expect(parsed).toMatchObject({
+      query: {
+        place: "ghent",
+        process: ["digital", "offset"],
+        finishing: ["cutting"],
+        inHouse: true,
+      },
+      dropped: false,
+    })
+    const link = serializeQuery(parsed.query)
+    expect(link).toBe("place=ghent&process=digital&process=offset&finishing=cutting&inHouse=1")
+    expect(parse(asSearchParams(link)).query).toEqual(parsed.query)
+  })
+
+  it("drops and reports an unknown option, a value of the wrong facet and a malformed in-house flag", () => {
+    for (const params of [
+      { process: ["digital", "<script>"] } as Record<string, string | string[]>,
+      { process: "foil" }, // a finishing, not a process
+      { region: "atlantis" },
+      { inHouse: "maybe" },
+    ]) {
+      const parsed = parse(params)
+      expect(parsed.dropped, JSON.stringify(params)).toBe(true)
+    }
+    expect(parse({ process: ["digital", "<script>"] }).query).toEqual({ process: ["digital"] })
+  })
+
+  it("without facet options, a filter is an unknown parameter (pages that do not filter)", () => {
+    expect(parseQuery({ process: "digital" }, PLACES)).toMatchObject({ query: {}, dropped: true })
+  })
+
+  it("expands a group to its terms and a region slug to its name for the search", () => {
+    const search = searchFor(
+      { place: "ghent", process: ["offset"], region: ["flemish-region"], inHouse: true },
+      FACETS,
+    )
+    expect(search).toMatchObject({
+      terms: { process: ["offset_sheetfed", "offset_web"] },
+      regions: ["Flemish Region"],
+      inHouse: true,
+    })
+    expect(searchFor({}, FACETS)).toMatchObject({ terms: {}, regions: undefined, inHouse: false })
   })
 })

@@ -37,7 +37,18 @@ export type Cursor = {
 /** A longitude/latitude box: west, south, east, north (SRID 4326 order). */
 export type Box = [west: number, south: number, east: number, north: number]
 
-/** One search, as the list, the map and /api/shops run it (ticket 15). */
+/** The capability facets a visitor filters by (ticket 13, FR-007); region is the fourth filter. */
+export const FACETS = ["process", "product", "finishing"] as const
+export type Facet = (typeof FACETS)[number]
+/** One choice in a facet: an active term, or a group of terms that filters as one, OR over its members (D-035). */
+export type FacetOption = { id: string; label: string; terms: string[] }
+/** What can be filtered by: the active taxonomy, and the gazetteer's regions (`id` is a slug, `label` the name). */
+export type FacetOptions = Record<Facet, FacetOption[]> & {
+  region: { id: string; label: string }[]
+}
+export const NO_FACETS: FacetOptions = { process: [], product: [], finishing: [], region: [] }
+
+/** One search, as the list, the map and /api/shops run it (tickets 13 and 15). */
 export type Search = {
   place?: string // a gazetteer slug; without one, nothing is scoped and the order is by name
   radiusKm: number | null // how far a place search reaches; null: everywhere
@@ -45,6 +56,10 @@ export type Search = {
   pageSize: number
   cursor?: Cursor
   bbox?: Box
+  /** Term ids per facet, groups expanded; absent: not filtered. */
+  terms?: Partial<Record<Facet, string[]>>
+  regions?: string[] // region names, as the gazetteer holds them
+  inHouse?: boolean
 }
 
 export type DiscoveryQuery = {
@@ -53,6 +68,11 @@ export type DiscoveryQuery = {
   sort?: Exclude<Sort, "relevance"> // absent means relevance
   pageSize?: number // 1 to 49; absent means PAGE_SIZE
   cursor?: Cursor // absent means the first page
+  process?: string[] // facet option ids, in the options' order
+  product?: string[]
+  finishing?: string[]
+  region?: string[] // region slugs
+  inHouse?: true
 }
 
 export type ParsedQuery = {
@@ -66,18 +86,24 @@ export type ParsedQuery = {
 }
 
 type SearchParams = Record<string, string | string[] | undefined>
-const KNOWN = new Set(["place", "within", "sort", "pageSize", "cursor"])
+const MULTI = new Set<string>([...FACETS, "region"]) // may repeat: one parameter per chosen value
+const KNOWN = new Set(["place", "within", "sort", "pageSize", "cursor", "inHouse", ...MULTI])
 // Campaign and click identifiers that links pick up on the way; they are not filters, so they are not reported.
 const TRACKING = /^(utm_[a-z]+|fbclid|gclid|msclkid|mc_cid|mc_eid|ref)$/
 export const MAX_PLACE = 80
 
 /** Reads a query from URL parameters. Never throws: anything it cannot use is dropped and reported. */
-export function parseQuery(params: SearchParams, places: PlaceNames[]): ParsedQuery {
+export function parseQuery(
+  params: SearchParams,
+  places: PlaceNames[],
+  facets: FacetOptions = NO_FACETS,
+): ParsedQuery {
   const parsed: ParsedQuery = { query: {}, suggestions: [], dropped: false }
   for (const [key, value] of Object.entries(params)) {
     if (value === undefined) continue
     if (TRACKING.test(key)) continue
-    if (!KNOWN.has(key) || (Array.isArray(value) && value.length > 1)) parsed.dropped = true
+    if (!KNOWN.has(key) || (!MULTI.has(key) && Array.isArray(value) && value.length > 1))
+      parsed.dropped = true
   }
   const raw = [params.place].flat()[0]?.trim()
   // A scope only means something for a place search; one the page does not offer is reported.
@@ -107,6 +133,19 @@ export function parseQuery(params: SearchParams, places: PlaceNames[]): ParsedQu
     if (size < 1 || size > PAGE_SIZE) parsed.dropped = true
     else if (size !== PAGE_SIZE) parsed.query.pageSize = size
   }
+  // Filters: known option ids only, each once, in the options' order, so equal filters give equal links.
+  for (const key of [...FACETS, "region"] as const) {
+    const values = [params[key] ?? []].flat()
+    if (!values.length) continue
+    const options: { id: string }[] = facets[key]
+    if (values.some((v) => !options.some((o) => o.id === v))) parsed.dropped = true
+    const chosen = options.filter((o) => values.includes(o.id)).map((o) => o.id)
+    if (chosen.length) parsed.query[key] = chosen
+  }
+  if (params.inHouse !== undefined) {
+    if (params.inHouse === "1") parsed.query.inHouse = true
+    else parsed.dropped = true
+  }
   if (params.cursor !== undefined) {
     const cursor = typeof params.cursor === "string" ? decodeCursor(params.cursor) : null
     if (cursor?.by === orderOf(parsed.query.sort ?? "relevance")) parsed.query.cursor = cursor
@@ -121,6 +160,9 @@ export function serializeQuery(query: DiscoveryQuery): string {
   if (query.place) params.set("place", query.place)
   if (query.place && query.within && query.within !== DEFAULT_SCOPE)
     params.set("within", String(query.within))
+  for (const key of [...FACETS, "region"] as const)
+    for (const value of query[key] ?? []) params.append(key, value)
+  if (query.inHouse) params.set("inHouse", "1")
   if (query.sort) params.set("sort", query.sort)
   if (query.pageSize && query.pageSize !== PAGE_SIZE) params.set("pageSize", String(query.pageSize))
   if (query.cursor) params.set("cursor", encodeCursor(query.cursor))
@@ -165,15 +207,24 @@ export function decodeCursor(text: string): Cursor | null {
   }
 }
 
-/** The search an Explore link asks for. */
-export function searchFor(query: DiscoveryQuery): Search {
+/** The search an Explore link asks for: groups expand to their terms, region slugs to the gazetteer's names. */
+export function searchFor(query: DiscoveryQuery, facets: FacetOptions = NO_FACETS): Search {
   const scope = query.within ?? DEFAULT_SCOPE
+  const terms: Partial<Record<Facet, string[]>> = {}
+  for (const facet of FACETS) {
+    const chosen = facets[facet].filter((o) => query[facet]?.includes(o.id))
+    if (chosen.length) terms[facet] = chosen.flatMap((o) => o.terms)
+  }
+  const regions = facets.region.filter((r) => query.region?.includes(r.id)).map((r) => r.label)
   return {
     place: query.place,
     radiusKm: scope === "all" ? null : scope,
     sort: query.sort ?? "relevance",
     pageSize: query.pageSize ?? PAGE_SIZE,
     cursor: query.cursor,
+    terms,
+    regions: regions.length ? regions : undefined,
+    inHouse: query.inHouse ?? false,
   }
 }
 
@@ -203,6 +254,14 @@ const API_HELP: Record<string, string> = {
   bbox: `bbox takes west,south,east,north in degrees, longitude first, covering at most ${MAX_BOX_DEG2} square degrees.`,
   pageSize: `pageSize takes a whole number from 1 to ${PAGE_SIZE}.`,
   cursor: "cursor takes the nextCursor of a previous answer with the same sort.",
+  process:
+    "process takes the id of an active process or process group; repeat it for more than one.",
+  product:
+    "product takes the id of an active product or product group; repeat it for more than one.",
+  finishing:
+    "finishing takes the id of an active finishing or finishing group; repeat it for more than one.",
+  region: "region takes a region slug such as flemish-region; repeat it for more than one.",
+  inHouse: 'inHouse takes "1": only shops that do the chosen work themselves.',
 }
 const DEGREES = /^-?\d{1,3}(\.\d{1,12})?$/ // plain decimal degrees: no exponent, hex or padding
 const wholeNumber = (max: number) =>
@@ -232,6 +291,7 @@ const cursor = z.string().transform((text, ctx) => {
   if (!decoded) ctx.addIssue({ code: "custom", message: "cursor" })
   return decoded!
 })
+const values = z.union([z.string(), z.array(z.string())]).transform((v) => [v].flat())
 const API_PARAMS = z
   .strictObject({
     place: z.string().trim().min(1).max(MAX_PLACE).optional(),
@@ -240,6 +300,11 @@ const API_PARAMS = z
     bbox: box.optional(),
     pageSize: wholeNumber(PAGE_SIZE).default(PAGE_SIZE),
     cursor: cursor.optional(),
+    process: values.optional(),
+    product: values.optional(),
+    finishing: values.optional(),
+    region: values.optional(),
+    inHouse: z.literal("1").optional(),
   })
   .superRefine((p, ctx) => {
     const issue = (param: string) => ctx.addIssue({ code: "custom", path: [param], message: param })
@@ -252,6 +317,7 @@ const API_PARAMS = z
 export function parseApiQuery(
   params: URLSearchParams,
   places: PlaceNames[],
+  facets: FacetOptions = NO_FACETS,
 ): { search: Search } | { issues: ApiIssue[] } {
   // A null prototype, so "__proto__" or "constructor" is a parameter like any other, and unknown.
   const raw: Record<string, string | string[]> = Object.create(null)
@@ -296,6 +362,22 @@ export function parseApiQuery(
       }
     place = found.place
   }
+  // Filters (ticket 13): known option ids only, as on Explore; an unknown value is a 400 (TEST-SEAMS S1).
+  const unknown = ([...FACETS, "region"] as const).filter((key) =>
+    (p[key] ?? []).some((v) => !facets[key].some((o: { id: string }) => o.id === v)),
+  )
+  if (unknown.length)
+    return { issues: unknown.map((param) => ({ param, message: API_HELP[param]! })) }
+  const filters = searchFor(
+    {
+      process: p.process,
+      product: p.product,
+      finishing: p.finishing,
+      region: p.region,
+      inHouse: p.inHouse ? true : undefined,
+    },
+    facets,
+  )
   return {
     search: {
       place,
@@ -304,6 +386,9 @@ export function parseApiQuery(
       pageSize: p.pageSize,
       cursor: p.cursor,
       bbox: p.bbox,
+      terms: filters.terms,
+      regions: filters.regions,
+      inHouse: filters.inHouse,
     },
   }
 }

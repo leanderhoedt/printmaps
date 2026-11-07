@@ -56,7 +56,10 @@ test("answers 400 for every limit and malformed value, naming the parameter and 
     ["radiusKm=15", "radiusKm"], // a radius without a place
     ["sort=distance", "sort"], // distance without a place
     ["sort=price", "sort"],
-    ["process=offset_sheetfed", "process"], // facets are not supported yet (ticket 13)
+    ["process=offset_sheetfed", "process"], // a member of the Offset group, not a filter of its own (ticket 13)
+    ["process=<script>", "process"], // an unknown facet value (TEST-SEAMS S1)
+    ["region=atlantis", "region"],
+    ["inHouse=yes", "inHouse"],
     ["q=riso", "q"], // nor text search (ticket 12)
     ["pageSize=5&pageSize=6", "pageSize"],
     ["cursor=garbage", "cursor"],
