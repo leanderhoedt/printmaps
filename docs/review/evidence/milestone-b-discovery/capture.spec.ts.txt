@@ -1,0 +1,73 @@
+// Milestone B screenshots (2026-11-07). Kept as text so the e2e suite never runs it.
+// To capture again: copy this file to tests/e2e/zz-milestone.spec.ts, set RAW to an empty folder, run
+//   pnpm exec playwright test tests/e2e/zz-milestone.spec.ts --project=1440x900-light --project=1440x900-dark \
+//     --project=390x844-light --project=390x844-dark --no-deps --workers=2
+// then delete the copy. Each PNG was saved here as JPEG quality 78, full-page shots cut at 4,000 px.
+import type { Page } from "@playwright/test"
+
+import { expect, test } from "./fixtures"
+
+const RAW = "/path/to/an/empty/folder"
+test.use({ contextOptions: { reducedMotion: "reduce" } })
+const map = (page: Page) => page.getByRole("region", { name: "Map of these results" })
+const ready = (page: Page) =>
+  expect(page.locator(".atlas-map")).toHaveAttribute("data-state", "ready", { timeout: 20_000 })
+const card = (page: Page, name: string) =>
+  page.locator("[data-shop-card]").filter({ has: page.getByRole("heading", { name }) })
+
+test("milestone journey", async ({ page }, info) => {
+  test.setTimeout(180_000)
+  const shot = async (name: string, fullPage = false) => {
+    await page.waitForTimeout(400)
+    await page.screenshot({ path: `${RAW}/${info.project.name}--${name}.png`, fullPage })
+  }
+  await page.goto("/explore")
+  await ready(page)
+  await shot("01-explore-start")
+  await page.getByLabel("City or postal code").fill("Gent")
+  await page.getByRole("button", { name: "Search" }).click()
+  await expect(page).toHaveURL(/place=gent/i)
+  await ready(page)
+  await shot("02-ghent-results")
+  await shot("02b-ghent-full", true)
+  // A cluster of city-level shops until it lists them.
+  const id = await card(page, "Demo Quick Print 10").getAttribute("data-shop-card")
+  const popover = map(page).locator(".maplibregl-popup")
+  for (let i = 0; i < 4 && !(await popover.isVisible()); i++)
+    await map(page).locator(`.map-cluster[data-members~="${id}"]`).click()
+  await map(page).scrollIntoViewIfNeeded()
+  await shot("03-cluster-list")
+  await page.keyboard.press("Escape")
+  // Demo Print House 01 selected.
+  await page.goto("/explore?place=ghent")
+  await ready(page)
+  const d01 = map(page).getByRole("button", { name: /^\d+\. Demo Print House 01,/ })
+  const d01id = await card(page, "Demo Print House 01").getAttribute("data-shop-card")
+  for (let i = 0; i < 4 && !(await d01.isVisible()); i++)
+    await map(page).locator(`.map-cluster[data-members~="${d01id}"]`).click()
+  await d01.click()
+  await map(page).scrollIntoViewIfNeeded()
+  await shot("04-marker-selected")
+  await popover.getByRole("link", { name: /^View profile/ }).click()
+  await expect(page).toHaveURL(/demo-print-house-01/)
+  await shot("05-profile")
+  await page.goto("/explore?place=ghent&within=all&sort=name&pageSize=5")
+  await page.getByRole("link", { name: "Show the next 5" }).click()
+  await expect(page.getByText(/^Showing 6–10 of 17\./)).toBeVisible()
+  await ready(page)
+  await shot("06-sorted-page-2")
+  await page.goto("/explore?place=rotterdam")
+  await shot("07-empty-scope")
+  await page.goto("/shops/demo-quick-print-10")
+  await shot("08-city-level-profile")
+  await page.route("**/_next/static/chunks/*.js", async (route) => {
+    const response = await route.fetch()
+    const body = await response.text()
+    if (body.includes("maplibregl-marker")) return route.abort()
+    return route.fulfill({ response, body })
+  })
+  await page.goto("/explore?place=ghent")
+  await expect(map(page)).toContainText("Map unavailable right now.")
+  await map(page).scrollIntoViewIfNeeded()
+  await shot("09-map-unavailable")
+})

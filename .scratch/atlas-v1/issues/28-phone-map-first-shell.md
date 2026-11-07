@@ -33,3 +33,4 @@
 
 ## Comments
 - **Hand-off from ticket 11 (Claude, 2026-11-07):** on phones the map is a 320px band between the count and the cards, controls bottom right, the credit bottom left under the scale, a selection centred so its popover fits. The Map | List switch, the bottom sheet and its detents are this ticket's; on a narrow map the credit can still sit over a marker after centring.
+- **Hand-off from the milestone B review (Claude, 2026-11-07, `docs/review/evidence/milestone-b-discovery/REVIEW.md` issue 2):** after a search on a 390×844 phone, the first result card starts about 1,065 px down (hero, form, results header, 320 px map band); the map-first shell should open on results.
