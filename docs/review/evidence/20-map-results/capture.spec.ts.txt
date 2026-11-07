@@ -1,0 +1,55 @@
+// Ticket 20 screenshots (2026-11-07). Kept as text so the e2e suite never runs it.
+// To capture again: copy this file to tests/e2e/zz-t20.spec.ts, set RAW to an empty folder, run
+//   pnpm exec playwright test tests/e2e/zz-t20.spec.ts --project=1440x900-light --project=390x844-dark --no-deps --workers=2
+// then delete the copy. Each `<project>--<state>.png` was saved here as `<state>--<project>.jpg`, JPEG quality 78
+// (Pillow: Image.open(png).convert("RGB").save(jpg, quality=78)).
+import type { Page } from "@playwright/test"
+
+import { expect, test } from "./fixtures"
+
+const RAW = "/path/to/an/empty/folder"
+test.use({ contextOptions: { reducedMotion: "reduce" } })
+const ready = (page: Page) =>
+  expect(page.locator(".atlas-map")).toHaveAttribute("data-state", "ready", { timeout: 20_000 })
+/** A square view of `km2` around (lng, lat), as the link writes it. */
+const square = (lng: number, lat: number, km2: number) => {
+  const half = Math.sqrt(km2) / 2
+  const dLat = half / 111.2
+  const dLng = half / (111.32 * Math.cos((lat * Math.PI) / 180))
+  return [lng - dLng, lat - dLat, lng + dLng, lat + dLat].map((v) => v.toFixed(3)).join(",")
+}
+
+test("ticket 20 states", async ({ page }, info) => {
+  test.setTimeout(120_000)
+  const shot = async (name: string) => {
+    await page.locator(".atlas-map").scrollIntoViewIfNeeded()
+    await page.waitForTimeout(400)
+    await page.screenshot({ path: `${RAW}/${info.project.name}--${name}.png` })
+  }
+  // 1. A 50 km² view of Ghent: in this view, city-level D10 included.
+  await page.goto(`/explore?place=ghent&bbox=${square(3.725, 51.054, 50)}`)
+  await ready(page)
+  await shot("01-view-50km2")
+  // 2. One zoom in: under a quarter of Ghent; the note and its link.
+  await page.locator(".atlas-map").getByRole("button", { name: "Zoom in", exact: true }).click()
+  await expect(page.getByRole("main")).toContainText("listed at city level")
+  await page.getByRole("main").getByRole("status").first().scrollIntoViewIfNeeded()
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: `${RAW}/${info.project.name}--02-note.png` })
+  // 3. An empty view: the map stays; Zoom out and Show all.
+  await page.goto("/explore?bbox=2.6,49.6,2.7,49.7")
+  await ready(page)
+  await page.getByRole("main").getByText("No shops in this view").scrollIntoViewIfNeeded()
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: `${RAW}/${info.project.name}--03-empty-view.png` })
+  // 4. Ghent's central cluster at the closest zoom the 25% rule allows: its list.
+  await page.goto("/explore?place=ghent")
+  await ready(page)
+  const cluster = page.locator('.atlas-map .map-cluster[data-members~="d0000000-0000-4000-8000-000000000010"]')
+  const popover = page.locator(".atlas-map .maplibregl-popup")
+  for (let i = 0; i < 4 && !(await popover.isVisible()); i++) {
+    await cluster.click()
+    await page.waitForTimeout(800)
+  }
+  await shot("04-cluster-list")
+})

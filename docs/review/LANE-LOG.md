@@ -1361,3 +1361,33 @@ Content: ticket 13 (`.scratch/atlas-v1/issues/13-capability-filters.md`), the fi
 | Chip counts and the disabled "No shops yet" chip; Esc and outside click on the disclosures; two links for one search while only sheetfed is active (`offset`, `offset_sheetfed`); a tick made before hydration; five filter arguments repeated in three SQL signatures | 1–3 | Low | Kept and recorded in the ticket; the argument list moves together when ticket 62 adds its facet |
 
 Changed tests: `tests/integration/discovery.test.ts` ("Filters", 7), `tests/unit/discovery-query.test.ts` (filters in the link), new `tests/unit/facet-options.test.ts`, `tests/unit/no-results.test.tsx`, new `tests/e2e/filters.spec.ts`, `tests/e2e/api.spec.ts` (filters), `tests/e2e/pages.spec.ts` (exact "Apply"), `db/tests/discovery.test.sql` (2), `db/tests/public_access.test.sql` (allowlists).
+
+## t20-map-results
+
+Content: ticket 20 (`.scratch/atlas-v1/issues/20-map-driven-results-url-camera.md`), the owner's next priority ("responsive map"). Results follow the map: a visitor's settled move puts the view (`bbox`, 3 decimals, rounded outward) in the link as a history entry when "Update results when the map moves" is on (always on phones); in a view the view is the scope and, without a place, distances run from its centre. ADR-0005 §5 (D-028) holds in the database (`view_holds_place`, `search_view_city_level`) and on the map: a city-level marker shows only while a quarter of its town is in view, and a cluster zooms no closer. City-level shops a view leaves out are named with a Zoom out (and in `/api/shops` as `cityLevelOutside`). Migration 0011 finds a box's shops through a btree on the exact listings' published coordinates (D-049). An empty view keeps the map, and a view wider than a search takes leaves the link.
+
+| Field | Value |
+|---|---|
+| Commits | `eec3dc8`, `5e80327`, `d1f8a51` (build); `cadbc91`, `13a3413` (first review); `5d08f88` (re-review); `f8e9006` (confirmation); this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1, Postgres 18.6) | On `f8e9006`: `pnpm db:reset` 0; `pnpm check` 0 (293 unit); `pnpm test:db` PASS (67); `pnpm test:integration` 0 (146); `pnpm exec playwright test --workers=3`: 762 passed, 417 skipped (classified in E2E-SKIPS), 0 failed; `pnpm budget` 0 (`/explore` 209.0 kB of 211.5 kB); `pnpm secrets:scan` no leaks; `pnpm audit:deps` 0 (1 low, 1 moderate, below the gate). An earlier full run on `5d08f88` (761 passed, 408 skipped) is superseded by the confirmation fixes |
+| Evidence | `docs/review/evidence/20-map-results/`: `box-plan.{sql,md}` (plans as the definer at 20,000 shops, before and after on ticket 15's fixture), 8 screens at 1440 light and 390 dark (`capture.spec.ts.txt`) |
+| Review | Two axes, a re-review of both, and a confirmation pass. First pass: Standards three highs (an empty view unmounted the map; a view past 25 square degrees came back malformed and the map snapped back; a view from the link interrupted a gesture), Spec two highs (the empty view; no view-centre order). Re-review: Spec one high (the quiet cluster zoom left a city-level marker on a street block and a stale count). Confirmation: no critical or high; three mediums fixed |
+| Landed | By `but land t20-map-results --yes` after `but pull --check` |
+
+| Finding | Pass | Severity | Outcome |
+|---|---|---|---|
+| An empty view unmounted the map, so the visitor could not pan back | Standards 1, Spec 1 | High | The map and the notes stay; e2e |
+| A view past 25 square degrees came back malformed, and the map snapped back to the results | Standards 1 | High | The view leaves the link and the search runs without it; the camera stays (`keepCamera`); e2e at minimum zoom |
+| A view from the link stopped a gesture in flight and lost the visitor's move | Standards 1 | High | A view waits only for the visitor's own move (`gesture`) |
+| Without a place, a view ordered by name, not from its centre (FR-011) | Spec 1 | High | The view's centre anchors the distance; integration |
+| Run as its definer, the box search read every published listing (the earlier EXPLAIN ran as `postgres`; PostGIS `&&` is not leakproof under the row policy) | Standards 1 | Medium | btree on `exact_lat`/`exact_lng`, lookups by id; plans as the definer; D-049; docs/03 |
+| A cluster's zoom stayed quiet: a city-level marker on a street block, a stale count | Spec 2 | High | The cluster's zoom is the visitor's and the results follow; it zooms no closer than the 25% rule and lists its shops where that cannot part them; the map hides city-level markers under the rule and frames results to include them; e2e |
+| The view ignored the controls' cover; the follow label copied a class string; focus fell to the page on a rebuild | Standards 1 | Medium | `unobstructed()` with fixed insets; shadcn `Label` with `checkboxLabel`; selection, an open list and focus carried across a rebuild; e2e |
+| No `cityLevelOutside` in the API | Spec 1 | Medium | Added with a box; e2e |
+| An empty view with no match anywhere was a dead end; Zoom out near the widest view did nothing | Spec 2 | Medium | The zero-results state (unless city-level shops are left out); Zoom out only when it widens; e2e |
+| Selection in Back and Forward | Spec 2 | Medium | Reconciled with ticket 18 (`select=`) in the ticket's Boundaries |
+| docs/03 still described a GIST plan; STATUS lacked the follow-up | Standards 2 | Medium | docs/03 and D-049; STATUS below |
+| A list closed with × came back after a pan; the phone sheet counted with the radius inside a view; the zero-results state under a city-level note | Confirmation | Medium | `listed` reset on close; with a box the box is the API's scope too; the note keeps the empty view; unit and e2e for the API |
+| Box rounding (collapsed boxes, zoom-outs short of the target), the 25% rule in three places, zoom maths in the page, a data clump, `return read!`, redundant listeners, keys, the note's copy and announcement, the planar re-check, a perturbation test, timing waits in negative tests | 1–3 | Low | Fixed, except the two short waits that assert nothing happens (kept; no event says "nothing happened") |
+
+Changed tests: `tests/integration/discovery.test.ts` ("Results in a view", 6), `tests/unit/discovery-query.test.ts` (the view in the link, box rounding, zoom out, the API's box scope), `tests/unit/map-shops.test.ts` (`placeKm2`), new `tests/e2e/map-results.spec.ts` (14), `tests/e2e/api.spec.ts` (2), `tests/e2e/map.spec.ts` (choosing a shop through a cluster's list where the 25% rule stops the zoom), `db/tests/public_access.test.sql` (allowlist).

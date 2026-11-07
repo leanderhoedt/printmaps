@@ -1,7 +1,7 @@
 # 20: Results follow the map, camera in the URL, back and forward
 
 **Priority:** P0 · **Milestone:** B · Discoverable atlas · **Size:** L
-**Status:** ready-for-agent
+**Status:** done
 **Blocked by:** 11 (Map-to-profile tracer), 14 (Precision-aware distance)
 **Sources:** FR-005 (viewport updates results), FR-008 (viewport rounded to 3 decimals, back/forward), FR-011 (D-028 viewport inclusion; normal search always includes city-level listings) · ADR-0005 §5 · COPY §5 · TEST-SEAMS S1 (viewport cases)
 
@@ -14,20 +14,20 @@
 - **Out:** Phone geometry (28), geolocation (27); selection in the link (`select=`, 18: "`select=` deep links restore the selection and keep filters"). Reconciled 2026-11-07 after the spec review: Back and Forward here restore filters, viewport and sort, and the selection once 18 puts it in the link.
 
 ## Acceptance criteria
-- [ ] S1 viewport cases: a 50 km² view includes the city-level listing; 30 km² excludes it with `cityLevelOutside`; a reference point outside the view excludes it.
-- [ ] The note row reads as COPY §5 and its Zoom out restores the listing; counts never drop silently.
-- [ ] Back and forward restore the full state in the link: filters, viewport and sort (e2e; selection with 18's `select=`); malformed viewport parameters are handled gracefully.
-- [ ] Panning never triggers a full-table scan (capped bbox query; EXPLAIN recorded).
-- [ ] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
-- [ ] Migrations are reversible or carry a documented rollback; new tables have RLS; `pnpm test:integration` covers the seam.
+- [x] S1 viewport cases: a 50 km² view includes the city-level listing; 30 km² excludes it with `cityLevelOutside`; a reference point outside the view excludes it.
+- [x] The note row reads as COPY §5 and its Zoom out restores the listing; counts never drop silently.
+- [x] Back and forward restore the full state in the link: filters, viewport and sort (e2e; selection with 18's `select=`); malformed viewport parameters are handled gracefully.
+- [x] Panning never triggers a full-table scan (capped bbox query; EXPLAIN recorded).
+- [x] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
+- [x] Migrations are reversible or carry a documented rollback; new tables have RLS; `pnpm test:integration` covers the seam.
 
 ## Verification
 - S1 integration tests; e2e.
 - Standard gates (spec.md §6): `pnpm check`; `pnpm test:integration`; `pnpm test:e2e` with axe at 360/390/768/1280/1440 in light and dark and the keyboard path; once 02 has landed, also the WebKit and Firefox journey projects and the first-load JS budget; two-axis `/code-review` with no unresolved critical or high finding.
 
 ## Definition of done
-- [ ] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
-- [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
+- [x] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
+- [x] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
 - **Hand-off from ticket 11 (Claude, 2026-11-07):** the map frames the current results and never changes them; camera state is not in the URL. Known gap until this ticket: ADR-0005 §5's viewport rule (a city-level marker only while 25% of its town is in view) is not applied, so city-level markers show at every zoom.
@@ -59,4 +59,29 @@
   - "Show all {n}" counts once, and only for an empty view.
   - Phone geometry (the switch row inset) comes with 28, and landscape with 34.
   - Follow-up for STATUS: every search is slower than ticket 15 measured, by about 2 to 4 times on its fixture, with or without this ticket. Ticket 13's per-row `listing_matches` is the likely cause; not measured.
+- **Done (Claude, 2026-11-07), evidence per criterion:**
+  - **S1 viewport cases.** `tests/integration/discovery.test.ts` "Results in a view (ticket 20)": the 50 and 30 km² views, the view without the reference point, filters, the view-centre order, and the stored-point perturbation through four views. `tests/e2e/api.spec.ts` covers `cityLevelOutside` and the box as the scope.
+  - **The note row and Zoom out.** `tests/e2e/map-results.spec.ts`: the note and its Zoom out; zooming in past a quarter of Ghent and back in one step, with the count equal to the cards before and after; the city-level marker under the rule with the toggle off; the note read by the status line. Screens: `docs/review/evidence/20-map-results/*.jpg`.
+  - **Back and Forward.** `map-results.spec.ts`:
+    - panning (`@journey`, Chrome and Firefox);
+    - a view with its filters, Clear all and sort;
+    - the widest view leaving the link;
+    - a malformed view;
+    - a cluster's zoom in the link.
+  - **No full-table scan.** `docs/review/evidence/20-map-results/box-plan.md`: plans as the definer at 20,000 shops, and D-049.
+  - **ADR-0006.** The follow toggle is the shadcn `Checkbox` and `Label` with `checkboxLabel`, and the empty view uses the shadcn `Button`; tokens only; MapLibre through `next/dynamic` with the list fallback. Axe and no overflow at all ten Chrome projects (light and dark) cover the views, the note and the empty view. The keyboard paths are the toggle, the zoom buttons, focus kept across new results and Enter on a cluster.
+  - **Migrations.** Migration 0011 carries its rollback (new columns, indexes and two functions; no new table). `pnpm test:integration` covers the seam, and pgTAP covers the column allowlist.
+  - **Gates on the lane tip:**
+    - `pnpm check` 0 (293 unit);
+    - `pnpm test:db` PASS (67);
+    - `pnpm test:integration` 0 (146);
+    - full e2e 762 passed, 417 skipped (classified in E2E-SKIPS), 0 failed;
+    - `pnpm budget` 0 (`/explore` 209.0 kB of 211.5 kB);
+    - `pnpm secrets:scan` no leaks;
+    - `pnpm audit:deps` 0.
+  - **Review.** Two axes, a re-review, and a confirmation pass with no critical or high left (`docs/review/LANE-LOG.md`).
+- **Handed on:**
+  - **28:** on a 390 px phone, the 25% rule's closest zoom keeps all of central Ghent in one cluster, whose list scrolls inside the map. The map-first shell's larger map is the fix.
+  - **18:** `select=`.
+  - **A follow-up for STATUS:** `listing_matches` runs once per row even without filters.
 

@@ -31,7 +31,7 @@ Checkpoints, not permission to omit requirements. A milestone is reached when al
 | Milestone | P0 tickets | P1 / P2 |
 |---|---|---|
 | A · Technical foundation | 01, 02, 03, 04, 05, 06, 07, 10, 16, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88 | — |
-| B · Discoverable atlas | 08, 09, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 25, 27, 28, 34, 35, 62, 89 | 69, 71, 72 |
+| B · Discoverable atlas | 08, 09, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 25, 27, 28, 34, 35, 62, 89 | 69, 71, 72, 90 |
 | C · Organic distribution | 24, 29, 30, 40, 41, 42, 43, 44, 45, 46, 63 | 70, 73 |
 | D · Shop participation | 26, 31, 32, 33, 36, 37, 38, 39, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58 | 75, 76, 78 |
 | E · Launch readiness | 47, 59, 60, 61, 64, 65, 66, 67, 68 | 74, 77 |
@@ -363,19 +363,19 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 10 | Roles, row-level security and the authorization boundary | A | L | done | 07 |
 | 11 | Map-to-profile tracer: live map, marker, card, profile (early integrated slice) | B | M | done | 08 |
 | 12 | Text search: name and alias ranking with accent folding | B | M | ready-for-agent | 08 |
-| 13 | Capability filters with in-house semantics and accurate counts | B | L | ready-for-agent | 08 |
+| 13 | Capability filters with in-house semantics and accurate counts | B | L | done | 08 |
 | 14 | Precision-aware distance for city-level listings (D-028) | B | M | done | 08, 82 |
-| 15 | Pagination, sort and API limits | B | M | ready-for-agent | 08 |
+| 15 | Pagination, sort and API limits | B | M | done | 08 |
 | 16 | Editor and admin MFA with the admin shell | A | L | done | 10 |
 | 17 | About and methodology pages | B | S | done | 04 |
 | 18 | Map completeness and accessible selection | B | L | ready-for-agent | 11 |
 | 19 | Unified specialty search (AM-16) | B | L | ready-for-agent | 12, 13 |
-| 20 | Results follow the map, camera in the URL, back and forward | B | L | ready-for-agent | 11, 14 |
+| 20 | Results follow the map, camera in the URL, back and forward | B | L | done | 11, 14 |
 | 21 | Profile mini-map that respects location precision | B | S | ready-for-agent | 09, 11 |
 | 22 | Production basemap and the Printed Atlas map style | B | M | ready-for-agent | 11 |
 | 23 | Landing page | B | M | ready-for-agent | 04, 08, 11, 13 |
 | 24 | Share a profile: copy link and native share | C | S | done | 09 |
-| 25 | Publish, suppress and restore: one source of public truth | B | M | ready-for-agent | 08, 09, 16, 82, 84 |
+| 25 | Publish, suppress and restore: one source of public truth | B | M | done | 08, 09, 16, 82, 84 |
 | 26 | Nominate a shop | D | M | done | 04, 05 |
 | 27 | "Use my location" | B | S | ready-for-agent | 20 |
 | 28 | Phone map-first layout with the results sheet (D-026) | B | L | ready-for-agent | 20 |
@@ -468,6 +468,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 76 | Owner auto-publish allowlist | It needs an owner-approved ADR first. |
 | 77 | Netherlands and Luxembourg coverage | Expansion follows the Belgian pilot by spec. |
 | 78 | Owner reconfirmation reminder emails | Reconfirmation itself is P0 (48); reminder emails wait for real staleness data. |
+| 90 | Results first on Explore after a search (desktop and tablet) |  |
 <!-- /generated -->
 
 ## 6. Rules every ticket follows

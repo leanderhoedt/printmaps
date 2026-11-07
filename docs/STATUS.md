@@ -1,6 +1,6 @@
 # Project Status — Print Shop Atlas
 
-**Updated:** 2026-11-06
+**Updated:** 2026-11-07
 **Current phase:** **D-025 approved and landed (2026-10-30).** The brand and validation set are implementation baselines. D-028 is confirmed with clarifications and the landscape side panel decided (D-031); both are in spec v1.3, and the side panel is validated in prototype renders. The frontend stack is locked (D-032, ADR-0006) and landed. **The ticket backlog is published** (`.scratch/atlas-v1/`, 78 tickets: P0 68 · P1 2 · P2 8; owner approved the breakdown with revisions on 2026-10-30, D-033). Ticket 01 landed (`9d7ba6b`); the owner-requested ADR-0007 security review landed as lane `adr-0007-security-review` (D-034). Tickets 02 (offline setup, CI file, quality gates) and 03 (taxonomy from `content/`) landed; ticket 04 (site chrome, message catalogue) landed (`8fa45c7`). The owner accepted D-034 and D-036 and approved five taxonomy concepts for development and demo use; the definitions are not approved (D-035, 2026-10-31). Ticket 17 (About and methodology) landed (`96bc9c7`); ticket 05 (place gazetteer) landed (`39bbece`); ticket 07 (magic-link sign-in) landed (`4a055c2`). The owner approved the next wave (2026-10-31): tickets 06, 10, 26 and 46; D-037 resolved properly (Cloudflare Turnstile, purpose-specific mail); taxonomy approval still pending (D-035); the PREPTA description on About (D-038). `owner-wave-3-records` landed (`19f0991`); D-037 landed (`333cbfe`); ticket 06 landed (`164a122`); ticket 10 landed (`fb9e7ef`); ticket 26 landed (`91e79b1`); ticket 46 landed (`d4c8b1f`). **Wave 3 is complete.** The owner approved wave 3 and D-038 to D-041, conditionally accepted D-037 and ruled on the taxonomy (2026-10-31, wave 4). Landed in wave 4: the GitButler guard (`650f058`), the e2e skip inventory (`bd0d934`), the owner rulings (`bf7c0b4`), the D-037 hosted-verification harness (`7dff661`), ticket 08 (`e5f977b`), ticket 09 (`f365464`), ticket 16 (`d3815ac`) and ticket 24 (`39a3ea0`). **Wave 4 is complete: the discovery → profile → share journey works end to end on demo data.** **Neon migration (owner, 2026-10-31; D-044, ADR-0008):** landed locally on 2026-11-01 (tickets 79–84, 86, 87); on 2026-11-06 the owner ruled on the organisation (Prepta, project `print-maps`, D-048), and the hosted development branch `dev` was verified (ticket 88 done for development; ticket 85 closed as `wontfix`, no hosted Supabase data ever existed). Better Auth now has its own database role and factor registration runs only through the set-up code (D-047, migrations 0003–0005). The local stack runs Postgres 18 like Neon. **Production is not authorised:** browser sign-in with Turnstile and SMTP on a deployment remains for ticket 66. Next P0 tickets: 89 (place-search scope), 14 (precision-aware distance markers, needs the map of ticket 11), 25 (publish, suppress, restore).
 **Branch:** GitButler workspace (`gitbutler/workspace`), target `gb-local/main` (local only, no forge remote). Landed: `383949f`, `e673a41`, `d14c4b9`, `5aa69fb`, `f55b9c3`, `58966ae`, `ce1ecd7`, `7fa481d`, `c22973a`, then the D-025 stack `0a76790`, `5d2af8c`, `578f612`, `b363aef`, `5735eb4`, `b8cfb98`, `c122241`, `1b43bbc`, `5f81c25`, `fc0b40f`, then `arch-stack-nextjs-shadcn` `c32b355` … `bd16f73`. then `tickets-atlas-v1` `037270c`, then `t01-walking-skeleton` `9d7ba6b` (ticket 01), then `adr-0007-security-review` `70ef0ad`, then `t02-offline-setup-ci` `d322284` (ticket 02), then `t03-taxonomy-content-sync` `6c416ee` (ticket 03, status `blocked` on the owner's approval of definitions), then `t04-site-chrome` `8fa45c7` (ticket 04), then `owner-rulings-git-index` `aa14e98` (owner rulings, git index note, taxonomy decision pack), then `t17-about-methodology` `96bc9c7` (ticket 17), then `t05-place-gazetteer` `39bbece` (ticket 05), then `t07-magic-link-sign-in` `4a055c2` (ticket 07), then `owner-wave-3-records` `19f0991` (About wording D-038, taxonomy summary), then `d037-auth-turnstile-mail` `333cbfe` (D-037), then `t06-demo-fixtures-guard` `164a122` (ticket 06), then `t10-roles-rls` `fb9e7ef` (ticket 10), then `t26-nominate-a-shop` `91e79b1` (ticket 26), then `t46-press-kit` `d4c8b1f` (ticket 46), then `wave-3-close` `4c4839b`, then wave 4: `gitbutler-guard` `650f058`, `e2e-skips-lint` `bd0d934`, `owner-wave-4-rulings` `bf7c0b4`, `d037-hosted-verification` `7dff661`, `t08-explore-list` `e5f977b` (ticket 08), `t09-shop-profile` `f365464` (ticket 09), `t16-editor-mfa-admin` `d3815ac` (ticket 16), `t24-share-profile` `39a3ea0` (ticket 24), then `wave-4-close` (these records).
 **Issue tracker:** local Markdown (`docs/agents/issue-tracker.md`): `.scratch/atlas-v1/spec.md` (milestones, dependency graph, rules) and `.scratch/atlas-v1/issues/01-…78-…`. Consistency check: `python3 docs/review/tools/check-tickets.py`.
@@ -72,6 +72,7 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
 - Validation set (lane `brand-system-validation`): `docs/brand/screenshots/{system,logo,social,landing,profile,claim}/`, each with `REVIEW.md`. Evaluation: `docs/brand/BRAND-VALIDATION.md`.
 - D-025 review board: `docs/brand/review/index.html` (renders in `review/shots/`, including the D-031 landscape renders at 844×390, 667×375 and 740×360; round-1 renders in `review/before/`). Critique: `docs/brand/VISUAL-REVIEW.md`. `screenshots/landing/` is superseded by the board.
 - Stack validation (D-032): `/design-system` renders, 44 PNGs in `docs/review/stack-validation/` (README there).
+- Milestone B discovery review: `docs/review/evidence/milestone-b-discovery/` (40 screens, `REVIEW.md`). Ticket 20: `docs/review/evidence/20-map-results/` (8 screens at 1440 light and 390 dark, the plans as the definer).
 
 ## Handoff log (append after each development session)
 
@@ -428,8 +429,31 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
 - **Dependency advisories:** two below the audit gate, both development tooling and not bundled (docs/review/DEPENDENCY-ADVISORIES.md); no upgrade forced.
 - **Owner rulings recorded:** D-045 scope baseline (subject to UX validation, copy provisional), D-046 retained, D-047 residual accepted, D-048 confirmed.
 - **Ticket 13 landed** (main `4142870`).
+- **Ticket 20:** results follow the map (lane `t20-map-results`).
+  - **What it does.** A visitor's move puts the view in the link as a history entry: "Update results when the map moves", always on for phones. Back and Forward restore the view with its filters and sort. In a view the view is the scope, and without a place, distances run from its centre.
+  - **The 25% rule (ADR-0005 §5, D-028)** holds in the database and on the map. City-level shops a view leaves out are named with a "Zoom out to include them" link, and `/api/shops` returns them as `cityLevelOutside`. A cluster zooms no closer than the rule allows and lists its shops beyond that.
+  - **Edge views.** An empty view keeps the map. A view wider than 25 square degrees leaves the link.
+  - **Performance.** The box search goes through indexes as its definer (migration 0011, D-049). The first EXPLAIN had run as `postgres` and hid a full read; review caught it.
+  - **Checks on `f8e9006`:**
+    - `pnpm db:reset` 0;
+    - `pnpm check` 0 (293 unit);
+    - `pnpm test:db` PASS (67);
+    - `pnpm test:integration` 0 (146);
+    - full e2e (`--workers=3`): 762 passed, 417 skipped (classified in E2E-SKIPS), 0 failed;
+    - `pnpm budget` 0 (`/explore` 209.0 kB of 211.5 kB: 2.5 kB of headroom left);
+    - `pnpm secrets:scan` no leaks;
+    - `pnpm audit:deps` 0.
+  - **Review.** Two axes, a re-review and a confirmation pass, with no critical or high left (LANE-LOG).
+  - **Evidence:** `docs/review/evidence/20-map-results/`.
+  - **FR states:**
+    - FR-005: implemented (results follow the map on the list, map and API).
+    - FR-008: implemented for the view, filters and sort in the link. Selection waits on 18's `select=`.
+    - FR-011: implemented, including D-028's viewport inclusion. Its map parts are now complete except production tiles (22).
+- **Follow-up (not scheduled):**
+  - **Search speed.** On ticket 15's fixture of 20,000 shops, every search is 2–4 times slower than ticket 15 measured. This is the case with and without migration 0011 (`box-plan.md`). The likely cause is ticket 13's `listing_matches`, which runs once per row even without filters; that is not measured yet. It matters past about 5,000 shops.
+  - **Explore's bundle** has 2.5 kB of budget left.
 - **Next, by the owner's priorities of 2026-11-07** ("filters; responsive map; social images; SEO pages; claims and moderation; Instagram templates; PREPTA owner tools and analytics; final readiness"):
-  - responsive map: 20 (results follow the map, camera in the URL), then 28 (phone map-first shell) and 18 (map completeness); 22 (production tiles) waits on the owner's tile decision;
+  - responsive map: 20 done; next 28 (phone map-first shell; ticket 20's hand-off: on a phone the 25% rule keeps central Ghent in one cluster) and 18 (map completeness, `select=`); 22 (production tiles) waits on the owner's tile decision;
   - social images: 29; SEO pages: 30, then 40 and 41; claims and moderation: 32, 33, 39; text search 12 (blocks 19 and 23);
   - owner decisions open: production map tiles; page links or an appending "Show more"; ticket 90's priority; the copy drafts in COPY §5 and §14; ADR-free note in docs/02 rule 9 (native fallback for the filters) for awareness.
 - **External launch requirements, unchanged:** hosted sign-in, Turnstile, SMTP and staff MFA on the hosted stack; production map tiles; domain and legal; production deployment and credentials (owner approval).
