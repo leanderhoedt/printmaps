@@ -5,6 +5,7 @@ import { DemoRibbon, SiteFooter, SiteHeader, SkipLink } from "@/components/brand
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { messages } from "@/lib/messages"
+import { SITE_ROBOTS } from "@/lib/seo"
 import { siteUrl } from "@/lib/site-url"
 import { FOOTER_NAV, OWNER_CTA, PRIMARY_NAV } from "@/lib/site-nav"
 import "./globals.css"
@@ -42,8 +43,8 @@ export const metadata: Metadata = {
   description: messages.brand.description,
   // Ticket 29: link previews unfurl large; X reads the Open Graph image (opengraph-image routes).
   twitter: { card: "summary_large_image" },
-  // Not a public page yet. Remove only with the public-release gate (CLAUDE.md, docs/06).
-  robots: { index: false, follow: false },
+  // Not a public page yet: only the public-release gate changes this (lib/seo.ts, CLAUDE.md, docs/06).
+  robots: SITE_ROBOTS,
   // Favicon wiring from docs/brand/logo/LOGO-SPEC.md §4.
   icons: {
     icon: [

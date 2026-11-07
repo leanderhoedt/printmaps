@@ -3,3 +3,5 @@
 export const shopTag = (id: string) => `shop:${id}`
 export const shopSlugTag = (slug: string) => `shop-slug:${slug}`
 export const SHOPS_LIST_TAG = "shops:list"
+/** The sitemap's list of published profiles (ticket 30): expired with every listing change, so a suppressed shop leaves at once. */
+export const SITEMAP_TAG = "sitemap"

@@ -26,6 +26,7 @@ import {
   zoomToInclude,
 } from "@/lib/discovery/query"
 import { getFacetOptions } from "@/lib/discovery/facets"
+import { EXPLORE_VARIANT_ROBOTS } from "@/lib/seo"
 import { getGazetteer, scopeSteps, searchShops, viewCityLevel } from "@/lib/discovery/search"
 import { PHONE, RESULTS_LIST } from "@/lib/map/shell"
 import { mapShops } from "@/lib/map/shops"
@@ -43,8 +44,11 @@ const m = messages.explore
 // Equal searches share one canonical link (?place=ghent), whatever was typed: a place name in any language or a postal
 // code. A redirect cannot do it here: the shell has streamed, so without JavaScript it would never arrive.
 export async function generateMetadata({ searchParams }: PageProps<"/explore">): Promise<Metadata> {
-  const parsed = parseQuery(await searchParams, await getGazetteer(), await getFacetOptions())
+  const params = await searchParams
+  const parsed = parseQuery(params, await getGazetteer(), await getFacetOptions())
   return {
+    // Ticket 30: any variant of /explore (a place, filters, a view, a page) stays out of search indexes.
+    ...(Object.keys(params).length && { robots: EXPLORE_VARIANT_ROBOTS }),
     title: m.eyebrow,
     description: m.lede,
     // The view and the selection are presentation, not the search.

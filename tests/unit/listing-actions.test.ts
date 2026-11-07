@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-// Ticket 25 (FR-048, FR-053.3, TEST-SEAMS S6 "the invalidation adapter recorded tags shop:D01, shops:list"): the listing
+// Ticket 25 (FR-048, FR-053.3, TEST-SEAMS S6 "the invalidation adapter recorded tags shop:D01, shops:list, sitemap"): the listing
 // Server Action refuses anyone the staff check does not allow, validates the form, hands the change to lib/listings
 // with the session's token, and expires exactly the listing's public tags when, and only when, the change was done.
 // Its collaborators are replaced at their module boundary; the database side is tests/integration/listings.test.ts.
@@ -64,7 +64,11 @@ describe("the listing Server Action", () => {
       "published",
       "Shop asked",
     )
-    expect(updateTag.mock.calls.map(([tag]) => tag)).toEqual([`shop:${D01}`, "shops:list"])
+    expect(updateTag.mock.calls.map(([tag]) => tag)).toEqual([
+      `shop:${D01}`,
+      "shops:list",
+      "sitemap",
+    ])
     expect(to).toBe(`/admin/listings/${D01}?done=suppress`)
   })
 
@@ -85,7 +89,11 @@ describe("the listing Server Action", () => {
       "city",
       "Works from home",
     )
-    expect(updateTag.mock.calls.map(([tag]) => tag)).toEqual([`shop:${D01}`, "shops:list"])
+    expect(updateTag.mock.calls.map(([tag]) => tag)).toEqual([
+      `shop:${D01}`,
+      "shops:list",
+      "sitemap",
+    ])
     expect(to).toBe(`/admin/listings/${D01}?done=precision`)
   })
 

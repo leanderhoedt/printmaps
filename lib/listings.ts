@@ -2,7 +2,7 @@ import "server-only"
 
 import type { Db } from "@/lib/db/pool"
 import type { Enum } from "@/lib/db/types"
-import { SHOPS_LIST_TAG, shopTag } from "@/lib/shops/cache-tags"
+import { SHOPS_LIST_TAG, shopTag, SITEMAP_TAG } from "@/lib/shops/cache-tags"
 
 // Ticket 25 (FR-019, FR-034, FR-035, FR-048; TEST-SEAMS S2): publish, suppress and restore a listing, and change its
 // location precision, through the database functions of migration 0009. They run as listing_publisher, check the
@@ -104,4 +104,4 @@ export async function staffListings(db: Db, actor: Actor): Promise<StaffListing[
 }
 
 /** The cache tags a change to this listing expires: its profile, and every slug lookup and list (ADR-0007 §3). */
-export const publicTags = (shop: string) => [shopTag(shop), SHOPS_LIST_TAG]
+export const publicTags = (shop: string) => [shopTag(shop), SHOPS_LIST_TAG, SITEMAP_TAG]
