@@ -23,3 +23,5 @@ None of these skips hides a gap in today's local runs. One thing still needs to 
 The S7 client-navigation test was Chrome-only when this inventory started. It now runs on WebKit and Firefox as well (`oncePerEngine`, 2026-10-31).
 
 When a new `once()` or `oncePerEngine()` test is added, it belongs in this table.
+
+**Not a skip: the `publishing` project (ticket 25, 2026-11-07).** `tests/e2e/publishing.spec.ts` changes what every other test reads (it publishes, suppresses, restores and changes a precision, then puts each listing back), so it is ignored by the 12 projects and runs once as its own project after all of them (`dependencies` in `playwright.config.ts`), in Chrome at 1440 with reduced motion. It counts as 1 passed test, never as skips. If any other project fails, Playwright reports it as "did not run".
