@@ -128,7 +128,7 @@ function clusterListContent(shops: MapShop[], choose: (shop: MapShop) => void) {
     const item = element(
       "button",
       cn("min-h-11 text-left text-link", underlineLink),
-      `${number(shop)} ${shop.name}`,
+      `${number(shop)}. ${shop.name}`,
     )
     item.type = "button"
     item.setAttribute("aria-label", markerName(shop))
@@ -237,7 +237,7 @@ export function AtlasMap({
       onState("ready")
     })
     const abort = new AbortController()
-    addLabels(map, abort.signal)
+    if (!STYLE_URL) addLabels(map, abort.signal) // a production style brings its own names
 
     // Markers: added last to first, so where two overlap the higher-ranked one is on top.
     const markers = new Map<string, { el: HTMLButtonElement; marker: Marker; shop: MapShop }>()
@@ -273,6 +273,7 @@ export function AtlasMap({
 
     // The popover, and the buttons it would cover stepping aside while it is open (WCAG 2.5.8).
     let popup: Popup | null = null
+    let anchor: HTMLElement | undefined // the button a popover points at: never hidden by its own popover
     let frame = 0
     const covered: HTMLElement[] = []
     const uncover = () => {
@@ -283,7 +284,7 @@ export function AtlasMap({
       if (!popup) return
       const box = popup.getElement().getBoundingClientRect()
       for (const el of root.querySelectorAll<HTMLElement>(".map-marker, .map-cluster")) {
-        if (el.getAttribute("aria-pressed") === "true") continue
+        if (el === anchor || el.getAttribute("aria-pressed") === "true") continue
         const r = el.getBoundingClientRect()
         const hit =
           r.width > 0 &&
@@ -310,8 +311,10 @@ export function AtlasMap({
       above: number,
       content: HTMLElement,
       onClose: () => void,
+      from?: HTMLElement,
     ) => {
       closePopup()
+      anchor = from
       if (narrow) map.easeTo({ duration: 0, center: at, offset: [0, root.clientHeight * 0.22] })
       const up: Offset = [0, -above]
       const down: Offset = [0, above]
@@ -378,7 +381,15 @@ export function AtlasMap({
         ? chosen.marker.getLngLat()
         : (clusterOf(chosen.shop.id)?.marker.getLngLat() ?? chosen.marker.getLngLat())
       const above = visible ? (chosen.shop.approximate ? 18 : 34) : 26
-      openPopup(at, above, popoverContent(chosen.shop), () => select(null, "map"))
+      openPopup(
+        at,
+        above,
+        popoverContent(chosen.shop),
+        () => select(null, "map"),
+        shown(chosen.shop.id),
+      )
+      // Chosen from a cluster's list, whose button just went away: focus moves into the shop's popover.
+      if (from === "list") popup?.getElement().querySelector<HTMLElement>("a")?.focus()
     }
     map.on("click", () => select(null, "map"))
 
@@ -425,7 +436,8 @@ export function AtlasMap({
               maxZoom: map.getMaxZoom(),
               animate: !reduce,
             })
-          else
+          else {
+            select(null, "map")
             openPopup(
               lead,
               26,
@@ -434,18 +446,26 @@ export function AtlasMap({
                 (shop) => select(shop.id, "list"),
               ),
               () => {},
+              button,
             )
+          }
         })
         const marker = new Marker({ element: button, anchor: "center" }).setLngLat(lead).addTo(map)
         clusters.push({ ids, el: button, marker })
       }
     }
+    // A focused cluster that a regrouping replaces hands focus to what now stands for its lead shop.
+    const relayout = () => {
+      const focused = clusters.find((c) => c.el === document.activeElement)?.ids[0]
+      layout()
+      if (focused) shown(focused)?.focus()
+    }
     map.once("load", layout)
     map.on("zoomend", () => {
-      layout()
+      relayout()
       cover()
     })
-    map.on("resize", layout)
+    map.on("resize", relayout)
     map.on("moveend", cover)
 
     // Esc closes the popover and returns focus to what stands for its shop (COMPONENT-STATES §3).

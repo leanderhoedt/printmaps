@@ -1240,3 +1240,29 @@ Content: ticket 14 (`.scratch/atlas-v1/issues/14-precision-aware-distance.md`), 
 | Checks | `pnpm check` 0 (256 unit) · targeted `explore.spec.ts` + `profile.spec.ts` 155 passed · full `pnpm test:e2e --workers=4` 0 (587 passed, 145 skipped as E2E-SKIPS; 2026-11-07 at load ~20, after an earlier run under load averages near 300 timed out 96 tests and was discarded) · `pnpm secrets:scan` 0. No database or application code changed, so pgTAP and integration were not rerun for this lane (last run on main: 58 and 117) |
 | Review | One agent, both axes (a test-only lane), no critical or high: the first matcher (exact-number regexes) missed float noise such as 3.7260000000000004 (medium; now compared by value); ticket 14 still listed the markers as in scope and ticket 11 had only a comment (medium; moved to 14's Out, an acceptance criterion in 11, the API scan handed to 15); lows: D10 not guarded, the 30 and 60 km scopes not scanned, the ADR-0006 criterion without evidence, FR-014 missing from 11's sources (all fixed) |
 | Landed | By `but land t14-stored-point-scan --yes` after `but pull --check` |
+
+## t11-live-map
+
+Content: ticket 11 (`.scratch/atlas-v1/issues/11-map-to-profile-tracer.md`) and the owner's map requirements of 2026-11-07 that this ticket can carry. MapLibre GL JS 6.15.0 in a client leaf loaded with `next/dynamic`, over a static Natural Earth plate; the Printed Atlas development base map (Natural Earth 1:10m, public domain, `public/map/`), every colour a map token, no tile, glyph or sprite server; `NEXT_PUBLIC_MAP_STYLE_URL` for production tiles (ticket 22). Migration 0007: `search_shops` returns each result's marker position (exact: published point; city-level: the place's reference point; hidden: none). S1 markers as buttons named by their list number; popover with name, place, the city-level line, two capabilities, View profile and Website; card ↔ marker selection; clusters per COMPONENT-STATES (32/40/48, zoom to expansion, list popover where no zoom can part them); Esc and focus kept through zooms and lists; list and map side by side from lg.
+
+| Field | Value |
+|---|---|
+| Commits | `4ba230c`, `11d6dc8` (first review), the second-review commit and this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1, Postgres 18.6) | T11_CHECKS |
+| Visual QA | Screenshots at 1440 and 390 in light and dark, before and after a selection (not committed; described here). Good: the S1 ink markers, ink clusters, vermilion selection with ink ring and halo, the warm land and dashed rail read as the Printed Atlas, not a MapLibre demo; dark mode repaints from the tokens. Weak, recorded: the development base map is empty at street zoom (production tiles, ticket 22); on a 390px phone the map is a 320px band and the credit can sit over a marker after centring (ticket 28); every city-level shop of a town shares one point, so they always cluster and open as a list |
+| Review | Two passes, two axes each (Standards and Spec agents in parallel); first pass: two highs (missing halo, 11px credit) and mediums, all fixed; second pass: no critical or high, two mediums (keyboard focus lost after a list choice and after a cluster zoom), fixed with tests that fail without the fix |
+| Landed | By `but land t11-live-map --yes` after `but pull --check` |
+
+| Finding | Pass | Severity | Outcome |
+|---|---|---|---|
+| Selected marker without the 4px vermilion halo; its `outline: 0` removed the dashed city-level outline and the focus ring | 1 | High | Halo from `--marker-selected-halo`; the dashed outline stays; `:focus-visible` ring (higher specificity than the dashed outline) |
+| Credit and scale at 11px (minimum 12px) | 1 | High | `--fs-label` |
+| Clusters fanned out a shared point, against COMPONENT-STATES "Cluster" (list popover); fixed 40px | 1 | Medium | Clusters zoom to their shops and list them where no zoom can part them; 32/40/48 by count; max zoom 17 so near neighbours part |
+| `NEXT_PUBLIC_MAP_STYLE_URL` unread; no static plate or fade; popover without capabilities; card ring silent for clustered shops | 1 | Medium | Style URL honoured; Natural Earth plate and fade-in; two capabilities; the ring finds the cluster |
+| Hard-coded labels, duplicated helpers and class strings, one 365-line effect, un-aborted fetch, uncancelled frame, state kept across searches, scrim colour wrong in dark mode | 1 | Medium | Labels in messages; `format`, `cardTitle`, `underlineLink`, `panel`; helpers out of the effect; abort and cancel on unmount; a new map per search; `--scrim` |
+| Choosing from a cluster list or zooming a cluster removed the focused button, so focus fell to the page and Esc was lost | 2 | Medium | Focus moves into the shop's popover; a regrouping hands focus to what stands for the lead shop; tests (the zoom test fails without the fix) |
+| List items not named as their markers; a list opened over an old selection; HTML labels doubling a production style's; the anchor cluster hidden by its own popover | 2 | Low | Fixed |
+| Plate as inline SVG (≈11 KB, twice with the RSC payload) rather than an image; clusters grow to 44px on touch instead of only their hit area; no halo pulse; a map whose `load` never fires stays on "Loading map…" | 2 | Low | Kept and recorded: the plate is small and cached per process; 44px clusters are readable on phones; the pulse waits for the phone shell (28), which owns motion on the map; a stuck load shows the plate and the full list ("map later", COMPONENT-STATES) |
+| Clustering, Esc focus, the unavailable note and marker names belong to ticket 18 | 1 | Medium (scope) | Built here at the owner's request; ticket 18's remainder recorded there |
+
+Changed tests: `tests/integration/discovery.test.ts` reach test now checks every column (`marker_lng`, `marker_lat` added); `tests/e2e/explore.spec.ts` unchanged; new `tests/e2e/map.spec.ts` (E2E-SKIPS: 2 once-only tests and 2 desktop-only interactions).

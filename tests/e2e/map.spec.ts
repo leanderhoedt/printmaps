@@ -86,10 +86,15 @@ test("shops on one point stay reachable: at the closest zoom their cluster lists
   for (let i = 0; i < 4 && !(await popover.isVisible()); i++)
     await map(page).locator(`.map-cluster[data-members~="${id}"]`).click()
   await expect(popover).toContainText("2 shops here")
-  await popover.getByRole("button", { name: /^\d+\. Demo Quick Print 10,/ }).click()
+  await popover.getByRole("button", { name: /^\d+\. Demo Quick Print 10,/ }).press("Enter")
   await expect(popover).toContainText("Shown at city level. The exact address isn't public.")
   await expect(card(page, "Demo Quick Print 10")).toHaveAttribute("aria-current", "true")
   await expectAccessible(page)
+  // Keyboard: focus moved into the shop's popover; Esc closes it and returns to the cluster that stands for the shop.
+  await expect(popover.getByRole("link", { name: /^View profile/ })).toBeFocused()
+  await page.keyboard.press("Escape")
+  await expect(popover).toHaveCount(0)
+  await expect(map(page).locator(`.map-cluster[data-members~="${id}"]`)).toBeFocused()
 })
 
 test("keyboard focus on a card rings the marker or cluster that stands for it", async ({
@@ -98,13 +103,24 @@ test("keyboard focus on a card rings the marker or cluster that stands for it", 
   test.skip(isPhone(info), "the list and the map are side by side from 1024px; phones tap markers")
   await page.goto(GHENT)
   await ready(page)
-  await card(page, "Demo Print House 01")
+  // D10 shares Ghent's reference point with D14, so a cluster always stands for it.
+  await card(page, "Demo Quick Print 10")
     .getByRole("link", { name: /^View profile/ })
     .focus()
+  const id = await card(page, "Demo Quick Print 10").getAttribute("data-shop-card")
+  await expect(map(page).locator(`.map-cluster[data-members~="${id}"]`)).toHaveClass(/is-hover/)
+})
+
+test("Enter on a cluster zooms in and keeps focus on the map, on what now stands for its lead shop", async ({
+  page,
+}) => {
+  await page.goto(GHENT)
+  await ready(page)
   const id = await card(page, "Demo Print House 01").getAttribute("data-shop-card")
+  await map(page).locator(`.map-cluster[data-members~="${id}"]`).press("Enter")
   await expect(
-    map(page).locator(`[data-shop-id="${id}"]:visible, .map-cluster[data-members~="${id}"]`),
-  ).toHaveClass(/is-hover/)
+    map(page).locator(`[data-shop-id="${id}"]:focus, .map-cluster[data-members~="${id}"]:focus`),
+  ).toHaveCount(1)
 })
 
 test("markers are the results: one per listed shop, city level at the place's reference point, never a stored point", async ({
