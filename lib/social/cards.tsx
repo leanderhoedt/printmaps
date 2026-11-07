@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react"
 
+import { isDemoMode } from "@/lib/demo-mode"
 import { format, messages } from "@/lib/messages"
 import { load, mono, oneLine, shopCardText, Stamp, type Palette } from "@/lib/og/image"
 import { formatDate } from "@/lib/shops/capability-labels"
@@ -11,7 +12,8 @@ import type { FinishingFinder, Marker, PrintMap } from "./data"
 // Instagram and link templates, drawn by ImageResponse (Satori: inline styles, flexbox) like the link previews (ADR-0009).
 // Colours, faces and marks come from lib/og. Until the owner decides on map data and tiles (ticket 22), the designs'
 // OpenStreetMap plate is a stylised one: a paper sheet with a grid and the shops' public positions, nothing else. A
-// story keeps 250px clear at the top and bottom (Instagram's safe area).
+// story keeps 250px clear at the top and bottom (Instagram's safe area). Disclosures (the stamp, the counts line, the
+// dashed-marker note) are at least 26px on a 1080-wide sheet (D-025). A headline takes at most two lines.
 
 export const SIZES = {
   post: { width: 1080, height: 1350 },
@@ -42,9 +44,19 @@ const sans = (fontSize: number, fontWeight = 400): CSSProperties => ({
   fontSize,
 })
 const issue = (n: number) => String(n).padStart(2, "0")
-/** A big word's size by its length, so it fits the sheet's width (Space Grotesk 700 sets about 0.55em a letter). */
-const fit = (text: string, width: number, max: number) =>
-  Math.max(56, Math.min(max, Math.floor(width / (0.58 * Math.max(text.length, 1)))))
+/** A size for text in a box `width` wide over `lines` lines (Space Grotesk 700 sets about 0.58em a letter). */
+const fit = (text: string, width: number, max: number, lines = 1) =>
+  Math.max(40, Math.min(max, Math.floor((width * lines) / (0.58 * Math.max(text.length, 1)))))
+/** A headline in at most two lines at its fitted size; a longer one is cut, never spilled. */
+const twoLines = (size: number): CSSProperties => ({
+  ...display(size),
+  lineHeight: 1.05,
+  maxHeight: 2 * 1.05 * size,
+  overflow: "hidden",
+  wordBreak: "break-word",
+})
+const today = () => formatDate(new Date().toISOString().slice(0, 10)).replaceAll(" ", " ")
+const counts = (demo: boolean) => format(demo ? s.demoCounts : s.counts, { date: today() })
 
 /** Positions on a plate of this size: the shops' public points, framed with a margin; one place keeps a span. */
 export function project(markers: Marker[], width: number, height: number) {
@@ -87,6 +99,15 @@ function Plate({
   on: string
 }) {
   const cell = 44
+  const box: CSSProperties = {
+    ...flex,
+    position: "absolute",
+    width: cell,
+    height: cell,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 6,
+  }
   return (
     <div style={{ ...column, width, flexShrink: 0 }}>
       <div
@@ -146,17 +167,11 @@ function Plate({
             <div
               key={i}
               style={{
-                ...flex,
-                position: "absolute",
+                ...box,
                 left: m.x - cell / 2,
                 top: m.y - cell / 2,
-                width: cell,
-                height: cell,
-                alignItems: "center",
-                justifyContent: "center",
                 background: colours.paper,
                 border: `3px dashed ${colours.ink}`,
-                borderRadius: 6,
               }}
             >
               <div
@@ -172,16 +187,10 @@ function Plate({
             <div
               key={i}
               style={{
-                ...flex,
-                position: "absolute",
+                ...box,
                 left: m.x - cell / 2,
                 top: m.y - cell / 2,
-                width: cell,
-                height: cell,
-                alignItems: "center",
-                justifyContent: "center",
                 background: colours.ink,
-                borderRadius: 6,
               }}
             >
               <div style={{ width: 12, height: 12, borderRadius: 6, background: colours.paper }} />
@@ -190,7 +199,7 @@ function Plate({
         )}
       </div>
       {caption ? (
-        <div style={{ ...mono, ...oneLine, fontSize: 20, color: on, marginTop: 14 }}>{caption}</div>
+        <div style={{ ...mono, ...oneLine, fontSize: 26, color: on, marginTop: 14 }}>{caption}</div>
       ) : null}
     </div>
   )
@@ -210,25 +219,24 @@ const Head = ({
 }) => (
   <div style={{ ...flex, justifyContent: "space-between", alignItems: "center", gap: 24 }}>
     <div style={{ ...mono, ...oneLine, fontSize, color: on }}>{series}</div>
-    {demo ? <Stamp colour={on} /> : null}
+    {demo ? <Stamp colour={on} fontSize={fontSize >= 26 ? 26 : 18} /> : null}
   </div>
 )
 
-/** The foot: the mark, the wordmark and the maker credit (cap height ≤ 40%), and where the counts come from. */
+/** The foot: the mark, the wordmark and the maker credit (cap height ≤ 40%), and where the content comes from. */
 function Signature({
   mark,
   on,
   muted,
-  demo,
+  note,
   scale = 1,
 }: {
   mark: string
   on: string
   muted: string
-  demo: boolean
+  note: string
   scale?: number
 }) {
-  const date = formatDate(new Date().toISOString().slice(0, 10)).replaceAll(" ", "\u00a0") // one line
   return (
     <div
       style={{
@@ -252,14 +260,14 @@ function Signature({
       <div
         style={{
           ...mono,
-          fontSize: 20 * scale,
+          fontSize: 26 * scale,
           color: muted,
           textAlign: "right",
           whiteSpace: "normal",
-          maxWidth: 420 * scale,
+          maxWidth: 440 * scale,
         }}
       >
-        {format(demo ? s.demoCounts : s.counts, { date })}
+        {note}
       </div>
     </div>
   )
@@ -292,12 +300,17 @@ export async function printMapCard(
   const counted = `${data.shops} ${data.demo ? s.demoShopsMapped : s.shopsMapped}`
   const inHouse = format(s.inHouse, { m: data.inHouse, process: data.process.toLowerCase() })
   const dashed = data.markers.some((m) => m.approximate)
+  const place = `${data.place}:`
   if (size === "post")
     return (
       <Sheet size={size} ground={colours.vermillionInk}>
         <Head series={series} demo={data.demo} on={colours.paper} />
         {headline ? (
-          <div style={{ ...display(84), color: colours.paper, marginTop: 44 }}>{headline}</div>
+          <div
+            style={{ ...twoLines(fit(headline, 940, 110, 2)), color: colours.paper, marginTop: 44 }}
+          >
+            {headline}
+          </div>
         ) : (
           <div style={{ ...column, marginTop: 44 }}>
             <div style={{ ...display(76), color: colours.paper, lineHeight: 1.04 }}>
@@ -324,7 +337,7 @@ export async function printMapCard(
               <div
                 style={{
                   ...mono,
-                  fontSize: 18,
+                  fontSize: 26,
                   color: colours.paper,
                   marginTop: 28,
                   whiteSpace: "normal",
@@ -347,7 +360,7 @@ export async function printMapCard(
           mark={marks.reversed}
           on={colours.paper}
           muted={colours.paper}
-          demo={data.demo}
+          note={counts(data.demo)}
         />
       </Sheet>
     )
@@ -357,12 +370,12 @@ export async function printMapCard(
         <Head series={series} demo={data.demo} on={colours.paper} />
         <div
           style={{
-            ...display(fit(`${data.place}:`, 936, 190)),
+            ...twoLines(headline ? fit(headline, 936, 120, 2) : fit(place, 936, 190)),
             color: colours.vermillion,
             marginTop: 36,
           }}
         >
-          {headline ?? `${data.place}:`}
+          {headline ?? place}
         </div>
         {headline ? null : (
           <div style={{ ...display(84), color: colours.paper, marginTop: 16 }}>
@@ -373,7 +386,7 @@ export async function printMapCard(
           <Plate
             markers={data.markers}
             width={860}
-            height={660}
+            height={600}
             colours={colours}
             caption={caption}
             on={colours.paper}
@@ -382,7 +395,7 @@ export async function printMapCard(
         <div
           style={{
             ...mono,
-            fontSize: 24,
+            fontSize: 26,
             color: colours.paper,
             marginTop: 28,
             whiteSpace: "normal",
@@ -394,7 +407,7 @@ export async function printMapCard(
           <div
             style={{
               ...mono,
-              fontSize: 20,
+              fontSize: 26,
               color: colours.paper,
               marginTop: 10,
               whiteSpace: "normal",
@@ -403,12 +416,12 @@ export async function printMapCard(
             {s.dashed}
           </div>
         ) : null}
-        <div style={{ ...display(52, 500), color: colours.paper, marginTop: 36 }}>{s.cta}</div>
+        <div style={{ ...display(52, 500), color: colours.paper, marginTop: 32 }}>{s.cta}</div>
         <Signature
           mark={marks.reversed}
           on={colours.paper}
           muted={colours.paper}
-          demo={data.demo}
+          note={counts(data.demo)}
         />
       </Sheet>
     )
@@ -419,12 +432,12 @@ export async function printMapCard(
           <Head series={series} demo={data.demo} on={colours.paper} fontSize={20} />
           <div
             style={{
-              ...display(fit(`${data.place}:`, 560, 104)),
+              ...twoLines(headline ? fit(headline, 560, 64, 2) : fit(place, 560, 104)),
               color: colours.vermillion,
               marginTop: 28,
             }}
           >
-            {headline ?? `${data.place}:`}
+            {headline ?? place}
           </div>
           {headline ? null : (
             <div style={{ ...display(48), color: colours.paper, marginTop: 10 }}>
@@ -446,7 +459,7 @@ export async function printMapCard(
             mark={marks.reversed}
             on={colours.paper}
             muted={colours.paper}
-            demo={data.demo}
+            note={counts(data.demo)}
             scale={0.6}
           />
         </div>
@@ -462,22 +475,30 @@ export async function printMapCard(
   )
 }
 
-/** Finishing Finder (COPY §10): the finishing, its approved definition, and the shops that report it with labels. */
+/** Finishing Finder (COPY §10): the finishing, its approved definition, and the first shops that report it, labelled. */
 export async function finishingCard(
   data: FinishingFinder,
   number: number,
   headline: string | null,
-  everywhere: string,
 ) {
   const { colours, marks } = await load()
   return (
     <Sheet size="post" ground={colours.ground}>
       <Head
-        series={format(s.finishingSeries, { place: data.place ?? everywhere, n: issue(number) })}
+        series={format(s.finishingSeries, {
+          place: data.place ?? messages.admin.social.everywhere,
+          n: issue(number),
+        })}
         demo={data.demo}
         on={colours.paper}
       />
-      <div style={{ ...display(64), color: colours.vermillion, marginTop: 40 }}>
+      <div
+        style={{
+          ...twoLines(headline ? fit(headline, 940, 64, 2) : 64),
+          color: colours.vermillion,
+          marginTop: 40,
+        }}
+      >
         {headline ?? s.finishingTitle}
       </div>
       <div style={{ ...display(fit(data.label, 940, 200)), color: colours.paper, marginTop: 12 }}>
@@ -510,11 +531,18 @@ export async function finishingCard(
           />
         ) : null}
       </div>
-      <div style={{ ...mono, fontSize: 24, color: colours.paper, marginTop: 36 }}>{s.reportIt}</div>
+      <div style={{ ...flex, justifyContent: "space-between", marginTop: 36 }}>
+        <div style={{ ...mono, fontSize: 26, color: colours.paper }}>{s.reportIt}</div>
+        {data.shops.length < data.total ? (
+          <div style={{ ...mono, fontSize: 26, color: colours.paper }}>
+            {format(s.shownOf, { shown: data.shops.length, n: data.total })}
+          </div>
+        ) : null}
+      </div>
       <div style={{ height: 2, background: colours.paper, marginTop: 12 }} />
       {data.shops.map((shop) => (
         <div
-          key={shop.position}
+          key={shop.name}
           style={{
             ...flex,
             gap: 28,
@@ -522,12 +550,9 @@ export async function finishingCard(
             borderBottom: `1px solid ${colours.muted}`,
           }}
         >
-          <div style={{ ...mono, fontSize: 24, color: colours.paper, width: 40 }}>
-            {issue(shop.position)}
-          </div>
           <div style={{ ...column, flexGrow: 1, minWidth: 0 }}>
             <div style={{ ...display(40), ...oneLine, color: colours.paper }}>{shop.name}</div>
-            <div style={{ ...mono, ...oneLine, fontSize: 20, color: colours.paper, marginTop: 10 }}>
+            <div style={{ ...mono, ...oneLine, fontSize: 22, color: colours.paper, marginTop: 10 }}>
               {shop.evidence}
             </div>
           </div>
@@ -537,7 +562,12 @@ export async function finishingCard(
         </div>
       ))}
       <div style={{ ...sans(22), color: colours.paper, marginTop: 18 }}>{s.notGuarantee}</div>
-      <Signature mark={marks.reversed} on={colours.paper} muted={colours.paper} demo={data.demo} />
+      <Signature
+        mark={marks.reversed}
+        on={colours.paper}
+        muted={colours.paper}
+        note={counts(data.demo)}
+      />
     </Sheet>
   )
 }
@@ -546,35 +576,24 @@ export async function finishingCard(
 export async function spotlightCard(shop: ShopProfile, number: number, headline: string | null) {
   const { colours, marks } = await load()
   const text = shopCardText(shop)
+  const demo = isDemoMode(process.env.DEMO_MODE) || text.demo
   return (
     <Sheet size="post" ground={colours.paper}>
-      <Head
-        series={format(s.spotlightSeries, { n: issue(number) })}
-        demo={text.demo}
-        on={colours.ink}
-      />
+      <Head series={format(s.spotlightSeries, { n: issue(number) })} demo={demo} on={colours.ink} />
       {headline ? (
-        <div style={{ ...display(64), color: colours.vermillionInk, marginTop: 44 }}>
+        <div
+          style={{
+            ...twoLines(fit(headline, 940, 64, 2)),
+            color: colours.vermillionInk,
+            marginTop: 44,
+          }}
+        >
           {headline}
         </div>
       ) : null}
-      <div style={{ ...mono, fontSize: 26, color: colours.muted, marginTop: 44 }}>
-        {[
-          format(messages.profile.number, { n: String(shop.catalogueNumber).padStart(3, "0") }),
-          text.place,
-        ].join(" · ")}
-      </div>
-      <div
-        style={{
-          ...display(fit(text.name, 1900, 150)),
-          color: colours.ink,
-          marginTop: 18,
-          lineHeight: 1.02,
-          maxHeight: 2 * 1.02 * fit(text.name, 1900, 150),
-          overflow: "hidden",
-          wordBreak: "break-word",
-        }}
-      >
+      {/* The place only: no catalogue number beside the series number (the D-025 re-review). */}
+      <div style={{ ...mono, fontSize: 26, color: colours.muted, marginTop: 44 }}>{text.place}</div>
+      <div style={{ ...twoLines(fit(text.name, 940, 150, 2)), color: colours.ink, marginTop: 18 }}>
         {text.name}
       </div>
       <div style={{ height: 3, background: colours.ink, marginTop: 36 }} />
@@ -592,7 +611,12 @@ export async function spotlightCard(shop: ShopProfile, number: number, headline:
           </div>
         </div>
       ))}
-      <Signature mark={marks.colour} on={colours.ink} muted={colours.muted} demo={text.demo} />
+      <Signature
+        mark={marks.colour}
+        on={colours.ink}
+        muted={colours.muted}
+        note={format(s.published, { date: today() })}
+      />
     </Sheet>
   )
 }

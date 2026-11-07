@@ -126,7 +126,7 @@ app/
   (auth)/login/, auth/callback/
   (owner)/dashboard/
   (admin)/admin/
-  api/shops/, api/social-export/, api/submissions/ (link-preview images use `opengraph-image` routes beside their pages, outside `/api`)
+  api/shops/, api/submissions/ (link-preview images use `opengraph-image` routes beside their pages, outside `/api`; the editors' social images are `/admin/social/image`, under the admin Proxy guard, ticket 43)
 components/
   ui/                                     shadcn/ui, CLI-generated and customised in place
   brand/                                  lockup, header/footer, segmented control

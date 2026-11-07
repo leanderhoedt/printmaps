@@ -263,7 +263,7 @@ test("the admin pages are accessible and fit at every width, light and dark", as
       ["template=printMap&size=story&place=ghent", [1080, 1920]],
       ["template=printMap&size=link&place=ghent", [1200, 630]],
       ["template=finishing&size=post&finishing=foil", [1080, 1350]],
-      ["template=spotlight&size=post&shop=demo-print-house-01", [1080, 1350]],
+      ["template=spotlight&size=post&shop=demo-print-house-01&agreed=1", [1080, 1350]],
     ] as const) {
       const response = await page.request.get(`/admin/social/image?${query}`)
       expect(response.status(), query).toBe(200)

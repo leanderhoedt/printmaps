@@ -2,19 +2,21 @@ import Link from "next/link"
 
 import { AlertBanner } from "@/components/brand/alert-banner"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { staffPage } from "@/lib/auth/staff"
+import { checkboxLabel } from "@/lib/field-control"
 import { format, messages } from "@/lib/messages"
 import { SIZES, TEMPLATE_SIZES, type Size, type Template } from "@/lib/social/cards"
-import { socialPlaces, socialShops, socialTerms } from "@/lib/social/data"
-import { readSocialQuery, socialHasData, type SocialError } from "@/lib/social/image"
+import { HEADLINE_MAX, socialPlaces, socialShops, socialTerms } from "@/lib/social/data"
+import { readSocialQuery, socialCard, type SocialError } from "@/lib/social/image"
 import { backLink, panel } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
 // Ticket 43 (FR-041, FR-040; docs/04 editorial safeguards): editors make Instagram posts, stories and link cards from
-// live data, with no developer. A plain GET form (it works without JavaScript): the chosen template, size and subject
+// live data, with no developer. A GET form: the chosen template, size and subject
 // come back as a preview drawn by /admin/social/image and a download of the same PNG. Proxy answers 404 or 403 first;
 // the page and the image route check again.
 export const instant = false
@@ -63,7 +65,7 @@ export default async function SocialPage({ searchParams }: PageProps<"/admin/soc
   const read = raw.template ? readSocialQuery(raw) : null
   const query = read && "query" in read ? read.query : null
   const error: SocialError | null =
-    read && "error" in read ? read.error : query && !(await socialHasData(query)) ? "empty" : null
+    read && "error" in read ? read.error : query && !(await socialCard(query)) ? "empty" : null
   const src = query && !error ? `/admin/social/image?${new URLSearchParams(raw)}` : null
   const size = query ? SIZES[query.size] : null
   const value = (key: string, fallback = "") => raw[key] ?? fallback
@@ -149,6 +151,15 @@ export default async function SocialPage({ searchParams }: PageProps<"/admin/soc
               ))}
             </NativeSelect>
           </Field>
+          <Label className={checkboxLabel}>
+            <Checkbox
+              name="agreed"
+              value="1"
+              defaultChecked={value("agreed") === "1"}
+              aria-invalid={error === "agreed" || undefined}
+            />
+            {m.agreedLabel}
+          </Label>
           <Field id="number" label={m.numberLabel}>
             <Input
               id="number"
@@ -163,7 +174,7 @@ export default async function SocialPage({ searchParams }: PageProps<"/admin/soc
             <Input
               id="headline"
               name="headline"
-              maxLength={60}
+              maxLength={HEADLINE_MAX}
               defaultValue={value("headline")}
               aria-describedby="headline-help"
               aria-invalid={error === "headline" || undefined}

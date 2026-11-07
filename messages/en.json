@@ -696,17 +696,19 @@
       "shopLabel": "Shop",
       "numberLabel": "Issue number",
       "headlineLabel": "Headline (optional)",
-      "headlineHelp": "Up to 60 characters; empty uses the template’s own. Words the brand never says (COPY §12) are refused.",
-      "spotlightRule": "Spotlight a shop by an editor’s choice or at the shop’s own request, never for a commercial relationship (methodology).",
+      "headlineHelp": "Up to 60 characters and no figures: every number on the image comes from the database. Empty uses the template’s own. Words the brand never says (COPY §9, §12) are refused.",
+      "spotlightRule": "Spotlight a shop on editorial grounds and only with its permission, never for a commercial relationship (methodology).",
       "make": "Make the image",
       "download": "Download PNG",
       "previewTitle": "Preview",
       "previewAlt": "{template}, {size}",
       "errors": {
         "invalid": "Choose a template, a size it comes in, and what it needs: a city, a finishing or a shop.",
-        "headline": "That headline uses words the brand never says. Write it another way.",
-        "empty": "No published shop matches, so there is nothing to count."
-      }
+        "headline": "That headline has a figure or words the brand never says. Write it another way.",
+        "empty": "No published shop matches, so there is nothing to count.",
+        "agreed": "Spotlight a shop only with its permission: confirm that the shop agreed."
+      },
+      "agreedLabel": "The shop agreed to be spotlighted"
     }
   },
   "claim": {
@@ -803,16 +805,18 @@
     "storyHeadline": "where people print",
     "shopsMapped": "shops mapped",
     "demoShopsMapped": "demo shops mapped",
-    "inHouse": "{m} print {process} in-house",
+    "inHouse": "{m} report {process} in-house",
     "plate": "Plate {n} — {place}",
     "dashed": "Dashed marker: a shop shown at city level, not its address",
     "cta": "Explore the map · link in bio",
     "finishingSeries": "{place} — No. {n}",
     "finishingTitle": "Finishing Finder:",
     "reportIt": "Shops that report it",
-    "notGuarantee": "As reported by each shop, not a quality guarantee.",
+    "notGuarantee": "Each label says where it comes from. Not a quality guarantee.",
     "spotlightSeries": "Shop spotlight — No. {n}",
     "counts": "Counts from Print Shop Atlas, {date}",
-    "demoCounts": "Counts from demo fixtures, {date}"
+    "demoCounts": "Counts from demo fixtures, {date}",
+    "shownOf": "{shown} of {n}",
+    "published": "From the published listing, {date}"
   }
 }

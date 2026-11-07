@@ -1,11 +1,12 @@
 import "server-only"
 
 import { ImageResponse } from "next/og"
+import type { ReactElement } from "react"
 import { z } from "zod"
 
-import { messages } from "@/lib/messages"
 import { ogFonts } from "@/lib/og/image"
 import { SLUG } from "@/lib/shops/listing-status"
+import { getPublishedShop } from "@/lib/shops/profile"
 
 import {
   finishingCard,
@@ -15,7 +16,7 @@ import {
   TEMPLATE_SIZES,
   type Template,
 } from "./cards"
-import { finishingFinder, headlineAllowed, printMap, spotlight } from "./data"
+import { finishingFinder, HEADLINE_MAX, headlineAllowed, printMap } from "./data"
 
 // Ticket 43: what the editor asks for (a template, a size it comes in, and the city, finishing or shop it needs), checked
 // here for the page and the image route alike, and the PNG it makes.
@@ -29,12 +30,47 @@ export const socialQuery = z.object({
   finishing: z.string().regex(TERM).optional(),
   shop: z.string().regex(SLUG).optional(),
   number: z.coerce.number().int().min(1).max(99).default(1),
-  headline: z.string().trim().max(60).default(""),
+  headline: z.string().trim().max(HEADLINE_MAX).default(""),
+  agreed: z.literal("1").optional(),
 })
 export type SocialQuery = z.infer<typeof socialQuery>
 
-/** invalid: a missing or wrong field; headline: words the brand never says; empty: nothing published to count. */
-export type SocialError = "invalid" | "headline" | "empty"
+/**
+ * invalid: a missing or wrong field; headline: a figure or words the brand never says; agreed: a spotlight without the
+ * shop's permission (methodology); empty: nothing published to count.
+ */
+export type SocialError = "invalid" | "headline" | "agreed" | "empty"
+
+/** Per template: the subject it needs, and its card from live data (null when nothing published matches). */
+const TEMPLATES: Record<
+  Template,
+  {
+    subject: (q: SocialQuery) => string | undefined
+    card: (q: SocialQuery, headline: string | null) => Promise<ReactElement | null>
+  }
+> = {
+  printMap: {
+    subject: (q) => q.place,
+    card: async (q, headline) => {
+      const data = await printMap(q.place!, q.process)
+      return data && printMapCard(data, q.size, q.number, headline)
+    },
+  },
+  finishing: {
+    subject: (q) => q.finishing,
+    card: async (q, headline) => {
+      const data = await finishingFinder(q.finishing!, q.place ?? null)
+      return data && finishingCard(data, q.number, headline)
+    },
+  },
+  spotlight: {
+    subject: (q) => q.shop,
+    card: async (q, headline) => {
+      const shop = await getPublishedShop(q.shop!)
+      return shop && spotlightCard(shop, q.number, headline)
+    },
+  },
+}
 
 /** Reads a query: the request, or why it cannot be drawn. */
 export function readSocialQuery(
@@ -43,49 +79,29 @@ export function readSocialQuery(
   const parsed = socialQuery.safeParse(raw)
   if (!parsed.success) return { error: "invalid" }
   const q = parsed.data
-  const needs: Record<Template, boolean> = {
-    printMap: Boolean(q.place),
-    finishing: Boolean(q.finishing),
-    spotlight: Boolean(q.shop),
-  }
-  if (!TEMPLATE_SIZES[q.template].includes(q.size) || !needs[q.template])
+  if (!TEMPLATE_SIZES[q.template].includes(q.size) || !TEMPLATES[q.template].subject(q))
     return { error: "invalid" }
   if (!headlineAllowed(q.headline)) return { error: "headline" }
+  if (q.template === "spotlight" && !q.agreed) return { error: "agreed" }
   return { query: q }
 }
 
 /** The file name a download gets: `print-map-ghent-1080x1350.png`. */
 export const socialFileName = (q: SocialQuery) => {
   const { width, height } = SIZES[q.size]
-  const subject =
-    q.template === "printMap" ? q.place : q.template === "finishing" ? q.finishing : q.shop
-  return `${q.template.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}-${subject}-${width}x${height}.png`
+  const name = q.template.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
+  return `${name}-${TEMPLATES[q.template].subject(q)}-${width}x${height}.png`
 }
 
-/** Whether something published matches the query, so the page can say so before asking for the image. */
-export async function socialHasData(q: SocialQuery) {
-  if (q.template === "printMap") return Boolean(await printMap(q.place!, q.process))
-  if (q.template === "finishing")
-    return Boolean(await finishingFinder(q.finishing!, q.place ?? null))
-  return Boolean(await spotlight(q.shop!))
-}
+/** The card for a valid query, or null when nothing published matches (the page says so before asking for it). */
+export const socialCard = (q: SocialQuery) => TEMPLATES[q.template].card(q, q.headline || null)
 
-/** The image for a valid query, or "empty" when nothing published matches. */
+/** The PNG for a valid query, or "empty". */
 export async function socialImage(
   q: SocialQuery,
   headers: Record<string, string> = {},
 ): Promise<ImageResponse | "empty"> {
-  const headline = q.headline || null
-  const element =
-    q.template === "printMap"
-      ? await printMap(q.place!, q.process).then(
-          (d) => d && printMapCard(d, q.size, q.number, headline),
-        )
-      : q.template === "finishing"
-        ? await finishingFinder(q.finishing!, q.place ?? null).then(
-            (d) => d && finishingCard(d, q.number, headline, messages.admin.social.everywhere),
-          )
-        : await spotlight(q.shop!).then((d) => d && spotlightCard(d, q.number, headline))
+  const element = await socialCard(q)
   if (!element) return "empty"
   return new ImageResponse(element, { ...SIZES[q.size], fonts: await ogFonts(), headers })
 }

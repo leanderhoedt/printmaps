@@ -44,7 +44,7 @@ describe("social images (S5)", () => {
       "select count(distinct shop_id)::int as total from public.public_shop_capabilities where term_id = 'foil'",
     )) as [{ total: number }]
     expect(data.total).toBe(total)
-    expect(data.shops.length).toBe(Math.min(total, 4))
+    expect(data.shops.length).toBe(Math.min(total, 3))
     for (const shop of data.shops) expect(shop.evidence).not.toBe("")
   })
 
@@ -54,6 +54,13 @@ describe("social images (S5)", () => {
     })
     expect(readSocialQuery({ template: "printMap", size: "post" })).toEqual({ error: "invalid" })
     expect(headlineAllowed("The best printers in Ghent")).toBe(false)
+    expect(headlineAllowed("500 print shops in Ghent")).toBe(false) // a figure the database did not count
+    expect(headlineAllowed("Ghent's #one printer")).toBe(false)
+    expect(headlineAllowed("Where Ghent prints posters")).toBe(true)
+    // A spotlight only with the shop's permission (methodology).
+    expect(
+      readSocialQuery({ template: "spotlight", size: "post", shop: "demo-print-house-01" }),
+    ).toEqual({ error: "agreed" })
     expect(
       readSocialQuery({
         template: "printMap",
@@ -75,7 +82,7 @@ describe("social images (S5)", () => {
     const subjects = {
       printMap: { place: "ghent" },
       finishing: { finishing: "foil" },
-      spotlight: { shop: "demo-print-house-01" },
+      spotlight: { shop: "demo-print-house-01", agreed: "1" },
     }
     for (const [template, sizes] of Object.entries(TEMPLATE_SIZES))
       for (const size of sizes) {
@@ -90,6 +97,23 @@ describe("social images (S5)", () => {
         const png = Buffer.from(await image.arrayBuffer())
         expect(dimensions(png), `${template} ${size}`).toEqual(SIZES[size])
         if (out) await writeFile(join(out, `${template}-${size}.png`), png)
+      }
+    // The longest headline allowed keeps every layout inside its sheet (two lines at most).
+    const headline = "Where people in this city print their posters and books"
+    for (const [template, sizes] of Object.entries(TEMPLATE_SIZES))
+      for (const size of sizes) {
+        const read = readSocialQuery({
+          template,
+          size,
+          headline,
+          ...subjects[template as keyof typeof subjects],
+        })
+        if (!("query" in read)) throw new Error(`${template} ${size}: ${read.error}`)
+        const image = await socialImage(read.query)
+        if (image === "empty") throw new Error(`${template} ${size}: empty`)
+        const png = Buffer.from(await image.arrayBuffer())
+        expect(dimensions(png)).toEqual(SIZES[size])
+        if (out) await writeFile(join(out, `${template}-${size}-headline.png`), png)
       }
     const empty = readSocialQuery({ template: "printMap", size: "post", place: "rotterdam" })
     expect("query" in empty && (await socialImage(empty.query))).toBe("empty")

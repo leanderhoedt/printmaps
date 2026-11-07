@@ -119,13 +119,13 @@ export const oneLine = {
 } as const
 
 /** The demo stamp, until the atlas holds real data (COPY §10). */
-export const Stamp = ({ colour }: { colour: string }) => (
+export const Stamp = ({ colour, fontSize = 18 }: { colour: string; fontSize?: number }) => (
   <div
     style={{
       ...mono,
       display: "flex",
       flexShrink: 0,
-      fontSize: 18,
+      fontSize,
       color: colour,
       border: `2px solid ${colour}`,
       padding: "3px 9px",

@@ -154,6 +154,7 @@ Never show a bare "Verified" or a check icon without one of these strings.
   - shop: `{Shop}: {City} · Print Shop Atlas`
   - Description: real fields only, no contact data.
 - Demo watermark until real data: `ILLUSTRATIVE · DEMO DATA`.
+- *Built (ticket 43, Claude's drafts where marked; the owner may change them):* Print Map "The Print Map — No. {nn}", "Where do people print in" / "{City}?", "{n} shops mapped" ("demo shops mapped"), *"{m} report {process} in-house"* (draft: "report", since the count includes unchecked capabilities), "Plate {nn} — {City}", "Dashed marker: a shop shown at city level, not its address"; story "{City}:" / "where people print" / "Explore the map · link in bio"; Finishing Finder "{Place} — No. {nn}" ("All places"), "Finishing Finder:", "Shops that report it", *"{shown} of {n}"*, *"Each label says where it comes from. Not a quality guarantee."*; *Shop spotlight "Shop spotlight — No. {nn}", the place, "From the published listing, {date}"*; foot "Counts from Print Shop Atlas, {date}" ("Counts from demo fixtures, {date}") with "A project by PREPTA" under the wordmark. Editor page (`/admin/social`) labels are in COPY §14's spirit and in `messages.admin.social`.
 
 ## 11. Transactional email (owner direction 2026-10-31, D-037; templates in `lib/mail/templates.ts`, plain text, the §9 footer on every mail, PREPTA only in that footer)
 | Purpose | Subject | Body *(Claude's drafts except the owner's sign-in sentences)* |

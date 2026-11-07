@@ -6,7 +6,6 @@ import { publicDb } from "@/lib/db/pool"
 import { isDemoMode } from "@/lib/demo-mode"
 import { searchShops } from "@/lib/discovery/search"
 import { evidenceLabel, provisionLabel } from "@/lib/shops/capability-labels"
-import { getPublishedShop } from "@/lib/shops/profile"
 
 // Ticket 43 (FR-041, FR-040, docs/04): what the social templates say, read as any visitor reads: the published
 // projections and the discovery search, so every number is the search's own count and every position a public one (an
@@ -66,9 +65,11 @@ export async function printMap(place: string, process: string): Promise<PrintMap
     searchShops({ ...scope, pageSize: 50 }),
     searchShops({ ...scope, pageSize: 1, terms: { process: [term.id] }, inHouse: true }),
   ])
-  if (!all.total) return null
+  // A listing unpublished between the reads leaves a total without rows: nothing to draw, never an error.
+  const first = all.shops[0]
+  if (!all.total || !first) return null
   return {
-    place: all.shops[0]!.place,
+    place: first.place,
     shops: all.total,
     inHouse: inHouse.total,
     process: term.label,
@@ -86,7 +87,7 @@ export type FinishingFinder = {
   /** The definition, only when approved (in demo mode an active draft too, D-035). */
   definition: string | null
   total: number
-  shops: { position: number; name: string; provision: string; evidence: string }[]
+  shops: { name: string; provision: string; evidence: string }[]
   markers: Marker[]
   demo: boolean
 }
@@ -102,26 +103,23 @@ export async function finishingFinder(
     searchShops({
       ...(place ? { place, radiusKm: 0 } : { radiusKm: null }),
       sort: "relevance",
-      pageSize: 4,
+      pageSize: 3, // three rows fit the post under the definition (the total is shown)
       terms: { finishing: [term.id] },
     }),
     definitionApproved(term.id, term.kind),
   ])
-  if (!results.total) return null
+  if (!results.total || !results.shops.length) return null
   return {
     place: place ? (results.shops[0]?.place ?? null) : null,
     label: term.label,
     definition: approved || isDemoMode(process.env.DEMO_MODE) ? term.definition : null,
     total: results.total,
     // Each card leads with the searched finishing (ticket 41), so its first capability is this one, with its label.
-    shops: results.shops.map((s, i) => {
-      const c = s.capabilities[0]!
-      return {
-        position: i + 1,
-        name: s.name,
-        provision: provisionLabel(c.provision),
-        evidence: evidenceLabel(c),
-      }
+    shops: results.shops.flatMap((s) => {
+      const c = s.capabilities[0]
+      return c && c.id === term.id
+        ? [{ name: s.name, provision: provisionLabel(c.provision), evidence: evidenceLabel(c) }]
+        : []
     }),
     markers: results.shops.flatMap((s) =>
       s.marker ? [{ ...s.marker, approximate: s.precision !== "exact" }] : [],
@@ -130,9 +128,11 @@ export async function finishingFinder(
   }
 }
 
-/** A published shop for a spotlight, or null. */
-export const spotlight = (slug: string) => getPublishedShop(slug)
+export const HEADLINE_MAX = 60
 
-/** A headline within the brand's rules: at most 60 characters, and nothing COPY §9 and §12 rule out. */
+/**
+ * A headline within the brand's rules: at most 60 characters, no figure (every number on an image is the database's:
+ * no "500 shops", no "#1"), and nothing COPY §9 and §12 rule out.
+ */
 export const headlineAllowed = (headline: string) =>
-  headline.length <= 60 && lint(headline).length === 0
+  headline.length <= HEADLINE_MAX && !/[0-9#]/.test(headline) && lint(headline).length === 0
