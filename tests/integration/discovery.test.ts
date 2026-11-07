@@ -554,3 +554,59 @@ describe("Filters (ticket 13)", () => {
     expect(some).toEqual(all.filter((id) => some.includes(id)))
   })
 })
+
+// Ticket 20 (FR-005, D-028, ADR-0005 §5; TEST-SEAMS S1 viewport threshold): a view holds a city-level listing only with
+// its place's reference point inside and at least a quarter of the place's area in view (Ghent 156 km² → 39 km²); what
+// a view leaves out is counted per place, so the page can say so and offer a zoom out.
+describe("Results in a view (ticket 20)", () => {
+  /** A square view of `km2` around (lng, lat), longitude first. */
+  const square = (lng: number, lat: number, km2: number) => {
+    const half = Math.sqrt(km2) / 2
+    const dLat = half / 111.2
+    const dLng = half / (111.32 * Math.cos((lat * Math.PI) / 180))
+    return [lng - dLng, lat - dLat, lng + dLng, lat + dLat]
+  }
+  const inView = async (bbox: number[]) =>
+    (
+      await db.asPublic<{ id: string }>(
+        "select id from public.search_shops(place_slug => '', bbox => $1)",
+        [bbox],
+      )
+    ).map((r) => r.id)
+  const leftOut = (bbox: number[]) =>
+    db.asPublic<{ place: string; shops: number }>(
+      "select place, shops from public.search_view_city_level($1)",
+      [bbox],
+    )
+  const GHENT_REF = [3.725, 51.054] as const
+
+  it("a 50 km² view around Ghent's reference point holds city-level D10 and leaves nothing out", async () => {
+    const bbox = square(...GHENT_REF, 50)
+    expect(await inView(bbox)).toContain(D(10))
+    expect(await leftOut(bbox)).toEqual([])
+  })
+
+  it("a 30 km² view leaves D10 and D14 out and counts them for Ghent", async () => {
+    const bbox = square(...GHENT_REF, 30)
+    const ids = await inView(bbox)
+    expect(ids).not.toContain(D(10))
+    expect(ids).not.toContain(D(14))
+    expect(ids).toContain(D(1)) // exact listings in view stay
+    expect(await leftOut(bbox)).toEqual([{ place: "Ghent", shops: 2 }])
+  })
+
+  it("a 50 km² view without the reference point holds no city-level Ghent listing and counts none", async () => {
+    const bbox = square(GHENT_REF[0] + 0.06, GHENT_REF[1], 50)
+    expect(await inView(bbox)).not.toContain(D(10))
+    expect(await leftOut(bbox)).toEqual([])
+  })
+
+  it("filters apply to what a view leaves out, as to what it holds", async () => {
+    const bbox = square(...GHENT_REF, 30)
+    const digital = await db.asPublic<{ place: string; shops: number }>(
+      "select place, shops from public.search_view_city_level($1, processes => $2)",
+      [bbox, ["digital"]],
+    )
+    expect(digital).toEqual([{ place: "Ghent", shops: 1 }]) // D10 reports digital, D14 nothing
+  })
+})
