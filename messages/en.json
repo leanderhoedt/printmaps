@@ -330,6 +330,18 @@
       "showResults": "Show results"
     }
   },
+  "capabilities": {
+    "process": "Process",
+    "finishing": "Finishing",
+    "title": "{capability} print shops",
+    "ogTitle": "{capability} print shops: {brand}",
+    "countOne": "1 shop lists it",
+    "countMany": "{n} shops list it",
+    "onTheMap": "See them on the map",
+    "firstOf": "The first {shown} of {n}; the map shows them all.",
+    "none": "No published shop lists it yet.",
+    "draftDefinition": "Draft definition, not yet approved"
+  },
   "places": {
     "eyebrow": "Places",
     "title": "Print shops in {place}",

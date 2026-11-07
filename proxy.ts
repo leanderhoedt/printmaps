@@ -4,6 +4,7 @@ import { appAuth } from "@/lib/auth/server"
 import { readStaffSession } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
 import { messages } from "@/lib/messages"
+import { activeCapability } from "@/lib/capabilities"
 import { findPlacePage, hasPublishedShop } from "@/lib/place-pages"
 import { isPublishedSlug } from "@/lib/shops/listing-status"
 import { siteUrl } from "@/lib/site-url"
@@ -16,6 +17,7 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname
   if (path === "/admin" || path.startsWith("/admin/")) return guardAdmin(request)
   if (path.startsWith("/places/")) return routePlace(request)
+  if (path.startsWith("/capabilities/")) return routeCapability(request)
   const slug = request.nextUrl.pathname.split("/")[2] ?? ""
   try {
     if (await isPublishedSlug(slug)) return NextResponse.next()
@@ -37,6 +39,18 @@ const unavailable = () =>
       "content-type": "text/plain; charset=utf-8",
     },
   })
+
+/** Ticket 41 (FR-039): a capability page exists only for an active process or finishing; anything else is the 404. */
+async function routeCapability(request: NextRequest) {
+  const [, , slug = ""] = request.nextUrl.pathname.split("/")
+  try {
+    if (await activeCapability(slug)) return NextResponse.next()
+  } catch (error) {
+    console.error("Capability check failed", error instanceof Error ? error.message : error)
+    return unavailable()
+  }
+  return NextResponse.rewrite(new URL("/_listing-not-found", request.url))
+}
 
 /**
  * Ticket 40 (FR-039, FR-054): the status of a place page and anything under it, decided here for the same reason. A
@@ -135,5 +149,11 @@ async function refusal(request: NextRequest) {
 // Every path under a listing, so a later sub-route (share card, Open Graph image) cannot skip the check; and the admin
 // area. Sessions need no refresh here: Better Auth reads them from the database on every check.
 export const config = {
-  matcher: ["/shops/:slug/:path*", "/places/:country/:city/:path*", "/admin", "/admin/:path*"],
+  matcher: [
+    "/shops/:slug/:path*",
+    "/places/:country/:city/:path*",
+    "/capabilities/:slug/:path*",
+    "/admin",
+    "/admin/:path*",
+  ],
 }

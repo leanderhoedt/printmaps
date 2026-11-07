@@ -3,6 +3,8 @@ import "server-only"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 
+import { listIndexable } from "@/lib/seo"
+
 /**
  * A place's intro from content/places/<country>/<slug>.md (ticket 40, ADR-0004), or null when it has none. Approved
  * when the frontmatter names who approved it and when (content/places/README.md).
@@ -39,7 +41,6 @@ export async function placeIntro(country: string, slug: string): Promise<PlaceIn
   }
 }
 
-/** Whether a place page is for search engines: an approved intro and at least 3 published shops (FR-039). */
-export const PLACE_MIN_SHOPS = 3
+/** Whether a place page is for search engines: an approved intro and enough published shops (FR-039, lib/seo.ts). */
 export const placeIndexable = (intro: PlaceIntro | null, shops: number) =>
-  Boolean(intro?.approved) && shops >= PLACE_MIN_SHOPS
+  listIndexable(Boolean(intro?.approved), shops)

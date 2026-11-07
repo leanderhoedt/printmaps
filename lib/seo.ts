@@ -15,3 +15,10 @@ export const NOT_FOR_INDEX = { ...SITE_ROBOTS, index: false }
  */
 export const exploreRobots = (canonical: string) =>
   canonical === "/explore" ? undefined : NOT_FOR_INDEX
+
+/**
+ * Whether a list page (a place, a capability) is for search engines: its copy approved, and at least 3 published shops
+ * listed, so a thin page never reaches an index (FR-039, docs/04).
+ */
+export const MIN_LISTED = 3
+export const listIndexable = (approved: boolean, shops: number) => approved && shops >= MIN_LISTED

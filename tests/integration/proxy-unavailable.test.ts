@@ -48,7 +48,12 @@ describe("proxy status check", () => {
   })
 
   it("covers every place page and what lies under it (ticket 40)", () => {
-    for (const url of ["/places/be/ghent", "/places/be/gent", "/places/be/ghent/opengraph-image"])
+    for (const url of [
+      "/places/be/ghent",
+      "/places/be/gent",
+      "/places/be/ghent/opengraph-image",
+      "/capabilities/digital", // ticket 41
+    ])
       expect(unstable_doesMiddlewareMatch({ config, url }), url).toBe(true)
   })
 
