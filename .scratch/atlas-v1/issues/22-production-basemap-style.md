@@ -32,3 +32,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from ticket 11 (Claude, 2026-11-07):** `NEXT_PUBLIC_MAP_STYLE_URL` is read by `components/discovery/atlas-map.tsx`: set, the map loads that style; empty, it draws the development base map (`lib/map/atlas-style.ts`, Natural Earth 1:10m in `public/map/`, public domain, no tile, glyph or sprite server). At street zoom that base map is empty: production tiles are a deployment dependency, not optional polish. The production style must keep the map tokens and the dark-mode repaint, and its attribution replaces "Base map: Natural Earth (public domain)".

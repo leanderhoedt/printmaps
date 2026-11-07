@@ -30,3 +30,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from ticket 11 (Claude, 2026-11-07):** the map frames the current results and never changes them; camera state is not in the URL. Known gap until this ticket: ADR-0005 §5's viewport rule (a city-level marker only while 25% of its town is in view) is not applied, so city-level markers show at every zoom.

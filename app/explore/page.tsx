@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
-import { ContourField } from "@/components/brand/contour-field"
+import { AtlasPlate } from "@/components/discovery/atlas-plate"
 import { EmptyPanel } from "@/components/discovery/empty-panel"
 import { ExploreMap } from "@/components/discovery/explore-map"
 import { NoResults } from "@/components/discovery/no-results"
@@ -158,8 +158,9 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                 className="relative h-80 overflow-hidden rounded-lg border border-line bg-(--map-water) [grid-area:map] md:h-96 lg:sticky lg:top-24 lg:h-[calc(100dvh-8rem)] lg:self-start"
               >
                 {/* The static plate: shown at once, kept if the live map never loads. */}
-                <ContourField seed="explore-map" />
-                <ExploreMap shops={markers} />
+                <AtlasPlate />
+                {/* A new search is a new map, so its loading and failure states start over. */}
+                <ExploreMap key={exploreHref(parsed.query)} shops={markers} />
               </div>
             ) : null}
           </div>

@@ -32,3 +32,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from ticket 11 (Claude, 2026-11-07):** on phones the map is a 320px band between the count and the cards, controls bottom right, the credit bottom left under the scale, a selection centred so its popover fits. The Map | List switch, the bottom sheet and its detents are this ticket's; on a narrow map the credit can still sit over a marker after centring.

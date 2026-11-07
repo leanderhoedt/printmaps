@@ -2,6 +2,8 @@
 
 **Status:** validation-design data only. **Not production data.** Production uses licensed map tiles. This folder uses no tile server and no glyph server.
 
+**Used by the app (ticket 11, 2026-11-07):** byte-identical copies of the Natural Earth layers `countries`, `borders`, `rivers`, `urban`, `roads`, `rail` and `places` are served from `public/map/` as the **development** base map of `/explore` (`lib/map/atlas-style.ts`) and its static plate. The OpenStreetMap Ghent extract (`osm-ghent/`, D-030) and the demo shops are not copied: they stay validation-only. Production tiles replace this base map (ticket 22).
+
 ## Base geography: Natural Earth v5.1.2 (public domain)
 
 - **Source:** Natural Earth 1:10m vector data, release **v5.1.2**. Taken from the GitHub mirror `nvkelso/natural-earth-vector` at tag `v5.1.2`, folder `geojson/`. The URL pattern is `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/<file>`.

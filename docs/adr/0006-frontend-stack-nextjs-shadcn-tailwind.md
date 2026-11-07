@@ -98,7 +98,7 @@ The rows are the owner's. The right column is what the lane verified.
 | Components | shadcn/ui, official CLI, source kept in the repo | shadcn 4.23.0, `components.json`, 13 components |
 | Primitives | Radix, where compatible with the shadcn setup | radix-ui 1.8.1 |
 | Icons | Lucide React, standard interface icons | lucide-react 1.64.0 |
-| Map | MapLibre GL JS in Next.js | documented, not installed |
+| Map | MapLibre GL JS in Next.js | `maplibre-gl` 6.15.0 since ticket 11 (2026-11-07): a client leaf loaded with `next/dynamic`, its worker emitted by the build (`setWorkerUrl(new URL(…, import.meta.url))`) |
 | Data | Supabase PostgreSQL + PostGIS; Supabase Auth and Storage | documented, not installed |
 | Packages | pnpm | 11.21.0, exact versions, lockfile committed |
 | Tests | Vitest + Playwright | vitest 5.0.5, @playwright/test 1.64.1, @axe-core/playwright 4.14.0 |

@@ -21,7 +21,7 @@ const ready = async (page: Page) =>
   })
 const marker = (page: Page, name: string) =>
   map(page).getByRole("button", { name: new RegExp(`^\\d+\\. ${name},`) })
-/** The shop's marker, through its cluster when it shares one: a cluster zooms in, then fans out a shared point. */
+/** The shop's marker, through its cluster when it shares one: a cluster zooms in until the shop stands alone. */
 async function reveal(page: Page, name: string) {
   const own = marker(page, name)
   const id = await card(page, name).getAttribute("data-shop-card")
@@ -73,6 +73,38 @@ test("selection: a card rings its marker; Esc closes the popover and returns foc
   await expect(map(page).locator(".maplibregl-popup")).toHaveCount(0)
   await expect(d07).toBeFocused()
   await expect(card(page, "Demo Copy Shop 07")).not.toHaveAttribute("aria-current", "true")
+})
+
+test("shops on one point stay reachable: at the closest zoom their cluster lists them", async ({
+  page,
+}) => {
+  // D10 and D14 are city-level: both sit on Ghent's reference point, which no zoom can part.
+  await page.goto(GHENT)
+  await ready(page)
+  const id = await card(page, "Demo Quick Print 10").getAttribute("data-shop-card")
+  const popover = map(page).locator(".maplibregl-popup")
+  for (let i = 0; i < 4 && !(await popover.isVisible()); i++)
+    await map(page).locator(`.map-cluster[data-members~="${id}"]`).click()
+  await expect(popover).toContainText("2 shops here")
+  await popover.getByRole("button", { name: /^\d+\. Demo Quick Print 10,/ }).click()
+  await expect(popover).toContainText("Shown at city level. The exact address isn't public.")
+  await expect(card(page, "Demo Quick Print 10")).toHaveAttribute("aria-current", "true")
+  await expectAccessible(page)
+})
+
+test("keyboard focus on a card rings the marker or cluster that stands for it", async ({
+  page,
+}, info) => {
+  test.skip(isPhone(info), "the list and the map are side by side from 1024px; phones tap markers")
+  await page.goto(GHENT)
+  await ready(page)
+  await card(page, "Demo Print House 01")
+    .getByRole("link", { name: /^View profile/ })
+    .focus()
+  const id = await card(page, "Demo Print House 01").getAttribute("data-shop-card")
+  await expect(
+    map(page).locator(`[data-shop-id="${id}"]:visible, .map-cluster[data-members~="${id}"]`),
+  ).toHaveClass(/is-hover/)
 })
 
 test("markers are the results: one per listed shop, city level at the place's reference point, never a stored point", async ({

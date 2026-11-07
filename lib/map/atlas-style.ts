@@ -161,11 +161,11 @@ export function atlasStyle(t: MapTokens): StyleSpecification {
   }
 }
 
-/** Country and sea names from the validation design's framing (data/view.json); place names come from /map/places. */
-export const MAP_LABELS: { text: string; at: [number, number]; kind: "country" | "water" }[] = [
-  { text: "BELGIUM", kind: "country", at: [5.12, 50.1] },
-  { text: "NETHERLANDS", kind: "country", at: [5.22, 51.74] },
-  { text: "FRANCE", kind: "country", at: [3.35, 49.82] },
-  { text: "GERMANY", kind: "country", at: [6.9, 50.42] },
-  { text: "North Sea", kind: "water", at: [2.62, 51.47] },
-]
+/** Where the country and sea names go (the validation design's data/view.json); their text is in messages. */
+export const MAP_LABELS = [
+  { key: "belgium", at: [5.12, 50.1] },
+  { key: "netherlands", at: [5.22, 51.74] },
+  { key: "france", at: [3.35, 49.82] },
+  { key: "germany", at: [6.9, 50.42] },
+  { key: "northSea", at: [2.62, 51.47] },
+] as const satisfies readonly { key: string; at: [number, number] }[]

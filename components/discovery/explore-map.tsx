@@ -5,6 +5,8 @@ import { Component, useCallback, useState, type ReactNode } from "react"
 
 import type { MapShop } from "@/lib/map/shops"
 import { messages } from "@/lib/messages"
+import { panel } from "@/lib/surface"
+import { cn } from "@/lib/utils"
 
 // The map slot on /explore (ticket 11, ADR-0006): MapLibre loads only here, on demand, over the static plate the page
 // renders. Loading says so; if the library, WebGL or the chunk fails, the plate stays with the "Map unavailable" note
@@ -42,7 +44,7 @@ export function ExploreMap({ shops }: { shops: MapShop[] }) {
             : `${t.unavailableTitle} ${t.unavailableBody}`}
       </p>
       {state === "failed" ? (
-        <div className="absolute inset-x-4 top-4 z-10 rounded-md border border-line bg-card p-4 text-(length:--fs-small)">
+        <div className={cn(panel, "absolute inset-x-4 top-4 z-10 p-4 text-(length:--fs-small)")}>
           <p className="font-medium">{t.unavailableTitle}</p>
           <p className="text-muted-foreground">{t.unavailableBody}</p>
         </div>

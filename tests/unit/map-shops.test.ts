@@ -38,9 +38,18 @@ describe("mapShops", () => {
     expect(unsafe!.website).toBeNull()
   })
 
-  it("passes only what the map draws: no distance, capabilities or postal code", () => {
+  it("gives the popover the first two capability labels (COMPONENT-STATES §3)", () => {
+    const capability = (label: string) => ({ label }) as ShopResult["capabilities"][number]
+    const [one] = mapShops([
+      shop(1, { capabilities: [capability("Offset"), capability("Digital"), capability("Foil")] }),
+    ])
+    expect(one!.capabilities).toEqual(["Offset", "Digital"])
+  })
+
+  it("passes only what the map draws: no distance, evidence or postal code", () => {
     expect(Object.keys(mapShops([shop(1)])[0]!).sort()).toEqual([
       "approximate",
+      "capabilities",
       "id",
       "lat",
       "lng",

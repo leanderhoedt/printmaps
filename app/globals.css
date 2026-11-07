@@ -350,15 +350,18 @@ body:has([data-slot="dialog-content"][data-state="open"])
       0 0 0 2px var(--map-land),
       0 0 0 4px var(--marker-bg);
   }
+  /* Selected (atlas.css .marker.is-selected): the larger vermilion label, a 3px ink ring and the 4px vermilion halo. A
+     city-level marker keeps its dashed outline, so it still reads as approximate (ADR-0005). */
   &[aria-pressed="true"] {
-    z-index: 2;
+    z-index: 2; /* above the other markers in MapLibre's marker layer */
     min-width: 34px;
     height: 26px;
     padding: 0 6px;
     background: var(--marker-selected-bg);
     color: var(--marker-selected-fg);
-    outline: 0;
-    box-shadow: 0 0 0 3px var(--ink);
+    box-shadow:
+      0 0 0 3px var(--ink),
+      0 0 0 7px var(--marker-selected-halo);
   }
   &[aria-pressed="true"]::after {
     margin-left: -7px;
@@ -366,9 +369,12 @@ body:has([data-slot="dialog-content"][data-state="open"])
     border-width: 0 7px;
     border-top: 8px solid var(--ink);
   }
-}
-/* On touch screens a marker answers within 44px (ADR-0006 targets) while the label keeps its S1 size. */
-@utility map-marker-touch {
+  /* The focus ring is never removed (DESIGN-TOKENS §4); it wins over the dashed city-level outline while focused. */
+  &:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  /* On touch screens a marker answers within 44px (ADR-0006 targets) while the label keeps its S1 size. */
   @media (pointer: coarse) {
     &::before {
       content: "";
@@ -377,7 +383,8 @@ body:has([data-slot="dialog-content"][data-state="open"])
     }
   }
 }
-/* A cluster (atlas.css .cluster, DESIGN-TOKENS: ink since D-025 P1): the count of the shops it holds. */
+/* A cluster (atlas.css .cluster, COMPONENT-STATES §3): an ink circle with the real count, 32, 40 or 48px by how many
+   shops it holds; never under 44px on touch screens. */
 @utility map-cluster {
   @apply font-mono font-medium;
   display: inline-grid;
@@ -388,19 +395,33 @@ body:has([data-slot="dialog-content"][data-state="open"])
   border-radius: 50%;
   background: var(--cluster-bg);
   color: var(--cluster-fg);
-  font-size: 14px;
+  font-size: var(--fs-caption);
   font-variant-numeric: tabular-nums;
   box-shadow: 0 0 0 2px var(--map-land);
   cursor: pointer;
-  &:hover {
+  &:hover,
+  &.is-hover {
     box-shadow:
       0 0 0 3px var(--map-land),
       0 0 0 6px var(--cluster-bg);
   }
-  @media (pointer: coarse) {
-    width: 44px;
-    height: 44px;
+  &:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
   }
+  @media (pointer: coarse) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+@utility map-cluster-sm {
+  width: 32px;
+  height: 32px;
+}
+@utility map-cluster-lg {
+  width: 48px;
+  height: 48px;
+  font-size: var(--fs-small);
 }
 @utility card-selected {
   background: var(--panel-2);
@@ -452,13 +473,13 @@ body:has([data-slot="dialog-content"][data-state="open"])
   background: var(--panel);
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
 }
 .atlas-map .maplibregl-ctrl-attrib a {
   color: inherit;
 }
 .atlas-map .maplibregl-popup {
-  z-index: 3; /* above the map controls, so nothing covers its close button */
+  z-index: 3; /* above the map controls (MapLibre gives them 2), so nothing covers its close button */
 }
 .atlas-map .maplibregl-popup-content {
   width: 280px;
@@ -479,10 +500,18 @@ body:has([data-slot="dialog-content"][data-state="open"])
   width: 44px;
   height: 44px;
   color: var(--muted);
-  font-size: 20px;
+  font-size: var(--fs-h3); /* the × glyph, at heading size */
 }
 .atlas-map .maplibregl-cooperative-gesture-screen {
-  background: color-mix(in srgb, var(--ink) 55%, transparent);
-  color: var(--paper);
+  background: var(
+    --scrim
+  ); /* the same dark scrim in both themes; MapLibre's white text stays readable on it */
   font-family: var(--font-sans);
+}
+/* The live map fades in over the static plate when ready (COMPONENT-STATES §3 "Map loading"). */
+.atlas-map .maplibregl-map {
+  transition: opacity var(--t-base) var(--ease);
+}
+.atlas-map[data-state="loading"] .maplibregl-map {
+  opacity: 0;
 }

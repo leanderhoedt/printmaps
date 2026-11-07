@@ -11,6 +11,8 @@ import {
   Popup,
   ScaleControl,
   setWorkerUrl,
+  type LngLatLike,
+  type Offset,
 } from "maplibre-gl"
 import { useEffect, useRef } from "react"
 
@@ -22,14 +24,17 @@ import {
   MAP_VIEW,
   type MapTokens,
 } from "@/lib/map/atlas-style"
-import { fan, groupMarkers } from "@/lib/map/clusters"
+import { groupMarkers } from "@/lib/map/clusters"
 import type { MapShop } from "@/lib/map/shops"
-import { messages } from "@/lib/messages"
+import { format, messages } from "@/lib/messages"
+import { cardTitle, underlineLink } from "@/lib/surface"
+import { cn } from "@/lib/utils"
 
 // The live map (ticket 11, COMPONENT-STATES §3, the approved validation design's atlas-map.js). Loaded only on demand by
 // ExploreMap. Markers are real buttons, one per result with a public position (decided on the server, ADR-0005).
-// Selecting a marker opens its popover and marks its list card `aria-current`; pointing at or focusing a card rings its
-// marker. Every map action has a list equivalent: the card links to the same profile and website.
+// Selecting one opens its popover and marks its list card `aria-current`; pointing at or focusing a card rings its
+// marker, or the cluster holding it. Overlapping markers merge into clusters that zoom to their shops, or list them
+// when no zoom can part them. Every map action has a list equivalent: the card links to the same profile and website.
 
 const m = messages.explore
 const t = m.map
@@ -37,12 +42,26 @@ const t = m.map
 // MapLibre finds its worker next to its own module, which a bundle moves; the build emits the file at this URL instead.
 setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href)
 
-const fill = (template: string, values: Record<string, string>) =>
-  Object.entries(values).reduce((s, [k, v]) => s.replace(`{${k}}`, v), template)
+/** Production tiles (ticket 22, DP-16) when configured; otherwise the development base map from /map. */
+const STYLE_URL = process.env.NEXT_PUBLIC_MAP_STYLE_URL
+/** List and map side by side (the lg breakpoint, app/explore/page.tsx). */
+const SIDE_BY_SIDE = "(min-width: 1024px)"
+/** A map narrower than this is a phone's: controls sit low and a selection is centred. */
+const NARROW_MAP = 480
+/** The list cards, marked by ShopCard. */
+const CARD = "[data-shop-card]"
+/** Groups closer than the largest cluster (48px) plus a little air, so no two buttons ever touch. */
+const CLUSTER_RADIUS = 52
+
 const number = (shop: MapShop) => String(shop.position).padStart(2, "0")
 // The name starts with the number the marker shows (WCAG 2.5.3); `aria-pressed` says whether it is selected.
 const markerName = (shop: MapShop) =>
-  fill(t.marker, { n: number(shop), shop: shop.name, place: shop.place })
+  format(t.marker, { n: number(shop), shop: shop.name, place: shop.place })
+const boundsOf = (points: { lng: number; lat: number }[]) =>
+  points.reduce(
+    (b, p) => b.extend([p.lng, p.lat]),
+    new LngLatBounds([points[0]!.lng, points[0]!.lat], [points[0]!.lng, points[0]!.lat]),
+  )
 
 function readTokens(): MapTokens {
   const style = getComputedStyle(document.documentElement)
@@ -51,46 +70,102 @@ function readTokens(): MapTokens {
   ) as MapTokens
 }
 
-/** The popover (COMPONENT-STATES §3): name, place, the city-level line, View profile and the website. Text only. */
+const element = <K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className: string,
+  text?: string,
+) => {
+  const el = document.createElement(tag)
+  el.className = className
+  if (text !== undefined) el.textContent = text
+  return el
+}
+
+/** The popover (COMPONENT-STATES §3): name, place, the city-level line, two capabilities, View profile, website. */
 function popoverContent(shop: MapShop) {
-  const box = document.createElement("div")
-  box.className = "grid gap-2"
-  const name = document.createElement("p")
-  name.className = "font-display text-(length:--fs-title-sm) leading-tight font-bold"
-  name.textContent = shop.name
-  const place = document.createElement("p")
-  place.className = "text-(length:--fs-small) text-muted-foreground"
-  place.textContent = shop.place
-  box.append(name, place)
-  if (shop.approximate) {
-    const line = document.createElement("p")
-    line.className = "t-caption italic"
-    line.textContent = m.cityLevel
-    box.append(line)
+  const box = element("div", "grid gap-2")
+  box.append(
+    element("p", cn(cardTitle, "leading-tight"), shop.name),
+    element("p", "text-(length:--fs-small) text-muted-foreground", shop.place),
+  )
+  if (shop.approximate) box.append(element("p", "t-caption italic", m.cityLevel))
+  if (shop.capabilities.length) {
+    const list = element("ul", "grid gap-0.5 text-(length:--fs-small)")
+    for (const label of shop.capabilities) list.append(element("li", "", label))
+    box.append(list)
   }
-  const actions = document.createElement("p")
-  actions.className = "mt-1 flex flex-wrap gap-x-4 gap-y-2 text-(length:--fs-small) font-medium"
-  const profile = document.createElement("a")
+  const actions = element(
+    "p",
+    "mt-1 flex flex-wrap gap-x-4 gap-y-2 text-(length:--fs-small) font-medium",
+  )
+  const profile = element("a", cn("text-link", underlineLink), m.viewProfile)
   profile.href = `/shops/${shop.slug}`
-  profile.className = "text-link underline underline-offset-3"
-  profile.textContent = m.viewProfile
   profile.setAttribute(
     "aria-label",
-    `${m.viewProfile} ${fill(m.viewProfileSr, { shop: shop.name })}`,
+    `${m.viewProfile} ${format(m.viewProfileSr, { shop: shop.name })}`,
   )
   actions.append(profile)
   if (shop.website) {
-    const site = document.createElement("a")
+    const site = element("a", cn("text-link", underlineLink), m.website)
     site.href = shop.website
     site.target = "_blank"
     site.rel = "noopener noreferrer"
-    site.className = "text-link underline underline-offset-3"
-    site.textContent = m.website
-    site.setAttribute("aria-label", `${m.website} ${fill(m.websiteSr, { shop: shop.name })}`)
+    site.setAttribute("aria-label", `${m.website} ${format(m.websiteSr, { shop: shop.name })}`)
     actions.append(site)
   }
   box.append(actions)
   return box
+}
+
+/** A cluster no zoom can part (COMPONENT-STATES §3): its shops as a list; choosing one selects it. */
+function clusterListContent(shops: MapShop[], choose: (shop: MapShop) => void) {
+  const box = element("div", "grid gap-2")
+  box.append(
+    element("p", cn(cardTitle, "leading-tight"), format(t.clusterList, { n: shops.length })),
+  )
+  const list = element("ul", "grid gap-1")
+  for (const shop of shops) {
+    const item = element(
+      "button",
+      cn("min-h-11 text-left text-link", underlineLink),
+      `${number(shop)} ${shop.name}`,
+    )
+    item.type = "button"
+    item.setAttribute("aria-label", markerName(shop))
+    item.addEventListener("click", () => choose(shop))
+    const li = element("li", "")
+    li.append(item)
+    list.append(li)
+  }
+  box.append(list)
+  return box
+}
+
+/** Country, sea and place names: HTML labels, so no glyph server. Decorative. */
+function addLabels(map: MapLibreMap, signal: AbortSignal) {
+  const label = (text: string, at: LngLatLike, anchor: "left" | "right" | "top" | "center") => {
+    const el = element("span", "map-label", text)
+    el.setAttribute("aria-hidden", "true")
+    new Marker({ element: el, anchor }).setLngLat(at).addTo(map)
+  }
+  for (const l of MAP_LABELS) label(t.labels[l.key], l.at, "center")
+  type Places = {
+    features: {
+      properties: { name: string; side?: string }
+      geometry: { coordinates: [number, number] }
+    }[]
+  }
+  fetch("/map/places.geojson", { signal })
+    .then((r) => (r.ok ? (r.json() as Promise<Places>) : null))
+    .then((places) => {
+      for (const f of places?.features ?? [])
+        label(
+          f.properties.name,
+          f.geometry.coordinates,
+          f.properties.side === "left" ? "right" : f.properties.side === "below" ? "top" : "left",
+        )
+    })
+    .catch(() => {}) // names are decoration: without them the map still works
 }
 
 export function AtlasMap({
@@ -107,27 +182,20 @@ export function AtlasMap({
     if (!root) return
     let map: MapLibreMap
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    const bounds = shops.length
-      ? shops.reduce(
-          (b, s) => b.extend([s.lng, s.lat]),
-          new LngLatBounds([shops[0]!.lng, shops[0]!.lat], [shops[0]!.lng, shops[0]!.lat]),
-        )
-      : new LngLatBounds(MAP_VIEW)
-    // Keep markers clear of the control corners: zoom top right on a wide map, bottom right (above the credit) on a
-    // narrow one.
-    const narrow = root.clientWidth < 480
+    const narrow = root.clientWidth < NARROW_MAP
+    // Keep markers clear of the control corners: zoom top right on a wide map, bottom right on a narrow one.
     const padding = narrow
       ? { top: 40, right: 64, bottom: 136, left: 40 }
       : { top: 104, right: 72, bottom: 48, left: 48 }
     try {
       map = new MapLibreMap({
         container: root,
-        style: atlasStyle(readTokens()),
-        bounds,
-        fitBoundsOptions: { padding, maxZoom: 12 }, // the Natural Earth base map has no streets to show closer in
+        style: STYLE_URL || atlasStyle(readTokens()),
+        bounds: shops.length ? boundsOf(shops) : new LngLatBounds(MAP_VIEW),
+        fitBoundsOptions: { padding, maxZoom: 12 },
         maxBounds: MAP_BOUNDS,
         minZoom: 5,
-        maxZoom: 14,
+        maxZoom: 17, // close enough to part shops a few dozen metres apart; one shared point lists instead
         attributionControl: false,
         cooperativeGestures: true, // the page scrolls past the map: Ctrl/⌘ + wheel or two fingers move it
         dragRotate: false,
@@ -149,13 +217,12 @@ export function AtlasMap({
       return
     }
     map.touchZoomRotate.disableRotation()
-    // On a narrow map the zoom buttons sit low on the right, clear of a popover that opens above its marker.
     map.addControl(
       new NavigationControl({ showCompass: false }),
       narrow ? "bottom-right" : "top-right",
     )
-    // The credit stays readable (COMPONENT-STATES §3): bottom right beside the scale on a wide map; on a narrow one it
-    // goes bottom left under the scale, so it never crosses the map above the zoom buttons.
+    // The credit stays readable (COMPONENT-STATES §3): bottom right on a wide map; bottom left under the scale on a
+    // narrow one, so it never crosses the map above the zoom buttons.
     map.addControl(
       new AttributionControl({ compact: false, customAttribution: t.attribution }),
       narrow ? "bottom-left" : "bottom-right",
@@ -167,53 +234,46 @@ export function AtlasMap({
     })
     map.once("load", () => {
       ready = true
-      root.dataset.markers = String(shops.length)
       onState("ready")
     })
+    const abort = new AbortController()
+    addLabels(map, abort.signal)
 
-    // Place and country names: HTML labels, so no glyph server.
-    const labels: Marker[] = []
-    const label = (
-      text: string,
-      at: [number, number],
-      anchor: "left" | "right" | "top" | "center",
-    ) => {
-      const el = document.createElement("span")
-      el.className = "map-label"
-      el.setAttribute("aria-hidden", "true")
-      el.textContent = text
-      labels.push(new Marker({ element: el, anchor }).setLngLat(at).addTo(map))
-    }
-    for (const l of MAP_LABELS) label(l.text, l.at, "center")
-    void fetch("/map/places.geojson")
-      .then((r) => (r.ok ? r.json() : null))
-      .then(
-        (
-          places: {
-            features: {
-              properties: { name: string; side?: string }
-              geometry: { coordinates: [number, number] }
-            }[]
-          } | null,
-        ) => {
-          for (const f of places?.features ?? [])
-            label(
-              f.properties.name,
-              f.geometry.coordinates,
-              f.properties.side === "left"
-                ? "right"
-                : f.properties.side === "below"
-                  ? "top"
-                  : "left",
-            )
-        },
-      )
-      .catch(() => {})
-
-    // Markers and selection.
+    // Markers: added last to first, so where two overlap the higher-ranked one is on top.
     const markers = new Map<string, { el: HTMLButtonElement; marker: Marker; shop: MapShop }>()
+    let selected: string | null = null
+    for (const shop of [...shops].reverse()) {
+      const el = element(
+        "button",
+        cn("marker map-marker", shop.approximate && "marker-approx"),
+        number(shop),
+      )
+      el.type = "button"
+      el.dataset.shopId = shop.id
+      // The public position the server chose (ADR-0005), for the privacy scans in tests/e2e/map.spec.ts.
+      el.dataset.lng = String(shop.lng)
+      el.dataset.lat = String(shop.lat)
+      el.style.display = "none" // shown by the first layout, so markers never flash overlapping before they cluster
+      el.addEventListener("click", (e) => {
+        e.stopPropagation()
+        select(shop.id, "marker")
+      })
+      // A city-level label sits on its point; an exact one points at it with its notch.
+      const marker = new Marker({
+        element: el,
+        anchor: shop.approximate ? "center" : "bottom",
+        offset: shop.approximate ? [0, 0] : [0, -6],
+      })
+        .setLngLat([shop.lng, shop.lat])
+        .addTo(map)
+      el.setAttribute("aria-pressed", "false")
+      el.setAttribute("aria-label", markerName(shop))
+      markers.set(shop.id, { el, marker, shop })
+    }
+
+    // The popover, and the buttons it would cover stepping aside while it is open (WCAG 2.5.8).
     let popup: Popup | null = null
-    // While a popover is open, the buttons it covers step aside, so nothing hides under it (WCAG 2.5.8).
+    let frame = 0
     const covered: HTMLElement[] = []
     const uncover = () => {
       for (const el of covered.splice(0)) el.style.visibility = ""
@@ -237,143 +297,105 @@ export function AtlasMap({
         }
       }
     }
-    const cards = () => document.querySelectorAll<HTMLElement>("[data-shop-card]")
-    const select = (id: string | null, from: "marker" | "map") => {
-      for (const [key, { el }] of markers) {
-        el.setAttribute("aria-pressed", String(key === id))
-      }
-      for (const card of cards())
-        if (card.dataset.shopCard === id) card.setAttribute("aria-current", "true")
-        else card.removeAttribute("aria-current")
-      if (popup) {
-        const closing = popup
-        popup = null
-        closing.remove()
-      }
-      const chosen = id ? markers.get(id) : undefined
-      if (!chosen) return
-      // Side by side (lg), bring its card into view; stacked, the card is below the map and the popover has the same
-      // actions, so the page stays where the visitor is looking.
-      if (from === "marker" && window.matchMedia("(min-width: 1024px)").matches)
-        document
-          .querySelector(`[data-shop-card="${CSS.escape(chosen.shop.id)}"]`)
-          ?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" })
-      // The popover points at the button, which a fan-out may have moved off its point.
-      const { x: ox, y: oy } = chosen.marker.getOffset()
-      const above: [number, number] = [ox, oy - 22]
-      const below: [number, number] = [ox, oy + 8]
-      // A narrow map first brings the marker to the middle, a little low, so the popover above it always fits.
-      if (narrow)
-        map.easeTo({
-          duration: 0,
-          center: chosen.marker.getLngLat(),
-          offset: [-ox, root.clientHeight * 0.22 - oy],
-        })
-      popup = new Popup({
+    const closePopup = () => {
+      if (!popup) return
+      const closing = popup
+      popup = null
+      closing.remove()
+      uncover()
+    }
+    /** Opens a popover at `at`, `above` pixels over it; a narrow map first brings `at` to the middle, a little low. */
+    const openPopup = (
+      at: LngLatLike,
+      above: number,
+      content: HTMLElement,
+      onClose: () => void,
+    ) => {
+      closePopup()
+      if (narrow) map.easeTo({ duration: 0, center: at, offset: [0, root.clientHeight * 0.22] })
+      const up: Offset = [0, -above]
+      const down: Offset = [0, above]
+      const own = new Popup({
         closeButton: true,
         closeOnClick: false,
         focusAfterOpen: false,
-        maxWidth: `${Math.min(300, root.clientWidth - 32)}px`, // never wider than a phone's map, so it can fit
+        maxWidth: `${Math.min(300, root.clientWidth - 32)}px`, // never wider than a phone's map, so it fits
         anchor: narrow ? "bottom" : undefined,
         offset: {
-          center: [ox, oy],
-          top: below,
-          "top-left": below,
-          "top-right": below,
-          bottom: above,
-          "bottom-left": above,
-          "bottom-right": above,
-          left: [ox + 20, oy - 11],
-          right: [ox - 20, oy - 11],
+          center: [0, 0],
+          top: down,
+          "top-left": down,
+          "top-right": down,
+          bottom: up,
+          "bottom-left": up,
+          "bottom-right": up,
+          left: [above, 0],
+          right: [-above, 0],
         },
       })
-        .setLngLat(chosen.marker.getLngLat())
-        .setDOMContent(popoverContent(chosen.shop))
+        .setLngLat(at)
+        .setDOMContent(content)
         .addTo(map)
-      const own = popup
+      popup = own
       own.on("close", () => {
+        if (popup !== own) return
+        popup = null
         uncover()
-        if (popup === own) select(null, "map")
+        onClose()
       })
-      requestAnimationFrame(cover)
+      frame = requestAnimationFrame(cover)
     }
-    // Added last to first, so where markers overlap the higher-ranked one is on top (clusters are ticket 18).
-    for (const shop of [...shops].reverse()) {
-      const el = document.createElement("button")
-      el.type = "button"
-      el.className = shop.approximate
-        ? "marker map-marker map-marker-touch marker-approx"
-        : "marker map-marker map-marker-touch"
-      el.textContent = number(shop)
-      el.dataset.shopId = shop.id
-      el.dataset.lng = String(shop.lng)
-      el.dataset.lat = String(shop.lat)
-      el.addEventListener("click", (e) => {
-        e.stopPropagation()
-        select(shop.id, "marker")
-      })
-      // A city-level label sits on its point; an exact one points at it with its notch.
-      const marker = new Marker({
-        element: el,
-        anchor: shop.approximate ? "center" : "bottom",
-        offset: shop.approximate ? [0, 0] : [0, -6],
-      })
-        .setLngLat([shop.lng, shop.lat])
-        .addTo(map)
-      el.setAttribute("aria-pressed", "false")
-      el.setAttribute("aria-label", markerName(shop))
-      markers.set(shop.id, { el, marker, shop })
+
+    // Clusters (COMPONENT-STATES §3 "Cluster"): markers that would overlap merge into an ink count, 32/40/48 by size.
+    // Activating one zooms to its shops; where no zoom can part them (one shared point, such as a town's city-level
+    // shops at its reference point) it lists them. Regrouped after every zoom and resize: screen geometry only.
+    const clusters: { marker: Marker; ids: string[]; el: HTMLButtonElement }[] = []
+    const clusterOf = (id: string) => clusters.find((c) => c.ids.includes(id))
+    /** What stands for a shop on screen: its marker, or the cluster holding it. */
+    const shown = (id: string) => {
+      const own = markers.get(id)
+      return own && own.el.style.display !== "none" ? own.el : clusterOf(id)?.el
+    }
+
+    const select = (id: string | null, from: "marker" | "list" | "map") => {
+      selected = id
+      for (const [key, { el }] of markers) el.setAttribute("aria-pressed", String(key === id))
+      for (const card of document.querySelectorAll<HTMLElement>(CARD))
+        if (card.dataset.shopCard === id) card.setAttribute("aria-current", "true")
+        else card.removeAttribute("aria-current")
+      closePopup()
+      const chosen = id ? markers.get(id) : undefined
+      if (!chosen) return
+      // Side by side, bring its card into view; stacked, the card is below the map and the popover has the same
+      // actions, so the page stays where the visitor is looking.
+      if (from !== "map" && window.matchMedia(SIDE_BY_SIDE).matches)
+        document
+          .querySelector(`[data-shop-card="${CSS.escape(chosen.shop.id)}"]`)
+          ?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" })
+      // A shop chosen from a cluster's list has no marker of its own on screen: its popover points at the cluster.
+      const visible = chosen.el.style.display !== "none"
+      const at = visible
+        ? chosen.marker.getLngLat()
+        : (clusterOf(chosen.shop.id)?.marker.getLngLat() ?? chosen.marker.getLngLat())
+      const above = visible ? (chosen.shop.approximate ? 18 : 34) : 26
+      openPopup(at, above, popoverContent(chosen.shop), () => select(null, "map"))
     }
     map.on("click", () => select(null, "map"))
 
-    // Clusters: markers that would overlap merge into a count (owner 2026-11-07; COMPONENT-STATES §3). A cluster zooms in
-    // to its shops; where zooming cannot part them (one shared point, such as a town's city-level shops), it fans them
-    // out around the point. Regrouped after every zoom and resize, so it is screen geometry only.
-    const touch = window.matchMedia("(pointer: coarse)").matches
-    const radius = touch ? 52 : 44 // a cluster's size (40px, 44px on touch) plus a little air, so none touch
-    const clusters: Marker[] = []
-    let fanned: string[] | null = null
-    const offsetOf = (shop: MapShop): [number, number] => (shop.approximate ? [0, 0] : [0, -6])
     const layout = () => {
-      for (const c of clusters.splice(0)) c.remove()
-      const ordered = shops.map((shop) => {
-        const point = map.project([shop.lng, shop.lat])
-        return { id: shop.id, x: point.x, y: point.y }
-      })
-      const at = new Map(ordered.map((o) => [o.id, o]))
-      const groups = groupMarkers(ordered, radius)
-      // A fanned-out group takes the space around it: anything else within its ring plus one radius steps aside until
-      // the next zoom or click, so no two buttons ever overlap (WCAG 2.5.8).
-      const open = fanned
-        ? groups.find((ids) => ids.every((id) => fanned!.includes(id)))
-        : undefined
-      const lead = open ? at.get(open[0]!)! : undefined
-      const reach = open ? Math.hypot(...fan(open.length, radius)[0]!) + radius : 0
-      for (const ids of groups) {
+      for (const c of clusters.splice(0)) c.marker.remove()
+      const points = shops.map((shop) => ({ id: shop.id, ...map.project([shop.lng, shop.lat]) }))
+      for (const ids of groupMarkers(points, CLUSTER_RADIUS)) {
         const members = ids.map((id) => markers.get(id)!)
-        if (
-          lead &&
-          ids !== open &&
-          ids.some((id) => Math.hypot(at.get(id)!.x - lead.x, at.get(id)!.y - lead.y) < reach)
-        ) {
-          for (const { el } of members) el.style.display = "none"
-          continue
-        }
-        if (members.length === 1 || ids === open) {
-          const offsets =
-            members.length === 1 ? [[0, 0] as [number, number]] : fan(members.length, radius)
-          members.forEach(({ el, marker, shop }, i) => {
-            const [dx, dy] = offsetOf(shop)
-            marker.setOffset([dx + offsets[i]![0], dy + offsets[i]![1]])
-            el.style.display = ""
-          })
+        if (members.length === 1) {
+          members[0]!.el.style.display = ""
           continue
         }
         for (const { el } of members) el.style.display = "none"
-        const button = document.createElement("button")
+        const size =
+          members.length < 4 ? "map-cluster-sm" : members.length >= 10 ? "map-cluster-lg" : ""
+        const button = element("button", cn("map-cluster", size), String(members.length))
         button.type = "button"
-        button.className = "map-cluster"
-        button.textContent = String(members.length)
         button.dataset.members = ids.join(" ")
         const names = members
           .slice(0, 3)
@@ -381,91 +403,85 @@ export function AtlasMap({
           .join(", ")
         button.setAttribute(
           "aria-label",
-          fill(t.cluster, {
-            n: String(members.length),
+          format(t.cluster, {
+            n: members.length,
             names:
               members.length > 3
-                ? fill(t.clusterMore, { names, more: String(members.length - 3) })
+                ? format(t.clusterMore, { names, more: members.length - 3 })
                 : names,
           }),
         )
+        const lead = members[0]!.marker.getLngLat()
         button.addEventListener("click", (e) => {
           e.stopPropagation()
-          const points = ordered.filter((o) => ids.includes(o.id))
+          const inGroup = points.filter((p) => ids.includes(p.id))
           const spread = Math.max(
-            ...points.map((o) => Math.hypot(o.x - points[0]!.x, o.y - points[0]!.y)),
+            ...inGroup.map((p) => Math.hypot(p.x - inGroup[0]!.x, p.y - inGroup[0]!.y)),
           )
-          // Zooming in multiplies screen distances by 2 per level: if even the closest zoom cannot part them, fan out.
-          if (spread * 2 ** (map.getMaxZoom() - map.getZoom()) >= radius) {
-            const box = members.reduce(
-              (b, { shop }) => b.extend([shop.lng, shop.lat]),
-              new LngLatBounds(
-                [members[0]!.shop.lng, members[0]!.shop.lat],
-                [members[0]!.shop.lng, members[0]!.shop.lat],
+          // Each zoom level doubles screen distances: if even the closest zoom cannot part them, list them.
+          if (spread * 2 ** (map.getMaxZoom() - map.getZoom()) >= CLUSTER_RADIUS)
+            map.fitBounds(boundsOf(members.map((x) => x.shop)), {
+              padding,
+              maxZoom: map.getMaxZoom(),
+              animate: !reduce,
+            })
+          else
+            openPopup(
+              lead,
+              26,
+              clusterListContent(
+                members.map((x) => x.shop),
+                (shop) => select(shop.id, "list"),
               ),
+              () => {},
             )
-            map.fitBounds(box, { padding, maxZoom: map.getMaxZoom(), animate: !reduce })
-          } else {
-            fanned = ids
-            layout()
-            members[0]!.el.focus()
-          }
         })
-        clusters.push(
-          new Marker({ element: button, anchor: "center" })
-            .setLngLat(members[0]!.marker.getLngLat())
-            .addTo(map),
-        )
+        const marker = new Marker({ element: button, anchor: "center" }).setLngLat(lead).addTo(map)
+        clusters.push({ ids, el: button, marker })
       }
     }
-    map.on("zoomstart", () => {
-      fanned = null
-    })
+    map.once("load", layout)
     map.on("zoomend", () => {
       layout()
       cover()
     })
-    map.on("moveend", cover)
     map.on("resize", layout)
-    map.once("load", layout)
+    map.on("moveend", cover)
 
-    // Esc closes the popover and returns focus to its marker (COMPONENT-STATES §3).
+    // Esc closes the popover and returns focus to what stands for its shop (COMPONENT-STATES §3).
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || !popup) return
-      const current = [...markers.values()].find(
-        (x) => x.el.getAttribute("aria-pressed") === "true",
-      )
+      const back = selected ? shown(selected) : undefined
       select(null, "map")
-      current?.el.focus()
+      back?.focus()
     }
     root.addEventListener("keydown", onKey)
 
-    // Pointing at or focusing a card rings its marker.
+    // Pointing at or focusing a card rings its marker, or the cluster holding it.
     const ring = (e: Event, on: boolean) => {
-      const card = (e.target as Element | null)?.closest?.<HTMLElement>("[data-shop-card]")
-      const hit = card?.dataset.shopCard ? markers.get(card.dataset.shopCard) : undefined
-      hit?.el.classList.toggle("is-hover", on)
+      const id = (e.target as Element | null)?.closest?.<HTMLElement>(CARD)?.dataset.shopCard
+      if (id) shown(id)?.classList.toggle("is-hover", on)
     }
     const over = (e: Event) => ring(e, true)
     const out = (e: Event) => ring(e, false)
-    document.addEventListener("mouseover", over)
-    document.addEventListener("mouseout", out)
-    document.addEventListener("focusin", over)
-    document.addEventListener("focusout", out)
+    for (const type of ["mouseover", "focusin"]) document.addEventListener(type, over)
+    for (const type of ["mouseout", "focusout"]) document.addEventListener(type, out)
 
-    // Dark mode follows the system: repaint with the other token set.
+    // Dark mode follows the system: repaint the development base map with the other token set.
     const scheme = window.matchMedia("(prefers-color-scheme: dark)")
-    const repaint = () => map.setStyle(atlasStyle(readTokens()))
+    const repaint = () => {
+      if (!STYLE_URL) map.setStyle(atlasStyle(readTokens()))
+    }
     scheme.addEventListener("change", repaint)
 
     return () => {
+      abort.abort()
+      cancelAnimationFrame(frame)
       scheme.removeEventListener("change", repaint)
-      document.removeEventListener("mouseover", over)
-      document.removeEventListener("mouseout", out)
-      document.removeEventListener("focusin", over)
-      document.removeEventListener("focusout", out)
+      for (const type of ["mouseover", "focusin"]) document.removeEventListener(type, over)
+      for (const type of ["mouseout", "focusout"]) document.removeEventListener(type, out)
       root.removeEventListener("keydown", onKey)
-      for (const card of cards()) card.removeAttribute("aria-current")
+      for (const card of document.querySelectorAll(CARD)) card.removeAttribute("aria-current")
       map.remove()
     }
   }, [shops, onState])

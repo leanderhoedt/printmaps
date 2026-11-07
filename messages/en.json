@@ -253,7 +253,15 @@
       "cooperativeMac": "Use ⌘ + scroll to zoom the map",
       "cooperativeTouch": "Use two fingers to move the map",
       "notOnMap": "{n} result has no marker: its location isn't public.",
-      "notOnMapMany": "{n} results have no marker: their locations aren't public."
+      "notOnMapMany": "{n} results have no marker: their locations aren't public.",
+      "labels": {
+        "belgium": "BELGIUM",
+        "netherlands": "NETHERLANDS",
+        "france": "FRANCE",
+        "germany": "GERMANY",
+        "northSea": "North Sea"
+      },
+      "clusterList": "{n} shops here"
     }
   },
   "profile": {
