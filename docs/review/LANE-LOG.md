@@ -1628,3 +1628,14 @@ Content: ticket 33 (`.scratch/atlas-v1/issues/33-request-a-claim.md`), the "clai
 | Notes counter; records outside the commit | Low | Counter recorded as not built; records on this lane |
 
 Changed tests: new `tests/integration/claims.test.ts` (7), new `tests/e2e/claims.spec.ts` (3, once), `tests/integration/sign-in.test.ts` (next), `tests/unit/sign-in.test.tsx` (safeNext), `db/tests/public_access.test.sql`.
+
+## fix-filters-keyboard-flake
+
+Content: a test fix, the follow-up recorded under t33-request-a-claim. `tests/e2e/filters.spec.ts` "keyboard: open a group…" pressed Enter on the native `<details>` before hydration, when the values were still the no-JavaScript checkboxes, so Tab could land on one of them under load. It now waits for the hydrated In-house switch (Radix's `data-state`; the no-JavaScript input has the same role and name but no `data-state`). No assertion was removed or loosened.
+
+| Field | Value |
+|---|---|
+| Commits | `353b6f6` (first wait); the review fix and this record in the next commit |
+| Checks (2026-11-07, Claude) | `pnpm lint` and `pnpm typecheck` 0; the test at 1440 light, 1440 dark and 1280 light, `--repeat-each=3`: 9 passed, after the review fix |
+| Review | Two axes (one reviewer, test-only diff): high: the first wait (`switch` visible) matched the no-JavaScript input too, so it did not wait for hydration; medium: its comment said the same. Both fixed |
+| Landed | By `but land fix-filters-keyboard-flake --yes` after `but pull --check` |
