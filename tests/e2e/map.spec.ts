@@ -134,8 +134,11 @@ test("Enter on a cluster zooms in or lists, and keeps focus on the map, on what 
   await ready(page)
   const id = await card(page, "Demo Print House 01").getAttribute("data-shop-card")
   await map(page).locator(`.map-cluster[data-members~="${id}"]`).press("Enter")
+  // A zoom keeps focus on what now stands for the lead shop; a list takes focus into itself (ticket 18).
   await expect(
-    map(page).locator(`[data-shop-id="${id}"]:focus, .map-cluster[data-members~="${id}"]:focus`),
+    map(page).locator(
+      `[data-shop-id="${id}"]:focus, .map-cluster[data-members~="${id}"]:focus, .maplibregl-popup li > button:focus`,
+    ),
   ).toHaveCount(1)
 })
 

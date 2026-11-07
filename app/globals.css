@@ -516,6 +516,22 @@ body:has([data-slot="dialog-content"][data-state="open"])
 .atlas-map .maplibregl-ctrl-attrib a {
   color: inherit;
 }
+/* The static plate's credit while the live map loads (explore-map.tsx), where the live map's will be; the live map's
+   own stays hidden until it is ready, so the credit is never shown twice. */
+.atlas-map .map-credit {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  padding: 2px 5px;
+  background: var(--panel);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+}
+.atlas-map[data-state="loading"] .maplibregl-ctrl-attrib {
+  visibility: hidden;
+}
 .atlas-map .maplibregl-popup {
   z-index: 3; /* above the map controls (MapLibre gives them 2), so nothing covers its close button */
 }
@@ -551,7 +567,9 @@ body:has([data-slot="dialog-content"][data-state="open"])
    the zoom joins the Map | List row over the map and the scale steps aside, so the credit stays readable. When the map
    cannot load, the sheet stands near-full under the "Map unavailable" note and the switch and handle step aside. */
 @media (max-width: 767px) {
-  .results-shell .atlas-map :is(.maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left) {
+  .results-shell
+    .atlas-map
+    :is(.maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left, .map-credit) {
     bottom: var(--sheet-h, 0px);
     transition: bottom var(--t-base) var(--ease);
   }

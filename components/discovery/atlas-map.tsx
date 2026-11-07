@@ -209,15 +209,26 @@ function addLabels(map: MapLibreMap, signal: AbortSignal) {
     .catch(() => {}) // names are decoration: without them the map still works
 }
 
+/** Puts the selection in the current link, in place (FR-008, ticket 18): `select=<id>`, or none. */
+function writeSelect(id: string | null) {
+  const url = new URL(window.location.href)
+  if (id) url.searchParams.set("select", id)
+  else url.searchParams.delete("select")
+  if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url)
+}
+
 export function AtlasMap({
   shops,
   view,
+  select: deepLink,
   onState,
   onMove,
 }: {
   shops: MapShop[]
   /** The view the link holds, when results follow the map (ticket 20). */
   view?: Box
+  /** A shop of these results to open selected, from a `select=` link (ticket 18). */
+  select?: string
   onState: (state: "ready" | "failed") => void
   /**
    * Called with the new view after the visitor moves the map: null when it is wider than a search takes. True when the
@@ -230,6 +241,10 @@ export function AtlasMap({
   const [loaded, setLoaded] = useState(false)
   // The first camera comes from the first render; later views and shops reach the live map through the effects below.
   const first = useRef({ shops, view })
+  // A `select=` link's shop, selected once the first markers are up.
+  const pending = useRef(deepLink)
+  // Selections are said here (COMPONENT-STATES §3: "selection announced").
+  const said = useRef<HTMLParagraphElement>(null)
   const moved = useRef(onMove)
   const viewNow = useRef(view)
   const fitted = useRef(false)
@@ -317,8 +332,10 @@ export function AtlasMap({
     )
     map.addControl(new ScaleControl({ maxWidth: 96, unit: "metric" }), "bottom-left")
     let ready = false
-    map.on("error", () => {
-      if (!ready) onState("failed")
+    // Before the map is ready any error leaves the plate and the list; after, a base map that cannot load its data
+    // (the development map's GeoJSON, J3) does too. A production style's tiles are ticket 22's to judge.
+    map.on("error", (e) => {
+      if (!ready || (!STYLE_URL && (e as { sourceId?: string }).sourceId)) onState("failed")
     })
     map.once("load", () => {
       ready = true
@@ -389,6 +406,8 @@ export function AtlasMap({
       el.addEventListener("click", (e) => {
         e.stopPropagation()
         select(shop.id, "marker")
+        // From the keyboard (a click with no pointer), focus goes into the popover; Esc brings it back here.
+        if (e.detail === 0) popup?.getElement().querySelector<HTMLElement>("a")?.focus()
       })
       // A city-level label sits on its point; an exact one points at it with its notch.
       const marker = new Marker({
@@ -505,8 +524,15 @@ export function AtlasMap({
     }
 
     // "kept": the same shop, selected again after the results followed the map.
-    const select = (id: string | null, from: "marker" | "list" | "map" | "kept") => {
+    // "kept": the same shop again after the results followed the map; "link": a `select=` link's shop.
+    const select = (id: string | null, from: "marker" | "list" | "map" | "kept" | "link") => {
       selected = id
+      writeSelect(id && markers.has(id) ? id : null)
+      if (said.current)
+        said.current.textContent =
+          id && markers.has(id)
+            ? format(t.selected, { name: markerName(markers.get(id)!.shop) })
+            : ""
       for (const [key, { el }] of markers) el.setAttribute("aria-pressed", String(key === id))
       for (const card of document.querySelectorAll<HTMLElement>(CARD))
         if (card.dataset.shopCard === id) card.setAttribute("aria-current", "true")
@@ -515,11 +541,14 @@ export function AtlasMap({
       const chosen = id ? markers.get(id) : undefined
       if (!chosen) return
       // The phone shell raises its sheet and brings up the card (results-shell.tsx).
-      if (from === "marker")
+      if (from === "marker" || from === "link")
         root.dispatchEvent(new CustomEvent(SELECT_EVENT, { bubbles: true, detail: id }))
       // Side by side, bring its card into view; stacked, the card is below the map and the popover has the same
       // actions, so the page stays where the visitor is looking.
-      if ((from === "marker" || from === "list") && window.matchMedia(SIDE_BY_SIDE).matches)
+      if (
+        (from === "marker" || from === "list" || from === "link") &&
+        window.matchMedia(SIDE_BY_SIDE).matches
+      )
         document
           .querySelector(`[data-shop-card="${CSS.escape(chosen.shop.id)}"]`)
           ?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" })
@@ -630,7 +659,12 @@ export function AtlasMap({
               { padding: insets.current(), maxZoom: target, animate: !reduce },
               { originalEvent: e }, // the visitor's zoom: the results follow it
             )
-          else openList(cluster)
+          else {
+            openList(cluster)
+            // From the keyboard, focus goes into the list, as a marker's into its popover; Esc brings it back.
+            if (e.detail === 0)
+              popup?.getElement().querySelector<HTMLElement>("li > button")?.focus()
+          }
         })
         marker.addTo(map)
         clusters.push(cluster)
@@ -648,6 +682,10 @@ export function AtlasMap({
     const kept = carry.current
     carry.current = { selected: null }
     if (kept.selected && shown(kept.selected)) select(kept.selected, "kept")
+    // A `select=` link opens its shop selected, once (K-11: any other id was never passed here).
+    const linked = pending.current
+    pending.current = undefined
+    if (linked && !kept.selected && shown(linked)) select(linked, "link")
     const relisted = kept.listed
       ? clusters.find(
           (c) =>
@@ -676,7 +714,21 @@ export function AtlasMap({
     // Pointing at or focusing a card rings its marker, or the cluster holding it.
     const ring = (e: Event, on: boolean) => {
       const id = (e.target as Element | null)?.closest?.<HTMLElement>(CARD)?.dataset.shopCard
-      if (id) shown(id)?.classList.toggle("is-hover", on)
+      const el = id ? shown(id) : undefined
+      el?.classList.toggle("is-hover", on)
+      // Keyboard on a card (COMPONENT-STATES §3a "Sync"): its marker comes into view only when it is off-screen, under
+      // the controls or under the phone's sheet. A quiet move: the results stay.
+      if (!on || e.type !== "focusin" || !el) return
+      const { lng, lat } = markers.get(id!)!.shop
+      const at = map.project([lng, lat])
+      const pad = insets.current()
+      if (
+        at.x < pad.left ||
+        at.x > root.clientWidth - pad.right ||
+        at.y < pad.top ||
+        at.y > root.clientHeight - pad.bottom
+      )
+        map.easeTo({ center: [lng, lat], duration: reduce ? 0 : 300 })
     }
     const over = (e: Event) => ring(e, true)
     const out = (e: Event) => ring(e, false)
@@ -729,5 +781,10 @@ export function AtlasMap({
   }, [view, loaded])
 
   // MapLibre makes this element `position: relative`, so it takes its size from the slot, not from inset.
-  return <div ref={container} className="size-full" />
+  return (
+    <>
+      <div ref={container} className="size-full" />
+      <p ref={said} aria-live="polite" className="sr-only" />
+    </>
+  )
 }

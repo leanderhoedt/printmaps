@@ -23,11 +23,13 @@ const geometry = (page: Page) =>
   page.evaluate(() => {
     const top = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
     const zoom = document.querySelector(".maplibregl-ctrl-zoom-out")?.getBoundingClientRect()
+    const credit = document.querySelector(".maplibregl-ctrl-attrib")?.getBoundingClientRect()
     return {
       screen: innerHeight,
       stage: top(".results-shell").top,
       sheet: top("[data-sheet]").top,
       zoomBottom: zoom?.bottom ?? 0,
+      creditBottom: credit?.bottom ?? Infinity,
       count: top("#results-list").top,
     }
   })
@@ -61,6 +63,9 @@ test("J10 portrait: opens on the map with the sheet at half, the map band and co
       await page.waitForTimeout(250)
       const at = await geometry(page)
       expect(at.zoomBottom, `${width}×${height} after ${key}`).toBeLessThanOrEqual(at.sheet)
+      expect(at.creditBottom, `${width}×${height} credit after ${key}`).toBeLessThanOrEqual(
+        at.sheet + 1,
+      )
     }
     await expect(
       page

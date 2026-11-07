@@ -41,7 +41,16 @@ class MapBoundary extends Component<
   }
 }
 
-export function ExploreMap({ shops, query }: { shops: MapShop[]; query: DiscoveryQuery }) {
+export function ExploreMap({
+  shops,
+  query,
+  select,
+}: {
+  shops: MapShop[]
+  query: DiscoveryQuery
+  /** A shop of these results to open selected (`select=`, ticket 18). */
+  select?: string
+}) {
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading")
   const onState = useCallback((next: "ready" | "failed") => setState(next), [])
   const router = useRouter()
@@ -65,15 +74,24 @@ export function ExploreMap({ shops, query }: { shops: MapShop[]; query: Discover
             ? t.ready.replace("{n}", String(shops.length))
             : `${t.unavailableTitle} ${t.unavailableBody}`}
       </p>
+      {/* The plate's credit while the live map loads (ticket 18: attribution in every state); then the map's own. */}
+      {state === "loading" ? <p className="map-credit">{t.attribution}</p> : null}
       {state === "failed" ? (
         <div className={cn(panel, "absolute inset-x-4 top-4 z-10 p-4 text-(length:--fs-small)")}>
           <p className="font-medium">{t.unavailableTitle}</p>
           <p className="text-muted-foreground">{t.unavailableBody}</p>
+          <p className="mt-2 t-caption">{t.attribution}</p>
         </div>
       ) : (
         <>
           <MapBoundary onFail={() => setState("failed")}>
-            <AtlasMap shops={shops} view={query.bbox} onState={onState} onMove={onMove} />
+            <AtlasMap
+              shops={shops}
+              view={query.bbox}
+              select={select}
+              onState={onState}
+              onMove={onMove}
+            />
           </MapBoundary>
           {state === "ready" ? (
             <Label

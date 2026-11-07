@@ -273,6 +273,7 @@
       "label": "Map of these results",
       "loading": "Loading map…",
       "ready": "Map ready. {n} shops on the map.",
+      "selected": "Selected: {name}.",
       "unavailableTitle": "Map unavailable right now.",
       "unavailableBody": "The list still works and shows every result.",
       "attribution": "Base map: Natural Earth (public domain)",

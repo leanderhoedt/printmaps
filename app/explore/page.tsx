@@ -47,7 +47,8 @@ export async function generateMetadata({ searchParams }: PageProps<"/explore">):
   return {
     title: m.eyebrow,
     description: m.lede,
-    alternates: { canonical: exploreHref({ ...parsed.query, view: undefined }) }, // the view is presentation
+    // The view and the selection are presentation, not the search.
+    alternates: { canonical: exploreHref({ ...parsed.query, view: undefined, select: undefined }) },
   }
 }
 
@@ -68,6 +69,10 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   // view up to date, and the session carries it to the next search), so no link brings back an old one.
   const shownAs = parsed.query.view
   delete parsed.query.view
+  // Ticket 18 (FR-008, K-11): likewise the selection. The map gets it only when that shop is a marker on this page, so a
+  // suppressed, unknown or elsewhere-listed id makes the very same page.
+  const selected = parsed.query.select
+  delete parsed.query.select
   const anchor = places.find((p) => p.slug === parsed.query.place)
   const search = searchFor(parsed.query, facets)
   // Ticket 13: the filters as applied pills, each with a link that removes it; the rest of the search stays.
@@ -446,6 +451,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                       })}
                       shops={markers}
                       query={parsed.query}
+                      select={markers.some((shop) => shop.id === selected) ? selected : undefined}
                     />
                   </div>
                 ) : null

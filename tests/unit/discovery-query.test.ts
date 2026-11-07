@@ -460,6 +460,14 @@ describe("the view in the link", () => {
     expect(parseQuery({ view: "grid" }, PLACES)).toMatchObject({ query: {}, dropped: true })
   })
 
+  it("keeps a well-formed select= id in the link, whatever shop it names (ticket 18, K-11)", () => {
+    const id = "d0000000-0000-4000-8000-000000000001"
+    const parsed = parseQuery({ place: "ghent", select: id }, PLACES)
+    expect(parsed).toMatchObject({ query: { place: "ghent", select: id }, dropped: false })
+    expect(serializeQuery(parsed.query)).toBe(`place=ghent&select=${id}`)
+    expect(parseQuery({ select: "D01" }, PLACES)).toMatchObject({ query: {}, dropped: true })
+  })
+
   it("drops a view that rounding to 3 decimals closes up", () => {
     expect(parseQuery({ bbox: "3.7101,51,3.7104,51.1" }, PLACES)).toMatchObject({
       query: {},
