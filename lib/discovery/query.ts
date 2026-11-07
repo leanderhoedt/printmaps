@@ -149,7 +149,12 @@ export type DiscoveryQuery = {
   region?: string[] // region slugs
   inHouse?: true
   bbox?: Box // the map's view when results follow it (ticket 20)
+  view?: View // phones: the Map | List switch (ticket 28); absent means the session's last view, else map
 }
+
+/** How phones show the results (ticket 28, COMPONENT-STATES §3a): the map with the sheet at half, or the list. */
+export const VIEWS = ["map", "list"] as const
+export type View = (typeof VIEWS)[number]
 
 export type ParsedQuery = {
   query: DiscoveryQuery
@@ -171,6 +176,7 @@ const KNOWN = new Set([
   "cursor",
   "inHouse",
   "bbox",
+  "view",
   ...MULTI,
 ])
 // Campaign and click identifiers that links pick up on the way; they are not filters, so they are not reported.
@@ -206,6 +212,9 @@ export function parseQuery(
       parsed.suggestions = resolved.suggestions
     }
   }
+  const view = typeof params.view === "string" ? VIEWS.find((v) => v === params.view) : undefined
+  if (view) parsed.query.view = view
+  else if (params.view !== undefined) parsed.dropped = true
   const sort = typeof params.sort === "string" ? SORTS.find((s) => s === params.sort) : undefined
   if (params.sort !== undefined && (!sort || (sort === "distance" && !parsed.query.place)))
     parsed.dropped = true
@@ -258,6 +267,7 @@ export function serializeQuery(query: DiscoveryQuery): string {
   if (query.sort) params.set("sort", query.sort)
   if (query.pageSize && query.pageSize !== PAGE_SIZE) params.set("pageSize", String(query.pageSize))
   if (query.cursor) params.set("cursor", encodeCursor(query.cursor))
+  if (query.view) params.set("view", query.view)
   return params.toString()
 }
 

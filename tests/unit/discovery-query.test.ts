@@ -453,6 +453,13 @@ describe("the view in the link", () => {
       expect(parseQuery({ bbox }, PLACES), bbox).toMatchObject({ query: {}, dropped: true })
   })
 
+  it("keeps the phone's Map | List view in the link; anything else is dropped and reported (ticket 28)", () => {
+    const parsed = parseQuery({ place: "ghent", view: "list" }, PLACES)
+    expect(parsed).toMatchObject({ query: { place: "ghent", view: "list" }, dropped: false })
+    expect(serializeQuery(parsed.query)).toBe("place=ghent&view=list")
+    expect(parseQuery({ view: "grid" }, PLACES)).toMatchObject({ query: {}, dropped: true })
+  })
+
   it("drops a view that rounding to 3 decimals closes up", () => {
     expect(parseQuery({ bbox: "3.7101,51,3.7104,51.1" }, PLACES)).toMatchObject({
       query: {},

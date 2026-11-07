@@ -1,0 +1,209 @@
+import type { Page } from "@playwright/test"
+
+import { expect, test } from "./fixtures"
+import { expectAccessible, expectNoOverflow, isPhone, JOURNEY } from "./helpers"
+
+// Ticket 28 (FR-005, D-026, COMPONENT-STATES §3a, TEST-SEAMS J2 and J10 portrait): on phones /explore opens on the live
+// map with the results sheet at half. The sheet snaps (peek, half, near-full) by drag, flick or the "Resize results"
+// handle; Map | List keeps the same map; the view goes in the link and the session; the list scrolls without moving
+// the map or the page; a marker raises the sheet to its card.
+const GHENT = "/explore?place=ghent"
+const ready = (page: Page) =>
+  expect(page.locator(".atlas-map")).toHaveAttribute("data-state", "ready", { timeout: 20_000 })
+const shell = (page: Page) => page.locator(".results-shell")
+const handle = (page: Page) => page.getByRole("button", { name: "Resize results" })
+const view = (page: Page, name: "Map" | "List") =>
+  page.getByRole("group", { name: "Show results as" }).getByRole("button", { name })
+const cardIds = (page: Page) =>
+  page
+    .locator("#results-list [data-shop-card]")
+    .evaluateAll((cards) => cards.map((c) => c.getAttribute("data-shop-card")))
+/** Where the sheet, the stage and the zoom buttons are, in px of the screen. */
+const geometry = (page: Page) =>
+  page.evaluate(() => {
+    const top = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
+    const zoom = document.querySelector(".maplibregl-ctrl-zoom-out")?.getBoundingClientRect()
+    return {
+      screen: innerHeight,
+      stage: top(".results-shell").top,
+      sheet: top("[data-sheet]").top,
+      zoomBottom: zoom?.bottom ?? 0,
+      count: top("#results-list").top,
+    }
+  })
+
+test.beforeEach(({}, info) => test.skip(!isPhone(info), "the map-first shell is the phone layout"))
+
+test("J10 portrait: opens on the map with the sheet at half, the map band and controls clear at every phone size", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "390x844-light", "one project walks the sizes itself")
+  for (const [width, height] of [
+    [320, 568],
+    [360, 780],
+    [375, 812],
+    [390, 844],
+    [430, 932],
+    [375, 560],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await page.goto(GHENT)
+    await ready(page)
+    await expect(shell(page)).toHaveAttribute("data-snap", "half")
+    const g = await geometry(page)
+    const band = (g.sheet - g.stage) / g.screen
+    expect(band, `${width}×${height} map band`).toBeGreaterThanOrEqual(height >= 812 ? 0.45 : 0.4)
+    expect(g.zoomBottom, `${width}×${height} zoom above the sheet`).toBeLessThanOrEqual(g.sheet)
+    await expect(
+      page
+        .getByRole("main")
+        .getByRole("status")
+        .filter({ hasText: /^\d+ shops? / }),
+    ).toBeInViewport()
+  }
+})
+
+test("the handle cycles on Enter and moves with the arrow keys; reduced motion snaps at once", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.goto(GHENT)
+  await ready(page)
+  await handle(page).focus()
+  await page.keyboard.press("Enter")
+  await expect(shell(page)).toHaveAttribute("data-snap", "full")
+  await expect(handle(page)).toHaveAttribute("aria-expanded", "true")
+  // Instant: the sheet is already at its new height, with no transition to wait for.
+  const now = await page.evaluate(() => {
+    const sheet = document.querySelector("[data-sheet]")!
+    return [getComputedStyle(sheet).transitionDuration, sheet.getBoundingClientRect().top]
+  })
+  expect(now[0]).toBe("0s")
+  await page.keyboard.press("ArrowDown")
+  await expect(shell(page)).toHaveAttribute("data-snap", "half")
+  await page.keyboard.press("ArrowDown")
+  await expect(shell(page)).toHaveAttribute("data-snap", "peek")
+  await page.keyboard.press("ArrowUp")
+  await expect(shell(page)).toHaveAttribute("data-snap", "half")
+  await expect(handle(page)).toHaveAttribute("aria-expanded", "false")
+})
+
+test("dragging the handle up settles at near-full; a flick down goes to the next snap down", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" }) // snaps at once, so the handle is where the test reads it
+  await page.goto(GHENT)
+  await ready(page)
+  const box = (await handle(page).boundingBox())!
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x, y - 400, { steps: 20 })
+  await page.mouse.up()
+  await expect(shell(page)).toHaveAttribute("data-snap", "full")
+  const top = (await handle(page).boundingBox())!.y + 20
+  await page.mouse.move(x, top)
+  await page.mouse.down()
+  await page.mouse.move(x, top + 60, { steps: 2 }) // short and fast
+  await page.mouse.up()
+  await expect(shell(page)).toHaveAttribute("data-snap", "half")
+})
+
+test(
+  "Map | List keeps the same map, puts the view in the link, and a reload restores it (J2)",
+  JOURNEY,
+  async ({ page }) => {
+    await page.goto(`${GHENT}&process=digital`)
+    await ready(page)
+    await page.evaluate(() => {
+      ;(window as unknown as { canvas: Element }).canvas =
+        document.querySelector(".maplibregl-canvas")!
+    })
+    const before = await cardIds(page)
+    await view(page, "List").click()
+    await expect(shell(page)).toHaveAttribute("data-snap", "full")
+    await expect(page).toHaveURL(/process=digital.*view=list/)
+    await view(page, "Map").click()
+    await expect(shell(page)).toHaveAttribute("data-snap", "half")
+    await expect(page).not.toHaveURL(/view=/)
+    expect(
+      await page.evaluate(
+        () =>
+          (window as unknown as { canvas: Element }).canvas ===
+          document.querySelector(".maplibregl-canvas"),
+      ),
+    ).toBe(true)
+    await view(page, "List").click()
+    const url = page.url()
+    await page.reload()
+    await ready(page)
+    expect(page.url()).toBe(url)
+    await expect(shell(page)).toHaveAttribute("data-snap", "full")
+    expect(await cardIds(page)).toEqual(before)
+  },
+)
+
+test("the session remembers List; a link that names its view wins", async ({ page }) => {
+  await page.goto(GHENT)
+  await ready(page)
+  await view(page, "List").click()
+  await page.goto("/explore?place=antwerp")
+  await ready(page)
+  await expect(shell(page)).toHaveAttribute("data-snap", "full")
+  await page.goto("/explore?place=antwerp&view=map")
+  await ready(page)
+  await expect(shell(page)).toHaveAttribute("data-snap", "half")
+})
+
+test("a touch scroll on the list moves neither the map nor the page", async ({ page }) => {
+  await page.goto(GHENT)
+  await ready(page)
+  await view(page, "List").click()
+  const url = page.url()
+  const scrollY = await page.evaluate(() => window.scrollY)
+  const list = page.locator("#results-list")
+  const box = (await list.boundingBox())!
+  // A one-finger swipe up on the list, as a phone sends it (Chrome DevTools Protocol).
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send("Input.synthesizeScrollGesture", {
+    x: box.x + box.width / 2,
+    y: box.y + 120,
+    yDistance: -200,
+    gestureSourceType: "touch",
+    speed: 1200,
+  })
+  await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrollY)
+  await page.waitForTimeout(300)
+  expect(page.url()).toBe(url)
+})
+
+test("tapping a marker raises the sheet to half and shows its card with its actions (FR-009)", async ({
+  page,
+}) => {
+  await page.goto(GHENT)
+  await ready(page)
+  await handle(page).focus()
+  await page.keyboard.press("ArrowDown")
+  await expect(shell(page)).toHaveAttribute("data-snap", "peek")
+  // D06 stands alone, 3 km from the centre.
+  await page.locator('.atlas-map [data-shop-id="d0000000-0000-4000-8000-000000000006"]').click()
+  await expect(shell(page)).toHaveAttribute("data-snap", "half")
+  const card = page.locator('[data-shop-card="d0000000-0000-4000-8000-000000000006"]')
+  await expect(card).toHaveAttribute("aria-current", "true")
+  await expect(card.getByRole("heading", { level: 3 })).toBeInViewport()
+  // Its actions: in the card, and in the marker's popover above the sheet.
+  const popover = page.locator(".atlas-map .maplibregl-popup")
+  await expect(popover.getByRole("link", { name: /^View profile/ })).toBeInViewport()
+  await expect(popover.getByRole("link", { name: /^Website/ })).toBeInViewport()
+})
+
+test("the shell is accessible and fits at half and at near-full", async ({ page }) => {
+  await page.goto(GHENT)
+  await ready(page)
+  await expectAccessible(page)
+  await expectNoOverflow(page)
+  await view(page, "List").click()
+  await expectAccessible(page)
+  await expectNoOverflow(page)
+})

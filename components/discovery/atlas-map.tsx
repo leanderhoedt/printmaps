@@ -57,11 +57,15 @@ const CLUSTER_RADIUS = 52
 /**
  * What the controls cover: zoom top right on a wide map, bottom right on a narrow one; the follow toggle top left; the
  * scale and credit along the bottom. Markers are framed inside it, and it is all a view counts (COMPONENT-STATES §3).
+ * In the phone shell (ticket 28) the results sheet covers the bottom at half (`sheet` px), the controls ride its edge and
+ * the Map | List switch sits top left: the view is the map above the sheet at half, whatever its snap.
  */
-const paddingFor = (narrow: boolean) =>
-  narrow
-    ? { top: 40, right: 64, bottom: 136, left: 40 }
-    : { top: 104, right: 72, bottom: 48, left: 48 }
+const paddingFor = (narrow: boolean, sheet = 0) =>
+  sheet
+    ? { top: 72, right: 64, bottom: sheet + 48, left: 40 }
+    : narrow
+      ? { top: 40, right: 64, bottom: 136, left: 40 }
+      : { top: 104, right: 72, bottom: 48, left: 48 }
 type Padding = ReturnType<typeof paddingFor>
 /** The part of the map the controls leave clear, as the link holds a view. */
 function unobstructed(map: MapLibreMap, padding: Padding): Box {
@@ -231,6 +235,7 @@ export function AtlasMap({
   const keepCamera = useRef(false)
   // Where the controls sit, fixed when the map is made (they stay in their corners).
   const insets = useRef(paddingFor(false))
+  const sheetHalf = useRef(0)
   // A visitor's move in flight: a view from the link waits for it.
   const gesture = useRef(false)
   // What the markers carried when they were rebuilt (the results followed the map): the selected shop, the cluster
@@ -253,8 +258,11 @@ export function AtlasMap({
     if (!root) return
     let map: MapLibreMap
     const narrow = root.clientWidth < NARROW_MAP
-    const padding = paddingFor(narrow)
+    // The phone shell's sheet at half (results-shell.tsx sets it before the map loads); 0 elsewhere.
+    const sheet = parseFloat(getComputedStyle(root).getPropertyValue("--sheet-half")) || 0
+    const padding = paddingFor(narrow, sheet)
     insets.current = padding
+    sheetHalf.current = sheet
     try {
       map = new MapLibreMap({
         container: root,
@@ -270,7 +278,9 @@ export function AtlasMap({
         minZoom: 5,
         maxZoom: 17, // close enough to part shops a few dozen metres apart; one shared point lists instead
         attributionControl: false,
-        cooperativeGestures: true, // the page scrolls past the map: Ctrl/⌘ + wheel or two fingers move it
+        // The page scrolls past the map: Ctrl/⌘ + wheel or two fingers move it. Not in the phone shell, which fills the
+        // screen: there one finger pans (COMPONENT-STATES §3a).
+        cooperativeGestures: !sheet,
         dragRotate: false,
         pitchWithRotate: false,
         touchPitch: false,
@@ -439,7 +449,11 @@ export function AtlasMap({
       closePopup()
       anchor = from
       if (narrow && centre)
-        map.easeTo({ duration: 0, center: at, offset: [0, root.clientHeight * 0.22] })
+        map.easeTo({
+          duration: 0,
+          center: at,
+          offset: [0, root.clientHeight * 0.22 - sheetHalf.current / 2], // above the sheet in the phone shell
+        })
       const up: Offset = [0, -above]
       const down: Offset = [0, above]
       const own = new Popup({
@@ -496,12 +510,24 @@ export function AtlasMap({
       closePopup()
       const chosen = id ? markers.get(id) : undefined
       if (!chosen) return
+      // The phone shell raises its sheet and shows the card (results-shell.tsx).
+      if (from === "marker")
+        root.dispatchEvent(new CustomEvent("atlas:select", { bubbles: true, detail: id }))
       // Side by side, bring its card into view; stacked, the card is below the map and the popover has the same
       // actions, so the page stays where the visitor is looking.
+      const card = document.querySelector(`[data-shop-card="${CSS.escape(chosen.shop.id)}"]`)
       if ((from === "marker" || from === "list") && window.matchMedia(SIDE_BY_SIDE).matches)
-        document
-          .querySelector(`[data-shop-card="${CSS.escape(chosen.shop.id)}"]`)
-          ?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" })
+        card?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" })
+      // The phone shell's sheet (results-shell.tsx) scrolls only itself: the card goes to the top of its list.
+      const sheet = card?.closest("#results-list")
+      if (from === "marker" && sheetHalf.current && card && sheet)
+        sheet.scrollTo({
+          top:
+            sheet.scrollTop +
+            card.getBoundingClientRect().top -
+            sheet.getBoundingClientRect().top -
+            8,
+        })
       // A shop chosen from a cluster's list has no marker of its own on screen: its popover points at the cluster.
       const visible = chosen.el.style.display !== "none"
       const at = visible

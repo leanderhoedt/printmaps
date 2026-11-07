@@ -3,7 +3,7 @@
   "routes": {
     "/design-system": 208753,
     "/press": 200566,
-    "/explore": 196855,
+    "/explore": 216903,
     "/add-shop": 199015,
     "/login": 194997,
     "/shops/[slug]": 191986,

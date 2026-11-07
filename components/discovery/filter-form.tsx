@@ -182,7 +182,10 @@ export function FilterForm({
         action="/explore"
         scroll={false}
         aria-label={m.title}
-        className={cn("flex flex-wrap items-start gap-3", hydrated && "max-md:hidden")}
+        className={cn(
+          "flex flex-wrap items-start gap-3 max-md:basis-full",
+          hydrated && "max-md:hidden",
+        )}
       >
         <HiddenFields fields={keep} />
         {FILTER_KEYS.filter((key) => facets[key].length).map((key) => {

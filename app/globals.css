@@ -546,6 +546,35 @@ body:has([data-slot="dialog-content"][data-state="open"])
   ); /* the same dark scrim in both themes; MapLibre's white text stays readable on it */
   font-family: var(--font-sans);
 }
+/* The phone shell (ticket 28, COMPONENT-STATES §3a, results-shell.tsx): the controls ride the results sheet's top edge
+   and move with its snaps, never under it; at near-full the zoom joins the Map | List row over the strip of map and the
+   scale steps aside, so the credit stays readable. */
+@media (max-width: 767px) {
+  .results-shell .atlas-map :is(.maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left) {
+    bottom: var(--sheet-h, 0px);
+    transition: bottom var(--t-base) var(--ease);
+  }
+  .results-shell[data-dragging]
+    .atlas-map
+    :is(.maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left) {
+    transition: none;
+  }
+  .results-shell[data-snap="full"] .atlas-map .maplibregl-ctrl-bottom-right {
+    top: 0;
+    bottom: auto;
+  }
+  .results-shell[data-snap="full"] .atlas-map .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group {
+    display: flex;
+  }
+  .results-shell[data-snap="full"] .atlas-map .maplibregl-ctrl-group button + button {
+    border-top: 0;
+    border-left: var(--bw-hair) solid var(--line);
+  }
+  .results-shell[data-snap="full"] .atlas-map .maplibregl-ctrl-scale {
+    display: none;
+  }
+}
+
 /* The live map fades in over the static plate when ready (COMPONENT-STATES §3 "Map loading"). Only the drawing fades:
    controls, markers and labels stay opaque, so no text is ever read at part contrast. */
 .atlas-map .maplibregl-canvas {
