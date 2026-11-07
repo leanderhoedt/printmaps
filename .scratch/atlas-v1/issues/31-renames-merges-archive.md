@@ -30,3 +30,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from ticket 25 (Claude, 2026-11-07):** status changes go through `change_listing_status` (migration 0009), which allows only draft/pending → published, published → suppressed and suppressed → published; archiving adds its transition there, with its audit action, and `staff_listings` leaves archived listings out today.

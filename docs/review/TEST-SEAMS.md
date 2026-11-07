@@ -140,6 +140,7 @@ Ghent coordinates are placed so the exact-shop distance order from the Ghent ref
 - `decideSubmission` by `U-STRANGER` → `Forbidden`. By `U-EDITOR` → applied, a `shop_revisions` row with before/after, and an audit event.
 - `merge(D20 → D01)` → `GET /shops/demo-merged-20` is `308` to `/shops/demo-print-house-01`, and memberships/capabilities are moved with provenance kept.
 - `suppress(D01)` with reason → see S6 (the effects are tested where they're observable).
+- *Ticket 25 (2026-11-07):* `publish`, `suppress`, `restore` and `setPrecision` (`lib/listings.ts`) in `tests/integration/listings.test.ts`: transitions, reasons, the exact-without-a-point refusal, refusals for a stranger, an editor without this session's code and another account's session, the public and app roles' direct writes, two editors at once (one change, one event), precision to city removing the stored point from every public answer; `db/tests/listing_publisher.test.sql` for the owner role's columns; over HTTP in `tests/e2e/publishing.spec.ts` (D17 published, D01 suppressed with the same 404 as an unknown slug and restored, a cached profile following a precision change at once, the audit trail), run last as its own Playwright project.
 
 ### S3 Claim & owner workflow
 - `requestClaim(U-STRANGER, D10, evidence)` → `pending`. The profile does not show "Owner claimed".

@@ -29,3 +29,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from ticket 25 (Claude, 2026-11-07):** a listing change expires `shop:<id>` and `shops:list` (`publicTags` in `lib/listings.ts`, called by `app/admin/listings/actions.ts`); tag a cached shop image with `shopTag(id)` so it follows publishing, suppression and precision changes.

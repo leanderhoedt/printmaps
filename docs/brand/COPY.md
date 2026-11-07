@@ -178,3 +178,12 @@ Later transactional mail (for example the inactive-account notice, ticket 61) ge
 | Error action | Try again |
 | Temporarily unavailable (503, plain text) | Print Shop Atlas is temporarily unavailable. Please try again in a minute. |
 
+## 14. Admin: listings *(Claude's draft, 2026-11-07, ticket 25; the owner may change it; staff-only pages)*
+| Slot | Copy |
+|---|---|
+| Admin home entry | **Listings** · Publish, suppress and restore listings, and set how precisely each is shown. · "{n} suppressed · {drafts} waiting to be published" |
+| Listings page | Heading **Listings** · Lede "Every change needs a reason. It takes effect on every public page at once and is logged with your account and the time." · Groups **Suppressed** ("No listing is suppressed."), **Drafts and pending** ("No listing is waiting to be published."), **Published** ("No listing is published.") · Entry link named "Manage {name}"; its line: place · status · Exact address, City level, Not on the map · "no map point" · "Last change, {date}: {reason}" |
+| Listing page | Back link **All listings** · "Status: {status}" · "Shown at: {precision}" · **View the public profile** · Status section: **Publish** ("The listing appears on Explore, the map, the API and its profile at once."), **Suppress** ("The listing disappears from every public page at once. Its profile answers like a page that never existed."), **Restore** ("The listing is public again at once, as it was.") · Field **Reason**, help "3 to 500 characters, kept in the audit log. Editors and admins see it here." · Map precision section: label **Show this listing at**, "Exact address (no map point recorded)", help "City level and not on the map keep the stored address point out of every public page.", button **Change precision** |
+| After a change | "Published. The listing is public now." · "Suppressed. The listing is gone from every public page." · "Restored. The listing is public again." · "Precision changed." |
+| Errors | "Someone changed this listing a moment ago. Check its status below and try again." · "That change isn't possible. Give a reason of 3 to 500 characters, and record a map point before showing an exact address." · "Your session can't make this change. Enter a code at two-step verification and try again." |
+

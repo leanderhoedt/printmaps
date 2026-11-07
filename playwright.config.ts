@@ -17,6 +17,8 @@ process.env.NEXT_PUBLIC_SITE_URL = "http://localhost:3100"
 // come from `pnpm exec playwright install webkit firefox`.
 // metadata.evidence: which screenshots `pnpm test:e2e:evidence` keeps (all states, or the page only).
 type Project = NonNullable<PlaywrightTestConfig["projects"]>[number]
+// Ticket 25: publishing changes what every other test reads (counts, lists, profiles), so it runs alone, after them.
+const PUBLISHING = /publishing\.spec\.ts/
 const phone = { hasTouch: true, isMobile: true }
 const project = (
   width: number,
@@ -26,9 +28,35 @@ const project = (
   extra: object = {},
 ): Project => ({
   name: `${width}x${height}-${colorScheme}`,
+  testIgnore: PUBLISHING,
   metadata: { evidence },
   use: { channel: "chrome", viewport: { width, height }, colorScheme, ...extra },
 })
+
+const projects: Project[] = [
+  project(1440, 900, "light", "full"),
+  project(1440, 900, "dark", "full"),
+  project(1280, 800, "light", "page"),
+  project(1280, 800, "dark", "page"),
+  project(768, 1024, "light", "page"),
+  project(768, 1024, "dark", "page"),
+  project(390, 844, "light", "full", phone),
+  project(390, 844, "dark", "full", phone),
+  project(360, 780, "light", "page", phone),
+  project(360, 780, "dark", "page", phone),
+  {
+    name: "webkit-iphone-13",
+    grep: /@journey/,
+    testIgnore: PUBLISHING,
+    use: devices["iPhone 13"],
+  },
+  {
+    name: "firefox-1280x800",
+    grep: /@journey/,
+    testIgnore: PUBLISHING,
+    use: { browserName: "firefox", viewport: { width: 1280, height: 800 } },
+  },
+]
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -42,25 +70,12 @@ export default defineConfig({
     timeout: 240_000,
   },
   projects: [
-    project(1440, 900, "light", "full"),
-    project(1440, 900, "dark", "full"),
-    project(1280, 800, "light", "page"),
-    project(1280, 800, "dark", "page"),
-    project(768, 1024, "light", "page"),
-    project(768, 1024, "dark", "page"),
-    project(390, 844, "light", "full", phone),
-    project(390, 844, "dark", "full", phone),
-    project(360, 780, "light", "page", phone),
-    project(360, 780, "dark", "page", phone),
+    ...projects,
     {
-      name: "webkit-iphone-13",
-      grep: /@journey/,
-      use: devices["iPhone 13"],
-    },
-    {
-      name: "firefox-1280x800",
-      grep: /@journey/,
-      use: { browserName: "firefox", viewport: { width: 1280, height: 800 } },
+      name: "publishing",
+      testMatch: PUBLISHING,
+      dependencies: projects.map((p) => p.name!),
+      use: { channel: "chrome", viewport: { width: 1440, height: 900 } },
     },
   ],
 })

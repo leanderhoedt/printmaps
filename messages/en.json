@@ -406,6 +406,70 @@
       "setupInvalid": "That set-up code isn't valid, or it has expired or been used. Ask your admin for a new one.",
       "onLede": "Each admin sign-in asks for a code from your authenticator app.",
       "limited": "Too many tries. Wait a few minutes, then try again."
+    },
+    "listings": {
+      "link": "Listings",
+      "linkBody": "Publish, suppress and restore listings, and set how precisely each is shown.",
+      "queueCount": "{n} suppressed · {drafts} waiting to be published",
+      "title": "Listings",
+      "lede": "Every change needs a reason. It takes effect on every public page at once and is logged with your account and the time.",
+      "suppressedTitle": "Suppressed",
+      "suppressedEmpty": "No listing is suppressed.",
+      "draftsTitle": "Drafts and pending",
+      "draftsEmpty": "No listing is waiting to be published.",
+      "publishedTitle": "Published",
+      "publishedEmpty": "No listing is published.",
+      "columns": {
+        "name": "Listing",
+        "place": "Place",
+        "precision": "Shown at",
+        "reason": "Reason",
+        "changed": "Changed"
+      },
+      "status": {
+        "draft": "Draft",
+        "pending": "Pending",
+        "published": "Published",
+        "suppressed": "Suppressed",
+        "archived": "Archived"
+      },
+      "precision": {
+        "exact": "Exact address",
+        "city": "City level",
+        "hidden": "Not on the map"
+      },
+      "noPoint": "no map point",
+      "manage": "Manage {name}",
+      "back": "All listings",
+      "statusLine": "Status: {status}",
+      "precisionLine": "Shown at: {precision}",
+      "lastChange": "Last change, {date}: {reason}",
+      "viewProfile": "View the public profile",
+      "statusTitle": "Status",
+      "publish": "Publish",
+      "suppress": "Suppress",
+      "restore": "Restore",
+      "publishHelp": "The listing appears on Explore, the map, the API and its profile at once.",
+      "suppressHelp": "The listing disappears from every public page at once. Its profile answers like a page that never existed.",
+      "restoreHelp": "The listing is public again at once, as it was.",
+      "reasonLabel": "Reason",
+      "reasonHelp": "3 to 500 characters, kept in the audit log. Editors and admins see it here.",
+      "precisionTitle": "Map precision",
+      "precisionLabel": "Show this listing at",
+      "precisionNoPoint": "Exact address (no map point recorded)",
+      "precisionHelp": "City level and not on the map keep the stored address point out of every public page.",
+      "changePrecision": "Change precision",
+      "done": {
+        "published": "Published. The listing is public now.",
+        "suppressed": "Suppressed. The listing is gone from every public page.",
+        "restored": "Restored. The listing is public again.",
+        "precision": "Precision changed."
+      },
+      "errors": {
+        "conflict": "Someone changed this listing a moment ago. Check its status below and try again.",
+        "invalid": "That change isn't possible. Give a reason of 3 to 500 characters, and record a map point before showing an exact address.",
+        "refused": "Your session can't make this change. Enter a code at two-step verification and try again."
+      }
     }
   }
 }

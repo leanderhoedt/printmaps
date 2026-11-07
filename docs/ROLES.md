@@ -12,7 +12,7 @@ Tickets 10 and 16, FR-053, FR-024, FR-026, docs/03 "Authorization / security", D
 
 - A new account has no role and no membership (D-037).
 - User metadata and app metadata confer nothing: roles come only from `role_assignments` (tested).
-- Owners and editors write no listing table directly. Owner edits become reviewed proposals (FR-026, tickets 34 on). Editor actions become audited server actions behind MFA (ticket 16). So no write policy exists for any API role.
+- Owners and editors write no listing table directly. Owner edits become reviewed proposals (FR-026, tickets 34 on). Editor actions become audited server actions behind MFA (ticket 16). So no write policy exists for any API role. *(Ticket 25, 2026-11-07: publishing, suppressing, restoring and the location precision go through `change_listing_status`, `change_listing_precision` and `staff_listings` (migration 0009), which `atlas_app` may execute. They run as `listing_publisher`, a NOLOGIN role that may update only a listing's status, precision, their reason and time, and they check in the database that the actor holds the editor or admin role and that the session entered a code, before the change and its audit event (`listing.published`, `listing.suppressed`, `listing.restored`, `listing.precision_changed`, `db_role` `listing_publisher`) are written together. `atlas_app` still has no privilege on any listing table; `db/tests/listing_publisher.test.sql`.)*
 - Public reads go through the published projections only (D-034).
 
 ## Changing a role

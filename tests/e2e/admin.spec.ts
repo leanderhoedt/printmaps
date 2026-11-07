@@ -1,83 +1,18 @@
-import type { Page } from "@playwright/test"
-import pg from "pg"
-
 import { totp } from "../support/totp"
 import { expect, test } from "./fixtures"
 import { expectAccessible, expectNoOverflow, JOURNEY, once, oncePerEngine } from "./helpers"
 import { signInByMail } from "./mail"
+import { enrol, SETUP_CODE, staffAccounts } from "./staff"
 
 // Tickets 16 and 84 (FR-053.3–6, TEST-SEAMS S4, scenario 16): /admin answers 403 until an editor has a registered second
 // factor entered in this session; enrolment with a set-up code, the challenge at each sign-in, and the audit trail. Each
 // test makes its own account and role (projects run in parallel) and deletes it; sign-ins go through /login and the
 // mailed link. The flows run once per engine and the width sweep once, to keep the run short.
 const DOMAIN = "admin-e2e.example.test"
-// The test runner sets up and cleans up as the migration owner, never through the app.
-const admin = new pg.Pool({ connectionString: process.env.DATABASE_URL_ADMIN, max: 2 })
-test.afterAll(() => admin.end())
-
-/** Grants or revokes the editor role as `pnpm roles` does (with its audit event). */
-async function setRole(userId: string, grant: boolean) {
-  const client = await admin.connect()
-  try {
-    await client.query("begin")
-    await client.query("select set_config('app.actor', 'e2e', true)")
-    await client.query(
-      grant
-        ? "insert into public.role_assignments (user_id, role, granted_by) values ($1, 'editor', 'e2e')"
-        : "delete from public.role_assignments where user_id = $1",
-      [userId],
-    )
-    await client.query("commit")
-  } finally {
-    client.release()
-  }
-}
-
-/** The set-up code each test editor gets, as `pnpm roles grant` would issue one (D-043). */
-const SETUP_CODE = "E2E0-TEST-CODE"
-
-/** A fresh account, with the editor role and a set-up code unless `editor` is false. Returns its email, id and a cleanup. */
-async function account(name: string, editor = true) {
-  const email = `${name.replace(/\W/g, "-")}-${Date.now()}@${DOMAIN}`
-  const { rows } = await admin.query<{ id: string }>(
-    `insert into auth."user" (email, "emailVerified") values ($1, true) returning id`,
-    [email],
-  )
-  const id = rows[0]!.id
-  if (editor) {
-    await setRole(id, true)
-    await admin.query(
-      `insert into public.staff_enrolment_codes (user_id, code_hash, expires_at, created_by)
-       values ($1, public.setup_code_hash($2), now() + interval '1 hour', 'e2e')`,
-      [id, SETUP_CODE],
-    )
-  }
-  return {
-    email,
-    id,
-    remove: async () => {
-      if (editor) await setRole(id, false)
-      await admin.query('delete from auth."user" where id = $1', [id])
-    },
-  }
-}
+const { admin, account, end } = staffAccounts(DOMAIN)
+test.afterAll(end)
 
 const signIn = signInByMail
-
-/** Sets up TOTP at /admin/mfa through the page, with the set-up code, and returns the key it showed. */
-async function enrol(page: Page) {
-  // Keyboard only: type the code and press Enter.
-  await page.getByLabel("Set-up code from your admin").fill(SETUP_CODE.toLowerCase())
-  await page.getByLabel("Set-up code from your admin").press("Enter")
-  await expect(
-    page.getByRole("img", { name: "QR code that adds Print Shop Atlas to an authenticator app" }),
-  ).toBeVisible()
-  const key = (await page.locator("main code").textContent())!.trim()
-  await page.getByLabel("6-digit code").fill(totp(key))
-  await page.getByRole("button", { name: "Turn on two-step verification" }).click()
-  await expect(page).toHaveURL(/\/admin$/)
-  return key
-}
 
 test(
   "scenario 16: an editor without a second factor gets 403, enrols TOTP, and is then let in",
@@ -182,7 +117,7 @@ test("the admin pages are accessible and fit at every width, light and dark", as
   page,
 }, info) => {
   once(info)
-  // 60 axe scans in one browser: about 15 seconds on an idle machine, past the 30-second default under load.
+  // 90 axe scans in one browser: about 25 seconds on an idle machine, past the 30-second default under load.
   test.slow()
   const editor = await account("widths")
   const widths = [360, 390, 768, 1280, 1440]
@@ -219,6 +154,13 @@ test("the admin pages are accessible and fit at every width, light and dark", as
     await sweep("Moderation")
     await page.goto("/admin/mfa")
     await sweep("Two-step verification")
+    // Ticket 25: the listings queue, and a listing's page with its done and error states (read only: nothing changes).
+    await page.goto("/admin/listings")
+    await sweep("Listings")
+    await page.goto("/admin/listings/d0000000-0000-4000-8000-000000000017?done=published")
+    await sweep("Demo Draft 17")
+    await page.goto("/admin/listings/d0000000-0000-4000-8000-000000000017?error=conflict")
+    await sweep("Demo Draft 17")
   } finally {
     await editor.remove()
   }
