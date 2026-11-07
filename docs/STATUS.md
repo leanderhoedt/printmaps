@@ -72,7 +72,7 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
 - Validation set (lane `brand-system-validation`): `docs/brand/screenshots/{system,logo,social,landing,profile,claim}/`, each with `REVIEW.md`. Evaluation: `docs/brand/BRAND-VALIDATION.md`.
 - D-025 review board: `docs/brand/review/index.html` (renders in `review/shots/`, including the D-031 landscape renders at 844×390, 667×375 and 740×360; round-1 renders in `review/before/`). Critique: `docs/brand/VISUAL-REVIEW.md`. `screenshots/landing/` is superseded by the board.
 - Stack validation (D-032): `/design-system` renders, 44 PNGs in `docs/review/stack-validation/` (README there).
-- Milestone B discovery review: `docs/review/evidence/milestone-b-discovery/` (40 screens, `REVIEW.md`). Ticket 20: `docs/review/evidence/20-map-results/` (8 screens at 1440 light and 390 dark, the plans as the definer).
+- Milestone B discovery review: `docs/review/evidence/milestone-b-discovery/` (40 screens, `REVIEW.md`). Ticket 20: `docs/review/evidence/20-map-results/` (8 screens at 1440 light and 390 dark, the plans as the definer). Ticket 28: `docs/review/evidence/28-phone-shell/` (12 phone screens).
 
 ## Handoff log (append after each development session)
 
@@ -452,8 +452,28 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
 - **Follow-up (not scheduled):**
   - **Search speed.** On ticket 15's fixture of 20,000 shops, every search is 2–4 times slower than ticket 15 measured. This is the case with and without migration 0011 (`box-plan.md`). The likely cause is ticket 13's `listing_matches`, which runs once per row even without filters; that is not measured yet. It matters past about 5,000 shops.
   - **Explore's bundle** has 2.5 kB of budget left.
+- **Ticket 20 landed** (main `c81e25c`).
+- **Ticket 28:** the phone map-first shell (lane `t28-phone-shell`).
+  - **What it does.** Phones open `/explore` on the live map with the results sheet at half: peek, half and near-full by drag, flick or the "Resize results" handle.
+  - **Map | List.** The switch keeps the same map, and `view=list` goes in the link and the session.
+  - **Around the sheet.** The controls ride the sheet's edge. A tapped marker raises the sheet to its card, and the list scrolls without moving the map or the page.
+  - **Other states.** When the map fails, the list stands near-full under the note. Without JavaScript, phones get the plain list. md and lg are unchanged.
+  - **Checks on `3576b3e`:**
+    - `pnpm check` 0 (298 unit);
+    - `pnpm test:db` PASS (67);
+    - `pnpm test:integration` 0 (146);
+    - full e2e 814 passed, 501 skipped (classified), 0 failed;
+    - `pnpm budget` 0, with `/explore` re-baselined on purpose (LANE-LOG says why);
+    - `pnpm secrets:scan` no leaks.
+  - **Review.** Two axes and a confirmation pass, with no critical or high left.
+  - **Evidence:** `docs/review/evidence/28-phone-shell/`.
+  - **FR states:** FR-005 (D-026) is implemented for portrait phones; landscape is 34.
+  - **Limits:**
+    - safe areas need `viewport-fit=cover` (34);
+    - Playwright has no WebKit touch moves (real devices before launch);
+    - on very short screens with the demo ribbon, the band wins over the first card at half.
 - **Next, by the owner's priorities of 2026-11-07** ("filters; responsive map; social images; SEO pages; claims and moderation; Instagram templates; PREPTA owner tools and analytics; final readiness"):
-  - responsive map: 20 done; next 28 (phone map-first shell; ticket 20's hand-off: on a phone the 25% rule keeps central Ghent in one cluster) and 18 (map completeness, `select=`); 22 (production tiles) waits on the owner's tile decision;
+  - responsive map: 20 and 28 done; next 18 (map completeness, `select=`, card selection recentring under the sheet), then 34 (landscape phones, safe areas); 22 (production tiles) waits on the owner's tile decision;
   - social images: 29; SEO pages: 30, then 40 and 41; claims and moderation: 32, 33, 39; text search 12 (blocks 19 and 23);
   - owner decisions open: production map tiles; page links or an appending "Show more"; ticket 90's priority; the copy drafts in COPY §5 and §14; ADR-free note in docs/02 rule 9 (native fallback for the filters) for awareness.
 - **External launch requirements, unchanged:** hosted sign-in, Turnstile, SMTP and staff MFA on the hosted stack; production map tiles; domain and legal; production deployment and credentials (owner approval).

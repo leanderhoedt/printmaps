@@ -1391,3 +1391,33 @@ Content: ticket 20 (`.scratch/atlas-v1/issues/20-map-driven-results-url-camera.m
 | Box rounding (collapsed boxes, zoom-outs short of the target), the 25% rule in three places, zoom maths in the page, a data clump, `return read!`, redundant listeners, keys, the note's copy and announcement, the planar re-check, a perturbation test, timing waits in negative tests | 1–3 | Low | Fixed, except the two short waits that assert nothing happens (kept; no event says "nothing happened") |
 
 Changed tests: `tests/integration/discovery.test.ts` ("Results in a view", 6), `tests/unit/discovery-query.test.ts` (the view in the link, box rounding, zoom out, the API's box scope), `tests/unit/map-shops.test.ts` (`placeKm2`), new `tests/e2e/map-results.spec.ts` (14), `tests/e2e/api.spec.ts` (2), `tests/e2e/map.spec.ts` (choosing a shop through a cluster's list where the 25% rule stops the zoom), `db/tests/public_access.test.sql` (allowlist).
+
+## t28-phone-shell
+
+Content: ticket 28 (`.scratch/atlas-v1/issues/28-phone-map-first-shell.md`), the owner's "responsive map" priority. On phones `/explore` opens on the live map with the results sheet at half (D-026, COMPONENT-STATES §3a). There are three snaps, by drag, flick or the "Resize results" handle (Enter, Space, the arrow keys). The Map | List switch keeps the same map, and `view=list` goes in the link and the session. The controls ride the sheet's edge, and the view and framing use the map above the sheet at half. The list scrolls without moving the map or the page, and a tapped marker raises the sheet to its card. When the map fails, the list stands near-full under the note; without JavaScript, phones get the plain list. Search and Filters share one row. md and lg are unchanged. New: `components/discovery/results-shell.tsx`, `lib/map/shell.ts`.
+
+| Field | Value |
+|---|---|
+| Commits | `6630a62` (build); `c9aa7a9` (review); `3576b3e` (confirmation); this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1) | On `3576b3e`: `pnpm check` 0 (298 unit); `pnpm test:db` PASS (67); `pnpm test:integration` 0 (146); `pnpm exec playwright test --workers=3`: 814 passed, 501 skipped (classified in E2E-SKIPS), 0 failed; `pnpm budget` 0; `pnpm secrets:scan` no leaks. Earlier full runs on `6630a62` (792 passed) and `c9aa7a9` (806 passed), both 0 failed, are superseded |
+| JS budget (docs/06) | `/explore` re-baselined on purpose, from 196,855 to 216,903 bytes (211.8 kB gzip, limit 233.0 kB); only this route; no other baseline touched. Why: the phone shell is interactive on first load (snaps, drag, the handle, the switch, session memory), about 2.8 kB. The same entry absorbs about 17 kB that tickets 11, 13, 15 and 20 added within the old 10% tolerance (192.2 → 209.0 kB): the map slot, the filters with their phone sheet, the sort select, results following the map. The card scroll moved into the lazily loaded map chunk first; it saved 0.1 kB, not enough |
+| Evidence | `docs/review/evidence/28-phone-shell/`: 12 screens at 390 light and 360 dark (half, peek, List, a marker and its card, an empty view, the map unavailable), `capture.spec.ts.txt` |
+| Review | Two axes, then a confirmation pass. First pass: Spec one high (map unavailable: the sheet over a dead plate, the note over the switch); Standards one high (the touch guard trapped page scroll with no map). Confirmation: one high introduced by the fix (an empty view's half fell to peek and hid its actions), fixed and tested; no critical or high left |
+| Landed | By `but land t28-phone-shell --yes` after `but pull --check` |
+
+| Finding | Pass | Severity | Outcome |
+|---|---|---|---|
+| Map unavailable: the sheet stayed at half over the plate, and the note covered the switch | Spec 1 | High | `:has(.atlas-map[data-state="failed"])`: near-full sheet, the switch and handle step aside, drags ignored; e2e |
+| The touch guard cancelled every touchmove with no map, trapping page scroll | Standards 1 | High | Acts only in the shell (`data-snap`) |
+| An empty view's half fell to peek, hiding Zoom out and Show all | Confirmation | High | Half measures the list's first item, a card or the empty state, and always stands above peek; unit and e2e |
+| `view` went stale in server-built links (a pan brought back List, or dropped it) | Spec 1, Standards 1, Confirmation | Medium | The page builds links without the view; the shell writes it on the current link after each navigation; e2e |
+| Peek and half from fixed numbers; the md layout changed (the sort below the map) | Spec 1 | Medium | Measured from the first card, capped by the band; the sort back in the head, the phone copy of the sort note after the cards |
+| The zoom only joined the row at near-full; the credit met the zoom at 480–767px | Spec 1, Confirmation | Medium | `data-compact` under 375px wide or 700px tall; the shell always has the narrow control layout |
+| The list fallback without JavaScript | Spec 1 | Medium | A `<noscript>` style: phones get the plain list; e2e with JavaScript off |
+| The camera jumped after a pan (the sheet's inset read per search) | Confirmation | Medium | Snaps sized once per screen, the map's insets fixed at creation |
+| The handle said nothing of its snap or keys; the grip at 1.3:1 | Standards 1, Confirmation | Medium | `aria-describedby` with a live state and the keys; the grip in `muted-foreground` |
+| Constants in several files; arbitrary radius and easing; a ResizeObserver on the body; loose types and names | Standards 1 | Medium, Low | `lib/map/shell.ts`; `rounded-t-xl`, `ease-atlas`; the content above the shell observed; typed drag trail |
+| Safe-area inset inert without `viewport-fit=cover`; no WebKit touch moves; card selection recentring | Spec 1, Confirmation | Medium, Low | Recorded with hand-offs to 34 and 18; WebKit runs the handle, the drag and J2 |
+| Short screens with the demo ribbon: the band wins over the first card at half | Spec 1 | Low | Recorded in the ticket (production has no ribbon) |
+
+Changed tests: new `tests/e2e/phone-shell.spec.ts` (13), new `tests/unit/results-shell.test.ts` (4), `tests/unit/discovery-query.test.ts` (the view in the link).

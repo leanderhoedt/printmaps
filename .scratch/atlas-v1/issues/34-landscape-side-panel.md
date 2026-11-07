@@ -32,3 +32,6 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from ticket 28 (Claude, 2026-11-07):** the portrait shell (`components/discovery/results-shell.tsx`) applies under `max-width: 767px` (`PHONE`, `lib/map/shell.ts`).
+  - Safe areas: the sheet pads `env(safe-area-inset-bottom)`, but that reads 0 until the viewport is `viewport-fit=cover`, a site-wide choice left here with the §3a test hook.
+  - Rotation: the snaps re-size on resize, but the map keeps the view insets it was made with.
