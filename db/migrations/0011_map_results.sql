@@ -11,8 +11,9 @@
 -- 3. search_view_city_level: per place, the city-level and hidden listings a view leaves out under the 25% rule
 --    (reference point inside, the view smaller than a quarter of the place's land area), under the same filters, so
 --    Explore can say "1 more shop in Ghent is listed at city level. Zoom out to include it." Counts never drop silently.
--- Rollback: drop search_view_city_level, the indexes and the two columns, and recreate 0010's search_shops, in a new
--- migration.
+--    view_holds_place is that rule, once, for both functions.
+-- Rollback: drop search_view_city_level, view_holds_place, the indexes and the two columns, and recreate 0010's
+-- search_shops, in a new migration.
 alter table public.shops
   add column exact_lng double precision generated always as
     (case when location_precision = 'exact' then extensions.st_x(location::extensions.geometry) end) stored,
@@ -23,6 +24,14 @@ create index shops_published_exact_point on public.shops (exact_lat, exact_lng)
   where listing_status = 'published' and location_precision = 'exact';
 create index shops_published_place on public.shops (place_id) where listing_status = 'published';
 create index places_reference_point on public.places using gist (reference_point);
+
+-- ADR-0005 §5 (D-028): a city-level or hidden listing counts in a view only while the view covers at least a quarter
+-- of its place's land area (CITY_LEVEL_SHARE in lib/discovery/query.ts, which the map applies to its markers).
+create function public.view_holds_place(view_m2 double precision, land_area_km2 double precision)
+returns boolean language sql immutable parallel safe set search_path = '' as $$
+  select view_m2 >= 0.25 * land_area_km2 * 1e6
+$$;
+grant execute on function public.view_holds_place(double precision, double precision) to ranking_reader;
 
 create or replace function public.search_shops(
   place_slug text,
@@ -110,7 +119,7 @@ language sql stable security definer set search_path = '' as $$
       and (box.west is null or (
         extensions.st_x(s.point) between box.west and box.east
         and extensions.st_y(s.point) between box.south and box.north
-        and (s.location_precision = 'exact' or box.m2 >= 0.25 * s.land_area_km2 * 1e6)
+        and (s.location_precision = 'exact' or public.view_holds_place(box.m2, s.land_area_km2))
       ))
   )
   select s.id, s.distance_m, s.name_key, (select count(*) from scoped), count(*) over (),
@@ -125,7 +134,8 @@ language sql stable security definer set search_path = '' as $$
   limit least(greatest(coalesce(result_limit, 50), 1), 50)
 $$;
 
--- The same 25% rule as search_shops' scoped step, the other way round: what it leaves out. Each place's listings are
+-- What search_shops' scoped step leaves out, by the same tests the other way round: the reference point inside the
+-- box (the index finds it, the coordinates decide), the place under a quarter in view. Each place's listings are
 -- counted by place id through the view (an equality its barrier lets through to shops_published_place).
 create function public.search_view_city_level(bbox double precision[], processes text[] default null,
                                               products text[] default null, finishings text[] default null,
@@ -144,7 +154,9 @@ language sql stable security definer set search_path = '' as $$
   ) n
   where bbox is not null
     and p.reference_point operator(extensions.&&) box.env -- through places_reference_point
-    and extensions.st_area(box.env) < 0.25 * p.land_area_km2 * 1e6
+    and extensions.st_x(p.reference_point::extensions.geometry) between bbox[1] and bbox[3]
+    and extensions.st_y(p.reference_point::extensions.geometry) between bbox[2] and bbox[4]
+    and not public.view_holds_place(extensions.st_area(box.env), p.land_area_km2)
     and n.shops > 0
   order by p.name_en, p.slug
 $$;

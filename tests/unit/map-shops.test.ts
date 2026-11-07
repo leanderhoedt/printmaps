@@ -14,6 +14,7 @@ const shop = (n: number, extra: Partial<ShopResult> = {}): ShopResult => ({
   precision: "exact",
   website: null,
   isDemo: true,
+  placeKm2: 156,
   distanceKm: n,
   capabilities: [],
   marker: { lng: 3.7 + n / 100, lat: 51 },
@@ -34,8 +35,12 @@ describe("mapShops", () => {
       shop(1, { precision: "city", website: "https://print.example/" }),
       shop(2, { website: "javascript:alert(1)" }),
     ])
-    expect(city).toMatchObject({ approximate: true, website: "https://print.example/" })
-    expect(unsafe!.website).toBeNull()
+    expect(city).toMatchObject({
+      approximate: true,
+      placeKm2: 156, // for the 25% rule on its marker
+      website: "https://print.example/",
+    })
+    expect(unsafe).toMatchObject({ approximate: false, placeKm2: null, website: null })
   })
 
   it("gives the popover the first two capability labels (COMPONENT-STATES §3)", () => {
@@ -55,6 +60,7 @@ describe("mapShops", () => {
       "lng",
       "name",
       "place",
+      "placeKm2", // the place's land area, for the 25% rule on city-level markers
       "position",
       "slug",
       "website",

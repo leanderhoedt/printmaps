@@ -15,6 +15,8 @@ export type MapShop = {
   lng: number
   lat: number
   approximate: boolean
+  /** A city-level marker's place, in km²: it shows only while a quarter of the place is in view (ADR-0005 §5). */
+  placeKm2: number | null
   website: string | null
   /** The first two capability labels, in the taxonomy's order (the popover, COMPONENT-STATES §3). */
   capabilities: string[]
@@ -34,6 +36,7 @@ export function mapShops(shops: ShopResult[], first = 1): MapShop[] {
             lng: shop.marker.lng,
             lat: shop.marker.lat,
             approximate: shop.precision !== "exact",
+            placeKm2: shop.precision === "exact" ? null : shop.placeKm2,
             website: safeExternalUrl(shop.website),
             capabilities: shop.capabilities.slice(0, 2).map((c) => c.label),
           },

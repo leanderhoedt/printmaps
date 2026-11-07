@@ -33,14 +33,15 @@ import { cn } from "@/lib/utils"
 const m = messages.explore.filters
 const SHEET_FORM = "filter-sheet"
 
-/** The form's filters as /api/shops parameters, to count what applying them would list. */
+/** The form's filters as /api/shops parameters (with the view, ticket 20), to count what applying them would list. */
 function countQuery(form: HTMLFormElement) {
   const api = new URLSearchParams({ pageSize: "1" })
   const keys: readonly string[] = FILTER_KEYS
   for (const [key, value] of new FormData(form)) {
     if (typeof value !== "string") continue
     if (key === "within") api.set("radiusKm", value)
-    else if (key === "place" || key === "inHouse" || keys.includes(key)) api.append(key, value)
+    else if (key === "place" || key === "inHouse" || key === "bbox" || keys.includes(key))
+      api.append(key, value)
   }
   return api
 }
@@ -167,7 +168,7 @@ export function FilterForm({
 }: {
   facets: FacetOptions
   query: DiscoveryQuery
-  /** The rest of the link (place, scope, sort, page size), as the server wrote it; never the cursor. */
+  /** The rest of the link (place, scope, view, sort, page size), as the server wrote it; never the cursor. */
   keep: [string, string][]
   /** How many filter values apply now. */
   applied: number

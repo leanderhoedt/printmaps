@@ -611,6 +611,34 @@ describe("Results in a view (ticket 20)", () => {
     expect(distances).toEqual([...distances].sort((a, b) => a - b))
   })
 
+  it("perturbation: moving a city-level or hidden listing's private point changes no view (ADR-0005)", async () => {
+    // Views around Ghent, one that misses its reference point, and one around Antwerp: where the stored points go.
+    const views = [
+      square(...GHENT_REF, 50),
+      square(...GHENT_REF, 30),
+      square(GHENT_REF[0] + 0.06, GHENT_REF[1], 50),
+      square(4.4025, 51.2194, 50),
+    ]
+    const read = () => Promise.all(views.flatMap((bbox) => [inView(bbox), leftOut(bbox)]))
+    const before = await read()
+    const originals = await db.asAdmin<{ id: string; location: string }>(
+      "select id, location from public.shops where id = any($1::uuid[])",
+      [[D(10), D(14)]],
+    )
+    try {
+      for (const point of ["POINT(4.4025 51.2194)", "POINT(3.789 51.054)", "POINT(3.725 51.054)"]) {
+        await db.asAdmin("update public.shops set location = $2 where id = any($1::uuid[])", [
+          [D(10), D(14)],
+          `SRID=4326;${point}`,
+        ])
+        expect(await read(), point).toEqual(before)
+      }
+    } finally {
+      for (const { id, location } of originals)
+        await db.asAdmin("update public.shops set location = $2 where id = $1", [id, location])
+    }
+  })
+
   it("filters apply to what a view leaves out, as to what it holds", async () => {
     const bbox = square(...GHENT_REF, 30)
     const digital = await db.asPublic<{ place: string; shops: number }>(

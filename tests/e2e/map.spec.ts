@@ -21,14 +21,26 @@ const ready = async (page: Page) =>
   })
 const marker = (page: Page, name: string) =>
   map(page).getByRole("button", { name: new RegExp(`^\\d+\\. ${name},`) })
-/** The shop's marker, through its cluster when it shares one: a cluster zooms in until the shop stands alone. */
-async function reveal(page: Page, name: string) {
+const popoverOf = (page: Page) => map(page).locator(".maplibregl-popup")
+/**
+ * Selects the shop on the map: by its own marker once its cluster's zoom parts it, or from the cluster's list where
+ * no allowed zoom can (ticket 20: a cluster zooms no closer than keeps a city-level member's town a quarter in view, so
+ * a shop near Ghent's reference point stays beside the city-level label). Returns the shop's popover.
+ */
+async function choose(page: Page, name: string) {
   const own = marker(page, name)
   const id = await card(page, name).getAttribute("data-shop-card")
-  for (let i = 0; i < 4 && !(await own.isVisible()); i++)
+  const popover = popoverOf(page)
+  for (let i = 0; i < 4 && !(await own.isVisible()) && !(await popover.isVisible()); i++) {
+    const before = page.url()
     await map(page).locator(`.map-cluster[data-members~="${id}"]`).click()
-  await expect(own).toBeVisible()
-  return own
+    // A zoom puts the view in the link (the results follow it); a list opens in place.
+    await expect.poll(async () => page.url() !== before || (await popover.isVisible())).toBe(true)
+  }
+  if (await own.isVisible()) await own.click()
+  else await popover.getByRole("button", { name: new RegExp(`^\\d+\\. ${name},`) }).click()
+  await expect(popover).toContainText(name)
+  return popover
 }
 const card = (page: Page, name: string) =>
   page.locator("[data-shop-card]").filter({ has: page.getByRole("heading", { name }) })
@@ -42,13 +54,11 @@ test(
   async ({ page }) => {
     await page.goto(GHENT)
     await ready(page)
-    const d01 = await reveal(page, "Demo Print House 01")
-    await expect(d01).toHaveAccessibleName("01. Demo Print House 01, Ghent")
-    await d01.click()
-    await expect(d01).toHaveAttribute("aria-pressed", "true")
+    await expect(
+      map(page).locator(`[data-shop-id="d0000000-0000-4000-8000-000000000001"]`),
+    ).toHaveAttribute("aria-label", "01. Demo Print House 01, Ghent") // its name, shown or in a cluster
+    const popover = await choose(page, "Demo Print House 01")
     await expect(card(page, "Demo Print House 01")).toHaveAttribute("aria-current", "true")
-    const popover = map(page).locator(".maplibregl-popup")
-    await expect(popover).toContainText("Demo Print House 01")
     const website = popover.getByRole("link", { name: /^Website of Demo Print House 01/ })
     await expect(website).toHaveAttribute("target", "_blank")
     await expect(website).toHaveAttribute("rel", "noopener noreferrer")
@@ -63,16 +73,17 @@ test("selection: a card rings its marker; Esc closes the popover and returns foc
   test.skip(isPhone(info), "pointing at a card is a desktop interaction; phones tap markers")
   await page.goto(GHENT)
   await ready(page)
-  const d07 = await reveal(page, "Demo Copy Shop 07")
-  await card(page, "Demo Copy Shop 07").hover()
-  await expect(d07).toHaveClass(/is-hover/)
-  await d07.focus()
+  // D06 is 3 km out of the centre: its own marker at Ghent's framing.
+  const d06 = marker(page, "Demo Packaging 06")
+  await card(page, "Demo Packaging 06").hover()
+  await expect(d06).toHaveClass(/is-hover/)
+  await d06.focus()
   await page.keyboard.press("Enter")
-  await expect(d07).toHaveAttribute("aria-pressed", "true")
+  await expect(d06).toHaveAttribute("aria-pressed", "true")
   await page.keyboard.press("Escape")
-  await expect(map(page).locator(".maplibregl-popup")).toHaveCount(0)
-  await expect(d07).toBeFocused()
-  await expect(card(page, "Demo Copy Shop 07")).not.toHaveAttribute("aria-current", "true")
+  await expect(popoverOf(page)).toHaveCount(0)
+  await expect(d06).toBeFocused()
+  await expect(card(page, "Demo Packaging 06")).not.toHaveAttribute("aria-current", "true")
 })
 
 test("shops on one point stay reachable: at the closest zoom their cluster lists them", async ({
@@ -83,9 +94,14 @@ test("shops on one point stay reachable: at the closest zoom their cluster lists
   await ready(page)
   const id = await card(page, "Demo Quick Print 10").getAttribute("data-shop-card")
   const popover = map(page).locator(".maplibregl-popup")
-  for (let i = 0; i < 4 && !(await popover.isVisible()); i++)
+  for (let i = 0; i < 4 && !(await popover.isVisible()); i++) {
+    const before = page.url()
     await map(page).locator(`.map-cluster[data-members~="${id}"]`).click()
-  await expect(popover).toContainText("2 shops here")
+    await expect.poll(async () => page.url() !== before || (await popover.isVisible())).toBe(true)
+  }
+  // With the exact shops no zoom that keeps Ghent a quarter in view can part from its reference point (ticket 20).
+  await expect(popover).toContainText(/\d+ shops here/)
+  await expect(popover.getByRole("button", { name: /^\d+\. Demo Home Studio 14,/ })).toBeVisible()
   await popover.getByRole("button", { name: /^\d+\. Demo Quick Print 10,/ }).press("Enter")
   await expect(popover).toContainText("Shown at city level. The exact address isn't public.")
   await expect(card(page, "Demo Quick Print 10")).toHaveAttribute("aria-current", "true")
@@ -111,7 +127,7 @@ test("keyboard focus on a card rings the marker or cluster that stands for it", 
   await expect(map(page).locator(`.map-cluster[data-members~="${id}"]`)).toHaveClass(/is-hover/)
 })
 
-test("Enter on a cluster zooms in and keeps focus on the map, on what now stands for its lead shop", async ({
+test("Enter on a cluster zooms in or lists, and keeps focus on the map, on what now stands for its lead shop", async ({
   page,
 }) => {
   await page.goto(GHENT)
@@ -163,7 +179,7 @@ test("without the map library, the list and its profile links still work, and th
 test("the map and its selected state are accessible and fit at every width", async ({ page }) => {
   await page.goto(GHENT)
   await ready(page)
-  await (await reveal(page, "Demo Print House 01")).click()
+  await choose(page, "Demo Print House 01")
   await expectAccessible(page)
   await expectNoOverflow(page)
 })

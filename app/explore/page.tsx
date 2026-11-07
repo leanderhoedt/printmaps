@@ -57,8 +57,8 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   const anchor = places.find((p) => p.slug === parsed.query.place)
   const search = searchFor(parsed.query, facets)
   // Ticket 13: the filters as applied pills, each with a link that removes it; the rest of the search stays.
-  const { place, within, sort, pageSize } = parsed.query
-  const unfiltered = { place, within, sort, pageSize }
+  const { place, within, sort, pageSize, bbox } = parsed.query
+  const unfiltered = { place, within, sort, pageSize, bbox } // the view stays (ticket 20)
   const pills = [
     ...FILTER_KEYS.flatMap((key) =>
       (parsed.query[key] ?? []).map((id) => ({
@@ -135,6 +135,37 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
           .replace("{to}", String(to))
           .replace("{total}", String(total))
       : null
+  // ADR-0005 §5: city-level listings a view leaves out are never dropped silently. Each place's note links to the view
+  // that counts it again; the status line reads the notes out with the count.
+  const notes = view
+    ? leftOut.map((place) => {
+        const one = place.shops === 1
+        const [before, after] = around(
+          (one ? m.cityLevelOutOne : m.cityLevelOutMany)
+            .replace("{n}", String(place.shops))
+            .replace("{place}", place.place),
+          "zoom",
+        )
+        const link = one ? m.includeIt : m.includeThem
+        return {
+          key: place.slug,
+          before,
+          after,
+          link,
+          href: exploreHref({
+            ...parsed.query,
+            cursor: undefined,
+            bbox: zoomToInclude(view, place.landAreaKm2),
+          }),
+          text: `${before}${link}${after}`,
+        }
+      })
+    : []
+  // An empty view widens to a view that counts a left-out place again, or doubles; near the widest view a search takes
+  // it cannot, and Show all is the way out.
+  const wider =
+    view && (leftOut[0] ? zoomToInclude(view, leftOut[0].landAreaKm2) : scaleBox(view, 2))
+  const widens = Boolean(view && wider && wider.some((v, i) => v !== view[i]))
   const sortNote = !anchor
     ? view && parsed.query.sort !== "name"
       ? m.sortNote.replace("{anchor}", m.viewCentre)
@@ -222,29 +253,20 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
               <p role="status" className="t-label">
                 {count}
                 {demo ? ` · ${m.demo}` : null}
+                {notes.length ? (
+                  <span className="sr-only">. {notes.map((n) => n.text).join(" ")}</span>
+                ) : null}
               </p>
               {shown ? <p className="mt-1 t-caption">{shown}</p> : null}
-              {/* ADR-0005 §5: city-level listings this view leaves out are never dropped silently. */}
-              {view
-                ? leftOut.map((place) => (
-                    <p key={place.slug} className="mt-1 t-caption">
-                      {(place.shops === 1 ? m.cityLevelOutOne : m.cityLevelOutMany)
-                        .replace("{n}", String(place.shops))
-                        .replace("{place}", place.place)}{" "}
-                      <Link
-                        href={exploreHref({
-                          ...parsed.query,
-                          cursor: undefined,
-                          bbox: zoomToInclude(view, place.landAreaKm2),
-                        })}
-                        className={cn("text-link", underlineLink)}
-                      >
-                        {place.shops === 1 ? m.includeIt : m.includeThem}
-                      </Link>
-                      .
-                    </p>
-                  ))
-                : null}
+              {notes.map((note) => (
+                <p key={note.key} className="mt-1 t-caption">
+                  {note.before}
+                  <Link href={note.href} className={cn("text-link", underlineLink)}>
+                    {note.link}
+                  </Link>
+                  {note.after}
+                </p>
+              ))}
               {widen ? (
                 <p className="mt-1 t-caption">
                   {widen.more}{" "}
@@ -281,32 +303,30 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
             </div>
             <div className="grid content-start gap-6 [grid-area:list]">
               {view && !shops.length ? (
-                // An empty view keeps the map and the notes above; Zoom out goes straight to a view that counts
-                // a left-out place again, or doubles the view.
-                <EmptyPanel seed="explore-view" title={m.emptyView}>
-                  <div className="flex flex-wrap gap-3">
-                    <Button asChild variant="secondary">
-                      <Link
-                        href={exploreHref({
-                          ...parsed.query,
-                          cursor: undefined,
-                          bbox: leftOut[0]
-                            ? zoomToInclude(view, leftOut[0].landAreaKm2)
-                            : scaleBox(view, 2),
-                        })}
-                      >
-                        {m.zoomOut}
-                      </Link>
-                    </Button>
-                    {everyMatch ? (
+                // An empty view keeps the map and the notes above. When nothing matches anywhere either, it is the
+                // zero-results state (COPY §5 "Empty view" is for shops that match outside the view).
+                everyMatch ? (
+                  <EmptyPanel seed="explore-view" title={m.emptyView}>
+                    <div className="flex flex-wrap gap-3">
+                      {widens ? (
+                        <Button asChild variant="secondary">
+                          <Link
+                            href={exploreHref({ ...parsed.query, cursor: undefined, bbox: wider! })}
+                          >
+                            {m.zoomOut}
+                          </Link>
+                        </Button>
+                      ) : null}
                       <Button asChild variant="outline">
                         <Link href={exploreHref(withoutView)}>
                           {m.showAll.replace("{n}", String(everyMatch))}
                         </Link>
                       </Button>
-                    ) : null}
-                  </div>
-                </EmptyPanel>
+                    </div>
+                  </EmptyPanel>
+                ) : (
+                  <NoResults clearHref={pills.length ? exploreHref(unfiltered) : undefined} />
+                )
               ) : null}
               <ol start={from} className="grid content-start gap-4 md:grid-cols-2 lg:grid-cols-1">
                 {shops.map((shop, i) => (

@@ -24,7 +24,7 @@ import {
   MAP_VIEW,
   type MapTokens,
 } from "@/lib/map/atlas-style"
-import { MAX_BOX_DEG2, outwardBox, type Box } from "@/lib/discovery/query"
+import { boxKm2, CITY_LEVEL_SHARE, MAX_BOX_DEG2, outwardBox, type Box } from "@/lib/discovery/query"
 import { groupMarkers } from "@/lib/map/clusters"
 import type { MapShop } from "@/lib/map/shops"
 import { format, messages } from "@/lib/messages"
@@ -69,6 +69,20 @@ function unobstructed(map: MapLibreMap, padding: Padding): Box {
   const nw = map.unproject([padding.left, padding.top])
   const se = map.unproject([w - padding.right, h - padding.bottom])
   return outwardBox([nw.lng, se.lat, se.lng, nw.lat])
+}
+/** ADR-0005 §5 (D-028): a city-level marker shows only while a quarter of its place is in view, as the search counts it. */
+const tooClose = (shop: MapShop, viewKm2: number) =>
+  shop.placeKm2 !== null && viewKm2 < CITY_LEVEL_SHARE * shop.placeKm2
+/** Frames results; further out when that leaves a city-level one's place under a quarter in view (ADR-0005 §5). */
+function fitResults(map: MapLibreMap, shops: MapShop[], padding: Padding) {
+  map.fitBounds(boundsOf(shops), { padding, maxZoom: 12, animate: false })
+  widen(map, shops, padding)
+}
+function widen(map: MapLibreMap, shops: MapShop[], padding: Padding) {
+  const need = Math.max(0, ...shops.map((s) => (s.placeKm2 ?? 0) * CITY_LEVEL_SHARE * 1.1))
+  const km2 = boxKm2(unobstructed(map, padding))
+  // Each zoom level out shows four times the area.
+  if (km2 < need) map.setZoom(map.getZoom() - Math.log2(need / km2) / 2)
 }
 
 const number = (shop: MapShop) => String(shop.position).padStart(2, "0")
@@ -135,13 +149,17 @@ function popoverContent(shop: MapShop) {
   return box
 }
 
-/** A cluster no zoom can part (COMPONENT-STATES §3): its shops as a list; choosing one selects it. */
-function clusterListContent(shops: MapShop[], choose: (shop: MapShop) => void) {
+/**
+ * A cluster no zoom can part (COMPONENT-STATES §3): its shops as a list; choosing one selects it. A long list scrolls
+ * within `maxHeight` pixels, so it never runs past the map (a phone at the 25% rule's closest zoom can hold a town).
+ */
+function clusterListContent(shops: MapShop[], choose: (shop: MapShop) => void, maxHeight: number) {
   const box = element("div", "grid gap-2")
   box.append(
     element("p", cn(cardTitle, "leading-tight"), format(t.clusterList, { n: shops.length })),
   )
-  const list = element("ul", "grid gap-1")
+  const list = element("ul", "grid gap-1 overflow-y-auto overscroll-contain")
+  list.style.maxHeight = `${maxHeight}px`
   for (const shop of shops) {
     const item = element(
       "button",
@@ -211,8 +229,19 @@ export function AtlasMap({
   const viewNow = useRef(view)
   const fitted = useRef(false)
   const keepCamera = useRef(false)
-  // The shop whose marker or cluster had focus when the markers were rebuilt, to hand focus back to.
-  const refocus = useRef<string | undefined>(undefined)
+  // Where the controls sit, fixed when the map is made (they stay in their corners).
+  const insets = useRef(paddingFor(false))
+  // A visitor's move in flight: a view from the link waits for it.
+  const gesture = useRef(false)
+  // What the markers carried when they were rebuilt (the results followed the map): the selected shop, the cluster
+  // whose list was open, and what had focus (a marker or cluster standing for a shop, or the popover).
+  const carry = useRef<{
+    selected: string | null
+    listed?: string[] | null
+    focus?: string | "popover"
+  }>({
+    selected: null,
+  })
   useEffect(() => {
     moved.current = onMove
     viewNow.current = view
@@ -225,6 +254,7 @@ export function AtlasMap({
     let map: MapLibreMap
     const narrow = root.clientWidth < NARROW_MAP
     const padding = paddingFor(narrow)
+    insets.current = padding
     try {
       map = new MapLibreMap({
         container: root,
@@ -235,7 +265,7 @@ export function AtlasMap({
           : first.current.shops.length
             ? boundsOf(first.current.shops)
             : new LngLatBounds(MAP_VIEW),
-        fitBoundsOptions: first.current.view ? { padding } : { padding, maxZoom: 12 },
+        fitBoundsOptions: { padding, ...(!first.current.view && { maxZoom: 12 }) },
         maxBounds: MAP_BOUNDS,
         minZoom: 5,
         maxZoom: 17, // close enough to part shops a few dozen metres apart; one shared point lists instead
@@ -259,6 +289,7 @@ export function AtlasMap({
       onState("failed")
       return
     }
+    if (!first.current.view) widen(map, first.current.shops, padding)
     map.touchZoomRotate.disableRotation()
     map.addControl(
       new NavigationControl({ showCompass: false }),
@@ -280,15 +311,13 @@ export function AtlasMap({
       onState("ready")
       setLoaded(true)
     })
-    // A visitor's own move (drag, wheel, the zoom buttons) tells the page, which may follow it (ticket 20), once it has
-    // settled, inertia included. Moves the map makes itself start without an original event and stay quiet, so the
-    // results stay those of the link: fitting results or a view, centring a popover, and a cluster's zoom, which
-    // shows the shops it holds and would otherwise drop a city-level one among them under the 25% rule.
-    let byVisitor = false
-    map.on("movestart", (e) => (byVisitor ||= Boolean(e.originalEvent)))
+    // A visitor's own move (drag, wheel, the zoom buttons, a cluster's zoom) tells the page, which may follow it
+    // (ticket 20), once it has settled, inertia included. Moves the map makes itself (fitting results or a view,
+    // centring a popover) start without an original event and stay quiet: the results stay those of the link.
+    map.on("movestart", (e) => (gesture.current ||= Boolean(e.originalEvent)))
     map.on("moveend", () => {
-      if (!byVisitor) return
-      byVisitor = false
+      if (!gesture.current) return
+      gesture.current = false
       const [west, south, east, north] = unobstructed(map, padding)
       const fits = (east - west) * (north - south) <= MAX_BOX_DEG2
       if (moved.current?.(fits ? [west, south, east, north] : null)) keepCamera.current = true
@@ -321,13 +350,12 @@ export function AtlasMap({
     if (!map || !loaded || !root) return
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     const narrow = root.clientWidth < NARROW_MAP
-    const padding = paddingFor(narrow)
+    const padding = insets.current
     // New results without a view in the link (another page, another order): show them all, as a new map would. Not
     // those that follow the visitor's own move, such as zooming out past the widest view a search takes.
     const keep = keepCamera.current
     keepCamera.current = false
-    if (fitted.current && !viewNow.current && !keep && shops.length)
-      map.fitBounds(boundsOf(shops), { padding, maxZoom: 12, animate: false })
+    if (fitted.current && !viewNow.current && !keep && shops.length) fitResults(map, shops, padding)
     fitted.current = true
     // Markers: added last to first, so where two overlap the higher-ranked one is on top.
     const markers = new Map<string, { el: HTMLButtonElement; marker: Marker; shop: MapShop }>()
@@ -389,23 +417,29 @@ export function AtlasMap({
       }
     }
     const closePopup = () => {
+      listed = null
       if (!popup) return
       const closing = popup
       popup = null
       closing.remove()
       uncover()
     }
-    /** Opens a popover at `at`, `above` pixels over it; a narrow map first brings `at` to the middle, a little low. */
+    /**
+     * Opens a popover at `at`, `above` pixels over it; a narrow map first brings `at` to the middle, a little low,
+     * unless `centre` is false (a selection kept across new results stays where the visitor put the map).
+     */
     const openPopup = (
       at: LngLatLike,
       above: number,
       content: HTMLElement,
       onClose: () => void,
       from?: HTMLElement,
+      centre = true,
     ) => {
       closePopup()
       anchor = from
-      if (narrow) map.easeTo({ duration: 0, center: at, offset: [0, root.clientHeight * 0.22] })
+      if (narrow && centre)
+        map.easeTo({ duration: 0, center: at, offset: [0, root.clientHeight * 0.22] })
       const up: Offset = [0, -above]
       const down: Offset = [0, above]
       const own = new Popup({
@@ -442,7 +476,9 @@ export function AtlasMap({
     // Clusters (COMPONENT-STATES §3 "Cluster"): markers that would overlap merge into an ink count, 32/40/48 by size.
     // Activating one zooms to its shops; where no zoom can part them (one shared point, such as a town's city-level
     // shops at its reference point) it lists them. Regrouped after every zoom and resize: screen geometry only.
-    const clusters: { marker: Marker; ids: string[]; el: HTMLButtonElement }[] = []
+    type Cluster = { marker: Marker; ids: string[]; el: HTMLButtonElement }
+    const clusters: Cluster[] = []
+    let listed: string[] | null = null // the shops of the cluster whose list is open
     const clusterOf = (id: string) => clusters.find((c) => c.ids.includes(id))
     /** What stands for a shop on screen: its marker, or the cluster holding it. */
     const shown = (id: string) => {
@@ -450,7 +486,8 @@ export function AtlasMap({
       return own && own.el.style.display !== "none" ? own.el : clusterOf(id)?.el
     }
 
-    const select = (id: string | null, from: "marker" | "list" | "map") => {
+    // "kept": the same shop, selected again after the results followed the map.
+    const select = (id: string | null, from: "marker" | "list" | "map" | "kept") => {
       selected = id
       for (const [key, { el }] of markers) el.setAttribute("aria-pressed", String(key === id))
       for (const card of document.querySelectorAll<HTMLElement>(CARD))
@@ -461,7 +498,7 @@ export function AtlasMap({
       if (!chosen) return
       // Side by side, bring its card into view; stacked, the card is below the map and the popover has the same
       // actions, so the page stays where the visitor is looking.
-      if (from !== "map" && window.matchMedia(SIDE_BY_SIDE).matches)
+      if ((from === "marker" || from === "list") && window.matchMedia(SIDE_BY_SIDE).matches)
         document
           .querySelector(`[data-shop-card="${CSS.escape(chosen.shop.id)}"]`)
           ?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" })
@@ -477,14 +514,40 @@ export function AtlasMap({
         popoverContent(chosen.shop),
         () => select(null, "map"),
         shown(chosen.shop.id),
+        from !== "kept",
       )
       // Chosen from a cluster's list, whose button just went away: focus moves into the shop's popover.
       if (from === "list") popup?.getElement().querySelector<HTMLElement>("a")?.focus()
     }
 
+    /** A cluster's shops as a list in its popover; choosing one selects it. */
+    const openList = (cluster: Cluster, centre = true) => {
+      select(null, "map")
+      openPopup(
+        cluster.marker.getLngLat(),
+        26,
+        clusterListContent(
+          cluster.ids.map((id) => markers.get(id)!.shop),
+          (shop) => select(shop.id, "list"),
+          Math.max(132, root.clientHeight / 2), // three rows at least
+        ),
+        () => {},
+        cluster.el,
+        centre,
+      )
+      listed = cluster.ids
+    }
+
     const layout = () => {
       for (const c of clusters.splice(0)) c.marker.remove()
-      const points = shops.map((shop) => ({ id: shop.id, ...map.project([shop.lng, shop.lat]) }))
+      // A city-level marker under the 25% rule steps out, and joins no cluster.
+      const km2 = boxKm2(unobstructed(map, padding))
+      const placed = shops.filter((shop) => {
+        const out = tooClose(shop, km2)
+        if (out) markers.get(shop.id)!.el.style.display = "none"
+        return !out
+      })
+      const points = placed.map((shop) => ({ id: shop.id, ...map.project([shop.lng, shop.lat]) }))
       for (const ids of groupMarkers(points, CLUSTER_RADIUS)) {
         const members = ids.map((id) => markers.get(id)!)
         if (members.length === 1) {
@@ -512,35 +575,39 @@ export function AtlasMap({
           }),
         )
         const lead = members[0]!.marker.getLngLat()
+        const marker = new Marker({ element: button, anchor: "center" }).setLngLat(lead)
+        const cluster = { ids, el: button, marker }
         button.addEventListener("click", (e) => {
           e.stopPropagation()
           const inGroup = points.filter((p) => ids.includes(p.id))
           const spread = Math.max(
             ...inGroup.map((p) => Math.hypot(p.x - inGroup[0]!.x, p.y - inGroup[0]!.y)),
           )
-          // Each zoom level doubles screen distances: if even the closest zoom cannot part them, list them.
-          if (spread * 2 ** (map.getMaxZoom() - map.getZoom()) >= CLUSTER_RADIUS)
-            map.fitBounds(boundsOf(members.map((x) => x.shop)), {
-              padding,
-              maxZoom: map.getMaxZoom(),
-              animate: !reduce,
-            })
-          else {
-            select(null, "map")
-            openPopup(
-              lead,
-              26,
-              clusterListContent(
-                members.map((x) => x.shop),
-                (shop) => select(shop.id, "list"),
-              ),
-              () => {},
-              button,
+          // The closest zoom that keeps every member on the map: the map's own limit, or where a city-level member's
+          // place would drop under a quarter in view (each zoom level in shows a quarter of the area).
+          const need = Math.max(
+            0,
+            ...members.map((x) => (x.shop.placeKm2 ?? 0) * CITY_LEVEL_SHARE * 1.1),
+          )
+          const room = need ? Math.log2(boxKm2(unobstructed(map, padding)) / need) / 2 : Infinity
+          const bounds = boundsOf(members.map((x) => x.shop))
+          const fit = map.cameraForBounds(bounds, { padding })?.zoom ?? map.getMaxZoom()
+          const target = Math.min(map.getMaxZoom(), map.getZoom() + room, fit)
+          // Zoom in while that gets closer and some zoom could part them (each level doubles screen distances);
+          // otherwise list them.
+          if (
+            target - map.getZoom() >= 0.25 &&
+            spread * 2 ** (map.getMaxZoom() - map.getZoom()) >= CLUSTER_RADIUS
+          )
+            map.fitBounds(
+              bounds,
+              { padding, maxZoom: target, animate: !reduce },
+              { originalEvent: e }, // the visitor's zoom: the results follow it
             )
-          }
+          else openList(cluster)
         })
-        const marker = new Marker({ element: button, anchor: "center" }).setLngLat(lead).addTo(map)
-        clusters.push({ ids, el: button, marker })
+        marker.addTo(map)
+        clusters.push(cluster)
       }
     }
     // A focused cluster that a regrouping replaces hands focus to what now stands for its lead shop.
@@ -550,11 +617,25 @@ export function AtlasMap({
       if (focused) shown(focused)?.focus()
     }
     layout()
-    // Rebuilt under focus (the results followed the map): focus goes back to what stands for the same shop, or to the
-    // map when the shop has left the results.
-    if (refocus.current) {
-      ;(shown(refocus.current) ?? map.getCanvas()).focus({ preventScroll: true })
-      refocus.current = undefined
+    // Rebuilt under the visitor (the results followed the map): the shop selected before stays selected while it is
+    // still on the map, and focus goes back to what stands for the same shop, into its popover, or else to the map.
+    const kept = carry.current
+    carry.current = { selected: null }
+    if (kept.selected && shown(kept.selected)) select(kept.selected, "kept")
+    const relisted = kept.listed
+      ? clusters.find(
+          (c) =>
+            c.ids.length === kept.listed!.length && kept.listed!.every((id) => c.ids.includes(id)),
+        )
+      : undefined
+    if (relisted) openList(relisted, false)
+    if (kept.focus) {
+      const reopened = popup as Popup | null // select() may have opened it
+      const target =
+        kept.focus === "popover"
+          ? reopened?.getElement().querySelector<HTMLElement>("a, li > button")
+          : shown(kept.focus)
+      ;(target ?? map.getCanvas()).focus({ preventScroll: true })
     }
 
     // Esc closes the popover and returns focus to what stands for its shop (COMPONENT-STATES §3).
@@ -587,9 +668,15 @@ export function AtlasMap({
     map.on("moveend", cover)
 
     return () => {
-      refocus.current =
-        [...markers.values()].find((x) => x.el === document.activeElement)?.shop.id ??
-        clusters.find((c) => c.el === document.activeElement)?.ids[0]
+      const active = document.activeElement
+      carry.current = {
+        selected,
+        listed,
+        focus: popup?.getElement().contains(active)
+          ? "popover"
+          : ([...markers.values()].find((x) => x.el === active)?.shop.id ??
+            clusters.find((c) => c.el === active)?.ids[0]),
+      }
       cancelAnimationFrame(frame)
       closePopup()
       for (const c of clusters.splice(0)) c.marker.remove()
@@ -606,15 +693,13 @@ export function AtlasMap({
   }, [shops, loaded])
 
   // The link's view changed without the visitor moving the map (Back, Forward, a Zoom out link): show it. Never during
-  // a gesture: the visitor's newer move wins, and reports itself when it settles.
+  // the visitor's own move, which is newer and reports itself when it settles; a move the map makes itself gives way.
   useEffect(() => {
     const map = live.current
-    const root = container.current
-    if (!map || !loaded || !view || !root || map.isMoving()) return
-    const padding = paddingFor(root.clientWidth < NARROW_MAP)
-    const now = unobstructed(map, padding)
+    if (!map || !loaded || !view || gesture.current) return
+    const now = unobstructed(map, insets.current)
     if (now.every((v, i) => Math.abs(v - view[i]!) < 0.002)) return
-    map.fitBounds(view, { padding, animate: false })
+    map.fitBounds(view, { padding: insets.current, animate: false })
   }, [view, loaded])
 
   // MapLibre makes this element `position: relative`, so it takes its size from the slot, not from inset.

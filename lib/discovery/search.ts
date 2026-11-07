@@ -26,6 +26,8 @@ export type ShopResult = {
   precision: Precision
   website: string | null
   isDemo: boolean
+  /** The land area of the shop's place (gazetteer), for the map's 25% rule on city-level markers (ADR-0005 §5). */
+  placeKm2: number | null
   /** The ranking distance from the searched place, in km; null without a place. Shown as ranked (ADR-0005 §4). */
   distanceKm: number | null
   /** Up to three capabilities, in the taxonomy's order (COMPONENT-STATES §3 directory card). */
@@ -109,6 +111,7 @@ export async function searchShops(search: Search): Promise<SearchResult> {
     location_precision: Precision
     website: string | null
     is_demo: boolean
+    place_km2: number | null
   }
   type Ranked = {
     id: string
@@ -153,8 +156,9 @@ export async function searchShops(search: Search): Promise<SearchResult> {
     }
     shops = (
       await db.query<Listed>(
-        `select id, slug, name, place_name, postal_code, location_precision, website, is_demo
-         from public.public_shops where id = any($1::uuid[])`,
+        `select s.id, s.slug, s.name, s.place_name, s.postal_code, s.location_precision, s.website, s.is_demo,
+                (select p.land_area_km2 from public.places p where p.slug = s.place_slug) as place_km2
+         from public.public_shops s where s.id = any($1::uuid[])`,
         [ids],
       )
     ).rows
@@ -188,6 +192,7 @@ export async function searchShops(search: Search): Promise<SearchResult> {
           precision: shop.location_precision,
           website: shop.website,
           isDemo: shop.is_demo,
+          placeKm2: shop.place_km2 === null ? null : Number(shop.place_km2),
           distanceKm: meters === null ? null : meters / 1000,
           capabilities: byShop.get(id) ?? [],
           marker:

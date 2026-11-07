@@ -11,12 +11,12 @@
 
 ## Boundaries
 - **In:** The unobstructed-box count "{n} shops match in this view"; the "Update results when the map moves" toggle; viewport rounded to 3 decimals in the URL; history entries with back/forward restoring filters, selection, viewport and sort; the viewport empty state (No shops in this view · Zoom out · Show all {n}); the D-028 25% rule with the city-level note row and one-tap Zoom out; place and text searches, list fallbacks and the API without bbox always include matching city-level listings.
-- **Out:** Phone geometry (28), geolocation (27).
+- **Out:** Phone geometry (28), geolocation (27); selection in the link (`select=`, 18: "`select=` deep links restore the selection and keep filters"). Reconciled 2026-11-07 after the spec review: Back and Forward here restore filters, viewport and sort, and the selection once 18 puts it in the link.
 
 ## Acceptance criteria
 - [ ] S1 viewport cases: a 50 km² view includes the city-level listing; 30 km² excludes it with `cityLevelOutside`; a reference point outside the view excludes it.
 - [ ] The note row reads as COPY §5 and its Zoom out restores the listing; counts never drop silently.
-- [ ] Back and forward restore the full state (e2e); malformed viewport parameters are handled gracefully.
+- [ ] Back and forward restore the full state in the link: filters, viewport and sort (e2e; selection with 18's `select=`); malformed viewport parameters are handled gracefully.
 - [ ] Panning never triggers a full-table scan (capped bbox query; EXPLAIN recorded).
 - [ ] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
 - [ ] Migrations are reversible or carry a documented rollback; new tables have RLS; `pnpm test:integration` covers the seam.
@@ -43,8 +43,19 @@
   - `/api/shops` answers `cityLevelOutside` with a box (TEST-SEAMS S1).
   - Focus that sat on a marker or cluster comes back to the same shop, or to the map, when the results follow the map.
   - The note's link reads "Zoom out to include it/them".
+- **Re-review fixes (Claude, 2026-11-07):** spec, one high (the quiet cluster zoom, see Decisions) and two mediums; standards, two mediums. All fixed on this lane.
+  - SQL: `view_holds_place` holds the 25% rule once for both functions. `search_view_city_level` re-checks the coordinates as `search_shops` does. A perturbation test moves D10's and D14's stored points through four views.
+  - Docs: docs/03's PostGIS line and D-049 record the btree.
+  - Map: the insets are fixed when the map is made. A view from the link waits only for the visitor's own move.
+  - Page:
+    - an empty view with no match anywhere is the zero-results state, and Zoom out shows only when it widens the view;
+    - the status line reads the city-level notes;
+    - applying filters or Clear all keeps the view, and the phone sheet counts within it.
 - **Decisions recorded (Claude, 2026-11-07):**
-  - A cluster's zoom and the popover's centring on a narrow map stay quiet. They change the camera, not the search. A cluster zoom that moved the search would drop a city-level shop it holds under the 25% rule, the opposite of what the visitor asked. The next drag or zoom brings the results up to date.
+  - A cluster's zoom is the visitor's move, and the results follow it. The re-review found the first, quiet version left a city-level marker on one street block and the count stale. It zooms no closer than keeps its own city-level members at a quarter of their place, and lists its shops where that zoom cannot part them.
+  - The map applies the 25% rule to its markers as well: with the toggle off, a city-level marker leaves once its town is under a quarter in view. Framing results zooms out until their towns are a quarter in view (ADR-0005 §5: "a new search … frames the map so matching city-level listings are included").
+  - Only the popover's centring on a narrow map stays quiet, a small automatic pan.
+  - A selection, an open cluster list and keyboard focus survive the results following the map.
   - "Show all {n}" counts once, and only for an empty view.
   - Phone geometry (the switch row inset) comes with 28, and landscape with 34.
   - Follow-up for STATUS: every search is slower than ticket 15 measured, by about 2 to 4 times on its fixture, with or without this ticket. Ticket 13's per-row `listing_matches` is the likely cause; not measured.
