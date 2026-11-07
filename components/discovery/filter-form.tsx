@@ -4,12 +4,8 @@ import { SlidersHorizontalIcon } from "lucide-react"
 import Form from "next/form"
 import { useEffect, useRef, useState } from "react"
 
-import {
-  FacetGroup,
-  FilterHint,
-  InHouseSwitch,
-  useHydrated,
-} from "@/components/discovery/filter-fields"
+import { FacetGroup, InHouseSwitch, useHydrated } from "@/components/discovery/filter-fields"
+import { FilterHint } from "@/components/discovery/filter-hint"
 import { HiddenFields } from "@/components/discovery/hidden-fields"
 import { Button, buttonVariants } from "@/components/ui/button"
 import {
@@ -91,7 +87,18 @@ function PhoneFilters({
   const show =
     count === null ? m.showResults : count === 1 ? m.showOne : format(m.showMany, { n: count })
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        // Closed without Show: the sheet opens again on the link's filters and their count.
+        if (!next) {
+          setReset(0)
+          setEdits(0)
+          setCount(total)
+        }
+      }}
+    >
       <SheetTrigger asChild>
         <Button variant="secondary" className="justify-self-start">
           <SlidersHorizontalIcon aria-hidden="true" />
@@ -129,7 +136,7 @@ function PhoneFilters({
           </div>
           <SheetFooter className="border-t border-line bg-popover">
             <span role="status" className="sr-only">
-              {show}
+              {count === null ? "" : show}
             </span>
             <Button
               type="button"
@@ -198,6 +205,7 @@ export function FilterForm({
         <Button type="submit" size="sm">
           {m.apply}
         </Button>
+        <FilterHint className="basis-full t-caption" />
       </Form>
       {hydrated ? (
         <div className="grid md:hidden">

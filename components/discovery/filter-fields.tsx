@@ -12,7 +12,7 @@ import {
   type FilterKey,
 } from "@/lib/discovery/query"
 import { facetChip } from "@/lib/field-control"
-import { around, messages } from "@/lib/messages"
+import { messages } from "@/lib/messages"
 
 /*
  * The filter controls (ticket 13, FR-007, COMPONENT-STATES §2). Once the page runs they are shadcn controls: each
@@ -77,7 +77,7 @@ function Chip({
     <>
       <Toggle
         variant="chip"
-        size="sm"
+        size="chip"
         pressed={pressed}
         onPressedChange={(on) => {
           setPressed(on)
@@ -178,20 +178,5 @@ export function InHouseSwitch({
         {m.inHouseHelp}
       </p>
     </div>
-  )
-}
-
-/** COPY §5 "AND/OR hint": "Any selected process · all selected groups must match". */
-export function FilterHint({ className }: { className?: string }) {
-  const [before, rest] = around(m.hint, "process")
-  const [middle, after] = around(rest, "all")
-  return (
-    <p className={className}>
-      {before}
-      <b>{m.hintProcess}</b>
-      {middle}
-      <b>{m.hintAll}</b>
-      {after}
-    </p>
   )
 }

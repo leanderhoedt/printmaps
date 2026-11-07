@@ -123,6 +123,21 @@ test(
     await trigger.click()
     await page.keyboard.press("Escape")
     await expect(trigger).toBeFocused()
+    // Closed without Show, the sheet forgets what was changed: it opens on the link's filters and count.
+    await trigger.click()
+    await sheet.getByRole("button", { name: "Reset" }).click()
+    await expect(sheet.getByRole("button", { name: "Digital" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    )
+    await page.keyboard.press("Escape")
+    await trigger.click()
+    await expect(sheet.getByRole("button", { name: "Digital" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    )
+    await expect(sheet.getByRole("button", { name: `Show ${expected} shops` })).toBeVisible()
+    await page.keyboard.press("Escape")
   },
 )
 
@@ -130,6 +145,14 @@ test("counts equal the cards for every tested combination, scope steps included"
   page,
 }, info) => {
   once(info)
+  // TEST-SEAMS J4: a link may name a member of a group on its own.
+  await page.goto("/explore?place=ghent&process=offset_sheetfed")
+  expect(await cardNames(page)).toEqual(
+    expect.arrayContaining(["Demo Print House 01", "Demo Offset Works 03"]),
+  )
+  await expect(page.getByRole("list", { name: "Applied filters" })).toContainText(
+    "Offset (sheetfed)",
+  )
   for (const query of [
     "place=ghent&process=digital",
     "place=ghent&process=digital&process=offset",
@@ -179,9 +202,11 @@ test(
     await expect(sheet.getByRole("switch", { name: "In-house only" })).toBeChecked()
     await sheet.getByRole("button", { name: /^Show / }).click()
     await expect(page).toHaveURL(/process=offset.*inHouse=1/)
+    const before = await cardNames(page)
     await page.reload()
     await expect(page.getByRole("button", { name: "Filters (2)" })).toBeVisible()
     const names = await cardNames(page)
+    expect(names).toEqual(before) // the same results after a reload (J2)
     expect(names).toContain("Demo Print House 01")
     expect(names).not.toContain("Demo Offset Works 03")
     expect(await count(page)).toBe(names.length)
@@ -199,6 +224,7 @@ test("keyboard: open a group, press a value, apply; the focus ring shows on each
   const digital = filters(page).getByRole("button", { name: "Digital" })
   await expect(digital).toBeFocused()
   await expect(digital).toHaveCSS("outline-style", "solid")
+  await expect(digital).toHaveCSS("outline-width", "3px") // J5: at least 2px
   await page.keyboard.press("Space")
   await expect(digital).toHaveAttribute("aria-pressed", "true")
   const inHouse = filters(page).getByRole("switch", { name: "In-house only" })

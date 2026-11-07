@@ -8,7 +8,6 @@ import { ExploreMap } from "@/components/discovery/explore-map"
 import { NoResults } from "@/components/discovery/no-results"
 import { SearchForm } from "@/components/discovery/search-form"
 import { ShopCard } from "@/components/discovery/shop-card"
-import { FilterHint } from "@/components/discovery/filter-fields"
 import { FilterForm } from "@/components/discovery/filter-form"
 import { SortForm } from "@/components/discovery/sort-form"
 import { Button } from "@/components/ui/button"
@@ -142,22 +141,15 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
       <SearchForm place={anchor?.name_en ?? parsed.placeInput ?? ""} />
       <div className="mt-6 grid gap-3">
         <FilterForm
-          // A new link is a new form: removing a pill, Clear all or Back always shows the link's filters.
-          key={serializeQuery({
-            ...parsed.query,
-            place: undefined,
-            within: undefined,
-            sort: undefined,
-            pageSize: undefined,
-            cursor: undefined,
-          })}
+          // A new search is a new form: removing a pill, Clear all, Back or a wider scope always shows the link's
+          // filters and its count.
+          key={`${exploreHref({ ...parsed.query, cursor: undefined })} ${total}`}
           facets={facets}
           query={parsed.query}
           keep={[...new URLSearchParams(serializeQuery(unfiltered))]}
           applied={pills.length}
           total={total}
         />
-        <FilterHint className="t-caption max-md:hidden" />
         {pills.length ? (
           <div className="grid gap-2">
             <ul aria-label={m.filters.applied} className="flex flex-wrap items-center gap-2">

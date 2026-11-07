@@ -21,13 +21,15 @@ const toggleVariants = cva(
           "rounded-md border border-line bg-card hover:border-ink hover:bg-accent aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper",
         // A filter value (atlas.css .chip, COMPONENT-STATES §2 "Filter chip"): capsule, hairline; pressed = ink fill,
         // paper label and a tick.
-        chip: "gap-2 rounded-full border border-line bg-card px-3.5 font-medium hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper",
+        chip: "gap-2 rounded-full border border-line bg-card font-medium hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper",
         segment:
           "relative border border-ink bg-card first:rounded-s-md last:rounded-e-md not-first:-ms-px hover:bg-accent aria-pressed:bg-ink aria-pressed:text-paper focus-visible:z-10 focus-visible:shadow-halo",
       },
       size: {
         default: "min-h-11 min-w-11 px-4.5 text-(length:--fs-control-sm)",
         sm: "min-h-10 min-w-10 px-3.5 text-(length:--fs-control-sm) pointer-coarse:min-h-11 max-md:min-h-11",
+        // atlas.css .chip: 36px and the small text, 44px on phones and coarse pointers.
+        chip: "min-h-9 px-3.5 text-(length:--fs-small) pointer-coarse:min-h-11 max-md:min-h-11",
       },
     },
     defaultVariants: {

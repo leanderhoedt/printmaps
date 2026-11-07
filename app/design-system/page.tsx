@@ -339,10 +339,10 @@ export default function DesignSystemPage() {
             <Label htmlFor="ds-in-house">In-house only</Label>
           </div>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filter chips">
-            <Toggle variant="chip" size="sm">
+            <Toggle variant="chip" size="chip">
               Digital
             </Toggle>
-            <Toggle variant="chip" size="sm" defaultPressed>
+            <Toggle variant="chip" size="chip" defaultPressed>
               Offset
             </Toggle>
           </div>
