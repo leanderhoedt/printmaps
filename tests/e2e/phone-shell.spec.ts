@@ -277,3 +277,20 @@ test.describe("without JavaScript", () => {
     await expect(page).toHaveURL(/\/shops\/demo-print-house-01$/)
   })
 })
+
+test("an empty view opens at half with its Zoom out and Show all in view", async ({ page }) => {
+  await page.goto("/explore?bbox=2.6,49.6,2.7,49.7")
+  await ready(page)
+  await expect(shell(page)).toHaveAttribute("data-snap", "half")
+  await expect(page.getByRole("link", { name: "Zoom out", exact: true })).toBeInViewport()
+  await expect(page.getByRole("link", { name: /^Show all \d+$/ })).toBeInViewport()
+})
+
+test("List stays in the link when the map moves from the strip", async ({ page }) => {
+  await page.goto(GHENT)
+  await ready(page)
+  await view(page, "List").click()
+  await page.locator(".atlas-map").getByRole("button", { name: "Zoom in", exact: true }).click()
+  await expect(page).toHaveURL(/bbox=.*view=list|view=list.*bbox=/)
+  await expect(shell(page)).toHaveAttribute("data-snap", "full")
+})

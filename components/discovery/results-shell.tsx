@@ -11,7 +11,7 @@ import {
 } from "react"
 
 import { SegmentedControl } from "@/components/brand/segmented-control"
-import { exploreHref, type DiscoveryQuery, type View } from "@/lib/discovery/query"
+import type { DiscoveryQuery, View } from "@/lib/discovery/query"
 import { PHONE, RESULTS_LIST, SELECT_EVENT, SHEET_HALF } from "@/lib/map/shell"
 import { messages } from "@/lib/messages"
 import { cn } from "@/lib/utils"
@@ -37,19 +37,19 @@ const STRIP = 88
 /** The map band's least share of the screen at half: 45% from 812px tall, 40% at 700px and below (§3a), with a margin. */
 const bandShare = (screen: number) => (screen >= 812 ? 0.455 : 0.405)
 
-/** Where the first card sits, in px below the sheet's top as if the list were not scrolled. */
-export type FirstCard = { top: number; title: number; bottom: number }
+/** Where the list's first item (a card, or an empty state) sits, in px below the sheet's top, the list not scrolled. */
+export type FirstItem = { top: number; bottom: number }
 
 /**
  * The sheet's heights in px, for a shell `stage` px tall on a screen `screen` px tall (COMPONENT-STATES §3a). Peek shows
- * the count and the first card's top edge; half shows that card whole where the map band keeps its share, and at least
- * its title row where that fits too; near-full leaves the strip of map.
+ * the count and the first card's top edge; half shows that card (or the empty state's actions) whole where the map band
+ * keeps its share, and always a little more than peek; near-full leaves the strip of map.
  */
-export function sheetSnaps(stage: number, screen: number, card: FirstCard): Record<Snap, number> {
+export function sheetSnaps(stage: number, screen: number, first: FirstItem): Record<Snap, number> {
   // The map band's share wins: on a short screen peek and half may stop short of the card (the count shows).
   const most = stage - screen * bandShare(screen)
-  const peek = Math.round(Math.min(Math.max(96, card.top + 24), most))
-  const half = Math.round(Math.max(peek, Math.min(card.bottom + 8, most)))
+  const peek = Math.round(Math.min(Math.max(96, first.top + 24), most))
+  const half = Math.round(Math.max(peek, Math.min(Math.max(first.bottom + 8, peek + 64), most)))
   return { peek, half, full: Math.max(half, stage - STRIP) }
 }
 
@@ -65,6 +65,13 @@ const readKept = () => {
   } catch {
     return null
   }
+}
+/** Puts the view in the current link, in place: `view=list` at near-full, none otherwise (no new search). */
+const writeView = (list: boolean) => {
+  const url = new URL(window.location.href)
+  if (list) url.searchParams.set("view", "list")
+  else url.searchParams.delete("view")
+  if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url)
 }
 const remember = (view: View) => {
   try {
@@ -94,7 +101,7 @@ export function ResultsShell({
   map: ReactNode
   /** The view the link names, if it names one. */
   view?: View
-  /** The search, without its view: the link this shell rewrites when the view changes. */
+  /** The search: a new one is a navigation, after which the link gets the view on screen again. */
   query: DiscoveryQuery
 }) {
   const stage = useRef<HTMLDivElement>(null)
@@ -117,14 +124,15 @@ export function ResultsShell({
   /** Moves the sheet; at near-full the view is the list, in the link and the session. */
   const settle = (next: Snap) => {
     setChosen(next)
-    const shown: View = next === "full" ? "list" : "map"
-    remember(shown)
-    // The link changes in place (no new search): the map, the results and the history entry stay. The page builds its
-    // links without the view, so later links never bring back an old one; the session keeps it for them.
-    const href = exploreHref({ ...query, view: shown === "list" ? "list" : undefined })
-    if (href !== window.location.pathname + window.location.search)
-      window.history.replaceState(window.history.state, "", href)
+    remember(next === "full" ? "list" : "map")
+    writeView(next === "full")
   }
+
+  // The page builds its links without the view (so none brings back an old one); after each navigation (a pan, a sort,
+  // a page) and a view restored from the session, the link gets the view on screen.
+  useEffect(() => {
+    if (shell) writeView(snap === "full")
+  }, [query, shell, snap])
 
   // Phones: the shell fills the screen below where it starts; the snaps follow its height and the first card.
   useLayoutEffect(() => {
@@ -142,13 +150,16 @@ export function ResultsShell({
       )
       const sheet = el.querySelector<HTMLElement>("[data-sheet]")!.getBoundingClientRect().top
       const box = listEl.current!
-      const card = box.querySelector("[data-shop-card]")?.getBoundingClientRect()
-      const title = box.querySelector("[data-shop-card] h3")?.getBoundingClientRect()
-      const below = (y = 0) => y - sheet + box.scrollTop
+      // The first card, or what an empty view shows instead (its Zoom out and Show all).
+      const first = (
+        box.querySelector("[data-shop-card]") ??
+        box.firstElementChild?.firstElementChild ??
+        box
+      ).getBoundingClientRect()
+      const below = (y: number) => y - sheet + box.scrollTop
       sizes.current = sheetSnaps(height, window.innerHeight, {
-        top: below(card?.top ?? box.getBoundingClientRect().top),
-        title: below(title?.bottom) + 8,
-        bottom: below(card?.bottom ?? box.getBoundingClientRect().top),
+        top: below(first.top),
+        bottom: below(first.bottom),
       })
       el.style.setProperty("--shell-h", `${height}px`)
       el.style.setProperty(SHEET_HALF, `${sizes.current.half}px`)
@@ -168,8 +179,8 @@ export function ResultsShell({
       watch.disconnect()
       window.removeEventListener("resize", fit)
     }
-    // A new search (another `query`) has another first card.
-  }, [hasMap, query])
+    // Once per screen, not per search: the map frames each view with the same sheet (atlas-map.tsx).
+  }, [hasMap])
 
   useLayoutEffect(() => {
     const el = stage.current!
@@ -211,7 +222,8 @@ export function ResultsShell({
   }, [])
 
   const onDown = (e: PointerEvent<HTMLElement>) => {
-    if (!sizes.current || e.button > 0) return
+    if (!sizes.current || e.button > 0 || stage.current!.querySelector('[data-state="failed"]'))
+      return
     if ((e.target as Element).closest("a, select, input, summary, button:not([data-handle])"))
       return
     drag.current = {
@@ -325,7 +337,7 @@ export function ResultsShell({
               }}
               {...dragZone}
             >
-              <span aria-hidden="true" className="h-1 w-9 rounded-full bg-line" />
+              <span aria-hidden="true" className="h-1 w-9 rounded-full bg-muted-foreground" />
             </button>
             {/* The handle's state, said once per settle, and how to move it. */}
             <span id="sheet-state" aria-live="polite" className="sr-only">
@@ -339,7 +351,8 @@ export function ResultsShell({
         <div
           className={cn(
             "[grid-area:head]",
-            map && "max-md:touch-none max-md:px-4 max-md:pt-6 max-md:pb-2",
+            map && "max-md:px-4 max-md:pt-6 max-md:pb-2",
+            shell && "touch-none",
           )}
           {...(shell ? dragZone : {})}
         >

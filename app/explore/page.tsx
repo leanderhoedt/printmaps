@@ -27,6 +27,7 @@ import {
 } from "@/lib/discovery/query"
 import { getFacetOptions } from "@/lib/discovery/facets"
 import { getGazetteer, scopeSteps, searchShops, viewCityLevel } from "@/lib/discovery/search"
+import { PHONE, RESULTS_LIST } from "@/lib/map/shell"
 import { mapShops } from "@/lib/map/shops"
 import { around, format, messages } from "@/lib/messages"
 import { appliedPill, band, underlineLink } from "@/lib/surface"
@@ -53,11 +54,11 @@ export async function generateMetadata({ searchParams }: PageProps<"/explore">):
 const placeNotice = (template: string, place: string) => around(template, "place").join(place)
 
 /** Without JavaScript there is no live map: phones get the plain list instead of the shell (ticket 28). */
-const NO_SCRIPT_SHELL = `@media (max-width: 767px) {
+const NO_SCRIPT_SHELL = `@media ${PHONE} {
   .results-shell { height: auto; overflow: visible; margin-inline: 0; }
   .results-shell [role="region"] { display: none; }
   .results-shell [data-sheet] { position: static; height: auto; border: 0; box-shadow: none; }
-  .results-shell #results-list { overflow: visible; }
+  .results-shell #${RESULTS_LIST} { overflow: visible; }
 }`
 
 export default async function ExplorePage({ searchParams }: PageProps<"/explore">) {

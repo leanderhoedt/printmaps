@@ -22,7 +22,7 @@ describe("sheetSnaps", () => {
         [90, 300],
         [200, 460], // a tall head: the sort row, a scope note
       ] as const) {
-        const { half } = sheetSnaps(stage, screen, { top, title: top + 40, bottom })
+        const { half } = sheetSnaps(stage, screen, { top, bottom })
         const share = screen >= 812 ? 0.45 : 0.4
         expect((stage - half) / screen, `${screen}px, card to ${bottom}`).toBeGreaterThanOrEqual(
           share,
@@ -30,8 +30,13 @@ describe("sheetSnaps", () => {
       }
   })
 
+  it("an empty view (a short first item) still has a half above peek", () => {
+    const { peek, half } = sheetSnaps(656, 844, { top: 110, bottom: 140 })
+    expect(half - peek).toBeGreaterThanOrEqual(64)
+  })
+
   it("shows the first card whole at half when the band allows it, and its top edge at peek", () => {
-    const card = { top: 120, title: 170, bottom: 260 }
+    const card = { top: 120, bottom: 260 }
     expect(sheetSnaps(656, 844, card)).toMatchObject({ peek: 144, half: 268 }) // the card's bottom, 8px clear
     // A tall card: half stops where the band keeps 45% of the screen.
     expect(sheetSnaps(656, 844, { ...card, bottom: 500 }).half).toBeLessThanOrEqual(
@@ -41,7 +46,7 @@ describe("sheetSnaps", () => {
 
   it("orders peek, half and near-full, near-full leaving a strip of map for the switch row", () => {
     for (const [screen, stage] of phones) {
-      const { peek, half, full } = sheetSnaps(stage, screen, { top: 90, title: 130, bottom: 300 })
+      const { peek, half, full } = sheetSnaps(stage, screen, { top: 90, bottom: 300 })
       expect(peek).toBeLessThanOrEqual(half)
       expect(half).toBeLessThanOrEqual(full)
       expect(stage - full).toBeGreaterThanOrEqual(88)

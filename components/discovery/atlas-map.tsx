@@ -234,8 +234,9 @@ export function AtlasMap({
   const viewNow = useRef(view)
   const fitted = useRef(false)
   const keepCamera = useRef(false)
-  // Where the controls sit, fixed when the map is made (they stay in their corners).
-  // What covers the map now: the shell's sheet at half changes with each search's first card, so it is read each time.
+  // What the controls and the phone shell's sheet cover, fixed when the map is made: the controls stay in their
+  // corners, and the shell sizes its sheet once per screen (results-shell.tsx), so the view a pan reports is the view
+  // the next results show.
   const sheetNow = useRef<() => number>(() => 0)
   const insets = useRef<() => Padding>(() => paddingFor(false))
   // A visitor's move in flight: a view from the link waits for it.
@@ -259,12 +260,13 @@ export function AtlasMap({
     const root = container.current
     if (!root) return
     let map: MapLibreMap
-    const narrow = root.clientWidth < NARROW_MAP
-    // The phone shell's sheet at half (results-shell.tsx sets it before the map loads); 0 elsewhere.
-    sheetNow.current = () => parseFloat(getComputedStyle(root).getPropertyValue(SHEET_HALF)) || 0
-    insets.current = () => paddingFor(narrow, sheetNow.current())
-    const sheet = sheetNow.current()
-    const padding = insets.current()
+    // The phone shell's sheet at half (results-shell.tsx sets it before the map loads); 0 elsewhere. The shell always
+    // has the narrow layout, whatever its width, so the credit never meets the zoom in the switch row.
+    const sheet = parseFloat(getComputedStyle(root).getPropertyValue(SHEET_HALF)) || 0
+    const narrow = root.clientWidth < NARROW_MAP || sheet > 0
+    const padding = paddingFor(narrow, sheet)
+    sheetNow.current = () => sheet
+    insets.current = () => padding
     try {
       map = new MapLibreMap({
         container: root,
