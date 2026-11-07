@@ -486,9 +486,27 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
     - `pnpm secrets:scan` no leaks.
   - **FR states:** FR-008 (selection in the link) and FR-009 / FR-010 / FR-047 (the map parts) are implemented with the development base map. Production tiles are 22.
   - **Open for the owner:** when a `select=` names a city-level shop that the link's view leaves out under the 25% rule, which wins, the view or the selection?
+- **Ticket 18 landed** (main `26bb9e9`).
+- **Ticket 29:** link-preview images (lane `t29-og-images`).
+  - **What it does.** The home page and every shop profile get a 1200×630 PNG preview, drawn by Next.js `ImageResponse` (ADR-0009, no new dependency).
+  - **Content.** Published data only. A suppressed or unknown shop gets the same 404, and suppression reaches the image.
+  - **Page tags.** The Open Graph titles follow COPY §10, and the twitter card is `summary_large_image`.
+  - **Checks on `e6921e8`:**
+    - `pnpm check` 0 (301 unit);
+    - `pnpm test:integration` 0 (148);
+    - full e2e 876 passed, 563 skipped, 0 failed (a single-worker run, after a 3-worker run under load timed out 3 tests this lane did not touch);
+    - `pnpm budget` 0;
+    - `pnpm secrets:scan` no leaks.
+  - **Review.** No critical or high left.
+  - **Evidence:** `docs/review/evidence/29-og-images/`.
+  - **FR states:** FR-017, FR-040 (home and shop previews) and FR-049 (public data only) are implemented. City and capability previews are 42.
+  - **Owner sign-off asked:** the previews leave out the approved design's OpenStreetMap street map, marker and credit until the map data and tiles decision (22).
+  - **Recorded:**
+    - previews already fetched by Facebook, X, Slack and messaging apps stay in their caches after a suppression (the runbook, 64);
+    - the images are drawn per request until a rate limit (64).
 - **Next, by the owner's priorities of 2026-11-07** ("filters; responsive map; social images; SEO pages; claims and moderation; Instagram templates; PREPTA owner tools and analytics; final readiness"):
   - responsive map: 20, 28 and 18 done; 34 (landscape phones, safe areas) next in that line; 22 (production tiles) waits on the owner's tile decision;
-  - social images: 29; SEO pages: 30, then 40 and 41; claims and moderation: 32, 33, 39; text search 12 (blocks 19 and 23);
+  - social images: 29 done; SEO pages next: 30, then 40 and 41; claims and moderation: 32, 33, 39; text search 12 (blocks 19 and 23);
   - owner decisions open: production map tiles; page links or an appending "Show more"; ticket 90's priority; the copy drafts in COPY §5 and §14; ADR-free note in docs/02 rule 9 (native fallback for the filters) for awareness.
 - **External launch requirements, unchanged:** hosted sign-in, Turnstile, SMTP and staff MFA on the hosted stack; production map tiles; domain and legal; production deployment and credentials (owner approval).
 

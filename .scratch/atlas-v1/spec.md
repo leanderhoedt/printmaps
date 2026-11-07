@@ -379,7 +379,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 26 | Nominate a shop | D | M | done | 04, 05 |
 | 27 | "Use my location" | B | S | ready-for-agent | 20 |
 | 28 | Phone map-first layout with the results sheet (D-026) | B | L | done | 20 |
-| 29 | Link-preview images for home and shop profiles | C | M | ready-for-agent | 09, 25 |
+| 29 | Link-preview images for home and shop profiles | C | M | done | 09, 25 |
 | 30 | Sitemap, robots and index eligibility | C | S | ready-for-agent | 25 |
 | 31 | Renames, merges and archived listings (308/410) | D | M | ready-for-agent | 25 |
 | 32 | Editor review of nominations | D | M | ready-for-agent | 16, 25, 26 |

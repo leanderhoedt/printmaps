@@ -1448,3 +1448,31 @@ Content: ticket 18 (`.scratch/atlas-v1/issues/18-map-complete-accessible-selecti
 | A `select=` for a city-level shop a `bbox` view leaves out selects nothing; any base-map data error makes the dev map unavailable | Low | Recorded in the ticket (an owner rule for view against selection; ticket 22 for production tiles) |
 
 Changed tests: new `tests/e2e/map-select.spec.ts` (9), `tests/e2e/map.spec.ts` (focus into a list), `tests/e2e/phone-shell.spec.ts` (the credit at every snap), `tests/unit/discovery-query.test.ts` (`select` in the link).
+
+## t29-og-images
+
+Content: ticket 29 (`.scratch/atlas-v1/issues/29-link-preview-images-home-shop.md`), the owner's "social images" priority. The home page and every shop profile get a 1200×630 PNG link preview: `opengraph-image` routes drawn by Next.js `ImageResponse` (ADR-0009, no new dependency), following the approved designs.
+
+- **Content.** A shop's preview reads only its published record: place, name, up to three capabilities with a known provision and their evidence wording, the mark, and the maker credit. It carries the demo stamp in demo mode and no contact data.
+- **When a shop is not public.** It gets the profile's own 404 (K-11), and suppression reaches the image through the shop's tags.
+- **Assets.** Colours are read from `app/tokens.css`. The WOFF faces for Satori are IBM's unmodified Plex and Fontsource's Space Grotesk, with their licences.
+- **Page tags.** The Open Graph titles follow COPY §10, and the twitter card is `summary_large_image`.
+
+| Field | Value |
+|---|---|
+| Commits | `5cde288` (build); `e6921e8` (review); this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1) | On `e6921e8`: `pnpm check` 0 (301 unit); `pnpm test:integration` 0 (148); `pnpm budget` 0; `pnpm secrets:scan` no leaks. **First full e2e run, at 3 workers under load:** 872 passed, 563 skipped, 3 failed, all timeouts in tests this lane did not touch (a test timeout, a `page.goto` timeout, a map still loading after 30 s; the run took 11.3 min against about 5). That run does not count. **Second full run, at 1 worker** (the `--last-failed` rerun ran the whole suite, as the `publishing` project depends on all others): 876 passed, 563 skipped (classified), 0 failed. An earlier run on `5cde288` was 876 passed, 0 failed |
+| Evidence | `docs/review/evidence/29-og-images/` (README): home, D01, a city-level shop, and three synthetic hard cases |
+| Review | Two axes in one pass. One high: a long name wrapped to three or four lines and pushed the maker credit off the card. Mediums: the demo stamp collided with the place; long words and labels overflowed; the credit was too large for the brand's 40% rule; inputs were read on every request. All fixed and re-rendered; no critical or high left |
+| Landed | By `but land t29-og-images --yes` after `but pull --check` |
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| A long name (3–4 lines) pushed the mark and the maker credit off the card | High | The name steps down in size and takes at most two lines; the signature is pinned to the card's bottom; `nameFit` unit test; renders |
+| The place and the demo stamp collided ("Antwerp", "Brussels") | Medium | The place on one line with an ellipsis, beside the stamp; the stamp alone says demo data |
+| A long compound name, a long label, a long import source ran off the card | Medium | Long words break; labels and evidence end in an ellipsis |
+| The credit was larger than 40% of the wordmark, and in ink | Medium | 12px under 30px (shop), 17px under 44px (home); `--muted` on the paper card |
+| Fonts, colours and marks read on every request | Medium | Read once per process; drawing per request stays until a rate limit (64) |
+| A missing colour token drew silently in black; crop marks at hand-set numbers; the alt text is the same for every shop; the background differs from the approved design | Low | Throws on a missing token; geometry from one constant; the alt and the background recorded (owner sign-off asked for the background) |
+
+Changed tests: new `tests/integration/og.test.ts` (2), new `tests/e2e/og.spec.ts` (3), new `tests/unit/og-card.test.ts` (2), `tests/e2e/publishing.spec.ts` (the image follows suppression and restore).
