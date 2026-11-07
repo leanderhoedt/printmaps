@@ -218,6 +218,11 @@ test("keyboard: open a group, press a value, apply; the focus ring shows on each
 }, info) => {
   test.skip(isPhone(info), "the keyboard path is checked on wide screens")
   await page.goto("/explore?place=ghent")
+  // The chips become toggle buttons, and In-house only a switch, once the page runs; before that they are the
+  // no-JavaScript checkboxes, and the disclosure opens natively either way. Wait for the page to run, so Tab lands on
+  // the button (this failed under load).
+  const inHouse = filters(page).getByRole("switch", { name: "In-house only" })
+  await expect(inHouse).toBeVisible()
   await facet(page, "Process").focus()
   await page.keyboard.press("Enter")
   await page.keyboard.press("Tab")
@@ -227,7 +232,6 @@ test("keyboard: open a group, press a value, apply; the focus ring shows on each
   await expect(digital).toHaveCSS("outline-width", "3px") // J5: at least 2px
   await page.keyboard.press("Space")
   await expect(digital).toHaveAttribute("aria-pressed", "true")
-  const inHouse = filters(page).getByRole("switch", { name: "In-house only" })
   await inHouse.focus()
   await page.keyboard.press("Space")
   await expect(inHouse).toBeChecked()
