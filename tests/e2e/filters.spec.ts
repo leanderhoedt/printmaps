@@ -44,7 +44,7 @@ test(
     expect(names).toEqual(expect.arrayContaining(["Demo Print House 01", "Demo Offset Works 03"]))
     expect(await count(page)).toBe(names.length)
     await filters(page).getByText("In-house only", { exact: true }).click() // as a visitor does: the label
-  await expect(filters(page).getByRole("switch", { name: "In-house only" })).toBeChecked()
+    await expect(filters(page).getByRole("switch", { name: "In-house only" })).toBeChecked()
     await filters(page).getByRole("button", { name: "Apply filters" }).click()
     await expect(page).toHaveURL(/process=offset.*inHouse=1/)
     names = await cardNames(page)
