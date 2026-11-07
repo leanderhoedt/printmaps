@@ -1502,3 +1502,36 @@ Content: ticket 30 (`.scratch/atlas-v1/issues/30-sitemap-robots.md`), the first 
 | `/add-shop` in the sitemap; `lastModified` that misses editor edits; no `server-only`; D16 and D20 untested; no canonical on four pages; login and callback dropped the site's nofollow | Low | Fixed |
 
 Changed tests: new `tests/e2e/seo.spec.ts` (3), new `tests/unit/seo.test.ts` (2), `tests/e2e/publishing.spec.ts` (the sitemap follows suppression), `tests/unit/listing-actions.test.ts` (the `sitemap` tag).
+
+## t40-place-pages
+
+Content: ticket 40 (`.scratch/atlas-v1/issues/40-city-pages.md`), the "SEO pages" priority.
+
+- `/places/[country]/[city]` lists a place's own published shops from the discovery search, under its intro from `content/places`, with honest JSON-LD and a link on to the map.
+- The Proxy decides the status before the page streams:
+  - other names and an upper-case country get a 308 to the English exonym, keeping the query;
+  - an ambiguous or unknown name, or a place without published shops, gets the shared 404;
+  - a failed check gets a 503.
+- A place page is indexable and in the sitemap only with an approved intro and at least 3 published shops.
+- Profiles' breadcrumbs link to their place page.
+- **The ticket stays `ready-for-human`.** Ghent's intro is Claude's draft, waiting for the owner's approval, so no place page is indexable yet (the code for it is done and unit-tested).
+
+| Field | Value |
+|---|---|
+| Commits | `39fc752` (build); `af92465` (review); this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1) | On `af92465`: `pnpm check` 0 (308 unit); `pnpm test:integration` 0 (150); `pnpm exec playwright test --workers=3`: 902 passed, 617 skipped (classified), 0 failed; `pnpm budget` 0; `pnpm secrets:scan` no leaks. An earlier full run on `39fc752` (902 passed, 0 failed) is superseded |
+| JS budget (docs/06) | `/places/[country]/[city]` is a new route: its baseline was recorded with `pnpm budget --update`, which adds routes without one and changes none (203,888 bytes, 199.1 kB gzip) |
+| Review | Two axes in one pass: no critical or high. Mediums fixed: an ambiguous name redirected permanently to an arbitrary place; the unmet criterion was not recorded as waiting on the owner; no integration test of the Proxy for places; a list past 50 overstated; duplicated place lookup and two loads per request; a malformed intro broke the page and the sitemap |
+| Landed | By `but land t40-place-pages --yes` after `but pull --check`; the ticket stays open for the owner's approval of the Ghent intro |
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| An ambiguous name of two places redirected permanently to the first | Medium | Only one matching place redirects; an ambiguous name is a 404 |
+| "Ghent indexable and in the sitemap" unmet, not recorded | Medium | Ticket `ready-for-human`, TEST-SEAMS S6, STATUS: waits on the owner's approval of the intro |
+| No integration test for places in the Proxy | Medium | The matcher and the 503 in `proxy-unavailable.test.ts` |
+| 80 shops would say "80" and list 50 | Medium | "The first 50 of 80"; JSON-LD counts the listed |
+| Two loads per request; a duplicated finder | Medium | React `cache`; the resolver keeps the slug or the one named place |
+| A BOM or CRLF in an intro broke the page and the sitemap | Medium | Tolerated; a unit test reads every intro |
+| A shopless place's alias redirected then 404; the query dropped; `/places/BE/…` a 404; a misfiled intro in the sitemap; copy overclaiming; a hard-coded brand; a status unchecked in a test | Low | Fixed |
+
+Changed tests: new `tests/e2e/places.spec.ts` (5), new `tests/unit/place-intros.test.ts` (5), `tests/integration/proxy-unavailable.test.ts` (places), `tests/e2e/publishing.spec.ts` and `profile.spec.ts`.

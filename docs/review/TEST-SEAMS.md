@@ -180,7 +180,7 @@ Ghent coordinates are placed so the exact-shop distance order from the Ghent ref
 
 ### S6 Public surface & SEO (scenario 7)
 - Unknown and unpublished listings → the same 404 body with `no-store` for every request variant (methods, RSC and prefetch headers, internal Next.js headers, draft-mode cookies, query strings, path spellings, sub-paths), and client prefetch and navigation end on the 404 page. The published listing answers 200 to page, HEAD and RSC requests. A database that refuses or hangs → generic 503 within 2 s (integration). Matrix: `docs/review/ADR-0007-SECURITY-REVIEW.md`.
-- `/sitemap.xml` lists exactly the published, indexable set (no D15–D17, D20; Liège city page absent because it is below the threshold).
+- `/sitemap.xml` lists exactly the published, indexable set (no D15–D17, D20; Liège city page absent because it is below the threshold). *Tickets 30 and 40 (2026-11-07):* `tests/e2e/seo.spec.ts` and `places.spec.ts`. The Ghent city page joins the sitemap once the owner approves its intro (`content/places/be/ghent.md`, a draft until then); until then no place page is listed.
 - `suppress(D01)` then:
   - `/api/shops?...` excludes D01
   - `/shops/demo-print-house-01` → `404`

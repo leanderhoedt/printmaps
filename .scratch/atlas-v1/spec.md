@@ -390,7 +390,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 37 | Duplicate detection | D | M | ready-for-agent | 32 |
 | 38 | Suggest a correction and report a problem | D | M | ready-for-agent | 25, 32 |
 | 39 | Editor claim decisions | D | M | ready-for-agent | 16, 33 |
-| 40 | City pages | C | M | ready-for-agent | 08, 30 |
+| 40 | City pages | C | M | ready-for-human | 08, 30 |
 | 41 | Capability pages | C | S | ready-for-agent | 40 |
 | 42 | Link-preview images for city and capability pages | C | S | ready-for-agent | 29, 41 |
 | 43 | Editor social asset generator (Instagram templates) | C | L | ready-for-agent | 13, 16, 29 |

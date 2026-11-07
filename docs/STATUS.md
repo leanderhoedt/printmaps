@@ -517,9 +517,20 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
     - `pnpm budget` 0;
     - `pnpm secrets:scan` no leaks.
   - **FR states:** FR-042 is implemented for the profiles and the public pages; place and capability pages are 40 and 41.
+- **Ticket 30 landed** (main `52d4bb6`).
+- **Ticket 40:** city pages (lane `t40-place-pages`).
+  - **What it does.** `/places/be/ghent` lists the place's own published shops under its intro. Other names redirect with a 308, and an empty or unknown place is a 404 (decided in the Proxy). A page is indexable and in the sitemap only with an approved intro and at least 3 shops.
+  - **Checks on `af92465`:**
+    - `pnpm check` 0 (308 unit);
+    - `pnpm test:integration` 0 (150);
+    - full e2e 902 passed, 617 skipped, 0 failed;
+    - `pnpm budget` 0 (a new route's baseline recorded);
+    - `pnpm secrets:scan` no leaks.
+  - **Owner action needed:** approve the draft Ghent intro (`content/places/be/ghent.md`: fill in `approved_by` and `approved_on`). That makes Ghent indexable and puts it in the sitemap; the ticket stays `ready-for-human` until then.
+  - **FR states:** FR-039 (places) is implemented and waits on approved intros. FR-054's slugs and aliases are implemented.
 - **Next, by the owner's priorities of 2026-11-07** ("filters; responsive map; social images; SEO pages; claims and moderation; Instagram templates; PREPTA owner tools and analytics; final readiness"):
   - responsive map: 20, 28 and 18 done; 34 (landscape phones, safe areas) next in that line; 22 (production tiles) waits on the owner's tile decision;
-  - social images: 29 done; SEO pages: 30 done, next 40 and 41; claims and moderation: 32, 33, 39; text search 12 (blocks 19 and 23);
+  - social images: 29 done; SEO pages: 30 done, 40 built (Ghent's intro awaits approval), next 41; claims and moderation: 32, 33, 39; text search 12 (blocks 19 and 23);
   - owner decisions open: production map tiles; page links or an appending "Show more"; ticket 90's priority; the copy drafts in COPY §5 and §14; ADR-free note in docs/02 rule 9 (native fallback for the filters) for awareness.
 - **External launch requirements, unchanged:** hosted sign-in, Turnstile, SMTP and staff MFA on the hosted stack; production map tiles; domain and legal; production deployment and credentials (owner approval).
 
