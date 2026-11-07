@@ -9,72 +9,98 @@ import type { ShopProfile } from "@/lib/shops/profile"
 
 // Link-preview images (ticket 29, ADR-0009): 1200×630 PNGs drawn by Next.js ImageResponse (Satori) as in the approved
 // designs (D-025, docs/brand/screenshots/social/og-{home,shop}-1200x630.png). Satori takes inline styles and flexbox
-// only, so the cards are written here rather than reused from the page. Colours come from app/tokens.css and the mark
-// from public/brand, read when an image is drawn: no colour of its own. Public data only: no contact data, no point.
+// only, so the cards are written here rather than reused from the page. Colours come from app/tokens.css and the marks
+// from public/brand: no colour of its own. Public data only: no contact data, no point. Whatever a record holds, the
+// card keeps its shape: the name takes at most two lines, long words break, labels end in an ellipsis, and the mark and
+// the maker credit are pinned to the bottom, so they are never cut.
 
 export const OG_SIZE = { width: 1200, height: 630 }
+/** The card on the ground: 600×514, centred, with 42px of padding at the sides (the approved designs). */
+const CARD = { left: 300, top: 58, width: 600, height: 514, pad: 42 }
+const INNER = CARD.width - 2 * CARD.pad
 const t = messages.og
 
-/** The faces the cards use (ADR-0009: WOFF, as Satori reads no WOFF2). */
-export async function ogFonts() {
-  // Each path written out, so the build ships exactly these files with the image routes.
-  const face = async (name: string, data: Promise<Buffer>, weight: 400 | 500 | 600 | 700) => ({
-    name,
-    data: await data,
-    weight,
-    style: "normal" as const,
-  })
-  const cwd = process.cwd()
-  return Promise.all([
-    face(
-      "Space Grotesk",
-      readFile(join(cwd, "app/fonts/space-grotesk-latin-500-normal.woff")),
-      500,
-    ),
-    face(
-      "Space Grotesk",
-      readFile(join(cwd, "app/fonts/space-grotesk-latin-700-normal.woff")),
-      700,
-    ),
-    face("IBM Plex Sans", readFile(join(cwd, "app/fonts/IBMPlexSans-Regular.woff")), 400),
-    face("IBM Plex Sans", readFile(join(cwd, "app/fonts/IBMPlexSans-SemiBold.woff")), 600),
-    face("IBM Plex Mono", readFile(join(cwd, "app/fonts/IBMPlexMono-Regular.woff")), 400),
-  ])
-}
-
+type Font = { name: string; data: Buffer; weight: 400 | 500 | 600 | 700; style: "normal" }
 type Palette = Record<
   "paper" | "panel" | "ink" | "muted" | "line" | "vermillionInk" | "ground",
   string
 >
 
-/** The brand's colours: the light theme's, and the dark theme's paper as the ground the card sits on. */
-async function palette(): Promise<Palette> {
-  const css = (await readFile(join(process.cwd(), "app/tokens.css"))).toString()
+const face = async (
+  name: string,
+  data: Promise<Buffer>,
+  weight: Font["weight"],
+): Promise<Font> => ({
+  name,
+  data: await data,
+  weight,
+  style: "normal",
+})
+const svg = (data: Buffer) => `data:image/svg+xml;base64,${data.toString("base64")}`
+
+/** The brand's colours: the light theme's, and the dark theme's paper as the ground. A missing token is an error. */
+function palette(css: string): Palette {
   const block = (selector: string) => {
-    const start = css.indexOf(selector)
+    const start = css.indexOf(`${selector} {`)
+    if (start < 0) throw new Error(`app/tokens.css has no "${selector}" block`)
     const body = css.slice(start, css.indexOf("}", start))
-    return Object.fromEntries(
-      [...body.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]!.trim()]),
-    )
+    return new Map([...body.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]))
   }
-  const light = block(":root {")
+  const light = block(":root")
   const dark = block(':root[data-theme="dark"]')
+  const token = (from: Map<string, string>, name: string) => {
+    const value = from.get(name)
+    if (!value) throw new Error(`app/tokens.css has no --${name}`)
+    return value
+  }
   return {
-    paper: light.paper!,
-    panel: light.panel!,
-    ink: light.ink!,
-    muted: light.muted!,
-    line: light.line!,
-    vermillionInk: light["vermillion-ink"]!,
-    ground: dark.paper!,
+    paper: token(light, "paper"),
+    panel: token(light, "panel"),
+    ink: token(light, "ink"),
+    muted: token(light, "muted"),
+    line: token(light, "line"),
+    vermillionInk: token(light, "vermillion-ink"),
+    ground: token(dark, "paper"),
   }
 }
 
-/** The brand marks from public/brand, as images the cards can draw: full colour, and reversed for the sheet. */
-const svg = (data: Buffer) => `data:image/svg+xml;base64,${data.toString("base64")}`
-const markColour = async () => svg(await readFile(join(process.cwd(), "public/brand/psa-mark.svg")))
-const markReversed = async () =>
-  svg(await readFile(join(process.cwd(), "public/brand/psa-mark-reversed.svg")))
+// Read once per server process: the faces, the colours and the marks do not change while it runs. Each path is written
+// out, so the build ships exactly these files with the image routes.
+let inputs:
+  | Promise<{ fonts: Font[]; colours: Palette; marks: { colour: string; reversed: string } }>
+  | undefined
+const load = () =>
+  (inputs ??= (async () => {
+    const cwd = process.cwd()
+    const [fonts, css, colour, reversed] = await Promise.all([
+      Promise.all([
+        face(
+          "Space Grotesk",
+          readFile(join(cwd, "app/fonts/space-grotesk-latin-500-normal.woff")),
+          500,
+        ),
+        face(
+          "Space Grotesk",
+          readFile(join(cwd, "app/fonts/space-grotesk-latin-700-normal.woff")),
+          700,
+        ),
+        face("IBM Plex Sans", readFile(join(cwd, "app/fonts/IBMPlexSans-Regular.woff")), 400),
+        face("IBM Plex Sans", readFile(join(cwd, "app/fonts/IBMPlexSans-SemiBold.woff")), 600),
+        face("IBM Plex Mono", readFile(join(cwd, "app/fonts/IBMPlexMono-Regular.woff")), 400),
+      ]),
+      readFile(join(cwd, "app/tokens.css")),
+      readFile(join(cwd, "public/brand/psa-mark.svg")),
+      readFile(join(cwd, "public/brand/psa-mark-reversed.svg")),
+    ])
+    return {
+      fonts,
+      colours: palette(css.toString()),
+      marks: { colour: svg(colour), reversed: svg(reversed) },
+    }
+  })())
+
+/** The faces the cards use (ADR-0009: WOFF, as Satori reads no WOFF2). */
+export const ogFonts = async () => (await load()).fonts
 
 const mono = {
   fontFamily: "IBM Plex Mono",
@@ -83,6 +109,8 @@ const mono = {
   textTransform: "uppercase",
   whiteSpace: "nowrap",
 } as const
+/** One line that ends in an ellipsis when it is too long for its box. */
+const oneLine = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } as const
 
 /** The demo stamp, until the atlas holds real data (COPY §10). */
 const Stamp = ({ colour }: { colour: string }) => (
@@ -101,7 +129,7 @@ const Stamp = ({ colour }: { colour: string }) => (
   </div>
 )
 
-/** The ground: dark, with crop marks at the card's corners; the card is 600×514, centred. */
+/** The ground: dark, with crop marks at the card's corners. */
 function Frame({
   colours,
   card,
@@ -111,8 +139,13 @@ function Frame({
   card: string
   children: ReactNode
 }) {
-  const tick = (style: Record<string, number | string>) => (
-    <div style={{ position: "absolute", background: colours.paper, ...style }} />
+  const right = CARD.left + CARD.width
+  const bottom = CARD.top + CARD.height
+  const tick = (key: string, left: number, top: number, width: number, height: number) => (
+    <div
+      key={key}
+      style={{ position: "absolute", left, top, width, height, background: colours.paper }}
+    />
   )
   return (
     <div
@@ -124,29 +157,26 @@ function Frame({
         position: "relative",
       }}
     >
-      {[30, 572].map((y) => (
-        <div key={`h${y}`} style={{ display: "flex" }}>
-          {tick({ left: 268, top: y + 27, width: 20, height: 2 })}
-          {tick({ left: 912, top: y + 27, width: 20, height: 2 })}
-        </div>
-      ))}
-      {[300, 898].map((x) => (
-        <div key={`v${x}`} style={{ display: "flex" }}>
-          {tick({ left: x, top: 26, width: 2, height: 20 })}
-          {tick({ left: x, top: 584, width: 2, height: 20 })}
-        </div>
-      ))}
+      {tick("tl-h", CARD.left - 32, CARD.top - 1, 20, 2)}
+      {tick("tl-v", CARD.left, CARD.top - 32, 2, 20)}
+      {tick("tr-h", right + 12, CARD.top - 1, 20, 2)}
+      {tick("tr-v", right - 2, CARD.top - 32, 2, 20)}
+      {tick("bl-h", CARD.left - 32, bottom - 1, 20, 2)}
+      {tick("bl-v", CARD.left, bottom + 12, 2, 20)}
+      {tick("br-h", right + 12, bottom - 1, 20, 2)}
+      {tick("br-v", right - 2, bottom + 12, 2, 20)}
       <div
         style={{
           position: "absolute",
-          left: 300,
-          top: 58,
-          width: 600,
-          height: 514,
+          left: CARD.left,
+          top: CARD.top,
+          width: CARD.width,
+          height: CARD.height,
           display: "flex",
           flexDirection: "column",
-          padding: "38px 42px",
+          padding: `38px ${CARD.pad}px`,
           background: card,
+          overflow: "hidden",
         }}
       >
         {children}
@@ -157,12 +187,12 @@ function Frame({
 
 /** The home preview: the vermillion sheet with the mark, the maker credit, the scope and the promise. */
 export async function homeCard() {
-  const [colours, sheet] = await Promise.all([palette(), markReversed()])
+  const { colours, marks } = await load()
   return (
     <Frame colours={colours} card={colours.vermillionInk}>
       <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws this <img>, not a browser */}
-        <img src={sheet} width={68} height={68} alt="" />
+        <img src={marks.reversed} width={68} height={68} alt="" />
         <div
           style={{
             fontFamily: "Space Grotesk",
@@ -174,8 +204,9 @@ export async function homeCard() {
           {messages.brand.name}
         </div>
       </div>
+      {/* The credit's cap height at most 40% of the wordmark's (BRAND-DECISION §6): 17px under 44px. */}
       <div
-        style={{ fontFamily: "IBM Plex Sans", fontSize: 18, color: colours.paper, marginTop: 14 }}
+        style={{ fontFamily: "IBM Plex Sans", fontSize: 17, color: colours.paper, marginTop: 14 }}
       >
         {t.maker}
       </div>
@@ -205,8 +236,8 @@ export async function homeCard() {
 
 /**
  * What a shop's preview says, every word from its published record: the place, the name, and up to three capabilities
- * whose provision is known (in-house or outsourced), each with its evidence wording (COPY §6). Exported for the test
- * that compares it with the database.
+ * whose provision is known (in-house or outsourced, not "Not confirmed"), each with its evidence wording (COPY §6).
+ * Exported for the test that compares it with the database.
  */
 export function shopCardText(shop: ShopProfile) {
   return {
@@ -224,34 +255,55 @@ export function shopCardText(shop: ShopProfile) {
   }
 }
 
+/**
+ * The name's size by its length, and how many lines it takes at that size (at most two, the rest hidden): Space
+ * Grotesk 700 sets about 0.5em a character, so a line holds `INNER / (0.5 × size)` of them.
+ */
+export function nameFit(name: string) {
+  const size = name.length <= 19 ? 52 : name.length <= 32 ? 44 : 38
+  const perLine = Math.floor(INNER / (0.5 * size))
+  return { size, lines: Math.min(2, Math.ceil(name.length / perLine)) }
+}
+
 /** A shop's preview: its place, name and capabilities on the paper card, the mark and the maker credit below. */
 export async function shopCard(shop: ShopProfile) {
-  const [colours, sheet] = await Promise.all([palette(), markColour()])
+  const { colours, marks } = await load()
   const text = shopCardText(shop)
+  const name = nameFit(text.name)
+  // Three capabilities under a one-line name, two under a two-line one: the signature below stays clear.
+  const capabilities = text.capabilities.slice(0, name.lines > 1 ? 2 : 3)
   return (
     <Frame colours={colours} card={colours.panel}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
-        <div style={{ ...mono, fontSize: 18, color: colours.muted }}>
-          {text.demo ? `${text.place} · ${t.demoData}` : text.place}
-        </div>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 12,
+          flexShrink: 0,
+        }}
+      >
+        <div style={{ ...mono, ...oneLine, fontSize: 18, color: colours.muted }}>{text.place}</div>
         {text.demo ? <Stamp colour={colours.ink} /> : null}
       </div>
       <div
         style={{
           fontFamily: "Space Grotesk",
           fontWeight: 700,
-          fontSize: 52,
+          fontSize: name.size,
           lineHeight: 1,
+          maxHeight: 2 * name.size,
+          overflow: "hidden",
+          wordBreak: "break-word",
           color: colours.ink,
           marginTop: 12,
-          paddingBottom: 16,
           flexShrink: 0,
-          borderBottom: `2px solid ${colours.ink}`,
         }}
       >
         {text.name}
       </div>
-      {text.capabilities.map((c) => (
+      <div style={{ height: 2, background: colours.ink, marginTop: 16, flexShrink: 0 }} />
+      {capabilities.map((c) => (
         <div
           key={c.label}
           style={{
@@ -275,24 +327,42 @@ export async function shopCard(shop: ShopProfile) {
             }}
           />
           <div style={{ display: "flex", gap: 10, fontFamily: "IBM Plex Sans", fontSize: 22 }}>
-            <span style={{ fontWeight: 600, color: colours.ink }}>{c.label}</span>
-            <span style={{ fontWeight: 400, color: colours.muted }}>{c.provision}</span>
+            <span style={{ ...oneLine, fontWeight: 600, color: colours.ink }}>{c.label}</span>
+            <span style={{ flexShrink: 0, fontWeight: 400, color: colours.muted }}>
+              {c.provision}
+            </span>
           </div>
-          <div style={{ ...mono, fontSize: 16, color: colours.muted, marginTop: 4 }}>
+          <div style={{ ...mono, ...oneLine, fontSize: 16, color: colours.muted, marginTop: 4 }}>
             {c.evidence}
           </div>
         </div>
       ))}
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 14, marginTop: "auto" }}>
+      {/* Pinned to the bottom, never cut: the mark, the wordmark and the maker credit (cap height ≤ 40%: 12px under
+          30px, in --muted, BRAND-DECISION §6). */}
+      <div
+        style={{
+          position: "absolute",
+          left: CARD.pad,
+          bottom: 38,
+          display: "flex",
+          alignItems: "flex-end",
+          gap: 14,
+        }}
+      >
         {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws this <img>, not a browser */}
-        <img src={sheet} width={52} height={52} alt="" />
+        <img src={marks.colour} width={48} height={48} alt="" />
         <div
-          style={{ fontFamily: "Space Grotesk", fontWeight: 500, fontSize: 32, color: colours.ink }}
+          style={{ fontFamily: "Space Grotesk", fontWeight: 500, fontSize: 30, color: colours.ink }}
         >
           {messages.brand.name}
         </div>
         <div
-          style={{ fontFamily: "IBM Plex Sans", fontSize: 14, color: colours.ink, marginLeft: 12 }}
+          style={{
+            fontFamily: "IBM Plex Sans",
+            fontSize: 12,
+            color: colours.muted,
+            marginLeft: 10,
+          }}
         >
           {t.maker}
         </div>

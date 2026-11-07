@@ -36,3 +36,8 @@ A shop's preview reads only `getPublishedShop`, the published projection already
 - Satori supports a subset of CSS: flexbox, no grid, inline styles. The cards are written for it in `lib/og/`, not reused from the page components.
 - **Background.** The approved designs show a street map from OpenStreetMap behind the card. Until the owner decides on map data and tiles (ticket 22), the images use a plain ink ground with the crop marks; a street map needs the licensed data. This follows from data rights, not from a change of design.
 - The PNGs carry five more font files (about 280 KB) in the repository, with their licences.
+- **Suppression reaches every copy we serve, not every copy others keep.**
+  - Our copies: the image route is dynamic and answers `public, max-age=0, must-revalidate`, and the Proxy checks a listing's status on every request (ADR-0007 amendment).
+  - Copies kept by others: link unfurlers (Facebook, X, Slack, messaging apps) cache a fetched preview on their own side. Removing it there needs their tools; the runbook names them (ticket 64).
+- **Load.** The faces, colours and marks are read once per server process. Each image is still drawn per request until a rate limit (ticket 64) or a cached copy is warranted by load.
+- **Long records.** A shop's name steps down in size and takes at most two lines, long words break, and labels and evidence end in an ellipsis. The mark and the maker credit are pinned to the card's bottom, so a long record can never push them off.
