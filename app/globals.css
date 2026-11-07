@@ -508,10 +508,11 @@ body:has([data-slot="dialog-content"][data-state="open"])
   ); /* the same dark scrim in both themes; MapLibre's white text stays readable on it */
   font-family: var(--font-sans);
 }
-/* The live map fades in over the static plate when ready (COMPONENT-STATES §3 "Map loading"). */
-.atlas-map .maplibregl-map {
+/* The live map fades in over the static plate when ready (COMPONENT-STATES §3 "Map loading"). Only the drawing fades:
+   controls, markers and labels stay opaque, so no text is ever read at part contrast. */
+.atlas-map .maplibregl-canvas {
   transition: opacity var(--t-base) var(--ease);
 }
-.atlas-map[data-state="loading"] .maplibregl-map {
+.atlas-map[data-state="loading"] .maplibregl-canvas {
   opacity: 0;
 }
