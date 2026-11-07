@@ -2,7 +2,8 @@
 // To capture again: copy this file to tests/e2e/zz-milestone.spec.ts, set RAW to an empty folder, run
 //   pnpm exec playwright test tests/e2e/zz-milestone.spec.ts --project=1440x900-light --project=1440x900-dark \
 //     --project=390x844-light --project=390x844-dark --no-deps --workers=2
-// then delete the copy. Each PNG was saved here as JPEG quality 78, full-page shots cut at 4,000 px.
+// then delete the copy. Each `<project>--<state>.png` was saved here as `<state>--<project>.jpg`, JPEG quality 78, with
+// full-page shots cut at 4,000 px (Pillow: Image.open(png).convert("RGB").crop(...).save(jpg, quality=78)).
 import type { Page } from "@playwright/test"
 
 import { expect, test } from "./fixtures"

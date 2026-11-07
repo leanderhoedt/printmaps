@@ -1323,3 +1323,14 @@ Content: ticket 25 (`.scratch/atlas-v1/issues/25-publish-suppress-restore.md`) a
 | Multi-instance cache: `updateTag` reaches only the instance that ran the action | Spec 1 | Low | Recorded in the ADR-0007 amendment: search, map and API are never cached; the profile is behind Proxy's live status check |
 
 Changed tests: new `tests/integration/listings.test.ts` (7), `tests/unit/listing-actions.test.ts` (5), `db/tests/listing_publisher.test.sql` (7), `tests/e2e/publishing.spec.ts` (its own project); `db/tests/public_access.test.sql` (function and role allowlists); `tests/e2e/admin.spec.ts` (the sweep visits the listing pages and the open confirmation; helpers moved to `tests/e2e/staff.ts`).
+
+## milestone-b-review
+
+Content: the owner's milestone B request of 2026-11-07, after tickets 11, 14, 15 and 25 landed. 40 screenshots of the geographic discovery journey at 1440×900 and 390×844 in light and dark, from a production build of `0a3dbcf` (`docs/review/evidence/milestone-b-discovery/`), the capture script kept as text, and a critical UX review (`REVIEW.md`) that hands each issue to a ticket (comments in 18, 22 and 28; new ticket 90, needs triage) or to the owner as copy. Docs and images only: no code, migration or test changed.
+
+| Field | Value |
+|---|---|
+| Commits | `yzn`, `vtm` and this fix commit on the lane (docs only) |
+| Checks (2026-11-07, Claude) | `pnpm format:check` 0. The e2e figures the review cites come from ticket 25's run on `265a50c` (668 passed, 0 failed, 261 skipped); `0a3dbcf` differs from it in docs only |
+| Review | One reviewer on both axes, as the change is documentation (accuracy against the images, and the repo's documentation standards), then two confirmation passes. First pass: one high (the desktop figure read off a downscaled image: results start at about 680 px, not 330), mediums (the phone figure counted the map band twice; a missed issue in the scope line; tickets that did not fit; no hand-offs, so the table read as a second tracker). Second pass: ticket 69 was the wrong home (now ticket 90), plus three lows. All fixed |
+| Landed | By `but land milestone-b-review --yes` after `but pull --check` |

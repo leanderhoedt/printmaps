@@ -29,4 +29,3 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
-- **Hand-off from the milestone B review (Claude, 2026-11-07, `docs/review/evidence/milestone-b-discovery/REVIEW.md` issues 2, 3 and 9):** on desktop the first result card starts at about 680 px under the full hero after a search: collapse the hero to a compact search bar once results show; shorten the results header (copy with the owner); keep the static plate with the searched place beside the empty-scope panel.
