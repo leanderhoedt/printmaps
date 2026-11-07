@@ -1535,3 +1535,35 @@ Content: ticket 40 (`.scratch/atlas-v1/issues/40-city-pages.md`), the "SEO pages
 | A shopless place's alias redirected then 404; the query dropped; `/places/BE/…` a 404; a misfiled intro in the sitemap; copy overclaiming; a hard-coded brand; a status unchecked in a test | Low | Fixed |
 
 Changed tests: new `tests/e2e/places.spec.ts` (5), new `tests/unit/place-intros.test.ts` (5), `tests/integration/proxy-unavailable.test.ts` (places), `tests/e2e/publishing.spec.ts` and `profile.spec.ts`.
+
+## t41-capability-pages
+
+Content: ticket 41 (`.scratch/atlas-v1/issues/41-capability-pages.md`), the "SEO pages" priority.
+
+- `/capabilities/[slug]` explains an active process or finishing and lists the published shops that list it. The list is in the FR-011 order of a search without a place: by name, with no editorial boost.
+- Each card leads with the page's capability, with its provision and evidence, "Not confirmed" included. Search now puts the filtered terms first on every card, so Explore's filtered cards do the same.
+- The Proxy answers 404 for an inactive or unknown term, a product or a wrong-case slug, and 503 when the check fails.
+- A page is indexable and in the sitemap only with an approved definition and at least 3 shops that list it in-house or outsourced.
+- A profile's process and finishing link to their pages. Place and capability pages share the list section and its JSON-LD.
+- **The ticket stays `ready-for-human`.** No taxonomy definition is approved yet (D-035), so no capability page is indexable. The code for it is done and unit-tested.
+
+| Field | Value |
+|---|---|
+| Commits | `e8e3ce8` (build); `5daa199` (review fixes); this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1) | On `5daa199`: `pnpm check` 0 (312 unit); `pnpm test:integration` 0 (153); `pnpm exec playwright test --workers=3`: 916 passed, 653 skipped (classified), 0 failed; `pnpm budget` 0; `pnpm secrets:scan` no leaks. The full run on `e8e3ce8` (914 passed, 0 failed) is superseded |
+| JS budget (docs/06) | `/capabilities/[slug]` is a new route: its baseline was recorded with `pnpm budget --update`, which adds routes without one and changes none (203,985 bytes, 199.2 kB gzip) |
+| Dependencies | `yaml` 2.9.1 moved from devDependencies to dependencies (the page reads the taxonomy files at runtime); no new package |
+| Review | Two axes in one pass: one high, no critical; the high and every medium fixed, and the lows below |
+| Landed | By `but land t41-capability-pages --yes` after `but pull --check`; the ticket stays open for the owner's approval of the definitions |
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| A card showed its first 3 capabilities in taxonomy order, so a finishing page could hide the very capability, and its "Not confirmed" | High | Filtered terms lead each card; "Not confirmed" alone never counts towards indexing (integration and e2e on die-cutting) |
+| No internal links to capability pages | Medium | A profile's process and finishing link to their pages |
+| The meta description showed a draft definition | Medium | Description and DefinedTerm only for an approved definition |
+| The approved, 3-shop path untested; Digital pinned as a draft | Medium | `capabilityIndexable` and `approvedIds` unit tests; known counts integration-tested |
+| A plain paragraph as the empty state, with a map link to nothing | Medium | `EmptyPanel` with Add a shop; no map link at zero |
+| The list section and JSON-LD duplicated with 40 | Medium | `ListedShops`, `shopListJsonLd` |
+| `yaml` a dev dependency; a parse per request; a non-list file; no capability 503 test; the sitemap and the page counted apart; "the map shows them all"; no sort note; copy not in COPY.md; risograph's 404 not noted | Low | Fixed |
+
+Changed tests: new `tests/e2e/capabilities.spec.ts` (5), new `tests/unit/list-pages.test.ts` (4), new `tests/integration/list-pages.test.ts` (2), `tests/integration/proxy-unavailable.test.ts` (the capability matcher and 503).

@@ -16,6 +16,7 @@
     "/admin/forbidden": 200932,
     "/admin/listings": 202232,
     "/auth/callback": 192903,
+    "/capabilities/[slug]": 203985,
     "/methodology": 192035,
     "/places/[country]/[city]": 203888
   }

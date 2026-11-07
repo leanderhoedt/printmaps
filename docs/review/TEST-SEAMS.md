@@ -192,6 +192,7 @@ Ghent coordinates are placed so the exact-shop distance order from the Ghent ref
   - `/places/be/liege` → `200` + `noindex`.
   - `/places/be/nowhere` → `404`.
   - `/places/be/gent` → `308` to `/places/be/ghent`.
+  - *Ticket 41 (2026-11-07):* `/capabilities/{term}` is indexable with an approved definition and ≥ 3 shops that list it in-house or outsourced ("Not confirmed" alone never counts); otherwise `noindex` and out of the sitemap. An inactive term (`risograph`), an unknown term, a product or a wrong-case slug → `404`; a failed check → `503`. Each card leads with the page's capability and its provision. `tests/e2e/capabilities.spec.ts`, `tests/integration/list-pages.test.ts`, `tests/unit/list-pages.test.ts`. No definition is approved yet (D-035), so no capability page is indexable.
 - Profile JSON-LD: `@type=LocalBusiness`, no `aggregateRating`, no `telephone` when not public. D14 has no `geo`.
 - `robots.txt` disallows `/admin`, `/dashboard`, `/api`, `/report`.
 - Temporary suppression from a `removal_privacy` request (FR-052) makes the profile return the same 404 as a never-existing slug. Its historical slugs return 404, never a 308 (FR-019).

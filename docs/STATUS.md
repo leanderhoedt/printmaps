@@ -528,9 +528,20 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
     - `pnpm secrets:scan` no leaks.
   - **Owner action needed:** approve the draft Ghent intro (`content/places/be/ghent.md`: fill in `approved_by` and `approved_on`). That makes Ghent indexable and puts it in the sitemap; the ticket stays `ready-for-human` until then.
   - **FR states:** FR-039 (places) is implemented and waits on approved intros. FR-054's slugs and aliases are implemented.
+- **Ticket 40 landed** (main `c9ae109`).
+- **Ticket 41:** capability pages (lane `t41-capability-pages`).
+  - **What it does.** `/capabilities/digital` explains the process and lists the published shops that list it, by name, each card leading with that capability and its provision. Inactive and unknown terms are a 404. A page is indexable and in the sitemap only with an approved definition and at least 3 shops of known provision. Profiles link to their capabilities' pages.
+  - **Checks on `5daa199`:**
+    - `pnpm check` 0 (312 unit);
+    - `pnpm test:integration` 0 (153);
+    - full e2e 916 passed, 653 skipped, 0 failed;
+    - `pnpm budget` 0 (a new route's baseline recorded);
+    - `pnpm secrets:scan` no leaks.
+  - **Owner action needed:** approve taxonomy definitions (`approved: { by, date }` in `content/taxonomy/*.yaml`, D-035). That makes a capability with 3 known shops indexable; the ticket stays `ready-for-human` until then.
+  - **FR states:** FR-039 (capabilities) is implemented and waits on approved definitions; FR-037's definitions show in demo mode only, labelled.
 - **Next, by the owner's priorities of 2026-11-07** ("filters; responsive map; social images; SEO pages; claims and moderation; Instagram templates; PREPTA owner tools and analytics; final readiness"):
   - responsive map: 20, 28 and 18 done; 34 (landscape phones, safe areas) next in that line; 22 (production tiles) waits on the owner's tile decision;
-  - social images: 29 done; SEO pages: 30 done, 40 built (Ghent's intro awaits approval), next 41; claims and moderation: 32, 33, 39; text search 12 (blocks 19 and 23);
+  - social images: 29 done; SEO pages: 30 done, 40 and 41 built (Ghent's intro and the definitions await approval); claims and moderation: 32, 33, 39; text search 12 (blocks 19 and 23);
   - owner decisions open: production map tiles; page links or an appending "Show more"; ticket 90's priority; the copy drafts in COPY §5 and §14; ADR-free note in docs/02 rule 9 (native fallback for the filters) for awareness.
 - **External launch requirements, unchanged:** hosted sign-in, Turnstile, SMTP and staff MFA on the hosted stack; production map tiles; domain and legal; production deployment and credentials (owner approval).
 
