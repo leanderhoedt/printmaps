@@ -1421,3 +1421,30 @@ Content: ticket 28 (`.scratch/atlas-v1/issues/28-phone-map-first-shell.md`), the
 | Short screens with the demo ribbon: the band wins over the first card at half | Spec 1 | Low | Recorded in the ticket (production has no ribbon) |
 
 Changed tests: new `tests/e2e/phone-shell.spec.ts` (13), new `tests/unit/results-shell.test.ts` (4), `tests/unit/discovery-query.test.ts` (the view in the link).
+
+## t18-map-select
+
+Content: ticket 18 (`.scratch/atlas-v1/issues/18-map-complete-accessible-selection.md`), map completeness and accessible selection.
+
+- **Links.** A `select=` link reopens its shop selected, with its filters. The map reads the id from the link itself, on a first build and after Back and Forward, and selects only a shop on the map. The server never handles it, so an unknown and a suppressed id make the same page (K-11). A selection goes in the link in place and is announced.
+- **Keyboard.** Enter on a marker, or on a cluster that lists, takes focus into the popover or list. Esc and the × bring it back. A card's keyboard focus brings an off-screen marker into view.
+- **States.** Base-map data cut off is the map unavailable (J3). Attribution shows in every state.
+
+| Field | Value |
+|---|---|
+| Commits | `3cdce71` (build); `5c879c2` (review); this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1) | On `5c879c2`: `pnpm check` 0 (299 unit); `pnpm test:db` PASS (67); `pnpm test:integration` 0 (146); `pnpm exec playwright test --workers=3`: 873 passed, 536 skipped (classified in E2E-SKIPS), 0 failed; `pnpm budget` 0 (`/explore` 212.4 kB of 233.0 kB); `pnpm secrets:scan` no leaks. An earlier full run on `3cdce71` (857 passed, 0 failed) is superseded |
+| Review | Two axes in one pass: one high (Esc in a cluster's list dropped focus to the page, a regression from taking focus into the list), mediums (the × lost focus; Back did not bring an entry's selection back; the card-focus recentring ignored the phone's sheet). All fixed with tests; K-11 confirmed, then tested on the wire |
+| Landed | By `but land t18-map-select --yes` after `but pull --check` |
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| Esc in a cluster's list dropped focus to `<body>` | High | Back to the cluster (the popover's anchor); e2e |
+| The popover's × from the keyboard dropped focus | Medium | Back to what the popover points at; e2e |
+| Back kept the selection on screen instead of the entry's `select=` (Next restores an entry's earlier render, without it) | Medium | The map reads `select` from the link on a first build and after Back and Forward; the server never handles it; e2e |
+| Card-focus recentring centred under the sheet, and moved the hidden map in List | Medium | An offset to the unobstructed map's middle; nothing while the list covers the map |
+| A kept selection re-announced after each pan; `writeSelect` duplicated `writeView` and kept Next's history state; the static credit on the wrong side on wide maps; stale comments and names | Low | Fixed: one `replaceParam` (null state, so Next takes the link); credit corner; names |
+| K-11 compared only after hydration | Low | Also on the wire: status, headers, and the body against a same-id control (Next.js adds random keys to every response) |
+| A `select=` for a city-level shop a `bbox` view leaves out selects nothing; any base-map data error makes the dev map unavailable | Low | Recorded in the ticket (an owner rule for view against selection; ticket 22 for production tiles) |
+
+Changed tests: new `tests/e2e/map-select.spec.ts` (9), `tests/e2e/map.spec.ts` (focus into a list), `tests/e2e/phone-shell.spec.ts` (the credit at every snap), `tests/unit/discovery-query.test.ts` (`select` in the link).

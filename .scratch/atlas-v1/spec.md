@@ -368,7 +368,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 15 | Pagination, sort and API limits | B | M | done | 08 |
 | 16 | Editor and admin MFA with the admin shell | A | L | done | 10 |
 | 17 | About and methodology pages | B | S | done | 04 |
-| 18 | Map completeness and accessible selection | B | L | ready-for-agent | 11 |
+| 18 | Map completeness and accessible selection | B | L | done | 11 |
 | 19 | Unified specialty search (AM-16) | B | L | ready-for-agent | 12, 13 |
 | 20 | Results follow the map, camera in the URL, back and forward | B | L | done | 11, 14 |
 | 21 | Profile mini-map that respects location precision | B | S | ready-for-agent | 09, 11 |

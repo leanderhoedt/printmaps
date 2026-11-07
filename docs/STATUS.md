@@ -472,8 +472,22 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
     - safe areas need `viewport-fit=cover` (34);
     - Playwright has no WebKit touch moves (real devices before launch);
     - on very short screens with the demo ribbon, the band wins over the first card at half.
+- **Ticket 28 landed** (main `3726fa4`).
+- **Ticket 18:** map completeness and accessible selection (lane `t18-map-select`).
+  - **Links.** `select=` links reopen their shop selected, with their filters. Back brings each entry's selection back. An unknown or a suppressed id makes the same page, on the wire too (K-11).
+  - **Keyboard.** It reaches markers, popovers and cluster lists, and Esc or × gives focus back. Selections are announced.
+  - **States.** The map is unavailable when its data is cut off (J3), and attribution shows in every state.
+  - **Checks on `5c879c2`:**
+    - `pnpm check` 0 (299 unit);
+    - `pnpm test:db` PASS (67);
+    - `pnpm test:integration` 0 (146);
+    - full e2e 873 passed, 536 skipped (classified), 0 failed;
+    - `pnpm budget` 0;
+    - `pnpm secrets:scan` no leaks.
+  - **FR states:** FR-008 (selection in the link) and FR-009 / FR-010 / FR-047 (the map parts) are implemented with the development base map. Production tiles are 22.
+  - **Open for the owner:** when a `select=` names a city-level shop that the link's view leaves out under the 25% rule, which wins, the view or the selection?
 - **Next, by the owner's priorities of 2026-11-07** ("filters; responsive map; social images; SEO pages; claims and moderation; Instagram templates; PREPTA owner tools and analytics; final readiness"):
-  - responsive map: 20 and 28 done; next 18 (map completeness, `select=`, card selection recentring under the sheet), then 34 (landscape phones, safe areas); 22 (production tiles) waits on the owner's tile decision;
+  - responsive map: 20, 28 and 18 done; 34 (landscape phones, safe areas) next in that line; 22 (production tiles) waits on the owner's tile decision;
   - social images: 29; SEO pages: 30, then 40 and 41; claims and moderation: 32, 33, 39; text search 12 (blocks 19 and 23);
   - owner decisions open: production map tiles; page links or an appending "Show more"; ticket 90's priority; the copy drafts in COPY §5 and §14; ADR-free note in docs/02 rule 9 (native fallback for the filters) for awareness.
 - **External launch requirements, unchanged:** hosted sign-in, Turnstile, SMTP and staff MFA on the hosted stack; production map tiles; domain and legal; production deployment and credentials (owner approval).
