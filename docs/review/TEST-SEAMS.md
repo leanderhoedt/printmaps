@@ -97,6 +97,7 @@ Ghent coordinates are placed so the exact-shop distance order from the Ghent ref
   - `radiusKm:80`
   - an unknown facet value
 - More than 500 points in the bbox → the response has `aggregates` (grid cells with real counts), not points.
+- *Ticket 15 (2026-11-07):* the bbox, keyset and limit cases above run in `tests/integration/discovery.test.ts` ("Pages, sort and box") and over HTTP in `tests/e2e/api.spec.ts`, with Explore's sort and pages in `tests/e2e/pages.spec.ts`. The API's place parameter is `place`; text `q` arrives with ticket 12 (until then `q` is an unsupported parameter, so 400), facets with 13, and aggregates with 72. Keyset pages also stay non-overlapping when listings are suppressed between two pages.
 - `parseQuery` on a malformed URL (`process=offset_sheetfed&process=<script>&inHouse=maybe&bbox=a,b`) → `{process:['offset_sheetfed']}` plus 3 warnings. It never throws.
 - Table-driven round trip: `parseQuery(serializeQuery(q))` equals `q` for 25 representative queries.
 - Parser cases (AM-16):

@@ -32,3 +32,4 @@
 
 ## Comments
 - **Hand-off from ticket 11 (Claude, 2026-11-07):** built in 11 at the owner's request ("marker clustering where appropriate"): screen-space clusters (ink, 32/40/48 by count, 44px on touch) that zoom to their shops and, where no zoom can part them, open the list popover; Esc returns focus to the marker or cluster; the "Map unavailable" note; marker names "{n}. {shop}, {place}". Left here: `select=` deep links; the keyboard path into an open popover (it opens with `focusAfterOpen: false`, so its links come after every marker in tab order); arrow-key movement between markers; completeness checks against the list.
+- **Hand-off from ticket 15 (Claude, 2026-11-07):** Explore pages by cursor and the map shows only the current page's markers, numbered on from the page's first position (`mapShops(shops, from)`); a `select=` link to a shop on a later page must open that page or keep the selection out of the map.

@@ -29,3 +29,4 @@
 
 ## Comments
 - **Hand-off from the e2e skip inventory (Claude, 2026-10-31, `docs/review/E2E-SKIPS.md`):** before launch, run the once-only checks against the production build on staging: the S6 404 identity, `no-store`, RSC and HEAD, the service-role bundle scan, the favicon and chrome-link wiring, and the press downloads. The S7 client-navigation test already runs on WebKit and Firefox (`oncePerEngine`).
+- **Hand-off from ticket 15 (Claude, 2026-11-07):** `/api/shops` is public and has no application rate limit: its cost is capped (50 rows, 25 square degrees, a 2 s statement timeout; `docs/review/evidence/15-pagination/search-scale.md`), and the per-client limit belongs to the deployment platform's firewall. Verify that rule on staging, with the 400 cases of `tests/e2e/api.spec.ts`.
