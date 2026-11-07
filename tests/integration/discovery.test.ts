@@ -142,7 +142,13 @@ describe("Explore search (S1)", () => {
     await denied("select location from public.shops")
     await denied("select public.expected_distance_factor(0)")
     const [row] = await db.asPublic("select * from public.search_shops('ghent')")
-    expect(Object.keys(row!).sort()).toEqual(["distance_m", "id", "total"]) // ids, distances and the count only
+    expect(Object.keys(row!).sort()).toEqual([
+      "distance_m",
+      "id",
+      "marker_lat",
+      "marker_lng",
+      "total",
+    ]) // and where the marker goes (ticket 11)
     const [count] = await db.asPublic(
       "select * from public.search_scope_counts('ghent', array[15])",
     )
@@ -247,6 +253,48 @@ describe("Place-search scope (ticket 89, D-045)", () => {
         D(14),
         original!.location,
       ])
+    }
+  })
+})
+
+// Ticket 11 (ADR-0005 §1, §4, FR-014): the search also says where each result's marker goes. An exact listing at its
+// published point; a city-level listing at its place's public reference point, never its stored point; a hidden
+// listing has no marker. The map draws only these, for the current results.
+describe("Map markers (ticket 11)", () => {
+  type Marked = Ranked & { marker_lng: number | null; marker_lat: number | null }
+  const markers = async (place: string) =>
+    new Map(
+      (await db.asPublic<Marked>("select * from public.search_shops($1, 50, null)", [place])).map(
+        (r) => [r.id, r.marker_lng === null ? null : [r.marker_lng, r.marker_lat]],
+      ),
+    )
+  const point = async (id: string) => {
+    const [row] = await db.asAdmin<{ lng: number; lat: number }>(
+      `select extensions.st_x(location::extensions.geometry) as lng,
+              extensions.st_y(location::extensions.geometry) as lat from public.shops where id = $1`,
+      [id],
+    )
+    return [row!.lng, row!.lat]
+  }
+  const GHENT_REFERENCE = [3.725, 51.054]
+
+  it("puts an exact listing at its point and a city-level one at its place's reference point", async () => {
+    const at = await markers("ghent")
+    expect(at.get(D(1))).toEqual(await point(D(1)))
+    for (const city of [D(10), D(14)]) {
+      expect(at.get(city), city).toEqual(GHENT_REFERENCE)
+      expect(at.get(city), city).not.toEqual(await point(city))
+    }
+  })
+
+  it("gives a hidden listing no marker, though it stays in the list", async () => {
+    await db.asAdmin("update public.shops set location_precision = 'hidden' where id = $1", [D(14)])
+    try {
+      const at = await markers("ghent")
+      expect(at.has(D(14))).toBe(true)
+      expect(at.get(D(14))).toBeNull()
+    } finally {
+      await db.asAdmin("update public.shops set location_precision = 'city' where id = $1", [D(14)])
     }
   })
 })

@@ -1,13 +1,16 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
+import { ContourField } from "@/components/brand/contour-field"
 import { EmptyPanel } from "@/components/discovery/empty-panel"
+import { ExploreMap } from "@/components/discovery/explore-map"
 import { NoResults } from "@/components/discovery/no-results"
 import { SearchForm } from "@/components/discovery/search-form"
 import { ShopCard } from "@/components/discovery/shop-card"
 import { Button } from "@/components/ui/button"
 import { exploreHref, parseQuery, SCOPES } from "@/lib/discovery/query"
 import { getGazetteer, searchShops } from "@/lib/discovery/search"
+import { mapShops } from "@/lib/map/shops"
 import { around, messages } from "@/lib/messages"
 import { band, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
@@ -48,6 +51,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
           .replace("{place}", anchor!.name_en)
       : (total === 1 ? m.countOne : m.countMany).replace("{n}", String(total))
   const everywhere = steps?.find((s) => s.scope === "all")?.total ?? total
+  const markers = mapShops(shops)
   const next =
     km === null
       ? undefined
@@ -108,34 +112,57 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
           {m.resultsLabel}
         </h2>
         {shops.length ? (
-          <>
-            <p role="status" className="t-label">
-              {count}
-              {demo ? ` · ${m.demo}` : null}
-            </p>
-            {shown ? <p className="mt-1 t-caption">{shown}</p> : null}
-            {widen ? (
-              <p className="mt-1 t-caption">
-                {widen.more}{" "}
-                <Link href={widen.href} className={cn("text-link", underlineLink)}>
-                  {widen.label}
+          // Ticket 11: list and map side by side from lg (list about 40%), the map sticky; on narrower screens the map
+          // sits between the count and the cards. The map follows the list in focus order.
+          <div className="grid gap-6 [grid-template-areas:'head'_'map'_'list'] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:[grid-template-areas:'head_map'_'list_map']">
+            <div className="[grid-area:head]">
+              <p role="status" className="t-label">
+                {count}
+                {demo ? ` · ${m.demo}` : null}
+              </p>
+              {shown ? <p className="mt-1 t-caption">{shown}</p> : null}
+              {widen ? (
+                <p className="mt-1 t-caption">
+                  {widen.more}{" "}
+                  <Link href={widen.href} className={cn("text-link", underlineLink)}>
+                    {widen.label}
+                  </Link>
+                </p>
+              ) : null}
+              <p className="mt-2 max-w-reading t-caption">
+                {anchor
+                  ? m.sortNote.replace("{anchor}", m.anchor.replace("{place}", anchor.name_en))
+                  : m.sortNoteNoPlace}{" "}
+                <Link href="/methodology#ranking" className={cn("text-link", underlineLink)}>
+                  {m.howSorting}
                 </Link>
               </p>
-            ) : null}
-            <p className="mt-2 max-w-reading t-caption">
-              {anchor
-                ? m.sortNote.replace("{anchor}", m.anchor.replace("{place}", anchor.name_en))
-                : m.sortNoteNoPlace}{" "}
-              <Link href="/methodology#ranking" className={cn("text-link", underlineLink)}>
-                {m.howSorting}
-              </Link>
-            </p>
-            <ol className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {markers.length < shops.length ? (
+                <p className="mt-1 t-caption">
+                  {(shops.length - markers.length === 1
+                    ? m.map.notOnMap
+                    : m.map.notOnMapMany
+                  ).replace("{n}", String(shops.length - markers.length))}
+                </p>
+              ) : null}
+            </div>
+            <ol className="grid content-start gap-4 [grid-area:list] md:grid-cols-2 lg:grid-cols-1">
               {shops.map((shop, i) => (
                 <ShopCard key={shop.id} shop={shop} position={i + 1} />
               ))}
             </ol>
-          </>
+            {markers.length ? (
+              <div
+                role="region"
+                aria-label={m.map.label}
+                className="relative h-80 overflow-hidden rounded-lg border border-line bg-(--map-water) [grid-area:map] md:h-96 lg:sticky lg:top-24 lg:h-[calc(100dvh-8rem)] lg:self-start"
+              >
+                {/* The static plate: shown at once, kept if the live map never loads. */}
+                <ContourField seed="explore-map" />
+                <ExploreMap shops={markers} />
+              </div>
+            ) : null}
+          </div>
         ) : widen ? (
           <EmptyPanel
             seed="explore-scope"

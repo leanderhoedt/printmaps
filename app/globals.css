@@ -335,3 +335,154 @@ body:has([data-slot="dialog-content"][data-state="open"])
   border-radius: 50%;
   animation: psa-spin 0.8s linear infinite;
 }
+
+/*
+ * The live map (ticket 11, COMPONENT-STATES §3, atlas.css .marker): markers are real buttons on the S1 label shape.
+ * Hover and the card a visitor points at (`is-hover`) ring it; selected (`aria-pressed`) is the larger vermilion label
+ * with an ink outline. The list card it belongs to gets `card-selected` while it is the selection.
+ */
+@utility map-marker {
+  cursor: pointer;
+  border: 0;
+  &:hover,
+  &.is-hover {
+    box-shadow:
+      0 0 0 2px var(--map-land),
+      0 0 0 4px var(--marker-bg);
+  }
+  &[aria-pressed="true"] {
+    z-index: 2;
+    min-width: 34px;
+    height: 26px;
+    padding: 0 6px;
+    background: var(--marker-selected-bg);
+    color: var(--marker-selected-fg);
+    outline: 0;
+    box-shadow: 0 0 0 3px var(--ink);
+  }
+  &[aria-pressed="true"]::after {
+    margin-left: -7px;
+    top: calc(100% + 3px);
+    border-width: 0 7px;
+    border-top: 8px solid var(--ink);
+  }
+}
+/* On touch screens a marker answers within 44px (ADR-0006 targets) while the label keeps its S1 size. */
+@utility map-marker-touch {
+  @media (pointer: coarse) {
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -11px -8px;
+    }
+  }
+}
+/* A cluster (atlas.css .cluster, DESIGN-TOKENS: ink since D-025 P1): the count of the shops it holds. */
+@utility map-cluster {
+  @apply font-mono font-medium;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cluster-bg);
+  color: var(--cluster-fg);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px var(--map-land);
+  cursor: pointer;
+  &:hover {
+    box-shadow:
+      0 0 0 3px var(--map-land),
+      0 0 0 6px var(--cluster-bg);
+  }
+  @media (pointer: coarse) {
+    width: 44px;
+    height: 44px;
+  }
+}
+@utility card-selected {
+  background: var(--panel-2);
+  border-color: var(--ink);
+  box-shadow: inset 4px 0 0 var(--vermillion-ink);
+}
+
+/* Place names on the map: HTML labels, so no glyph server (atlas-map.js `.lp-place`). Decorative: `aria-hidden`. */
+@utility map-label {
+  @apply font-sans;
+  pointer-events: none;
+  color: var(--map-label);
+  font-size: var(--fs-label);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-shadow:
+    0 0 2px var(--map-land),
+    0 0 4px var(--map-land);
+  white-space: nowrap;
+}
+
+/* MapLibre's own controls and popup, restyled to the brand (COMPONENT-STATES §3 "Map controls", "Popover"). Unlayered on
+   purpose: maplibre-gl.css is unlayered, so a layered rule would lose to it; `.atlas-map` scopes these. */
+.atlas-map .maplibregl-ctrl-group {
+  border: var(--bw-hair) solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--panel);
+  box-shadow: none;
+}
+.atlas-map .maplibregl-ctrl-group button {
+  width: 44px;
+  height: 44px;
+}
+.atlas-map .maplibregl-ctrl-group button + button {
+  border-top: var(--bw-hair) solid var(--line);
+}
+/* MapLibre draws its icons dark; on the dark theme they are inverted to read on the panel. */
+:root[data-theme="dark"] .atlas-map .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .atlas-map .maplibregl-ctrl-icon {
+    filter: invert(1);
+  }
+}
+.atlas-map .maplibregl-ctrl-attrib,
+.atlas-map .maplibregl-ctrl-scale {
+  border-color: var(--muted);
+  background: var(--panel);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.atlas-map .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+.atlas-map .maplibregl-popup {
+  z-index: 3; /* above the map controls, so nothing covers its close button */
+}
+.atlas-map .maplibregl-popup-content {
+  width: 280px;
+  max-width: 100%;
+  padding: 16px;
+  border: var(--bw-hair) solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--e-1);
+  font-family: var(--font-sans);
+}
+.atlas-map .maplibregl-popup-tip {
+  border-top-color: var(--panel);
+  border-bottom-color: var(--panel);
+}
+.atlas-map .maplibregl-popup-close-button {
+  width: 44px;
+  height: 44px;
+  color: var(--muted);
+  font-size: 20px;
+}
+.atlas-map .maplibregl-cooperative-gesture-screen {
+  background: color-mix(in srgb, var(--ink) 55%, transparent);
+  color: var(--paper);
+  font-family: var(--font-sans);
+}

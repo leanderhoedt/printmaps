@@ -14,7 +14,8 @@ import { cn } from "@/lib/utils"
  * The directory card (COMPONENT-STATES §3, atlas.css .shop-card): list-position badge, name, place, up to three
  * capabilities with provision mark and evidence label, and the actions. The whole card opens the profile; the website
  * link sits above that target. A city-level listing gets the dashed badge, the city-level line and an approximate
- * distance (FR-014, ADR-0005 §4); it never shows a point.
+ * distance (FR-014, ADR-0005 §4); it never shows a point. `data-shop-card` ties it to its map marker (ticket 11), which marks
+ * it `aria-current` while selected.
  */
 const m = messages.explore
 
@@ -26,9 +27,11 @@ export function ShopCard({ shop, position }: { shop: ShopResult; position: numbe
   const approximate = shop.precision !== "exact"
   return (
     <li
+      data-shop-card={shop.id}
       className={cn(
         panel,
         "relative grid grid-cols-[44px_minmax(0,1fr)] gap-x-3 py-4 pr-4 pl-3.5 t-fade hover:border-ink",
+        "aria-[current=true]:card-selected",
       )}
     >
       <span

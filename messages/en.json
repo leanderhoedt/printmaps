@@ -235,7 +235,26 @@
     "shownFirst": "Showing the first {shown}.",
     "demoPosition": "demo position",
     "hiddenLocation": "The exact address isn't public.",
-    "searching": "Searching…"
+    "searching": "Searching…",
+    "map": {
+      "label": "Map of these results",
+      "loading": "Loading map…",
+      "ready": "Map ready. {n} shops on the map.",
+      "unavailableTitle": "Map unavailable right now.",
+      "unavailableBody": "The list still works and shows every result.",
+      "attribution": "Base map: Natural Earth (public domain)",
+      "marker": "{n}. {shop}, {place}",
+      "cluster": "{n} shops here: {names}",
+      "clusterMore": "{names} and {more} more",
+      "closePopup": "Close",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "cooperativeWindows": "Use Ctrl + scroll to zoom the map",
+      "cooperativeMac": "Use ⌘ + scroll to zoom the map",
+      "cooperativeTouch": "Use two fingers to move the map",
+      "notOnMap": "{n} result has no marker: its location isn't public.",
+      "notOnMapMany": "{n} results have no marker: their locations aren't public."
+    }
   },
   "profile": {
     "number": "No. {n}",
