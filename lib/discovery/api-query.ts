@@ -12,7 +12,9 @@ import {
   MAX_PLACE,
   NO_FACETS,
   orderOf,
+  MAX_BOX_DEG2,
   PAGE_SIZE,
+  readBox,
   searchFor,
   SORTS,
   type Box,
@@ -32,7 +34,6 @@ import {
  */
 export type ApiIssue = { param: string; message: string; suggestions?: string[] }
 const MAX_RADIUS_KM = 60
-const MAX_BOX_DEG2 = 25
 const API_HELP: Record<string, string> = {
   place: `place takes a Belgian place name, postal code or slug of at most ${MAX_PLACE} characters.`,
   radiusKm: `radiusKm takes a whole number of kilometres from 1 to ${MAX_RADIUS_KM}, or "all", with a place.`,
@@ -49,7 +50,6 @@ const API_HELP: Record<string, string> = {
   region: "region takes a region slug such as flemish-region; repeat it for more than one.",
   inHouse: 'inHouse takes "1": only shops that do the chosen work themselves.',
 }
-const DEGREES = /^-?\d{1,3}(\.\d{1,12})?$/ // plain decimal degrees: no exponent, hex or padding
 const wholeNumber = (max: number) =>
   z
     .string()
@@ -57,20 +57,9 @@ const wholeNumber = (max: number) =>
     .transform(Number)
     .pipe(z.number().min(1).max(max))
 const box = z.string().transform((text, ctx): Box => {
-  const parts = text.split(",")
-  const [west, south, east, north] = parts.map(Number) as Box
-  const valid =
-    parts.length === 4 &&
-    parts.every((p) => DEGREES.test(p)) &&
-    west >= -180 &&
-    east <= 180 &&
-    south >= -90 &&
-    north <= 90 &&
-    west < east &&
-    south < north &&
-    (east - west) * (north - south) <= MAX_BOX_DEG2
-  if (!valid) ctx.addIssue({ code: "custom", message: "bbox" })
-  return [west, south, east, north]
+  const read = readBox(text)
+  if (!read) ctx.addIssue({ code: "custom", message: "bbox" })
+  return read!
 })
 const cursor = z.string().transform((text, ctx) => {
   const decoded = decodeCursor(text)

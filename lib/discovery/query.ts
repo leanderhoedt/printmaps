@@ -34,6 +34,48 @@ export type Cursor = {
 
 /** A longitude/latitude box: west, south, east, north (SRID 4326 order). */
 export type Box = [west: number, south: number, east: number, north: number]
+/** The widest box a search takes: about Benelux (docs/03, /api/shops). */
+export const MAX_BOX_DEG2 = 25
+const DEGREES = /^-?\d{1,3}(\.\d{1,12})?$/ // plain decimal degrees: no exponent, hex or padding
+
+/** Reads "west,south,east,north"; null for anything malformed, out of range, inverted or wider than MAX_BOX_DEG2. */
+export function readBox(text: string): Box | null {
+  const parts = text.split(",")
+  const [west, south, east, north] = parts.map(Number) as Box
+  const valid =
+    parts.length === 4 &&
+    parts.every((p) => DEGREES.test(p)) &&
+    west >= -180 &&
+    east <= 180 &&
+    south >= -90 &&
+    north <= 90 &&
+    west < east &&
+    south < north &&
+    (east - west) * (north - south) <= MAX_BOX_DEG2
+  return valid ? [west, south, east, north] : null
+}
+
+/** About how many km² a box covers (equirectangular at its middle latitude: close enough at city scale). */
+export function boxKm2([west, south, east, north]: Box) {
+  const middle = (((south + north) / 2) * Math.PI) / 180
+  return (east - west) * 111.32 * Math.cos(middle) * (north - south) * 111.2
+}
+
+/** The same view zoomed out by `factor` about its centre, kept inside the world and MAX_BOX_DEG2. */
+export function scaleBox([west, south, east, north]: Box, factor: number): Box {
+  const f = Math.min(factor, Math.sqrt(MAX_BOX_DEG2 / ((east - west) * (north - south))))
+  const [x, y] = [(west + east) / 2, (south + north) / 2]
+  const [w, h] = [((east - west) / 2) * f, ((north - south) / 2) * f]
+  return roundBox([
+    Math.max(x - w, -180),
+    Math.max(y - h, -90),
+    Math.min(x + w, 180),
+    Math.min(y + h, 90),
+  ])
+}
+
+/** A view as the link holds it: 3 decimals (FR-008), about 100 m. */
+export const roundBox = (box: Box) => box.map((v) => Math.round(v * 1000) / 1000) as Box
 
 /** The capability facets a visitor filters by (ticket 13, FR-007); region is the fourth filter. */
 export const FACETS = ["process", "product", "finishing"] as const
@@ -85,6 +127,7 @@ export type DiscoveryQuery = {
   finishing?: string[]
   region?: string[] // region slugs
   inHouse?: true
+  bbox?: Box // the map's view when results follow it (ticket 20)
 }
 
 export type ParsedQuery = {
@@ -99,7 +142,16 @@ export type ParsedQuery = {
 
 type SearchParams = Record<string, string | string[] | undefined>
 const MULTI = new Set<string>([...FACETS, "region"]) // may repeat: one parameter per chosen value
-const KNOWN = new Set(["place", "within", "sort", "pageSize", "cursor", "inHouse", ...MULTI])
+const KNOWN = new Set([
+  "place",
+  "within",
+  "sort",
+  "pageSize",
+  "cursor",
+  "inHouse",
+  "bbox",
+  ...MULTI,
+])
 // Campaign and click identifiers that links pick up on the way; they are not filters, so they are not reported.
 const TRACKING = /^(utm_[a-z]+|fbclid|gclid|msclkid|mc_cid|mc_eid|ref)$/
 export const MAX_PLACE = 80
@@ -154,6 +206,11 @@ export function parseQuery(
     const chosen = known.filter((o) => values.includes(o.id)).map((o) => o.id)
     if (chosen.length) parsed.query[key] = chosen
   }
+  if (params.bbox !== undefined) {
+    const box = typeof params.bbox === "string" ? readBox(params.bbox) : null
+    if (box) parsed.query.bbox = roundBox(box)
+    else parsed.dropped = true
+  }
   if (params.inHouse !== undefined) {
     if (params.inHouse === "1") parsed.query.inHouse = true
     else parsed.dropped = true
@@ -174,6 +231,7 @@ export function serializeQuery(query: DiscoveryQuery): string {
     params.set("within", String(query.within))
   for (const key of FILTER_KEYS) for (const value of query[key] ?? []) params.append(key, value)
   if (query.inHouse) params.set("inHouse", "1")
+  if (query.bbox) params.set("bbox", roundBox(query.bbox).join(","))
   if (query.sort) params.set("sort", query.sort)
   if (query.pageSize && query.pageSize !== PAGE_SIZE) params.set("pageSize", String(query.pageSize))
   if (query.cursor) params.set("cursor", encodeCursor(query.cursor))
@@ -234,10 +292,12 @@ export function searchFor(query: DiscoveryQuery, facets: FacetOptions = NO_FACET
   const regions = facets.region.filter((r) => query.region?.includes(r.id)).map((r) => r.label)
   return {
     place: query.place,
-    radiusKm: scope === "all" ? null : scope,
+    // In a view the view is the scope: the place still anchors the distance (ticket 20).
+    radiusKm: query.bbox || scope === "all" ? null : scope,
     sort: query.sort ?? "relevance",
     pageSize: query.pageSize ?? PAGE_SIZE,
     cursor: query.cursor,
+    bbox: query.bbox,
     terms,
     regions: regions.length ? regions : undefined,
     inHouse: query.inHouse ?? false,

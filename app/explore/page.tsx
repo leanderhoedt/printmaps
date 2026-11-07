@@ -13,17 +13,19 @@ import { SortForm } from "@/components/discovery/sort-form"
 import { Button } from "@/components/ui/button"
 import {
   DEFAULT_SCOPE,
+  boxKm2,
   exploreHref,
   FILTER_KEYS,
   filterIds,
   PAGE_SIZE,
   parseQuery,
+  scaleBox,
   SCOPES,
   searchFor,
   serializeQuery,
 } from "@/lib/discovery/query"
 import { getFacetOptions } from "@/lib/discovery/facets"
-import { getGazetteer, scopeSteps, searchShops } from "@/lib/discovery/search"
+import { getGazetteer, scopeSteps, searchShops, viewCityLevel } from "@/lib/discovery/search"
 import { mapShops } from "@/lib/map/shops"
 import { around, format, messages } from "@/lib/messages"
 import { appliedPill, band, underlineLink } from "@/lib/surface"
@@ -77,16 +79,25 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
         ]
       : []),
   ]
-  const [{ shops, total, from, next: nextPage, demo }, steps] = await Promise.all([
+  const view = parsed.query.bbox
+  const [{ shops, total, from, next: nextPage, demo }, steps, leftOut] = await Promise.all([
     searchShops(search),
-    anchor ? scopeSteps(anchor.slug, search) : null,
+    anchor && !view ? scopeSteps(anchor.slug, search) : null,
+    viewCityLevel(search),
   ])
-  const scope = anchor ? (parsed.query.within ?? DEFAULT_SCOPE) : null
+  // Ticket 20: with results following the map, the view is the scope; an empty view says how many match without it.
+  const withoutView = { ...parsed.query, bbox: undefined, cursor: undefined }
+  const everyMatch =
+    view && !shops.length
+      ? (await searchShops({ ...searchFor(withoutView, facets), pageSize: 1 })).total
+      : 0
+  const scope = anchor && !view ? (parsed.query.within ?? DEFAULT_SCOPE) : null
   // Ticket 89 (D-045): a place search covers the place and nearby; the visitor widens it to the next step that adds
   // shops (a step that reaches no one more is skipped).
   const km = anchor && scope !== null && scope !== "all" ? scope : null
-  const count =
-    km !== null
+  const count = view
+    ? (total === 1 ? m.inViewOne : m.inViewMany).replace("{n}", String(total))
+    : km !== null
       ? (total === 1 ? m.scopeCountOne : m.scopeCountMany)
           .replace("{n}", String(total))
           .replace("{km}", String(km))
@@ -211,6 +222,30 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                 {demo ? ` · ${m.demo}` : null}
               </p>
               {shown ? <p className="mt-1 t-caption">{shown}</p> : null}
+              {/* ADR-0005 §5: city-level listings this view leaves out are never dropped silently. */}
+              {view
+                ? leftOut.map((place) => (
+                    <p key={place.place} className="mt-1 t-caption">
+                      {(place.shops === 1 ? m.cityLevelOutOne : m.cityLevelOutMany)
+                        .replace("{n}", String(place.shops))
+                        .replace("{place}", place.place)}{" "}
+                      <Link
+                        href={exploreHref({
+                          ...parsed.query,
+                          cursor: undefined,
+                          // Enough of the place in view to count again: a quarter of its area, and a little more.
+                          bbox: scaleBox(
+                            view,
+                            Math.sqrt((0.275 * place.landAreaKm2) / boxKm2(view)),
+                          ),
+                        })}
+                        className={cn("text-link", underlineLink)}
+                      >
+                        {m.zoomOut}
+                      </Link>
+                    </p>
+                  ))
+                : null}
               {widen ? (
                 <p className="mt-1 t-caption">
                   {widen.more}{" "}
@@ -292,6 +327,27 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
               </div>
             ) : null}
           </div>
+        ) : view && everyMatch ? (
+          <EmptyPanel seed="explore-view" title={m.emptyView}>
+            <div className="flex flex-wrap gap-3">
+              <Button asChild variant="secondary">
+                <Link
+                  href={exploreHref({
+                    ...parsed.query,
+                    cursor: undefined,
+                    bbox: scaleBox(view, 2),
+                  })}
+                >
+                  {m.zoomOut}
+                </Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href={exploreHref(withoutView)}>
+                  {m.showAll.replace("{n}", String(everyMatch))}
+                </Link>
+              </Button>
+            </div>
+          </EmptyPanel>
         ) : parsed.query.cursor ? (
           // A page past the end: what followed was suppressed, or the link is old.
           <EmptyPanel seed="explore-end" title={m.pageEnd}>

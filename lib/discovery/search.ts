@@ -217,3 +217,32 @@ export async function searchShops(search: Search): Promise<SearchResult> {
     demo: results.some((s) => s.isDemo),
   }
 }
+
+/** A place whose city-level listings a view leaves out under the 25% rule (ADR-0005 §5), and how many. */
+export type LeftOut = { place: string; landAreaKm2: number; shops: number }
+
+/**
+ * What a view leaves out, per place (ticket 20, D-028): city-level and hidden listings whose place's reference point is
+ * in view but whose place is less than a quarter in view, under the search's filters. Not cached, like the search.
+ */
+export async function viewCityLevel(search: Search): Promise<LeftOut[]> {
+  if (!search.bbox) return []
+  try {
+    const { rows } = await publicDb().query<{
+      place: string
+      land_area_km2: number
+      shops: number
+    }>(
+      `select place, land_area_km2, shops from public.search_view_city_level(bbox => $1, processes => $2,
+         products => $3, finishings => $4, regions => $5, in_house => $6)`,
+      [search.bbox, ...filterArgs(search)],
+    )
+    return rows.map((r) => ({
+      place: r.place,
+      landAreaKm2: Number(r.land_area_km2),
+      shops: Number(r.shops),
+    }))
+  } catch (error) {
+    throw new Error(`View counts failed: ${error instanceof Error ? error.message : error}`)
+  }
+}

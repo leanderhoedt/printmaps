@@ -424,3 +424,25 @@ describe("filters in the link", () => {
     expect(searchFor({}, FACETS)).toMatchObject({ terms: {}, regions: undefined, inHouse: false })
   })
 })
+
+// Ticket 20 (FR-008): the map's view is part of the link, at 3 decimals; in a view the view is the scope.
+describe("the view in the link", () => {
+  it("rounds to 3 decimals, round-trips, and makes the view the scope", () => {
+    const parsed = parseQuery({ place: "ghent", bbox: "3.71234,51.04,3.74567,51.07" }, PLACES)
+    expect(parsed).toMatchObject({
+      query: { place: "ghent", bbox: [3.712, 51.04, 3.746, 51.07] },
+      dropped: false,
+    })
+    expect(serializeQuery(parsed.query)).toBe("place=ghent&bbox=3.712%2C51.04%2C3.746%2C51.07")
+    expect(searchFor(parsed.query)).toMatchObject({
+      radiusKm: null,
+      bbox: [3.712, 51.04, 3.746, 51.07],
+    })
+    expect(searchFor({ place: "ghent" })).toMatchObject({ radiusKm: 15 })
+  })
+
+  it("drops and reports a malformed, inverted or too wide view", () => {
+    for (const bbox of ["a,b,c,d", "3.8,51,3.7,51.1", "0,40,10,50", "3.7,51,3.8"])
+      expect(parseQuery({ bbox }, PLACES), bbox).toMatchObject({ query: {}, dropped: true })
+  })
+})
