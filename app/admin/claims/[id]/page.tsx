@@ -201,6 +201,7 @@ export default async function ClaimPage({ params, searchParams }: PageProps<"/ad
                   reason: claim.reason ?? "",
                 })}
               </p>
+              {claim.endedAt ? <p>{m.endedBadge}</p> : null}
               {claim.override ? (
                 <p className="break-words">{format(m.override, { override: claim.override })}</p>
               ) : null}

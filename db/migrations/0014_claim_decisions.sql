@@ -31,17 +31,20 @@ alter table public.claims
   add column decision_reason text,
   add column internal_note text check (char_length(internal_note) <= 2000),
   add column override_reason text,
+  -- An approved claim whose ownership a later override ended: its claimant no longer manages the listing.
+  add column ended_at timestamptz,
   add constraint claims_decision check (
     (status = 'pending') = (decided_at is null)
     and (status = 'pending' or (decided_by is not null and decision_reason is not null))
     and (override_reason is null or status = 'approved')
+    and (ended_at is null or status = 'approved')
   );
 
 create policy "claim reviewer reads claims" on public.claims for select to claim_reviewer using (true);
 create policy "claim reviewer decides claims" on public.claims for update to claim_reviewer using (true) with check (true);
 grant select (id, shop_id, user_id, status, role, domain_email, callback, other_evidence, notes, created_at,
-              decided_at, decision_reason, internal_note, override_reason),
-      update (status, decided_at, decided_by, decision_reason, internal_note, override_reason)
+              decided_at, decision_reason, internal_note, override_reason, ended_at),
+      update (status, decided_at, decided_by, decision_reason, internal_note, override_reason, ended_at)
   on public.claims to claim_reviewer;
 create policy "claim reviewer reads listings" on public.shops for select to claim_reviewer using (true);
 create policy "claim reviewer marks listings claimed" on public.shops for update to claim_reviewer
@@ -71,7 +74,7 @@ create function public.staff_claims(actor uuid, session_token text)
 returns table (id uuid, status public.claim_request_status, shop_id uuid, shop_name text, shop_slug text, place text,
                claimant text, role public.claim_role, domain_email boolean, callback boolean, other_evidence boolean,
                notes text, public_phone text, created_at timestamptz, decided_at timestamptz, decision_reason text,
-               internal_note text, override_reason text, owners text[], competing integer)
+               internal_note text, override_reason text, ended_at timestamptz, owners text[], competing integer)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   perform public.check_listing_staff(actor, session_token);
@@ -79,7 +82,7 @@ begin
     select c.id, c.status, c.shop_id, s.name, s.slug, p.name_en, u.email, c.role, c.domain_email, c.callback,
            c.other_evidence, c.notes,
            case when s.contact_permission_on is not null and s.contact_source is not null then s.public_phone end,
-           c.created_at, c.decided_at, c.decision_reason, c.internal_note, c.override_reason,
+           c.created_at, c.decided_at, c.decision_reason, c.internal_note, c.override_reason, c.ended_at,
            array(select o.email from public.shop_memberships m join auth."user" o on o.id = m.user_id
                  where m.shop_id = c.shop_id order by m.granted_at),
            (select count(*)::integer from public.claims x
@@ -96,12 +99,14 @@ end
 $$;
 
 -- Approves or rejects a pending claim with a reason (3–500 characters) and an optional internal note (at most 2000).
--- An approval on a listing that already has an owner needs an override reason (3–500): the previous membership ends.
--- Returns 'done' with the claimant's address and the listing's name and slug, for the decision mail and the cache;
--- 'needs_override'; or 'conflict' when the claim is no longer pending. Raises 22023 for another decision or bounds.
+-- An approval on a listing that already has an owner needs an override reason (3–500): the previous membership ends,
+-- and that owner's approved claim is marked ended. Returns 'done' with the claimant's address, the addresses of the
+-- owners an override ended, and the listing's name and slug, for the mails and the cache; 'needs_override'; or
+-- 'conflict' when the claim is no longer pending. Raises 22023 for another decision or out of bounds, and 42501 for a
+-- claim of the deciding editor's own account.
 create function public.decide_claim(actor uuid, session_token text, claim uuid, decision public.claim_request_status,
                                     reason text, note text, override text)
-returns table (outcome text, notify text, shop uuid, shop_name text, shop_slug text)
+returns table (outcome text, notify text, ended text[], shop uuid, shop_name text, shop_slug text)
 language plpgsql security definer set search_path = '' as $$
 declare
   why text := public.listing_reason(reason);
@@ -110,6 +115,7 @@ declare
   claimed record;
   listing record;
   owned boolean;
+  previous uuid[] := '{}';
 begin
   perform public.check_listing_staff(actor, session_token);
   if decision is null or decision not in ('approved', 'rejected') or char_length(memo) > 2000
@@ -119,19 +125,25 @@ begin
   select c.shop_id, c.user_id into claimed
   from public.claims c where c.id = claim and c.status = 'pending' for update;
   if not found then
-    return query select 'conflict', null::text, null::uuid, null::text, null::text;
+    return query select 'conflict', null::text, null::text[], null::uuid, null::text, null::text;
     return;
+  end if;
+  if claimed.user_id = actor then
+    raise exception 'own claim' using errcode = '42501'; -- nobody decides their own claim (FR-025)
   end if;
   -- One decision per listing at a time: the owner check below cannot race another approval.
   select s.id, s.name, s.slug into listing from public.shops s where s.id = claimed.shop_id for update;
   owned := exists (select from public.shop_memberships m where m.shop_id = listing.id);
   if decision = 'approved' then
     if owned and overriding is null then
-      return query select 'needs_override', null::text, listing.id, listing.name, listing.slug;
+      return query select 'needs_override', null::text, null::text[], listing.id, listing.name, listing.slug;
       return;
     end if;
     perform set_config('app.actor', actor::text, true); -- the membership trigger's audit names the editor
-    delete from public.shop_memberships m where m.shop_id = listing.id;
+    with gone as (delete from public.shop_memberships m where m.shop_id = listing.id returning m.user_id)
+    select coalesce(array_agg(gone.user_id), '{}') into previous from gone;
+    update public.claims c set ended_at = now()
+    where c.shop_id = listing.id and c.status = 'approved' and c.ended_at is null and c.user_id = any(previous);
     insert into public.shop_memberships (shop_id, user_id, granted_by)
     values (listing.id, claimed.user_id, actor::text);
     update public.shops s set claim_status = 'approved', claimed_at = current_date, updated_at = now()
@@ -143,10 +155,14 @@ begin
   where c.id = claim;
   insert into public.audit_events (actor, action, subject_user, details)
   values (actor::text, 'claim.' || decision::text, claimed.user_id,
-          jsonb_build_object('claim', claim, 'shop', listing.id, 'reason', why, 'override', owned and decision = 'approved',
-                             'noted', memo is not null));
+          jsonb_build_object('claim', claim, 'shop', listing.id, 'reason', why,
+                             'override', case when owned and decision = 'approved' then overriding end,
+                             'ended', to_jsonb(previous), 'noted', memo is not null));
   return query
-    select 'done', u.email, listing.id, listing.name, listing.slug from auth."user" u where u.id = claimed.user_id;
+    select 'done', u.email,
+           array(select o.email from auth."user" o where o.id = any(previous) order by o.email),
+           listing.id, listing.name, listing.slug
+    from auth."user" u where u.id = claimed.user_id;
 end
 $$;
 
@@ -160,17 +176,19 @@ grant execute on function
   public.decide_claim(uuid, text, uuid, public.claim_request_status, text, text, text)
   to atlas_app;
 
--- The claimant's page shows the decision and its reason, never the internal note.
-grant select (decided_at, decision_reason) on public.claims to claim_requester;
+-- The claimant's page shows the decision, its reason and whether a later override ended the ownership; never the
+-- internal note or the override's reason.
+grant select (decided_at, decision_reason, ended_at) on public.claims to claim_requester;
 drop function public.own_claim(uuid, text, uuid);
 create function public.own_claim(actor uuid, session_token text, claim uuid)
 returns table (id uuid, status public.claim_request_status, shop_slug text, role public.claim_role,
-               created_at timestamptz, decided_at timestamptz, decision_reason text, competing boolean)
+               created_at timestamptz, decided_at timestamptz, decision_reason text, ended_at timestamptz,
+               competing boolean)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   perform public.check_account_session(actor, session_token);
   return query
-    select c.id, c.status, s.slug, c.role, c.created_at, c.decided_at, c.decision_reason,
+    select c.id, c.status, s.slug, c.role, c.created_at, c.decided_at, c.decision_reason, c.ended_at,
            c.status = 'pending' and exists (
              select from public.claims o
              where o.shop_id = c.shop_id and o.user_id <> c.user_id and o.status = 'pending'

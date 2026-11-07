@@ -66,6 +66,8 @@ export type OwnClaim = {
   /** The decision's date and the reason the editor gave the claimant (never the internal note, ticket 39). */
   decidedAt: string | null
   reason: string | null
+  /** When a later override ended this approved claim's ownership. */
+  endedAt: string | null
   /** Another account's request for the same listing is pending (never who). */
   competing: boolean
 }
@@ -75,7 +77,7 @@ export async function ownClaim(db: Db, account: Account, claim: string): Promise
   try {
     const { rows } = await db.query<OwnClaim>(
       `select id, status, shop_slug as "shopSlug", role, created_at as "createdAt", decided_at as "decidedAt",
-              decision_reason as reason, competing
+              decision_reason as reason, ended_at as "endedAt", competing
        from public.own_claim($1, $2, $3)`,
       [account.userId, account.sessionToken, claim],
     )
@@ -93,16 +95,12 @@ export const websiteHost = (website: string | null) =>
 // Ticket 39 (FR-025, FR-029): the claims queue and its decisions, through the functions of migration 0014, which run
 // as claim_reviewer after the staff check (the editor or admin role and a live, stepped-up session).
 
-/** The staff member acting and their session's token (as lib/listings Actor). */
-export type Staff = Account
-
 export type StaffClaim = {
   id: string
   status: Enum<"claim_request_status">
   shopId: string
   shopName: string
   shopSlug: string
-  place: string
   claimant: string
   role: ClaimRole
   domainEmail: boolean
@@ -116,6 +114,8 @@ export type StaffClaim = {
   reason: string | null
   note: string | null
   override: string | null
+  /** When a later override ended this approved claim's ownership. */
+  endedAt: string | null
   /** The listing's current owners' addresses. */
   owners: string[]
   /** Other claims on the listing still pending. */
@@ -123,13 +123,14 @@ export type StaffClaim = {
 }
 
 /** Every pending claim, oldest first, then the 50 latest decisions; null when the actor is not staff. */
-export async function staffClaims(db: Db, staff: Staff): Promise<StaffClaim[] | null> {
+export async function staffClaims(db: Db, staff: Account): Promise<StaffClaim[] | null> {
   try {
     const { rows } = await db.query<StaffClaim>(
-      `select id, status, shop_id as "shopId", shop_name as "shopName", shop_slug as "shopSlug", place, claimant,
+      `select id, status, shop_id as "shopId", shop_name as "shopName", shop_slug as "shopSlug", claimant,
               role, domain_email as "domainEmail", callback, other_evidence as "otherEvidence", notes,
               public_phone as "publicPhone", created_at as "createdAt", decided_at as "decidedAt",
-              decision_reason as reason, internal_note as note, override_reason as override, owners, competing
+              decision_reason as reason, internal_note as note, override_reason as override,
+              ended_at as "endedAt", owners, competing
        from public.staff_claims($1, $2)`,
       [staff.userId, staff.sessionToken],
     )
@@ -141,39 +142,40 @@ export async function staffClaims(db: Db, staff: Staff): Promise<StaffClaim[] | 
 }
 
 export type ClaimDecision = "approved" | "rejected"
-/** done; needs_override: the listing has an owner; conflict: already decided; invalid; refused: not staff. */
+/**
+ * done; needs_override: the listing has an owner; conflict: already decided; invalid; refused: not staff, or the
+ * editor's own claim.
+ */
 export type DecisionOutcome = "done" | "needs_override" | "conflict" | "invalid" | "refused"
+export type DecisionResult = {
+  outcome: DecisionOutcome
+  /** The claimant's address, for the decision mail. */
+  notify: string | null
+  /** The owners an override ended, to tell them. */
+  ended: string[]
+  shop: string | null
+  shopName: string | null
+  shopSlug: string | null
+}
 
 /**
  * Approves (the claimant becomes the listing's one owner) or rejects a pending claim, with a reason and an optional
- * internal note; an approval over an existing owner needs `override`, a reason of its own. `notify` and the listing
- * are for the decision mail and the listing's cache tags.
+ * internal note; an approval over an existing owner needs `override`, a reason of its own, and ends that ownership.
  */
 export async function decideClaim(
   db: Db,
-  staff: Staff,
+  staff: Account,
   claim: string,
   decision: ClaimDecision,
   reason: string,
   note: string,
   override: string,
-): Promise<{
-  outcome: DecisionOutcome
-  notify: string | null
-  shop: string | null
-  shopName: string | null
-  shopSlug: string | null
-}> {
-  const none = { notify: null, shop: null, shopName: null, shopSlug: null }
+): Promise<DecisionResult> {
+  const none = { notify: null, ended: [], shop: null, shopName: null, shopSlug: null }
   try {
-    const { rows } = await db.query<{
-      outcome: DecisionOutcome
-      notify: string | null
-      shop: string | null
-      shopName: string | null
-      shopSlug: string | null
-    }>(
-      `select outcome, notify, shop, shop_name as "shopName", shop_slug as "shopSlug"
+    const { rows } = await db.query<DecisionResult>(
+      `select outcome, notify, coalesce(ended, '{}') as ended, shop, shop_name as "shopName",
+              shop_slug as "shopSlug"
        from public.decide_claim($1, $2, $3, $4, $5, $6, $7)`,
       [staff.userId, staff.sessionToken, claim, decision, reason, note, override],
     )

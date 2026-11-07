@@ -8,6 +8,10 @@ import { messages } from "@/lib/messages"
  */
 const VARIANT = { pending: "outline", approved: "default", rejected: "destructive" } as const
 
-export function ReviewBadge({ status }: { status: Enum<"submission_status"> }) {
+export function ReviewBadge({
+  status,
+}: {
+  status: Enum<"submission_status"> | Enum<"claim_request_status">
+}) {
   return <Badge variant={VARIANT[status]}>{messages.admin.nominations.status[status]}</Badge>
 }

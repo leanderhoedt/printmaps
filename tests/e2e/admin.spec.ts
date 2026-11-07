@@ -123,8 +123,9 @@ test("the admin pages are accessible and fit at every width, light and dark", as
   page,
 }, info) => {
   once(info)
-  // 100 axe scans in one browser: about 30 seconds on an idle machine, past the 30-second default under load.
-  test.slow()
+  // About 170 axe scans in one browser (listings, nominations and claims): about a minute on an idle machine, so up to
+  // four under load.
+  test.setTimeout(240_000)
   const editor = await account("widths")
   const widths = [360, 390, 768, 1280, 1440]
   // Two nominations to look at (ticket 32), long enough to test the wrapping; read only, deleted at the end.
@@ -144,7 +145,11 @@ test("the admin pages are accessible and fit at every width, light and dark", as
     [WAITING, DECIDED, editor.id],
   )
   const idOf = (name: string) => filed.rows.find((r) => r.shop_name === name)!.id
-  const claimants = [`waiting-${Date.now()}@${DOMAIN}`, `rejected-${Date.now()}@${DOMAIN}`]
+  const claimants = [
+    `waiting-${Date.now()}@${DOMAIN}`,
+    `rejected-${Date.now()}@${DOMAIN}`,
+    `override-${Date.now()}@${DOMAIN}`,
+  ]
   const [waiting, decided] = [idOf(WAITING), idOf(DECIDED)]
   const sweep = async (heading: string) => {
     for (const colorScheme of ["light", "dark"] as const)
@@ -214,21 +219,24 @@ test("the admin pages are accessible and fit at every width, light and dark", as
     await sweep(WAITING)
     await page.goto(`/admin/nominations/${decided}?done=rejectedSent`)
     await sweep(DECIDED)
-    // Ticket 39: the claims queue, a waiting claim with its override error, and a decided one with its note. On D3,
-    // which no other e2e claims; read only, deleted below.
+    // Ticket 39: the claims queue, a waiting claim with its override error, a rejected one with its note, and one
+    // approved over an earlier owner, ended since. On D3, which no other e2e claims; read only, deleted below.
     const claims = await admin.query<{ id: string; status: string }>(
       `with u as (insert into auth."user" (email, "emailVerified")
-                  values ($1, true), ($2, true) returning id, email)
+                  values ($1, true), ($2, true), ($3, true) returning id, email)
        insert into public.claims (shop_id, user_id, role, notes, status, decided_at, decided_by, decision_reason,
-                                  internal_note)
+                                  internal_note, override_reason, ended_at)
        select 'd0000000-0000-4000-8000-000000000003', u.id, 'owner',
               repeat('We print flyers and business cards in the back room. ', 6),
-              case when u.email = $1 then 'pending' else 'rejected' end::public.claim_request_status,
-              case when u.email = $2 then now() end, case when u.email = $2 then $3::uuid end,
-              case when u.email = $2 then 'We could not link you to the shop' end,
-              case when u.email = $2 then 'Internal: same address as a spam report' end
+              case u.email when $1 then 'pending' when $2 then 'rejected' else 'approved'
+              end::public.claim_request_status,
+              case when u.email <> $1 then now() end, case when u.email <> $1 then $4::uuid end,
+              case when u.email <> $1 then 'We could not link you to the shop' end,
+              case when u.email = $2 then 'Internal: same address as a spam report' end,
+              case when u.email = $3 then 'The previous owner sold the shop' end,
+              case when u.email = $3 then now() end
        from u returning id, status`,
-      [claimants[0], claimants[1], editor.id],
+      [claimants[0], claimants[1], claimants[2], editor.id],
     )
     const claimOf = (status: string) => claims.rows.find((c) => c.status === status)!.id
     await page.goto("/admin/claims")
@@ -236,6 +244,11 @@ test("the admin pages are accessible and fit at every width, light and dark", as
     await page.goto(`/admin/claims/${claimOf("pending")}?error=needs_override`)
     await sweep("Demo Offset Works 03")
     await page.goto(`/admin/claims/${claimOf("rejected")}?done=rejectedSent`)
+    await sweep("Demo Offset Works 03")
+    await page.goto(`/admin/claims/${claimOf("approved")}?done=approvedFailed`)
+    await expect(page.getByRole("main")).toContainText(
+      "Ownership overridden: The previous owner sold",
+    )
     await sweep("Demo Offset Works 03")
   } finally {
     await admin.query('delete from auth."user" where email = any($1)', [claimants]) // their claims go too

@@ -8,7 +8,7 @@ import { appDb } from "@/lib/db/pool"
 import { staffClaims } from "@/lib/claims"
 import { staffListings, staffNominations, type ListingStatus } from "@/lib/listings"
 import { format, messages } from "@/lib/messages"
-import { panel, underlineLink } from "@/lib/surface"
+import { panel, queueCard, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
 // Ticket 16 (FR-053.3): the admin shell. Queues are listed here as their tickets add them: listings (25), nominations
@@ -53,10 +53,7 @@ export default async function AdminPage() {
         <h2 id="queues" className="t-h2">
           {m.queuesTitle}
         </h2>
-        <Link
-          href="/admin/listings"
-          className={cn(panel, "mt-6 grid max-w-reading gap-1 p-6 t-fade hover:border-ink")}
-        >
+        <Link href="/admin/listings" className={cn(queueCard, "mt-6")}>
           <span className="t-h3">{m.listings.link}</span>
           <span>{m.listings.linkBody}</span>
           <span className="t-caption">
@@ -66,10 +63,7 @@ export default async function AdminPage() {
             })}
           </span>
         </Link>
-        <Link
-          href="/admin/nominations"
-          className={cn(panel, "mt-4 grid max-w-reading gap-1 p-6 t-fade hover:border-ink")}
-        >
+        <Link href="/admin/nominations" className={cn(queueCard, "mt-4")}>
           <span className="t-h3">{m.nominations.link}</span>
           <span>{m.nominations.linkBody}</span>
           <span className="t-caption">
@@ -78,10 +72,7 @@ export default async function AdminPage() {
             })}
           </span>
         </Link>
-        <Link
-          href="/admin/claims"
-          className={cn(panel, "mt-4 grid max-w-reading gap-1 p-6 t-fade hover:border-ink")}
-        >
+        <Link href="/admin/claims" className={cn(queueCard, "mt-4")}>
           <span className="t-h3">{m.claims.link}</span>
           <span>{m.claims.linkBody}</span>
           <span className="t-caption">

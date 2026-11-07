@@ -11,3 +11,5 @@ export const backLink = `t-label text-muted-foreground ${underlineLink}`
 /** An applied filter (COMPONENT-STATES §2 "Applied pill"): sage fill, ink label, a remove control at its end. */
 export const appliedPill =
   "inline-flex min-h-9 items-center gap-1 rounded-full bg-sage pr-1 pl-3 text-(length:--fs-small) font-medium text-ink"
+/** An admin queue's entry on the admin home (tickets 25, 32, 39): a panel that is one link. */
+export const queueCard = `${panel} grid max-w-reading gap-1 p-6 t-fade hover:border-ink`

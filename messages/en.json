@@ -106,6 +106,10 @@
       "subject": "About your claim for {shop}",
       "body": "An editor reviewed your request to manage the listing of {shop} and did not approve it.\n\nReason: {reason}\n\nYou can reply with more evidence: {link}"
     },
+    "ownershipEnded": {
+      "subject": "About {shop} on Print Shop Atlas",
+      "body": "An editor approved another account’s request to manage the listing of {shop}. You no longer manage it.\n\n{link}"
+    },
     "correctionReceived": {
       "subject": "We received your correction for {shop}",
       "body": "Thank you for your correction to the listing of {shop}. An editor reviews every change before it is published."
@@ -643,7 +647,7 @@
       "decisionTitle": "Decision",
       "decisionHelp": "Approving makes the claimant the listing’s owner at once. The claimant gets an email with the decision; a rejection includes your reason.",
       "reasonLabel": "Reason",
-      "reasonHelp": "3 to 500 characters, kept in the audit log. The claimant receives it by email.",
+      "reasonHelp": "3 to 500 characters, kept in the audit log. A claimant you reject receives it by email.",
       "noteLabel": "Internal note (optional)",
       "noteHelp": "Up to 2,000 characters, for editors and admins only. It is never emailed or shown to the claimant.",
       "overrideLabel": "Override reason",
@@ -665,7 +669,8 @@
         "conflict": "Someone decided this claim a moment ago. Its decision is below.",
         "invalid": "Give a reason of 3 to 500 characters, a note of at most 2,000, and an override reason only when approving.",
         "refused": "Your session can’t make this decision. Enter a code at two-step verification and try again."
-      }
+      },
+      "endedBadge": "Ownership ended"
     }
   },
   "claim": {
@@ -753,6 +758,7 @@
     "reasonLabel": "Reason from the editor",
     "approvedOn": "Approved · {date}",
     "rejectedOn": "Not approved · {date}",
-    "viewProfile": "View the profile"
+    "endedTitle": "You no longer manage {shop}.",
+    "endedLede": "An editor gave the listing to another account on {date}."
   }
 }

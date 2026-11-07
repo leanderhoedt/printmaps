@@ -8,7 +8,7 @@ import { staffSession } from "@/lib/auth/staff"
 import { decideClaim } from "@/lib/claims"
 import { appDb } from "@/lib/db/pool"
 import { publicTags } from "@/lib/listings"
-import { claimApprovedMail, claimNotApprovedMail } from "@/lib/mail/templates"
+import { claimApprovedMail, claimNotApprovedMail, ownershipEndedMail } from "@/lib/mail/templates"
 import { mailTransport } from "@/lib/mail/transport"
 import { siteUrl } from "@/lib/site-url"
 
@@ -16,7 +16,7 @@ import { siteUrl } from "@/lib/site-url"
 // action reads the staff decision itself, validates the form, and lets the database check the role and this live,
 // stepped-up session again and decide only a claim still pending. An approval changes the public profile ("Owner
 // claimed"), so its cache tags expire at once. The claimant consented to the decision mail when claiming; a rejection's
-// mail carries the reason, never the internal note.
+// mail carries the reason, never the internal note. An owner an override replaced is told, without the reason.
 
 const decision = z.object({
   claim: z.uuid(),
@@ -44,12 +44,21 @@ export async function decideClaimAction(form: FormData) {
     d.override,
   )
   if (result.outcome !== "done") redirect(`/admin/claims/${claim}?error=${result.outcome}`)
-  for (const tag of publicTags(result.shop!)) updateTag(tag)
+  if (d.decision === "approved") for (const tag of publicTags(result.shop!)) updateTag(tag)
   const link = new URL(`/dashboard/claims/${claim}`, siteUrl()).href
+  const transport = mailTransport()
   const mail =
     d.decision === "approved"
       ? claimApprovedMail(result.notify!, result.shopName!, link)
       : claimNotApprovedMail(result.notify!, result.shopName!, d.reason, link)
-  const sent = (await mailTransport().send(mail)).ok
+  const profile = new URL(`/shops/${result.shopSlug}`, siteUrl()).href
+  const sent = (
+    await Promise.all([
+      transport.send(mail),
+      ...result.ended.map((owner) =>
+        transport.send(ownershipEndedMail(owner, result.shopName!, profile)),
+      ),
+    ])
+  ).every((r) => r.ok)
   redirect(`/admin/claims/${claim}?done=${d.decision}${sent ? "Sent" : "Failed"}`)
 }

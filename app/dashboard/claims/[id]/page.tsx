@@ -1,4 +1,4 @@
-import { CheckIcon } from "lucide-react"
+import { CheckIcon, XIcon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
@@ -18,14 +18,16 @@ import { cn } from "@/lib/utils"
 
 // Ticket 33 (FR-025; COPY §8; the approved D-025 claim design): a claim's own page, for its claimant only. The stepper
 // Requested → Evidence → Editor review → Decision, and, when another account's request for the same listing is
-// pending, the competing-claim notice (never who). Anyone else, or an unknown id, gets the 404. The decision is 39's.
+// pending, the competing-claim notice (never who). Anyone else, or an unknown id, gets the 404. Ticket 39: the decision,
+// with the editor's reason for a rejection (never the internal note), and an ownership a later override ended.
 const m = messages.claim
 
 export const instant = false
 
-export const metadata: Metadata = { title: m.receivedTitle, robots: NOT_FOR_INDEX }
+export const metadata: Metadata = { title: m.stepsLabel, robots: NOT_FOR_INDEX }
 
-type Step = { label: string; detail: string; state: "done" | "current" | "todo" }
+/** A rejected decision is its own state (COMPONENT-STATES: error colour and the reason), never a tick. */
+type Step = { label: string; detail: string; state: "done" | "current" | "todo" | "rejected" }
 
 function Stepper({ steps }: { steps: Step[] }) {
   return (
@@ -34,7 +36,10 @@ function Stepper({ steps }: { steps: Step[] }) {
       className={cn(panel, "grid grid-cols-2 gap-5 p-5 md:grid-cols-4")}
     >
       {steps.map((step, i) => (
-        <li key={step.label} aria-current={step.state === "current" ? "step" : undefined}>
+        <li
+          key={step.label}
+          aria-current={step.state === "current" || step.state === "rejected" ? "step" : undefined}
+        >
           <span
             aria-hidden="true"
             className={cn(
@@ -42,9 +47,16 @@ function Stepper({ steps }: { steps: Step[] }) {
               step.state === "done" && "border-ink bg-ink text-paper",
               step.state === "current" && "border-primary bg-primary text-primary-foreground",
               step.state === "todo" && "border-ink bg-card",
+              step.state === "rejected" && "border-destructive bg-card text-destructive",
             )}
           >
-            {step.state === "done" ? <CheckIcon className="size-3.5" /> : i + 1}
+            {step.state === "done" ? (
+              <CheckIcon className="size-3.5" />
+            ) : step.state === "rejected" ? (
+              <XIcon className="size-3.5" />
+            ) : (
+              i + 1
+            )}
           </span>
           <p className="mt-2 font-semibold">{step.label}</p>
           <p className="text-(length:--fs-small) text-muted-foreground">{step.detail}</p>
@@ -71,7 +83,6 @@ export default async function ClaimStatusPage({
   if (!claim) notFound()
   const shop = await getPublishedShop(claim.shopSlug)
   const mailFailed = (await searchParams).mail === "failed"
-  // Ticket 39: once decided, the decision and, for a rejection, the editor's reason (never the internal note).
   const decided =
     claim.status !== "pending" && claim.decidedAt ? claim.decidedAt.slice(0, 10) : null
   const steps: Step[] = [
@@ -90,13 +101,14 @@ export default async function ClaimStatusPage({
           detail: format(claim.status === "approved" ? m.approvedOn : m.rejectedOn, {
             date: formatDate(decided),
           }),
-          state: "done",
+          state: claim.status === "approved" ? "done" : "rejected",
         }
       : { label: m.steps.decision, detail: m.noDecision, state: "todo" },
   ]
+  const shopName = shop?.name ?? claim.shopSlug
   const title =
     claim.status === "approved"
-      ? format(m.approvedTitle, { shop: shop?.name ?? claim.shopSlug })
+      ? format(claim.endedAt ? m.endedTitle : m.approvedTitle, { shop: shopName })
       : claim.status === "rejected"
         ? m.rejectedTitle
         : claim.competing
@@ -108,7 +120,11 @@ export default async function ClaimStatusPage({
       <p className="t-label text-muted-foreground">{decided ? m.decisionEyebrow : m.reviewStep}</p>
       <h1 className="t-h1 mt-4 break-words">{title}</h1>
       {claim.status === "approved" ? (
-        <p className="t-lede mt-4">{m.approvedLede}</p>
+        <p className="t-lede mt-4">
+          {claim.endedAt
+            ? format(m.endedLede, { date: formatDate(claim.endedAt.slice(0, 10)) })
+            : m.approvedLede}
+        </p>
       ) : claim.status === "rejected" ? (
         <div className={cn(panel, "mt-4 grid gap-1 p-5")}>
           <p className="t-label text-muted-foreground">{m.reasonLabel}</p>

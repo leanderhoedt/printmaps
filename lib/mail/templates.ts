@@ -36,6 +36,7 @@ const {
   claimApproved,
   claimNotApproved,
   correctionReceived,
+  ownershipEnded,
   nominationNotAdded,
   profileLive,
 } = messages.mail
@@ -52,6 +53,9 @@ export const claimApprovedMail = (to: string, shop: string, link: string) =>
   mail(claimApproved, to, { shop, link })
 export const claimNotApprovedMail = (to: string, shop: string, reason: string, link: string) =>
   mail(claimNotApproved, to, { shop, reason, link })
+// To an owner whose membership an editor's override ended (ticket 39): restrained, with the profile's link.
+export const ownershipEndedMail = (to: string, shop: string, link: string) =>
+  mail(ownershipEnded, to, { shop, link })
 export const correctionReceivedMail = (to: string, shop: string) =>
   mail(correctionReceived, to, { shop })
 export const profileLiveMail = (to: string, shop: string, link: string) =>

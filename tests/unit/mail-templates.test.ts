@@ -7,6 +7,7 @@ import {
   correctionReceivedMail,
   nominationNotAddedMail,
   nominationReceivedMail,
+  ownershipEndedMail,
   profileLiveMail,
   signInLinkMail,
 } from "../../lib/mail/templates"
@@ -28,6 +29,7 @@ const mails = {
   claimNotApproved: claimNotApprovedMail("a@b.example", SHOP, "No evidence of employment.", LINK),
   correctionReceived: correctionReceivedMail("a@b.example", SHOP),
   profileLive: profileLiveMail("a@b.example", SHOP, LINK),
+  ownershipEnded: ownershipEndedMail("a@b.example", SHOP, LINK),
 }
 
 describe("transactional mail templates", () => {
@@ -41,6 +43,7 @@ describe("transactional mail templates", () => {
       claimNotApproved: "About your claim for Demo Print House 01",
       correctionReceived: "We received your correction for Demo Print House 01",
       profileLive: "Your print shop profile is live on Print Shop Atlas",
+      ownershipEnded: "About Demo Print House 01 on Print Shop Atlas",
     })
   })
 

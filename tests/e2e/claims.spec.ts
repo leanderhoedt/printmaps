@@ -59,7 +59,7 @@ test("an owner claims an unclaimed profile: entry, sign-in, evidence, received; 
 
   // Signed out: step 1 is the sign-in, beside the listing, and the mailed link comes back to the evidence step.
   await expect(page).toHaveURL(/\/shops\/demo-quick-print-10\/claim\/sign-in$/)
-  await expect(page.getByText("Step 1 of 3 · Sign in")).toBeVisible()
+  await expect(page.getByText("Step 1 of 3 · Sign in", { exact: true })).toBeVisible()
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Enter your work email.")
   await expect(page.getByLabel("Work email")).toHaveAccessibleDescription(
     "An address at your shop’s own website domain helps the review, but it’s only one signal.",
@@ -115,7 +115,7 @@ test("the claim steps are accessible, fit at every width in light and dark, and 
   page,
 }, info) => {
   once(info)
-  test.slow()
+  test.setTimeout(240_000) // about 70 axe scans
   const sweep = async (heading: string) => {
     for (const colorScheme of ["light", "dark"] as const)
       for (const width of [360, 390, 768, 1280, 1440]) {
@@ -179,6 +179,13 @@ test("the claim steps are accessible, fit at every width in light and dark, and 
   await page.reload()
   await expect(page.getByRole("main")).toContainText("Reason from the editor")
   await sweep("Claim not approved.")
+  // Approved, then ended by a later override (set as the database would).
+  await admin.query(
+    `update public.claims set status = 'approved', decision_reason = 'Checked', ended_at = now() where id = $1`,
+    [claimId],
+  )
+  await page.reload()
+  await sweep("You no longer manage Demo Home Studio 14.")
 })
 
 test("a claim page of a claimed or unpublished listing, and an unknown claim, are the 404", async ({
