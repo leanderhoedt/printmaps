@@ -1266,3 +1266,32 @@ Content: ticket 11 (`.scratch/atlas-v1/issues/11-map-to-profile-tracer.md`) and 
 | Clustering, Esc focus, the unavailable note and marker names belong to ticket 18 | 1 | Medium (scope) | Built here at the owner's request; ticket 18's remainder recorded there |
 
 Changed tests: `tests/integration/discovery.test.ts` reach test now checks every column (`marker_lng`, `marker_lat` added); `tests/e2e/explore.spec.ts` unchanged; new `tests/e2e/map.spec.ts` (E2E-SKIPS: 2 once-only tests and 2 desktop-only interactions).
+
+## t15-pagination-api
+
+Content: ticket 15 (`.scratch/atlas-v1/issues/15-pagination-sort-api-limits.md`) and the owner's pagination requirements of 2026-11-07. Migration 0008: `search_shops` pages by keyset on the ranking's own order keys, sorts by name on request, takes a lng/lat box (ADR-0005 §5 for city-level and hidden listings), returns the scope total and the rows remaining, and cuts far shops with a degree box before any distance is measured. Explore: a Sort native select (relevance, distance, name) in the link, cursor pages numbered on ("Showing 6–10 of 17.", "Show the next 5", "Back to the start"), a past-the-end panel, widening that starts over. `/api/shops`: the same search, zod-validated parameters with hard limits, 400s that name the parameter, public fields only, `no-store`.
+
+| Field | Value |
+|---|---|
+| Commits | `80f0934` (SQL), `52ef760` (Explore), `337ff02` (API), `c6a89ee` (docs), `c003082` (review fixes) and this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1, Postgres 18.6) | On `c003082`: `pnpm db:reset` 0; `pnpm check` 0 (276 unit); `pnpm test:db` 0 (58 pgTAP); `pnpm test:integration` 0 (126); `pnpm exec playwright test --workers=3` (rebuilds, :3100): 667 passed, 261 skipped (classified in E2E-SKIPS), 0 failed, no DB timeout in the server log; `pnpm budget` 0 (/explore 200.9 kB gzip, limit 211.5 kB); `pnpm secrets:scan` no leaks. After the last low fixes (a hidden-input key, docs): `pnpm check` 0 (276) and `tests/e2e/pages.spec.ts` on all 12 projects, 19 passed, 45 skipped, 0 failed |
+| Scale | `docs/review/evidence/15-pagination/search-scale.md`: the default 15 km search 21 ms at 5,000 synthetic shops and 82 ms at 20,000 (240 ms before the degree-box cut); everywhere by name 72 / 287 ms; a box 5 / 17 ms; rolled back, nothing kept |
+| Visual QA | Page 2 at 1440 light and 390 dark (not committed): the Sort control sits under the count in the brand's compact select; numbering, map markers and the ordered list's `start` continue from 6; the page links follow the cards. Weak, recorded: the page links replace the list rather than append to it (owner draft, COPY §5) |
+| Review | Two axes, then a re-review of the fix commit. First pass: Standards one high (the route's hand-written validation instead of zod, docs/03), mediums (inherited names such as `constructor` passed as known; the route duplicating the link parser with a different place cap); Spec one high (widening from a later page kept the cursor), mediums (a page past the end reported total 0; GIST and EXPLAIN baseline not met or recorded; zod). All fixed with tests. Re-review: no critical, high or medium on either axis |
+| Landed | By `but land t15-pagination-api --yes` after `but pull --check` |
+
+| Finding | Pass | Severity | Outcome |
+|---|---|---|---|
+| Widen link carried the cursor into the wider scope | Spec 1 | High | `cursor: undefined`; e2e "widening the scope from a later page starts the wider list from its start" |
+| Hand-written API validation, not zod (docs/03) | Standards 1 | High | `parseApiQuery` with zod `strictObject` in `lib/discovery/query.ts`, beside the link parser |
+| `key in HELP` accepted `constructor`, `toString` | Standards 1 | Medium | Null-prototype parameters and a strict schema; e2e cases. Next.js drops a bare `__proto__` key before the route (verified on a built server) |
+| Route duplicated the parser; place cap 100 against 80 | Standards 1 | Medium | One module; 80 for both |
+| Page past the end reported total 0 | Spec 1 | Medium | The scope total is read again; Explore shows a past-the-end panel; integration and e2e tests |
+| No GIST index, no recorded deferral | Spec 1 | Medium | Deferral, trigger and timings recorded in docs/03 PostGIS and the evidence file |
+| Gazetteer read outside the 503 path; Sort form without a loading state; repeated sort switch; terse cursor fields; `findPlace` misplaced; name keys capped at 200; the form rebuilding the link by hand | Standards 1 | Low | Fixed |
+| docs/03 over-claimed what the cursor guarantees; COMPONENT-STATES still says "Show more"; the ticket 20 count | Spec 1 | Low | Docs state the guarantee exactly; a note for the owner; hand-off |
+| Stale hand-offs to 12 and 13; new strings missing from COPY; 400s list faults in two rounds; hidden-input keys would collide with repeated facets | Re-review | Low | Fixed (docs/03 says how issues are listed) |
+| Three names for one radius (`within`, `radiusKm`, `within_km`); the sort-note ternary; the search form's literal 80 (importing the constant would pull zod into the browser); a forged past-the-end cursor runs the search twice | Re-review | Low | Kept and recorded: each name matches its surface (page link, API, SQL); the 2 s statement timeout bounds the cost, and rate limiting is ticket 64 |
+| `pageSize` in the Explore link; suggestions in the 400; `at` forgeable; `retry-after` on 503 | Spec 1 | Low (scope) | Kept: page size is the API's parameter on the page too (it makes pages testable with 17 fixtures); `at` only numbers the list |
+
+Changed tests: `tests/integration/discovery.test.ts` (reach test: `name_key`, `remaining`; new "Pages, sort and box", 7 tests); `tests/unit/discovery-query.test.ts` (sort, page size, cursor and `parseApiQuery`); new `tests/e2e/api.spec.ts` and `tests/e2e/pages.spec.ts`; `db/tests/public_access.test.sql` (the new signature in the allowlist).

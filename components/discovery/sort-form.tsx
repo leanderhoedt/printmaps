@@ -38,7 +38,7 @@ export function SortForm({
       className="flex flex-wrap items-center gap-2"
     >
       {keep.map(([name, value]) => (
-        <input key={name} type="hidden" name={name} value={value} />
+        <input key={`${name}=${value}`} type="hidden" name={name} value={value} />
       ))}
       <Label htmlFor="sort">{m.sortLabel}</Label>
       <NativeSelect

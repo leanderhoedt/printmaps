@@ -29,4 +29,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
-- **Hand-off from ticket 15 (Claude, 2026-11-07):** the text-relevance tier is the first order key (ADR-0005 §3), so it must join the cursor: add it to `search_shops`' keyset tuple and to `Cursor` (`lib/discovery/query.ts`), and only then do Relevance and Distance differ (today both use `by: "distance"`). `/api/shops` rejects `q` as unsupported until this ticket adds it to `HELP` in `app/api/shops/route.ts` with the TEST-SEAMS cap (≤ 100 characters, 101 → 400).
+- **Hand-off from ticket 15 (Claude, 2026-11-07):** the text-relevance tier is the first order key (ADR-0005 §3), so it must join the cursor: add it to `search_shops`' keyset tuple and to `Cursor` (`lib/discovery/query.ts`), and only then do Relevance and Distance differ (today both use `by: "distance"`). `/api/shops` rejects `q` as unsupported until this ticket adds it to `API_PARAMS` and `API_HELP` in `lib/discovery/query.ts` (`parseApiQuery`) with the TEST-SEAMS cap (≤ 100 characters, 101 → 400).
