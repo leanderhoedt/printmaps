@@ -10,6 +10,8 @@ export const ENUMS = {
   evidence_level: ["imported", "owner_declared", "editor_verified"],
   app_role: ["editor", "admin"],
   submission_status: ["pending", "approved", "rejected"],
+  claim_role: ["owner", "manager", "employee", "other"],
+  claim_request_status: ["pending", "approved", "rejected"],
 } as const
 
 export type Enum<K extends keyof typeof ENUMS> = (typeof ENUMS)[K][number]

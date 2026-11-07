@@ -16,6 +16,15 @@ export const appAuth = () => auth(authDb)
 
 export type VerifiedUser = { id: string; email: string }
 
+/** The signed-in account with its session's token, which the database checks itself (claims, ticket 33), or null. */
+export async function accountSession(): Promise<(VerifiedUser & { sessionToken: string }) | null> {
+  await connection() // request time, never prerendered
+  const session = await appAuth().api.getSession({ headers: await headers() })
+  return session
+    ? { id: session.user.id, email: session.user.email, sessionToken: session.session.token }
+    : null
+}
+
 /** The signed-in user, verified against the session table, or null. */
 export async function verifiedUser(): Promise<VerifiedUser | null> {
   await connection() // request time, never prerendered

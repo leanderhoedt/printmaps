@@ -3,6 +3,7 @@ import "server-only"
 import { fingerprint } from "@/lib/abuse"
 import { issueLinkToken, type Auth } from "@/lib/auth/auth"
 import type { CaptchaVerifier } from "@/lib/auth/captcha"
+import { safeNext } from "@/lib/auth/redirect"
 import type { Db } from "@/lib/db/pool"
 import { signInLinkMail } from "@/lib/mail/templates"
 import type { MailTransport } from "@/lib/mail/transport"
@@ -36,7 +37,7 @@ export type SignInDeps = {
 }
 
 export async function requestSignInLink(
-  input: { email: unknown; captchaToken: unknown },
+  input: { email: unknown; captchaToken: unknown; next?: unknown },
   ip: string,
   deps: SignInDeps,
 ): Promise<SignInState> {
@@ -74,6 +75,9 @@ export async function requestSignInLink(
   }
   callback.searchParams.set("token", token)
   callback.searchParams.set("email", email) // shown on the confirm page, and checked against the verified user
+  // Where to continue after signing in (a claim, ticket 33): a same-site path only, checked again on the confirm page.
+  const next = safeNext(input.next, "")
+  if (next) callback.searchParams.set("next", next)
   const sent = await deps.transport.send(signInLinkMail(email, callback.href))
   // An unsent token is never used and expires within the hour; no account was made for it.
   return sent.ok ? { status: "sent", email } : failed("mail", sent.reason)

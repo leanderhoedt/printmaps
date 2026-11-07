@@ -18,7 +18,11 @@ import { mailTransport } from "@/lib/mail/transport"
 export async function requestLink(_previous: SignInState, form: FormData): Promise<SignInState> {
   const ip = clientIp(await headers())
   return requestSignInLink(
-    { email: form.get("email"), captchaToken: form.get("cf-turnstile-response") },
+    {
+      email: form.get("email"),
+      captchaToken: form.get("cf-turnstile-response"),
+      next: form.get("next"),
+    },
     ip,
     {
       auth: appAuth(),

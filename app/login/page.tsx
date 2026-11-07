@@ -1,10 +1,12 @@
 import type { Metadata } from "next"
+import { redirect } from "next/navigation"
 import { Suspense } from "react"
 
 import { signOut } from "@/app/login/actions"
 import { SignInForm, SignInIntro } from "@/components/auth/sign-in-form"
 import { ContourField } from "@/components/brand/contour-field"
 import { Button } from "@/components/ui/button"
+import { safeNext } from "@/lib/auth/redirect"
 import { verifiedUser } from "@/lib/auth/server"
 import { around, messages } from "@/lib/messages"
 import { SITE_ROBOTS } from "@/lib/seo"
@@ -29,10 +31,18 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
 
 async function SessionPanel({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
   const user = await verifiedUser()
-  if (!user) {
-    const { link } = await searchParams
-    return <SignInForm linkInvalid={link === "invalid"} contour={<ContourField seed="inbox" />} />
-  }
+  const { link, next: raw } = await searchParams
+  // Where to go after signing in, such as a claim's evidence step (ticket 33); a same-site path only.
+  const next = safeNext(raw, "") || undefined
+  if (user && next) redirect(next)
+  if (!user)
+    return (
+      <SignInForm
+        linkInvalid={link === "invalid"}
+        contour={<ContourField seed="inbox" />}
+        next={next}
+      />
+    )
   const [before, after] = around(messages.auth.signedInBody, "email")
   const signedInAs = `${before}${user.email}${after}`
   return (

@@ -18,9 +18,10 @@ export async function proxy(request: NextRequest) {
   if (path === "/admin" || path.startsWith("/admin/")) return guardAdmin(request)
   if (path.startsWith("/places/")) return routePlace(request)
   if (path.startsWith("/capabilities/")) return routeCapability(request)
-  const slug = request.nextUrl.pathname.split("/")[2] ?? ""
+  const [, , slug = "", sub] = request.nextUrl.pathname.split("/")
   try {
-    if (await isPublishedSlug(slug)) return NextResponse.next()
+    // A claim page (ticket 33) exists only while the listing is unclaimed.
+    if (await isPublishedSlug(slug, sub === "claim")) return NextResponse.next()
   } catch (error) {
     // Fail closed: never serve a cached profile whose status could not be checked (FR-048).
     console.error("Listing status check failed", error instanceof Error ? error.message : error)

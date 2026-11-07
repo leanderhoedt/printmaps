@@ -58,6 +58,7 @@ function useAttempt(state: SignInState) {
 function LinkSent(props: {
   attempt: number
   email: string
+  next?: string
   action: (form: FormData) => void
   pending: boolean
   restart: () => void
@@ -86,6 +87,7 @@ function LinkSent(props: {
         <div className="relative mt-2 flex flex-wrap items-center gap-3">
           <form action={props.action}>
             <input type="hidden" name="email" value={props.email} />
+            {props.next ? <input type="hidden" name="next" value={props.next} /> : null}
             <TurnstileField key={props.attempt} />
             <Button
               type="submit"
@@ -117,10 +119,12 @@ function SignInFlow({
   linkInvalid,
   restart,
   contour,
+  next,
 }: {
   linkInvalid: boolean
   restart: () => void
   contour: ReactNode
+  next?: string
 }) {
   const [state, action, pending] = useActionState(requestLink, { status: "idle" } as SignInState)
   const attempt = useAttempt(state)
@@ -129,6 +133,7 @@ function SignInFlow({
       <LinkSent
         attempt={attempt}
         email={state.email}
+        next={next}
         action={action}
         pending={pending}
         restart={restart}
@@ -140,6 +145,7 @@ function SignInFlow({
     <>
       <SignInIntro />
       <form action={action} className="mt-8 grid max-w-reading gap-5">
+        {next ? <input type="hidden" name="next" value={next} /> : null}
         <SignInNotice state={state} linkInvalid={linkInvalid} />
         <div className="grid gap-2">
           <Label htmlFor="email">{messages.auth.emailLabel}</Label>
@@ -169,8 +175,19 @@ function SignInFlow({
   )
 }
 
-/** "Use a different email" starts the flow again with an empty form. */
-export function SignInForm({ linkInvalid, contour }: { linkInvalid: boolean; contour: ReactNode }) {
+/**
+ * "Use a different email" starts the flow again with an empty form. `next` is where the mailed link continues after
+ * signing in (a same-site path, checked on the server).
+ */
+export function SignInForm({
+  linkInvalid,
+  contour,
+  next,
+}: {
+  linkInvalid: boolean
+  contour: ReactNode
+  next?: string
+}) {
   const [round, setRound] = useState(0)
   return (
     <SignInFlow
@@ -178,6 +195,7 @@ export function SignInForm({ linkInvalid, contour }: { linkInvalid: boolean; con
       linkInvalid={linkInvalid && round === 0}
       restart={() => setRound((r) => r + 1)}
       contour={contour}
+      next={next}
     />
   )
 }

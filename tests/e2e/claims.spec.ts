@@ -1,0 +1,146 @@
+import type { Page } from "@playwright/test"
+import pg from "pg"
+
+import { expect, test } from "./fixtures"
+import { expectAccessible, expectNoOverflow, once } from "./helpers"
+import { mailedLink, mailedText, ownClientIp } from "./mail"
+
+// Ticket 33 (FR-025, FR-014, FR-031; COPY §8; TEST-SEAMS S3; scenario 6 part): from an unclaimed profile, an owner
+// starts a claim, signs in by the mailed link, comes back to the evidence step, and files the claim; it stays pending
+// and the profile is unchanged. A competing request shows the notice, never who. Claims are private and change
+// nothing public, so these run with the other tests; each makes its own accounts and deletes them.
+const admin = new pg.Pool({ connectionString: process.env.DATABASE_URL_ADMIN, max: 2 })
+const D10 = "d0000000-0000-4000-8000-000000000010"
+const stamp = Date.now()
+const emails: string[] = []
+test.afterAll(async () => {
+  await admin.query('delete from auth."user" where email = any($1)', [emails]) // their claims go with them
+  await admin.end()
+})
+test.use({ contextOptions: { reducedMotion: "reduce" } })
+
+/** Signs in through /login with `next`, the mailed link and the confirm button; lands on `next`. */
+async function signInTo(page: Page, email: string) {
+  emails.push(email)
+  await ownClientIp(page)
+  await page.getByLabel("Work email").fill(email)
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click()
+  await expect(page.getByRole("status").getByRole("heading", { level: 1 })).toHaveText(
+    "Check your inbox.",
+  )
+  const link = await mailedLink(email)
+  await page.goto(`${link.pathname}${link.search}`)
+  await page.getByRole("button", { name: "Sign in" }).click()
+}
+
+test("an owner claims an unclaimed profile: entry, sign-in, evidence, received; nothing public changes", async ({
+  page,
+}, info) => {
+  once(info)
+  test.setTimeout(90_000)
+  // The profile's text once it runs (Share… appears when the browser can share), to compare after the claim.
+  const profileText = async () => {
+    await page.goto("/shops/demo-quick-print-10")
+    await expect(page.getByRole("button", { name: "Share…" })).toBeVisible()
+    return page.getByRole("main").innerText()
+  }
+  const before = await profileText()
+  await expect(page.getByRole("heading", { name: "Not claimed yet" })).toBeVisible()
+  await page.getByRole("link", { name: "Own this shop? Claim it." }).click()
+
+  // Entry: what claiming is and is not, and the neutrality line (BRAND-VALIDATION §6, FR-031).
+  await expect(page).toHaveURL(/\/shops\/demo-quick-print-10\/claim$/)
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Claim Demo Quick Print 10.")
+  await expect(
+    page.getByText("Free. You never need PREPTA to claim, edit or be listed."),
+  ).toBeVisible()
+  await expect(page.getByRole("heading", { name: "What claiming is not" })).toBeVisible()
+  await page.getByRole("link", { name: "Start claim" }).click()
+
+  // Signed out: sign-in first, and the mailed link comes back to the evidence step.
+  await expect(page).toHaveURL(/\/login\?next=/)
+  const email = `owner-${stamp}@demo-quick-print-10.example` // at the shop's website host
+  await signInTo(page, email)
+  await expect(page).toHaveURL(/\/shops\/demo-quick-print-10\/claim\/evidence$/)
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Show us you represent Demo Quick Print 10.",
+  )
+  const domain = page.getByRole("checkbox", { name: /Email at the shop’s website domain/ })
+  await expect(domain).toBeEnabled() // the address is at demo-quick-print-10.example
+  await expect(page.getByRole("checkbox", { name: /callback/ })).toBeDisabled() // no public number on record
+  await expect(
+    page.getByRole("checkbox", { name: "Occasional news from Print Shop Atlas" }),
+  ).not.toBeChecked()
+  await page.getByLabel("Your role").selectOption("owner")
+  await domain.click()
+  await page.getByLabel("Notes for the editor (optional)").fill("I run the shop with my partner.")
+  await page.getByRole("checkbox", { name: "Email me about this claim" }).click()
+  await page.getByRole("button", { name: "Submit claim" }).click()
+
+  // Received: pending, the stepper, and the mail with the claim's page.
+  await expect(page).toHaveURL(/\/dashboard\/claims\/[0-9a-f-]{36}$/)
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Claim received.")
+  await expect(page.getByRole("list", { name: "Claim progress" })).toContainText("Editor review")
+  const claimPage = new URL(page.url()).pathname
+  expect(await mailedText(email, "We received your claim for Demo Quick Print 10")).toContain(
+    claimPage,
+  )
+  // Scenario 6 (part): nothing public changes.
+  expect(await profileText()).toBe(before)
+  await page.goto(claimPage)
+
+  // A competing request (another account's, filed as the database would): the notice, never who.
+  const rival = `rival-${stamp}@claims-e2e.example.test`
+  emails.push(rival)
+  await admin.query(
+    `with u as (insert into auth."user" (email, "emailVerified") values ($1, true) returning id)
+     insert into public.claims (shop_id, user_id, role) select $2, id, 'manager' from u`,
+    [rival, D10],
+  )
+  await page.reload()
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your claim is in review.")
+  await expect(page.getByRole("status")).toContainText(
+    "Another request for this business is under review.",
+  )
+  await expect(page.getByRole("main")).not.toContainText(rival)
+  await expectAccessible(page)
+})
+
+test("the claim pages are accessible and fit at every width, light and dark", async ({
+  page,
+}, info) => {
+  once(info)
+  test.slow()
+  const sweep = async (heading: string) => {
+    for (const colorScheme of ["light", "dark"] as const)
+      for (const width of [360, 390, 768, 1280, 1440]) {
+        await page.emulateMedia({ colorScheme })
+        await page.setViewportSize({ width, height: 900 })
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading)
+        await expectNoOverflow(page)
+        await expectAccessible(page)
+      }
+    await page.setViewportSize({ width: 1440, height: 900 })
+  }
+  await page.goto("/shops/demo-quick-print-10/claim")
+  await sweep("Claim Demo Quick Print 10.")
+  await page.goto("/login?next=/shops/demo-quick-print-10/claim/evidence")
+  await signInTo(page, `widths-${stamp}@claims-e2e.example.test`)
+  await expect(page).toHaveURL(/\/claim\/evidence$/)
+  // The error state the server answers when the browser's own checks are bypassed.
+  await page.goto("/shops/demo-quick-print-10/claim/evidence?error=role")
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("There’s 1 problem")
+  await sweep("Show us you represent Demo Quick Print 10.")
+})
+
+test("a claimed listing has no claim page; another account's claim is a 404", async ({
+  page,
+  request,
+}, info) => {
+  once(info)
+  expect((await request.get("/shops/demo-print-house-01/claim")).status()).toBe(404) // already claimed
+  expect((await request.get("/shops/demo-draft-17/claim")).status()).toBe(404) // not published
+  await page.goto("/login?next=/dashboard/claims/0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f")
+  await signInTo(page, `stranger-${stamp}@claims-e2e.example.test`)
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page isn’t available.")
+})

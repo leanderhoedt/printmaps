@@ -1,4 +1,10 @@
-import { ExternalLinkIcon, FileCheckIcon, KeyRoundIcon, Share2Icon } from "lucide-react"
+import {
+  ExternalLinkIcon,
+  FileCheckIcon,
+  KeyRoundIcon,
+  UserRoundIcon,
+  Share2Icon,
+} from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -186,6 +192,26 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
                 {format(m.claimedSince, { date: formatDate(claim.since) })}
               </p>
               <p className="mt-3 text-(length:--fs-small)">{m.claimedBody}</p>
+            </div>
+          </section>
+        ) : shop.claimStatus === "unclaimed" ? (
+          // Ticket 33: the unclaimed card (spec §6, COPY §7), with the way to claim.
+          <section aria-labelledby="unclaimed" className={cn(panel, "flex gap-4 p-5")}>
+            <SignalIcon>
+              <UserRoundIcon className="size-4" />
+            </SignalIcon>
+            <div>
+              <h2 id="unclaimed" className={cardTitle}>
+                {m.unclaimedTitle}
+              </h2>
+              <p className="t-label text-muted-foreground">{m.unclaimedLabel}</p>
+              <p className="mt-3 text-(length:--fs-small)">{m.unclaimedBody}</p>
+              <Link
+                href={`/shops/${shop.slug}/claim`}
+                className={cn("mt-3 inline-block text-(length:--fs-small)", underlineLink)}
+              >
+                {m.unclaimedLink}
+              </Link>
             </div>
           </section>
         ) : null}

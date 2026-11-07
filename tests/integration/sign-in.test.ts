@@ -170,6 +170,21 @@ describe("requesting a sign-in link", () => {
     expect(JSON.stringify(stored)).not.toContain(token)
   })
 
+  it("carries a same-site path to continue to, and drops anything else (ticket 33)", async () => {
+    const transport = new FakeTransport()
+    const ask = (name: string, next: unknown) =>
+      requestSignInLink(
+        { email: address(name), captchaToken: "test", next },
+        "198.51.100.15",
+        deps(transport),
+      )
+    await ask("next-claim", "/shops/demo-quick-print-10/claim/evidence")
+    await ask("next-elsewhere", "//evil.example/claim")
+    await ask("next-none", undefined)
+    const nexts = transport.sent.map((mail) => linkIn(mail.text).searchParams.get("next"))
+    expect(nexts).toEqual(["/shops/demo-quick-print-10/claim/evidence", null, null])
+  })
+
   it("a link expires after 60 minutes", async () => {
     const email = address("expired")
     const transport = new FakeTransport()
