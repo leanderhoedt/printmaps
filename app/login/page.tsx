@@ -7,10 +7,14 @@ import { ContourField } from "@/components/brand/contour-field"
 import { Button } from "@/components/ui/button"
 import { verifiedUser } from "@/lib/auth/server"
 import { around, messages } from "@/lib/messages"
+import { SITE_ROBOTS } from "@/lib/seo"
 
 // Ticket 07 (FR-024): owners sign in with a one-time email link. Discovery never needs this page. The session is read
 // at request time, so it streams in behind Suspense; the fallback is the same heading and lede.
-export const metadata: Metadata = { title: messages.auth.title, robots: { index: false } }
+export const metadata: Metadata = {
+  title: messages.auth.title,
+  robots: { ...SITE_ROBOTS, index: false },
+}
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (

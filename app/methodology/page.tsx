@@ -8,7 +8,11 @@ import { messages } from "@/lib/messages"
 // distance and its limits, corrections. Copy: content/pages/methodology.md.
 const page = readEditorialPage("methodology")
 
-export const metadata: Metadata = { title: messages.footer.methodology, description: page.lede }
+export const metadata: Metadata = {
+  alternates: { canonical: "/methodology" },
+  title: messages.footer.methodology,
+  description: page.lede,
+}
 
 export default function MethodologyPage() {
   return <EditorialArticle eyebrow={messages.footer.methodology} page={page} />

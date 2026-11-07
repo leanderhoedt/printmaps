@@ -6,7 +6,10 @@ import { Button } from "@/components/ui/button"
 import { messages } from "@/lib/messages"
 
 // Ticket 29: the Open Graph title (COPY §10); the image is app/opengraph-image.tsx.
-export const metadata: Metadata = { openGraph: { title: messages.og.homeTitle } }
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: { title: messages.og.homeTitle },
+}
 
 export default function Home() {
   return (

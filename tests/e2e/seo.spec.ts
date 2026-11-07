@@ -17,15 +17,23 @@ test("the sitemap lists the public pages and exactly the published profiles", as
   expect(urls.every((url) => url.startsWith(`${SITE}/`))).toBe(true)
   for (const page of ["/", "/explore", "/about", "/methodology", "/press"])
     expect(urls).toContain(new URL(page, SITE).href)
+  expect(urls).not.toContain(new URL("/add-shop", SITE).href) // a form, not a page to find
   // The published set, as the public API lists it (published listings only, every place).
   const api = (await (await request.get("/api/shops?pageSize=50&sort=name")).json()) as {
     items: { slug: string }[]
+    nextCursor: string | null
   }
+  expect(api.nextCursor).toBeNull() // one page holds every published fixture
   const profiles = urls
     .filter((url) => url.includes("/shops/"))
     .map((url) => url.split("/shops/")[1])
   expect(profiles.sort()).toEqual(api.items.map((i) => i.slug).sort())
-  for (const hidden of ["demo-suppressed-15", "demo-draft-17"])
+  for (const hidden of [
+    "demo-suppressed-15",
+    "demo-archived-16",
+    "demo-draft-17",
+    "demo-merged-20",
+  ])
     expect(profiles).not.toContain(hidden)
 })
 

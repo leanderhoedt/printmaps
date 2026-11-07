@@ -6,12 +6,13 @@ import { confirmSignIn } from "@/app/login/actions"
 import { Button } from "@/components/ui/button"
 import { normalizeEmail } from "@/lib/auth/sign-in"
 import { around, messages } from "@/lib/messages"
+import { SITE_ROBOTS } from "@/lib/seo"
 
 // Ticket 07: the link in the sign-in mail opens this page. Opening it changes nothing (mail scanners open links too);
 // the button posts the token to `confirmSignIn`. No third-party request, and no referrer, so the token stays here.
 export const metadata: Metadata = {
   title: messages.auth.confirmTitle,
-  robots: { index: false },
+  robots: { ...SITE_ROBOTS, index: false },
   referrer: "no-referrer",
 }
 

@@ -9,7 +9,11 @@ import { messages } from "@/lib/messages"
 // Ticket 46, FR-044: the press kit. Copy: content/pages/press.md; logo files: lib/press.ts.
 const page = readEditorialPage("press")
 
-export const metadata: Metadata = { title: page.title, description: page.lede }
+export const metadata: Metadata = {
+  alternates: { canonical: "/press" },
+  title: page.title,
+  description: page.lede,
+}
 
 export default function PressPage() {
   return (
