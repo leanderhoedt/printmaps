@@ -18,7 +18,6 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
-import { exploreHref } from "@/lib/discovery/query"
 import { safeExternalUrl } from "@/lib/external-link"
 import { format, messages } from "@/lib/messages"
 import { evidenceLabel, formatDate } from "@/lib/shops/capability-labels"
@@ -122,7 +121,10 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
           <BreadcrumbSeparator />
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
-              <Link href={exploreHref({ place: shop.placeSlug })}>{shop.place}</Link>
+              {/* The place's own page (ticket 40), which links on to the map. */}
+              <Link href={`/places/${shop.country.toLowerCase()}/${shop.placeSlug}`}>
+                {shop.place}
+              </Link>
             </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />

@@ -126,6 +126,9 @@ test("an editor publishes D17, suppresses and restores D01, and changes a precis
   const goneImage = await request.get("/shops/demo-print-house-01/opengraph-image")
   expect(goneImage.status()).toBe(404)
   expect(await goneImage.text()).toBe(await unknownImage.text())
+  // Its place page lists one shop fewer (ticket 40).
+  const ghent = await (await request.get("/places/be/ghent")).text()
+  expect(ghent).not.toContain("Demo Print House 01")
   // And its sitemap entry (ticket 30).
   expect(await (await request.get("/sitemap.xml")).text()).not.toContain(
     "/shops/demo-print-house-01<",

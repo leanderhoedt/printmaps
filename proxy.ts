@@ -4,6 +4,7 @@ import { appAuth } from "@/lib/auth/server"
 import { readStaffSession } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
 import { messages } from "@/lib/messages"
+import { findPlacePage, hasPublishedShop } from "@/lib/place-pages"
 import { isPublishedSlug } from "@/lib/shops/listing-status"
 import { siteUrl } from "@/lib/site-url"
 
@@ -14,20 +15,47 @@ import { siteUrl } from "@/lib/site-url"
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname
   if (path === "/admin" || path.startsWith("/admin/")) return guardAdmin(request)
+  if (path.startsWith("/places/")) return routePlace(request)
   const slug = request.nextUrl.pathname.split("/")[2] ?? ""
   try {
     if (await isPublishedSlug(slug)) return NextResponse.next()
   } catch (error) {
     // Fail closed: never serve a cached profile whose status could not be checked (FR-048).
     console.error("Listing status check failed", error instanceof Error ? error.message : error)
-    return new NextResponse(messages.system.unavailable, {
-      status: 503,
-      headers: {
-        "retry-after": "60",
-        "cache-control": "no-store",
-        "content-type": "text/plain; charset=utf-8",
-      },
-    })
+    return unavailable()
+  }
+  return NextResponse.rewrite(new URL("/_listing-not-found", request.url))
+}
+
+/** The answer when a status cannot be checked: an outage, never a page that might be wrong. */
+const unavailable = () =>
+  new NextResponse(messages.system.unavailable, {
+    status: 503,
+    headers: {
+      "retry-after": "60",
+      "cache-control": "no-store",
+      "content-type": "text/plain; charset=utf-8",
+    },
+  })
+
+/**
+ * Ticket 40 (FR-039, FR-054): the status of a place page, decided here for the same reason. Another name of the place
+ * redirects to its canonical path with a 308; a place that is unknown, or has no published shop, gets the same 404 as a
+ * missing page.
+ */
+async function routePlace(request: NextRequest) {
+  const [, , country = "", city = ""] = request.nextUrl.pathname.split("/")
+  try {
+    const place = await findPlacePage(country, city)
+    if (place && !place.canonical)
+      return NextResponse.redirect(
+        new URL(`/places/${place.country}/${place.slug}`, request.url),
+        308,
+      )
+    if (place && (await hasPublishedShop(place.slug))) return NextResponse.next()
+  } catch (error) {
+    console.error("Place check failed", error instanceof Error ? error.message : error)
+    return unavailable()
   }
   return NextResponse.rewrite(new URL("/_listing-not-found", request.url))
 }
@@ -105,4 +133,6 @@ async function refusal(request: NextRequest) {
 
 // Every path under a listing, so a later sub-route (share card, Open Graph image) cannot skip the check; and the admin
 // area. Sessions need no refresh here: Better Auth reads them from the database on every check.
-export const config = { matcher: ["/shops/:slug/:path*", "/admin", "/admin/:path*"] }
+export const config = {
+  matcher: ["/shops/:slug/:path*", "/places/:country/:city", "/admin", "/admin/:path*"],
+}

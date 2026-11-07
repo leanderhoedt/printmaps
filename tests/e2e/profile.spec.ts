@@ -121,7 +121,7 @@ test("masthead, breadcrumb, legend, canonical link and honest JSON-LD", async ({
   const crumbs = page.getByRole("navigation", { name: "Breadcrumb" })
   await expect(crumbs.getByRole("link", { name: "Ghent" })).toHaveAttribute(
     "href",
-    "/explore?place=ghent",
+    "/places/be/ghent", // its place page (ticket 40)
   )
   await expect(page.getByRole("main")).toContainText(
     "In-house — Production happens at this shop, as reported.",

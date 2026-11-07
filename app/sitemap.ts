@@ -1,12 +1,13 @@
 import type { MetadataRoute } from "next"
 import { connection } from "next/server"
 
+import { indexablePlacePaths } from "@/lib/place-pages"
 import { publishedSlugs } from "@/lib/shops/sitemap"
 import { siteUrl } from "@/lib/site-url"
 
 // Ticket 30 (FR-042, FR-019, FR-049; TEST-SEAMS S6): the public pages and every published profile, nothing else, read
-// at request time from the published projection (lib/shops/sitemap.ts). Place and capability pages add themselves when
-// they qualify (40, 41). No last-modified date: the record has none that follows every public change.
+// at request time from the published projection (lib/shops/sitemap.ts), and the place pages that qualify (40);
+// capability pages follow (41). No last-modified date: the record has none that follows every public change.
 const PAGES = ["/", "/explore", "/about", "/methodology", "/press"]
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -15,6 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const at = (path: string) => new URL(path, site).href
   return [
     ...PAGES.map((path) => ({ url: at(path) })),
+    ...(await indexablePlacePaths()).map((path) => ({ url: at(path) })), // ticket 40
     ...(await publishedSlugs()).map((slug) => ({ url: at(`/shops/${slug}`) })),
   ]
 }
