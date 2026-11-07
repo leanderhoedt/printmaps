@@ -330,6 +330,10 @@
       "showResults": "Show results"
     }
   },
+  "lists": {
+    "onTheMap": "See them on the map",
+    "firstOf": "The first {shown} of {n}. Explore lists them all, a page at a time."
+  },
   "capabilities": {
     "process": "Process",
     "finishing": "Finishing",
@@ -337,8 +341,6 @@
     "ogTitle": "{capability} print shops: {brand}",
     "countOne": "1 shop lists it",
     "countMany": "{n} shops list it",
-    "onTheMap": "See them on the map",
-    "firstOf": "The first {shown} of {n}; the map shows them all.",
     "none": "No published shop lists it yet.",
     "draftDefinition": "Draft definition, not yet approved"
   },
@@ -346,10 +348,8 @@
     "eyebrow": "Places",
     "title": "Print shops in {place}",
     "ogTitle": "Print shops in {place}: {brand}",
-    "firstOf": "The first {shown} of {n}; the map shows them all.",
     "countOne": "1 print shop in {place}",
     "countMany": "{n} print shops in {place}",
-    "onTheMap": "See them on the map",
     "draftIntro": "Draft intro, not yet approved"
   },
   "profile": {

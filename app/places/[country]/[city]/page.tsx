@@ -1,10 +1,8 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { notFound, permanentRedirect } from "next/navigation"
 import { cache } from "react"
 
-import { ShopCard } from "@/components/discovery/shop-card"
-import { Button } from "@/components/ui/button"
+import { ListedShops } from "@/components/discovery/listed-shops"
 import { isDemoMode } from "@/lib/demo-mode"
 import { exploreHref } from "@/lib/discovery/query"
 import { searchShops } from "@/lib/discovery/search"
@@ -12,7 +10,7 @@ import { format, messages } from "@/lib/messages"
 import { placeIndexable, placeIntro } from "@/lib/place-intros"
 import { findPlacePage } from "@/lib/place-pages"
 import { NOT_FOR_INDEX } from "@/lib/seo"
-import { jsonLdScript } from "@/lib/shops/json-ld"
+import { jsonLdScript, shopListJsonLd } from "@/lib/shops/json-ld"
 import { siteUrl } from "@/lib/site-url"
 
 // Ticket 40 (FR-039, FR-042, FR-054; docs/04 on-site SEO): a city page. The place's own published shops, read from the
@@ -67,23 +65,7 @@ export default async function PlacePage({ params }: PageProps<"/places/[country]
   const path = `/places/${place.country}/${place.slug}`
   // The intro shows when approved, or as a labelled draft in demo mode (D-035).
   const shownIntro = intro && (intro.approved || isDemoMode(process.env.DEMO_MODE)) ? intro : null
-  // Honest structured data: the page and the list of its shops' profiles, nothing claimed beyond the cards.
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "CollectionPage",
-    name: format(m.title, { place: place.name }),
-    url: new URL(path, site).href,
-    mainEntity: {
-      "@type": "ItemList",
-      numberOfItems: results.shops.length, // the shops this page lists
-      itemListElement: results.shops.map((shop, i) => ({
-        "@type": "ListItem",
-        position: i + 1,
-        url: new URL(`/shops/${shop.slug}`, site).href,
-        name: shop.name,
-      })),
-    },
-  }
+  const jsonLd = shopListJsonLd(format(m.title, { place: place.name }), path, results.shops, site)
   return (
     <main id="main" className="page-container flex-1 py-12 md:py-16">
       <script
@@ -102,29 +84,15 @@ export default async function PlacePage({ params }: PageProps<"/places/[country]
           </div>
         ) : null}
       </header>
-      <section aria-labelledby="place-shops" className="mt-10">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 id="place-shops" className="t-label">
-            {format(results.total === 1 ? m.countOne : m.countMany, {
-              n: results.total,
-              place: place.name,
-            })}
-          </h2>
-          <Button asChild variant="secondary">
-            <Link href={exploreHref({ place: place.slug })}>{m.onTheMap}</Link>
-          </Button>
-        </div>
-        {results.shops.length < results.total ? (
-          <p className="mt-2 t-caption">
-            {format(m.firstOf, { shown: results.shops.length, n: results.total })}
-          </p>
-        ) : null}
-        <ol className="mt-6 grid gap-4 md:grid-cols-2">
-          {results.shops.map((shop, i) => (
-            <ShopCard key={shop.id} shop={shop} position={i + 1} />
-          ))}
-        </ol>
-      </section>
+      <ListedShops
+        id="place-shops"
+        heading={format(results.total === 1 ? m.countOne : m.countMany, {
+          n: results.total,
+          place: place.name,
+        })}
+        explore={exploreHref({ place: place.slug })}
+        results={results}
+      />
     </main>
   )
 }

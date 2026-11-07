@@ -57,11 +57,14 @@ describe("proxy status check", () => {
       expect(unstable_doesMiddlewareMatch({ config, url }), url).toBe(true)
   })
 
-  it("answers the same 503 for a place page when the database refuses connections (ticket 40)", async () => {
-    const res = await statusCheck(closedDatabase, "/places/be/ghent")
-    expect(res.status).toBe(503)
-    expect(res.headers.get("cache-control")).toBe("no-store")
-  })
+  it.each(["/places/be/ghent", "/capabilities/digital"])(
+    "answers the same 503 for %s when the database refuses connections (tickets 40 and 41)",
+    async (path) => {
+      const res = await statusCheck(closedDatabase, path)
+      expect(res.status).toBe(503)
+      expect(res.headers.get("cache-control")).toBe("no-store")
+    },
+  )
 
   // [case, database, elapsed ms at least, below]: refused fails at once, a silent database at the 2 s timeout.
   it.each([

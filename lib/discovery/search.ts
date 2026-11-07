@@ -30,7 +30,10 @@ export type ShopResult = {
   placeKm2: number | null
   /** The ranking distance from the searched place, in km; null without a place. Shown as ranked (ADR-0005 §4). */
   distanceKm: number | null
-  /** Up to three capabilities, in the taxonomy's order (COMPONENT-STATES §3 directory card). */
+  /**
+   * Up to three capabilities (COMPONENT-STATES §3 directory card): the ones the search filters by first, so a card
+   * always shows what it was found for and with which provision; then the taxonomy's order.
+   */
   capabilities: ShopCapability[]
   /**
    * Where the map draws this result (ticket 11, ADR-0005): the published point of an exact listing, the place's public
@@ -164,8 +167,9 @@ export async function searchShops(search: Search): Promise<SearchResult> {
     ).rows
     const capabilities = await db.query<CapabilityRow & { shop_id: string }>(
       `select shop_id, term_id, label, kind, provision, evidence_level, confirmed_at, source_name
-       from public.public_shop_capabilities where shop_id = any($1::uuid[]) order by shop_id, kind, sort`,
-      [ids],
+       from public.public_shop_capabilities where shop_id = any($1::uuid[])
+       order by shop_id, term_id = any($2::text[]) desc, kind, sort`,
+      [ids, Object.values(search.terms ?? {}).flat()],
     )
     for (const row of capabilities.rows) {
       const list = byShop.get(row.shop_id) ?? []

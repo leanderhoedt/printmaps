@@ -1,4 +1,5 @@
 import { InfoIcon } from "lucide-react"
+import Link from "next/link"
 
 import { ProvisionMark } from "@/components/shop/provision-mark"
 import { Button } from "@/components/ui/button"
@@ -26,7 +27,8 @@ import type { ShopCapability } from "@/lib/shops/profile"
 /*
  * The capability sheet (ticket 09, COMPONENT-STATES §4, spec §6): Capability · Group · Provision mark and word ·
  * Evidence label and date, with the §6 meaning one focusable button away (Esc closes it), and the provision legend.
- * Stacked rows on phones (`cap-stack`). Labels are exactly spec §6: never a bare "verified" or a tick.
+ * Stacked rows on phones (`cap-stack`). Labels are exactly spec §6: never a bare "verified" or a tick. A process or
+ * finishing links to its capability page (ticket 41).
  */
 const m = messages.profile
 
@@ -98,7 +100,11 @@ export function CapabilitySheet({
                 role="cell"
                 className="font-display text-(length:--fs-title-sm) font-medium"
               >
-                {c.label}
+                {c.kind === "product" ? (
+                  c.label
+                ) : (
+                  <Link href={`/capabilities/${c.id}`}>{c.label}</Link>
+                )}
               </TableCell>
               <TableCell role="cell" className="text-muted-foreground">
                 {m.kinds[c.kind]}
