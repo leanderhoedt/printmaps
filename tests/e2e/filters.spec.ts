@@ -36,10 +36,12 @@ test(
   async ({ page }, info) => {
     test.skip(isPhone(info), "phones filter in the sheet (below)")
     await page.goto("/explore?place=ghent")
+    await page.evaluate(() => Object.assign(window, { stillHere: true })) // gone if the page reloads
     await facet(page, "Process").click()
     await filters(page).getByText("Offset", { exact: true }).click()
     await filters(page).getByRole("button", { name: "Apply filters" }).click()
     await expect(page).toHaveURL(/process=offset/)
+    expect(await page.evaluate(() => "stillHere" in window)).toBe(true) // a client-side navigation
     let names = await cardNames(page)
     expect(names).toEqual(expect.arrayContaining(["Demo Print House 01", "Demo Offset Works 03"]))
     expect(await count(page)).toBe(names.length)
@@ -58,9 +60,18 @@ test(
     await expect(applied).toContainText("In-house only")
     await applied.getByRole("link", { name: "Remove In-house only filter" }).click()
     await expect(page).not.toHaveURL(/inHouse/)
+    // The form shows the link's state, not what was switched on before (FR-008).
+    await expect(filters(page).getByRole("switch", { name: "In-house only" })).not.toBeChecked()
     await expect(page.getByRole("main")).toContainText("Demo Offset Works 03")
     await applied.getByRole("link", { name: "Clear all" }).click()
     await expect(page).toHaveURL(/\/explore\?place=ghent$/)
+    await page.goBack()
+    await expect(page).toHaveURL(/process=offset/)
+    await facet(page, "Process").click()
+    await expect(filters(page).getByRole("button", { name: "Offset" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    )
   },
 )
 
@@ -99,7 +110,10 @@ test(
     const expected = Number(/\d+/.exec((await show.textContent())!)![0])
     await expectAccessible(page)
     await sheet.getByRole("button", { name: "Reset" }).click()
-    await expect(sheet.getByRole("checkbox", { name: "Digital" })).not.toBeChecked()
+    await expect(sheet.getByRole("button", { name: "Digital" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    )
     await sheet.getByText("Digital", { exact: true }).click()
     await show.click()
     await expect(page).toHaveURL(/process=digital/)
@@ -150,4 +164,48 @@ test("filters are accessible and fit at every width, with the controls open", as
   }
   await expectAccessible(page)
   await expectNoOverflow(page)
+})
+
+test(
+  "J2 on a phone: Offset and in-house only in the sheet, then a reload keeps both",
+  JOURNEY,
+  async ({ page }, info) => {
+    test.skip(!isPhone(info), "the sheet is the phone layout")
+    await page.goto("/explore?place=ghent")
+    await page.getByRole("button", { name: "Filters", exact: true }).click()
+    const sheet = page.getByRole("dialog", { name: "Filters" })
+    await sheet.getByText("Offset", { exact: true }).click()
+    await sheet.getByText("In-house only", { exact: true }).click()
+    await expect(sheet.getByRole("switch", { name: "In-house only" })).toBeChecked()
+    await sheet.getByRole("button", { name: /^Show / }).click()
+    await expect(page).toHaveURL(/process=offset.*inHouse=1/)
+    await page.reload()
+    await expect(page.getByRole("button", { name: "Filters (2)" })).toBeVisible()
+    const names = await cardNames(page)
+    expect(names).toContain("Demo Print House 01")
+    expect(names).not.toContain("Demo Offset Works 03")
+    expect(await count(page)).toBe(names.length)
+  },
+)
+
+test("keyboard: open a group, press a value, apply; the focus ring shows on each control", async ({
+  page,
+}, info) => {
+  test.skip(isPhone(info), "the keyboard path is checked on wide screens")
+  await page.goto("/explore?place=ghent")
+  await facet(page, "Process").focus()
+  await page.keyboard.press("Enter")
+  await page.keyboard.press("Tab")
+  const digital = filters(page).getByRole("button", { name: "Digital" })
+  await expect(digital).toBeFocused()
+  await expect(digital).toHaveCSS("outline-style", "solid")
+  await page.keyboard.press("Space")
+  await expect(digital).toHaveAttribute("aria-pressed", "true")
+  const inHouse = filters(page).getByRole("switch", { name: "In-house only" })
+  await inHouse.focus()
+  await page.keyboard.press("Space")
+  await expect(inHouse).toBeChecked()
+  await expect(inHouse).toHaveCSS("outline-style", "solid")
+  await filters(page).getByRole("button", { name: "Apply filters" }).press("Enter")
+  await expect(page).toHaveURL(/process=digital.*inHouse=1/)
 })

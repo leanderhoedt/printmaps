@@ -1,11 +1,13 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
+
+vi.mock("server-only", () => ({}))
+const { parseApiQuery } = await import("../../lib/discovery/api-query")
 
 import {
   DEFAULT_SCOPE,
   decodeCursor,
   encodeCursor,
   exploreHref,
-  parseApiQuery,
   parseQuery,
   searchFor,
   serializeQuery,
@@ -324,13 +326,20 @@ describe("parseApiQuery", () => {
 describe("filters in the link", () => {
   const FACETS: FacetOptions = {
     process: [
-      { id: "digital", label: "Digital", terms: ["digital"] },
-      { id: "offset", label: "Offset", terms: ["offset_sheetfed", "offset_web"] },
+      { id: "digital", label: "Digital", members: [{ id: "digital", label: "Digital" }] },
+      {
+        id: "offset",
+        label: "Offset",
+        members: [
+          { id: "offset_sheetfed", label: "Offset (sheetfed)" },
+          { id: "offset_web", label: "Offset (web)" },
+        ],
+      },
     ],
-    product: [{ id: "posters", label: "Posters", terms: ["posters"] }],
+    product: [{ id: "posters", label: "Posters", members: [{ id: "posters", label: "Posters" }] }],
     finishing: [
-      { id: "foil", label: "Foil", terms: ["foil"] },
-      { id: "cutting", label: "Cutting", terms: ["die_cutting"] },
+      { id: "foil", label: "Foil", members: [{ id: "foil", label: "Foil" }] },
+      { id: "cutting", label: "Cutting", members: [{ id: "die_cutting", label: "Die cutting" }] },
     ],
     region: [
       { id: "flemish-region", label: "Flemish Region" },
@@ -380,6 +389,22 @@ describe("filters in the link", () => {
       expect(parsed.dropped, JSON.stringify(params)).toBe(true)
     }
     expect(parse({ process: ["digital", "<script>"] }).query).toEqual({ process: ["digital"] })
+  })
+
+  it("accepts a member of a group on its own, as S1's malformed link has it", () => {
+    const parsed = parse({
+      process: ["offset_sheetfed", "<script>"],
+      inHouse: "maybe",
+      bbox: "a,b",
+    })
+    expect(parsed).toMatchObject({ query: { process: ["offset_sheetfed"] }, dropped: true })
+    expect(searchFor(parsed.query, FACETS).terms).toEqual({ process: ["offset_sheetfed"] })
+    // Canonical order: each option, then its members.
+    expect(parse({ process: ["offset_web", "offset", "digital"] }).query.process).toEqual([
+      "digital",
+      "offset",
+      "offset_web",
+    ])
   })
 
   it("without facet options, a filter is an unknown parameter (pages that do not filter)", () => {

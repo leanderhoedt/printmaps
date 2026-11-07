@@ -20,10 +20,19 @@ describe("facet options", () => {
       [{ id: "offset", label: "Offset" }],
     )
     expect(options.process).toEqual([
-      { id: "digital", label: "Digital", terms: ["digital"] },
-      { id: "offset", label: "Offset", terms: ["offset_sheetfed", "offset_web"] },
+      { id: "digital", label: "Digital", members: [{ id: "digital", label: "Digital" }] },
+      {
+        id: "offset",
+        label: "Offset",
+        members: [
+          { id: "offset_sheetfed", label: "Offset (sheetfed)" },
+          { id: "offset_web", label: "Offset (web)" },
+        ],
+      },
     ])
-    expect(options.finishing).toEqual([{ id: "foil", label: "Foil", terms: ["foil"] }])
+    expect(options.finishing).toEqual([
+      { id: "foil", label: "Foil", members: [{ id: "foil", label: "Foil" }] },
+    ])
     expect(options.product).toEqual([])
   })
 

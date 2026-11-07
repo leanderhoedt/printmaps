@@ -8,7 +8,7 @@ import { Toggle as TogglePrimitive } from "radix-ui"
 /*
  * shadcn/ui Toggle (Radix): a button with aria-pressed. Restyled to the brand. `segment` is one half of the segmented control
  * (COMPONENT-STATES §2: a pair of aria-pressed buttons, not a tablist): ink border, panel fill, pressed = ink fill with a paper
- * label. Segments are joined, so a focused one is raised and given a page-coloured halo (--e-halo): the 3px --focus ring then
+ * label; `chip` is a filter value (ticket 13). Segments are joined, so a focused one is raised and given a page-coloured halo (--e-halo): the 3px --focus ring then
  * always sits on the page colour, never on a neighbouring ink-filled segment.
  */
 const toggleVariants = cva(
@@ -19,6 +19,9 @@ const toggleVariants = cva(
         default: "rounded-md hover:bg-accent aria-pressed:bg-accent",
         outline:
           "rounded-md border border-line bg-card hover:border-ink hover:bg-accent aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper",
+        // A filter value (atlas.css .chip, COMPONENT-STATES §2 "Filter chip"): capsule, hairline; pressed = ink fill,
+        // paper label and a tick.
+        chip: "gap-2 rounded-full border border-line bg-card px-3.5 font-medium hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper",
         segment:
           "relative border border-ink bg-card first:rounded-s-md last:rounded-e-md not-first:-ms-px hover:bg-accent aria-pressed:bg-ink aria-pressed:text-paper focus-visible:z-10 focus-visible:shadow-halo",
       },

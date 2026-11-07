@@ -286,18 +286,16 @@
       "inHouse": "In-house only",
       "inHouseHelp": "Only shops that do this work themselves. Outsourced and unconfirmed are hidden.",
       "apply": "Apply filters",
-      "hintAny": "Any selected",
+      "hint": "Any selected {process} · {all} selected groups must match",
       "hintProcess": "process",
       "hintAll": "all",
-      "hintRest": "selected groups must match",
       "applied": "Applied filters",
       "remove": "Remove {value} filter",
       "clearAll": "Clear all",
       "reset": "Reset",
       "showOne": "Show 1 shop",
       "showMany": "Show {n} shops",
-      "showResults": "Show results",
-      "counting": "Counting shops…"
+      "showResults": "Show results"
     }
   },
   "profile": {

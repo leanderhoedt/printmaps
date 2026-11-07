@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 
-import { encodeCursor, parseApiQuery } from "@/lib/discovery/query"
+import { parseApiQuery } from "@/lib/discovery/api-query"
+import { encodeCursor } from "@/lib/discovery/query"
 import { getFacetOptions } from "@/lib/discovery/facets"
 import { getGazetteer, searchShops, type ShopResult } from "@/lib/discovery/search"
 import { safeExternalUrl } from "@/lib/external-link"

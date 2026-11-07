@@ -9,7 +9,8 @@
 -- the policies and grants below, in a new migration.
 create policy "ranking sees capabilities of published shops" on public.shop_capabilities for select
   to ranking_reader
-  using (exists (select 1 from public.shops s where s.id = shop_id and s.listing_status = 'published'));
+  using (exists (select 1 from public.shops s where s.id = shop_id and s.listing_status = 'published')
+         and exists (select 1 from public.taxonomy_terms t where t.id = term_id and t.active));
 grant select (shop_id, term_id, provision) on public.shop_capabilities to ranking_reader;
 alter policy "active taxonomy is public" on public.taxonomy_terms to atlas_public, projection_reader, ranking_reader;
 grant select (id, active) on public.taxonomy_terms to ranking_reader;

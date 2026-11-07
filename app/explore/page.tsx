@@ -8,13 +8,15 @@ import { ExploreMap } from "@/components/discovery/explore-map"
 import { NoResults } from "@/components/discovery/no-results"
 import { SearchForm } from "@/components/discovery/search-form"
 import { ShopCard } from "@/components/discovery/shop-card"
-import { FILTER_KEYS } from "@/components/discovery/filter-fields"
+import { FilterHint } from "@/components/discovery/filter-fields"
 import { FilterForm } from "@/components/discovery/filter-form"
 import { SortForm } from "@/components/discovery/sort-form"
 import { Button } from "@/components/ui/button"
 import {
   DEFAULT_SCOPE,
   exploreHref,
+  FILTER_KEYS,
+  filterIds,
   PAGE_SIZE,
   parseQuery,
   SCOPES,
@@ -59,7 +61,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   const pills = [
     ...FILTER_KEYS.flatMap((key) =>
       (parsed.query[key] ?? []).map((id) => ({
-        label: facets[key].find((o) => o.id === id)?.label ?? id,
+        label: filterIds(facets, key).find((o) => o.id === id)?.label ?? id,
         href: exploreHref({
           ...parsed.query,
           [key]: parsed.query[key]!.filter((v) => v !== id),
@@ -140,12 +142,22 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
       <SearchForm place={anchor?.name_en ?? parsed.placeInput ?? ""} />
       <div className="mt-6 grid gap-3">
         <FilterForm
+          // A new link is a new form: removing a pill, Clear all or Back always shows the link's filters.
+          key={serializeQuery({
+            ...parsed.query,
+            place: undefined,
+            within: undefined,
+            sort: undefined,
+            pageSize: undefined,
+            cursor: undefined,
+          })}
           facets={facets}
           query={parsed.query}
           keep={[...new URLSearchParams(serializeQuery(unfiltered))]}
           applied={pills.length}
           total={total}
         />
+        <FilterHint className="t-caption max-md:hidden" />
         {pills.length ? (
           <div className="grid gap-2">
             <ul aria-label={m.filters.applied} className="flex flex-wrap items-center gap-2">
@@ -155,7 +167,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                   <Link
                     href={pill.href}
                     aria-label={format(m.filters.remove, { value: pill.label })}
-                    className="grid size-7 place-items-center rounded-sm pointer-coarse:size-11 max-md:size-11"
+                    className="grid size-7 place-items-center rounded-full t-fade hover:bg-accent pointer-coarse:size-11 max-md:size-11"
                   >
                     <XIcon aria-hidden="true" className="size-4" />
                   </Link>
@@ -167,10 +179,6 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                 </Link>
               </li>
             </ul>
-            <p className="t-caption">
-              {m.filters.hintAny} <b>{m.filters.hintProcess}</b> · <b>{m.filters.hintAll}</b>{" "}
-              {m.filters.hintRest}
-            </p>
           </div>
         ) : null}
       </div>

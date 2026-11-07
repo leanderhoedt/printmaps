@@ -1,78 +1,179 @@
-import { CheckIcon } from "lucide-react"
+"use client"
 
+import { CheckIcon } from "lucide-react"
+import { useState, useSyncExternalStore } from "react"
+
+import { Switch } from "@/components/ui/switch"
+import { Toggle } from "@/components/ui/toggle"
 import {
-  FACETS,
+  filterIds,
   type DiscoveryQuery,
-  type FacetOption,
   type FacetOptions,
+  type FilterKey,
 } from "@/lib/discovery/query"
 import { facetChip } from "@/lib/field-control"
-import { messages } from "@/lib/messages"
-import { cn } from "@/lib/utils"
+import { around, messages } from "@/lib/messages"
 
 /*
- * The filter controls (ticket 13, FR-007, COMPONENT-STATES §2), as native form controls so the filters are a GET form
- * that works without JavaScript: a chip per facet value (a group such as Offset is one chip, D-035), and the in-house
- * switch with its help. No hooks: the desktop popovers and the phone sheet both use these.
+ * The filter controls (ticket 13, FR-007, COMPONENT-STATES §2). Once the page runs they are shadcn controls: each
+ * value a Toggle chip (aria-pressed) carrying its value in a hidden field, in-house the Switch. Before that, and without
+ * JavaScript, the same form renders native checkboxes styled the same way, so it is a working GET form (FR-010;
+ * docs/02 "Tailwind and shadcn/ui integration", rule 9). Each group is a fieldset named by its legend.
  */
 const m = messages.explore.filters
-type Choice = "region" | (typeof FACETS)[number]
+const noSubscription = () => () => {}
 
-export const FILTER_KEYS: Choice[] = [...FACETS, "region"]
+/** True once the page runs in the browser (false on the server and in the first, hydrating render). */
+export const useHydrated = () =>
+  useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  )
 
-/** The facet values to show as chips, by facet; region options carry no terms. */
-export function optionsFor(facets: FacetOptions, key: Choice): Pick<FacetOption, "id" | "label">[] {
-  return facets[key]
+/** The chips a group shows: its options, and a member a link chose on its own (TEST-SEAMS S1). */
+function chipsFor(facets: FacetOptions, query: DiscoveryQuery, key: FilterKey) {
+  const options: { id: string; label: string }[] = facets[key]
+  const named = filterIds(facets, key).filter(
+    (o) => query[key]?.includes(o.id) && !options.some((x) => x.id === o.id),
+  )
+  return [...options, ...named]
 }
 
-export function FacetChips({
-  facets,
-  query,
+function Chip({
   name,
+  id,
+  label,
+  chosen,
+  onChange,
 }: {
-  facets: FacetOptions
-  query: DiscoveryQuery
-  name: Choice
+  name: FilterKey
+  id: string
+  label: string
+  chosen: boolean
+  onChange?: () => void
 }) {
+  const hydrated = useHydrated()
+  const [pressed, setPressed] = useState(chosen)
+  if (!hydrated)
+    return (
+      <label className={facetChip}>
+        <input
+          type="checkbox"
+          name={name}
+          value={id}
+          defaultChecked={chosen}
+          className="peer sr-only"
+        />
+        <CheckIcon
+          aria-hidden="true"
+          className="hidden size-4 peer-checked:block"
+          strokeWidth={3}
+        />
+        {label}
+      </label>
+    )
   return (
-    <div className="flex flex-wrap gap-2">
-      {optionsFor(facets, name).map((option) => (
-        <label key={option.id} className={facetChip}>
-          <input
-            type="checkbox"
-            name={name}
-            value={option.id}
-            defaultChecked={query[name]?.includes(option.id)}
-            className="peer sr-only"
-          />
-          <CheckIcon
-            aria-hidden="true"
-            className="hidden size-4 peer-checked:block"
-            strokeWidth={3}
-          />
-          {option.label}
-        </label>
-      ))}
-    </div>
+    <>
+      <Toggle
+        variant="chip"
+        size="sm"
+        pressed={pressed}
+        onPressedChange={(on) => {
+          setPressed(on)
+          onChange?.()
+        }}
+      >
+        {pressed ? <CheckIcon aria-hidden="true" strokeWidth={3} /> : null}
+        {label}
+      </Toggle>
+      {pressed ? <input type="hidden" name={name} value={id} /> : null}
+    </>
   )
 }
 
-export function InHouseSwitch({ query, id }: { query: DiscoveryQuery; id: string }) {
+/** One group's chips in a fieldset; `legend` is visible in the sheet and read out under a desktop disclosure. */
+export function FacetGroup({
+  facets,
+  query,
+  name,
+  legendClassName,
+  reset = false,
+  onChange,
+}: {
+  facets: FacetOptions
+  query: DiscoveryQuery
+  name: FilterKey
+  legendClassName: string
+  reset?: boolean
+  onChange?: () => void
+}) {
+  return (
+    <fieldset className="grid gap-3">
+      <legend className={legendClassName}>{m[name]}</legend>
+      <div className="flex flex-wrap gap-2">
+        {chipsFor(facets, query, name).map((o) => (
+          <Chip
+            key={o.id}
+            name={name}
+            id={o.id}
+            label={o.label}
+            chosen={!reset && Boolean(query[name]?.includes(o.id))}
+            onChange={onChange}
+          />
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+export function InHouseSwitch({
+  query,
+  id,
+  reset = false,
+  onChange,
+}: {
+  query: DiscoveryQuery
+  id: string
+  reset?: boolean
+  onChange?: () => void
+}) {
+  const hydrated = useHydrated()
+  const [on, setOn] = useState(!reset && Boolean(query.inHouse))
   return (
     <div className="grid gap-1">
-      <label className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 font-medium">
-        <input
-          type="checkbox"
-          role="switch"
-          name="inHouse"
-          value="1"
-          defaultChecked={query.inHouse}
-          aria-describedby={`${id}-help`}
-          className="sr-only"
-        />
-        <span aria-hidden="true" className="switch-track" />
-        {m.inHouse}
-      </label>
+      {hydrated ? (
+        <div className="inline-flex min-h-11 items-center gap-2.5">
+          <Switch
+            id={id}
+            name="inHouse"
+            value="1"
+            checked={on}
+            onCheckedChange={(checked) => {
+              setOn(checked)
+              onChange?.()
+            }}
+            aria-describedby={`${id}-help`}
+          />
+          <label htmlFor={id} className="cursor-pointer text-(length:--fs-control-sm) font-medium">
+            {m.inHouse}
+          </label>
+        </div>
+      ) : (
+        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-(length:--fs-control-sm) font-medium">
+          <input
+            type="checkbox"
+            role="switch"
+            name="inHouse"
+            value="1"
+            defaultChecked={on}
+            aria-describedby={`${id}-help`}
+            className="sr-only"
+          />
+          <span aria-hidden="true" className="switch-track" />
+          {m.inHouse}
+        </label>
+      )}
       <p id={`${id}-help`} className="t-caption max-w-reading">
         {m.inHouseHelp}
       </p>
@@ -80,23 +181,17 @@ export function InHouseSwitch({ query, id }: { query: DiscoveryQuery; id: string
   )
 }
 
-/** Every facet with something to choose, as fieldsets: the phone sheet's body. */
-export function FilterFieldsets({
-  facets,
-  query,
-}: {
-  facets: FacetOptions
-  query: DiscoveryQuery
-}) {
+/** COPY §5 "AND/OR hint": "Any selected process · all selected groups must match". */
+export function FilterHint({ className }: { className?: string }) {
+  const [before, rest] = around(m.hint, "process")
+  const [middle, after] = around(rest, "all")
   return (
-    <>
-      {FILTER_KEYS.filter((key) => facets[key].length).map((key) => (
-        <fieldset key={key} className="grid gap-3">
-          <legend className={cn("t-label mb-3")}>{m[key]}</legend>
-          <FacetChips facets={facets} query={query} name={key} />
-        </fieldset>
-      ))}
-      <InHouseSwitch query={query} id="sheet-in-house" />
-    </>
+    <p className={className}>
+      {before}
+      <b>{m.hintProcess}</b>
+      {middle}
+      <b>{m.hintAll}</b>
+      {after}
+    </p>
   )
 }

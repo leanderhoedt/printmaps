@@ -22,17 +22,18 @@ export function facetOptionsOf(terms: Term[], groups: { id: string; label: strin
   for (const term of terms) {
     if (term.kind === "client_type") continue // "Serves the trade" is ticket 62's
     const list = options[term.kind]
+    const member = { id: term.id, label: term.label }
     if (!term.group_id) {
-      list.push({ id: term.id, label: term.label, terms: [term.id] })
+      list.push({ ...member, members: [member] })
       continue
     }
     const group = list.find((o) => o.id === term.group_id)
-    if (group) group.terms.push(term.id)
+    if (group) group.members.push(member)
     else
       list.push({
         id: term.group_id,
         label: groups.find((g) => g.id === term.group_id)?.label ?? term.label,
-        terms: [term.id],
+        members: [member],
       })
   }
   return options

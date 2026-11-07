@@ -3,6 +3,7 @@
 import Form from "next/form"
 import { useState } from "react"
 
+import { HiddenFields } from "@/components/discovery/hidden-fields"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
@@ -37,9 +38,7 @@ export function SortForm({
       aria-busy={pending || undefined}
       className="flex flex-wrap items-center gap-2"
     >
-      {keep.map(([name, value]) => (
-        <input key={`${name}=${value}`} type="hidden" name={name} value={value} />
-      ))}
+      <HiddenFields fields={keep} />
       <Label htmlFor="sort">{m.sortLabel}</Label>
       <NativeSelect
         id="sort"

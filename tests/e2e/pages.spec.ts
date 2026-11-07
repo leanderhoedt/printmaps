@@ -52,7 +52,7 @@ test.describe("without JavaScript", () => {
     oncePerEngine(info)
     await page.goto("/explore?place=ghent&within=all&pageSize=5")
     await sort(page).selectOption("name")
-    await page.getByRole("button", { name: "Apply" }).click()
+    await page.getByRole("button", { name: "Apply", exact: true }).click()
     await expect(page).toHaveURL(/\/explore\?place=ghent&within=all&pageSize=5&sort=name$/)
     await expect(caption(page)).toHaveText("Showing 1–5 of 17.")
     await page.getByRole("link", { name: "Show the next 5" }).click()

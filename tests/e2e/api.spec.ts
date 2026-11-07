@@ -56,7 +56,7 @@ test("answers 400 for every limit and malformed value, naming the parameter and 
     ["radiusKm=15", "radiusKm"], // a radius without a place
     ["sort=distance", "sort"], // distance without a place
     ["sort=price", "sort"],
-    ["process=offset_sheetfed", "process"], // a member of the Offset group, not a filter of its own (ticket 13)
+    ["process=offset_web", "process"], // a member term that is not active yet (D-035)
     ["process=<script>", "process"], // an unknown facet value (TEST-SEAMS S1)
     ["region=atlantis", "region"],
     ["inHouse=yes", "inHouse"],
@@ -145,6 +145,20 @@ test("cursor pages concatenate to the whole list without a repeat or a gap, in e
     expect(pages.every((p) => p.total === all.total)).toBe(true)
     expect(pages.at(-1)!.nextCursor).toBeNull()
   }
+})
+
+test("filters like Explore: a group, a member named on its own, OR within and AND across (ticket 13)", async ({
+  request,
+}) => {
+  const ids = async (query: string) => (await ok(request, query)).items.map((i) => i.id)
+  const offset = await ids("place=ghent&process=offset")
+  expect(offset).toEqual(await ids("place=ghent&process=offset_sheetfed")) // only sheetfed is active
+  expect(offset).toEqual(expect.arrayContaining([D(1), D(3)]))
+  expect(await ids("place=ghent&process=offset&inHouse=1")).not.toContain(D(3))
+  const either = await ids("place=ghent&process=offset&process=digital")
+  expect(either.length).toBeGreaterThanOrEqual(offset.length)
+  const both = await ids("place=ghent&process=digital&finishing=foil")
+  expect(both.every((id) => either.includes(id))).toBe(true)
 })
 
 test("takes the box longitude first: Ghent's box has Ghent and no Liège; swapped, it is empty", async ({

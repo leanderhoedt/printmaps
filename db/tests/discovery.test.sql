@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
-select plan(5);
+select plan(6);
 
 select ok(abs(public.expected_distance_factor(0) - 2.0 / 3) < 1e-4, 'f(0) = 2/3');
 select ok(abs(public.expected_distance_factor(1) - 32 / (9 * pi())) < 1e-4, 'f(1) = 32/(9π)');
@@ -14,6 +14,14 @@ select ok(
                                 null, null)
       - st_distance(st_point(3.72, 51.05, 4326)::geography, st_point(3.73, 51.05, 4326)::geography)) < 1e-6,
   'an exact listing ranks by its great-circle distance');
+
+set local role ranking_reader;
+create temporary table tap_ranking_caps as
+  select count(*)::int as n from public.shop_capabilities c
+  where not exists (select 1 from public.shops s where s.id = c.shop_id);
+reset role;
+select is((select n from tap_ranking_caps), 0,
+  'ranking_reader reads capabilities of published shops only (ticket 13): none whose shop it cannot see');
 
 select * from finish();
 rollback;

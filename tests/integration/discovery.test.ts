@@ -502,6 +502,15 @@ describe("Filters (ticket 13)", () => {
     const anyInHouse = await ids("ghent", { inHouse: true })
     expect(anyInHouse).not.toContain(D(10))
     expect(anyInHouse).not.toContain(D(3))
+    // S1: every result has at least one in-house capability (of an active term).
+    const [{ without }] = (await db.asAdmin<{ without: number }>(
+      `select count(*)::int as without from unnest($1::uuid[]) as r(shop) where not exists (
+         select 1 from public.shop_capabilities c join public.taxonomy_terms t on t.id = c.term_id and t.active
+         where c.shop_id = r.shop and c.provision = 'in_house')`,
+      [anyInHouse],
+    )) as [{ without: number }]
+    expect(anyInHouse.length).toBeGreaterThan(0)
+    expect(without).toBe(0)
     expect(await ids("ghent", {})).toEqual(expect.arrayContaining([D(3), D(10)])) // both are there without it
   })
 

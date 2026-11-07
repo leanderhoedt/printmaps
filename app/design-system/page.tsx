@@ -77,7 +77,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Toggle } from "@/components/ui/toggle"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 export const metadata: Metadata = {
@@ -261,7 +263,7 @@ export default function DesignSystemPage() {
         </div>
       </Section>
 
-      <Section id="forms" index="04" title="Inputs, selects, textarea and checkbox">
+      <Section id="forms" index="04" title="Inputs, selects, textarea, checkbox, switch and chips">
         <div className="grid max-w-3xl gap-6 md:grid-cols-2">
           <Field>
             <Label htmlFor="ds-search">Search a city, print shop or specialty</Label>
@@ -332,6 +334,18 @@ export default function DesignSystemPage() {
             <Checkbox id="ds-notify-on" defaultChecked />
             Checked
           </Label>
+          <div className="inline-flex min-h-11 items-center gap-2.5">
+            <Switch id="ds-in-house" defaultChecked />
+            <Label htmlFor="ds-in-house">In-house only</Label>
+          </div>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter chips">
+            <Toggle variant="chip" size="sm">
+              Digital
+            </Toggle>
+            <Toggle variant="chip" size="sm" defaultPressed>
+              Offset
+            </Toggle>
+          </div>
         </div>
       </Section>
 
