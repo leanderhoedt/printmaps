@@ -41,16 +41,7 @@ class MapBoundary extends Component<
   }
 }
 
-export function ExploreMap({
-  shops,
-  query,
-  select,
-}: {
-  shops: MapShop[]
-  query: DiscoveryQuery
-  /** A shop of these results to open selected (`select=`, ticket 18). */
-  select?: string
-}) {
+export function ExploreMap({ shops, query }: { shops: MapShop[]; query: DiscoveryQuery }) {
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading")
   const onState = useCallback((next: "ready" | "failed") => setState(next), [])
   const router = useRouter()
@@ -85,13 +76,7 @@ export function ExploreMap({
       ) : (
         <>
           <MapBoundary onFail={() => setState("failed")}>
-            <AtlasMap
-              shops={shops}
-              view={query.bbox}
-              select={select}
-              onState={onState}
-              onMove={onMove}
-            />
+            <AtlasMap shops={shops} view={query.bbox} onState={onState} onMove={onMove} />
           </MapBoundary>
           {state === "ready" ? (
             <Label

@@ -9,3 +9,14 @@ export const RESULTS_LIST = "results-list"
 export const SELECT_EVENT = "atlas:select"
 /** The sheet's height at half, in px, on the shell: the map frames above it and counts only that view. */
 export const SHEET_HALF = "--sheet-half"
+
+/**
+ * Sets one parameter of the current link in place, or removes it (no new search, no history entry): the phone shell's
+ * `view` and the map's `select`. The state is null so Next.js takes the new link as its own.
+ */
+export function replaceParam(name: string, value: string | null) {
+  const url = new URL(window.location.href)
+  if (value) url.searchParams.set(name, value)
+  else url.searchParams.delete(name)
+  if (url.href !== window.location.href) window.history.replaceState(null, "", url)
+}

@@ -516,8 +516,9 @@ body:has([data-slot="dialog-content"][data-state="open"])
 .atlas-map .maplibregl-ctrl-attrib a {
   color: inherit;
 }
-/* The static plate's credit while the live map loads (explore-map.tsx), where the live map's will be; the live map's
-   own stays hidden until it is ready, so the credit is never shown twice. */
+/* The static plate's credit while the live map loads (explore-map.tsx), in the live map's corner: bottom left on a
+   narrow map (and in the phone shell), bottom right on a wide one. The live map's own stays hidden until it is ready,
+   so the credit is never shown twice. */
 .atlas-map .map-credit {
   position: absolute;
   bottom: 0;
@@ -528,6 +529,12 @@ body:has([data-slot="dialog-content"][data-state="open"])
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: var(--fs-label);
+}
+@media (min-width: 768px) {
+  .atlas-map .map-credit {
+    right: 0;
+    left: auto;
+  }
 }
 .atlas-map[data-state="loading"] .maplibregl-ctrl-attrib {
   visibility: hidden;
@@ -575,7 +582,7 @@ body:has([data-slot="dialog-content"][data-state="open"])
   }
   .results-shell[data-dragging]
     .atlas-map
-    :is(.maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left) {
+    :is(.maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left, .map-credit) {
     transition: none;
   }
   .results-shell:is([data-snap="full"], [data-compact]) .atlas-map .maplibregl-ctrl-bottom-right {

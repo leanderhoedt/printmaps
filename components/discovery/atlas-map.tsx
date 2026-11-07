@@ -26,7 +26,7 @@ import {
 } from "@/lib/map/atlas-style"
 import { boxKm2, CITY_LEVEL_SHARE, MAX_BOX_DEG2, outwardBox, type Box } from "@/lib/discovery/query"
 import { groupMarkers } from "@/lib/map/clusters"
-import { SELECT_EVENT, SHEET_HALF } from "@/lib/map/shell"
+import { replaceParam, SELECT_EVENT, SHEET_HALF } from "@/lib/map/shell"
 import type { MapShop } from "@/lib/map/shops"
 import { format, messages } from "@/lib/messages"
 import { cardTitle, underlineLink } from "@/lib/surface"
@@ -209,26 +209,15 @@ function addLabels(map: MapLibreMap, signal: AbortSignal) {
     .catch(() => {}) // names are decoration: without them the map still works
 }
 
-/** Puts the selection in the current link, in place (FR-008, ticket 18): `select=<id>`, or none. */
-function writeSelect(id: string | null) {
-  const url = new URL(window.location.href)
-  if (id) url.searchParams.set("select", id)
-  else url.searchParams.delete("select")
-  if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url)
-}
-
 export function AtlasMap({
   shops,
   view,
-  select: deepLink,
   onState,
   onMove,
 }: {
   shops: MapShop[]
   /** The view the link holds, when results follow the map (ticket 20). */
   view?: Box
-  /** A shop of these results to open selected, from a `select=` link (ticket 18). */
-  select?: string
   onState: (state: "ready" | "failed") => void
   /**
    * Called with the new view after the visitor moves the map: null when it is wider than a search takes. True when the
@@ -241,10 +230,11 @@ export function AtlasMap({
   const [loaded, setLoaded] = useState(false)
   // The first camera comes from the first render; later views and shops reach the live map through the effects below.
   const first = useRef({ shops, view })
-  // A `select=` link's shop, selected once the first markers are up.
-  const pending = useRef(deepLink)
-  // Selections are said here (COMPONENT-STATES §3: "selection announced").
-  const said = useRef<HTMLParagraphElement>(null)
+  // Whether the markers are up yet, and whether the visitor moved through history since (the link's `select=` then).
+  const built = useRef(false)
+  const traversed = useRef(false)
+  // Selections are announced here (COMPONENT-STATES §3: "selection announced").
+  const announcer = useRef<HTMLParagraphElement>(null)
   const moved = useRef(onMove)
   const viewNow = useRef(view)
   const fitted = useRef(false)
@@ -363,10 +353,14 @@ export function AtlasMap({
       if (!STYLE_URL) map.setStyle(atlasStyle(readTokens()))
     }
     scheme.addEventListener("change", repaint)
+    // Back and Forward bring the entry's own selection, not the one on screen.
+    const onTraverse = () => (traversed.current = true)
+    window.addEventListener("popstate", onTraverse)
 
     return () => {
       abort.abort()
       scheme.removeEventListener("change", repaint)
+      window.removeEventListener("popstate", onTraverse)
       live.current = null
       fitted.current = false
       setLoaded(false)
@@ -501,6 +495,13 @@ export function AtlasMap({
         .setDOMContent(content)
         .addTo(map)
       popup = own
+      // The popover's × from the keyboard: focus goes back to what it points at, as with Esc.
+      own
+        .getElement()
+        .querySelector(".maplibregl-popup-close-button")
+        ?.addEventListener("click", () =>
+          requestAnimationFrame(() => (from?.isConnected ? from.focus() : undefined)),
+        )
       own.on("close", () => {
         if (popup !== own) return
         popup = null
@@ -523,13 +524,13 @@ export function AtlasMap({
       return own && own.el.style.display !== "none" ? own.el : clusterOf(id)?.el
     }
 
-    // "kept": the same shop, selected again after the results followed the map.
-    // "kept": the same shop again after the results followed the map; "link": a `select=` link's shop.
+    // "kept": the same shop again after the results followed the map; "link": the link's `select=`.
     const select = (id: string | null, from: "marker" | "list" | "map" | "kept" | "link") => {
       selected = id
-      writeSelect(id && markers.has(id) ? id : null)
-      if (said.current)
-        said.current.textContent =
+      replaceParam("select", id && markers.has(id) ? id : null)
+      // Said once: a selection kept across new results is not news.
+      if (announcer.current && from !== "kept")
+        announcer.current.textContent =
           id && markers.has(id)
             ? format(t.selected, { name: markerName(markers.get(id)!.shop) })
             : ""
@@ -681,11 +682,15 @@ export function AtlasMap({
     // still on the map, and focus goes back to what stands for the same shop, into its popover, or else to the map.
     const kept = carry.current
     carry.current = { selected: null }
-    if (kept.selected && shown(kept.selected)) select(kept.selected, "kept")
-    // A `select=` link opens its shop selected, once (K-11: any other id was never passed here).
-    const linked = pending.current
-    pending.current = undefined
-    if (linked && !kept.selected && shown(linked)) select(linked, "link")
+    // The selection to show: the link's `select=` on a first build and after Back and Forward, read here from the link
+    // itself, so the server never handles it and every id makes the same page (K-11); only a shop on the map is
+    // selected. Otherwise the one the visitor had, carried across the results following the map.
+    const fromLink = !built.current || traversed.current
+    built.current = true
+    traversed.current = false
+    const linked = new URL(window.location.href).searchParams.get("select")
+    const reselect = fromLink ? linked : (kept.selected ?? linked)
+    if (reselect && shown(reselect)) select(reselect, reselect === kept.selected ? "kept" : "link")
     const relisted = kept.listed
       ? clusters.find(
           (c) =>
@@ -705,7 +710,8 @@ export function AtlasMap({
     // Esc closes the popover and returns focus to what stands for its shop (COMPONENT-STATES §3).
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || !popup) return
-      const back = selected ? shown(selected) : undefined
+      // Back to what stands for the selected shop, or to the cluster whose list this was.
+      const back = (selected ? shown(selected) : undefined) ?? anchor
       select(null, "map")
       back?.focus()
     }
@@ -728,7 +734,14 @@ export function AtlasMap({
         at.y < pad.top ||
         at.y > root.clientHeight - pad.bottom
       )
-        map.easeTo({ center: [lng, lat], duration: reduce ? 0 : 300 })
+        // Centred in the unobstructed map (above the phone's sheet); not when the list covers the map (List).
+        if (!root.closest('[data-snap="full"]'))
+          map.easeTo({
+            center: [lng, lat],
+            // The middle of the unobstructed map, as an offset from the container's (a padding would stay on the map).
+            offset: [(pad.left - pad.right) / 2, (pad.top - pad.bottom) / 2],
+            duration: reduce ? 0 : 300,
+          })
     }
     const over = (e: Event) => ring(e, true)
     const out = (e: Event) => ring(e, false)
@@ -784,7 +797,7 @@ export function AtlasMap({
   return (
     <>
       <div ref={container} className="size-full" />
-      <p ref={said} aria-live="polite" className="sr-only" />
+      <p ref={announcer} aria-live="polite" className="sr-only" />
     </>
   )
 }

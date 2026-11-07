@@ -12,7 +12,7 @@ import {
 
 import { SegmentedControl } from "@/components/brand/segmented-control"
 import type { DiscoveryQuery, View } from "@/lib/discovery/query"
-import { PHONE, RESULTS_LIST, SELECT_EVENT, SHEET_HALF } from "@/lib/map/shell"
+import { PHONE, replaceParam, RESULTS_LIST, SELECT_EVENT, SHEET_HALF } from "@/lib/map/shell"
 import { messages } from "@/lib/messages"
 import { cn } from "@/lib/utils"
 
@@ -66,13 +66,6 @@ const readKept = () => {
     return null
   }
 }
-/** Puts the view in the current link, in place: `view=list` at near-full, none otherwise (no new search). */
-const writeView = (list: boolean) => {
-  const url = new URL(window.location.href)
-  if (list) url.searchParams.set("view", "list")
-  else url.searchParams.delete("view")
-  if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url)
-}
 const remember = (view: View) => {
   try {
     sessionStorage.setItem(STORE, view)
@@ -125,13 +118,13 @@ export function ResultsShell({
   const settle = (next: Snap) => {
     setChosen(next)
     remember(next === "full" ? "list" : "map")
-    writeView(next === "full")
+    replaceParam("view", next === "full" ? "list" : null)
   }
 
   // The page builds its links without the view (so none brings back an old one); after each navigation (a pan, a sort,
   // a page) and a view restored from the session, the link gets the view on screen.
   useEffect(() => {
-    if (shell) writeView(snap === "full")
+    if (shell) replaceParam("view", snap === "full" ? "list" : null)
   }, [query, shell, snap])
 
   // Phones: the shell fills the screen below where it starts; the snaps follow its height and the first card.

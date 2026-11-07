@@ -69,9 +69,8 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   // view up to date, and the session carries it to the next search), so no link brings back an old one.
   const shownAs = parsed.query.view
   delete parsed.query.view
-  // Ticket 18 (FR-008, K-11): likewise the selection. The map gets it only when that shop is a marker on this page, so a
-  // suppressed, unknown or elsewhere-listed id makes the very same page.
-  const selected = parsed.query.select
+  // Ticket 18 (FR-008, K-11): likewise the selection, which the map reads from the link itself and applies only to a
+  // shop on the map: the server never uses it, so a suppressed, unknown or elsewhere-listed id makes the same page.
   delete parsed.query.select
   const anchor = places.find((p) => p.slug === parsed.query.place)
   const search = searchFor(parsed.query, facets)
@@ -451,7 +450,6 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                       })}
                       shops={markers}
                       query={parsed.query}
-                      select={markers.some((shop) => shop.id === selected) ? selected : undefined}
                     />
                   </div>
                 ) : null

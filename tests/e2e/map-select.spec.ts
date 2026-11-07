@@ -86,7 +86,28 @@ test("an unknown id and a suppressed listing's id make the very same page (K-11)
     return page.locator("main").innerHTML()
   }
   // D15 is suppressed in the fixtures; the other id was never used.
-  expect(await read(D(15))).toBe(await read("0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f"))
+  const unknown = "0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f"
+  expect(await read(D(15))).toBe(await read(unknown))
+  // On the wire too: the same status, headers that matter and body (each id masked where the link is echoed).
+  const raw = async (id: string) => {
+    const response = await page.request.get(`${GHENT}&select=${id}`)
+    return {
+      status: response.status(),
+      type: response.headers()["content-type"],
+      cache: response.headers()["cache-control"],
+      // Streamed chunks may arrive in either order, so the body is compared as its sorted lines.
+      body: (await response.text())
+        .replaceAll(id, "ID")
+        .split(/\\n|\n/)
+        .sort(),
+    }
+  }
+  const [suppressed, never, again] = [await raw(D(15)), await raw(unknown), await raw(unknown)]
+  expect({ ...suppressed, body: undefined }).toEqual({ ...never, body: undefined })
+  // Next.js gives every response its own random keys, so two requests for one id differ a little: the suppressed id's
+  // page may differ from the unknown id's by no more than that.
+  const apart = (a: string[], b: string[]) => a.filter((line) => !b.includes(line)).length
+  expect(apart(suppressed.body, never.body)).toBeLessThanOrEqual(apart(again.body, never.body))
 })
 
 test("the twins D18 and D19 stay selectable one by one at the closest zoom", async ({
@@ -169,4 +190,59 @@ test("keyboard focus on a card brings its marker into view when the map was move
   expect(await inMap()).toBe(false)
   await card(page, D(6)).getByRole("link").first().focus()
   await expect.poll(inMap).toBe(true)
+})
+
+test("Esc in a cluster's list, and the popover's × from the keyboard, give focus back", async ({
+  page,
+}) => {
+  await page.goto(GHENT)
+  await ready(page)
+  // A cluster that lists (phones at the 25% rule's zoom) or zooms: Enter, then Esc lands back on the map.
+  const cluster = map(page).locator(".map-cluster").first()
+  await cluster.focus()
+  await page.keyboard.press("Enter")
+  if (await popover(page).locator("li > button").count()) {
+    await expect(popover(page).locator("li > button").first()).toBeFocused()
+    await page.keyboard.press("Escape")
+    await expect(popover(page)).toHaveCount(0)
+    await expect(cluster).toBeFocused()
+  }
+  // A marker's popover closed with its ×, by keyboard: focus goes back to the marker.
+  const marker = map(page).locator(".map-marker:visible").first()
+  if (!(await marker.count())) return // all in one cluster on this screen; covered above
+  await marker.focus()
+  await page.keyboard.press("Enter")
+  await popover(page).locator(".maplibregl-popup-close-button").focus()
+  await page.keyboard.press("Enter")
+  await expect(popover(page)).toHaveCount(0)
+  await expect(marker).toBeFocused()
+})
+
+test("Back brings back the selection that entry had, not the one on screen", async ({
+  page,
+}, info) => {
+  test.skip(isPhone(info), "a mouse pan is the wide layout's")
+  await page.goto(GHENT)
+  await ready(page)
+  const markers = map(page).locator(".map-marker:visible")
+  const first = (await markers.nth(0).getAttribute("data-shop-id"))!
+  await markers.nth(0).click()
+  await expect(page).toHaveURL(new RegExp(`select=${first}`))
+  // Results follow a pan (a new history entry); then another shop is chosen there.
+  const canvas = map(page).locator(".maplibregl-canvas")
+  await canvas.scrollIntoViewIfNeeded()
+  const box = (await canvas.boundingBox())!
+  await page.mouse.move(box.x + 40, box.y + box.height - 60)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 60, box.y + box.height - 60, { steps: 4 })
+  await page.mouse.up()
+  await expect(page).toHaveURL(/bbox=/)
+  const other = map(page).locator(`.map-marker:visible:not([data-shop-id="${first}"])`).first()
+  const second = (await other.getAttribute("data-shop-id"))!
+  await other.click()
+  await expect(page).toHaveURL(new RegExp(`select=${second}`))
+  await page.goBack()
+  await expect(page).not.toHaveURL(/bbox=/)
+  await expect(card(page, first)).toHaveAttribute("aria-current", "true")
+  await expect(page).toHaveURL(new RegExp(`select=${first}`))
 })
