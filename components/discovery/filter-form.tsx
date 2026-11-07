@@ -70,16 +70,29 @@ function PhoneFilters({
     const form = document.getElementById(SHEET_FORM) as HTMLFormElement | null
     if (!form) return
     clearTimeout(pending.current)
+    // A newer change, or closing the sheet, cancels this count: a late answer must not overwrite a newer one.
+    const request = new AbortController()
     pending.current = setTimeout(async () => {
       try {
-        const response = await fetch(`/api/shops?${countQuery(form)}`)
-        setCount(response.ok ? ((await response.json()) as { total: number }).total : null)
+        const response = await fetch(`/api/shops?${countQuery(form)}`, { signal: request.signal })
+        const total = response.ok ? ((await response.json()) as { total: number }).total : null
+        if (!request.signal.aborted) setCount(total)
       } catch {
-        setCount(null) // the button still applies; it just cannot say how many
+        if (!request.signal.aborted) setCount(null) // Show still applies; it just cannot say how many
       }
     }, 250)
-    return () => clearTimeout(pending.current)
+    return () => {
+      clearTimeout(pending.current)
+      request.abort()
+    }
   }, [edits])
+  // However the sheet closes (Show, Esc, the close button), it opens again on the link's filters and their count.
+  const close = () => {
+    setOpen(false)
+    setReset(0)
+    setEdits(0)
+    setCount(total)
+  }
   const changed = () => {
     setCount(null)
     setEdits((n) => n + 1)
@@ -87,18 +100,7 @@ function PhoneFilters({
   const show =
     count === null ? m.showResults : count === 1 ? m.showOne : format(m.showMany, { n: count })
   return (
-    <Sheet
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next)
-        // Closed without Show: the sheet opens again on the link's filters and their count.
-        if (!next) {
-          setReset(0)
-          setEdits(0)
-          setCount(total)
-        }
-      }}
-    >
+    <Sheet open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
       <SheetTrigger asChild>
         <Button variant="secondary" className="justify-self-start">
           <SlidersHorizontalIcon aria-hidden="true" />
@@ -116,7 +118,7 @@ function PhoneFilters({
           id={SHEET_FORM}
           action="/explore"
           scroll={false}
-          onSubmit={() => setOpen(false)}
+          onSubmit={close}
           className="flex min-h-0 flex-1 flex-col"
         >
           <HiddenFields fields={keep} />
