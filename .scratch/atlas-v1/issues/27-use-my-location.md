@@ -29,3 +29,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from ticket 20 (Claude, 2026-11-07):** a located visitor's view can go straight into the link as `bbox` (`exploreHref({ ...query, bbox })`); the page and the map then follow it like any view.

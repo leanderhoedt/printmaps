@@ -14,7 +14,7 @@ import {
   type LngLatLike,
   type Offset,
 } from "maplibre-gl"
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import {
   atlasStyle,
@@ -24,6 +24,7 @@ import {
   MAP_VIEW,
   type MapTokens,
 } from "@/lib/map/atlas-style"
+import { roundBox, type Box } from "@/lib/discovery/query"
 import { groupMarkers } from "@/lib/map/clusters"
 import type { MapShop } from "@/lib/map/shops"
 import { format, messages } from "@/lib/messages"
@@ -170,18 +171,35 @@ function addLabels(map: MapLibreMap, signal: AbortSignal) {
 
 export function AtlasMap({
   shops,
+  view,
   onState,
+  onMove,
 }: {
   shops: MapShop[]
+  /** The view the link holds, when results follow the map (ticket 20). */
+  view?: Box
   onState: (state: "ready" | "failed") => void
+  /** Called with the new view after the visitor moves the map. */
+  onMove?: (view: Box) => void
 }) {
   const container = useRef<HTMLDivElement>(null)
+  const live = useRef<MapLibreMap | null>(null)
+  const [loaded, setLoaded] = useState(false)
+  // The first camera comes from the first render; later views and shops reach the live map through the effects below.
+  const first = useRef({ shops, view })
+  const moved = useRef(onMove)
+  const viewNow = useRef(view)
+  const fitted = useRef(false)
+  useEffect(() => {
+    moved.current = onMove
+    viewNow.current = view
+  })
 
+  // The map itself: made once for this search, kept while the visitor pans, pages, sorts or follows the map.
   useEffect(() => {
     const root = container.current
     if (!root) return
     let map: MapLibreMap
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     const narrow = root.clientWidth < NARROW_MAP
     // Keep markers clear of the control corners: zoom top right on a wide map, bottom right on a narrow one.
     const padding = narrow
@@ -191,8 +209,13 @@ export function AtlasMap({
       map = new MapLibreMap({
         container: root,
         style: STYLE_URL || atlasStyle(readTokens()),
-        bounds: shops.length ? boundsOf(shops) : new LngLatBounds(MAP_VIEW),
-        fitBoundsOptions: { padding, maxZoom: 12 },
+        // The link's view when results follow the map (ticket 20); otherwise the results, or Belgium.
+        bounds: first.current.view
+          ? new LngLatBounds(first.current.view)
+          : first.current.shops.length
+            ? boundsOf(first.current.shops)
+            : new LngLatBounds(MAP_VIEW),
+        fitBoundsOptions: first.current.view ? { padding: 0 } : { padding, maxZoom: 12 },
         maxBounds: MAP_BOUNDS,
         minZoom: 5,
         maxZoom: 17, // close enough to part shops a few dozen metres apart; one shared point lists instead
@@ -235,10 +258,54 @@ export function AtlasMap({
     map.once("load", () => {
       ready = true
       onState("ready")
+      setLoaded(true)
     })
+    // A visitor's own move (drag, wheel, the zoom buttons) tells the page, which may follow it (ticket 20), once it has
+    // settled, inertia included. Moves the map makes itself (fitting results, a cluster's zoom, centring a popover)
+    // start without an original event and stay quiet.
+    let byVisitor = false
+    map.on("dragstart", () => (byVisitor = true))
+    map.on("movestart", (e) => (byVisitor ||= Boolean(e.originalEvent)))
+    map.on("zoomstart", (e) => (byVisitor ||= Boolean(e.originalEvent)))
+    map.on("moveend", () => {
+      if (!byVisitor) return
+      byVisitor = false
+      const b = map.getBounds()
+      moved.current?.(roundBox([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]))
+    })
+    live.current = map
     const abort = new AbortController()
     if (!STYLE_URL) addLabels(map, abort.signal) // a production style brings its own names
 
+    // Dark mode follows the system: repaint the development base map with the other token set.
+    const scheme = window.matchMedia("(prefers-color-scheme: dark)")
+    const repaint = () => {
+      if (!STYLE_URL) map.setStyle(atlasStyle(readTokens()))
+    }
+    scheme.addEventListener("change", repaint)
+
+    return () => {
+      abort.abort()
+      scheme.removeEventListener("change", repaint)
+      live.current = null
+      map.remove()
+    }
+  }, [onState])
+
+  // The markers of these results on the live map: rebuilt when the results change, the map stays.
+  useEffect(() => {
+    const map = live.current
+    const root = container.current
+    if (!map || !loaded || !root) return
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const narrow = root.clientWidth < NARROW_MAP
+    const padding = narrow
+      ? { top: 40, right: 64, bottom: 136, left: 40 }
+      : { top: 104, right: 72, bottom: 48, left: 48 }
+    // New results without a view in the link (another page, another order): show them all, as a new map would.
+    if (fitted.current && !viewNow.current && shops.length)
+      map.fitBounds(boundsOf(shops), { padding, maxZoom: 12, animate: false })
+    fitted.current = true
     // Markers: added last to first, so where two overlap the higher-ranked one is on top.
     const markers = new Map<string, { el: HTMLButtonElement; marker: Marker; shop: MapShop }>()
     let selected: string | null = null
@@ -391,7 +458,6 @@ export function AtlasMap({
       // Chosen from a cluster's list, whose button just went away: focus moves into the shop's popover.
       if (from === "list") popup?.getElement().querySelector<HTMLElement>("a")?.focus()
     }
-    map.on("click", () => select(null, "map"))
 
     const layout = () => {
       for (const c of clusters.splice(0)) c.marker.remove()
@@ -460,13 +526,7 @@ export function AtlasMap({
       layout()
       if (focused) shown(focused)?.focus()
     }
-    map.once("load", layout)
-    map.on("zoomend", () => {
-      relayout()
-      cover()
-    })
-    map.on("resize", relayout)
-    map.on("moveend", cover)
+    layout()
 
     // Esc closes the popover and returns focus to what stands for its shop (COMPONENT-STATES §3).
     const onKey = (e: KeyboardEvent) => {
@@ -487,24 +547,41 @@ export function AtlasMap({
     for (const type of ["mouseover", "focusin"]) document.addEventListener(type, over)
     for (const type of ["mouseout", "focusout"]) document.addEventListener(type, out)
 
-    // Dark mode follows the system: repaint the development base map with the other token set.
-    const scheme = window.matchMedia("(prefers-color-scheme: dark)")
-    const repaint = () => {
-      if (!STYLE_URL) map.setStyle(atlasStyle(readTokens()))
+    const onMapClick = () => select(null, "map")
+    const onZoomEnd = () => {
+      relayout()
+      cover()
     }
-    scheme.addEventListener("change", repaint)
+    map.on("click", onMapClick)
+    map.on("zoomend", onZoomEnd)
+    map.on("resize", relayout)
+    map.on("moveend", cover)
 
     return () => {
-      abort.abort()
       cancelAnimationFrame(frame)
-      scheme.removeEventListener("change", repaint)
+      closePopup()
+      for (const c of clusters.splice(0)) c.marker.remove()
+      for (const { marker } of markers.values()) marker.remove()
+      map.off("click", onMapClick)
+      map.off("zoomend", onZoomEnd)
+      map.off("resize", relayout)
+      map.off("moveend", cover)
       for (const type of ["mouseover", "focusin"]) document.removeEventListener(type, over)
       for (const type of ["mouseout", "focusout"]) document.removeEventListener(type, out)
       root.removeEventListener("keydown", onKey)
       for (const card of document.querySelectorAll(CARD)) card.removeAttribute("aria-current")
-      map.remove()
     }
-  }, [shops, onState])
+  }, [shops, loaded])
+
+  // The link's view changed without the visitor moving the map (Back, Forward, a Zoom out link): show it.
+  useEffect(() => {
+    const map = live.current
+    if (!map || !loaded || !view) return
+    const b = map.getBounds()
+    const now = roundBox([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()])
+    if (now.every((v, i) => Math.abs(v - view[i]!) < 0.002)) return
+    map.fitBounds(view, { padding: 0, animate: false })
+  }, [view, loaded])
 
   // MapLibre makes this element `position: relative`, so it takes its size from the slot, not from inset.
   return <div ref={container} className="size-full" />

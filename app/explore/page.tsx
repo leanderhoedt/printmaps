@@ -322,8 +322,20 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
               >
                 {/* The static plate: shown at once, kept if the live map never loads. */}
                 <AtlasPlate />
-                {/* A new search is a new map, so its loading and failure states start over. */}
-                <ExploreMap key={exploreHref(parsed.query)} shops={markers} />
+                {/* A new search (place, scope, filters) is a new map, so its loading and failure states start over;
+                    following the map, another page or another order keeps it (ticket 20). */}
+                <ExploreMap
+                  key={exploreHref({
+                    ...parsed.query,
+                    bbox: undefined,
+                    cursor: undefined,
+                    sort: undefined,
+                    pageSize: undefined,
+                  })}
+                  shops={markers}
+                  view={parsed.query.bbox}
+                  query={parsed.query}
+                />
               </div>
             ) : null}
           </div>
