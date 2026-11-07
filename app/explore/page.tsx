@@ -16,6 +16,7 @@ import {
   parseQuery,
   SCOPES,
   searchFor,
+  serializeQuery,
 } from "@/lib/discovery/query"
 import { getGazetteer, scopeSteps, searchShops } from "@/lib/discovery/search"
 import { mapShops } from "@/lib/map/shops"
@@ -47,8 +48,9 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   const places = await getGazetteer()
   const parsed = parseQuery(await searchParams, places)
   const anchor = places.find((p) => p.slug === parsed.query.place)
+  const search = searchFor(parsed.query)
   const [{ shops, total, from, next: nextPage, demo }, steps] = await Promise.all([
-    searchShops(searchFor(parsed.query)),
+    searchShops(search),
     anchor ? scopeSteps(anchor.slug) : null,
   ])
   const scope = anchor ? (parsed.query.within ?? DEFAULT_SCOPE) : null
@@ -70,7 +72,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
       : steps?.find((s) => SCOPES.indexOf(s.scope) > SCOPES.indexOf(km) && s.total > total)
   const widen = next
     ? {
-        href: exploreHref({ ...parsed.query, within: next.scope }),
+        href: exploreHref({ ...parsed.query, within: next.scope, cursor: undefined }), // a wider scope starts over
         label:
           next.scope === "all"
             ? next.total === 1
@@ -155,7 +157,15 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                 </p>
               ) : null}
               <div className="mt-3">
-                <SortForm query={parsed.query} />
+                <SortForm
+                  sort={search.sort}
+                  hasPlace={Boolean(parsed.query.place)}
+                  keep={[
+                    ...new URLSearchParams(
+                      serializeQuery({ ...parsed.query, sort: undefined, cursor: undefined }),
+                    ),
+                  ]}
+                />
               </div>
               <p className="mt-2 max-w-reading t-caption">
                 {sortNote}{" "}
@@ -219,6 +229,13 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
               </div>
             ) : null}
           </div>
+        ) : parsed.query.cursor ? (
+          // A page past the end: what followed was suppressed, or the link is old.
+          <EmptyPanel seed="explore-end" title={m.pageEnd}>
+            <Button asChild variant="secondary">
+              <Link href={exploreHref({ ...parsed.query, cursor: undefined })}>{m.firstPage}</Link>
+            </Button>
+          </EmptyPanel>
         ) : widen ? (
           <EmptyPanel
             seed="explore-scope"

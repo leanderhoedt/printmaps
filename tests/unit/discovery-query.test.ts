@@ -5,6 +5,7 @@ import {
   decodeCursor,
   encodeCursor,
   exploreHref,
+  parseApiQuery,
   parseQuery,
   serializeQuery,
   type Cursor,
@@ -31,16 +32,16 @@ const place = (
 })
 const DISTANCE_CURSOR: Cursor = {
   by: "distance",
-  d: 4698.2,
-  n: "demo quick print 10",
-  i: "d0000000-0000-4000-8000-000000000010",
+  distanceM: 4698.2,
+  nameKey: "demo quick print 10",
+  id: "d0000000-0000-4000-8000-000000000010",
   at: 50,
 }
 const NAME_CURSOR: Cursor = {
   by: "name",
-  d: null,
-  n: "demo copy shop 07",
-  i: DISTANCE_CURSOR.i,
+  distanceM: null,
+  nameKey: "demo copy shop 07",
+  id: DISTANCE_CURSOR.id,
   at: 2,
 }
 const PLACES: PlaceNames[] = [
@@ -197,7 +198,11 @@ describe("sort, page size and cursor", () => {
   })
 
   it("encodes a cursor as URL-safe text and reads back exactly what it encoded", () => {
-    for (const cursor of [DISTANCE_CURSOR, NAME_CURSOR, { ...DISTANCE_CURSOR, d: 0.1 + 0.2 }]) {
+    for (const cursor of [
+      DISTANCE_CURSOR,
+      NAME_CURSOR,
+      { ...DISTANCE_CURSOR, distanceM: 0.1 + 0.2 },
+    ]) {
       const text = encodeCursor(cursor)
       expect(text).toMatch(/^[A-Za-z0-9_-]+$/)
       expect(decodeCursor(text)).toEqual(cursor)
@@ -212,13 +217,14 @@ describe("sort, page size and cursor", () => {
       "%%%",
       "x".repeat(600),
       forge("not an array"),
-      forge(["distance", "4698", "demo", DISTANCE_CURSOR.i, 50]), // distance as text
-      forge(["distance", -1, "demo", DISTANCE_CURSOR.i, 50]),
-      forge(["name", null, "Demo <b>", DISTANCE_CURSOR.i, 2]), // not a normalised name
+      forge(["distance", "4698", "demo", DISTANCE_CURSOR.id, 50]), // distance as text
+      forge(["distance", -1, "demo", DISTANCE_CURSOR.id, 50]),
+      forge(["name", null, "Demo <b>", DISTANCE_CURSOR.id, 2]), // not a normalised name
+      forge(["name", null, "demo", DISTANCE_CURSOR.id, 2]) + "x".repeat(4096), // too long
       forge(["name", null, "demo", "1; drop table shops", 2]),
-      forge(["name", null, "demo", DISTANCE_CURSOR.i, 0]),
-      forge(["name", null, "demo", DISTANCE_CURSOR.i, 2.5]),
-      forge(["rating", null, "demo", DISTANCE_CURSOR.i, 2]),
+      forge(["name", null, "demo", DISTANCE_CURSOR.id, 0]),
+      forge(["name", null, "demo", DISTANCE_CURSOR.id, 2.5]),
+      forge(["rating", null, "demo", DISTANCE_CURSOR.id, 2]),
     ])
       expect(decodeCursor(text), text.slice(0, 40)).toBeNull()
   })
@@ -236,6 +242,73 @@ describe("sort, page size and cursor", () => {
     expect(parseQuery({ place: "ghent", cursor: "garbage" }, PLACES)).toMatchObject({
       query: { place: "ghent" },
       dropped: true,
+    })
+  })
+})
+
+// Ticket 15 (docs/03 "Search semantics / API"): /api/shops is strict where a page link is lenient. Every issue names
+// its parameter once; inherited names are parameters like any other.
+describe("parseApiQuery", () => {
+  const api = (query: string) => parseApiQuery(new URLSearchParams(query), PLACES)
+  const params = (query: string) => {
+    const parsed = api(query)
+    return "issues" in parsed ? parsed.issues.map((i) => i.param) : []
+  }
+
+  it("defaults like Explore: relevance, 50 a page, 15 km around a place, everywhere without one", () => {
+    expect(api("place=Gent")).toEqual({
+      search: {
+        place: "ghent",
+        radiusKm: 15,
+        sort: "relevance",
+        pageSize: 50,
+        cursor: undefined,
+        bbox: undefined,
+      },
+    })
+    expect(api("")).toMatchObject({ search: { place: undefined, radiusKm: null } })
+    expect(
+      api("place=ghent&radiusKm=all&sort=name&pageSize=2&bbox=3.65,51,3.8,51.1"),
+    ).toMatchObject({
+      search: { radiusKm: null, sort: "name", pageSize: 2, bbox: [3.65, 51, 3.8, 51.1] },
+    })
+    expect(api(`sort=name&cursor=${encodeCursor(NAME_CURSOR)}`)).toMatchObject({
+      search: { cursor: NAME_CURSOR },
+    })
+  })
+
+  it("names unknown, inherited and repeated parameters, once each", () => {
+    expect(params("__proto__=x&constructor=y&toString=z&q=riso")).toEqual([
+      "__proto__",
+      "constructor",
+      "toString",
+      "q",
+    ])
+    const repeated = api("pageSize=5&pageSize=6")
+    expect(repeated).toEqual({
+      issues: [
+        {
+          param: "pageSize",
+          message: "Give pageSize once. pageSize takes a whole number from 1 to 50.",
+        },
+      ],
+    })
+    expect(params("radiusKm=99")).toEqual(["radiusKm"]) // out of range, and without a place: one issue
+  })
+
+  it("needs a place for a radius or the distance order, and the cursor of the same order", () => {
+    expect(params("radiusKm=15")).toEqual(["radiusKm"])
+    expect(params("sort=distance")).toEqual(["sort"])
+    expect(params(`cursor=${encodeCursor(NAME_CURSOR)}`)).toEqual(["cursor"])
+    expect(params(`place=x${"y".repeat(80)}`)).toEqual(["place"])
+  })
+
+  it("answers an unknown place with nothing, and a partial one with suggestions", () => {
+    expect(api("place=Nowhere")).toEqual({
+      issues: [{ param: "place", message: "No Belgian place has this name or postal code." }],
+    })
+    expect(api("place=Bru")).toMatchObject({
+      issues: [{ param: "place", suggestions: ["bruges", "brussels"] }],
     })
   })
 })

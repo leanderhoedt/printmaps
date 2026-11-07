@@ -8,7 +8,7 @@ import { readGazetteer } from "@/lib/gazetteer"
 import type { PlaceNames } from "@/lib/places"
 import { toShopCapability, type CapabilityRow, type ShopCapability } from "@/lib/shops/profile"
 
-import { SCOPES, type Cursor, type Scope, type Search } from "./query"
+import { orderOf, SCOPES, type Cursor, type Scope, type Search } from "./query"
 
 // The Explore search (ticket 08, TEST-SEAMS S1), shared by the list, the map and /api/shops (ticket 15). The order and
 // the pages come from the database's `search_shops` (ADR-0005: ranking distance, then normalised name, then id; a page
@@ -105,32 +105,36 @@ export async function searchShops(search: Search): Promise<SearchResult> {
     marker_lng: number | null
     marker_lat: number | null
   }
-  const by = search.sort === "name" ? "name" : "distance"
+  const by = orderOf(search.sort)
   // A cursor from another order cannot continue this one, so it starts over (the URL parser drops it already).
   const after = search.cursor?.by === by ? search.cursor : undefined
   const from = (after?.at ?? 0) + 1
   let ranked: Ranked[]
   let shops: Listed[]
   const byShop = new Map<string, ShopCapability[]>()
+  const page = (keys: Cursor | undefined, limit: number) =>
+    db.query<Ranked>(
+      `select * from public.search_shops(place_slug => $1, result_limit => $2, within_km => $3, by_name => $4,
+         after_distance_m => $5, after_name_key => $6, after_id => $7, bbox => $8)`,
+      [
+        search.place ?? "", // no slug matches "", so without a place the order is by name alone
+        limit,
+        search.place ? search.radiusKm : null,
+        by === "name",
+        keys?.distanceM ?? null,
+        keys?.nameKey ?? null,
+        keys?.id ?? null,
+        search.bbox ?? null,
+      ],
+    )
   try {
-    ranked = (
-      await db.query<Ranked>(
-        `select * from public.search_shops(place_slug => $1, result_limit => $2, within_km => $3, by_name => $4,
-           after_distance_m => $5, after_name_key => $6, after_id => $7, bbox => $8)`,
-        [
-          search.place ?? "", // no slug matches "", so without a place the order is by name alone
-          search.pageSize,
-          search.place ? search.km : null,
-          by === "name",
-          after?.d ?? null,
-          after?.n ?? null,
-          after?.i ?? null,
-          search.bbox ?? null,
-        ],
-      )
-    ).rows
+    ranked = (await page(after, search.pageSize)).rows
     const ids = ranked.map((r) => r.id)
-    if (!ids.length) return { shops: [], total: 0, from, next: null, demo: false }
+    if (!ids.length) {
+      // Past the end (the rest was suppressed, or a stale link): the scope still has its total.
+      const total = after ? Number((await page(undefined, 1)).rows[0]?.total ?? 0) : 0
+      return { shops: [], total, from, next: null, demo: false }
+    }
     shops = (
       await db.query<Listed>(
         `select id, slug, name, place_name, postal_code, location_precision, website, is_demo
@@ -188,9 +192,9 @@ export async function searchShops(search: Search): Promise<SearchResult> {
       Number(ranked[0]!.remaining) > ranked.length
         ? {
             by,
-            d: by === "name" ? null : last.distance_m,
-            n: last.name_key,
-            i: last.id,
+            distanceM: by === "name" ? null : last.distance_m,
+            nameKey: last.name_key,
+            id: last.id,
             at: from + ranked.length - 1,
           }
         : null,

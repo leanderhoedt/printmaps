@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest"
 
+import { searchShops } from "../../lib/discovery/search"
 import { testDb } from "../support/db"
 
 // Ticket 08 (FR-006, FR-010, FR-011, FR-032, FR-049; ADR-0005; TEST-SEAMS S1) on the Neon schema (ticket 82): the
@@ -389,6 +390,29 @@ describe("Pages, sort and box (ticket 15)", () => {
     } finally {
       await db.asAdmin("update public.shops set listing_status = 'published' where id = any($1)", [
         [gone, later],
+      ])
+    }
+  })
+
+  it("keeps the scope's total on a page past the end, when the rest was suppressed after the link was made", async () => {
+    const first = await searchShops({ place: "ghent", radiusKm: 15, sort: "name", pageSize: 12 })
+    expect(first.next).not.toBeNull()
+    const rest = (await page({ place: "ghent", km: 15, byName: true })).slice(12).map((r) => r.id)
+    await db.asAdmin("update public.shops set listing_status = 'suppressed' where id = any($1)", [
+      rest,
+    ])
+    try {
+      const past = await searchShops({
+        place: "ghent",
+        radiusKm: 15,
+        sort: "name",
+        pageSize: 12,
+        cursor: first.next!,
+      })
+      expect(past).toMatchObject({ shops: [], total: 12, from: 13, next: null })
+    } finally {
+      await db.asAdmin("update public.shops set listing_status = 'published' where id = any($1)", [
+        rest,
       ])
     }
   })

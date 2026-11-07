@@ -53,3 +53,13 @@ export function resolvePlace(
   // ponytail: a linear scan; fine for a few thousand municipalities, index the names if search needs it faster.
   return { suggestions: slugs((p) => placeNames(p).some((name) => name.startsWith(query))) }
 }
+
+/** A place by its slug, or as resolvePlace reads a name in any language or a postal code. */
+export function findPlace(
+  input: string,
+  places: PlaceNames[],
+): { place?: string; suggestions: string[] } {
+  return places.some((p) => p.slug === input)
+    ? { place: input, suggestions: [] }
+    : resolvePlace(input, places)
+}

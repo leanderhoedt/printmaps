@@ -39,7 +39,11 @@ test("answers 400 for every limit and malformed value, naming the parameter and 
     ["pageSize=51", "pageSize"],
     ["pageSize=0", "pageSize"],
     ["pageSize=1e1", "pageSize"],
-    [`place=${"a".repeat(101)}`, "place"],
+    [`place=${"a".repeat(81)}`, "place"],
+    // Inherited names are parameters like any other. (Next.js drops a bare "__proto__" key before the route runs.)
+    ["__proto__[x]=1", "__proto__[x]"],
+    ["constructor=x", "constructor"],
+    ["toString=1", "toString"],
     ["place=Nowhere", "place"],
     ["bbox=0,40,10,50", "bbox"], // 10° × 10°
     ["bbox=3.65,51,3.8", "bbox"],

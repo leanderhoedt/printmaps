@@ -89,3 +89,31 @@ test("pages of five: numbered on, never repeating, and Back to the start; access
   await expect(page).toHaveURL(/\/explore\?place=ghent&within=all&pageSize=5$/)
   await expect(caption(page)).toHaveText("Showing 1–5 of 17.")
 })
+
+test("widening the scope from a later page starts the wider list from its start", async ({
+  page,
+}, info) => {
+  once(info)
+  await page.goto("/explore?place=ghent&sort=name&pageSize=5")
+  await page.getByRole("link", { name: "Show the next 5" }).click()
+  await expect(caption(page)).toHaveText("Showing 6–10 of 14.")
+  await page.getByRole("link", { name: /^Include \d+ more shops? up to 60 km away$/ }).click()
+  await expect(page).toHaveURL(/\/explore\?place=ghent&within=60&sort=name&pageSize=5$/)
+  await expect(caption(page)).toHaveText("Showing 1–5 of 16.")
+})
+
+test("a page past the end of the list says so and leads back to the start", async ({
+  page,
+}, info) => {
+  once(info)
+  const past = btoa(
+    JSON.stringify(["name", null, "zzzz", "ffffffff-ffff-4fff-8fff-ffffffffffff", 5]),
+  )
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replaceAll("=", "")
+  await page.goto(`/explore?place=ghent&sort=name&pageSize=5&cursor=${past}`)
+  await expect(page.getByRole("main")).toContainText("No more shops past this point")
+  await page.getByRole("link", { name: "Back to the start" }).click()
+  await expect(caption(page)).toHaveText("Showing 1–5 of 14.")
+})

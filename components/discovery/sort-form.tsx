@@ -6,28 +6,40 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
-import type { DiscoveryQuery } from "@/lib/discovery/query"
+import type { Sort } from "@/lib/discovery/query"
 import { messages } from "@/lib/messages"
 
 /*
  * The Sort select (ticket 15, COMPONENT-STATES §2): a native select in a GET form, so the order is part of the link and
  * Back restores it (FR-008). With JavaScript a change submits at once, as a client-side navigation that keeps the page
- * and focus where they are; without it, Apply submits. A new order starts at the first page. Distance needs a place.
+ * and focus where they are, and says so while the list loads; without it, Apply submits. `keep` is the rest of the
+ * link, as the server wrote it, so a new order starts at the first page of the same search. Distance needs a place.
  */
 const m = messages.explore
 
-export function SortForm({ query }: { query: DiscoveryQuery }) {
-  const current = query.sort ?? "relevance"
+export function SortForm({
+  sort,
+  hasPlace,
+  keep,
+}: {
+  sort: Sort
+  hasPlace: boolean
+  keep: [string, string][]
+}) {
   // The visitor's choice shows while its page loads; whenever the link changes (to theirs, or by Back), the link decides.
-  const [choice, setChoice] = useState({ link: current, value: current })
-  if (choice.link !== current) setChoice({ link: current, value: current })
+  const [choice, setChoice] = useState({ link: sort, value: sort })
+  if (choice.link !== sort) setChoice({ link: sort, value: sort })
+  const pending = choice.value !== sort
   return (
-    <Form action="/explore" scroll={false} className="flex flex-wrap items-center gap-2">
-      {query.place ? <input type="hidden" name="place" value={query.place} /> : null}
-      {query.place && query.within ? (
-        <input type="hidden" name="within" value={String(query.within)} />
-      ) : null}
-      {query.pageSize ? <input type="hidden" name="pageSize" value={query.pageSize} /> : null}
+    <Form
+      action="/explore"
+      scroll={false}
+      aria-busy={pending || undefined}
+      className="flex flex-wrap items-center gap-2"
+    >
+      {keep.map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
       <Label htmlFor="sort">{m.sortLabel}</Label>
       <NativeSelect
         id="sort"
@@ -35,13 +47,13 @@ export function SortForm({ query }: { query: DiscoveryQuery }) {
         size="sm"
         value={choice.value}
         onChange={(event) => {
-          setChoice({ link: current, value: event.currentTarget.value as typeof current })
+          setChoice({ link: sort, value: event.currentTarget.value as Sort })
           event.currentTarget.form?.requestSubmit()
         }}
       >
         <NativeSelectOption value="relevance">{m.sortRelevance}</NativeSelectOption>
-        <NativeSelectOption value="distance" disabled={!query.place}>
-          {query.place ? m.sortDistance : m.sortDistanceNoPlace}
+        <NativeSelectOption value="distance" disabled={!hasPlace}>
+          {hasPlace ? m.sortDistance : m.sortDistanceNoPlace}
         </NativeSelectOption>
         <NativeSelectOption value="name">{m.sortName}</NativeSelectOption>
       </NativeSelect>
@@ -50,6 +62,9 @@ export function SortForm({ query }: { query: DiscoveryQuery }) {
           {m.sortApply}
         </Button>
       </noscript>
+      <span role="status" className="t-caption">
+        {pending ? m.sorting : null}
+      </span>
     </Form>
   )
 }

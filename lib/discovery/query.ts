@@ -1,7 +1,10 @@
-import { resolvePlace, type PlaceNames } from "@/lib/places"
+import { z } from "zod"
 
-// The Explore query as a URL (ticket 08, FR-008, TEST-SEAMS S1). Every search surface parses and serialises through
-// here, so a link reproduces its results. Text (12) and filters (13) add their own keys.
+import { findPlace, type PlaceNames } from "@/lib/places"
+
+// The Explore query as a URL (ticket 08, FR-008, TEST-SEAMS S1), and the same search as /api/shops parameters (ticket
+// 15). Every search surface parses and serialises through here, so a link reproduces its results. Text (12) and
+// filters (13) add their own keys.
 
 /**
  * How far a place search reaches (ticket 89, D-045): the place's own shops plus those within this many km of its
@@ -16,13 +19,20 @@ export const DEFAULT_SCOPE = 15 satisfies Scope
 export const SORTS = ["relevance", "distance", "name"] as const
 export type Sort = (typeof SORTS)[number]
 export const PAGE_SIZE = 50 // FR-046: the most rows one page or API call returns
+/** The order a sort pages through: name, or ranking distance for relevance and distance alike. */
+export const orderOf = (sort: Sort) => (sort === "name" ? "name" : "distance")
 
 /**
- * Where the next page starts (ticket 15): the last shown row's order keys, ranking distance in metres (none without a
- * place), normalised name and id, plus how many rows came before the next page. The order it continues is `by`: name,
- * or distance for relevance and distance alike.
+ * Where the next page starts (ticket 15): the last row's order keys (ranking distance in metres, none without a place
+ * or in name order; normalised name; id) and how many rows came before the next page, for its numbering.
  */
-export type Cursor = { by: "distance" | "name"; d: number | null; n: string; i: string; at: number }
+export type Cursor = {
+  by: ReturnType<typeof orderOf>
+  distanceM: number | null
+  nameKey: string
+  id: string
+  at: number
+}
 
 /** A longitude/latitude box: west, south, east, north (SRID 4326 order). */
 export type Box = [west: number, south: number, east: number, north: number]
@@ -30,7 +40,7 @@ export type Box = [west: number, south: number, east: number, north: number]
 /** One search, as the list, the map and /api/shops run it (ticket 15). */
 export type Search = {
   place?: string // a gazetteer slug; without one, nothing is scoped and the order is by name
-  km: number | null // how far a place search reaches; null: everywhere
+  radiusKm: number | null // how far a place search reaches; null: everywhere
   sort: Sort
   pageSize: number
   cursor?: Cursor
@@ -59,17 +69,7 @@ type SearchParams = Record<string, string | string[] | undefined>
 const KNOWN = new Set(["place", "within", "sort", "pageSize", "cursor"])
 // Campaign and click identifiers that links pick up on the way; they are not filters, so they are not reported.
 const TRACKING = /^(utm_[a-z]+|fbclid|gclid|msclkid|mc_cid|mc_eid|ref)$/
-const MAX_PLACE = 80
-
-/** A place by its slug, or by a name in any language or a postal code; suggestions when the input is ambiguous. */
-export function findPlace(
-  input: string,
-  places: PlaceNames[],
-): { place?: string; suggestions: string[] } {
-  return places.some((p) => p.slug === input)
-    ? { place: input, suggestions: [] }
-    : resolvePlace(input, places)
-}
+export const MAX_PLACE = 80
 
 /** Reads a query from URL parameters. Never throws: anything it cannot use is dropped and reported. */
 export function parseQuery(params: SearchParams, places: PlaceNames[]): ParsedQuery {
@@ -109,8 +109,7 @@ export function parseQuery(params: SearchParams, places: PlaceNames[]): ParsedQu
   }
   if (params.cursor !== undefined) {
     const cursor = typeof params.cursor === "string" ? decodeCursor(params.cursor) : null
-    if (cursor?.by === (parsed.query.sort === "name" ? "name" : "distance"))
-      parsed.query.cursor = cursor
+    if (cursor?.by === orderOf(parsed.query.sort ?? "relevance")) parsed.query.cursor = cursor
     else parsed.dropped = true
   }
   return parsed
@@ -129,11 +128,11 @@ export function serializeQuery(query: DiscoveryQuery): string {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
-const NAME_KEY = /^[a-z0-9 ]{0,200}$/ // search_shops' normalised name: lower-case ASCII letters, digits and spaces
+const NAME_KEY = /^[a-z0-9 ]*$/ // search_shops' normalised name: lower-case ASCII letters, digits and spaces
 
 /** A cursor as URL-safe text (base64url of its keys). */
-export function encodeCursor({ by, d, n, i, at }: Cursor): string {
-  return btoa(JSON.stringify([by, d, n, i, at]))
+export function encodeCursor({ by, distanceM, nameKey, id, at }: Cursor): string {
+  return btoa(JSON.stringify([by, distanceM, nameKey, id, at]))
     .replaceAll("+", "-")
     .replaceAll("/", "_")
     .replaceAll("=", "")
@@ -141,17 +140,26 @@ export function encodeCursor({ by, d, n, i, at }: Cursor): string {
 
 /** Reads a cursor; anything forged, broken or out of range reads as none. Never throws. */
 export function decodeCursor(text: string): Cursor | null {
-  if (!text || text.length > 400 || !/^[A-Za-z0-9_-]+$/.test(text)) return null
+  if (!text || text.length > 4096 || !/^[A-Za-z0-9_-]+$/.test(text)) return null
   try {
     const value: unknown = JSON.parse(atob(text.replaceAll("-", "+").replaceAll("_", "/")))
     if (!Array.isArray(value) || value.length !== 5) return null
-    const [by, d, n, i, at] = value as unknown[]
+    const [by, distanceM, nameKey, id, at] = value as unknown[]
     if (by !== "distance" && by !== "name") return null
-    if (d !== null && !(typeof d === "number" && Number.isFinite(d) && d >= 0)) return null
-    if (typeof n !== "string" || !NAME_KEY.test(n) || typeof i !== "string" || !UUID.test(i))
+    if (
+      distanceM !== null &&
+      !(typeof distanceM === "number" && Number.isFinite(distanceM) && distanceM >= 0)
+    )
+      return null
+    if (
+      typeof nameKey !== "string" ||
+      !NAME_KEY.test(nameKey) ||
+      typeof id !== "string" ||
+      !UUID.test(id)
+    )
       return null
     if (!Number.isInteger(at) || (at as number) < 1 || (at as number) > 100_000) return null
-    return { by, d, n, i, at: at as number }
+    return { by, distanceM, nameKey, id, at: at as number }
   } catch {
     return null
   }
@@ -162,7 +170,7 @@ export function searchFor(query: DiscoveryQuery): Search {
   const scope = query.within ?? DEFAULT_SCOPE
   return {
     place: query.place,
-    km: scope === "all" ? null : scope,
+    radiusKm: scope === "all" ? null : scope,
     sort: query.sort ?? "relevance",
     pageSize: query.pageSize ?? PAGE_SIZE,
     cursor: query.cursor,
@@ -173,4 +181,129 @@ export function searchFor(query: DiscoveryQuery): Search {
 export const exploreHref = (query: DiscoveryQuery) => {
   const search = serializeQuery(query)
   return search ? `/explore?${search}` : "/explore"
+}
+
+/*
+ * The /api/shops parameters (ticket 15, docs/03 "Search semantics / API"): strict, unlike a page link. Anything unknown,
+ * repeated or out of range is an issue that names the parameter and says what it takes, never anything of the server.
+ *   place     a gazetteer slug, place name or postal code (at most MAX_PLACE characters)
+ *   radiusKm  1–60, or "all"; with a place only; default DEFAULT_SCOPE, as on Explore (D-045)
+ *   sort      relevance (default) · distance (needs a place) · name
+ *   bbox      west,south,east,north in plain decimal degrees, longitude first; at most 25 square degrees
+ *   pageSize  1–PAGE_SIZE, default PAGE_SIZE
+ *   cursor    the previous answer's nextCursor, for the same sort
+ */
+export type ApiIssue = { param: string; message: string; suggestions?: string[] }
+const MAX_RADIUS_KM = 60
+const MAX_BOX_DEG2 = 25
+const API_HELP: Record<string, string> = {
+  place: `place takes a Belgian place name, postal code or slug of at most ${MAX_PLACE} characters.`,
+  radiusKm: `radiusKm takes a whole number of kilometres from 1 to ${MAX_RADIUS_KM}, or "all", with a place.`,
+  sort: 'sort takes "relevance", "distance" (with a place) or "name".',
+  bbox: `bbox takes west,south,east,north in degrees, longitude first, covering at most ${MAX_BOX_DEG2} square degrees.`,
+  pageSize: `pageSize takes a whole number from 1 to ${PAGE_SIZE}.`,
+  cursor: "cursor takes the nextCursor of a previous answer with the same sort.",
+}
+const DEGREES = /^-?\d{1,3}(\.\d{1,12})?$/ // plain decimal degrees: no exponent, hex or padding
+const wholeNumber = (max: number) =>
+  z
+    .string()
+    .regex(/^\d{1,2}$/)
+    .transform(Number)
+    .pipe(z.number().min(1).max(max))
+const box = z.string().transform((text, ctx): Box => {
+  const parts = text.split(",")
+  const [west, south, east, north] = parts.map(Number) as Box
+  const valid =
+    parts.length === 4 &&
+    parts.every((p) => DEGREES.test(p)) &&
+    west >= -180 &&
+    east <= 180 &&
+    south >= -90 &&
+    north <= 90 &&
+    west < east &&
+    south < north &&
+    (east - west) * (north - south) <= MAX_BOX_DEG2
+  if (!valid) ctx.addIssue({ code: "custom", message: "bbox" })
+  return [west, south, east, north]
+})
+const cursor = z.string().transform((text, ctx) => {
+  const decoded = decodeCursor(text)
+  if (!decoded) ctx.addIssue({ code: "custom", message: "cursor" })
+  return decoded!
+})
+const API_PARAMS = z
+  .strictObject({
+    place: z.string().trim().min(1).max(MAX_PLACE).optional(),
+    radiusKm: z.union([z.literal("all"), wholeNumber(MAX_RADIUS_KM)]).optional(),
+    sort: z.enum(SORTS).default("relevance"),
+    bbox: box.optional(),
+    pageSize: wholeNumber(PAGE_SIZE).default(PAGE_SIZE),
+    cursor: cursor.optional(),
+  })
+  .superRefine((p, ctx) => {
+    const issue = (param: string) => ctx.addIssue({ code: "custom", path: [param], message: param })
+    if (p.radiusKm !== undefined && p.place === undefined) issue("radiusKm")
+    if (p.sort === "distance" && p.place === undefined) issue("sort")
+    if (p.cursor && p.cursor.by !== orderOf(p.sort)) issue("cursor")
+  })
+
+/** Reads /api/shops parameters into a search, or the issues that make it a 400. */
+export function parseApiQuery(
+  params: URLSearchParams,
+  places: PlaceNames[],
+): { search: Search } | { issues: ApiIssue[] } {
+  // A null prototype, so "__proto__" or "constructor" is a parameter like any other, and unknown.
+  const raw: Record<string, string | string[]> = Object.create(null)
+  for (const [key, value] of params) {
+    const seen = raw[key]
+    raw[key] = seen === undefined ? value : [seen, value].flat()
+  }
+  const parsed = API_PARAMS.safeParse(raw)
+  if (!parsed.success) {
+    const issues = parsed.error.issues.flatMap((issue): ApiIssue[] =>
+      issue.code === "unrecognized_keys"
+        ? issue.keys.map((key) => ({
+            param: key.slice(0, 40),
+            message: "This parameter is not supported.",
+          }))
+        : [String(issue.path[0])].map((param) => ({
+            param,
+            message: Array.isArray(raw[param])
+              ? `Give ${param} once. ${API_HELP[param]}`
+              : API_HELP[param]!,
+          })),
+    )
+    return {
+      issues: issues.filter((issue, n) => issues.findIndex((i) => i.param === issue.param) === n),
+    }
+  }
+  const p = parsed.data
+  let place: string | undefined
+  if (p.place !== undefined) {
+    const found = findPlace(p.place, places)
+    if (!found.place)
+      return {
+        issues: [
+          found.suggestions.length
+            ? {
+                param: "place",
+                message: "No single place has this name; use one of the suggested slugs.",
+                suggestions: found.suggestions.slice(0, 5),
+              }
+            : { param: "place", message: "No Belgian place has this name or postal code." },
+        ],
+      }
+    place = found.place
+  }
+  return {
+    search: {
+      place,
+      radiusKm: !place || p.radiusKm === "all" ? null : (p.radiusKm ?? DEFAULT_SCOPE),
+      sort: p.sort,
+      pageSize: p.pageSize,
+      cursor: p.cursor,
+      bbox: p.bbox,
+    },
+  }
 }
