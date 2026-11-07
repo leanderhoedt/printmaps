@@ -7,9 +7,17 @@ import { ExploreMap } from "@/components/discovery/explore-map"
 import { NoResults } from "@/components/discovery/no-results"
 import { SearchForm } from "@/components/discovery/search-form"
 import { ShopCard } from "@/components/discovery/shop-card"
+import { SortForm } from "@/components/discovery/sort-form"
 import { Button } from "@/components/ui/button"
-import { exploreHref, parseQuery, SCOPES } from "@/lib/discovery/query"
-import { getGazetteer, searchShops } from "@/lib/discovery/search"
+import {
+  DEFAULT_SCOPE,
+  exploreHref,
+  PAGE_SIZE,
+  parseQuery,
+  SCOPES,
+  searchFor,
+} from "@/lib/discovery/query"
+import { getGazetteer, scopeSteps, searchShops } from "@/lib/discovery/search"
 import { mapShops } from "@/lib/map/shops"
 import { around, messages } from "@/lib/messages"
 import { band, underlineLink } from "@/lib/surface"
@@ -39,7 +47,11 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   const places = await getGazetteer()
   const parsed = parseQuery(await searchParams, places)
   const anchor = places.find((p) => p.slug === parsed.query.place)
-  const { shops, total, scope, steps, demo } = await searchShops(parsed.query)
+  const [{ shops, total, from, next: nextPage, demo }, steps] = await Promise.all([
+    searchShops(searchFor(parsed.query)),
+    anchor ? scopeSteps(anchor.slug) : null,
+  ])
+  const scope = anchor ? (parsed.query.within ?? DEFAULT_SCOPE) : null
   // Ticket 89 (D-045): a place search covers the place and nearby; the visitor widens it to the next step that adds
   // shops (a step that reaches no one more is skipped).
   const km = anchor && scope !== null && scope !== "all" ? scope : null
@@ -51,7 +63,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
           .replace("{place}", anchor!.name_en)
       : (total === 1 ? m.countOne : m.countMany).replace("{n}", String(total))
   const everywhere = steps?.find((s) => s.scope === "all")?.total ?? total
-  const markers = mapShops(shops)
+  const markers = mapShops(shops, from)
   const next =
     km === null
       ? undefined
@@ -73,10 +85,23 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
         ),
       }
     : null
+  // Ticket 15 (COMPONENT-STATES §3 Pagination): a page of the list, with where it sits in the whole and links on.
+  const to = from + shops.length - 1
   const shown =
-    total > shops.length
-      ? (anchor ? m.shownNearest : m.shownFirst).replace("{shown}", String(shops.length))
+    from > 1 || nextPage
+      ? m.shownRange
+          .replace("{from}", String(from))
+          .replace("{to}", String(to))
+          .replace("{total}", String(total))
       : null
+  const sortNote = !anchor
+    ? m.sortNoteNoPlace
+    : (parsed.query.sort === "name"
+        ? m.sortNoteName
+        : parsed.query.sort === "distance"
+          ? m.sortNoteDistance
+          : m.sortNote
+      ).replace("{anchor}", m.anchor.replace("{place}", anchor.name_en))
 
   return (
     <main id="main" className="page-container flex-1 py-12 md:py-16">
@@ -129,10 +154,11 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                   </Link>
                 </p>
               ) : null}
+              <div className="mt-3">
+                <SortForm query={parsed.query} />
+              </div>
               <p className="mt-2 max-w-reading t-caption">
-                {anchor
-                  ? m.sortNote.replace("{anchor}", m.anchor.replace("{place}", anchor.name_en))
-                  : m.sortNoteNoPlace}{" "}
+                {sortNote}{" "}
                 <Link href="/methodology#ranking" className={cn("text-link", underlineLink)}>
                   {m.howSorting}
                 </Link>
@@ -146,11 +172,40 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                 </p>
               ) : null}
             </div>
-            <ol className="grid content-start gap-4 [grid-area:list] md:grid-cols-2 lg:grid-cols-1">
-              {shops.map((shop, i) => (
-                <ShopCard key={shop.id} shop={shop} position={i + 1} />
-              ))}
-            </ol>
+            <div className="grid content-start gap-6 [grid-area:list]">
+              <ol start={from} className="grid content-start gap-4 md:grid-cols-2 lg:grid-cols-1">
+                {shops.map((shop, i) => (
+                  <ShopCard key={shop.id} shop={shop} position={from + i} />
+                ))}
+              </ol>
+              {nextPage || from > 1 ? (
+                <nav
+                  aria-label={m.pagesLabel}
+                  className="flex flex-wrap items-center gap-x-6 gap-y-3"
+                >
+                  {nextPage ? (
+                    <Button asChild variant="secondary">
+                      <Link href={exploreHref({ ...parsed.query, cursor: nextPage })}>
+                        {m.nextPage.replace(
+                          "{n}",
+                          String(
+                            Math.min(parsed.query.pageSize ?? PAGE_SIZE, Math.max(total - to, 1)),
+                          ),
+                        )}
+                      </Link>
+                    </Button>
+                  ) : null}
+                  {from > 1 ? (
+                    <Link
+                      href={exploreHref({ ...parsed.query, cursor: undefined })}
+                      className={cn("text-link", underlineLink)}
+                    >
+                      {m.firstPage}
+                    </Link>
+                  ) : null}
+                </nav>
+              ) : null}
+            </div>
             {markers.length ? (
               <div
                 role="region"

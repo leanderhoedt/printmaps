@@ -332,7 +332,7 @@ describe("Pages, sort and box (ticket 15)", () => {
   /** Every page of `limit` rows from `after`, followed by keyset to the end. */
   const walk = async (p: Page) => {
     const pages: Row[][] = []
-    for (let after = p.after; pages.length < 50; ) {
+    for (let after = p.after; pages.length < 50;) {
       const rows = await page({ ...p, after })
       if (!rows.length) break
       pages.push(rows)
@@ -369,19 +369,27 @@ describe("Pages, sort and box (ticket 15)", () => {
     const keys = rows.map((r) => r.name_key)
     expect(keys).toEqual([...keys].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)))
     expect(rows.every((r) => r.distance_m !== null)).toBe(true)
-    expect(rows.map((r) => r.id).sort()).toEqual((await page({ place: "ghent" })).map((r) => r.id).sort())
+    expect(rows.map((r) => r.id).sort()).toEqual(
+      (await page({ place: "ghent" })).map((r) => r.id).sort(),
+    )
   })
 
   it("continues after the last row it showed when listings are suppressed between two pages", async () => {
     const all = (await page({ place: "ghent" })).map((r) => r.id)
     const first = await page({ place: "ghent", limit: 4 })
     const [gone, later] = [all[1]!, all[6]!] // one on the first page, one still to come
-    await db.asAdmin("update public.shops set listing_status = 'suppressed' where id = any($1)", [[gone, later]])
+    await db.asAdmin("update public.shops set listing_status = 'suppressed' where id = any($1)", [
+      [gone, later],
+    ])
     try {
-      const rest = (await walk({ place: "ghent", limit: 4, after: first.at(-1) })).flat().map((r) => r.id)
+      const rest = (await walk({ place: "ghent", limit: 4, after: first.at(-1) }))
+        .flat()
+        .map((r) => r.id)
       expect(rest).toEqual(all.slice(4).filter((id) => id !== later))
     } finally {
-      await db.asAdmin("update public.shops set listing_status = 'published' where id = any($1)", [[gone, later]])
+      await db.asAdmin("update public.shops set listing_status = 'published' where id = any($1)", [
+        [gone, later],
+      ])
     }
   })
 
@@ -416,7 +424,10 @@ describe("Pages, sort and box (ticket 15)", () => {
       expect((await page({ bbox: [4.2, 51.1, 4.6, 51.35] })).map((r) => r.id)).not.toContain(D(14))
       expect((await page({ bbox: GHENT_BOX })).map((r) => r.id)).toContain(D(14))
     } finally {
-      await db.asAdmin("update public.shops set location = $2 where id = $1", [D(14), before!.location])
+      await db.asAdmin("update public.shops set location = $2 where id = $1", [
+        D(14),
+        before!.location,
+      ])
     }
   })
 })

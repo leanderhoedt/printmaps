@@ -8,11 +8,13 @@ import { readGazetteer } from "@/lib/gazetteer"
 import type { PlaceNames } from "@/lib/places"
 import { toShopCapability, type CapabilityRow, type ShopCapability } from "@/lib/shops/profile"
 
-import { DEFAULT_SCOPE, SCOPES, type DiscoveryQuery, type Scope } from "./query"
+import { SCOPES, type Cursor, type Scope, type Search } from "./query"
 
-// The Explore search (ticket 08, TEST-SEAMS S1). The order comes from the database's `search_shops` (ADR-0005: ranking
-// distance, then normalised name, then id); this module only adds what the cards show, from the public projections.
-// It never reorders, so no claim, media, completeness or commercial field can affect the order (FR-011, FR-032).
+// The Explore search (ticket 08, TEST-SEAMS S1), shared by the list, the map and /api/shops (ticket 15). The order and
+// the pages come from the database's `search_shops` (ADR-0005: ranking distance, then normalised name, then id; a page
+// continues after the last row of the one before); this module only adds what the cards show, from the public
+// projections. It never reorders, so no claim, media, completeness or commercial field can affect the order (FR-011,
+// FR-032).
 
 export type Precision = Enum<"location_precision">
 export type ShopResult = {
@@ -35,15 +37,14 @@ export type ShopResult = {
   marker: { lng: number; lat: number } | null
 }
 /**
- * The first page of results (at most 50, FR-046) and how many match in the scope. A place search also says how many
- * shops each scope reaches (ticket 89, D-045), so Explore can offer the next step that adds some; a search without a
- * place has no scope (`scope` and `steps` null).
+ * One page of results (at most 50, FR-046) and how many match in the whole scope. `from` is the first row's position
+ * in the full list; `next` continues after this page, or is null on the last one.
  */
 export type SearchResult = {
   shops: ShopResult[]
   total: number
-  scope: Scope | null
-  steps: { scope: Scope; total: number }[] | null
+  from: number
+  next: Cursor | null
   demo: boolean
 }
 
@@ -60,10 +61,30 @@ export async function getGazetteer(): Promise<PlaceNames[]> {
 }
 
 /**
- * Published shops for a query, in ranking order. Not cached: a suppressed listing must leave the list at once
+ * How many shops each scope reaches from a place (ticket 89, D-045), so Explore can offer the next step that adds some.
+ * Not cached, for the same reason as the search.
+ */
+export async function scopeSteps(place: string): Promise<{ scope: Scope; total: number }[]> {
+  const km = (s: Scope) => (s === "all" ? null : s)
+  try {
+    const { rows } = await publicDb().query<{ km: number | null; shops: number }>(
+      "select km, shops from public.search_scope_counts($1, $2::integer[])",
+      [place, SCOPES.map(km)],
+    )
+    return SCOPES.map((s) => ({
+      scope: s,
+      total: Number(rows.find((r) => r.km === km(s))?.shops ?? 0),
+    }))
+  } catch (error) {
+    throw new Error(`Scope counts failed: ${error instanceof Error ? error.message : error}`)
+  }
+}
+
+/**
+ * One page of published shops, in ranking order. Not cached: a suppressed listing must leave the list at once
  * (FR-048), and nothing invalidates a cached list until the publishing service lands (ticket 25).
  */
-export async function searchShops(query: DiscoveryQuery): Promise<SearchResult> {
+export async function searchShops(search: Search): Promise<SearchResult> {
   const db = publicDb()
   type Listed = {
     id: string
@@ -78,37 +99,38 @@ export async function searchShops(query: DiscoveryQuery): Promise<SearchResult> 
   type Ranked = {
     id: string
     distance_m: number | null
+    name_key: string
     total: number
+    remaining: number
     marker_lng: number | null
     marker_lat: number | null
   }
-  const scope = query.place ? (query.within ?? DEFAULT_SCOPE) : null
-  const km = (s: Scope) => (s === "all" ? null : s)
+  const by = search.sort === "name" ? "name" : "distance"
+  // A cursor from another order cannot continue this one, so it starts over (the URL parser drops it already).
+  const after = search.cursor?.by === by ? search.cursor : undefined
+  const from = (after?.at ?? 0) + 1
   let ranked: Ranked[]
-  let steps: SearchResult["steps"] = null
   let shops: Listed[]
   const byShop = new Map<string, ShopCapability[]>()
   try {
-    const [list, counts] = await Promise.all([
-      db.query<Ranked>("select * from public.search_shops($1, 50, $2)", [
-        query.place ?? "", // no slug matches "", so without a place the order is by name alone
-        scope === null ? null : km(scope),
-      ]),
-      query.place
-        ? db.query<{ km: number | null; shops: number }>(
-            "select km, shops from public.search_scope_counts($1, $2::integer[])",
-            [query.place, SCOPES.map(km)],
-          )
-        : null,
-    ])
-    ranked = list.rows
-    if (counts)
-      steps = SCOPES.map((s) => ({
-        scope: s,
-        total: counts.rows.find((r) => r.km === km(s))?.shops ?? 0,
-      }))
+    ranked = (
+      await db.query<Ranked>(
+        `select * from public.search_shops(place_slug => $1, result_limit => $2, within_km => $3, by_name => $4,
+           after_distance_m => $5, after_name_key => $6, after_id => $7, bbox => $8)`,
+        [
+          search.place ?? "", // no slug matches "", so without a place the order is by name alone
+          search.pageSize,
+          search.place ? search.km : null,
+          by === "name",
+          after?.d ?? null,
+          after?.n ?? null,
+          after?.i ?? null,
+          search.bbox ?? null,
+        ],
+      )
+    ).rows
     const ids = ranked.map((r) => r.id)
-    if (!ids.length) return { shops: [], total: 0, scope, steps, demo: false }
+    if (!ids.length) return { shops: [], total: 0, from, next: null, demo: false }
     shops = (
       await db.query<Listed>(
         `select id, slug, name, place_name, postal_code, location_precision, website, is_demo
@@ -156,11 +178,22 @@ export async function searchShops(query: DiscoveryQuery): Promise<SearchResult> 
       ]
     },
   )
+  const last = ranked.at(-1)!
   return {
     shops: results,
-    total: ranked[0]!.total,
-    scope,
-    steps,
+    total: Number(ranked[0]!.total),
+    from,
+    // The next page starts after the last row this one read, shown or not, so none is read twice.
+    next:
+      Number(ranked[0]!.remaining) > ranked.length
+        ? {
+            by,
+            d: by === "name" ? null : last.distance_m,
+            n: last.name_key,
+            i: last.id,
+            at: from + ranked.length - 1,
+          }
+        : null,
     demo: results.some((s) => s.isDemo),
   }
 }

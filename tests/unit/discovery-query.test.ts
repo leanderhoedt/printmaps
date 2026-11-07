@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest"
 
 import {
   DEFAULT_SCOPE,
+  decodeCursor,
+  encodeCursor,
   exploreHref,
   parseQuery,
   serializeQuery,
+  type Cursor,
   type DiscoveryQuery,
 } from "../../lib/discovery/query"
 import type { PlaceNames } from "../../lib/places"
@@ -26,6 +29,20 @@ const place = (
   postal_codes,
   ...extra,
 })
+const DISTANCE_CURSOR: Cursor = {
+  by: "distance",
+  d: 4698.2,
+  n: "demo quick print 10",
+  i: "d0000000-0000-4000-8000-000000000010",
+  at: 50,
+}
+const NAME_CURSOR: Cursor = {
+  by: "name",
+  d: null,
+  n: "demo copy shop 07",
+  i: DISTANCE_CURSOR.i,
+  at: 2,
+}
 const PLACES: PlaceNames[] = [
   place("ghent", "Ghent", ["9000"], { name_nl: "Gent", name_fr: "Gand" }),
   place("brussels", "Brussels", ["1000"], { name_nl: "Brussel", name_fr: "Bruxelles" }),
@@ -42,6 +59,10 @@ describe("parseQuery and serializeQuery", () => {
       { place: "ghent", within: 30 },
       { place: "ghent", within: 60 },
       { place: "liege", within: "all" },
+      { place: "ghent", sort: "name" },
+      { place: "ghent", sort: "distance", pageSize: 10 },
+      { sort: "name", pageSize: 2, cursor: NAME_CURSOR },
+      { place: "brussels", within: 60, cursor: DISTANCE_CURSOR },
     ]
     // A seeded walk over the same space, in case a slug ever needs escaping.
     let seed = 7
@@ -137,5 +158,84 @@ describe("the place-search scope", () => {
       expect(parsed.query.within, JSON.stringify(params)).toBeUndefined()
       expect(parsed.dropped, JSON.stringify(params)).toBe(true)
     }
+  })
+})
+
+// Ticket 15 (FR-008, FR-046, COMPONENT-STATES §2 Sort and §3 Pagination): the sort, the page size and the cursor are
+// part of the link. Relevance is the default and stays out of it; distance needs a place; a cursor is opaque, URL-safe
+// and only continues the order it came from.
+describe("sort, page size and cursor", () => {
+  it("keeps name and distance sorts, leaves relevance out of the link, and needs a place for distance", () => {
+    expect(parseQuery({ place: "ghent", sort: "name" }, PLACES).query).toEqual({
+      place: "ghent",
+      sort: "name",
+    })
+    expect(parseQuery({ sort: "name" }, PLACES).query).toEqual({ sort: "name" })
+    expect(parseQuery({ place: "ghent", sort: "relevance" }, PLACES)).toMatchObject({
+      query: { place: "ghent" },
+      dropped: false,
+    })
+    for (const params of [
+      { sort: "distance" },
+      { place: "ghent", sort: "price" },
+      { sort: ["name", "name"] },
+    ])
+      expect(parseQuery(params, PLACES), JSON.stringify(params)).toMatchObject({
+        query: {},
+        dropped: true,
+      })
+    expect(serializeQuery({ place: "ghent", within: 30, sort: "distance" })).toBe(
+      "place=ghent&within=30&sort=distance",
+    )
+  })
+
+  it("takes a page size from 1 to 50 and leaves 50, the default, out of the link", () => {
+    expect(parseQuery({ pageSize: "10" }, PLACES).query).toEqual({ pageSize: 10 })
+    expect(parseQuery({ pageSize: "50" }, PLACES)).toMatchObject({ query: {}, dropped: false })
+    for (const pageSize of ["0", "51", "10000", "1.5", "ten", "-2", " 5"])
+      expect(parseQuery({ pageSize }, PLACES), pageSize).toMatchObject({ query: {}, dropped: true })
+  })
+
+  it("encodes a cursor as URL-safe text and reads back exactly what it encoded", () => {
+    for (const cursor of [DISTANCE_CURSOR, NAME_CURSOR, { ...DISTANCE_CURSOR, d: 0.1 + 0.2 }]) {
+      const text = encodeCursor(cursor)
+      expect(text).toMatch(/^[A-Za-z0-9_-]+$/)
+      expect(decodeCursor(text)).toEqual(cursor)
+    }
+  })
+
+  it("reads a forged or broken cursor as none, and never throws", () => {
+    const forge = (value: unknown) =>
+      btoa(JSON.stringify(value)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "")
+    for (const text of [
+      "",
+      "%%%",
+      "x".repeat(600),
+      forge("not an array"),
+      forge(["distance", "4698", "demo", DISTANCE_CURSOR.i, 50]), // distance as text
+      forge(["distance", -1, "demo", DISTANCE_CURSOR.i, 50]),
+      forge(["name", null, "Demo <b>", DISTANCE_CURSOR.i, 2]), // not a normalised name
+      forge(["name", null, "demo", "1; drop table shops", 2]),
+      forge(["name", null, "demo", DISTANCE_CURSOR.i, 0]),
+      forge(["name", null, "demo", DISTANCE_CURSOR.i, 2.5]),
+      forge(["rating", null, "demo", DISTANCE_CURSOR.i, 2]),
+    ])
+      expect(decodeCursor(text), text.slice(0, 40)).toBeNull()
+  })
+
+  it("keeps a cursor only for the order it came from, and reports one it drops", () => {
+    const name = encodeCursor(NAME_CURSOR)
+    expect(parseQuery({ sort: "name", cursor: name }, PLACES).query).toEqual({
+      sort: "name",
+      cursor: NAME_CURSOR,
+    })
+    expect(parseQuery({ place: "ghent", cursor: name }, PLACES)).toMatchObject({
+      query: { place: "ghent" },
+      dropped: true,
+    })
+    expect(parseQuery({ place: "ghent", cursor: "garbage" }, PLACES)).toMatchObject({
+      query: { place: "ghent" },
+      dropped: true,
+    })
   })
 })

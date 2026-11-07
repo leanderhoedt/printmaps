@@ -20,7 +20,8 @@ export type MapShop = {
   capabilities: string[]
 }
 
-export function mapShops(shops: ShopResult[]): MapShop[] {
+/** `first` is the list position of the first shop: a later page goes on numbering where the one before stopped. */
+export function mapShops(shops: ShopResult[], first = 1): MapShop[] {
   return shops.flatMap((shop, i) =>
     shop.marker
       ? [
@@ -29,7 +30,7 @@ export function mapShops(shops: ShopResult[]): MapShop[] {
             slug: shop.slug,
             name: shop.name,
             place: shop.place,
-            position: i + 1,
+            position: first + i,
             lng: shop.marker.lng,
             lat: shop.marker.lat,
             approximate: shop.precision !== "exact",
