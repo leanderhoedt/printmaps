@@ -122,9 +122,12 @@ select results_eq($$
   cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('staff_registrar')) r(role)
   where n.nspname = 'public' and has_function_privilege(r.role, p.oid, 'EXECUTE') order by 1, 2 $$,
   $$ values
+    ('atlas_app', 'change_listing_precision(uuid,uuid,uuid,location_precision,location_precision,text)'),
+    ('atlas_app', 'change_listing_status(uuid,uuid,uuid,listing_status,listing_status,text)'),
     ('atlas_app', 'register_staff_factor(uuid,text,uuid)'),
     ('atlas_app', 'setup_code_hash(text)'),
     ('atlas_app', 'setup_code_valid(uuid,text)'),
+    ('atlas_app', 'staff_listings(uuid,uuid)'),
     ('atlas_app', 'take_nomination_slot(text)'),
     ('atlas_app', 'take_sign_in_slot(text,text)'),
     ('atlas_operator', 'setup_code_hash(text)'),
