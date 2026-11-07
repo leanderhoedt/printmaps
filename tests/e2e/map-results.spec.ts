@@ -92,16 +92,19 @@ test("zoomed out past the widest view a search takes, the view leaves the link a
   once(info)
   await page.goto(`/explore?place=ghent&bbox=${square(3.725, 51.054, 30)}`)
   await ready(page)
-  for (let i = 0; i < 10 && page.url().includes("bbox="); i++) {
-    await mapButton(page, "Zoom out").click()
-    await page.waitForTimeout(500)
+  // Each zoom out puts a wider view in the link, until the view is wider than a search takes.
+  const zoomOut = mapButton(page, "Zoom out")
+  for (let i = 0; i < 10 && page.url().includes("bbox=") && (await zoomOut.isEnabled()); i++) {
+    const before = page.url()
+    await zoomOut.click()
+    await expect.poll(() => page.url()).not.toBe(before)
   }
   await expect(page).not.toHaveURL(/bbox=/)
   await expect(countLine(page)).toHaveText(/within 15 km of Ghent/)
   await expect(page.getByRole("main")).not.toContainText("weren't recognised")
   // Still zoomed out: the new results did not pull the map back to Ghent.
   const scale = (await page.locator(".maplibregl-ctrl-scale").textContent())!
-  expect(scale).toMatch(/^\d+ km$/)
+  expect(scale).toMatch(/^\d+\s+km$/) // MapLibre writes a no-break space
   expect(parseInt(scale)).toBeGreaterThanOrEqual(20)
 })
 
