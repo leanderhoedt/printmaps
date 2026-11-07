@@ -144,6 +144,7 @@ test("the admin pages are accessible and fit at every width, light and dark", as
     [WAITING, DECIDED, editor.id],
   )
   const idOf = (name: string) => filed.rows.find((r) => r.shop_name === name)!.id
+  const claimants = [`waiting-${Date.now()}@${DOMAIN}`, `rejected-${Date.now()}@${DOMAIN}`]
   const [waiting, decided] = [idOf(WAITING), idOf(DECIDED)]
   const sweep = async (heading: string) => {
     for (const colorScheme of ["light", "dark"] as const)
@@ -213,7 +214,31 @@ test("the admin pages are accessible and fit at every width, light and dark", as
     await sweep(WAITING)
     await page.goto(`/admin/nominations/${decided}?done=rejectedSent`)
     await sweep(DECIDED)
+    // Ticket 39: the claims queue, a waiting claim with its override error, and a decided one with its note. On D3,
+    // which no other e2e claims; read only, deleted below.
+    const claims = await admin.query<{ id: string; status: string }>(
+      `with u as (insert into auth."user" (email, "emailVerified")
+                  values ($1, true), ($2, true) returning id, email)
+       insert into public.claims (shop_id, user_id, role, notes, status, decided_at, decided_by, decision_reason,
+                                  internal_note)
+       select 'd0000000-0000-4000-8000-000000000003', u.id, 'owner',
+              repeat('We print flyers and business cards in the back room. ', 6),
+              case when u.email = $1 then 'pending' else 'rejected' end::public.claim_request_status,
+              case when u.email = $2 then now() end, case when u.email = $2 then $3::uuid end,
+              case when u.email = $2 then 'We could not link you to the shop' end,
+              case when u.email = $2 then 'Internal: same address as a spam report' end
+       from u returning id, status`,
+      [claimants[0], claimants[1], editor.id],
+    )
+    const claimOf = (status: string) => claims.rows.find((c) => c.status === status)!.id
+    await page.goto("/admin/claims")
+    await sweep("Claims")
+    await page.goto(`/admin/claims/${claimOf("pending")}?error=needs_override`)
+    await sweep("Demo Offset Works 03")
+    await page.goto(`/admin/claims/${claimOf("rejected")}?done=rejectedSent`)
+    await sweep("Demo Offset Works 03")
   } finally {
+    await admin.query('delete from auth."user" where email = any($1)', [claimants]) // their claims go too
     await admin.query("delete from public.submissions where id = any($1::uuid[])", [
       [waiting, decided],
     ])

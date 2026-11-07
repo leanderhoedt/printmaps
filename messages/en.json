@@ -458,7 +458,7 @@
     "sessionEnds": "This admin session ends at {time} UTC, 12 hours after you signed in. Then sign in again.",
     "queuesTitle": "Queues",
     "queuesEmptyTitle": "No queues yet.",
-    "queuesEmptyBody": "Claims and corrections appear here as their review tools are built.",
+    "queuesEmptyBody": "Corrections and other queues appear here as their review tools are built.",
     "mfaLink": "Two-step verification",
     "signOut": "Sign out",
     "mfaRequiredTitle": "Two-step verification required.",
@@ -606,6 +606,66 @@
         "invalid": "Give a reason of 3 to 500 characters and a note of at most 2,000.",
         "refused": "Your session can't make this decision. Enter a code at two-step verification and try again."
       }
+    },
+    "claims": {
+      "link": "Claims",
+      "linkBody": "Decide who manages a listing: approve a claim as its owner, or reject it with a reason.",
+      "queueCount": "{n} waiting",
+      "title": "Claims",
+      "lede": "Approving makes the claimant the listing’s one owner and shows “Owner claimed” on its profile. Signals help, but only your decision approves. Every decision needs a reason and is logged with your account and the time.",
+      "pendingTitle": "Waiting",
+      "pendingEmpty": "No claim is waiting.",
+      "decidedTitle": "Decided recently",
+      "decidedEmpty": "No decision yet.",
+      "status": {
+        "pending": "Waiting",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "review": "Review the claim on {shop} by {claimant}",
+      "back": "All claims",
+      "requested": "Requested on {date} by {claimant}",
+      "roleLine": "Role at the business: {role}",
+      "signalsTitle": "Signals",
+      "signalsHelp": "None of these approves a claim on its own.",
+      "domainEmail": "The claimant’s verified address is at the shop’s website domain.",
+      "noDomainEmail": "The claimant’s address is not at the shop’s website domain.",
+      "callback": "Asked for a callback to the public number on record: {phone}.",
+      "other": "Offered something else; see the notes.",
+      "notesTitle": "Notes from the claimant",
+      "notesNone": "No notes.",
+      "ownersTitle": "Current owner",
+      "owners": "Managed by {owners}.",
+      "noOwners": "Nobody manages this listing yet.",
+      "competingOne": "1 other claim on this listing is waiting.",
+      "competingMany": "{n} other claims on this listing are waiting.",
+      "otherClaims": "Claims on this listing",
+      "decisionTitle": "Decision",
+      "decisionHelp": "Approving makes the claimant the listing’s owner at once. The claimant gets an email with the decision; a rejection includes your reason.",
+      "reasonLabel": "Reason",
+      "reasonHelp": "3 to 500 characters, kept in the audit log. The claimant receives it by email.",
+      "noteLabel": "Internal note (optional)",
+      "noteHelp": "Up to 2,000 characters, for editors and admins only. It is never emailed or shown to the claimant.",
+      "overrideLabel": "Override reason",
+      "overrideHelp": "{owners} manages this listing now. Approving this claim ends that ownership: say why (3 to 500 characters).",
+      "approve": "Approve as owner",
+      "reject": "Reject",
+      "decided": "{status} on {date}: {reason}",
+      "note": "Internal note: {note}",
+      "override": "Ownership overridden: {override}",
+      "viewProfile": "View the public profile",
+      "done": {
+        "approvedSent": "Approved. The claimant manages the listing now and was emailed.",
+        "approvedFailed": "Approved. The claimant manages the listing now; the email could not be sent.",
+        "rejectedSent": "Rejected. The claimant was emailed the reason.",
+        "rejectedFailed": "Rejected. The email with the reason could not be sent."
+      },
+      "errors": {
+        "needs_override": "This listing already has an owner. Give an override reason to replace them, or reject the claim.",
+        "conflict": "Someone decided this claim a moment ago. Its decision is below.",
+        "invalid": "Give a reason of 3 to 500 characters, a note of at most 2,000, and an override reason only when approving.",
+        "refused": "Your session can’t make this decision. Enter a code at two-step verification and try again."
+      }
     }
   },
   "claim": {
@@ -685,6 +745,14 @@
       "limited": "You have 5 claims waiting for review. Wait for a decision before you claim another shop.",
       "unavailable": "This shop can’t be claimed: it isn’t listed, or its owner already manages it.",
       "refused": "Your session has ended. Sign in again, then send the claim."
-    }
+    },
+    "decisionEyebrow": "Decision",
+    "approvedTitle": "You manage {shop}.",
+    "approvedLede": "Your edits are reviewed before they go live.",
+    "rejectedTitle": "Claim not approved.",
+    "reasonLabel": "Reason from the editor",
+    "approvedOn": "Approved · {date}",
+    "rejectedOn": "Not approved · {date}",
+    "viewProfile": "View the profile"
   }
 }

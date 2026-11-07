@@ -1,0 +1,55 @@
+"use server"
+
+import { updateTag } from "next/cache"
+import { redirect } from "next/navigation"
+import { z } from "zod"
+
+import { staffSession } from "@/lib/auth/staff"
+import { decideClaim } from "@/lib/claims"
+import { appDb } from "@/lib/db/pool"
+import { publicTags } from "@/lib/listings"
+import { claimApprovedMail, claimNotApprovedMail } from "@/lib/mail/templates"
+import { mailTransport } from "@/lib/mail/transport"
+import { siteUrl } from "@/lib/site-url"
+
+// Ticket 39 (FR-025, FR-029, FR-024, D-043): an editor's decision on a claim. As for listings and nominations, the
+// action reads the staff decision itself, validates the form, and lets the database check the role and this live,
+// stepped-up session again and decide only a claim still pending. An approval changes the public profile ("Owner
+// claimed"), so its cache tags expire at once. The claimant consented to the decision mail when claiming; a rejection's
+// mail carries the reason, never the internal note.
+
+const decision = z.object({
+  claim: z.uuid(),
+  decision: z.enum(["approved", "rejected"]),
+  reason: z.string().trim().min(3).max(500),
+  note: z.string().trim().max(2000).default(""),
+  override: z.string().trim().max(500).default(""),
+})
+
+export async function decideClaimAction(form: FormData) {
+  const { access, user, sessionToken } = await staffSession()
+  if (access.status !== "allowed" || !user || !sessionToken) redirect("/admin") // Proxy answers 404 or 403 there
+  const claim = z.uuid().safeParse(form.get("claim")).data
+  if (!claim) redirect("/admin/claims")
+  const parsed = decision.safeParse(Object.fromEntries(form))
+  if (!parsed.success) redirect(`/admin/claims/${claim}?error=invalid`)
+  const d = parsed.data
+  const result = await decideClaim(
+    appDb(),
+    { userId: user.id, sessionToken },
+    claim,
+    d.decision,
+    d.reason,
+    d.note,
+    d.override,
+  )
+  if (result.outcome !== "done") redirect(`/admin/claims/${claim}?error=${result.outcome}`)
+  for (const tag of publicTags(result.shop!)) updateTag(tag)
+  const link = new URL(`/dashboard/claims/${claim}`, siteUrl()).href
+  const mail =
+    d.decision === "approved"
+      ? claimApprovedMail(result.notify!, result.shopName!, link)
+      : claimNotApprovedMail(result.notify!, result.shopName!, d.reason, link)
+  const sent = (await mailTransport().send(mail)).ok
+  redirect(`/admin/claims/${claim}?done=${d.decision}${sent ? "Sent" : "Failed"}`)
+}

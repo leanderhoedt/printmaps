@@ -31,3 +31,16 @@ export async function staffSession(
   }
   return { userId, sessionToken: token, sessionId: s!.id }
 }
+
+/** A verified account, as Better Auth makes one after a confirmed link, with a live session (no step-up). */
+export async function verifiedAccount(
+  db: ReturnType<typeof testDb>,
+  prefix: string,
+  email: string,
+): Promise<Actor & { sessionId: string }> {
+  const [user] = await db.asAdmin<{ id: string }>(
+    `insert into auth."user" (email, "emailVerified") values ($1, true) returning id`,
+    [email],
+  )
+  return staffSession(db, prefix, user!.id, { stepUp: false })
+}

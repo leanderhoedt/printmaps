@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
-import { NominationBadge } from "@/components/admin/nomination-badge"
+import { ReviewBadge } from "@/components/admin/review-badge"
 import { staffPage } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
 import { staffNominations, type StaffNomination } from "@/lib/listings"
@@ -45,7 +45,7 @@ function Group({
               >
                 {n.shopName}
               </Link>
-              <NominationBadge status={n.status} />
+              <ReviewBadge status={n.status} />
               <p className="text-(length:--fs-small) text-muted-foreground">
                 {format(m.suggested, { date: n.createdAt.slice(0, 10), place: n.place })}
               </p>

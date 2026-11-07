@@ -3,11 +3,11 @@ import type { Enum } from "@/lib/db/types"
 import { messages } from "@/lib/messages"
 
 /*
- * A nomination's review status (ticket 32), on the shadcn Badge like the listing status badge: waiting is an outline,
- * approved the ink fill, rejected the error outline (COMPONENT-STATES §3). Always text.
+ * A nomination's or a claim's review status (tickets 32 and 39), on the shadcn Badge like the listing status badge:
+ * waiting is an outline, approved the ink fill, rejected the error outline (COMPONENT-STATES §3). Always text.
  */
 const VARIANT = { pending: "outline", approved: "default", rejected: "destructive" } as const
 
-export function NominationBadge({ status }: { status: Enum<"submission_status"> }) {
+export function ReviewBadge({ status }: { status: Enum<"submission_status"> }) {
   return <Badge variant={VARIANT[status]}>{messages.admin.nominations.status[status]}</Badge>
 }

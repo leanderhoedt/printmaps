@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { ownClaim, requestClaim, type Account, type ClaimRequest } from "../../lib/claims"
 import { isClaimableSlug, isPublishedSlug } from "../../lib/shops/listing-status"
 import { testDb } from "../support/db"
-import { staffSession } from "../support/staff-session"
+import { staffSession, verifiedAccount } from "../support/staff-session"
 
 // Ticket 33 (FR-025, FR-014; TEST-SEAMS S3, S4; scenario 6 part): an account asks to manage an unclaimed listing
 // through lib/claims and the functions of migration 0013. Shops D12, D7, D11 and D13–D21 here; the e2e claims D10 and
@@ -16,14 +16,11 @@ const D = (n: number) => `d0000000-0000-4000-8000-${String(n).padStart(12, "0")}
 const DOMAIN = "claims-test.example.test"
 const people: string[] = []
 
-/** A verified account, as Better Auth makes one, with a live session. */
+/** A verified account with a live session, deleted after the file (its claims go with it). */
 async function person(email: string): Promise<Account> {
-  const [user] = await db.asAdmin<{ id: string }>(
-    `insert into auth."user" (email, "emailVerified") values ($1, true) returning id`,
-    [email],
-  )
-  people.push(user!.id)
-  return staffSession(db, "t33", user!.id, { stepUp: false })
+  const account = await verifiedAccount(db, "t33", email)
+  people.push(account.userId)
+  return account
 }
 const ask = (account: Account, shop: string, extra: Partial<ClaimRequest> = {}) =>
   requestClaim(app, account, {

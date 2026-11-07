@@ -44,7 +44,7 @@ select results_eq($$
   select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(a.attname::text, ',' order by a.attname) collate "default"
   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
   join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
-  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('listing_publisher'), ('nomination_reviewer'), ('projection_reader'), ('ranking_reader'), ('staff_registrar')) r(role)
+  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('projection_reader'), ('ranking_reader'), ('staff_registrar')) r(role)
   where c.relkind in ('r', 'p', 'v', 'm', 'f') and has_column_privilege(r.role, c.oid, a.attnum, 'SELECT')
   group by 1, 2 order by 1, 2 $$,
   $$ values
@@ -73,8 +73,13 @@ select results_eq($$
     ('atlas_public', 'public.taxonomy_groups', 'id,kind,label'),
     ('atlas_public', 'public.taxonomy_terms', 'active,aliases_fr,aliases_nl,definition,group_id,id,kind,label,sort'),
     ('claim_requester', 'auth.user', 'email,id'),
-    ('claim_requester', 'public.claims', 'callback,created_at,domain_email,id,notes,other_evidence,role,shop_id,status,user_id'),
+    ('claim_requester', 'public.claims', 'callback,created_at,decided_at,decision_reason,domain_email,id,notes,other_evidence,role,shop_id,status,user_id'),
     ('claim_requester', 'public.shops', 'claim_status,contact_permission_on,contact_source,id,listing_status,name,public_phone,slug,website'),
+    ('claim_reviewer', 'auth.user', 'email,id'),
+    ('claim_reviewer', 'public.claims', 'callback,created_at,decided_at,decision_reason,domain_email,id,internal_note,notes,other_evidence,override_reason,role,shop_id,status,user_id'),
+    ('claim_reviewer', 'public.places', 'id,name_en'),
+    ('claim_reviewer', 'public.shop_memberships', 'granted_at,shop_id,user_id'),
+    ('claim_reviewer', 'public.shops', 'claim_status,claimed_at,contact_permission_on,contact_source,id,name,place_id,public_phone,slug'),
     ('listing_publisher', 'auth.session', 'createdAt,expiresAt,id,token,userId'),
     ('listing_publisher', 'public.places', 'id,name_en'),
     ('listing_publisher', 'public.role_assignments', 'role,user_id'),
@@ -104,7 +109,7 @@ select results_eq($$
 select results_eq($$
   select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(p.priv, ',' order by p.priv)
   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
-  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('listing_publisher'), ('nomination_reviewer'), ('projection_reader'), ('ranking_reader'), ('staff_registrar')) r(role)
+  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('projection_reader'), ('ranking_reader'), ('staff_registrar')) r(role)
   cross join (values ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) p(priv)
   where c.relkind in ('r', 'p', 'v') and pg_get_userbyid(c.relowner) <> r.role
     and case when p.priv in ('INSERT', 'UPDATE', 'REFERENCES') then has_any_column_privilege(r.role, c.oid, p.priv)
@@ -129,6 +134,10 @@ select results_eq($$
     ('atlas_operator', 'public.staff_factors', 'DELETE'),
     ('claim_requester', 'public.audit_events', 'INSERT'),
     ('claim_requester', 'public.claims', 'INSERT'),
+    ('claim_reviewer', 'public.audit_events', 'INSERT'),
+    ('claim_reviewer', 'public.claims', 'UPDATE'),
+    ('claim_reviewer', 'public.shop_memberships', 'DELETE,INSERT'),
+    ('claim_reviewer', 'public.shops', 'UPDATE'),
     ('listing_publisher', 'public.audit_events', 'INSERT'),
     ('listing_publisher', 'public.shops', 'UPDATE'),
     ('nomination_reviewer', 'public.audit_events', 'INSERT'),
@@ -146,6 +155,7 @@ select results_eq($$
   $$ values
     ('atlas_app', 'change_listing_precision(uuid,text,uuid,location_precision,location_precision,text)'),
     ('atlas_app', 'change_listing_status(uuid,text,uuid,listing_status,listing_status,text)'),
+    ('atlas_app', 'decide_claim(uuid,text,uuid,claim_request_status,text,text,text)'),
     ('atlas_app', 'decide_nomination(uuid,text,uuid,submission_status,text,text)'),
     ('atlas_app', 'nomination_live_notices(uuid,text,uuid)'),
     ('atlas_app', 'own_claim(uuid,text,uuid)'),
@@ -153,6 +163,7 @@ select results_eq($$
     ('atlas_app', 'request_claim(uuid,text,uuid,claim_role,boolean,boolean,boolean,text,boolean,boolean)'),
     ('atlas_app', 'setup_code_hash(text)'),
     ('atlas_app', 'setup_code_valid(uuid,text)'),
+    ('atlas_app', 'staff_claims(uuid,text)'),
     ('atlas_app', 'staff_listings(uuid,text)'),
     ('atlas_app', 'staff_nominations(uuid,text)'),
     ('atlas_app', 'take_nomination_slot(text)'),

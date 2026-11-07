@@ -63,6 +63,9 @@ export type OwnClaim = {
   shopSlug: string
   role: ClaimRole
   createdAt: string
+  /** The decision's date and the reason the editor gave the claimant (never the internal note, ticket 39). */
+  decidedAt: string | null
+  reason: string | null
   /** Another account's request for the same listing is pending (never who). */
   competing: boolean
 }
@@ -71,7 +74,8 @@ export type OwnClaim = {
 export async function ownClaim(db: Db, account: Account, claim: string): Promise<OwnClaim | null> {
   try {
     const { rows } = await db.query<OwnClaim>(
-      `select id, status, shop_slug as "shopSlug", role, created_at as "createdAt", competing
+      `select id, status, shop_slug as "shopSlug", role, created_at as "createdAt", decided_at as "decidedAt",
+              decision_reason as reason, competing
        from public.own_claim($1, $2, $3)`,
       [account.userId, account.sessionToken, claim],
     )
@@ -85,3 +89,99 @@ export async function ownClaim(db: Db, account: Account, claim: string): Promise
 /** The host of a website, lower case and without `www.`, as request_claim compares it with an account's address. */
 export const websiteHost = (website: string | null) =>
   website?.match(/^https?:\/\/(?:www\.)?([^/:?#]+)/i)?.[1]?.toLowerCase() ?? null
+
+// Ticket 39 (FR-025, FR-029): the claims queue and its decisions, through the functions of migration 0014, which run
+// as claim_reviewer after the staff check (the editor or admin role and a live, stepped-up session).
+
+/** The staff member acting and their session's token (as lib/listings Actor). */
+export type Staff = Account
+
+export type StaffClaim = {
+  id: string
+  status: Enum<"claim_request_status">
+  shopId: string
+  shopName: string
+  shopSlug: string
+  place: string
+  claimant: string
+  role: ClaimRole
+  domainEmail: boolean
+  callback: boolean
+  otherEvidence: boolean
+  notes: string | null
+  /** The public number on record, which a callback would use; never one the claimant gave. */
+  publicPhone: string | null
+  createdAt: string
+  decidedAt: string | null
+  reason: string | null
+  note: string | null
+  override: string | null
+  /** The listing's current owners' addresses. */
+  owners: string[]
+  /** Other claims on the listing still pending. */
+  competing: number
+}
+
+/** Every pending claim, oldest first, then the 50 latest decisions; null when the actor is not staff. */
+export async function staffClaims(db: Db, staff: Staff): Promise<StaffClaim[] | null> {
+  try {
+    const { rows } = await db.query<StaffClaim>(
+      `select id, status, shop_id as "shopId", shop_name as "shopName", shop_slug as "shopSlug", place, claimant,
+              role, domain_email as "domainEmail", callback, other_evidence as "otherEvidence", notes,
+              public_phone as "publicPhone", created_at as "createdAt", decided_at as "decidedAt",
+              decision_reason as reason, internal_note as note, override_reason as override, owners, competing
+       from public.staff_claims($1, $2)`,
+      [staff.userId, staff.sessionToken],
+    )
+    return rows
+  } catch (error) {
+    if ((error as { code?: string }).code === "42501") return null
+    throw error
+  }
+}
+
+export type ClaimDecision = "approved" | "rejected"
+/** done; needs_override: the listing has an owner; conflict: already decided; invalid; refused: not staff. */
+export type DecisionOutcome = "done" | "needs_override" | "conflict" | "invalid" | "refused"
+
+/**
+ * Approves (the claimant becomes the listing's one owner) or rejects a pending claim, with a reason and an optional
+ * internal note; an approval over an existing owner needs `override`, a reason of its own. `notify` and the listing
+ * are for the decision mail and the listing's cache tags.
+ */
+export async function decideClaim(
+  db: Db,
+  staff: Staff,
+  claim: string,
+  decision: ClaimDecision,
+  reason: string,
+  note: string,
+  override: string,
+): Promise<{
+  outcome: DecisionOutcome
+  notify: string | null
+  shop: string | null
+  shopName: string | null
+  shopSlug: string | null
+}> {
+  const none = { notify: null, shop: null, shopName: null, shopSlug: null }
+  try {
+    const { rows } = await db.query<{
+      outcome: DecisionOutcome
+      notify: string | null
+      shop: string | null
+      shopName: string | null
+      shopSlug: string | null
+    }>(
+      `select outcome, notify, shop, shop_name as "shopName", shop_slug as "shopSlug"
+       from public.decide_claim($1, $2, $3, $4, $5, $6, $7)`,
+      [staff.userId, staff.sessionToken, claim, decision, reason, note, override],
+    )
+    return rows[0]!
+  } catch (error) {
+    const code = (error as { code?: string }).code
+    if (code === "42501") return { outcome: "refused", ...none }
+    if (code === "22023") return { outcome: "invalid", ...none }
+    throw error
+  }
+}

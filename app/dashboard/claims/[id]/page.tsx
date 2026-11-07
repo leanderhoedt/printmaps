@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { accountSession } from "@/lib/auth/server"
 import { ownClaim } from "@/lib/claims"
 import { appDb } from "@/lib/db/pool"
-import { messages } from "@/lib/messages"
+import { format, messages } from "@/lib/messages"
 import { NOT_FOR_INDEX } from "@/lib/seo"
 import { formatDate } from "@/lib/shops/capability-labels"
 import { getPublishedShop } from "@/lib/shops/profile"
@@ -71,22 +71,50 @@ export default async function ClaimStatusPage({
   if (!claim) notFound()
   const shop = await getPublishedShop(claim.shopSlug)
   const mailFailed = (await searchParams).mail === "failed"
+  // Ticket 39: once decided, the decision and, for a rejection, the editor's reason (never the internal note).
+  const decided =
+    claim.status !== "pending" && claim.decidedAt ? claim.decidedAt.slice(0, 10) : null
   const steps: Step[] = [
     { label: m.steps.requested, detail: formatDate(claim.createdAt.slice(0, 10)), state: "done" },
     { label: m.steps.evidence, detail: m.roles[claim.role], state: "done" },
-    {
-      label: m.steps.review,
-      detail: claim.competing ? m.jointReview : m.inProgress,
-      state: "current",
-    },
-    { label: m.steps.decision, detail: m.noDecision, state: "todo" },
+    decided
+      ? { label: m.steps.review, detail: formatDate(decided), state: "done" }
+      : {
+          label: m.steps.review,
+          detail: claim.competing ? m.jointReview : m.inProgress,
+          state: "current",
+        },
+    decided
+      ? {
+          label: m.steps.decision,
+          detail: format(claim.status === "approved" ? m.approvedOn : m.rejectedOn, {
+            date: formatDate(decided),
+          }),
+          state: "done",
+        }
+      : { label: m.steps.decision, detail: m.noDecision, state: "todo" },
   ]
+  const title =
+    claim.status === "approved"
+      ? format(m.approvedTitle, { shop: shop?.name ?? claim.shopSlug })
+      : claim.status === "rejected"
+        ? m.rejectedTitle
+        : claim.competing
+          ? m.inReviewTitle
+          : m.receivedTitle
 
   return (
     <ClaimLayout shop={shop}>
-      <p className="t-label text-muted-foreground">{m.reviewStep}</p>
-      <h1 className="t-h1 mt-4">{claim.competing ? m.inReviewTitle : m.receivedTitle}</h1>
-      {claim.competing ? (
+      <p className="t-label text-muted-foreground">{decided ? m.decisionEyebrow : m.reviewStep}</p>
+      <h1 className="t-h1 mt-4 break-words">{title}</h1>
+      {claim.status === "approved" ? (
+        <p className="t-lede mt-4">{m.approvedLede}</p>
+      ) : claim.status === "rejected" ? (
+        <div className={cn(panel, "mt-4 grid gap-1 p-5")}>
+          <p className="t-label text-muted-foreground">{m.reasonLabel}</p>
+          <p className="break-words">{claim.reason}</p>
+        </div>
+      ) : claim.competing ? (
         <div role="status" className={cn(band, "mt-4 grid gap-1")}>
           <p className="font-semibold">{m.competing}</p>
           <p>{m.competingBody}</p>

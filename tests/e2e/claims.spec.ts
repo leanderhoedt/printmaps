@@ -168,6 +168,17 @@ test("the claim steps are accessible, fit at every width in light and dark, and 
   await page.keyboard.press("Enter")
   await expect(page).toHaveURL(/\/dashboard\/claims\/[0-9a-f-]{36}$/)
   await sweep("Claim received.")
+  // Ticket 39: the claimant's page once an editor rejects it, with the reason (set as the database would).
+  const claimId = new URL(page.url()).pathname.split("/").at(-1)
+  await admin.query(
+    `update public.claims set status = 'rejected', decided_at = now(),
+       decided_by = 'c0000000-0000-4000-8000-000000000002',
+       decision_reason = 'The document didn’t show a link between your name and the shop.' where id = $1`,
+    [claimId],
+  )
+  await page.reload()
+  await expect(page.getByRole("main")).toContainText("Reason from the editor")
+  await sweep("Claim not approved.")
 })
 
 test("a claim page of a claimed or unpublished listing, and an unknown claim, are the 404", async ({

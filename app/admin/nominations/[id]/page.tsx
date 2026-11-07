@@ -2,7 +2,7 @@ import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
 import { z } from "zod"
 
-import { NominationBadge } from "@/components/admin/nomination-badge"
+import { ReviewBadge } from "@/components/admin/review-badge"
 import { AlertBanner } from "@/components/brand/alert-banner"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -60,7 +60,7 @@ export default async function NominationPage({
       </Link>
       <h1 className="t-h1 mt-4 break-words">{nomination.shopName}</h1>
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-muted-foreground">
-        <NominationBadge status={nomination.status} />
+        <ReviewBadge status={nomination.status} />
         <span>
           {format(m.suggested, {
             date: nomination.createdAt.slice(0, 10),
