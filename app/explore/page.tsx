@@ -28,6 +28,7 @@ import {
 import { getFacetOptions } from "@/lib/discovery/facets"
 import { exploreRobots } from "@/lib/seo"
 import { getGazetteer, scopeSteps, searchShops, viewCityLevel } from "@/lib/discovery/search"
+import { ActivityBeacon } from "@/components/activity/activity-beacon"
 import { PHONE, RESULTS_LIST } from "@/lib/map/shell"
 import { mapShops } from "@/lib/map/shops"
 import { around, format, messages } from "@/lib/messages"
@@ -201,6 +202,16 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
 
   return (
     <main id="main" className="page-container flex-1 pt-3 pb-12 md:py-16">
+      {/* Ticket 44: a place search and the facets it filters by, counted (never the words or the place). */}
+      <ActivityBeacon
+        events={[
+          ...(place ? [["search_performed", total ? "results" : "none"] as [string, string]] : []),
+          ...(["process", "product", "finishing", "region"] as const)
+            .filter((key) => parsed.query[key]?.length)
+            .map((key) => ["filter_applied", key] as [string, string]),
+          ...(parsed.query.inHouse ? [["filter_applied", "in_house"] as [string, string]] : []),
+        ]}
+      />
       {/* Ticket 28: phones open on the map, so the introduction gives way to one row of search and Filters. */}
       <p className="t-label text-muted-foreground max-md:hidden">{m.eyebrow}</p>
       <h1 className="t-h1 mt-4 max-md:sr-only">{m.title}</h1>

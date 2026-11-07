@@ -250,6 +250,10 @@ test("the admin pages are accessible and fit at every width, light and dark", as
       "Ownership overridden: The previous owner sold",
     )
     await sweep("Demo Offset Works 03")
+    // Ticket 44: the activity counts.
+    await page.goto("/admin/activity")
+    await expect(page.getByRole("heading", { name: "Last 7 days" })).toBeVisible()
+    await sweep("Activity")
     // Ticket 43: the social generator with a preview, and each template's PNG at its exact size; a download names its
     // file. Signed out, the image route is the ordinary 404 (Proxy).
     await page.goto(

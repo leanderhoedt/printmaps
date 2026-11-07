@@ -12,6 +12,8 @@ import type { ReactNode } from "react"
 
 import { ContourField } from "@/components/brand/contour-field"
 import { LogoMark } from "@/components/brand/logo"
+import { ActivityBeacon } from "@/components/activity/activity-beacon"
+import { ShopWebsiteLink } from "@/components/activity/tracked-link"
 import { CapabilitySheet } from "@/components/shop/capability-sheet"
 import { Missing } from "@/components/shop/missing"
 import { SharePanel } from "@/components/shop/share-panel"
@@ -113,6 +115,7 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
 
   return (
     <main id="main" className="page-container flex-1 py-10 md:py-14">
+      <ActivityBeacon events={[["profile_opened", "from-search"]]} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(shopJsonLd(shop, siteUrl().href)) }}
@@ -161,11 +164,16 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
         <div className="mt-6 flex flex-wrap gap-3">
           {website ? (
             <Button asChild>
-              <a href={website} target="_blank" rel="noopener noreferrer">
+              <ShopWebsiteLink
+                from="profile"
+                href={website}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 {m.visitWebsite}
                 <span className="sr-only"> {format(m.visitWebsiteSr, { shop: shop.name })}</span>
                 <ExternalLinkIcon aria-hidden="true" />
-              </a>
+              </ShopWebsiteLink>
             </Button>
           ) : null}
           <Button asChild variant="secondary">
@@ -327,7 +335,8 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
               <dt className="t-label text-muted-foreground">{m.website}</dt>
               <dd className="break-words">
                 {website ? (
-                  <a
+                  <ShopWebsiteLink
+                    from="profile"
                     href={website}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -338,7 +347,7 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
                       {" "}
                       {format(m.visitWebsiteSr, { shop: shop.name })}
                     </span>
-                  </a>
+                  </ShopWebsiteLink>
                 ) : (
                   <Missing>{m.websiteNotListed}</Missing>
                 )}

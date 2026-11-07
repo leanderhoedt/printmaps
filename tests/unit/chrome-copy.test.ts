@@ -37,6 +37,8 @@ const FILES = [
 // components (eyebrow, lede, label) are checked too.
 const TECHNICAL = new Set([
   "className",
+  "events", // ActivityBeacon: event names and dimensions (ticket 44), never shown
+  "from", // ShopWebsiteLink: where the click was (ticket 44), never shown
   "href",
   "id",
   "aria-labelledby",

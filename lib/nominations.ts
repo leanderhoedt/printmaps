@@ -3,6 +3,7 @@ import "server-only"
 import { z } from "zod"
 
 import { fingerprint } from "@/lib/abuse"
+import { recordEvent } from "@/lib/activity"
 import { normalizeEmail } from "@/lib/auth/sign-in"
 import type { Db } from "@/lib/db/pool"
 import { safeExternalUrl } from "@/lib/external-link"
@@ -283,5 +284,6 @@ export async function submitNomination(
       if (!sent.ok) notSent(`transport: ${sent.reason}`)
     }
   }
+  await recordEvent(deps.db, "nomination_submitted", "") // ticket 44: a count, nothing of the nomination
   return { status: "received", shopName: input.name }
 }

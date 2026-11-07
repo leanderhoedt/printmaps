@@ -7,9 +7,20 @@ import { cn } from "cn"
  * A table that can scroll sideways must sit in a focusable, named region (role="region", aria-label, tabIndex={0}): axe scrollable-region-focusable.
  */
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+function Table({
+  className,
+  scrollLabel,
+  ...props
+}: React.ComponentProps<"table"> & {
+  /** For a table that can scroll sideways: its container becomes that focusable, named region (ticket 44). */
+  scrollLabel?: string
+}) {
   return (
-    <div data-slot="table-container" className="relative w-full overflow-x-auto">
+    <div
+      data-slot="table-container"
+      className="relative w-full overflow-x-auto"
+      {...(scrollLabel && { role: "region", "aria-label": scrollLabel, tabIndex: 0 })}
+    >
       <table
         data-slot="table"
         className={cn("w-full caption-bottom text-(length:--fs-small)", className)}

@@ -1,6 +1,7 @@
 import { ArrowRightIcon, ExternalLinkIcon } from "lucide-react"
 import Link from "next/link"
 
+import { ShopWebsiteLink } from "@/components/activity/tracked-link"
 import { Missing } from "@/components/shop/missing"
 import type { ShopResult } from "@/lib/discovery/search"
 import { safeExternalUrl } from "@/lib/external-link"
@@ -87,7 +88,8 @@ export function ShopCard({ shop, position }: { shop: ShopResult; position: numbe
             <ArrowRightIcon aria-hidden="true" className="size-4" />
           </Link>
           {website ? (
-            <a
+            <ShopWebsiteLink
+              from="card"
               href={website}
               target="_blank"
               rel="noopener noreferrer"
@@ -96,7 +98,7 @@ export function ShopCard({ shop, position }: { shop: ShopResult; position: numbe
               {m.website}
               <span className="sr-only"> {m.websiteSr.replace("{shop}", shop.name)}</span>
               <ExternalLinkIcon aria-hidden="true" className="size-4" />
-            </a>
+            </ShopWebsiteLink>
           ) : null}
         </p>
       </div>

@@ -709,6 +709,30 @@
         "agreed": "Spotlight a shop only with its permission: confirm that the shop agreed."
       },
       "agreedLabel": "The shop agreed to be spotlighted"
+    },
+    "activity": {
+      "link": "Activity",
+      "linkBody": "What people do on the atlas, counted by day: searches, filters, profile opens, website clicks and more.",
+      "title": "Activity",
+      "lede": "Counts by day (UTC). No cookies and nothing about any visitor: each number below is all that is stored.",
+      "weekTitle": "Last 7 days",
+      "previous": "7 days before: {n}",
+      "dailyTitle": "By day, last 14 days",
+      "day": "Day",
+      "events": {
+        "search_performed": "Searches",
+        "filter_applied": "Filters applied",
+        "profile_opened": "Profile opens",
+        "external_shop_click": "Website clicks",
+        "nomination_submitted": "Nominations",
+        "listing_claim_approved": "Claims approved",
+        "social_export_created": "Share images",
+        "prepta_resource_opened": "PREPTA resource opens"
+      },
+      "northStar": "From a search to a shop",
+      "northStarHelp": "Profiles opened from Explore, plus website clicks on result cards: the north-star proxy (spec §1).",
+      "empty": "Nothing counted yet.",
+      "tableLabel": "Table of counts by day"
     }
   },
   "claim": {

@@ -81,6 +81,10 @@ export default async function AdminPage() {
             })}
           </span>
         </Link>
+        <Link href="/admin/activity" className={cn(queueCard, "mt-4")}>
+          <span className="t-h3">{m.activity.link}</span>
+          <span>{m.activity.linkBody}</span>
+        </Link>
         <Link href="/admin/social" className={cn(queueCard, "mt-4")}>
           <span className="t-h3">{m.social.link}</span>
           <span>{m.social.linkBody}</span>

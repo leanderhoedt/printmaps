@@ -1,6 +1,8 @@
 import type { Metadata } from "next"
 import localFont from "next/font/local"
+import { Suspense } from "react"
 
+import { PathMemory } from "@/components/activity/activity-beacon"
 import { DemoRibbon, SiteFooter, SiteHeader, SkipLink } from "@/components/brand/site-chrome"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -71,6 +73,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SiteFooter items={FOOTER_NAV} />
         </TooltipProvider>
         <Toaster />
+        {/* Ticket 44: the previous path, in memory, for "reached from a search" (never stored or sent). */}
+        <Suspense fallback={null}>
+          <PathMemory />
+        </Suspense>
       </body>
     </html>
   )
