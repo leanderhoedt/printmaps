@@ -5,6 +5,7 @@ import {
   claimNotApprovedMail,
   claimReceivedMail,
   correctionReceivedMail,
+  nominationNotAddedMail,
   nominationReceivedMail,
   profileLiveMail,
   signInLinkMail,
@@ -18,6 +19,10 @@ const SHOP = "Demo Print House 01"
 const mails = {
   signIn: signInLinkMail("owner@shop.example", LINK),
   nominationReceived: nominationReceivedMail("a@b.example"),
+  nominationNotAdded: nominationNotAddedMail(
+    "a@b.example",
+    "We could not find a print shop there.",
+  ),
   claimReceived: claimReceivedMail("a@b.example", SHOP, LINK),
   claimApproved: claimApprovedMail("a@b.example", SHOP, LINK),
   claimNotApproved: claimNotApprovedMail("a@b.example", SHOP, "No evidence of employment.", LINK),
@@ -30,6 +35,7 @@ describe("transactional mail templates", () => {
     expect(Object.fromEntries(Object.entries(mails).map(([k, m]) => [k, m.subject]))).toEqual({
       signIn: "Your Print Shop Atlas sign-in link",
       nominationReceived: "We received your suggestion",
+      nominationNotAdded: "About your suggestion",
       claimReceived: "We received your claim for Demo Print House 01",
       claimApproved: "Your claim for Demo Print House 01 was approved",
       claimNotApproved: "About your claim for Demo Print House 01",
@@ -66,6 +72,13 @@ describe("transactional mail templates", () => {
   it("sends a nomination acknowledgement without anything the visitor typed (D-040)", () => {
     expect(mails.nominationReceived.text).not.toContain(SHOP)
     expect(mails.nominationReceived.text).toContain("Thank you for suggesting a print shop")
+  })
+
+  it("sends a rejected nomination's whole reason, on one line, and nothing else from the editor (ticket 32)", () => {
+    const reason = `${"Checked. ".repeat(55)}End.`.slice(0, 500) // the decision form's limit
+    const mail = nominationNotAddedMail("a@b.example", reason)
+    expect(mail.text).toContain(`Reason: ${reason.trim()}`)
+    expect(mails.nominationNotAdded.text).toContain("did not add it")
   })
 
   it("never shortens a link our server built", () => {

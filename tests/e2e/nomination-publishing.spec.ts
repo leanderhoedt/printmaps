@@ -15,7 +15,9 @@ const DOMAIN = "nominations-e2e.example.test"
 const { admin, account, end } = staffAccounts(DOMAIN)
 test.use({ contextOptions: { reducedMotion: "reduce" } })
 const stamp = Date.now()
-const names = { approve: `Demo Nominated ${stamp}`, reject: `Demo Declined ${stamp}` }
+// A prefix of its own: tests/integration/nominations.test.ts deletes every "Demo Nominated…" row.
+const names = { approve: `Demo Review Approved ${stamp}`, reject: `Demo Review Declined ${stamp}` }
+const slug = names.approve.toLowerCase().replace(/\W+/g, "-")
 let removeEditor: (() => Promise<void>) | undefined
 
 test.afterAll(async () => {
@@ -25,8 +27,10 @@ test.afterAll(async () => {
     [made],
   )
   await admin.query("delete from public.submissions where shop_name = any($1)", [made])
-  await admin.query("delete from public.shops where id = any($1::uuid[])", [
+  // By the nomination's link and by the slug, so the published listing goes even if the nomination row went first.
+  await admin.query("delete from public.shops where id = any($1::uuid[]) or slug = $2", [
     rows.map((r) => r.shop_id),
+    slug,
   ])
   await removeEditor?.()
   await end()
@@ -81,7 +85,7 @@ test("an editor approves a nomination into a draft and publishes it, and the sub
     "Nomination approved. This draft listing stays private until you publish it.",
   )
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(names.approve)
-  const profile = `/shops/${names.approve.toLowerCase().replace(/\W+/g, "-")}`
+  const profile = `/shops/${slug}`
   expect((await request.get(profile)).status()).toBe(404) // scenario 3: private until published
 
   // Publish: the profile is live, and the submitter is told.

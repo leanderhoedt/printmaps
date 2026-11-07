@@ -6,13 +6,16 @@
 -- As in migration 0009, atlas_app writes no listing or nomination table. These functions run as their own NOLOGIN
 -- owner, nomination_reviewer, which may only create draft listings without a point, record a decision on a pending
 -- nomination and read the addresses of submitters who consented. Each function first runs check_listing_staff: the
--- actor holds the editor or admin role and the caller holds that account's live, stepped-up session token. A decision
+-- actor holds the editor or admin role and the caller holds that account's live, stepped-up session token. That check
+-- now runs with its owner's rights (listing_publisher's reads), so this role, and every reviewer role after it, needs
+-- only EXECUTE on it and never reads a session token itself. A decision
 -- applies only to a nomination still pending, so two editors cannot both decide it; its audit event is written in the
 -- same transaction. A nomination's draft keeps its provenance: submissions.shop_id links the listing to the
 -- self-reported suggestion it came from.
 --
--- Rollback: drop the three functions, the columns, the constraint, and the policies and grants below, then the role, in
--- a new migration. Drafts created through them stay listings; the audit log records each decision.
+-- Rollback: drop the three functions, the columns, the constraint, and the policies and grants below, then the role, and
+-- make check_listing_staff `security invoker` again, in a new migration. Drafts created through them stay listings; the
+-- audit log records each decision.
 do $$
 begin
   if not exists (select from pg_roles where rolname = 'nomination_reviewer') then
@@ -56,22 +59,15 @@ create policy "reviewer drafts listings" on public.shops for insert to nominatio
   with check (listing_status = 'draft' and location is null);
 grant select (id, slug, name, listing_status) on public.shops to nomination_reviewer;
 grant insert (slug, name, place_id, website, location_precision, listing_status) on public.shops to nomination_reviewer;
--- What check_listing_staff (invoker's rights) reads, as listing_publisher may.
-create policy "reviewer checks roles" on public.role_assignments for select to nomination_reviewer using (true);
-grant select (user_id, role) on public.role_assignments to nomination_reviewer;
-create policy "reviewer checks step-ups" on public.staff_step_ups for select to nomination_reviewer using (true);
-grant select (session_id, user_id, factor_id) on public.staff_step_ups to nomination_reviewer;
-create policy "reviewer checks factors" on public.staff_factors for select to nomination_reviewer using (true);
-grant select (id, registered_at) on public.staff_factors to nomination_reviewer;
-grant usage on schema auth to nomination_reviewer;
-create policy "reviewer checks sessions" on auth.session for select to nomination_reviewer using (true);
-grant select (id, token, "userId", "expiresAt", "createdAt") on auth.session to nomination_reviewer;
+-- The staff check reads roles, step-ups, factors and session tokens as its owner, listing_publisher (migration 0009),
+-- so a reviewer role executes it and reads none of them.
+alter function public.check_listing_staff(uuid, text) security definer;
 create policy "reviewer audits decisions" on public.audit_events for insert to nomination_reviewer with check (true);
 grant insert (actor, action, details) on public.audit_events to nomination_reviewer;
 grant execute on function public.check_listing_staff(uuid, text), public.listing_reason(text) to nomination_reviewer;
 
--- The queue: every pending nomination, oldest first, then the 50 latest decisions. Whether the submitter asked to hear
--- back, never their address.
+-- The queue: every pending nomination, oldest first, then the 50 latest decisions, newest first. Whether the submitter
+-- asked to hear back, never their address.
 create function public.staff_nominations(actor uuid, session_token text)
 returns table (id uuid, status public.submission_status, shop_name text, place text, website text,
                identification text, context text, possible_duplicate_of uuid, hinted_shop_id uuid, hinted_shop text,
@@ -81,21 +77,15 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   perform public.check_listing_staff(actor, session_token);
   return query
-    select q.* from (
-      (select s.id, s.status, s.shop_name, p.name_en, s.website, s.identification, s.context, s.possible_duplicate_of,
-              s.hinted_shop_id, h.name, exists (select from public.consents c where c.submission_id = s.id),
-              s.created_at, s.decided_at, s.decision_reason, s.internal_note, s.shop_id
-       from public.submissions s join public.places p on p.id = s.place_id
-       left join public.shops h on h.id = s.hinted_shop_id
-       where s.status = 'pending' order by s.created_at, s.id)
-      union all
-      (select s.id, s.status, s.shop_name, p.name_en, s.website, s.identification, s.context, s.possible_duplicate_of,
-              s.hinted_shop_id, h.name, exists (select from public.consents c where c.submission_id = s.id),
-              s.created_at, s.decided_at, s.decision_reason, s.internal_note, s.shop_id
-       from public.submissions s join public.places p on p.id = s.place_id
-       left join public.shops h on h.id = s.hinted_shop_id
-       where s.status <> 'pending' order by s.decided_at desc, s.id limit 50)
-    ) q;
+    select s.id, s.status, s.shop_name, p.name_en, s.website, s.identification, s.context, s.possible_duplicate_of,
+           s.hinted_shop_id, h.name, exists (select from public.consents c where c.submission_id = s.id),
+           s.created_at, s.decided_at, s.decision_reason, s.internal_note, s.shop_id
+    from public.submissions s join public.places p on p.id = s.place_id
+    left join public.shops h on h.id = s.hinted_shop_id
+    where s.status = 'pending'
+       or s.id in (select d.id from public.submissions d where d.status <> 'pending'
+                   order by d.decided_at desc, d.id limit 50)
+    order by s.status <> 'pending', case when s.status = 'pending' then s.created_at end, s.decided_at desc, s.id;
 end
 $$;
 
@@ -132,13 +122,21 @@ begin
               regexp_replace(nominated.name_key, '[^a-z0-9]+', '-', 'g')), 60));
     base := coalesce(nullif(base, ''), 'shop');
     candidate := base;
-    while exists (select from public.shops l where l.slug = candidate) loop
+    loop
+      -- Taken now, or by an approval committing at the same moment: try the next number.
+      if not exists (select from public.shops l where l.slug = candidate) then
+        begin
+          insert into public.shops (slug, name, place_id, website, location_precision, listing_status)
+          values (candidate, nominated.shop_name, nominated.place_id, nominated.website, 'city', 'draft')
+          returning id into created;
+          exit;
+        exception when unique_violation then
+          null;
+        end;
+      end if;
       n := n + 1;
       candidate := base || '-' || n;
     end loop;
-    insert into public.shops (slug, name, place_id, website, location_precision, listing_status)
-    values (candidate, nominated.shop_name, nominated.place_id, nominated.website, 'city', 'draft')
-    returning id into created;
   end if;
   update public.submissions s
   set status = decision, decided_at = now(), decided_by = actor, decision_reason = why, internal_note = memo,

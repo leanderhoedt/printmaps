@@ -9,13 +9,18 @@ type Template = { subject: string; body: string }
 
 /**
  * Fills `{name}` placeholders. Every value but `{link}` (which our server builds) becomes one line of at most 300
- * characters, so a value such as a shop name from a nomination can never add a header line to a subject, nor forge a
- * paragraph, a link block or the footer in a body. An editor's multi-line reason arrives as one paragraph.
+ * characters (an editor's reason 500, its own limit), so a value such as a shop name from a nomination can never add a
+ * header line to a subject, nor forge a paragraph, a link block or the footer in a body. An editor's multi-line reason
+ * arrives as one paragraph.
  */
 const fill = (text: string, values: Record<string, string>) =>
   text.replace(/\{(\w+)\}/g, (_, name: string) => {
     const value = values[name] ?? ""
-    return name === "link" ? value : value.replace(/\s+/g, " ").trim().slice(0, 300)
+    if (name === "link") return value
+    return value
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, name === "reason" ? 500 : 300)
   })
 
 const mail = (template: Template, to: string, values: Record<string, string>): Mail => ({

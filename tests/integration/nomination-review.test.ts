@@ -143,10 +143,9 @@ describe("nomination review (S2)", () => {
     const result = await decideSubmission(app, editor, id, "rejected", REASON, NOTE)
     expect(result).toEqual({ outcome: "done", shop: null, notify: "submitter@example.test" })
     expect(await submission(id)).toMatchObject({ status: "rejected", decision_reason: REASON })
-    const notice = nominationNotAddedMail(result.notify!, REASON)
-    expect(notice.text).toContain(REASON)
-    expect(`${notice.subject}\n${notice.text}`).not.toContain(NOTE)
-    expect(`${notice.subject}\n${notice.text}`).not.toContain("Copy Corner") // nothing the visitor typed (D-040)
+    // The decision hands the mail an address and nothing of the note (the e2e reads the mail itself).
+    expect(Object.keys(result).sort()).toEqual(["notify", "outcome", "shop"])
+    expect(nominationNotAddedMail(result.notify!, REASON).text).toContain(REASON)
     // Without consent there is no one to tell.
     const quiet = await nominate("Quiet Print", { email: null })
     expect((await decideSubmission(app, editor, quiet, "rejected", REASON, "")).notify).toBeNull()
@@ -202,18 +201,28 @@ describe("nomination review (S2)", () => {
     const entry = queue.find((n) => n.id === asked)!
     expect(entry).toMatchObject({ status: "pending", wantsUpdates: true, place: "Ghent" })
     expect(JSON.stringify(queue)).not.toContain("submitter@example.test")
-    const firstDecided = queue.findIndex((n) => n.status !== "pending")
-    expect(
-      queue
-        .slice(0, firstDecided === -1 ? undefined : firstDecided)
-        .every((n) => n.status === "pending"),
-    ).toBe(true)
+    // Waiting ones first, oldest first; then decisions, newest first.
+    const split = queue.findIndex((n) => n.status !== "pending")
+    const [waiting, decided] = [queue.slice(0, split), queue.slice(split)]
+    expect(split).toBeGreaterThan(0)
+    expect(decided.length).toBeGreaterThan(0) // the tests above decided some
+    expect(decided.every((n) => n.status !== "pending")).toBe(true)
+    const times = (rows: typeof queue, key: "createdAt" | "decidedAt") =>
+      rows.map((n) => new Date(n[key]!).getTime())
+    expect(times(waiting, "createdAt")).toEqual(
+      [...times(waiting, "createdAt")].sort((a, b) => a - b),
+    )
+    expect(times(decided, "decidedAt")).toEqual(
+      [...times(decided, "decidedAt")].sort((a, b) => b - a),
+    )
   })
 
   it("tells a submitter who asked that the profile is live once it is published, and only once", async () => {
     const id = await nominate("Live Soon Print")
     const { shop } = await decideSubmission(app, editor, id, "approved", REASON, "")
     expect(await liveNotices(app, editor, shop!)).toEqual([]) // still a draft
+    const stranger = await staffSession(db, "t32", STRANGER)
+    await expect(liveNotices(app, stranger, shop!)).rejects.toMatchObject({ code: "42501" })
     expect(await changeStatus(app, editor, shop!, "draft", REASON)).toBe("done")
     expect(await liveNotices(app, editor, shop!)).toEqual([
       { email: "submitter@example.test", name: "Live Soon Print", slug: "live-soon-print" },

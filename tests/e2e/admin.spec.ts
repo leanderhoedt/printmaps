@@ -185,6 +185,11 @@ test("the admin pages are accessible and fit at every width, light and dark", as
     await sweep("Demo Draft 17")
     await page.goto("/admin/listings/d0000000-0000-4000-8000-000000000017?error=conflict")
     await sweep("Demo Draft 17")
+    // Ticket 32: a draft just approved from a nomination, and a publish whose "profile live" mail failed.
+    await page.goto(
+      "/admin/listings/d0000000-0000-4000-8000-000000000017?done=approved&notice=failed",
+    )
+    await sweep("Demo Draft 17")
     // The confirmation before a suppression (opened, then dismissed with Esc: nothing changes).
     await page.goto("/admin/listings/d0000000-0000-4000-8000-000000000001")
     await page.getByRole("region", { name: "Status" }).getByLabel("Reason").fill("Width check only")
