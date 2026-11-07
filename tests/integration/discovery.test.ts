@@ -455,3 +455,93 @@ describe("Pages, sort and box (ticket 15)", () => {
     }
   })
 })
+
+// Ticket 13 (FR-007, AM-01, D-035; TEST-SEAMS S1): capability and region filters. OR within a facet, AND across facets;
+// in-house only keeps in-house capabilities (and, with none selected, shops with at least one); only active terms
+// count; the scope counts apply the same filters, so every count equals what is listed; the order never changes.
+describe("Filters (ticket 13)", () => {
+  type Filter = {
+    processes?: string[]
+    products?: string[]
+    finishings?: string[]
+    regions?: string[]
+    inHouse?: boolean
+  }
+  const filtered = async (place: string, f: Filter, km: number | null = null) =>
+    db.asPublic<Ranked>(
+      `select * from public.search_shops(place_slug => $1, within_km => $2, processes => $3, products => $4,
+         finishings => $5, regions => $6, in_house => $7)`,
+      [
+        place,
+        km,
+        f.processes ?? null,
+        f.products ?? null,
+        f.finishings ?? null,
+        f.regions ?? null,
+        f.inHouse ?? false,
+      ],
+    )
+  const ids = async (place: string, f: Filter) => (await filtered(place, f)).map((r) => r.id)
+
+  it("Digital OR Offset (sheetfed): the scenario-1 shops in order, city-level D10 after them (S1 scenario 1)", async () => {
+    const rows = await filtered("ghent", { processes: ["offset_sheetfed", "digital"] })
+    expect(rows.map((r) => r.id).filter((id) => [1, 7, 9, 3, 10].map(D).includes(id))).toEqual(
+      [1, 7, 9, 3, 10].map(D),
+    )
+    expect(rows.every((r) => Number(r.total) === rows.length)).toBe(true)
+  })
+
+  it("in-house only: offset excludes outsourced D03; with no capability selected, D10 (unknown) and D03 drop out", async () => {
+    const offsetOrDigital = await ids("ghent", {
+      processes: ["offset_sheetfed", "digital"],
+      inHouse: true,
+    })
+    expect(offsetOrDigital).toEqual(expect.arrayContaining([1, 7, 9].map(D)))
+    expect(offsetOrDigital).not.toContain(D(3))
+    expect(offsetOrDigital).not.toContain(D(10))
+    const anyInHouse = await ids("ghent", { inHouse: true })
+    expect(anyInHouse).not.toContain(D(10))
+    expect(anyInHouse).not.toContain(D(3))
+    expect(await ids("ghent", {})).toEqual(expect.arrayContaining([D(3), D(10)])) // both are there without it
+  })
+
+  it("Process AND Finishing: a shop must match both facets", async () => {
+    const both = await ids("ghent", { processes: ["digital"], finishings: ["foil"] })
+    const digital = await ids("ghent", { processes: ["digital"] })
+    const foil = await ids("ghent", { finishings: ["foil"] })
+    expect(both).toEqual(digital.filter((id) => foil.includes(id)))
+    expect(both).toContain(D(1)) // digital in-house and foil outsourced: both reported
+    expect(
+      await ids("ghent", { processes: ["digital"], finishings: ["foil"], inHouse: true }),
+    ).not.toContain(D(1))
+  })
+
+  it("counts only active terms: an inactive term filters nothing in", async () => {
+    expect(await ids("ghent", { processes: ["risograph"] })).toEqual([]) // D02's risograph is not active yet (D-035)
+  })
+
+  it("filters by region from the gazetteer", async () => {
+    const flemish = await ids("", { regions: ["Flemish Region"] })
+    expect(flemish).toEqual(expect.arrayContaining([D(1), D(12)]))
+    expect(flemish).not.toContain(D(11)) // Liège, Walloon Region
+    expect(flemish).not.toContain(D(13)) // Brussels-Capital Region
+  })
+
+  it("the scope counts apply the same filters, so each step's count equals what that step lists", async () => {
+    const f: Filter = { processes: ["digital"], inHouse: true }
+    const counts = await db.asPublic<{ km: number | null; shops: number }>(
+      `select * from public.search_scope_counts($1, array[15, 30, 60, null]::integer[], $2, $3, $4, $5, $6)`,
+      ["ghent", f.processes, null, null, null, f.inHouse],
+    )
+    for (const km of [15, 30, 60, null]) {
+      const listed = (await filtered("ghent", f, km)).length
+      expect(Number(counts.find((c) => c.km === km)!.shops), `step ${km}`).toBe(listed)
+    }
+  })
+
+  it("filters never reorder: a filtered list is the unfiltered list with shops left out", async () => {
+    const all = (await filtered("ghent", {})).map((r) => r.id)
+    const some = await ids("ghent", { processes: ["digital"] })
+    expect(some).toEqual(all.filter((id) => some.includes(id)))
+  })
+})
