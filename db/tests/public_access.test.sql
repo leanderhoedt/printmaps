@@ -44,7 +44,7 @@ select results_eq($$
   select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(a.attname::text, ',' order by a.attname) collate "default"
   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
   join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
-  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('projection_reader'), ('ranking_reader'), ('staff_registrar')) r(role)
+  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('listing_publisher'), ('projection_reader'), ('ranking_reader'), ('staff_registrar')) r(role)
   where c.relkind in ('r', 'p', 'v', 'm', 'f') and has_column_privilege(r.role, c.oid, a.attnum, 'SELECT')
   group by 1, 2 order by 1, 2 $$,
   $$ values
@@ -72,6 +72,12 @@ select results_eq($$
     ('atlas_public', 'public.sources', 'attribution,id,license,name'),
     ('atlas_public', 'public.taxonomy_groups', 'id,kind,label'),
     ('atlas_public', 'public.taxonomy_terms', 'active,aliases_fr,aliases_nl,definition,group_id,id,kind,label,sort'),
+    ('listing_publisher', 'auth.session', 'createdAt,expiresAt,id,token,userId'),
+    ('listing_publisher', 'public.places', 'id,name_en'),
+    ('listing_publisher', 'public.role_assignments', 'role,user_id'),
+    ('listing_publisher', 'public.shops', 'id,listing_status,location,location_precision,name,place_id,slug,status_changed_at,status_reason'),
+    ('listing_publisher', 'public.staff_factors', 'id,registered_at'),
+    ('listing_publisher', 'public.staff_step_ups', 'factor_id,session_id,user_id'),
     ('projection_reader', 'public.places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,postal_codes,province,reference_point,region,slug,source_id'),
     ('projection_reader', 'public.public_shop_capabilities', 'confirmed_at,evidence_level,kind,label,provision,shop_id,sort,source_name,term_id'),
     ('projection_reader', 'public.public_shops', 'catalogue_number,claim_status,claimed_at,country,description,id,is_demo,last_checked_at,last_owner_update_at,location_precision,name,place_name,place_slug,postal_code,public_email,public_phone,slug,website'),
@@ -89,7 +95,7 @@ select results_eq($$
 select results_eq($$
   select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(p.priv, ',' order by p.priv)
   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
-  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('projection_reader'), ('ranking_reader'), ('staff_registrar')) r(role)
+  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('listing_publisher'), ('projection_reader'), ('ranking_reader'), ('staff_registrar')) r(role)
   cross join (values ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) p(priv)
   where c.relkind in ('r', 'p', 'v') and pg_get_userbyid(c.relowner) <> r.role
     and case when p.priv in ('INSERT', 'UPDATE', 'REFERENCES') then has_any_column_privilege(r.role, c.oid, p.priv)
@@ -112,6 +118,8 @@ select results_eq($$
     ('atlas_operator', 'public.shop_memberships', 'DELETE,INSERT'),
     ('atlas_operator', 'public.staff_enrolment_codes', 'DELETE,INSERT,UPDATE'),
     ('atlas_operator', 'public.staff_factors', 'DELETE'),
+    ('listing_publisher', 'public.audit_events', 'INSERT'),
+    ('listing_publisher', 'public.shops', 'UPDATE'),
     ('staff_registrar', 'public.audit_events', 'INSERT'),
     ('staff_registrar', 'public.staff_enrolment_codes', 'DELETE'),
     ('staff_registrar', 'public.staff_factors', 'UPDATE') $$,
@@ -122,12 +130,12 @@ select results_eq($$
   cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('staff_registrar')) r(role)
   where n.nspname = 'public' and has_function_privilege(r.role, p.oid, 'EXECUTE') order by 1, 2 $$,
   $$ values
-    ('atlas_app', 'change_listing_precision(uuid,uuid,uuid,location_precision,location_precision,text)'),
-    ('atlas_app', 'change_listing_status(uuid,uuid,uuid,listing_status,listing_status,text)'),
+    ('atlas_app', 'change_listing_precision(uuid,text,uuid,location_precision,location_precision,text)'),
+    ('atlas_app', 'change_listing_status(uuid,text,uuid,listing_status,listing_status,text)'),
     ('atlas_app', 'register_staff_factor(uuid,text,uuid)'),
     ('atlas_app', 'setup_code_hash(text)'),
     ('atlas_app', 'setup_code_valid(uuid,text)'),
-    ('atlas_app', 'staff_listings(uuid,uuid)'),
+    ('atlas_app', 'staff_listings(uuid,text)'),
     ('atlas_app', 'take_nomination_slot(text)'),
     ('atlas_app', 'take_sign_in_slot(text,text)'),
     ('atlas_operator', 'setup_code_hash(text)'),

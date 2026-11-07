@@ -1,35 +1,27 @@
-import { cva } from "class-variance-authority"
-
+import { Badge } from "@/components/ui/badge"
 import type { ListingStatus } from "@/lib/listings"
 import { messages } from "@/lib/messages"
 
 /*
- * The moderation status badge (ticket 25, COMPONENT-STATES §3 "Moderation status badge (admin)"): always text plus
- * shape, never colour alone. Published: ink fill; pending: outline; draft and archived: dashed outline; suppressed:
- * sage with "Hidden from public".
+ * A listing's moderation status (ticket 25, COMPONENT-STATES §3 "Moderation status badge (admin)"), on the shadcn Badge:
+ * always text plus shape. Published: ink fill; draft and pending: outline; suppressed: sage with "Hidden from public";
+ * archived: muted.
  */
 const m = messages.admin.listings
-const badge = cva(
-  "inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-(length:--fs-label) font-medium tracking-wide uppercase",
-  {
-    variants: {
-      status: {
-        published: "border-ink bg-ink text-paper",
-        pending: "border-ink",
-        draft: "border-dashed border-ink",
-        suppressed: "border-sage bg-sage text-ink",
-        archived: "border-dashed border-muted-foreground text-muted-foreground",
-      },
-    },
-  },
-)
+const VARIANT = {
+  published: "default",
+  pending: "outline",
+  draft: "outline",
+  suppressed: "sage",
+  archived: "muted",
+} as const satisfies Record<ListingStatus, string>
 
 export function StatusBadge({ status }: { status: ListingStatus }) {
   return (
-    <span className={badge({ status })}>
+    <Badge variant={VARIANT[status]}>
       {status === "suppressed"
         ? `${m.status.suppressed} · ${m.hiddenFromPublic}`
         : m.status[status]}
-    </span>
+    </Badge>
   )
 }

@@ -13,6 +13,8 @@ import { enrol, staffAccounts } from "./staff"
 const DOMAIN = "publishing-e2e.example.test"
 const { admin, account, end } = staffAccounts(DOMAIN)
 const D = (n: number) => `d0000000-0000-4000-8000-${String(n).padStart(12, "0")}`
+// Reduced motion: dialogs leave the page at once, so confirming must not depend on the closing button (review finding).
+test.use({ contextOptions: { reducedMotion: "reduce" } })
 let removeEditor: (() => Promise<void>) | undefined
 
 test.afterAll(async () => {
@@ -42,7 +44,7 @@ async function change(page: Page, shop: string, button: string, reason: string, 
   await page.getByRole("button", { name: button, exact: true }).click()
   if (button === "Suppress") {
     // A destructive change asks first (COMPONENT-STATES §1 Danger).
-    const confirm = page.getByRole("dialog")
+    const confirm = page.getByRole("alertdialog")
     await expect(confirm).toContainText("disappears from Explore, the map, the API and its profile")
     await expectAccessible(page)
     await confirm.getByRole("button", { name: "Suppress listing" }).click()

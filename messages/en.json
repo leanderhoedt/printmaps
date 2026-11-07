@@ -457,9 +457,9 @@
       "precisionHelp": "City level and not on the map keep the stored address point out of every public page.",
       "changePrecision": "Change precision",
       "done": {
-        "published": "Published. The listing is public now.",
-        "suppressed": "Suppressed. The listing is gone from every public page.",
-        "restored": "Restored. The listing is public again.",
+        "publish": "Published. The listing is public now.",
+        "suppress": "Suppressed. The listing is gone from every public page.",
+        "restore": "Restored. The listing is public again.",
         "precision": "Precision changed."
       },
       "errors": {

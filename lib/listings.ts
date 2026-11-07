@@ -21,15 +21,17 @@ export type Outcome = "done" | "conflict" | "invalid" | "refused"
  * The one status change each status allows (the database holds the same table and decides): a draft or pending
  * listing is published, a published one suppressed, a suppressed one restored. Archiving is ticket 31's.
  */
-export const NEXT_STATUS = {
-  draft: "published",
-  pending: "published",
-  published: "suppressed",
-  suppressed: "published",
-} as const satisfies Partial<Record<ListingStatus, ListingStatus>>
-export type ChangeableStatus = keyof typeof NEXT_STATUS
+export const STATUS_CHANGE = {
+  draft: "publish",
+  pending: "publish",
+  published: "suppress",
+  suppressed: "restore",
+} as const satisfies Partial<Record<ListingStatus, string>>
+export type ChangeableStatus = keyof typeof STATUS_CHANGE
+export const CHANGEABLE = Object.keys(STATUS_CHANGE) as [ChangeableStatus, ...ChangeableStatus[]]
 export const isChangeable = (status: ListingStatus): status is ChangeableStatus =>
-  Object.hasOwn(NEXT_STATUS, status)
+  Object.hasOwn(STATUS_CHANGE, status)
+const TARGET = { publish: "published", suppress: "suppressed", restore: "published" } as const
 
 export type StaffListing = {
   id: string
@@ -54,7 +56,7 @@ async function outcome(run: Promise<{ rows: { outcome: string }[] }>): Promise<O
   }
 }
 
-/** Moves a listing from the status the editor saw to the next one (NEXT_STATUS), with a reason. */
+/** Moves a listing from the status the editor saw on, as STATUS_CHANGE says, with a reason. */
 export const changeStatus = (
   db: Db,
   actor: Actor,
@@ -65,7 +67,7 @@ export const changeStatus = (
   outcome(
     db.query<{ outcome: string }>(
       "select public.change_listing_status($1, $2, $3, $4, $5, $6) as outcome",
-      [actor.userId, actor.sessionToken, shop, seen, NEXT_STATUS[seen], reason],
+      [actor.userId, actor.sessionToken, shop, seen, TARGET[STATUS_CHANGE[seen]], reason],
     ),
   )
 

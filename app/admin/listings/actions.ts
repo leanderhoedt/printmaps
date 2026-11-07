@@ -7,7 +7,7 @@ import { z } from "zod"
 import { staffSession } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
 import { ENUMS } from "@/lib/db/types"
-import { changeStatus, NEXT_STATUS, publicTags, setPrecision } from "@/lib/listings"
+import { CHANGEABLE, changeStatus, publicTags, setPrecision, STATUS_CHANGE } from "@/lib/listings"
 
 // Ticket 25 (FR-035, FR-048, D-043): one Server Action for every listing change. It reads the staff decision itself
 // (Proxy and the page are not trusted here), validates the form, and lets the database check the role and this live,
@@ -20,7 +20,7 @@ const change = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("status"),
     shop: z.uuid(),
-    seen: z.enum(Object.keys(NEXT_STATUS) as [keyof typeof NEXT_STATUS]),
+    seen: z.enum(CHANGEABLE),
     reason,
   }),
   z.object({
@@ -31,13 +31,6 @@ const change = z.discriminatedUnion("kind", [
     reason,
   }),
 ])
-/** What the listing's page says after a done change. */
-const DONE = {
-  draft: "published",
-  pending: "published",
-  published: "suppressed",
-  suppressed: "restored",
-} as const
 
 export async function changeListing(form: FormData) {
   const { access, user, sessionToken } = await staffSession()
@@ -52,6 +45,6 @@ export async function changeListing(form: FormData) {
       ? await changeStatus(appDb(), actor, p.shop, p.seen, p.reason)
       : await setPrecision(appDb(), actor, p.shop, p.seen, p.target, p.reason)
   if (result === "done") for (const tag of publicTags(p.shop)) updateTag(tag)
-  const done = p.kind === "status" ? DONE[p.seen] : "precision"
+  const done = p.kind === "status" ? STATUS_CHANGE[p.seen] : "precision"
   redirect(`/admin/listings/${p.shop}?${result === "done" ? `done=${done}` : `error=${result}`}`)
 }

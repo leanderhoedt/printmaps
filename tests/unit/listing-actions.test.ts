@@ -65,7 +65,7 @@ describe("the listing Server Action", () => {
       "Shop asked",
     )
     expect(updateTag.mock.calls.map(([tag]) => tag)).toEqual([`shop:${D01}`, "shops:list"])
-    expect(to).toBe(`/admin/listings/${D01}?done=suppressed`)
+    expect(to).toBe(`/admin/listings/${D01}?done=suppress`)
   })
 
   it("expires the same tags after a precision change, and says so", async () => {

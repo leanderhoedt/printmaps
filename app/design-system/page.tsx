@@ -14,6 +14,18 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -379,6 +391,25 @@ export default function DesignSystemPage() {
             </DialogContent>
           </Dialog>
 
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="destructive">Open confirmation</Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Suppress this listing?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  A destructive change asks first. A click outside does not close it; Escape and
+                  Cancel do.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction variant="destructive">Suppress listing</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="secondary">
@@ -465,6 +496,14 @@ export default function DesignSystemPage() {
             ))}
           </TableBody>
         </Table>
+        <h3 className="t-h3 mt-10">Badges</h3>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Badge>Published</Badge>
+          <Badge variant="outline">Pending</Badge>
+          <Badge variant="sage">Suppressed · Hidden from public</Badge>
+          <Badge variant="muted">Archived</Badge>
+          <Badge variant="destructive">Rejected</Badge>
+        </div>
       </Section>
 
       <Section id="chrome" index="08" title="Site chrome">

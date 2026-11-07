@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { staffPage } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
 import { ENUMS } from "@/lib/db/types"
-import { isChangeable, NEXT_STATUS, staffListings } from "@/lib/listings"
+import { isChangeable, STATUS_CHANGE, staffListings } from "@/lib/listings"
 import { format, messages } from "@/lib/messages"
 import { backLink, band, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
@@ -25,13 +25,6 @@ import { changeListing } from "../actions"
 export const instant = false
 
 const m = messages.admin.listings
-/** What a status change does, by the status it starts from. */
-const STATUS_ACTION = {
-  draft: { label: m.publish, help: m.publishHelp },
-  pending: { label: m.publish, help: m.publishHelp },
-  published: { label: m.suppress, help: m.suppressHelp },
-  suppressed: { label: m.restore, help: m.restoreHelp },
-} satisfies Record<keyof typeof NEXT_STATUS, { label: string; help: string }>
 
 function Reason({ id }: { id: string }) {
   return (
@@ -69,7 +62,8 @@ export default async function ListingPage({
     typeof query.done === "string" && Object.hasOwn(m.done, query.done) ? query.done : null
   const error =
     typeof query.error === "string" && Object.hasOwn(m.errors, query.error) ? query.error : null
-  const action = isChangeable(listing.status) ? STATUS_ACTION[listing.status] : null
+  const change = isChangeable(listing.status) ? STATUS_CHANGE[listing.status] : null
+  const action = change && { label: m[change], help: m[`${change}Help`] }
 
   return (
     <main id="main" className="page-container flex-1 py-10 md:py-14">
@@ -125,7 +119,7 @@ export default async function ListingPage({
               <input type="hidden" name="shop" value={listing.id} />
               <input type="hidden" name="seen" value={listing.status} />
               <Reason id="status-reason" />
-              {listing.status === "published" ? (
+              {change === "suppress" ? (
                 <ConfirmSubmit
                   form="status-form"
                   label={action.label}

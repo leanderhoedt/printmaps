@@ -117,7 +117,7 @@ test("the admin pages are accessible and fit at every width, light and dark", as
   page,
 }, info) => {
   once(info)
-  // 90 axe scans in one browser: about 25 seconds on an idle machine, past the 30-second default under load.
+  // 100 axe scans in one browser: about 30 seconds on an idle machine, past the 30-second default under load.
   test.slow()
   const editor = await account("widths")
   const widths = [360, 390, 768, 1280, 1440]
@@ -157,10 +157,26 @@ test("the admin pages are accessible and fit at every width, light and dark", as
     // Ticket 25: the listings queue, and a listing's page with its done and error states (read only: nothing changes).
     await page.goto("/admin/listings")
     await sweep("Listings")
-    await page.goto("/admin/listings/d0000000-0000-4000-8000-000000000017?done=published")
+    await page.goto("/admin/listings/d0000000-0000-4000-8000-000000000017?done=publish")
     await sweep("Demo Draft 17")
     await page.goto("/admin/listings/d0000000-0000-4000-8000-000000000017?error=conflict")
     await sweep("Demo Draft 17")
+    // The confirmation before a suppression (opened, then dismissed with Esc: nothing changes).
+    await page.goto("/admin/listings/d0000000-0000-4000-8000-000000000001")
+    await page.getByRole("region", { name: "Status" }).getByLabel("Reason").fill("Width check only")
+    await page.getByRole("button", { name: "Suppress", exact: true }).click()
+    const confirm = page.getByRole("alertdialog")
+    for (const colorScheme of ["light", "dark"] as const)
+      for (const width of widths) {
+        await page.emulateMedia({ colorScheme })
+        await page.setViewportSize({ width, height: 900 })
+        await expect(confirm).toBeVisible()
+        await expectNoOverflow(page)
+        await expectAccessible(page)
+      }
+    await page.keyboard.press("Escape")
+    await expect(confirm).toHaveCount(0)
+    await expect(page.getByRole("button", { name: "Suppress", exact: true })).toBeFocused()
   } finally {
     await editor.remove()
   }
