@@ -108,7 +108,9 @@ test("an editor publishes D17, suppresses and restores D01, and changes a precis
 
   // Suppress D01 after its profile was served (and cached): it answers exactly as a listing that never existed.
   const unknown = await request.get("/shops/no-such-listing-anywhere")
+  const unknownImage = await request.get("/shops/no-such-listing-anywhere/opengraph-image")
   expect((await request.get("/shops/demo-print-house-01")).status()).toBe(200)
+  expect((await request.get("/shops/demo-print-house-01/opengraph-image")).status()).toBe(200)
   await change(
     page,
     D(1),
@@ -120,6 +122,10 @@ test("an editor publishes D17, suppresses and restores D01, and changes a precis
   expect(gone.status()).toBe(404)
   expect(await gone.text()).toBe(await unknown.text())
   expect(headersOf(gone)).toEqual(headersOf(unknown))
+  // Its link preview goes with it (ticket 29): the same 404 as an image that never existed.
+  const goneImage = await request.get("/shops/demo-print-house-01/opengraph-image")
+  expect(goneImage.status()).toBe(404)
+  expect(await goneImage.text()).toBe(await unknownImage.text())
   expect(await apiIds(request)).not.toContain(D(1))
   await page.goto("/explore?place=ghent")
   await expect(page.getByRole("heading", { name: "Demo Print House 01" })).toHaveCount(0)
@@ -137,6 +143,7 @@ test("an editor publishes D17, suppresses and restores D01, and changes a precis
     "Restored. The listing is public again.",
   )
   expect((await request.get("/shops/demo-print-house-01")).status()).toBe(200)
+  expect((await request.get("/shops/demo-print-house-01/opengraph-image")).status()).toBe(200)
 
   // Precision: the cached profile shows the city-level line at once (its tag was expired), and back.
   await page.goto("/shops/demo-print-house-01")

@@ -40,6 +40,8 @@ export const metadata: Metadata = {
   metadataBase: siteUrl(),
   title: { default: messages.brand.name, template: `%s · ${messages.brand.name}` },
   description: messages.brand.description,
+  // Ticket 29: link previews unfurl large; X reads the Open Graph image (opengraph-image routes).
+  twitter: { card: "summary_large_image" },
   // Not a public page yet. Remove only with the public-release gate (CLAUDE.md, docs/06).
   robots: { index: false, follow: false },
   // Favicon wiring from docs/brand/logo/LOGO-SPEC.md §4.

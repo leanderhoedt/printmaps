@@ -1,4 +1,14 @@
 {
+  "og": {
+    "homeTitle": "Print Shop Atlas: find print shops by place, process and craft",
+    "homeAlt": "Print Shop Atlas, a project by PREPTA: find print shops by place, process and craft. Starting in Belgium.",
+    "shopAlt": "A print shop's profile on Print Shop Atlas: its place, name and capabilities",
+    "maker": "A project by PREPTA",
+    "homeScope": "Starting in Belgium",
+    "homePromise": "Find print shops by place, process and craft.",
+    "demoStamp": "Illustrative · demo data",
+    "demoData": "Demo data"
+  },
   "brand": {
     "name": "Print Shop Atlas",
     "description": "Print Shop Atlas application scaffold. Stack check only; no listings yet.",
