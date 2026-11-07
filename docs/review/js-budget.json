@@ -4,11 +4,13 @@
     "/design-system": 208753,
     "/explore": 216903,
     "/press": 200566,
-    "/add-shop": 199015,
     "/login": 194997,
+    "/shops/[slug]/claim/sign-in": 210494,
+    "/add-shop": 199015,
     "/shops/[slug]": 191986,
     "/admin/mfa": 203772,
     "/admin/listings/[id]": 203873,
+    "/shops/[slug]/claim/evidence": 207807,
     "/admin/nominations/[id]": 204758,
     "/": 191986,
     "/_not-found": 191986,
@@ -19,7 +21,9 @@
     "/admin/nominations": 204197,
     "/auth/callback": 192903,
     "/capabilities/[slug]": 203985,
+    "/dashboard/claims/[id]": 205446,
     "/methodology": 192035,
-    "/places/[country]/[city]": 203888
+    "/places/[country]/[city]": 203888,
+    "/shops/[slug]/claim": 205446
   }
 }

@@ -1598,3 +1598,33 @@ Content: ticket 32 (`.scratch/atlas-v1/issues/32-nomination-review.md`), the "cl
 | 403 for non-editors; copy and ROLES records; approval sends nothing; whole-queue reads; `text-link` class repeated | Low | Recorded (D-043's 404 for non-staff; COPY §11/§14 and ROLES.md on the lane; the rest in the ticket) |
 
 Changed tests: new `tests/integration/nomination-review.test.ts` (7), new `tests/e2e/nomination-publishing.spec.ts` (1, `publishing` project), `tests/e2e/admin.spec.ts` (the sweep and the no-role 404), `tests/unit/mail-templates.test.ts`, `db/tests/public_access.test.sql`, `tests/integration/listings.test.ts` (shared `tests/support/staff-session.ts`), `tests/integration/nominations.test.ts` (cleanup of its upper-case rows).
+
+## t33-request-a-claim
+
+Content: ticket 33 (`.scratch/atlas-v1/issues/33-request-a-claim.md`), the "claims and moderation" priority.
+
+- An unclaimed profile shows "Not claimed yet" and **Own this shop? Claim it.** The claim runs as the approved D-025 design: entry (with "Free. You never need PREPTA to claim, edit or be listed."), sign-in at `/shops/[slug]/claim/sign-in` (the mailed link continues to the next step), evidence, and `/dashboard/claims/[id]` with the stepper and, when another account also asked, the competing notice (never who).
+- Migration 0013: a private `claims` table and a NOLOGIN `claim_requester` owning `request_claim` and `own_claim`, which `atlas_app` may execute. Each first runs `check_account_session`, a security definer owned by `listing_publisher`, so session tokens stay readable by one role. A claim is pending only: no membership, no public change. The database decides the email-domain and callback signals and requires the updates consent; 5 pending claims per account. The migration is reversible, with the rollback written in it.
+- Sign-in carries a same-site `next`; `safeNext` now refuses dot segments that resolve to `//host`. The Proxy answers 404 for a claim page of a claimed or unpublished listing.
+
+| Field | Value |
+|---|---|
+| Commits | `2316059` (build); `896f3ae` (review fixes); this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1) | On `896f3ae`: `pnpm check` 0 (313 unit); `pnpm test:integration` 0 (168); `pnpm test:db` PASS; `pnpm budget` 0; `pnpm secrets:scan` no leaks. Full e2e: 915 passed, 3 failed, 680 skipped, 2 did not run (9.9 min, load average up to 16 from other projects' containers and a stray `gs`). The 3 were timing failures outside this lane: the filters keyboard test (1440 dark, 1280 light) and Firefox's scenario 16 sign-in wait. Rerun on the same commit, `--last-failed --no-deps`: those 3 and the `publishing` project's 2 passed. The full run on `2316059` had the same pattern (3 timing failures, all passing on rerun) |
+| JS budget (docs/06) | Four new routes, baselines recorded with `pnpm budget --update`: `/shops/[slug]/claim`, `/shops/[slug]/claim/sign-in`, `/shops/[slug]/claim/evidence`, `/dashboard/claims/[id]` |
+| Review | Two axes, one pass: no critical or high. Mediums fixed: the required consent existed only in zod; the sign-in step did not match the approved design; the status page and keyboard path were unchecked at every width |
+| Follow-up | `filters.spec.ts` "keyboard: open a group…" failed in two consecutive full runs under load and passed alone: it presses Enter before the disclosure is interactive. A test fix (wait for the disclosure) is its own small lane |
+| Landed | By `but land t33-request-a-claim --yes` after `but pull --check` |
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| The required updates consent was enforced only by zod; the database stamped it anyway | Medium | `request_claim` takes it and refuses a claim without it (integration) |
+| The sign-in step was the generic /login, not the approved claim step | Medium | `/shops/[slug]/claim/sign-in`: "Step 1 of 3 · Sign in", the field hint, the listing beside it |
+| Keyboard path, touch targets, status page at every width unchecked | Medium | The e2e sweeps sign-in, evidence (error) and received at 360–1440 light and dark, walks the form by keyboard and measures 44px targets; the profile link is a 44px target on phones |
+| `safeNext` let `/.//host` through | Low | Resolved and refused (unit) |
+| Host matched case-sensitively in SQL, insensitively in TS | Low | Both lower-case |
+| The 5-pending count raced; a double submit gave a 500 | Low | Per-account advisory lock; the second answers `exists` |
+| Duplicated layout, a flag argument, a copied slug pattern, an over-wide `own_claim`, "city-level" for hidden listings, errors without messages, tautological and shared-fixture tests | Low | Fixed (`ClaimLayout`, `isClaimableSlug`, one `SLUG`, slimmer `own_claim`, inline errors, integration on shops the e2e never claims, a positive callback test) |
+| Notes counter; records outside the commit | Low | Counter recorded as not built; records on this lane |
+
+Changed tests: new `tests/integration/claims.test.ts` (7), new `tests/e2e/claims.spec.ts` (3, once), `tests/integration/sign-in.test.ts` (next), `tests/unit/sign-in.test.tsx` (safeNext), `db/tests/public_access.test.sql`.

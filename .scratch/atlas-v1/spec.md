@@ -383,7 +383,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 30 | Sitemap, robots and index eligibility | C | S | done | 25 |
 | 31 | Renames, merges and archived listings (308/410) | D | M | ready-for-agent | 25 |
 | 32 | Editor review of nominations | D | M | done | 16, 25, 26 |
-| 33 | Request a claim | D | M | ready-for-agent | 09, 10 |
+| 33 | Request a claim | D | M | done | 09, 10 |
 | 34 | Landscape side panel (D-031) in the app | B | M | ready-for-agent | 28 |
 | 35 | Landing opens map-first on phones | B | S | ready-for-agent | 23, 28 |
 | 36 | Add a shop: entry points on explore and the landing page | D | S | ready-for-agent | 08, 23, 26 |

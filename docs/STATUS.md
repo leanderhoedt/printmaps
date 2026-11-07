@@ -551,9 +551,15 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
     - `pnpm secrets:scan` no leaks.
   - **Owner decisions open:** the drafts in COPY §11 ("About your suggestion") and §14; whether an approval should mail the submitter before publishing.
   - **FR states:** FR-034 (the nominations queue), FR-035 (approve or reject with notes, time and audit) and FR-023 (notices without internal notes) are implemented for nominations; corrections, claims and media queues are 38, 39 and later.
+- **Ticket 32 landed** (main `afa7dd2`).
+- **Ticket 33:** request a claim (lane `t33-request-a-claim`).
+  - **What it does.** An unclaimed profile links to a claim: entry, sign-in (the link returns to the claim), evidence (role, signals the database checks, notes, the required updates consent) and a status page with the competing-claim notice. A claim stays pending; nothing public changes. Migration 0013 adds the NOLOGIN `claim_requester`.
+  - **Checks on `896f3ae`:** `pnpm check` 0 (313 unit); `pnpm test:integration` 0 (168); `pnpm test:db` PASS; e2e 915 passed with 3 timing failures under load, all passing on rerun (LANE-LOG); `pnpm budget` 0 (four new routes' baselines); `pnpm secrets:scan` no leaks.
+  - **Owner decisions open:** Claude's drafts in COPY §8 "Built pages".
+  - **FR states:** FR-025 (claim request), FR-014 (the claim action on profiles) and FR-031 (the neutrality line on the claim) are implemented for requests; the decision is 39, document evidence 53.
 - **Next, by the owner's priorities of 2026-11-07** ("filters; responsive map; social images; SEO pages; claims and moderation; Instagram templates; PREPTA owner tools and analytics; final readiness"):
   - responsive map: 20, 28 and 18 done; 34 (landscape phones, safe areas) next in that line; 22 (production tiles) waits on the owner's tile decision;
-  - social images: 29 done; SEO pages: 30 done, 40 and 41 built (Ghent's intro and the definitions await approval); claims and moderation: 32 built, then 33 and 39; text search 12 (blocks 19 and 23);
+  - social images: 29 done; SEO pages: 30 done, 40 and 41 built (Ghent's intro and the definitions await approval); claims and moderation: 32 and 33 built, then 39; text search 12 (blocks 19 and 23);
   - owner decisions open: production map tiles; page links or an appending "Show more"; ticket 90's priority; the copy drafts in COPY §5 and §14; ADR-free note in docs/02 rule 9 (native fallback for the filters) for awareness.
 - **External launch requirements, unchanged:** hosted sign-in, Turnstile, SMTP and staff MFA on the hosted stack; production map tiles; domain and legal; production deployment and credentials (owner approval).
 
