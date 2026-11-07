@@ -9,6 +9,7 @@ import { appDb } from "@/lib/db/pool"
 import { ENUMS } from "@/lib/db/types"
 import { claimReceivedMail } from "@/lib/mail/templates"
 import { mailTransport } from "@/lib/mail/transport"
+import { SLUG } from "@/lib/shops/listing-status"
 import { getPublishedShop } from "@/lib/shops/profile"
 import { siteUrl } from "@/lib/site-url"
 
@@ -16,7 +17,6 @@ import { siteUrl } from "@/lib/site-url"
 // checks the session again by its token, files the claim only on a published, unclaimed listing, and decides the
 // email-domain and callback signals itself. Errors return to the evidence step by name; a filed claim opens its page.
 
-const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const ticked = z.literal("on").optional()
 const claim = z.object({
   shop: z.uuid(),
@@ -54,6 +54,7 @@ export async function submitClaim(form: FormData) {
       callback: Boolean(d.callback),
       other: Boolean(d.other),
       notes: d.notes,
+      updates: d.updates === "on",
       news: Boolean(d.news),
     },
   )

@@ -79,10 +79,11 @@ grant insert (actor, action, details) on public.audit_events to claim_requester;
 
 -- Files a pending claim on a published, unclaimed listing. Returns 'done' with the claim; 'exists' with the caller's
 -- pending claim on it; 'unavailable' when the listing is not published or is already claimed; 'limited' at 5 pending
--- claims per account. Raises 22023 for a missing role or notes over 600 characters, 42501 without a live session.
+-- claims per account. Raises 22023 without the required updates consent, without a role or for notes over 600
+-- characters, and 42501 without a live session. One account's requests run one at a time, so the limit holds.
 create function public.request_claim(actor uuid, session_token text, listing uuid, claimant_role public.claim_role,
                                      offer_domain_email boolean, offer_callback boolean, offer_other boolean,
-                                     claimant_notes text, wants_news boolean)
+                                     claimant_notes text, wants_updates boolean, wants_news boolean)
 returns table (outcome text, claim uuid)
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -94,9 +95,10 @@ declare
   created uuid;
 begin
   perform public.check_account_session(actor, session_token);
-  if claimant_role is null or char_length(memo) > 600 then
+  if wants_updates is not true or claimant_role is null or char_length(memo) > 600 then
     raise exception 'claim' using errcode = '22023';
   end if;
+  perform pg_advisory_xact_lock(hashtext('claim:' || actor::text));
   select s.id, s.website, s.listing_status, s.claim_status,
          s.public_phone is not null and s.contact_permission_on is not null and s.contact_source is not null
            as has_phone
@@ -115,7 +117,7 @@ begin
     return query select 'limited', null::uuid;
     return;
   end if;
-  host := lower(substring(shop.website from '^https?://(?:www\.)?([^/:?#]+)'));
+  host := substring(lower(shop.website) from '^https?://(?:www\.)?([^/:?#]+)'); -- as lib/claims websiteHost
   select lower(split_part(u.email, '@', 2)) into address from auth."user" u where u.id = actor;
   insert into public.claims (shop_id, user_id, role, domain_email, callback, other_evidence, notes, news_consented_at)
   values (listing, actor, claimant_role,
@@ -133,18 +135,16 @@ begin
 end
 $$;
 
--- The caller's own claim with its listing, and whether another account's request for the same listing is pending
+-- The caller's own claim, its listing's slug, and whether another account's request for the same listing is pending
 -- (never who). Nothing for another account's claim.
 create function public.own_claim(actor uuid, session_token text, claim uuid)
-returns table (id uuid, status public.claim_request_status, shop_id uuid, shop_name text, shop_slug text,
-               role public.claim_role, domain_email boolean, callback boolean, other_evidence boolean,
+returns table (id uuid, status public.claim_request_status, shop_slug text, role public.claim_role,
                created_at timestamptz, competing boolean)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   perform public.check_account_session(actor, session_token);
   return query
-    select c.id, c.status, c.shop_id, s.name, s.slug, c.role, c.domain_email, c.callback, c.other_evidence,
-           c.created_at,
+    select c.id, c.status, s.slug, c.role, c.created_at,
            c.status = 'pending' and exists (
              select from public.claims o
              where o.shop_id = c.shop_id and o.user_id <> c.user_id and o.status = 'pending'
@@ -155,11 +155,12 @@ end
 $$;
 
 grant create on schema public to claim_requester;
-alter function public.request_claim(uuid, text, uuid, public.claim_role, boolean, boolean, boolean, text, boolean)
+alter function public.request_claim(uuid, text, uuid, public.claim_role, boolean, boolean, boolean, text, boolean,
+                                    boolean)
   owner to claim_requester;
 alter function public.own_claim(uuid, text, uuid) owner to claim_requester;
 revoke create on schema public from claim_requester;
 grant execute on function
-  public.request_claim(uuid, text, uuid, public.claim_role, boolean, boolean, boolean, text, boolean),
+  public.request_claim(uuid, text, uuid, public.claim_role, boolean, boolean, boolean, text, boolean, boolean),
   public.own_claim(uuid, text, uuid)
   to atlas_app;

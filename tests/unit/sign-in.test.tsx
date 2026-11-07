@@ -34,7 +34,9 @@ describe("sign-in", () => {
   })
 
   it("continues only to same-site paths after sign-in", () => {
-    for (const ok of ["/login", "/shops/demo-print-house-01?x=1#top"]) expect(safeNext(ok)).toBe(ok)
+    for (const ok of ["/login", "/shops/demo-print-house-01?x=1#top", "/shops/a/claim/evidence"])
+      expect(safeNext(ok)).toBe(ok)
+    expect(safeNext("/shops/a/../b/claim")).toBe("/shops/b/claim") // resolved once, here
     for (const bad of [
       null,
       "",
@@ -45,6 +47,9 @@ describe("sign-in", () => {
       "/\n/evil.example",
       "javascript:alert(1)",
       "login",
+      "/.//evil.example", // dot segments that resolve to //evil.example (ticket 33 review)
+      "/..//evil.example",
+      "/a/../..//evil.example",
     ])
       expect(safeNext(bad), String(bad)).toBe("/login")
   })

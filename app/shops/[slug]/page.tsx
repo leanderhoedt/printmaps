@@ -208,7 +208,10 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
               <p className="mt-3 text-(length:--fs-small)">{m.unclaimedBody}</p>
               <Link
                 href={`/shops/${shop.slug}/claim`}
-                className={cn("mt-3 inline-block text-(length:--fs-small)", underlineLink)}
+                className={cn(
+                  "mt-1 inline-flex min-h-11 items-center text-(length:--fs-small) md:min-h-8",
+                  underlineLink,
+                )}
               >
                 {m.unclaimedLink}
               </Link>

@@ -1,4 +1,5 @@
 import { EyeOffIcon, XIcon } from "lucide-react"
+import type { ReactNode } from "react"
 
 import { ProvisionMark } from "@/components/shop/provision-mark"
 import { Badge } from "@/components/ui/badge"
@@ -9,12 +10,38 @@ import { band, cardTitle, panel } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
 /*
- * The claim flow's side column (ticket 33, the approved D-025 claim design): the listing as the public sees it, what
- * claiming is not, and the privacy note. Public listing data only.
+ * The claim flow's page (ticket 33, the approved D-025 claim design): the step's own column, and beside it the listing
+ * as the public sees it, what claiming is not, and the privacy note. Public listing data only.
  */
 const m = messages.claim
 
-export function ClaimAside({ shop }: { shop: ShopProfile }) {
+export function ClaimLayout({
+  shop,
+  top,
+  children,
+}: {
+  shop: ShopProfile | null
+  /** Above both columns, such as a breadcrumb. */
+  top?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <main id="main" className="page-container flex-1 py-10 md:py-14">
+      {top}
+      <div
+        className={cn(
+          "grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-16",
+          top && "mt-8",
+        )}
+      >
+        <div className="max-w-reading">{children}</div>
+        {shop ? <ClaimAside shop={shop} /> : null}
+      </div>
+    </main>
+  )
+}
+
+function ClaimAside({ shop }: { shop: ShopProfile }) {
   const first = shop.capabilities[0]
   return (
     <aside className="grid content-start gap-4">
@@ -23,7 +50,7 @@ export function ClaimAside({ shop }: { shop: ShopProfile }) {
           {[
             format(messages.profile.number, { n: String(shop.catalogueNumber).padStart(3, "0") }),
             shop.place,
-            shop.precision !== "exact" && m.cityLevel,
+            shop.precision === "city" && m.cityLevel,
           ]
             .filter(Boolean)
             .join(" · ")}

@@ -19,6 +19,8 @@ export type ClaimRequest = {
   callback: boolean
   other: boolean
   notes: string
+  /** The required consent to mail the decision; the database refuses a claim without it. */
+  updates: boolean
   news: boolean
 }
 
@@ -32,7 +34,7 @@ export async function requestClaim(
 ): Promise<{ outcome: ClaimOutcome; claim: string | null }> {
   try {
     const { rows } = await db.query<{ outcome: ClaimOutcome; claim: string | null }>(
-      "select * from public.request_claim($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+      "select * from public.request_claim($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
       [
         account.userId,
         account.sessionToken,
@@ -42,6 +44,7 @@ export async function requestClaim(
         request.callback,
         request.other,
         request.notes,
+        request.updates,
         request.news,
       ],
     )
@@ -57,13 +60,8 @@ export async function requestClaim(
 export type OwnClaim = {
   id: string
   status: Enum<"claim_request_status">
-  shopId: string
-  shopName: string
   shopSlug: string
   role: ClaimRole
-  domainEmail: boolean
-  callback: boolean
-  otherEvidence: boolean
   createdAt: string
   /** Another account's request for the same listing is pending (never who). */
   competing: boolean
@@ -73,9 +71,7 @@ export type OwnClaim = {
 export async function ownClaim(db: Db, account: Account, claim: string): Promise<OwnClaim | null> {
   try {
     const { rows } = await db.query<OwnClaim>(
-      `select id, status, shop_id as "shopId", shop_name as "shopName", shop_slug as "shopSlug", role,
-              domain_email as "domainEmail", callback, other_evidence as "otherEvidence", created_at as "createdAt",
-              competing
+      `select id, status, shop_slug as "shopSlug", role, created_at as "createdAt", competing
        from public.own_claim($1, $2, $3)`,
       [account.userId, account.sessionToken, claim],
     )
@@ -86,6 +82,6 @@ export async function ownClaim(db: Db, account: Account, claim: string): Promise
   }
 }
 
-/** The host of a website, without `www.`, as the database compares it with an account's address. */
+/** The host of a website, lower case and without `www.`, as request_claim compares it with an account's address. */
 export const websiteHost = (website: string | null) =>
   website?.match(/^https?:\/\/(?:www\.)?([^/:?#]+)/i)?.[1]?.toLowerCase() ?? null

@@ -6,7 +6,7 @@ import { appDb } from "@/lib/db/pool"
 import { messages } from "@/lib/messages"
 import { activeCapability } from "@/lib/capabilities"
 import { findPlacePage, hasPublishedShop } from "@/lib/place-pages"
-import { isPublishedSlug } from "@/lib/shops/listing-status"
+import { isClaimableSlug, isPublishedSlug } from "@/lib/shops/listing-status"
 import { siteUrl } from "@/lib/site-url"
 
 // Profiles are partially prerendered: the static shell streams before the page runs, so the page itself can no longer
@@ -21,7 +21,8 @@ export async function proxy(request: NextRequest) {
   const [, , slug = "", sub] = request.nextUrl.pathname.split("/")
   try {
     // A claim page (ticket 33) exists only while the listing is unclaimed.
-    if (await isPublishedSlug(slug, sub === "claim")) return NextResponse.next()
+    if (await (sub === "claim" ? isClaimableSlug : isPublishedSlug)(slug))
+      return NextResponse.next()
   } catch (error) {
     // Fail closed: never serve a cached profile whose status could not be checked (FR-048).
     console.error("Listing status check failed", error instanceof Error ? error.message : error)

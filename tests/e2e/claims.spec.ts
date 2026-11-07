@@ -57,8 +57,13 @@ test("an owner claims an unclaimed profile: entry, sign-in, evidence, received; 
   await expect(page.getByRole("heading", { name: "What claiming is not" })).toBeVisible()
   await page.getByRole("link", { name: "Start claim" }).click()
 
-  // Signed out: sign-in first, and the mailed link comes back to the evidence step.
-  await expect(page).toHaveURL(/\/login\?next=/)
+  // Signed out: step 1 is the sign-in, beside the listing, and the mailed link comes back to the evidence step.
+  await expect(page).toHaveURL(/\/shops\/demo-quick-print-10\/claim\/sign-in$/)
+  await expect(page.getByText("Step 1 of 3 · Sign in")).toBeVisible()
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Enter your work email.")
+  await expect(page.getByLabel("Work email")).toHaveAccessibleDescription(
+    "An address at your shop’s own website domain helps the review, but it’s only one signal.",
+  )
   const email = `owner-${stamp}@demo-quick-print-10.example` // at the shop's website host
   await signInTo(page, email)
   await expect(page).toHaveURL(/\/shops\/demo-quick-print-10\/claim\/evidence$/)
@@ -106,7 +111,7 @@ test("an owner claims an unclaimed profile: entry, sign-in, evidence, received; 
   await expectAccessible(page)
 })
 
-test("the claim pages are accessible and fit at every width, light and dark", async ({
+test("the claim steps are accessible, fit at every width in light and dark, and work by keyboard", async ({
   page,
 }, info) => {
   once(info)
@@ -122,24 +127,60 @@ test("the claim pages are accessible and fit at every width, light and dark", as
       }
     await page.setViewportSize({ width: 1440, height: 900 })
   }
-  await page.goto("/shops/demo-quick-print-10/claim")
-  await sweep("Claim Demo Quick Print 10.")
-  await page.goto("/login?next=/shops/demo-quick-print-10/claim/evidence")
+  // D14: the journey above claims D10, so this sweep never meets its competing notice.
+  const shop = "/shops/demo-home-studio-14"
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(shop)
+  const claimLink = page.getByRole("link", { name: "Own this shop? Claim it." })
+  expect((await claimLink.boundingBox())!.height).toBeGreaterThanOrEqual(44) // a phone's touch target
+  await page.goto(`${shop}/claim`)
+  await sweep("Claim Demo Home Studio 14.")
+  await page.goto(`${shop}/claim/sign-in`)
+  await sweep("Enter your work email.")
   await signInTo(page, `widths-${stamp}@claims-e2e.example.test`)
   await expect(page).toHaveURL(/\/claim\/evidence$/)
   // The error state the server answers when the browser's own checks are bypassed.
-  await page.goto("/shops/demo-quick-print-10/claim/evidence?error=role")
+  await page.goto(`${shop}/claim/evidence?error=updates`)
   await expect(page.getByRole("main").getByRole("alert")).toContainText("There’s 1 problem")
-  await sweep("Show us you represent Demo Quick Print 10.")
+  await expect(
+    page.getByRole("checkbox", { name: "Email me about this claim" }),
+  ).toHaveAccessibleDescription(/Tick “Email me about this claim”/)
+  await sweep("Show us you represent Demo Home Studio 14.")
+  await page.setViewportSize({ width: 390, height: 844 })
+  const consentRow = page.locator("label", {
+    has: page.getByRole("checkbox", { name: "Email me about this claim" }),
+  })
+  expect((await consentRow.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  // The keyboard path: the role, then Tab to the required consent, Space, Tab to Submit, Enter.
+  await page.getByLabel("Your role").selectOption("manager")
+  await page.getByLabel("Your role").focus()
+  const consent = page.getByRole("checkbox", { name: "Email me about this claim" })
+  for (let i = 0; i < 12 && !(await consent.evaluate((el) => el === document.activeElement)); i++)
+    await page.keyboard.press("Tab")
+  await expect(consent).toBeFocused()
+  await page.keyboard.press("Space")
+  await expect(consent).toBeChecked()
+  const submit = page.getByRole("button", { name: "Submit claim" })
+  for (let i = 0; i < 4 && !(await submit.evaluate((el) => el === document.activeElement)); i++)
+    await page.keyboard.press("Tab")
+  await expect(submit).toBeFocused()
+  await page.keyboard.press("Enter")
+  await expect(page).toHaveURL(/\/dashboard\/claims\/[0-9a-f-]{36}$/)
+  await sweep("Claim received.")
 })
 
-test("a claimed listing has no claim page; another account's claim is a 404", async ({
+test("a claim page of a claimed or unpublished listing, and an unknown claim, are the 404", async ({
   page,
   request,
 }, info) => {
   once(info)
-  expect((await request.get("/shops/demo-print-house-01/claim")).status()).toBe(404) // already claimed
-  expect((await request.get("/shops/demo-draft-17/claim")).status()).toBe(404) // not published
+  for (const path of [
+    "/shops/demo-print-house-01/claim",
+    "/shops/demo-print-house-01/claim/sign-in",
+    "/shops/demo-draft-17/claim",
+  ])
+    expect((await request.get(path)).status(), path).toBe(404)
   await page.goto("/login?next=/dashboard/claims/0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f")
   await signInTo(page, `stranger-${stamp}@claims-e2e.example.test`)
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page isn’t available.")

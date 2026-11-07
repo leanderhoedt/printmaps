@@ -4,7 +4,7 @@ import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
 import { z } from "zod"
 
-import { ClaimAside } from "@/components/claim/claim-aside"
+import { ClaimLayout } from "@/components/claim/claim-layout"
 import { Button } from "@/components/ui/button"
 import { accountSession } from "@/lib/auth/server"
 import { ownClaim } from "@/lib/claims"
@@ -83,36 +83,29 @@ export default async function ClaimStatusPage({
   ]
 
   return (
-    <main id="main" className="page-container flex-1 py-10 md:py-14">
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-16">
-        <div className="max-w-reading">
-          <p className="t-label text-muted-foreground">{m.reviewStep}</p>
-          <h1 className="t-h1 mt-4">{claim.competing ? m.inReviewTitle : m.receivedTitle}</h1>
-          {claim.competing ? (
-            <div role="status" className={cn(band, "mt-4 grid gap-1")}>
-              <p className="font-semibold">{m.competing}</p>
-              <p>{m.competingBody}</p>
-            </div>
-          ) : (
-            <p className="t-lede mt-4">{m.receivedLede}</p>
-          )}
-          {mailFailed ? (
-            <p className="mt-4 text-(length:--fs-small) text-muted-foreground">{m.mailFailed}</p>
-          ) : null}
-          <div className="mt-8">
-            <Stepper steps={steps} />
-          </div>
-          {claim.competing ? (
-            <p className="mt-4 text-(length:--fs-small) text-muted-foreground">
-              {m.competingPrivacy}
-            </p>
-          ) : null}
-          <Button asChild variant="outline" className="mt-8">
-            <Link href={`/shops/${claim.shopSlug}`}>{m.backToProfile}</Link>
-          </Button>
+    <ClaimLayout shop={shop}>
+      <p className="t-label text-muted-foreground">{m.reviewStep}</p>
+      <h1 className="t-h1 mt-4">{claim.competing ? m.inReviewTitle : m.receivedTitle}</h1>
+      {claim.competing ? (
+        <div role="status" className={cn(band, "mt-4 grid gap-1")}>
+          <p className="font-semibold">{m.competing}</p>
+          <p>{m.competingBody}</p>
         </div>
-        {shop ? <ClaimAside shop={shop} /> : null}
+      ) : (
+        <p className="t-lede mt-4">{m.receivedLede}</p>
+      )}
+      {mailFailed ? (
+        <p className="mt-4 text-(length:--fs-small) text-muted-foreground">{m.mailFailed}</p>
+      ) : null}
+      <div className="mt-8">
+        <Stepper steps={steps} />
       </div>
-    </main>
+      {claim.competing ? (
+        <p className="mt-4 text-(length:--fs-small) text-muted-foreground">{m.competingPrivacy}</p>
+      ) : null}
+      <Button asChild variant="outline" className="mt-8">
+        <Link href={`/shops/${claim.shopSlug}`}>{m.backToProfile}</Link>
+      </Button>
+    </ClaimLayout>
   )
 }

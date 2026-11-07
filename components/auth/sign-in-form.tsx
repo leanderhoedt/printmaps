@@ -120,11 +120,15 @@ function SignInFlow({
   restart,
   contour,
   next,
+  intro,
+  hint,
 }: {
   linkInvalid: boolean
   restart: () => void
   contour: ReactNode
   next?: string
+  intro?: { title: string; lede: string }
+  hint?: string
 }) {
   const [state, action, pending] = useActionState(requestLink, { status: "idle" } as SignInState)
   const attempt = useAttempt(state)
@@ -143,7 +147,7 @@ function SignInFlow({
   const invalid = state.status === "invalid"
   return (
     <>
-      <SignInIntro />
+      <SignInIntro {...intro} />
       <form action={action} className="mt-8 grid max-w-reading gap-5">
         {next ? <input type="hidden" name="next" value={next} /> : null}
         <SignInNotice state={state} linkInvalid={linkInvalid} />
@@ -158,8 +162,16 @@ function SignInFlow({
             maxLength={254}
             defaultValue={"email" in state ? state.email : undefined}
             aria-invalid={invalid || undefined}
-            aria-describedby={invalid ? "email-error" : undefined}
+            aria-describedby={
+              [invalid && "email-error", hint && "email-hint"].filter(Boolean).join(" ") ||
+              undefined
+            }
           />
+          {hint ? (
+            <p id="email-hint" className="text-(length:--fs-small) text-muted-foreground">
+              {hint}
+            </p>
+          ) : null}
           {invalid ? (
             <p id="email-error" className="text-(length:--fs-small) font-medium text-destructive">
               {messages.auth.invalidEmail}
@@ -177,16 +189,21 @@ function SignInFlow({
 
 /**
  * "Use a different email" starts the flow again with an empty form. `next` is where the mailed link continues after
- * signing in (a same-site path, checked on the server).
+ * signing in (a same-site path, checked on the server); a claim's sign-in step (ticket 33) brings its own `intro` and
+ * field `hint`.
  */
 export function SignInForm({
   linkInvalid,
   contour,
   next,
+  intro,
+  hint,
 }: {
   linkInvalid: boolean
   contour: ReactNode
   next?: string
+  intro?: { title: string; lede: string }
+  hint?: string
 }) {
   const [round, setRound] = useState(0)
   return (
@@ -196,6 +213,8 @@ export function SignInForm({
       restart={() => setRound((r) => r + 1)}
       contour={contour}
       next={next}
+      intro={intro}
+      hint={hint}
     />
   )
 }

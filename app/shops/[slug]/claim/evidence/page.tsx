@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
 
-import { ClaimAside } from "@/components/claim/claim-aside"
+import { ClaimLayout } from "@/components/claim/claim-layout"
 import { AlertBanner } from "@/components/brand/alert-banner"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -76,7 +76,7 @@ export default async function ClaimEvidencePage({
   const shop = await getPublishedShop(slug)
   if (!shop || shop.claimStatus !== "unclaimed") notFound()
   const account = await accountSession()
-  if (!account) redirect(`/login?next=${encodeURIComponent(`/shops/${slug}/claim/evidence`)}`)
+  if (!account) redirect(`/shops/${slug}/claim/sign-in`)
   const query = await searchParams
   const error =
     typeof query.error === "string" && Object.hasOwn(m.errors, query.error)
@@ -88,125 +88,132 @@ export default async function ClaimEvidencePage({
   const phone = shop.publicPhone !== null
 
   return (
-    <main id="main" className="page-container flex-1 py-10 md:py-14">
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-16">
-        <div className="max-w-reading">
-          <p className="t-label text-muted-foreground">{m.evidenceStep}</p>
-          <h1 className="t-h1 mt-4 break-words">{format(m.evidenceTitle, { shop: shop.name })}</h1>
-          <p className="t-lede mt-4">{m.evidenceLede}</p>
-          <form action={submitClaim} className="mt-8 grid gap-6">
-            <input type="hidden" name="shop" value={shop.id} />
-            <input type="hidden" name="slug" value={shop.slug} />
-            {error ? (
-              <AlertBanner title={field ? m.problems : undefined}>
-                {field ? (
-                  <a href={`#${field}`} className={cn("block", underlineLink)}>
-                    {m.errors[error]}
-                  </a>
-                ) : (
-                  m.errors[error]
-                )}
-              </AlertBanner>
-            ) : null}
-            <div className="grid gap-2">
-              <Label htmlFor="role">{m.roleLabel}</Label>
-              <NativeSelect
-                id="role"
-                name="role"
-                required
-                defaultValue=""
-                aria-invalid={field === "role" || undefined}
-                aria-describedby={field === "role" ? "role-error" : undefined}
-              >
-                <NativeSelectOption value="" disabled>
-                  {m.roleChoose}
-                </NativeSelectOption>
-                {ENUMS.claim_role.map((role) => (
-                  <NativeSelectOption key={role} value={role}>
-                    {m.roles[role]}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-              {field === "role" ? (
-                <p
-                  id="role-error"
-                  className="text-(length:--fs-small) font-medium text-destructive"
-                >
-                  {m.errors.role}
-                </p>
-              ) : null}
-            </div>
-            <fieldset className="grid gap-3">
-              <legend className="mb-3 font-medium">{m.evidenceLegend}</legend>
-              <div className="grid gap-3 md:grid-cols-2">
-                <Option
-                  name="domainEmail"
-                  title={m.domainEmail}
-                  disabled={!atHost}
-                  help={
-                    host === null
-                      ? m.domainEmailNoWebsite
-                      : format(atHost ? m.domainEmailHelp : m.domainEmailOther, { domain: host })
-                  }
-                />
-                <Option
-                  name="callback"
-                  title={m.callback}
-                  disabled={!phone}
-                  help={phone ? m.callbackHelp : m.callbackNone}
-                />
-                <Option name="other" title={m.other} help={m.otherHelp} />
-              </div>
-            </fieldset>
-            <div className="grid gap-2">
-              <Label htmlFor="notes">
-                {m.notesLabel}{" "}
-                <span className="font-normal text-muted-foreground">{m.optional}</span>
-              </Label>
-              <Textarea
-                id="notes"
-                name="notes"
-                maxLength={600}
-                rows={4}
-                aria-invalid={field === "notes" || undefined}
-              />
-            </div>
-            <div className={cn(panel, "grid gap-3 p-5")}>
-              <div className="grid gap-1">
-                <Label className={checkboxLabel}>
-                  <Checkbox
-                    id="updates"
-                    name="updates"
-                    required
-                    aria-invalid={field === "updates" || undefined}
-                    aria-describedby="updates-help"
-                  />
-                  {m.updates}
-                </Label>
-                <p id="updates-help" className="text-(length:--fs-small) text-muted-foreground">
-                  {m.updatesHelp}
-                </p>
-              </div>
-              <div className="grid gap-1">
-                <Label className={checkboxLabel}>
-                  <Checkbox id="news" name="news" aria-describedby="news-help" />
-                  {m.news}
-                </Label>
-                <p id="news-help" className="text-(length:--fs-small) text-muted-foreground">
-                  {m.newsHelp}
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-              <Button type="submit">{m.submit}</Button>
-              <Link href={`/shops/${shop.slug}/claim`} className={cn("font-medium", underlineLink)}>
-                {m.back}
-              </Link>
-            </div>
-          </form>
+    <ClaimLayout shop={shop}>
+      <p className="t-label text-muted-foreground">{m.evidenceStep}</p>
+      <h1 className="t-h1 mt-4 break-words">{format(m.evidenceTitle, { shop: shop.name })}</h1>
+      <p className="t-lede mt-4">{m.evidenceLede}</p>
+      <form action={submitClaim} className="mt-8 grid gap-6">
+        <input type="hidden" name="shop" value={shop.id} />
+        <input type="hidden" name="slug" value={shop.slug} />
+        {error ? (
+          <AlertBanner title={field ? m.problems : undefined}>
+            {field ? (
+              <a href={`#${field}`} className={cn("block", underlineLink)}>
+                {m.errors[error]}
+              </a>
+            ) : (
+              m.errors[error]
+            )}
+          </AlertBanner>
+        ) : null}
+        <div className="grid gap-2">
+          <Label htmlFor="role">{m.roleLabel}</Label>
+          <NativeSelect
+            id="role"
+            name="role"
+            required
+            defaultValue=""
+            aria-invalid={field === "role" || undefined}
+            aria-describedby={field === "role" ? "role-error" : undefined}
+          >
+            <NativeSelectOption value="" disabled>
+              {m.roleChoose}
+            </NativeSelectOption>
+            {ENUMS.claim_role.map((role) => (
+              <NativeSelectOption key={role} value={role}>
+                {m.roles[role]}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+          {field === "role" ? (
+            <p id="role-error" className="text-(length:--fs-small) font-medium text-destructive">
+              {m.errors.role}
+            </p>
+          ) : null}
         </div>
-        <ClaimAside shop={shop} />
-      </div>
-    </main>
+        <fieldset className="grid gap-3">
+          <legend className="mb-3 font-medium">{m.evidenceLegend}</legend>
+          <div className="grid gap-3 md:grid-cols-2">
+            <Option
+              name="domainEmail"
+              title={m.domainEmail}
+              disabled={!atHost}
+              help={
+                host === null
+                  ? m.domainEmailNoWebsite
+                  : format(atHost ? m.domainEmailHelp : m.domainEmailOther, { domain: host })
+              }
+            />
+            <Option
+              name="callback"
+              title={m.callback}
+              disabled={!phone}
+              help={phone ? m.callbackHelp : m.callbackNone}
+            />
+            <Option name="other" title={m.other} help={m.otherHelp} />
+          </div>
+        </fieldset>
+        <div className="grid gap-2">
+          <Label htmlFor="notes">
+            {m.notesLabel} <span className="font-normal text-muted-foreground">{m.optional}</span>
+          </Label>
+          <Textarea
+            id="notes"
+            name="notes"
+            maxLength={600}
+            rows={4}
+            aria-invalid={field === "notes" || undefined}
+            aria-describedby={field === "notes" ? "notes-error" : undefined}
+          />
+          {field === "notes" ? (
+            <p id="notes-error" className="text-(length:--fs-small) font-medium text-destructive">
+              {m.errors.notes}
+            </p>
+          ) : null}
+        </div>
+        <div className={cn(panel, "grid gap-3 p-5")}>
+          <div className="grid gap-1">
+            <Label className={checkboxLabel}>
+              <Checkbox
+                id="updates"
+                name="updates"
+                required
+                aria-invalid={field === "updates" || undefined}
+                aria-describedby={
+                  field === "updates" ? "updates-error updates-help" : "updates-help"
+                }
+              />
+              {m.updates}
+            </Label>
+            {field === "updates" ? (
+              <p
+                id="updates-error"
+                className="text-(length:--fs-small) font-medium text-destructive"
+              >
+                {m.errors.updates}
+              </p>
+            ) : null}
+            <p id="updates-help" className="text-(length:--fs-small) text-muted-foreground">
+              {m.updatesHelp}
+            </p>
+          </div>
+          <div className="grid gap-1">
+            <Label className={checkboxLabel}>
+              <Checkbox id="news" name="news" aria-describedby="news-help" />
+              {m.news}
+            </Label>
+            <p id="news-help" className="text-(length:--fs-small) text-muted-foreground">
+              {m.newsHelp}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <Button type="submit">{m.submit}</Button>
+          <Link href={`/shops/${shop.slug}/claim`} className={cn("font-medium", underlineLink)}>
+            {m.back}
+          </Link>
+        </div>
+      </form>
+    </ClaimLayout>
   )
 }

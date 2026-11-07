@@ -25,7 +25,7 @@ Since 2026-10-31 sign-in runs on **self-hosted Better Auth 1.7.10** on the proje
 3. The Turnstile token is checked with Cloudflare (`lib/auth/captcha.ts`) before anything is counted or sent.
 4. The rate limit is taken (below).
 5. Better Auth mints a one-time token (`issueLinkToken`, `lib/auth/auth.ts`). It is stored hashed, expires in 60 minutes and works once. No account is made yet.
-6. Our server builds `NEXT_PUBLIC_SITE_URL/auth/callback?token=…&email=…` and sends it through our `MailTransport`. "Check your inbox." appears only after the transport accepts the mail; otherwise "We couldn't send the email. Nothing was sent." (FR-047). An unsent token simply expires.
+6. Our server builds `NEXT_PUBLIC_SITE_URL/auth/callback?token=…&email=…` and sends it through our `MailTransport`. *(Ticket 33: `/login?next=…` adds `&next=…` when the value is a same-site path (`safeNext`, `lib/auth/redirect.ts`), so a claim continues at its evidence step; the confirm action checks it again before redirecting, and a signed-in visitor on `/login?next=…` goes straight there.)* "Check your inbox." appears only after the transport accepts the mail; otherwise "We couldn't send the email. Nothing was sent." (FR-047). An unsent token simply expires.
 7. Opening the link shows "Finish signing in … as {email}" and changes nothing (mail scanners open links). The Sign in button posts to `confirmSignIn`, which spends the token (`magicLinkVerify`), creates the account on first use and starts the session. The verified address must be the one shown, otherwise the new session is ended. A wrong, used or expired token leads to `/login?link=invalid`. The page loads nothing from other sites and sends no referrer.
 8. Signing out deletes the session and clears its cookie.
 

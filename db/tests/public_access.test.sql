@@ -150,7 +150,7 @@ select results_eq($$
     ('atlas_app', 'nomination_live_notices(uuid,text,uuid)'),
     ('atlas_app', 'own_claim(uuid,text,uuid)'),
     ('atlas_app', 'register_staff_factor(uuid,text,uuid)'),
-    ('atlas_app', 'request_claim(uuid,text,uuid,claim_role,boolean,boolean,boolean,text,boolean)'),
+    ('atlas_app', 'request_claim(uuid,text,uuid,claim_role,boolean,boolean,boolean,text,boolean,boolean)'),
     ('atlas_app', 'setup_code_hash(text)'),
     ('atlas_app', 'setup_code_valid(uuid,text)'),
     ('atlas_app', 'staff_listings(uuid,text)'),
