@@ -1,12 +1,11 @@
 import { InboxIcon } from "lucide-react"
 import Link from "next/link"
-import { notFound, redirect } from "next/navigation"
 
 import { signOut } from "@/app/login/actions"
 import { Button } from "@/components/ui/button"
-import { staffSession } from "@/lib/auth/staff"
+import { staffPage } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
-import { staffListings } from "@/lib/listings"
+import { staffListings, type ListingStatus } from "@/lib/listings"
 import { format, messages } from "@/lib/messages"
 import { panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
@@ -18,13 +17,9 @@ export const instant = false
 const m = messages.admin
 
 export default async function AdminPage() {
-  const { access, user, sessionId } = await staffSession()
-  if (access.status === "unavailable") throw new Error("The staff check is unavailable") // Proxy answered 503 first
-  // Proxy has answered first; these hold if it ever did not.
-  if (access.status === "needs_mfa") redirect("/admin/mfa")
-  if (access.status !== "allowed" || !user || !sessionId) notFound()
-  const listings = (await staffListings(appDb(), { userId: user.id, sessionId })) ?? []
-  const count = (...statuses: string[]) =>
+  const { access, user, actor } = await staffPage()
+  const listings = (await staffListings(appDb(), actor)) ?? []
+  const count = (...statuses: ListingStatus[]) =>
     listings.filter((l) => statuses.includes(l.status)).length
   const ends = new Date(access.expiresAt * 1000).toISOString().slice(11, 16)
   return (

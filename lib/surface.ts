@@ -6,3 +6,5 @@ export const band = "rounded-md bg-sage px-4 py-3"
 export const cardTitle = "font-display text-(length:--fs-title-sm) font-bold"
 /** An inline text link on a panel or in running text. */
 export const underlineLink = "underline underline-offset-3"
+/** The small label link back to the page above (admin pages). */
+export const backLink = `t-label text-muted-foreground ${underlineLink}`

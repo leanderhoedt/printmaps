@@ -63,3 +63,11 @@ export function storedPointsIn(text: string): number[] {
     .map((m) => Number(m[0]))
     .filter((n) => stored.some((s) => Math.abs(n - s) < 1e-6))
 }
+
+/** Where `text` holds this point: its longitude followed by its latitude, compared by value (ticket 25). */
+export function pointIn(text: string, [lng, lat]: [number, number]): number[][] {
+  const numbers = [...text.matchAll(/-?\d+\.\d+/g)].map((m) => Number(m[0]))
+  const near = (n: number | undefined, value: number) =>
+    n !== undefined && Math.abs(n - value) < 1e-6
+  return numbers.flatMap((n, i) => (near(n, lng) && near(numbers[i + 1], lat) ? [[n, lat]] : []))
+}

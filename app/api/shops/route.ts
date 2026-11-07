@@ -8,8 +8,8 @@ import { safeExternalUrl } from "@/lib/external-link"
  * Ticket 15 (FR-046, docs/03 "Search semantics / API", TEST-SEAMS S1): GET /api/shops, the same search as the Explore
  * list and map. The parameters and their limits live with the Explore query (`parseApiQuery`); an issue is a 400 that
  * names the parameter. The answer holds published listings only, with the card's public fields only: no stored point
- * ever (ADR-0005); a marker is the public point the map draws. Not cached: a suppressed listing leaves at once (FR-048)
- * until ticket 25 adds tags to invalidate. A database failure is a 503 that says nothing more.
+ * ever (ADR-0005); a marker is the public point the map draws. Never cached (`no-store`): a suppressed listing leaves at
+ * once on every instance (FR-048, ADR-0007 amendment of 2026-11-07). A database failure is a 503 that says nothing more.
  */
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   NextResponse.json(body, { status, headers: { "cache-control": "no-store", ...headers } })

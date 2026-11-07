@@ -76,3 +76,8 @@ FR-024, FR-047, FR-049, FR-051.1, FR-053 (all items), FR-019, FR-048, FR-054; D-
 ## Revisit
 
 When Neon's Managed Better Auth supports MFA and endpoint restriction; when media storage is chosen (ticket 54).
+
+## Amendment — 2026-11-07: listing changes (ticket 25)
+
+The blast radius above still holds for listings. Publishing, suppressing, restoring and precision changes run through `security definer` functions owned by `listing_publisher` (NOLOGIN; it may update only a listing's status, precision, the status's reason and time). `atlas_app` may execute them but holds no listing-table privilege. The functions check, in the database, the role in `role_assignments` and the caller's Better Auth session **token**: live, signed in within 12 hours, owned by the actor, and stepped up with a registered factor. `atlas_app` reads step-ups but never `auth.session`, so `DATABASE_URL_APP` alone still cannot act as an editor (it would also need `DATABASE_URL_AUTH` or a staff member's cookie). Tests: `tests/integration/listings.test.ts` (the app role with a step-up's ids, an expired session, a sign-in 13 hours old, another account's session, an unregistered factor), `db/tests/listing_publisher.test.sql`.
+

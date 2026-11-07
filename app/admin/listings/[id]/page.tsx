@@ -1,28 +1,37 @@
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
+import { z } from "zod"
 
+import { ConfirmSubmit } from "@/components/admin/confirm-submit"
+import { StatusBadge } from "@/components/admin/status-badge"
 import { AlertBanner } from "@/components/brand/alert-banner"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
-import { staffSession } from "@/lib/auth/staff"
+import { staffPage } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
-import { staffListings, type Precision } from "@/lib/listings"
+import { ENUMS } from "@/lib/db/types"
+import { isChangeable, NEXT_STATUS, staffListings } from "@/lib/listings"
 import { format, messages } from "@/lib/messages"
-import { band, panel, underlineLink } from "@/lib/surface"
+import { backLink, band, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
 import { changeListing } from "../actions"
 
 // Ticket 25 (FR-019, FR-034, FR-035, FR-048): one listing's status and map precision, and the change each allows, with
-// a required reason. The forms post to one Server Action with the state shown here, so a change made by someone else
-// in between is reported, never overwritten. Works without JavaScript.
+// a required reason; suppressing asks for confirmation (COMPONENT-STATES §1 Danger). The forms post to one Server Action
+// with the state shown here, so a change made by someone else in between is reported, never overwritten.
 export const instant = false
 
 const m = messages.admin.listings
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
-const PRECISIONS: Precision[] = ["exact", "city", "hidden"]
+/** What a status change does, by the status it starts from. */
+const STATUS_ACTION = {
+  draft: { label: m.publish, help: m.publishHelp },
+  pending: { label: m.publish, help: m.publishHelp },
+  published: { label: m.suppress, help: m.suppressHelp },
+  suppressed: { label: m.restore, help: m.restoreHelp },
+} satisfies Record<keyof typeof NEXT_STATUS, { label: string; help: string }>
 
 function Reason({ id }: { id: string }) {
   return (
@@ -48,41 +57,35 @@ export default async function ListingPage({
   params,
   searchParams,
 }: PageProps<"/admin/listings/[id]">) {
-  const { access, user, sessionId } = await staffSession()
-  if (access.status === "unavailable") throw new Error("The staff check is unavailable") // Proxy answered 503 first
-  if (access.status === "needs_mfa") redirect("/admin/mfa")
-  if (access.status !== "allowed" || !user || !sessionId) notFound()
-  const { id } = await params
-  if (!UUID.test(id)) notFound()
-  const listings = await staffListings(appDb(), { userId: user.id, sessionId })
+  const { actor } = await staffPage()
+  const id = z.uuid().safeParse((await params).id).data
+  if (!id) notFound()
+  const listings = await staffListings(appDb(), actor)
   if (!listings) redirect("/admin/mfa")
   const listing = listings.find((l) => l.id === id)
   if (!listing) notFound()
   const query = await searchParams
-  const done = typeof query.done === "string" && query.done in m.done ? query.done : null
-  const error = typeof query.error === "string" && query.error in m.errors ? query.error : null
-  const action =
-    listing.status === "published"
-      ? { label: m.suppress, help: m.suppressHelp, variant: "destructive" as const }
-      : listing.status === "suppressed"
-        ? { label: m.restore, help: m.restoreHelp, variant: "default" as const }
-        : listing.status === "draft" || listing.status === "pending"
-          ? { label: m.publish, help: m.publishHelp, variant: "default" as const }
-          : null
+  const done =
+    typeof query.done === "string" && Object.hasOwn(m.done, query.done) ? query.done : null
+  const error =
+    typeof query.error === "string" && Object.hasOwn(m.errors, query.error) ? query.error : null
+  const action = isChangeable(listing.status) ? STATUS_ACTION[listing.status] : null
 
   return (
     <main id="main" className="page-container flex-1 py-10 md:py-14">
-      <Link href="/admin/listings" className={cn("t-label text-muted-foreground", underlineLink)}>
+      <Link href="/admin/listings" className={backLink}>
         {m.back}
       </Link>
       <h1 className="t-h1 mt-4 break-words">{listing.name}</h1>
-      <p className="mt-3 text-muted-foreground">
-        {[
-          listing.place,
-          format(m.statusLine, { status: m.status[listing.status] }),
-          format(m.precisionLine, { precision: m.precision[listing.precision] }),
-        ].join(" · ")}
-      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-muted-foreground">
+        <StatusBadge status={listing.status} />
+        <span>
+          {[
+            listing.place,
+            format(m.precisionLine, { precision: m.precision[listing.precision] }),
+          ].join(" · ")}
+        </span>
+      </div>
       {listing.reason ? (
         <p className="mt-2 max-w-reading">
           {format(m.lastChange, {
@@ -117,14 +120,25 @@ export default async function ListingPage({
               {m.statusTitle}
             </h2>
             <p className="mt-2 text-(length:--fs-small)">{action.help}</p>
-            <form action={changeListing} className="mt-5 grid gap-5">
+            <form id="status-form" action={changeListing} className="mt-5 grid gap-5">
               <input type="hidden" name="kind" value="status" />
               <input type="hidden" name="shop" value={listing.id} />
               <input type="hidden" name="seen" value={listing.status} />
               <Reason id="status-reason" />
-              <Button type="submit" variant={action.variant} className="justify-self-start">
-                {action.label}
-              </Button>
+              {listing.status === "published" ? (
+                <ConfirmSubmit
+                  form="status-form"
+                  label={action.label}
+                  title={format(m.confirmTitle, { name: listing.name })}
+                  body={m.confirmBody}
+                  confirm={m.confirmAction}
+                  cancel={m.cancel}
+                />
+              ) : (
+                <Button type="submit" className="justify-self-start">
+                  {action.label}
+                </Button>
+              )}
             </form>
           </section>
         ) : null}
@@ -144,15 +158,17 @@ export default async function ListingPage({
                 <NativeSelectOption value="" disabled>
                   {m.precision[listing.precision]}
                 </NativeSelectOption>
-                {PRECISIONS.filter((p) => p !== listing.precision).map((p) => (
-                  <NativeSelectOption
-                    key={p}
-                    value={p}
-                    disabled={p === "exact" && !listing.hasPoint}
-                  >
-                    {p === "exact" && !listing.hasPoint ? m.precisionNoPoint : m.precision[p]}
-                  </NativeSelectOption>
-                ))}
+                {ENUMS.location_precision
+                  .filter((p) => p !== listing.precision)
+                  .map((p) => (
+                    <NativeSelectOption
+                      key={p}
+                      value={p}
+                      disabled={p === "exact" && !listing.hasPoint}
+                    >
+                      {p === "exact" && !listing.hasPoint ? m.precisionNoPoint : m.precision[p]}
+                    </NativeSelectOption>
+                  ))}
               </NativeSelect>
             </div>
             <Reason id="precision-reason" />

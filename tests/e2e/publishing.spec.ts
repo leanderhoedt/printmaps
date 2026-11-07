@@ -1,7 +1,7 @@
 import type { APIRequestContext, Page } from "@playwright/test"
 
 import { expect, test } from "./fixtures"
-import { expectAccessible, expectNoOverflow } from "./helpers"
+import { expectAccessible, expectNoOverflow, pointIn } from "./helpers"
 import { ownClientIp, signInByMail } from "./mail"
 import { enrol, staffAccounts } from "./staff"
 
@@ -39,15 +39,36 @@ const apiIds = async (request: APIRequestContext) =>
 async function change(page: Page, shop: string, button: string, reason: string, done: string) {
   await page.goto(`/admin/listings/${shop}`)
   await page.getByRole("region", { name: "Status" }).getByLabel("Reason").fill(reason)
-  await page.getByRole("button", { name: button }).click()
+  await page.getByRole("button", { name: button, exact: true }).click()
+  if (button === "Suppress") {
+    // A destructive change asks first (COMPONENT-STATES §1 Danger).
+    const confirm = page.getByRole("dialog")
+    await expect(confirm).toContainText("disappears from Explore, the map, the API and its profile")
+    await expectAccessible(page)
+    await confirm.getByRole("button", { name: "Suppress listing" }).click()
+  }
   await expect(page.getByRole("status")).toHaveText(done)
 }
+/** Every header but the date: no header may tell a suppressed listing from a missing one. */
+const headersOf = (response: { headers(): Record<string, string> }) =>
+  Object.entries(response.headers())
+    .filter(([name]) => name !== "date")
+    .map(([k, v]) => `${k}: ${v}`)
+    .sort()
 
 test("an editor publishes D17, suppresses and restores D01, and changes a precision; the public site follows at once", async ({
   page,
   request,
 }) => {
   test.setTimeout(120_000)
+  const [point] = (
+    await admin.query<{ lng: number; lat: number }>(
+      `select extensions.st_x(location::extensions.geometry) as lng,
+              extensions.st_y(location::extensions.geometry) as lat from public.shops where id = $1`,
+      [D(1)],
+    )
+  ).rows
+  const stored: [number, number] = [point!.lng, point!.lat]
   const editor = await account("publisher")
   removeEditor = editor.remove
   await ownClientIp(page)
@@ -78,6 +99,10 @@ test("an editor publishes D17, suppresses and restores D01, and changes a precis
   expect(await apiIds(request)).toContain(D(17))
   await page.goto("/explore?place=ghent")
   await expect(page.getByRole("heading", { name: "Demo Draft 17" })).toBeVisible()
+  await expect(page.locator(".atlas-map")).toHaveAttribute("data-state", "ready", {
+    timeout: 15_000,
+  })
+  await expect(page.locator(`[data-shop-id="${D(17)}"]`)).toHaveCount(1) // on the map too
 
   // Suppress D01 after its profile was served (and cached): it answers exactly as a listing that never existed.
   const unknown = await request.get("/shops/no-such-listing-anywhere")
@@ -90,8 +115,9 @@ test("an editor publishes D17, suppresses and restores D01, and changes a precis
     "Suppressed. The listing is gone from every public page.",
   )
   const gone = await request.get("/shops/demo-print-house-01")
-  expect(gone.status()).toBe(unknown.status())
-  expect(gone.headers()["cache-control"]).toBe(unknown.headers()["cache-control"])
+  expect(gone.status()).toBe(404)
+  expect(await gone.text()).toBe(await unknown.text())
+  expect(headersOf(gone)).toEqual(headersOf(unknown))
   expect(await apiIds(request)).not.toContain(D(1))
   await page.goto("/explore?place=ghent")
   await expect(page.getByRole("heading", { name: "Demo Print House 01" })).toHaveCount(0)
@@ -124,6 +150,17 @@ test("an editor publishes D17, suppresses and restores D01, and changes a precis
   await expect(page.getByRole("main")).toContainText(
     "Shown at city level. The exact address isn't public.",
   )
+  // And the stored point is in no public answer: profile, Explore (list, map markers, clusters) or the API.
+  expect(pointIn(await page.content(), stored)).toEqual([])
+  await page.goto("/explore?place=ghent")
+  await expect(page.locator(".atlas-map")).toHaveAttribute("data-state", "ready", {
+    timeout: 15_000,
+  })
+  expect(pointIn(await page.content(), stored)).toEqual([])
+  for (const query of ["place=ghent", "place=ghent&radiusKm=all", "bbox=3.65,51.0,3.8,51.1"])
+    expect(pointIn(await (await request.get(`/api/shops?${query}`)).text(), stored), query).toEqual(
+      [],
+    )
 
   // Every change is in the audit log with the editor, the reason and the states.
   const { rows } = await admin.query<{ action: string; actor: string }>(

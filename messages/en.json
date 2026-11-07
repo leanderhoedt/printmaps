@@ -419,13 +419,6 @@
       "draftsEmpty": "No listing is waiting to be published.",
       "publishedTitle": "Published",
       "publishedEmpty": "No listing is published.",
-      "columns": {
-        "name": "Listing",
-        "place": "Place",
-        "precision": "Shown at",
-        "reason": "Reason",
-        "changed": "Changed"
-      },
       "status": {
         "draft": "Draft",
         "pending": "Pending",
@@ -433,6 +426,7 @@
         "suppressed": "Suppressed",
         "archived": "Archived"
       },
+      "hiddenFromPublic": "Hidden from public",
       "precision": {
         "exact": "Exact address",
         "city": "City level",
@@ -441,7 +435,6 @@
       "noPoint": "no map point",
       "manage": "Manage {name}",
       "back": "All listings",
-      "statusLine": "Status: {status}",
       "precisionLine": "Shown at: {precision}",
       "lastChange": "Last change, {date}: {reason}",
       "viewProfile": "View the public profile",
@@ -451,6 +444,10 @@
       "restore": "Restore",
       "publishHelp": "The listing appears on Explore, the map, the API and its profile at once.",
       "suppressHelp": "The listing disappears from every public page at once. Its profile answers like a page that never existed.",
+      "confirmTitle": "Suppress {name}?",
+      "confirmBody": "It disappears from Explore, the map, the API and its profile at once, until someone restores it. Your reason goes in the audit log.",
+      "confirmAction": "Suppress listing",
+      "cancel": "Cancel",
       "restoreHelp": "The listing is public again at once, as it was.",
       "reasonLabel": "Reason",
       "reasonHelp": "3 to 500 characters, kept in the audit log. Editors and admins see it here.",

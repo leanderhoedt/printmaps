@@ -2,6 +2,7 @@ import "server-only"
 
 import { getSessionCookie } from "better-auth/cookies"
 import { headers as requestHeaders } from "next/headers"
+import { notFound, redirect } from "next/navigation"
 import { connection } from "next/server"
 
 import { appDb, type Db } from "@/lib/db/pool"
@@ -28,6 +29,8 @@ export type StaffSession = {
   access: StaffAccess | { status: "unavailable" }
   user: { id: string; email: string } | null
   sessionId: string | null
+  /** The session's secret token, which the database checks before a listing change (migration 0009). Server only. */
+  sessionToken: string | null
   /** The account's factor: registered, or a set-up in progress (registeredAt null). One per account. */
   factor: StaffFactor | null
 }
@@ -36,6 +39,7 @@ const SIGNED_OUT: StaffSession = {
   access: { status: "signed_out" },
   user: null,
   sessionId: null,
+  sessionToken: null,
   factor: null,
 }
 const UNAVAILABLE: StaffSession = { ...SIGNED_OUT, access: { status: "unavailable" } }
@@ -82,6 +86,7 @@ export async function readStaffSession(
     return {
       user,
       sessionId: session.session.id,
+      sessionToken: session.session.token,
       factor,
       access: staffAccess(
         {
@@ -99,7 +104,12 @@ export async function readStaffSession(
       "Staff check: staff tables unreadable:",
       error instanceof Error ? error.message : error,
     )
-    return { ...UNAVAILABLE, user, sessionId: session.session.id }
+    return {
+      ...UNAVAILABLE,
+      user,
+      sessionId: session.session.id,
+      sessionToken: session.session.token,
+    }
   }
 }
 
@@ -128,4 +138,16 @@ export async function spendCode(
 export async function staffSession() {
   await connection() // the decision reads the clock: request time, never prerendered
   return readStaffSession(appAuth(), appDb(), await requestHeaders())
+}
+
+/**
+ * For an /admin page that needs the full staff decision: the allowed session and the actor the database checks, or the
+ * page's answer. Proxy has answered first (503, 404 or 403); these hold if it ever did not.
+ */
+export async function staffPage() {
+  const { access, user, sessionToken } = await staffSession()
+  if (access.status === "unavailable") throw new Error("The staff check is unavailable")
+  if (access.status === "needs_mfa") redirect("/admin/mfa")
+  if (access.status !== "allowed" || !user || !sessionToken) notFound()
+  return { access, user, actor: { userId: user.id, sessionToken } }
 }

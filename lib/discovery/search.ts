@@ -81,8 +81,8 @@ export async function scopeSteps(place: string): Promise<{ scope: Scope; total: 
 }
 
 /**
- * One page of published shops, in ranking order. Not cached: a suppressed listing must leave the list at once
- * (FR-048), and nothing invalidates a cached list until the publishing service lands (ticket 25).
+ * One page of published shops, in ranking order. Never cached: a suppressed listing must leave the list at once
+ * (FR-048), and a per-instance cache would keep it on the instances the change did not reach (ADR-0007, 2026-11-07).
  */
 export async function searchShops(search: Search): Promise<SearchResult> {
   const db = publicDb()

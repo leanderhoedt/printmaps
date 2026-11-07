@@ -6,16 +6,30 @@ import { SHOPS_LIST_TAG, shopTag } from "@/lib/shops/cache-tags"
 
 // Ticket 25 (FR-019, FR-034, FR-035, FR-048; TEST-SEAMS S2): publish, suppress and restore a listing, and change its
 // location precision, through the database functions of migration 0009. They run as listing_publisher, check the
-// actor's role and this session's second-factor step-up, apply only if the listing is still in the state the editor
-// saw, and write the audit event in the same transaction. The caller (a Server Action) checks the full staff decision
-// first and then expires `publicTags` (ADR-0007 §3, FR-048).
+// actor's role and live, stepped-up session again, apply only if the listing is still in the state the editor saw, and
+// write the audit event in the same transaction. The caller (a Server Action) checks the full staff decision first and
+// then expires `publicTags` (ADR-0007 §3, FR-048).
 
 export type ListingStatus = Enum<"listing_status">
 export type Precision = Enum<"location_precision">
-/** The staff member acting, and the Better Auth session that entered a code. */
-export type Actor = { userId: string; sessionId: string }
+/** The staff member acting, and their Better Auth session's token, which the database checks (never sent anywhere). */
+export type Actor = { userId: string; sessionToken: string }
 /** done; conflict: someone changed it first; invalid: no such change, or a reason out of bounds; refused: not staff. */
 export type Outcome = "done" | "conflict" | "invalid" | "refused"
+
+/**
+ * The one status change each status allows (the database holds the same table and decides): a draft or pending
+ * listing is published, a published one suppressed, a suppressed one restored. Archiving is ticket 31's.
+ */
+export const NEXT_STATUS = {
+  draft: "published",
+  pending: "published",
+  published: "suppressed",
+  suppressed: "published",
+} as const satisfies Partial<Record<ListingStatus, ListingStatus>>
+export type ChangeableStatus = keyof typeof NEXT_STATUS
+export const isChangeable = (status: ListingStatus): status is ChangeableStatus =>
+  Object.hasOwn(NEXT_STATUS, status)
 
 export type StaffListing = {
   id: string
@@ -40,33 +54,20 @@ async function outcome(run: Promise<{ rows: { outcome: string }[] }>): Promise<O
   }
 }
 
-function changeStatus(
+/** Moves a listing from the status the editor saw to the next one (NEXT_STATUS), with a reason. */
+export const changeStatus = (
   db: Db,
   actor: Actor,
   shop: string,
-  seen: ListingStatus,
-  target: ListingStatus,
+  seen: ChangeableStatus,
   reason: string,
-) {
-  return outcome(
+) =>
+  outcome(
     db.query<{ outcome: string }>(
       "select public.change_listing_status($1, $2, $3, $4, $5, $6) as outcome",
-      [actor.userId, actor.sessionId, shop, seen, target, reason],
+      [actor.userId, actor.sessionToken, shop, seen, NEXT_STATUS[seen], reason],
     ),
   )
-}
-
-/** A draft or pending listing goes public. An exact listing needs a point. */
-export const publish = (db: Db, actor: Actor, shop: string, seen: ListingStatus, reason: string) =>
-  changeStatus(db, actor, shop, seen, "published", reason)
-
-/** A published listing leaves every public surface; it answers as one that never existed (FR-019). */
-export const suppress = (db: Db, actor: Actor, shop: string, reason: string) =>
-  changeStatus(db, actor, shop, "published", "suppressed", reason)
-
-/** A suppressed listing comes back. */
-export const restore = (db: Db, actor: Actor, shop: string, reason: string) =>
-  changeStatus(db, actor, shop, "suppressed", "published", reason)
 
 /** City or hidden removes the stored point from every public answer (ADR-0005); exact needs a point. */
 export const setPrecision = (
@@ -80,7 +81,7 @@ export const setPrecision = (
   outcome(
     db.query<{ outcome: string }>(
       "select public.change_listing_precision($1, $2, $3, $4, $5, $6) as outcome",
-      [actor.userId, actor.sessionId, shop, seen, target, reason],
+      [actor.userId, actor.sessionToken, shop, seen, target, reason],
     ),
   )
 
@@ -91,7 +92,7 @@ export async function staffListings(db: Db, actor: Actor): Promise<StaffListing[
       `select id, slug, name, place, listing_status as status, location_precision as precision,
               has_point as "hasPoint", status_reason as reason, status_changed_at as "changedAt"
        from public.staff_listings($1, $2)`,
-      [actor.userId, actor.sessionId],
+      [actor.userId, actor.sessionToken],
     )
     return rows
   } catch (error) {

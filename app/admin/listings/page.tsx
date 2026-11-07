@@ -1,11 +1,12 @@
 import Link from "next/link"
-import { notFound, redirect } from "next/navigation"
+import { redirect } from "next/navigation"
 
-import { staffSession } from "@/lib/auth/staff"
+import { StatusBadge } from "@/components/admin/status-badge"
+import { staffPage } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
 import { staffListings, type ListingStatus, type StaffListing } from "@/lib/listings"
 import { format, messages } from "@/lib/messages"
-import { cardTitle, panel, underlineLink } from "@/lib/surface"
+import { backLink, cardTitle, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
 // Ticket 25 (FR-034, FR-035): every listing for editors and admins, the suppressed ones first with their reason and
@@ -38,21 +39,17 @@ function Group({
       {listings.length ? (
         <ul className="mt-5 grid gap-3">
           {listings.map((l) => (
-            <li key={l.id} className={cn(panel, "grid gap-1 px-5 py-4")}>
+            <li key={l.id} className={cn(panel, "grid justify-items-start gap-1.5 px-5 py-4")}>
               <Link
                 href={`/admin/listings/${l.id}`}
                 aria-label={format(m.manage, { name: l.name })}
-                className={cn(cardTitle, underlineLink, "justify-self-start")}
+                className={cn(cardTitle, underlineLink)}
               >
                 {l.name}
               </Link>
+              <StatusBadge status={l.status} />
               <p className="text-(length:--fs-small) text-muted-foreground">
-                {[
-                  l.place,
-                  l.status === "draft" || l.status === "pending" ? m.status[l.status] : null,
-                  m.precision[l.precision],
-                  l.hasPoint ? null : m.noPoint,
-                ]
+                {[l.place, m.precision[l.precision], l.hasPoint ? null : m.noPoint]
                   .filter(Boolean)
                   .join(" · ")}
               </p>
@@ -72,17 +69,14 @@ function Group({
 }
 
 export default async function ListingsPage() {
-  const { access, user, sessionId } = await staffSession()
-  if (access.status === "unavailable") throw new Error("The staff check is unavailable") // Proxy answered 503 first
-  if (access.status === "needs_mfa") redirect("/admin/mfa")
-  if (access.status !== "allowed" || !user || !sessionId) notFound()
-  const listings = await staffListings(appDb(), { userId: user.id, sessionId })
+  const { actor } = await staffPage()
+  const listings = await staffListings(appDb(), actor)
   if (!listings) redirect("/admin/mfa") // the database did not find this session's code
   const having = (...statuses: ListingStatus[]) =>
     listings.filter((l) => statuses.includes(l.status))
   return (
     <main id="main" className="page-container flex-1 py-10 md:py-14">
-      <Link href="/admin" className={cn("t-label text-muted-foreground", underlineLink)}>
+      <Link href="/admin" className={backLink}>
         {messages.admin.eyebrow}
       </Link>
       <h1 className="t-h1 mt-4">{m.title}</h1>
