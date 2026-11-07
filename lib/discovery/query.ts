@@ -9,7 +9,7 @@ import { resolvePlace, type PlaceNames } from "@/lib/places"
  */
 export const SCOPES = [15, 30, 60, "all"] as const
 export type Scope = (typeof SCOPES)[number]
-export const DEFAULT_SCOPE: Scope = 15
+export const DEFAULT_SCOPE = 15 satisfies Scope
 
 /** The list order (ticket 15, COMPONENT-STATES §2). Relevance is the default; until text search (12) adds its tier it
  * is the distance order. Distance needs a place. */
@@ -61,6 +61,16 @@ const KNOWN = new Set(["place", "within", "sort", "pageSize", "cursor"])
 const TRACKING = /^(utm_[a-z]+|fbclid|gclid|msclkid|mc_cid|mc_eid|ref)$/
 const MAX_PLACE = 80
 
+/** A place by its slug, or by a name in any language or a postal code; suggestions when the input is ambiguous. */
+export function findPlace(
+  input: string,
+  places: PlaceNames[],
+): { place?: string; suggestions: string[] } {
+  return places.some((p) => p.slug === input)
+    ? { place: input, suggestions: [] }
+    : resolvePlace(input, places)
+}
+
 /** Reads a query from URL parameters. Never throws: anything it cannot use is dropped and reported. */
 export function parseQuery(params: SearchParams, places: PlaceNames[]): ParsedQuery {
   const parsed: ParsedQuery = { query: {}, suggestions: [], dropped: false }
@@ -76,8 +86,7 @@ export function parseQuery(params: SearchParams, places: PlaceNames[]): ParsedQu
   if (params.within !== undefined && (!scope || !raw)) parsed.dropped = true
   if (raw && raw.length > MAX_PLACE) parsed.dropped = true
   else if (raw) {
-    const bySlug = places.find((p) => p.slug === raw)
-    const resolved = bySlug ? { place: bySlug.slug, suggestions: [] } : resolvePlace(raw, places)
+    const resolved = findPlace(raw, places)
     if (resolved.place) {
       parsed.query.place = resolved.place
       if (scope && scope !== DEFAULT_SCOPE) parsed.query.within = scope
