@@ -14,20 +14,24 @@ import { normalize, placeNames, type PlaceNames } from "@/lib/places"
 export type PlaceMatch = { slug: string; country: string; name: string; canonical: boolean }
 
 export async function findPlacePage(country: string, city: string): Promise<PlaceMatch | null> {
-  if (!/^[a-z]{2}$/.test(country) || city.length > 80) return null
+  const code = country.toLowerCase()
+  if (!/^[a-z]{2}$/.test(code) || city.length > 80) return null
   const { rows } = await publicDb().query<PlaceNames & { country: string }>(
     `select slug, country, name_en, name_nl, name_fr, name_de, aliases, postal_codes
      from public.places where lower(country) = $1 order by slug`,
-    [country],
+    [code],
   )
+  // The slug itself, or else the one place that has this name: an ambiguous name never picks a place (FR-054.2,
+  // GAZETTEER "Ambiguous names"), so it answers 404 rather than a permanent redirect to either.
   const exact = rows.find((p) => p.slug === city)
-  const named = exact ?? rows.find((p) => placeNames(p).includes(normalizeName(city)))
-  return named
+  const named = rows.filter((p) => placeNames(p).includes(normalizeName(city)))
+  const place = exact ?? (named.length === 1 ? named[0] : undefined)
+  return place
     ? {
-        slug: named.slug,
-        country: named.country.toLowerCase(),
-        name: named.name_en,
-        canonical: Boolean(exact),
+        slug: place.slug,
+        country: code,
+        name: place.name_en,
+        canonical: Boolean(exact) && code === country,
       }
     : null
 }
@@ -68,7 +72,9 @@ export async function indexablePlacePaths(): Promise<string[]> {
     for (const file of await readdir(join(root, country.name))) {
       if (!file.endsWith(".md")) continue
       const slug = file.slice(0, -3)
-      if (placeIndexable(await placeIntro(country.name, slug), counts.get(slug) ?? 0))
+      if (!placeIndexable(await placeIntro(country.name, slug), counts.get(slug) ?? 0)) continue
+      // Only a place of that country under its canonical slug: a misfiled intro never lists a 404.
+      if ((await findPlacePage(country.name, slug))?.canonical)
         paths.push(`/places/${country.name}/${slug}`)
     }
   return paths.sort()

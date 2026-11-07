@@ -38,6 +38,9 @@ test("other names redirect with a 308; places without shops and unknown places a
     expect(response.status(), name).toBe(308)
     expect(response.headers().location).toMatch(/\/places\/be\/ghent$/)
   }
+  const kept = await request.get("/places/BE/ghent?utm_source=x", { maxRedirects: 0 })
+  expect(kept.status()).toBe(308) // an upper-case country is another name of the path
+  expect(kept.headers().location).toMatch(/\/places\/be\/ghent\?utm_source=x$/) // the query kept
   expect((await request.get("/places/nl/rotterdam")).status()).toBe(404) // in the gazetteer, no shop
   expect((await request.get("/places/be/nowhere")).status()).toBe(404)
   expect((await request.get("/places/nl/ghent")).status()).toBe(404) // the wrong country

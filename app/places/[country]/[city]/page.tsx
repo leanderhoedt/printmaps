@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound, permanentRedirect } from "next/navigation"
+import { cache } from "react"
 
 import { ShopCard } from "@/components/discovery/shop-card"
 import { Button } from "@/components/ui/button"
@@ -10,7 +11,7 @@ import { searchShops } from "@/lib/discovery/search"
 import { format, messages } from "@/lib/messages"
 import { placeIndexable, placeIntro } from "@/lib/place-intros"
 import { findPlacePage } from "@/lib/place-pages"
-import { EXPLORE_VARIANT_ROBOTS } from "@/lib/seo"
+import { NOT_FOR_INDEX } from "@/lib/seo"
 import { jsonLdScript } from "@/lib/shops/json-ld"
 import { siteUrl } from "@/lib/site-url"
 
@@ -25,7 +26,8 @@ const m = messages.places
 // server, like Explore: a blocking route, not a streamed one.
 export const instant = false
 
-async function load({ country, city }: { country: string; city: string }) {
+/** One read per request, shared by the metadata and the page (React `cache`). */
+const load = cache(async ({ country, city }: { country: string; city: string }) => {
   const place = await findPlacePage(country, city)
   if (!place) notFound()
   if (!place.canonical) permanentRedirect(`/places/${place.country}/${place.slug}`)
@@ -35,7 +37,7 @@ async function load({ country, city }: { country: string; city: string }) {
   ])
   if (!results.total) notFound()
   return { place, results, intro, indexable: placeIndexable(intro, results.total) }
-}
+})
 
 export async function generateMetadata({
   params,
@@ -50,8 +52,12 @@ export async function generateMetadata({
       place: place.name,
     }),
     alternates: { canonical: path },
-    openGraph: { title: format(m.ogTitle, { place: place.name }), url: path, type: "website" },
-    ...(!indexable && { robots: EXPLORE_VARIANT_ROBOTS }),
+    openGraph: {
+      title: format(m.ogTitle, { place: place.name, brand: messages.brand.name }),
+      url: path,
+      type: "website",
+    },
+    ...(!indexable && { robots: NOT_FOR_INDEX }),
   }
 }
 
@@ -69,7 +75,7 @@ export default async function PlacePage({ params }: PageProps<"/places/[country]
     url: new URL(path, site).href,
     mainEntity: {
       "@type": "ItemList",
-      numberOfItems: results.total,
+      numberOfItems: results.shops.length, // the shops this page lists
       itemListElement: results.shops.map((shop, i) => ({
         "@type": "ListItem",
         position: i + 1,
@@ -108,6 +114,11 @@ export default async function PlacePage({ params }: PageProps<"/places/[country]
             <Link href={exploreHref({ place: place.slug })}>{m.onTheMap}</Link>
           </Button>
         </div>
+        {results.shops.length < results.total ? (
+          <p className="mt-2 t-caption">
+            {format(m.firstOf, { shown: results.shops.length, n: results.total })}
+          </p>
+        ) : null}
         <ol className="mt-6 grid gap-4 md:grid-cols-2">
           {results.shops.map((shop, i) => (
             <ShopCard key={shop.id} shop={shop} position={i + 1} />

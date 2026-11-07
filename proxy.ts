@@ -39,20 +39,21 @@ const unavailable = () =>
   })
 
 /**
- * Ticket 40 (FR-039, FR-054): the status of a place page, decided here for the same reason. Another name of the place
- * redirects to its canonical path with a 308; a place that is unknown, or has no published shop, gets the same 404 as a
- * missing page.
+ * Ticket 40 (FR-039, FR-054): the status of a place page and anything under it, decided here for the same reason. A
+ * place with published shops answers under its canonical path; another name of it (or an upper-case country) redirects
+ * there with a 308, the query kept; an unknown or ambiguous name, or a place with no published shop, gets the same 404
+ * as a missing page.
  */
 async function routePlace(request: NextRequest) {
   const [, , country = "", city = ""] = request.nextUrl.pathname.split("/")
   try {
     const place = await findPlacePage(country, city)
-    if (place && !place.canonical)
-      return NextResponse.redirect(
-        new URL(`/places/${place.country}/${place.slug}`, request.url),
-        308,
-      )
-    if (place && (await hasPublishedShop(place.slug))) return NextResponse.next()
+    if (place && (await hasPublishedShop(place.slug))) {
+      if (place.canonical) return NextResponse.next()
+      const canonical = new URL(`/places/${place.country}/${place.slug}`, request.url)
+      canonical.search = request.nextUrl.search
+      return NextResponse.redirect(canonical, 308)
+    }
   } catch (error) {
     console.error("Place check failed", error instanceof Error ? error.message : error)
     return unavailable()
@@ -134,5 +135,5 @@ async function refusal(request: NextRequest) {
 // Every path under a listing, so a later sub-route (share card, Open Graph image) cannot skip the check; and the admin
 // area. Sessions need no refresh here: Better Auth reads them from the database on every check.
 export const config = {
-  matcher: ["/shops/:slug/:path*", "/places/:country/:city", "/admin", "/admin/:path*"],
+  matcher: ["/shops/:slug/:path*", "/places/:country/:city/:path*", "/admin", "/admin/:path*"],
 }

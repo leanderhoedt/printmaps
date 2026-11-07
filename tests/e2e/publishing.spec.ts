@@ -127,8 +127,9 @@ test("an editor publishes D17, suppresses and restores D01, and changes a precis
   expect(goneImage.status()).toBe(404)
   expect(await goneImage.text()).toBe(await unknownImage.text())
   // Its place page lists one shop fewer (ticket 40).
-  const ghent = await (await request.get("/places/be/ghent")).text()
-  expect(ghent).not.toContain("Demo Print House 01")
+  const ghent = await request.get("/places/be/ghent")
+  expect(ghent.status()).toBe(200)
+  expect(await ghent.text()).not.toContain("Demo Print House 01")
   // And its sitemap entry (ticket 30).
   expect(await (await request.get("/sitemap.xml")).text()).not.toContain(
     "/shops/demo-print-house-01<",

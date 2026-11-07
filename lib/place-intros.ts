@@ -13,7 +13,8 @@ const SLUG = /^[a-z0-9-]+$/
 const FILE = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/
 
 export function parsePlaceIntro(markdown: string): PlaceIntro {
-  const match = FILE.exec(markdown)
+  // Tolerant of a byte-order mark and Windows line endings, which editors add.
+  const match = FILE.exec(markdown.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n"))
   if (!match)
     throw new Error("A place intro starts with its frontmatter (content/places/README.md)")
   const field = (name: string) =>

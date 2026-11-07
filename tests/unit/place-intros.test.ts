@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs"
+import { join } from "node:path"
+
 import { describe, expect, it, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
@@ -16,6 +19,25 @@ describe("place intros", () => {
     })
     expect(parsePlaceIntro(intro("", ""))).toEqual({ text: "The intro.", approved: false })
     expect(parsePlaceIntro(intro("The owner", "soon")).approved).toBe(false)
+  })
+
+  it("tolerates a byte-order mark and Windows line endings", () => {
+    expect(
+      parsePlaceIntro(`\uFEFF${intro("The owner", "2026-11-10").replace(/\n/g, "\r\n")}`),
+    ).toEqual({
+      text: "The intro.",
+      approved: true,
+    })
+  })
+
+  it("reads every intro in content/places", () => {
+    const root = join(process.cwd(), "content/places")
+    for (const country of readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory()))
+      for (const file of readdirSync(join(root, country.name)).filter((f) => f.endsWith(".md")))
+        expect(
+          () => parsePlaceIntro(readFileSync(join(root, country.name, file), "utf8")),
+          file,
+        ).not.toThrow()
   })
 
   it("refuses a file without its frontmatter or without text", () => {

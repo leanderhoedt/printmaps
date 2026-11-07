@@ -33,10 +33,10 @@ afterAll(async () => {
   await endPools()
 })
 
-const statusCheck = async (database: string) => {
+const statusCheck = async (database: string, path = "/shops/demo-print-house-01") => {
   process.env.DATABASE_URL_PUBLIC = database
   await endPools() // the next query connects to this database
-  return proxy(new NextRequest("http://localhost/shops/demo-print-house-01"))
+  return proxy(new NextRequest(`http://localhost${path}`))
 }
 
 describe("proxy status check", () => {
@@ -45,6 +45,17 @@ describe("proxy status check", () => {
       expect(unstable_doesMiddlewareMatch({ config, url }), url).toBe(true)
     }
     expect(unstable_doesMiddlewareMatch({ config, url: "/shops" })).toBe(false)
+  })
+
+  it("covers every place page and what lies under it (ticket 40)", () => {
+    for (const url of ["/places/be/ghent", "/places/be/gent", "/places/be/ghent/opengraph-image"])
+      expect(unstable_doesMiddlewareMatch({ config, url }), url).toBe(true)
+  })
+
+  it("answers the same 503 for a place page when the database refuses connections (ticket 40)", async () => {
+    const res = await statusCheck(closedDatabase, "/places/be/ghent")
+    expect(res.status).toBe(503)
+    expect(res.headers.get("cache-control")).toBe("no-store")
   })
 
   // [case, database, elapsed ms at least, below]: refused fails at once, a silent database at the 2 s timeout.

@@ -4,9 +4,9 @@
 /** Every page's robots rule, from the root layout. */
 export const SITE_ROBOTS = { index: false, follow: false }
 
-/** An Explore link with anything after its path (filters, a place, a view, a page): never indexed, links followed as
- * the site's rule says. The plain /explore is the one Explore page for search engines; places get their own (40). */
-export const EXPLORE_VARIANT_ROBOTS = { ...SITE_ROBOTS, index: false }
+/** A page kept out of search indexes whatever the site's rule (an Explore variant, a place page that does not qualify),
+ * its links followed only as the site's rule says. */
+export const NOT_FOR_INDEX = { ...SITE_ROBOTS, index: false }
 
 /**
  * The robots rule for an Explore link whose canonical is `canonical` (ticket 30): none of its own for the plain
@@ -14,4 +14,4 @@ export const EXPLORE_VARIANT_ROBOTS = { ...SITE_ROBOTS, index: false }
  * that only carry tracking or presentation parameters have /explore as their canonical, so they keep the site's rule.
  */
 export const exploreRobots = (canonical: string) =>
-  canonical === "/explore" ? undefined : EXPLORE_VARIANT_ROBOTS
+  canonical === "/explore" ? undefined : NOT_FOR_INDEX
