@@ -52,9 +52,21 @@ export async function generateMetadata({ searchParams }: PageProps<"/explore">):
 
 const placeNotice = (template: string, place: string) => around(template, "place").join(place)
 
+/** Without JavaScript there is no live map: phones get the plain list instead of the shell (ticket 28). */
+const NO_SCRIPT_SHELL = `@media (max-width: 767px) {
+  .results-shell { height: auto; overflow: visible; margin-inline: 0; }
+  .results-shell [role="region"] { display: none; }
+  .results-shell [data-sheet] { position: static; height: auto; border: 0; box-shadow: none; }
+  .results-shell #results-list { overflow: visible; }
+}`
+
 export default async function ExplorePage({ searchParams }: PageProps<"/explore">) {
   const [places, facets] = await Promise.all([getGazetteer(), getFacetOptions()])
   const parsed = parseQuery(await searchParams, places, facets)
+  // Ticket 28: the view is the phone shell's, not the search's. Links are built without it (the shell keeps the link's
+  // view up to date, and the session carries it to the next search), so no link brings back an old one.
+  const shownAs = parsed.query.view
+  delete parsed.query.view
   const anchor = places.find((p) => p.slug === parsed.query.place)
   const search = searchFor(parsed.query, facets)
   // Ticket 13: the filters as applied pills, each with a link that removes it; the rest of the search stays.
@@ -256,162 +268,189 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
           // Ticket 11: list and map side by side from lg (list about 40%), the map sticky; on md the map sits between the
           // count and the cards. Ticket 28: on phones the map fills the first screen under the results sheet. The map
           // follows the list in focus order.
-          <ResultsShell
-            query={parsed.query}
-            head={
-              <>
-                <p role="status" className="t-label">
-                  {count}
-                  {demo ? ` · ${m.demo}` : null}
-                  {notes.length ? (
-                    <span className="sr-only">. {notes.map((n) => n.text).join(" ")}</span>
-                  ) : null}
-                </p>
-                {shown ? <p className="mt-1 t-caption">{shown}</p> : null}
-                {notes.map((note) => (
-                  <p key={note.key} className="mt-1 t-caption">
-                    {note.before}
-                    <Link href={note.href} className={cn("text-link", underlineLink)}>
-                      {note.link}
-                    </Link>
-                    {note.after}
+          <>
+            <noscript>
+              <style>{NO_SCRIPT_SHELL}</style>
+            </noscript>
+            <ResultsShell
+              view={shownAs}
+              query={parsed.query}
+              head={
+                <>
+                  <p role="status" className="t-label">
+                    {count}
+                    {demo ? ` · ${m.demo}` : null}
+                    {notes.length ? (
+                      <span className="sr-only">. {notes.map((n) => n.text).join(" ")}</span>
+                    ) : null}
                   </p>
-                ))}
-                {widen ? (
-                  <p className="mt-1 t-caption">
-                    {widen.more}{" "}
-                    <Link href={widen.href} className={cn("text-link", underlineLink)}>
-                      {widen.label}
-                    </Link>
-                  </p>
-                ) : null}
-              </>
-            }
-            list={
-              <div className="grid content-start gap-6">
-                <div>
-                  <SortForm
-                    sort={search.sort}
-                    hasPlace={Boolean(parsed.query.place)}
-                    keep={[
-                      ...new URLSearchParams(
-                        serializeQuery({ ...parsed.query, sort: undefined, cursor: undefined }),
-                      ),
-                    ]}
-                  />
-                </div>
-                {/* Phones: after the cards, so the sheet at half shows the first card (COMPONENT-STATES §3a). */}
-                <div className="max-md:order-last md:-mt-4">
-                  <p className="max-w-reading t-caption">
-                    {sortNote}{" "}
-                    <Link href="/methodology#ranking" className={cn("text-link", underlineLink)}>
-                      {m.howSorting}
-                    </Link>
-                  </p>
-                  {markers.length < shops.length ? (
+                  {shown ? <p className="mt-1 t-caption">{shown}</p> : null}
+                  {notes.map((note) => (
+                    <p key={note.key} className="mt-1 t-caption">
+                      {note.before}
+                      <Link href={note.href} className={cn("text-link", underlineLink)}>
+                        {note.link}
+                      </Link>
+                      {note.after}
+                    </p>
+                  ))}
+                  {widen ? (
                     <p className="mt-1 t-caption">
-                      {(shops.length - markers.length === 1
-                        ? m.map.notOnMap
-                        : m.map.notOnMapMany
-                      ).replace("{n}", String(shops.length - markers.length))}
+                      {widen.more}{" "}
+                      <Link href={widen.href} className={cn("text-link", underlineLink)}>
+                        {widen.label}
+                      </Link>
                     </p>
                   ) : null}
-                </div>
-
-                {view && !shops.length ? (
-                  // An empty view keeps the map and the notes above. When nothing matches anywhere either, and the view
-                  // leaves no city-level shop out, it is the zero-results state (COPY §5 "Empty view" is for shops that
-                  // match outside the view).
-                  everyMatch || leftOut.length ? (
-                    <EmptyPanel seed="explore-view" title={m.emptyView}>
-                      <div className="flex flex-wrap gap-3">
-                        {widens ? (
-                          <Button asChild variant="secondary">
-                            <Link
-                              href={exploreHref({
-                                ...parsed.query,
-                                cursor: undefined,
-                                bbox: wider!,
-                              })}
-                            >
-                              {m.zoomOut}
-                            </Link>
-                          </Button>
-                        ) : null}
-                        {everyMatch ? (
-                          <Button asChild variant="outline">
-                            <Link href={exploreHref(withoutView)}>
-                              {m.showAll.replace("{n}", String(everyMatch))}
-                            </Link>
-                          </Button>
-                        ) : null}
-                      </div>
-                    </EmptyPanel>
-                  ) : (
-                    <NoResults clearHref={pills.length ? exploreHref(unfiltered) : undefined} />
-                  )
-                ) : null}
-                <ol start={from} className="grid content-start gap-4 md:grid-cols-2 lg:grid-cols-1">
-                  {shops.map((shop, i) => (
-                    <ShopCard key={shop.id} shop={shop} position={from + i} />
-                  ))}
-                </ol>
-                {nextPage || from > 1 ? (
-                  <nav
-                    aria-label={m.pagesLabel}
-                    className="flex flex-wrap items-center gap-x-6 gap-y-3"
-                  >
-                    {nextPage ? (
-                      <Button asChild variant="secondary">
-                        <Link href={exploreHref({ ...parsed.query, cursor: nextPage })}>
-                          {m.nextPage.replace(
-                            "{n}",
-                            String(
-                              Math.min(parsed.query.pageSize ?? PAGE_SIZE, Math.max(total - to, 1)),
-                            ),
-                          )}
-                        </Link>
-                      </Button>
-                    ) : null}
-                    {from > 1 ? (
-                      <Link
-                        href={exploreHref({ ...parsed.query, cursor: undefined })}
-                        className={cn("text-link", underlineLink)}
-                      >
-                        {m.firstPage}
+                  <div className="mt-3">
+                    <SortForm
+                      sort={search.sort}
+                      hasPlace={Boolean(parsed.query.place)}
+                      keep={[
+                        ...new URLSearchParams(
+                          serializeQuery({ ...parsed.query, sort: undefined, cursor: undefined }),
+                        ),
+                      ]}
+                    />
+                  </div>
+                  {/* Phones put these after the cards, so the sheet shows the first card (COMPONENT-STATES §3a). */}
+                  <div className="mt-2 max-md:hidden">
+                    <p className="max-w-reading t-caption">
+                      {sortNote}{" "}
+                      <Link href="/methodology#ranking" className={cn("text-link", underlineLink)}>
+                        {m.howSorting}
                       </Link>
+                    </p>
+                    {markers.length < shops.length ? (
+                      <p className="mt-1 t-caption">
+                        {(shops.length - markers.length === 1
+                          ? m.map.notOnMap
+                          : m.map.notOnMapMany
+                        ).replace("{n}", String(shops.length - markers.length))}
+                      </p>
                     ) : null}
-                  </nav>
-                ) : null}
-              </div>
-            }
-            map={
-              markers.length || view ? (
-                <div
-                  role="region"
-                  aria-label={m.map.label}
-                  className="relative h-80 overflow-hidden rounded-lg border border-line bg-(--map-water) [grid-area:map] max-md:absolute max-md:inset-0 max-md:h-auto max-md:rounded-none max-md:border-0 md:h-96 lg:sticky lg:top-24 lg:h-[calc(100dvh-8rem)] lg:self-start"
-                >
-                  {/* The static plate: shown at once, kept if the live map never loads. */}
-                  <AtlasPlate />
-                  {/* A new search (place, scope, filters) is a new map, so its loading and failure states start over;
-                    following the map, another page or another order keeps it (ticket 20). */}
-                  <ExploreMap
-                    key={exploreHref({
-                      ...parsed.query,
-                      bbox: undefined,
-                      cursor: undefined,
-                      sort: undefined,
-                      pageSize: undefined,
-                      view: undefined,
-                    })}
-                    shops={markers}
-                    query={parsed.query}
-                  />
+                  </div>
+                </>
+              }
+              list={
+                <div className="grid content-start gap-6">
+                  {view && !shops.length ? (
+                    // An empty view keeps the map and the notes above. When nothing matches anywhere either, and the view
+                    // leaves no city-level shop out, it is the zero-results state (COPY §5 "Empty view" is for shops that
+                    // match outside the view).
+                    everyMatch || leftOut.length ? (
+                      <EmptyPanel seed="explore-view" title={m.emptyView}>
+                        <div className="flex flex-wrap gap-3">
+                          {widens ? (
+                            <Button asChild variant="secondary">
+                              <Link
+                                href={exploreHref({
+                                  ...parsed.query,
+                                  cursor: undefined,
+                                  bbox: wider!,
+                                })}
+                              >
+                                {m.zoomOut}
+                              </Link>
+                            </Button>
+                          ) : null}
+                          {everyMatch ? (
+                            <Button asChild variant="outline">
+                              <Link href={exploreHref(withoutView)}>
+                                {m.showAll.replace("{n}", String(everyMatch))}
+                              </Link>
+                            </Button>
+                          ) : null}
+                        </div>
+                      </EmptyPanel>
+                    ) : (
+                      <NoResults clearHref={pills.length ? exploreHref(unfiltered) : undefined} />
+                    )
+                  ) : null}
+                  <ol
+                    start={from}
+                    className="grid content-start gap-4 md:grid-cols-2 lg:grid-cols-1"
+                  >
+                    {shops.map((shop, i) => (
+                      <ShopCard key={shop.id} shop={shop} position={from + i} />
+                    ))}
+                  </ol>
+                  {nextPage || from > 1 ? (
+                    <nav
+                      aria-label={m.pagesLabel}
+                      className="flex flex-wrap items-center gap-x-6 gap-y-3"
+                    >
+                      {nextPage ? (
+                        <Button asChild variant="secondary">
+                          <Link href={exploreHref({ ...parsed.query, cursor: nextPage })}>
+                            {m.nextPage.replace(
+                              "{n}",
+                              String(
+                                Math.min(
+                                  parsed.query.pageSize ?? PAGE_SIZE,
+                                  Math.max(total - to, 1),
+                                ),
+                              ),
+                            )}
+                          </Link>
+                        </Button>
+                      ) : null}
+                      {from > 1 ? (
+                        <Link
+                          href={exploreHref({ ...parsed.query, cursor: undefined })}
+                          className={cn("text-link", underlineLink)}
+                        >
+                          {m.firstPage}
+                        </Link>
+                      ) : null}
+                    </nav>
+                  ) : null}
+                  <div className="md:hidden">
+                    <p className="max-w-reading t-caption">
+                      {sortNote}{" "}
+                      <Link href="/methodology#ranking" className={cn("text-link", underlineLink)}>
+                        {m.howSorting}
+                      </Link>
+                    </p>
+                    {markers.length < shops.length ? (
+                      <p className="mt-1 t-caption">
+                        {(shops.length - markers.length === 1
+                          ? m.map.notOnMap
+                          : m.map.notOnMapMany
+                        ).replace("{n}", String(shops.length - markers.length))}
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
-              ) : null
-            }
-          />
+              }
+              map={
+                markers.length || view ? (
+                  <div
+                    role="region"
+                    aria-label={m.map.label}
+                    className="relative h-80 overflow-hidden rounded-lg border border-line bg-(--map-water) [grid-area:map] max-md:absolute max-md:inset-0 max-md:h-auto max-md:rounded-none max-md:border-0 md:h-96 lg:sticky lg:top-24 lg:h-[calc(100dvh-8rem)] lg:self-start"
+                  >
+                    {/* The static plate: shown at once, kept if the live map never loads. */}
+                    <AtlasPlate />
+                    {/* A new search (place, scope, filters) is a new map, so its loading and failure states start over;
+                    following the map, another page or another order keeps it (ticket 20). */}
+                    <ExploreMap
+                      key={exploreHref({
+                        ...parsed.query,
+                        bbox: undefined,
+                        cursor: undefined,
+                        sort: undefined,
+                        pageSize: undefined,
+                        view: undefined,
+                      })}
+                      shops={markers}
+                      query={parsed.query}
+                    />
+                  </div>
+                ) : null
+              }
+            />
+          </>
         ) : parsed.query.cursor ? (
           // A page past the end: what followed was suppressed, or the link is old.
           <EmptyPanel seed="explore-end" title={m.pageEnd}>

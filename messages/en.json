@@ -226,6 +226,12 @@
     "viewMap": "Map",
     "viewList": "List",
     "resizeResults": "Resize results",
+    "sheetAt": {
+      "peek": "Results lowered: the count and the first shop.",
+      "half": "Results at half height, under the map.",
+      "full": "Results raised over the map."
+    },
+    "sheetKeys": "Press Enter to change the height, or the up and down arrow keys.",
     "demo": "demo data",
     "anchor": "{place} centre",
     "viewCentre": "the centre of the map view",

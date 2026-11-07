@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { exploreHref, type Box, type DiscoveryQuery } from "@/lib/discovery/query"
 import { checkboxLabel } from "@/lib/field-control"
+import { PHONE } from "@/lib/map/shell"
 import type { MapShop } from "@/lib/map/shops"
 import { messages } from "@/lib/messages"
 import { panel } from "@/lib/surface"
@@ -21,7 +22,6 @@ import { cn } from "@/lib/utils"
 // view wider than a search takes (MAX_BOX_DEG2) leaves the box out of the link: the search runs without it.
 const m = messages.explore
 const t = m.map
-const PHONE = "(max-width: 767px)"
 
 const AtlasMap = dynamic(() => import("./atlas-map").then((mod) => mod.AtlasMap), { ssr: false })
 

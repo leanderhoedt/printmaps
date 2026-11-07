@@ -12,39 +12,45 @@ import {
 
 import { SegmentedControl } from "@/components/brand/segmented-control"
 import { exploreHref, type DiscoveryQuery, type View } from "@/lib/discovery/query"
+import { PHONE, RESULTS_LIST, SELECT_EVENT, SHEET_HALF } from "@/lib/map/shell"
 import { messages } from "@/lib/messages"
 import { cn } from "@/lib/utils"
 
 /*
  * The Explore results (ticket 28, D-026, COMPONENT-STATES §3a). From md the page's grid lays out the head, the list and
- * the map; the sheet wrapper is `display: contents` there. On phones, with a map: a shell that fills the rest of the
- * first screen, the live map behind a results sheet with three snaps (peek: the count and the first card's edge; half,
- * the default; near-full, over a strip of map). The handle and the sheet's head drag it, a flick going on to the next
- * snap; the handle "Resize results" also cycles on tap, Enter or Space and moves with the arrow keys. The Map | List
- * switch floats on the map: List raises the sheet to near-full, Map brings it back to half. The view goes in the link
- * (`view=list`) and in session memory, which a link naming its view overrides; the map is never made again. The list
- * scrolls without moving the map or the page. A marker tapped on the map raises the sheet to half and shows its card.
+ * the map; the sheet wrapper is `display: contents` there. On phones, once the page runs and with a map: a shell that
+ * fills the rest of the first screen, the live map behind a results sheet with three snaps (peek: the count and the
+ * first card's edge; half, the default: one card; near-full, over a strip of map). The handle and the sheet's head drag
+ * it, a flick going on to the next snap; the handle "Resize results" also cycles on tap, Enter or Space and moves with
+ * the arrow keys. The Map | List switch floats on the map: List raises the sheet to near-full, Map brings it back to
+ * half. The view goes in the link (`view=list`) and in session memory, which a link naming its view overrides; the map
+ * is never made again. The list scrolls without moving the map or the page. A marker tapped on the map raises the sheet
+ * to at least half and brings its card to the top of the list. Without JavaScript phones get the plain list (the page's
+ * <noscript> style), and when the map fails the sheet stands near-full under the "Map unavailable" note (globals.css).
  */
 const m = messages.explore
-const PHONE = "(max-width: 767px)"
-const ORDER = ["peek", "half", "full"] as const
-type Snap = (typeof ORDER)[number]
+const SNAPS = ["peek", "half", "full"] as const
+type Snap = (typeof SNAPS)[number]
 const STORE = "atlas-view"
-const LIST = "results-list"
+/** A strip of map at near-full: the Map | List row and the credit stay visible above the sheet. */
+const STRIP = 88
+/** The map band's least share of the screen at half: 45% from 812px tall, 40% at 700px and below (§3a), with a margin. */
+const bandShare = (screen: number) => (screen >= 812 ? 0.455 : 0.405)
+
+/** Where the first card sits, in px below the sheet's top as if the list were not scrolled. */
+export type FirstCard = { top: number; title: number; bottom: number }
 
 /**
- * The sheet's heights in px, for a shell `stage` px tall on a screen `screen` px tall, when the first card's title ends
- * `title` px below the sheet's top (COMPONENT-STATES §3a). Half shows that title where it can, at most 236px, but never
- * shrinks the map band below 45% of a screen 812px or taller, 40% of a shorter one. Peek shows the count and the first
- * card's edge; near-full leaves a strip of map for the switch row and the credit.
+ * The sheet's heights in px, for a shell `stage` px tall on a screen `screen` px tall (COMPONENT-STATES §3a). Peek shows
+ * the count and the first card's top edge; half shows that card whole where the map band keeps its share, and at least
+ * its title row where that fits too; near-full leaves the strip of map.
  */
-export function sheetSnaps(stage: number, screen: number, title: number): Record<Snap, number> {
-  const peek = 104
-  const band = screen >= 812 ? 0.455 : 0.405
-  const half = Math.round(
-    Math.max(peek, Math.min(Math.max(title, 160), 236, stage - screen * band)),
-  )
-  return { peek, half, full: Math.max(half, stage - 88) }
+export function sheetSnaps(stage: number, screen: number, card: FirstCard): Record<Snap, number> {
+  // The map band's share wins: on a short screen peek and half may stop short of the card (the count shows).
+  const most = stage - screen * bandShare(screen)
+  const peek = Math.round(Math.min(Math.max(96, card.top + 24), most))
+  const half = Math.round(Math.max(peek, Math.min(card.bottom + 8, most)))
+  return { peek, half, full: Math.max(half, stage - STRIP) }
 }
 
 const onPhone = (change: () => void) => {
@@ -66,24 +72,35 @@ const remember = (view: View) => {
   } catch {} // private mode: the link still holds it
 }
 
+/** A pointer drag on the handle or the head: where it started and its last few positions, for the flick. */
+type Drag = {
+  pointer: number
+  startY: number
+  startHeight: number
+  trail: [number, number][]
+  moved: boolean
+}
+
 export function ResultsShell({
   head,
   list,
   map,
+  view,
   query,
 }: {
   head: ReactNode
   list: ReactNode
   /** The map slot, or nothing when no result has a public position (then phones get the plain list). */
   map: ReactNode
+  /** The view the link names, if it names one. */
+  view?: View
+  /** The search, without its view: the link this shell rewrites when the view changes. */
   query: DiscoveryQuery
 }) {
   const stage = useRef<HTMLDivElement>(null)
   const listEl = useRef<HTMLDivElement>(null)
   const sizes = useRef<Record<Snap, number> | null>(null)
-  const drag = useRef<{ id: number; y0: number; h0: number; t: number[][]; moved: boolean } | null>(
-    null,
-  )
+  const drag = useRef<Drag | null>(null)
   const dragged = useRef(false) // the click that ends a drag is not a tap
   const phone = useSyncExternalStore(
     onPhone,
@@ -93,87 +110,102 @@ export function ResultsShell({
   // The view: the visitor's choice, else the link's, else the session's last (COMPONENT-STATES §3a).
   const kept = useSyncExternalStore(noSubscription, readKept, () => null)
   const [chosen, setChosen] = useState<Snap | null>(null)
-  const snap: Snap =
-    chosen ?? (query.view === "list" || (!query.view && kept === "list") ? "full" : "half")
-  const shell = phone && Boolean(map)
+  const snap: Snap = chosen ?? (view === "list" || (!view && kept === "list") ? "full" : "half")
+  const hasMap = Boolean(map)
+  const shell = phone && hasMap
 
   /** Moves the sheet; at near-full the view is the list, in the link and the session. */
   const settle = (next: Snap) => {
     setChosen(next)
-    const view: View = next === "full" ? "list" : "map"
-    remember(view)
-    // The link changes in place (no new search): the map, the results and the history entry stay.
-    const href = exploreHref({ ...query, view: view === "list" ? "list" : undefined })
+    const shown: View = next === "full" ? "list" : "map"
+    remember(shown)
+    // The link changes in place (no new search): the map, the results and the history entry stay. The page builds its
+    // links without the view, so later links never bring back an old one; the session keeps it for them.
+    const href = exploreHref({ ...query, view: shown === "list" ? "list" : undefined })
     if (href !== window.location.pathname + window.location.search)
       window.history.replaceState(window.history.state, "", href)
   }
 
-  // Phones: the shell fills the screen below where it starts; the snaps follow its height.
+  // Phones: the shell fills the screen below where it starts; the snaps follow its height and the first card.
   useLayoutEffect(() => {
     const el = stage.current!
     const media = window.matchMedia(PHONE)
     const fit = () => {
-      if (!media.matches) {
+      if (!media.matches || !hasMap) {
         sizes.current = null
-        el.style.removeProperty("--shell-h")
-        el.style.removeProperty("--sheet-half")
+        for (const name of ["--shell-h", "--sheet-h", SHEET_HALF]) el.style.removeProperty(name)
         return
       }
       const height = Math.max(
         320,
         window.innerHeight - (el.getBoundingClientRect().top + window.scrollY),
       )
-      // Where the first card's title ends, measured from the sheet's top as if the list were not scrolled.
-      const sheet = el.querySelector<HTMLElement>("[data-sheet]")!
-      const box = listEl.current
-      const first = box?.querySelector("h3")
-      const title = first
-        ? first.getBoundingClientRect().bottom -
-          sheet.getBoundingClientRect().top +
-          box!.scrollTop +
-          8
-        : 0
-      sizes.current = sheetSnaps(height, window.innerHeight, title)
+      const sheet = el.querySelector<HTMLElement>("[data-sheet]")!.getBoundingClientRect().top
+      const box = listEl.current!
+      const card = box.querySelector("[data-shop-card]")?.getBoundingClientRect()
+      const title = box.querySelector("[data-shop-card] h3")?.getBoundingClientRect()
+      const below = (y = 0) => y - sheet + box.scrollTop
+      sizes.current = sheetSnaps(height, window.innerHeight, {
+        top: below(card?.top ?? box.getBoundingClientRect().top),
+        title: below(title?.bottom) + 8,
+        bottom: below(card?.bottom ?? box.getBoundingClientRect().top),
+      })
       el.style.setProperty("--shell-h", `${height}px`)
-      el.style.setProperty("--sheet-half", `${sizes.current.half}px`)
+      el.style.setProperty(SHEET_HALF, `${sizes.current.half}px`)
+      // Narrow or short screens keep the zoom in the switch row at every snap (§3a "Controls").
+      el.toggleAttribute("data-compact", window.innerWidth < 375 || window.innerHeight < 700)
       const at = el.dataset.snap as Snap | undefined
       if (at) el.style.setProperty("--sheet-h", `${sizes.current[at]}px`)
     }
     fit()
-    // Again when the page above it changes (the filters once the page runs, a notice) and on resize and rotation.
+    // Again on resize and rotation, and when what sits above the shell changes (the filters once the page runs, a
+    // notice): those are watched rather than the page, which the shell's own height would change.
     const watch = new ResizeObserver(fit)
-    watch.observe(document.body)
+    for (let n = el.closest("section")?.previousElementSibling; n; n = n.previousElementSibling)
+      watch.observe(n)
     window.addEventListener("resize", fit)
     return () => {
       watch.disconnect()
       window.removeEventListener("resize", fit)
     }
-  }, [])
+    // A new search (another `query`) has another first card.
+  }, [hasMap, query])
 
   useLayoutEffect(() => {
     const el = stage.current!
     if (shell && sizes.current) el.style.setProperty("--sheet-h", `${sizes.current[snap]}px`)
-    else el.style.removeProperty("--sheet-h")
-  }, [shell, snap, phone])
+  }, [shell, snap])
 
-  // A marker tapped on the map (atlas-map.tsx, which also scrolls its card into the list): at least half.
+  // A marker tapped on the map (atlas-map.tsx): at least half, its card at the top of the list.
   useEffect(() => {
     const el = stage.current!
-    const raise = () => setChosen((c) => (c === "peek" ? "half" : c))
-    el.addEventListener("atlas:select", raise)
-    return () => el.removeEventListener("atlas:select", raise)
+    const onSelect = (e: Event) => {
+      if (!el.dataset.snap) return
+      setChosen((c) => (c === "peek" ? "half" : c))
+      const box = listEl.current!
+      const card = box.querySelector(
+        `[data-shop-card="${CSS.escape(String((e as CustomEvent).detail))}"]`,
+      )
+      if (card)
+        box.scrollTo({
+          top:
+            box.scrollTop + card.getBoundingClientRect().top - box.getBoundingClientRect().top - 8,
+        })
+    }
+    el.addEventListener(SELECT_EVENT, onSelect)
+    return () => el.removeEventListener(SELECT_EVENT, onSelect)
   }, [])
 
-  // A drag on the sheet never scrolls the page: only a list that can scroll takes it (COMPONENT-STATES §3a).
+  // In the shell a drag on the sheet never scrolls the page: only a list that can scroll takes it (§3a).
   useEffect(() => {
     const el = stage.current!
-    const guard = (e: TouchEvent) => {
-      if (!sizes.current || !e.cancelable) return
-      const box = listEl.current
-      const inList = box?.contains(e.target as Node)
-      if (!(inList && box!.scrollHeight > box!.clientHeight)) e.preventDefault()
-    }
     const sheet = el.querySelector<HTMLElement>("[data-sheet]")!
+    const guard = (e: TouchEvent) => {
+      if (!el.dataset.snap || !e.cancelable) return
+      const box = listEl.current!
+      if (!(box.contains(e.target as Node) && box.scrollHeight > box.clientHeight))
+        e.preventDefault()
+    }
     sheet.addEventListener("touchmove", guard, { passive: false })
     return () => sheet.removeEventListener("touchmove", guard)
   }, [])
@@ -183,54 +215,52 @@ export function ResultsShell({
     if ((e.target as Element).closest("a, select, input, summary, button:not([data-handle])"))
       return
     drag.current = {
-      id: e.pointerId,
-      y0: e.clientY,
-      h0: sizes.current[snap],
-      t: [[e.timeStamp, e.clientY]],
+      pointer: e.pointerId,
+      startY: e.clientY,
+      startHeight: sizes.current[snap],
+      trail: [[e.timeStamp, e.clientY]],
       moved: false,
     }
   }
+  const heightAt = (d: Drag, y: number, s: Record<Snap, number>) =>
+    Math.max(s.peek, Math.min(s.full, d.startHeight - (y - d.startY)))
   const onMove = (e: PointerEvent<HTMLElement>) => {
     const d = drag.current
     const s = sizes.current
-    if (!d || !s || e.pointerId !== d.id) return
-    const dy = e.clientY - d.y0
+    if (!d || !s || e.pointerId !== d.pointer) return
     if (!d.moved) {
-      if (Math.abs(dy) < 6) return
+      if (Math.abs(e.clientY - d.startY) < 6) return
       d.moved = true
       e.currentTarget.setPointerCapture(e.pointerId)
       stage.current!.dataset.dragging = ""
     }
-    stage.current!.style.setProperty(
-      "--sheet-h",
-      `${Math.max(s.peek, Math.min(s.full, d.h0 - dy))}px`,
-    )
-    d.t.push([e.timeStamp, e.clientY])
-    if (d.t.length > 6) d.t.shift()
+    stage.current!.style.setProperty("--sheet-h", `${heightAt(d, e.clientY, s)}px`)
+    d.trail.push([e.timeStamp, e.clientY])
+    if (d.trail.length > 6) d.trail.shift()
   }
   const onUp = (e: PointerEvent<HTMLElement>) => {
     const d = drag.current
     const s = sizes.current
-    if (!d || !s || e.pointerId !== d.id) return
+    if (!d || !s || e.pointerId !== d.pointer) return
     drag.current = null
     if (!d.moved) return
     dragged.current = true
     requestAnimationFrame(() => (dragged.current = false))
     delete stage.current!.dataset.dragging
-    const [t0, y0] = d.t[0]!
-    const [t1, y1] = d.t.at(-1)!
-    const speed = (y1! - y0!) / Math.max(1, t1! - t0!) // px per ms, down is positive
-    const height = Math.max(s.peek, Math.min(s.full, d.h0 - (e.clientY - d.y0)))
+    const [t0, y0] = d.trail[0]!
+    const [t1, y1] = d.trail.at(-1)!
+    const speed = (y1 - y0) / Math.max(1, t1 - t0) // px per ms, down is positive
+    const height = heightAt(d, e.clientY, s)
     // A flick goes to the next snap its way; otherwise the nearest.
     settle(
       Math.abs(speed) > 0.45
         ? speed < 0
-          ? (ORDER.find((k) => s[k] > height + 4) ?? "full")
-          : ([...ORDER].reverse().find((k) => s[k] < height - 4) ?? "peek")
-        : ORDER.reduce((a, k) => (Math.abs(s[k] - height) < Math.abs(s[a] - height) ? k : a)),
+          ? (SNAPS.find((k) => s[k] > height + 4) ?? "full")
+          : ([...SNAPS].reverse().find((k) => s[k] < height - 4) ?? "peek")
+        : SNAPS.reduce((a, k) => (Math.abs(s[k] - height) < Math.abs(s[a] - height) ? k : a)),
     )
   }
-  const zone = {
+  const dragZone = {
     onPointerDown: onDown,
     onPointerMove: onMove,
     onPointerUp: onUp,
@@ -249,13 +279,14 @@ export function ResultsShell({
     >
       {shell ? (
         <SegmentedControl
+          data-view-switch
           aria-label={m.viewLabel}
           options={[
             { value: "map", label: m.viewMap },
             { value: "list", label: m.viewList },
           ]}
           value={snap === "full" ? "list" : "map"}
-          onValueChange={(view) => settle(view === "list" ? "full" : "half")}
+          onValueChange={(next) => settle(next === "list" ? "full" : "half")}
           className="absolute top-3 left-3 z-(--z-map-controls) shadow-e1"
         />
       ) : null}
@@ -264,49 +295,59 @@ export function ResultsShell({
         className={cn(
           "md:contents",
           map &&
-            "max-md:absolute max-md:inset-x-0 max-md:bottom-0 max-md:z-(--z-sheet) max-md:flex max-md:h-[var(--sheet-h,50%)] max-md:flex-col max-md:rounded-t-(--r-sheet) max-md:border-t max-md:border-line max-md:bg-background max-md:shadow-e1 max-md:transition-[height] max-md:duration-(--t-base) max-md:ease-(--ease) in-data-dragging:transition-none",
+            "max-md:absolute max-md:inset-x-0 max-md:bottom-0 max-md:z-(--z-sheet) max-md:flex max-md:h-[var(--sheet-h,50%)] max-md:flex-col max-md:rounded-t-xl max-md:border-t max-md:border-line max-md:bg-background max-md:pb-[env(safe-area-inset-bottom)] max-md:shadow-e1 max-md:transition-[height] max-md:duration-(--t-base) max-md:ease-atlas in-data-dragging:transition-none",
         )}
       >
         {shell ? (
-          <button
-            type="button"
-            data-handle
-            aria-label={m.resizeResults}
-            aria-controls={LIST}
-            aria-expanded={snap === "full"}
-            className="absolute top-0 left-1/2 z-10 grid h-11 w-24 -translate-x-1/2 touch-none place-items-start justify-center pt-2"
-            onClick={() => {
-              if (!dragged.current) settle(ORDER[(ORDER.indexOf(snap) + 1) % ORDER.length]!)
-            }}
-            onKeyDown={(e) => {
-              const i = ORDER.indexOf(snap)
-              const next =
-                e.key === "ArrowUp"
-                  ? ORDER[i + 1]
-                  : e.key === "ArrowDown"
-                    ? ORDER[i - 1]
-                    : undefined
-              if (!next) return
-              e.preventDefault()
-              settle(next)
-            }}
-            {...zone}
-          >
-            <span aria-hidden="true" className="h-1 w-9 rounded-full bg-line" />
-          </button>
+          <>
+            <button
+              type="button"
+              data-handle
+              aria-label={m.resizeResults}
+              aria-controls={RESULTS_LIST}
+              aria-expanded={snap === "full"}
+              aria-describedby="sheet-state sheet-keys"
+              className="absolute top-0 left-1/2 z-10 grid h-11 w-24 -translate-x-1/2 touch-none place-items-start justify-center pt-2"
+              onClick={() => {
+                if (!dragged.current) settle(SNAPS[(SNAPS.indexOf(snap) + 1) % SNAPS.length]!)
+              }}
+              onKeyDown={(e) => {
+                const i = SNAPS.indexOf(snap)
+                const next =
+                  e.key === "ArrowUp"
+                    ? SNAPS[i + 1]
+                    : e.key === "ArrowDown"
+                      ? SNAPS[i - 1]
+                      : undefined
+                if (!next) return
+                e.preventDefault()
+                settle(next)
+              }}
+              {...dragZone}
+            >
+              <span aria-hidden="true" className="h-1 w-9 rounded-full bg-line" />
+            </button>
+            {/* The handle's state, said once per settle, and how to move it. */}
+            <span id="sheet-state" aria-live="polite" className="sr-only">
+              {m.sheetAt[snap]}
+            </span>
+            <span id="sheet-keys" className="sr-only">
+              {m.sheetKeys}
+            </span>
+          </>
         ) : null}
         <div
           className={cn(
             "[grid-area:head]",
             map && "max-md:touch-none max-md:px-4 max-md:pt-6 max-md:pb-2",
           )}
-          {...(shell ? zone : {})}
+          {...(shell ? dragZone : {})}
         >
           {head}
         </div>
         <div
           ref={listEl}
-          id={LIST}
+          id={RESULTS_LIST}
           className={cn(
             "[grid-area:list]",
             map &&

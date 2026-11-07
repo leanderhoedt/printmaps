@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest"
 import { sheetSnaps } from "../../components/discovery/results-shell"
 
 // Ticket 28 (COMPONENT-STATES §3a): the sheet's snaps on phones. At half the map band is at least 45% of a screen 812px
-// or taller and 40% of one 700px or shorter; half shows the first card's title where that leaves the band its share.
+// or taller and 40% of one 700px or shorter; half shows the first card whole where that leaves the band its share, and
+// peek the count and the first card's top edge.
 describe("sheetSnaps", () => {
   const phones = [
     [568, 380],
@@ -16,23 +17,31 @@ describe("sheetSnaps", () => {
 
   it("leaves the map band its share of the screen at half", () => {
     for (const [screen, stage] of phones)
-      for (const title of [120, 200, 320]) {
-        const { half } = sheetSnaps(stage, screen, title)
+      for (const [top, bottom] of [
+        [90, 180],
+        [90, 300],
+        [200, 460], // a tall head: the sort row, a scope note
+      ] as const) {
+        const { half } = sheetSnaps(stage, screen, { top, title: top + 40, bottom })
         const share = screen >= 812 ? 0.45 : 0.4
-        expect((stage - half) / screen, `${screen}px, title at ${title}`).toBeGreaterThanOrEqual(
+        expect((stage - half) / screen, `${screen}px, card to ${bottom}`).toBeGreaterThanOrEqual(
           share,
         )
       }
   })
 
-  it("shows the first card's title at half when the band allows it, at most 236px", () => {
-    expect(sheetSnaps(656, 844, 200).half).toBe(200)
-    expect(sheetSnaps(656, 844, 300).half).toBe(236)
+  it("shows the first card whole at half when the band allows it, and its top edge at peek", () => {
+    const card = { top: 120, title: 170, bottom: 260 }
+    expect(sheetSnaps(656, 844, card)).toMatchObject({ peek: 144, half: 268 }) // the card's bottom, 8px clear
+    // A tall card: half stops where the band keeps 45% of the screen.
+    expect(sheetSnaps(656, 844, { ...card, bottom: 500 }).half).toBeLessThanOrEqual(
+      656 - 0.45 * 844,
+    )
   })
 
   it("orders peek, half and near-full, near-full leaving a strip of map for the switch row", () => {
     for (const [screen, stage] of phones) {
-      const { peek, half, full } = sheetSnaps(stage, screen, 200)
+      const { peek, half, full } = sheetSnaps(stage, screen, { top: 90, title: 130, bottom: 300 })
       expect(peek).toBeLessThanOrEqual(half)
       expect(half).toBeLessThanOrEqual(full)
       expect(stage - full).toBeGreaterThanOrEqual(88)

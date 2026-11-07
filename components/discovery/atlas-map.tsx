@@ -26,6 +26,7 @@ import {
 } from "@/lib/map/atlas-style"
 import { boxKm2, CITY_LEVEL_SHARE, MAX_BOX_DEG2, outwardBox, type Box } from "@/lib/discovery/query"
 import { groupMarkers } from "@/lib/map/clusters"
+import { SELECT_EVENT, SHEET_HALF } from "@/lib/map/shell"
 import type { MapShop } from "@/lib/map/shops"
 import { format, messages } from "@/lib/messages"
 import { cardTitle, underlineLink } from "@/lib/surface"
@@ -62,7 +63,7 @@ const CLUSTER_RADIUS = 52
  */
 const paddingFor = (narrow: boolean, sheet = 0) =>
   sheet
-    ? { top: 72, right: 64, bottom: sheet + 48, left: 40 }
+    ? { top: 100, right: 64, bottom: sheet + 48, left: 40 } // the switch row, and a marker's body above its point
     : narrow
       ? { top: 40, right: 64, bottom: 136, left: 40 }
       : { top: 104, right: 72, bottom: 48, left: 48 }
@@ -234,8 +235,9 @@ export function AtlasMap({
   const fitted = useRef(false)
   const keepCamera = useRef(false)
   // Where the controls sit, fixed when the map is made (they stay in their corners).
-  const insets = useRef(paddingFor(false))
-  const sheetHalf = useRef(0)
+  // What covers the map now: the shell's sheet at half changes with each search's first card, so it is read each time.
+  const sheetNow = useRef<() => number>(() => 0)
+  const insets = useRef<() => Padding>(() => paddingFor(false))
   // A visitor's move in flight: a view from the link waits for it.
   const gesture = useRef(false)
   // What the markers carried when they were rebuilt (the results followed the map): the selected shop, the cluster
@@ -259,10 +261,10 @@ export function AtlasMap({
     let map: MapLibreMap
     const narrow = root.clientWidth < NARROW_MAP
     // The phone shell's sheet at half (results-shell.tsx sets it before the map loads); 0 elsewhere.
-    const sheet = parseFloat(getComputedStyle(root).getPropertyValue("--sheet-half")) || 0
-    const padding = paddingFor(narrow, sheet)
-    insets.current = padding
-    sheetHalf.current = sheet
+    sheetNow.current = () => parseFloat(getComputedStyle(root).getPropertyValue(SHEET_HALF)) || 0
+    insets.current = () => paddingFor(narrow, sheetNow.current())
+    const sheet = sheetNow.current()
+    const padding = insets.current()
     try {
       map = new MapLibreMap({
         container: root,
@@ -328,7 +330,7 @@ export function AtlasMap({
     map.on("moveend", () => {
       if (!gesture.current) return
       gesture.current = false
-      const [west, south, east, north] = unobstructed(map, padding)
+      const [west, south, east, north] = unobstructed(map, insets.current())
       const fits = (east - west) * (north - south) <= MAX_BOX_DEG2
       if (moved.current?.(fits ? [west, south, east, north] : null)) keepCamera.current = true
     })
@@ -360,7 +362,7 @@ export function AtlasMap({
     if (!map || !loaded || !root) return
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     const narrow = root.clientWidth < NARROW_MAP
-    const padding = insets.current
+    const padding = insets.current()
     // New results without a view in the link (another page, another order): show them all, as a new map would. Not
     // those that follow the visitor's own move, such as zooming out past the widest view a search takes.
     const keep = keepCamera.current
@@ -452,7 +454,7 @@ export function AtlasMap({
         map.easeTo({
           duration: 0,
           center: at,
-          offset: [0, root.clientHeight * 0.22 - sheetHalf.current / 2], // above the sheet in the phone shell
+          offset: [0, root.clientHeight * 0.22 - sheetNow.current() / 2], // above the sheet in the phone shell
         })
       const up: Offset = [0, -above]
       const down: Offset = [0, above]
@@ -510,24 +512,15 @@ export function AtlasMap({
       closePopup()
       const chosen = id ? markers.get(id) : undefined
       if (!chosen) return
-      // The phone shell raises its sheet and shows the card (results-shell.tsx).
+      // The phone shell raises its sheet and brings up the card (results-shell.tsx).
       if (from === "marker")
-        root.dispatchEvent(new CustomEvent("atlas:select", { bubbles: true, detail: id }))
+        root.dispatchEvent(new CustomEvent(SELECT_EVENT, { bubbles: true, detail: id }))
       // Side by side, bring its card into view; stacked, the card is below the map and the popover has the same
       // actions, so the page stays where the visitor is looking.
-      const card = document.querySelector(`[data-shop-card="${CSS.escape(chosen.shop.id)}"]`)
       if ((from === "marker" || from === "list") && window.matchMedia(SIDE_BY_SIDE).matches)
-        card?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" })
-      // The phone shell's sheet (results-shell.tsx) scrolls only itself: the card goes to the top of its list.
-      const sheet = card?.closest("#results-list")
-      if (from === "marker" && sheetHalf.current && card && sheet)
-        sheet.scrollTo({
-          top:
-            sheet.scrollTop +
-            card.getBoundingClientRect().top -
-            sheet.getBoundingClientRect().top -
-            8,
-        })
+        document
+          .querySelector(`[data-shop-card="${CSS.escape(chosen.shop.id)}"]`)
+          ?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" })
       // A shop chosen from a cluster's list has no marker of its own on screen: its popover points at the cluster.
       const visible = chosen.el.style.display !== "none"
       const at = visible
@@ -568,7 +561,7 @@ export function AtlasMap({
     const layout = () => {
       for (const c of clusters.splice(0)) c.marker.remove()
       // A city-level marker under the 25% rule steps out, and joins no cluster.
-      const km2 = boxKm2(unobstructed(map, padding))
+      const km2 = boxKm2(unobstructed(map, insets.current()))
       const placed = shops.filter((shop) => {
         const out = tooClose(shop, km2)
         if (out) markers.get(shop.id)!.el.style.display = "none"
@@ -618,9 +611,12 @@ export function AtlasMap({
             0,
             ...members.map((x) => (x.shop.placeKm2 ?? 0) * CITY_LEVEL_SHARE * 1.1),
           )
-          const room = need ? Math.log2(boxKm2(unobstructed(map, padding)) / need) / 2 : Infinity
+          const room = need
+            ? Math.log2(boxKm2(unobstructed(map, insets.current())) / need) / 2
+            : Infinity
           const bounds = boundsOf(members.map((x) => x.shop))
-          const fit = map.cameraForBounds(bounds, { padding })?.zoom ?? map.getMaxZoom()
+          const fit =
+            map.cameraForBounds(bounds, { padding: insets.current() })?.zoom ?? map.getMaxZoom()
           const target = Math.min(map.getMaxZoom(), map.getZoom() + room, fit)
           // Zoom in when that gets closer and parts them there (each level doubles screen distances); otherwise list.
           if (
@@ -629,7 +625,7 @@ export function AtlasMap({
           )
             map.fitBounds(
               bounds,
-              { padding, maxZoom: target, animate: !reduce },
+              { padding: insets.current(), maxZoom: target, animate: !reduce },
               { originalEvent: e }, // the visitor's zoom: the results follow it
             )
           else openList(cluster)
@@ -725,9 +721,9 @@ export function AtlasMap({
   useEffect(() => {
     const map = live.current
     if (!map || !loaded || !view || gesture.current) return
-    const now = unobstructed(map, insets.current)
+    const now = unobstructed(map, insets.current())
     if (now.every((v, i) => Math.abs(v - view[i]!) < 0.002)) return
-    map.fitBounds(view, { padding: insets.current, animate: false })
+    map.fitBounds(view, { padding: insets.current(), animate: false })
   }, [view, loaded])
 
   // MapLibre makes this element `position: relative`, so it takes its size from the slot, not from inset.

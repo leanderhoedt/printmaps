@@ -547,8 +547,9 @@ body:has([data-slot="dialog-content"][data-state="open"])
   font-family: var(--font-sans);
 }
 /* The phone shell (ticket 28, COMPONENT-STATES §3a, results-shell.tsx): the controls ride the results sheet's top edge
-   and move with its snaps, never under it; at near-full the zoom joins the Map | List row over the strip of map and the
-   scale steps aside, so the credit stays readable. */
+   and move with its snaps, never under it; at near-full, and at every snap on narrow or short screens (`data-compact`),
+   the zoom joins the Map | List row over the map and the scale steps aside, so the credit stays readable. When the map
+   cannot load, the sheet stands near-full under the "Map unavailable" note and the switch and handle step aside. */
 @media (max-width: 767px) {
   .results-shell .atlas-map :is(.maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left) {
     bottom: var(--sheet-h, 0px);
@@ -559,18 +560,31 @@ body:has([data-slot="dialog-content"][data-state="open"])
     :is(.maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left) {
     transition: none;
   }
-  .results-shell[data-snap="full"] .atlas-map .maplibregl-ctrl-bottom-right {
+  .results-shell:is([data-snap="full"], [data-compact]) .atlas-map .maplibregl-ctrl-bottom-right {
     top: 0;
     bottom: auto;
   }
-  .results-shell[data-snap="full"] .atlas-map .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group {
+  .results-shell:is([data-snap="full"], [data-compact])
+    .atlas-map
+    .maplibregl-ctrl-bottom-right
+    .maplibregl-ctrl-group {
     display: flex;
   }
-  .results-shell[data-snap="full"] .atlas-map .maplibregl-ctrl-group button + button {
+  .results-shell:is([data-snap="full"], [data-compact])
+    .atlas-map
+    .maplibregl-ctrl-group
+    button
+    + button {
     border-top: 0;
     border-left: var(--bw-hair) solid var(--line);
   }
   .results-shell[data-snap="full"] .atlas-map .maplibregl-ctrl-scale {
+    display: none;
+  }
+  .results-shell:has(.atlas-map[data-state="failed"]) [data-sheet] {
+    height: calc(100% - 8rem);
+  }
+  .results-shell:has(.atlas-map[data-state="failed"]) :is([data-view-switch], [data-handle]) {
     display: none;
   }
 }
