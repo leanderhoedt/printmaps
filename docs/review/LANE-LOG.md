@@ -1567,3 +1567,34 @@ Content: ticket 41 (`.scratch/atlas-v1/issues/41-capability-pages.md`), the "SEO
 | `yaml` a dev dependency; a parse per request; a non-list file; no capability 503 test; the sitemap and the page counted apart; "the map shows them all"; no sort note; copy not in COPY.md; risograph's 404 not noted | Low | Fixed |
 
 Changed tests: new `tests/e2e/capabilities.spec.ts` (5), new `tests/unit/list-pages.test.ts` (4), new `tests/integration/list-pages.test.ts` (2), `tests/integration/proxy-unavailable.test.ts` (the capability matcher and 503).
+
+## t32-nomination-review
+
+Content: ticket 32 (`.scratch/atlas-v1/issues/32-nomination-review.md`), the "claims and moderation" priority.
+
+- `/admin/nominations` is the queue: waiting nominations oldest first, then the 50 latest decisions. A nomination's page shows what was submitted, its duplicate signals and whether the submitter asked to hear back, never the address.
+- An editor approves a nomination into a private, city-level draft listing without a map point, and lands on it, or rejects it. Each decision takes a reason and an optional internal note that never leaves the admin pages.
+- A rejection mails its reason to a submitter who asked. Publishing a nominated draft mails "Your print shop profile is live", once.
+- Migration 0012: a NOLOGIN `nomination_reviewer` owns three security definer functions, which `atlas_app` may execute. Each runs the staff check first. `check_listing_staff` now runs with its owner's rights, so the reviewer reads no session token. The migration is reversible, with the rollback written in it.
+
+| Field | Value |
+|---|---|
+| Commits | `71d3b71` (build); `8de3ef4` (review fixes); this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1) | On `71d3b71`: full e2e 917 passed, 653 skipped, 0 failed. On `8de3ef4`: `pnpm check` 0 (313 unit); `pnpm test:integration` 0 (160); `pnpm test:db` PASS; `pnpm budget` 0; `pnpm secrets:scan` no leaks. Full e2e on `8de3ef4`: 864 passed, 52 failed, 652 skipped, 2 did not run, in 4.6 h, on a machine loaded by other projects' containers and a stray `gs` process (load average 10–15; none of it ours, left alone). The 52 were timeouts across untouched areas (map, design system, sign-in, phone shell). Rerun on the same commit: `--last-failed --no-deps` 53 passed, 1 skipped (1.1 min), and the `publishing` project alone 2 passed. So every test passed in one of the two runs; no test changed between them |
+| JS budget (docs/06) | `/admin/nominations` and `/admin/nominations/[id]` are new routes: baselines recorded with `pnpm budget --update` (204,197 and 204,758 bytes) |
+| Review | Two axes, one pass: no critical or high. Mediums fixed or recorded: the queue's order was not guaranteed and its test could not fail; the reviewer role copied the staff check's reads of every session token; the notice is marked told before sending (recorded: at most once); no `sources` row for the draft (recorded) |
+| Landed | By `but land t32-nomination-review --yes` after `but pull --check` |
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| Queue order rested on `union all` arm order; its test was tautological | Medium | One query with an explicit order; the test asserts both halves and their order |
+| `nomination_reviewer` read `auth.session` tokens and staff tables to run an invoker's-rights check | Medium | `check_listing_staff` is `security definer` (owner `listing_publisher`); the reviewer has EXECUTE only (pgTAP allowlist) |
+| "Profile live" marked before it is sent, so a failure is never retried | Medium | Recorded as at-most-once in the ticket; the editor sees "could not be sent"; a resend tool waits for the mail provider (DP-29) |
+| "Self-report source" not created; S2's `shop_revisions` | Medium | Recorded: listings have no source column; provenance is `submissions.shop_id` and the audit event; revisions are 38's |
+| Slug race returned a 500 | Low | Retried with the next number |
+| Rejected badge muted, not the error outline | Low | `destructive` (COMPONENT-STATES §3) |
+| Mail cut a 500-character reason at 300 | Low | `{reason}` keeps 500 |
+| Tautological mail check; `liveNotices` refusal untested; e2e prefix shared with an integration cleanup | Low | Fixed |
+| 403 for non-editors; copy and ROLES records; approval sends nothing; whole-queue reads; `text-link` class repeated | Low | Recorded (D-043's 404 for non-staff; COPY §11/§14 and ROLES.md on the lane; the rest in the ticket) |
+
+Changed tests: new `tests/integration/nomination-review.test.ts` (7), new `tests/e2e/nomination-publishing.spec.ts` (1, `publishing` project), `tests/e2e/admin.spec.ts` (the sweep and the no-role 404), `tests/unit/mail-templates.test.ts`, `db/tests/public_access.test.sql`, `tests/integration/listings.test.ts` (shared `tests/support/staff-session.ts`), `tests/integration/nominations.test.ts` (cleanup of its upper-case rows).

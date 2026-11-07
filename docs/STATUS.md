@@ -539,9 +539,21 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
     - `pnpm secrets:scan` no leaks.
   - **Owner action needed:** approve taxonomy definitions (`approved: { by, date }` in `content/taxonomy/*.yaml`, D-035). That makes a capability with 3 known shops indexable; the ticket stays `ready-for-human` until then.
   - **FR states:** FR-039 (capabilities) is implemented and waits on approved definitions; FR-037's definitions show in demo mode only, labelled.
+- **Ticket 41 landed** (main `e4c21a2`).
+- **Ticket 32:** editors review nominations (lane `t32-nomination-review`).
+  - **What it does.** `/admin/nominations` lists suggestions; an editor approves one into a private draft listing or rejects it, with a reason and an optional internal note. A submitter who asked gets the rejection's reason, or, once the draft is published, "Your print shop profile is live". Migration 0012 adds the NOLOGIN `nomination_reviewer`.
+  - **Checks on `8de3ef4`:**
+    - `pnpm check` 0 (313 unit);
+    - `pnpm test:integration` 0 (160);
+    - `pnpm test:db` PASS;
+    - e2e: a full run under heavy load from other projects (4.6 h) had 52 timeouts in untouched areas; all 52 and the `publishing` project then passed on the same commit (LANE-LOG). The full run on `71d3b71`, before the review fixes, was 917 passed, 0 failed;
+    - `pnpm budget` 0 (two new routes' baselines recorded);
+    - `pnpm secrets:scan` no leaks.
+  - **Owner decisions open:** the drafts in COPY §11 ("About your suggestion") and §14; whether an approval should mail the submitter before publishing.
+  - **FR states:** FR-034 (the nominations queue), FR-035 (approve or reject with notes, time and audit) and FR-023 (notices without internal notes) are implemented for nominations; corrections, claims and media queues are 38, 39 and later.
 - **Next, by the owner's priorities of 2026-11-07** ("filters; responsive map; social images; SEO pages; claims and moderation; Instagram templates; PREPTA owner tools and analytics; final readiness"):
   - responsive map: 20, 28 and 18 done; 34 (landscape phones, safe areas) next in that line; 22 (production tiles) waits on the owner's tile decision;
-  - social images: 29 done; SEO pages: 30 done, 40 and 41 built (Ghent's intro and the definitions await approval); claims and moderation: 32, 33, 39; text search 12 (blocks 19 and 23);
+  - social images: 29 done; SEO pages: 30 done, 40 and 41 built (Ghent's intro and the definitions await approval); claims and moderation: 32 built, then 33 and 39; text search 12 (blocks 19 and 23);
   - owner decisions open: production map tiles; page links or an appending "Show more"; ticket 90's priority; the copy drafts in COPY §5 and §14; ADR-free note in docs/02 rule 9 (native fallback for the filters) for awareness.
 - **External launch requirements, unchanged:** hosted sign-in, Turnstile, SMTP and staff MFA on the hosted stack; production map tiles; domain and legal; production deployment and credentials (owner approval).
 
