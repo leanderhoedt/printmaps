@@ -183,6 +183,14 @@ test("a box names the city-level listings it leaves out, per place (TEST-SEAMS S
   expect(await ok(request, "place=ghent")).not.toHaveProperty("cityLevelOutside")
 })
 
+test("with a box the box is the scope, as on Explore: a Ghent search in a view of Antwerp lists Antwerp", async ({
+  request,
+}) => {
+  const answer = await ok(request, "place=ghent&bbox=4.35,51.18,4.45,51.26")
+  expect(answer.items.map((i) => i.id)).toContain(D(12)) // about 50 km from Ghent, past its 15 km scope
+  expect(answer).toMatchObject({ place: "ghent", radiusKm: null })
+})
+
 test("radiusKm compares the ranking distance: city-level D10 joins Brussels' search at its expected distance", async ({
   request,
 }) => {

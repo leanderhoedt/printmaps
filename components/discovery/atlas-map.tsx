@@ -529,9 +529,10 @@ export function AtlasMap({
         clusterListContent(
           cluster.ids.map((id) => markers.get(id)!.shop),
           (shop) => select(shop.id, "list"),
-          Math.max(132, root.clientHeight / 2), // three rows at least
+          // Three rows at least; on a narrow map the popover opens above a point brought low, so it stays short.
+          narrow ? 132 : Math.max(132, root.clientHeight / 2),
         ),
-        () => {},
+        () => (listed = null), // closed by the visitor: not reopened when the results follow the map
         cluster.el,
         centre,
       )
@@ -547,6 +548,8 @@ export function AtlasMap({
         if (out) markers.get(shop.id)!.el.style.display = "none"
         return !out
       })
+      // A selected city-level shop that steps out takes its popover with it (with the toggle off, the list keeps it).
+      if (selected && !placed.some((shop) => shop.id === selected)) select(null, "map")
       const points = placed.map((shop) => ({ id: shop.id, ...map.project([shop.lng, shop.lat]) }))
       for (const ids of groupMarkers(points, CLUSTER_RADIUS)) {
         const members = ids.map((id) => markers.get(id)!)
@@ -593,11 +596,10 @@ export function AtlasMap({
           const bounds = boundsOf(members.map((x) => x.shop))
           const fit = map.cameraForBounds(bounds, { padding })?.zoom ?? map.getMaxZoom()
           const target = Math.min(map.getMaxZoom(), map.getZoom() + room, fit)
-          // Zoom in while that gets closer and some zoom could part them (each level doubles screen distances);
-          // otherwise list them.
+          // Zoom in when that gets closer and parts them there (each level doubles screen distances); otherwise list.
           if (
             target - map.getZoom() >= 0.25 &&
-            spread * 2 ** (map.getMaxZoom() - map.getZoom()) >= CLUSTER_RADIUS
+            spread * 2 ** (target - map.getZoom()) >= CLUSTER_RADIUS
           )
             map.fitBounds(
               bounds,

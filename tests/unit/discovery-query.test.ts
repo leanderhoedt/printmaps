@@ -284,6 +284,8 @@ describe("parseApiQuery", () => {
     ).toMatchObject({
       search: { radiusKm: null, sort: "name", pageSize: 2, bbox: [3.65, 51, 3.8, 51.1] },
     })
+    // With a box the box is the scope, as on Explore (ticket 20): no default radius.
+    expect(api("place=ghent&bbox=3.65,51,3.8,51.1")).toMatchObject({ search: { radiusKm: null } })
     expect(api(`sort=name&cursor=${encodeCursor(NAME_CURSOR)}`)).toMatchObject({
       search: { cursor: NAME_CURSOR },
     })

@@ -303,9 +303,10 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
             </div>
             <div className="grid content-start gap-6 [grid-area:list]">
               {view && !shops.length ? (
-                // An empty view keeps the map and the notes above. When nothing matches anywhere either, it is the
-                // zero-results state (COPY §5 "Empty view" is for shops that match outside the view).
-                everyMatch ? (
+                // An empty view keeps the map and the notes above. When nothing matches anywhere either, and the view
+                // leaves no city-level shop out, it is the zero-results state (COPY §5 "Empty view" is for shops that
+                // match outside the view).
+                everyMatch || leftOut.length ? (
                   <EmptyPanel seed="explore-view" title={m.emptyView}>
                     <div className="flex flex-wrap gap-3">
                       {widens ? (
@@ -317,11 +318,13 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                           </Link>
                         </Button>
                       ) : null}
-                      <Button asChild variant="outline">
-                        <Link href={exploreHref(withoutView)}>
-                          {m.showAll.replace("{n}", String(everyMatch))}
-                        </Link>
-                      </Button>
+                      {everyMatch ? (
+                        <Button asChild variant="outline">
+                          <Link href={exploreHref(withoutView)}>
+                            {m.showAll.replace("{n}", String(everyMatch))}
+                          </Link>
+                        </Button>
+                      ) : null}
                     </div>
                   </EmptyPanel>
                 ) : (

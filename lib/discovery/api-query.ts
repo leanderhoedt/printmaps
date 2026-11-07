@@ -157,7 +157,8 @@ export function parseApiQuery(
   return {
     search: {
       place,
-      radiusKm: !place || p.radiusKm === "all" ? null : (p.radiusKm ?? DEFAULT_SCOPE),
+      // With a box the box is the scope, as on Explore (ticket 20); the place still anchors the distance.
+      radiusKm: !place || p.bbox || p.radiusKm === "all" ? null : (p.radiusKm ?? DEFAULT_SCOPE),
       sort: p.sort,
       pageSize: p.pageSize,
       cursor: p.cursor,
