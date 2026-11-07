@@ -147,8 +147,10 @@ describe("Explore search (S1)", () => {
       "id",
       "marker_lat",
       "marker_lng",
+      "name_key",
+      "remaining",
       "total",
-    ]) // and where the marker goes (ticket 11)
+    ]) // and where the marker goes (ticket 11), and the keys and count a page needs (ticket 15)
     const [count] = await db.asPublic(
       "select * from public.search_scope_counts('ghent', array[15])",
     )
@@ -295,6 +297,126 @@ describe("Map markers (ticket 11)", () => {
       expect(at.get(D(14))).toBeNull()
     } finally {
       await db.asAdmin("update public.shops set location_precision = 'city' where id = $1", [D(14)])
+    }
+  })
+})
+
+// Ticket 15 (FR-046, FR-008, FR-011; TEST-SEAMS S1): the search pages by keyset on its own order keys (ranking distance,
+// normalised name, id; "name" drops the distance), so pages never overlap or skip, even when listings change between
+// two pages. A box takes longitude first and holds a city-level listing only under ADR-0005 §5.
+describe("Pages, sort and box (ticket 15)", () => {
+  type Row = Ranked & { name_key: string; remaining: number }
+  type Page = {
+    place?: string
+    km?: number | null
+    byName?: boolean
+    limit?: number
+    after?: Row
+    bbox?: number[]
+  }
+  const page = (p: Page) =>
+    db.asPublic<Row>(
+      `select * from public.search_shops(place_slug => $1, result_limit => $2, within_km => $3, by_name => $4,
+         after_distance_m => $5, after_name_key => $6, after_id => $7, bbox => $8)`,
+      [
+        p.place ?? "",
+        p.limit ?? 50,
+        p.km ?? null,
+        p.byName ?? false,
+        p.after?.distance_m ?? null,
+        p.after?.name_key ?? null,
+        p.after?.id ?? null,
+        p.bbox ?? null,
+      ],
+    )
+  /** Every page of `limit` rows from `after`, followed by keyset to the end. */
+  const walk = async (p: Page) => {
+    const pages: Row[][] = []
+    for (let after = p.after; pages.length < 50; ) {
+      const rows = await page({ ...p, after })
+      if (!rows.length) break
+      pages.push(rows)
+      after = rows.at(-1)
+    }
+    return pages
+  }
+  const GHENT_BOX = [3.65, 51.0, 3.8, 51.1]
+
+  it("pages of two concatenate to the whole list, without a repeat or a gap, in every order", async () => {
+    for (const p of [
+      { place: "ghent" },
+      { place: "ghent", byName: true },
+      { place: "" },
+      { place: "brussels", km: 60 },
+      { place: "ghent", km: 15, byName: true },
+    ]) {
+      const all = await page(p)
+      const pages = await walk({ ...p, limit: 2 })
+      expect(
+        pages.flat().map((r) => r.id),
+        JSON.stringify(p),
+      ).toEqual(all.map((r) => r.id))
+      // The total is the whole scope on every page; what remains shrinks by the page before.
+      expect(pages.flat().every((r) => Number(r.total) === all.length)).toBe(true)
+      expect(pages.map((rows) => Number(rows[0]!.remaining))).toEqual(
+        pages.map((_, i) => all.length - 2 * i),
+      )
+    }
+  })
+
+  it("sorts by normalised name, then id, on request, and still reports the ranking distance", async () => {
+    const rows = await page({ place: "ghent", byName: true })
+    const keys = rows.map((r) => r.name_key)
+    expect(keys).toEqual([...keys].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)))
+    expect(rows.every((r) => r.distance_m !== null)).toBe(true)
+    expect(rows.map((r) => r.id).sort()).toEqual((await page({ place: "ghent" })).map((r) => r.id).sort())
+  })
+
+  it("continues after the last row it showed when listings are suppressed between two pages", async () => {
+    const all = (await page({ place: "ghent" })).map((r) => r.id)
+    const first = await page({ place: "ghent", limit: 4 })
+    const [gone, later] = [all[1]!, all[6]!] // one on the first page, one still to come
+    await db.asAdmin("update public.shops set listing_status = 'suppressed' where id = any($1)", [[gone, later]])
+    try {
+      const rest = (await walk({ place: "ghent", limit: 4, after: first.at(-1) })).flat().map((r) => r.id)
+      expect(rest).toEqual(all.slice(4).filter((id) => id !== later))
+    } finally {
+      await db.asAdmin("update public.shops set listing_status = 'published' where id = any($1)", [[gone, later]])
+    }
+  })
+
+  it("takes a box as longitude, latitude: Ghent's box lists Ghent and no Liège; swapped, it lists none", async () => {
+    const ids = (await page({ bbox: GHENT_BOX })).map((r) => r.id)
+    for (const n of [1, 7, 9, 3, 10, 14]) expect(ids, `D${n}`).toContain(D(n))
+    expect(ids).not.toContain(D(11))
+    expect(ids).not.toContain(D(13))
+    expect(await page({ bbox: [51.0, 3.65, 51.1, 3.8] })).toEqual([])
+  })
+
+  it("holds a city-level listing in a box only with its place's reference point in it and a quarter of its area in view", async () => {
+    // Ghent: 156 km². Around the reference point (3.725, 51.054), a box of about 1.4 × 2.2 km covers 2%.
+    const close = (await page({ bbox: [3.715, 51.044, 3.735, 51.064] })).map((r) => r.id)
+    expect(close).not.toContain(D(10))
+    expect(close).not.toContain(D(14))
+    // A box that covers Ghent's own shops but not its reference point holds no city-level listing either.
+    const off = (await page({ bbox: [3.6, 50.9, 3.72, 51.04] })).map((r) => r.id)
+    expect(off).not.toContain(D(10))
+  })
+
+  it("never places a listing in a box by its stored private point", async () => {
+    const [before] = await db.asAdmin<{ location: string }>(
+      "select location::text from public.shops where id = $1",
+      [D(14)],
+    )
+    await db.asAdmin(
+      "update public.shops set location = 'SRID=4326;POINT(4.4025 51.2194)' where id = $1", // Antwerp
+      [D(14)],
+    )
+    try {
+      expect((await page({ bbox: [4.2, 51.1, 4.6, 51.35] })).map((r) => r.id)).not.toContain(D(14))
+      expect((await page({ bbox: GHENT_BOX })).map((r) => r.id)).toContain(D(14))
+    } finally {
+      await db.asAdmin("update public.shops set location = $2 where id = $1", [D(14), before!.location])
     }
   })
 })

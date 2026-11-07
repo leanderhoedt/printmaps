@@ -129,7 +129,7 @@ select results_eq($$
     ('atlas_app', 'take_sign_in_slot(text,text)'),
     ('atlas_operator', 'setup_code_hash(text)'),
     ('atlas_public', 'search_scope_counts(text,integer[])'),
-    ('atlas_public', 'search_shops(text,integer,integer)'),
+    ('atlas_public', 'search_shops(text,integer,integer,boolean,double precision,text,uuid,double precision[])'),
     ('staff_registrar', 'register_staff_factor(uuid,text,uuid)'),
     ('staff_registrar', 'setup_code_hash(text)'),
     ('staff_registrar', 'setup_code_valid(uuid,text)') $$,
