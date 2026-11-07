@@ -4,6 +4,7 @@ import { searchShops } from "../../lib/discovery/search"
 import { changeStatus, setPrecision, staffListings, type Actor } from "../../lib/listings"
 import { isPublishedSlug } from "../../lib/shops/listing-status"
 import { testDb } from "../support/db"
+import { staffSession } from "../support/staff-session"
 
 // Ticket 25 (FR-019, FR-034, FR-035, FR-048, FR-049, FR-053; TEST-SEAMS S2, S4): editors publish, suppress and restore
 // listings and change their precision through lib/listings and the functions of migration 0009. Only staff holding a
@@ -16,31 +17,8 @@ const EDITOR = "c0000000-0000-4000-8000-000000000002"
 const STRANGER = "c0000000-0000-4000-8000-000000000005"
 const REASON = "Checked against the shop's own website"
 
-/** A Better Auth session for the account, stepped up with a registered factor unless told otherwise. */
-async function session(
-  userId: string,
-  { stepUp = true, registered = true, createdAgo = "1 minute", expiresIn = "1 day" } = {},
-): Promise<Actor & { sessionId: string }> {
-  const token = `t25-${userId}-${Math.random()}`
-  const [s] = await db.asAdmin<{ id: string }>(
-    `insert into auth.session ("expiresAt", "createdAt", token, "userId")
-     values (now() + $1::interval, now() - $2::interval, $3, $4) returning id`,
-    [expiresIn, createdAgo, token, userId],
-  )
-  if (stepUp) {
-    const [f] = await db.asAdmin<{ id: string }>(
-      `insert into public.staff_factors (user_id, secret_ciphertext, registered_at)
-       values ($1, 'sealed', case when $2 then now() end)
-       on conflict (user_id) do update set registered_at = excluded.registered_at returning id`, // one per account
-      [userId, registered],
-    )
-    await db.asAdmin(
-      "insert into public.staff_step_ups (session_id, user_id, factor_id) values ($1, $2, $3)",
-      [s!.id, userId, f!.id],
-    )
-  }
-  return { userId, sessionToken: token, sessionId: s!.id }
-}
+const session = (userId: string, options?: Parameters<typeof staffSession>[3]) =>
+  staffSession(db, "t25", userId, options)
 let editor: Actor
 beforeAll(async () => {
   editor = await session(EDITOR)

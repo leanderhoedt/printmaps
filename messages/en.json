@@ -110,6 +110,10 @@
       "subject": "We received your correction for {shop}",
       "body": "Thank you for your correction to the listing of {shop}. An editor reviews every change before it is published."
     },
+    "nominationNotAdded": {
+      "subject": "About your suggestion",
+      "body": "An editor reviewed your suggestion for Print Shop Atlas and did not add it.\n\nReason: {reason}\n\nYou're receiving this because you asked to hear about your suggestion."
+    },
     "profileLive": {
       "subject": "Your print shop profile is live on Print Shop Atlas",
       "body": "The listing of {shop} is now published on Print Shop Atlas.\n\n{link}\n\nSee something wrong? Every listing can be corrected from its page."
@@ -450,7 +454,7 @@
     "sessionEnds": "This admin session ends at {time} UTC, 12 hours after you signed in. Then sign in again.",
     "queuesTitle": "Queues",
     "queuesEmptyTitle": "No queues yet.",
-    "queuesEmptyBody": "Nominations, claims and corrections appear here as their review tools are built.",
+    "queuesEmptyBody": "Claims and corrections appear here as their review tools are built.",
     "mfaLink": "Two-step verification",
     "signOut": "Sign out",
     "mfaRequiredTitle": "Two-step verification required.",
@@ -536,12 +540,67 @@
         "publish": "Published. The listing is public now.",
         "suppress": "Suppressed. The listing is gone from every public page.",
         "restore": "Restored. The listing is public again.",
-        "precision": "Precision changed."
+        "precision": "Precision changed.",
+        "approved": "Nomination approved. This draft listing stays private until you publish it."
+      },
+      "notice": {
+        "sent": "The submitter who asked to hear back was emailed that the profile is live.",
+        "failed": "The email telling the submitter that the profile is live could not be sent."
       },
       "errors": {
         "conflict": "Someone changed this listing a moment ago. Check its status below and try again.",
         "invalid": "That change isn't possible. Give a reason of 3 to 500 characters, and record a map point before showing an exact address.",
         "refused": "Your session can't make this change. Enter a code at two-step verification and try again."
+      }
+    },
+    "nominations": {
+      "link": "Nominations",
+      "linkBody": "Review suggested shops: approve one as a private draft listing, or reject it with a reason.",
+      "queueCount": "{n} waiting",
+      "title": "Nominations",
+      "lede": "Approve a suggestion into a private draft listing, or reject it. Every decision needs a reason and is logged with your account and the time.",
+      "pendingTitle": "Waiting",
+      "pendingEmpty": "No nomination is waiting.",
+      "decidedTitle": "Decided recently",
+      "decidedEmpty": "No decision yet.",
+      "status": {
+        "pending": "Waiting",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "review": "Review {name}",
+      "back": "All nominations",
+      "suggested": "Suggested on {date} for {place}",
+      "website": "Website",
+      "identification": "How to identify it",
+      "context": "Context",
+      "notGiven": "Not given",
+      "wantsUpdates": "The submitter asked to hear about the decision.",
+      "noUpdates": "The submitter did not ask to hear back.",
+      "duplicateOf": "Same name in the same place, or the same website, as an earlier nomination.",
+      "earlier": "Open the earlier nomination",
+      "hinted": "The form pointed to the listing {shop}; the submitter said this is a different shop.",
+      "hintedLink": "Open {shop}",
+      "decisionTitle": "Decision",
+      "decisionHelp": "Approving creates a city-level draft listing from the name, place and website. Nothing is public until someone publishes it.",
+      "reasonLabel": "Reason",
+      "reasonHelp": "3 to 500 characters, kept in the audit log. When you reject, a submitter who asked to hear back receives this reason by email.",
+      "noteLabel": "Internal note (optional)",
+      "noteHelp": "Up to 2,000 characters, for editors and admins only. It is never emailed or shown publicly.",
+      "approve": "Approve as draft",
+      "reject": "Reject",
+      "decided": "{status} on {date}: {reason}",
+      "note": "Internal note: {note}",
+      "openListing": "Open its listing",
+      "done": {
+        "rejectedSent": "Rejected. The submitter was emailed the reason.",
+        "rejectedQuiet": "Rejected. The submitter did not ask to hear back.",
+        "rejectedFailed": "Rejected. The email with the reason could not be sent."
+      },
+      "errors": {
+        "conflict": "Someone decided this nomination a moment ago. Its decision is below.",
+        "invalid": "Give a reason of 3 to 500 characters and a note of at most 2,000.",
+        "refused": "Your session can't make this decision. Enter a code at two-step verification and try again."
       }
     }
   }

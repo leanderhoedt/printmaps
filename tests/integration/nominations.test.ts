@@ -45,7 +45,7 @@ beforeEach(async () => {
   await db.asAdmin("delete from public.nomination_requests")
 })
 afterAll(async () => {
-  await db.asAdmin("delete from public.submissions where shop_name like 'Demo Nominated%'")
+  await db.asAdmin("delete from public.submissions where trim(shop_name) ilike 'Demo Nominated%'")
   await db.asAdmin("delete from public.nomination_requests")
   await db.end()
 })

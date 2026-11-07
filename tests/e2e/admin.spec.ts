@@ -102,7 +102,13 @@ test("an account without a role gets the same 404 as a missing page", async ({ p
     const admin = (await page.goto("/admin"))!.headers()
     for (const header of ["cache-control", "x-robots-tag"])
       expect(admin[header], header).toBe(missing[header])
-    for (const path of ["/admin", "/admin/mfa", "/admin/forbidden", "/admin/anything"]) {
+    for (const path of [
+      "/admin",
+      "/admin/mfa",
+      "/admin/forbidden",
+      "/admin/anything",
+      "/admin/nominations", // ticket 32
+    ]) {
       const response = await page.goto(path)
       expect(response?.status(), path).toBe(404)
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page isn’t available.")
@@ -121,6 +127,24 @@ test("the admin pages are accessible and fit at every width, light and dark", as
   test.slow()
   const editor = await account("widths")
   const widths = [360, 390, 768, 1280, 1440]
+  // Two nominations to look at (ticket 32), long enough to test the wrapping; read only, deleted at the end.
+  const WAITING = `Demo Widths Drukkerij en Grafisch Atelier Vandenbroucke ${Date.now()}`
+  const DECIDED = `Demo Widths Declined ${Date.now()}`
+  const filed = await admin.query<{ id: string; shop_name: string }>(
+    `insert into public.submissions (shop_name, name_key, place_id, identification, context, status, decided_at,
+       decided_by, decision_reason, internal_note)
+     select n.name, lower(n.name), p.id, repeat('Corner of the market square, next to the bakery. ', 8),
+            'https://example.test/' || repeat('very-long-path-segment-', 6), n.status::public.submission_status,
+            n.decided, n.by, n.reason, n.note
+     from public.places p, (values
+       ($1::text, 'pending', null::timestamptz, null::uuid, null::text, null::text),
+       ($2::text, 'rejected', now(), $3::uuid, 'We could not find a print shop there', 'Internal: same sender')
+     ) as n(name, status, decided, by, reason, note)
+     where p.slug = 'ghent' returning id, shop_name`,
+    [WAITING, DECIDED, editor.id],
+  )
+  const idOf = (name: string) => filed.rows.find((r) => r.shop_name === name)!.id
+  const [waiting, decided] = [idOf(WAITING), idOf(DECIDED)]
   const sweep = async (heading: string) => {
     for (const colorScheme of ["light", "dark"] as const)
       for (const width of widths) {
@@ -177,7 +201,17 @@ test("the admin pages are accessible and fit at every width, light and dark", as
     await page.keyboard.press("Escape")
     await expect(confirm).toHaveCount(0)
     await expect(page.getByRole("button", { name: "Suppress", exact: true })).toBeFocused()
+    // Ticket 32: the nominations queue, a waiting nomination with its error state, and a decided one with its note.
+    await page.goto("/admin/nominations")
+    await sweep("Nominations")
+    await page.goto(`/admin/nominations/${waiting}?error=invalid`)
+    await sweep(WAITING)
+    await page.goto(`/admin/nominations/${decided}?done=rejectedSent`)
+    await sweep(DECIDED)
   } finally {
+    await admin.query("delete from public.submissions where id = any($1::uuid[])", [
+      [waiting, decided],
+    ])
     await editor.remove()
   }
 })

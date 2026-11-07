@@ -62,6 +62,8 @@ export default async function ListingPage({
     typeof query.done === "string" && Object.hasOwn(m.done, query.done) ? query.done : null
   const error =
     typeof query.error === "string" && Object.hasOwn(m.errors, query.error) ? query.error : null
+  const notice =
+    typeof query.notice === "string" && Object.hasOwn(m.notice, query.notice) ? query.notice : null
   const change = isChangeable(listing.status) ? STATUS_CHANGE[listing.status] : null
   const action = change && { label: m[change], help: m[`${change}Help`] }
 
@@ -99,6 +101,7 @@ export default async function ListingPage({
       {done ? (
         <p role="status" className={cn(band, "mt-6 max-w-reading")}>
           {m.done[done as keyof typeof m.done]}
+          {notice ? ` ${m.notice[notice as keyof typeof m.notice]}` : null}
         </p>
       ) : null}
       {error ? (

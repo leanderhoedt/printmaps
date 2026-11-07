@@ -5,20 +5,23 @@ import { signOut } from "@/app/login/actions"
 import { Button } from "@/components/ui/button"
 import { staffPage } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
-import { staffListings, type ListingStatus } from "@/lib/listings"
+import { staffListings, staffNominations, type ListingStatus } from "@/lib/listings"
 import { format, messages } from "@/lib/messages"
 import { panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
-// Ticket 16 (FR-053.3): the admin shell. Queues are listed here as their tickets add them: listings (25), then
-// nominations (32), claims (39) and others.
+// Ticket 16 (FR-053.3): the admin shell. Queues are listed here as their tickets add them: listings (25), nominations
+// (32), then claims (39) and others.
 export const instant = false
 
 const m = messages.admin
 
 export default async function AdminPage() {
   const { access, user, actor } = await staffPage()
-  const listings = (await staffListings(appDb(), actor)) ?? []
+  const [listings, nominations] = await Promise.all([
+    staffListings(appDb(), actor).then((rows) => rows ?? []),
+    staffNominations(appDb(), actor).then((rows) => rows ?? []),
+  ])
   const count = (...statuses: ListingStatus[]) =>
     listings.filter((l) => statuses.includes(l.status)).length
   const ends = new Date(access.expiresAt * 1000).toISOString().slice(11, 16)
@@ -58,6 +61,18 @@ export default async function AdminPage() {
             {format(m.listings.queueCount, {
               n: count("suppressed"),
               drafts: count("draft", "pending"),
+            })}
+          </span>
+        </Link>
+        <Link
+          href="/admin/nominations"
+          className={cn(panel, "mt-4 grid max-w-reading gap-1 p-6 t-fade hover:border-ink")}
+        >
+          <span className="t-h3">{m.nominations.link}</span>
+          <span>{m.nominations.linkBody}</span>
+          <span className="t-caption">
+            {format(m.nominations.queueCount, {
+              n: nominations.filter((n) => n.status === "pending").length,
             })}
           </span>
         </Link>

@@ -31,12 +31,16 @@ const {
   claimApproved,
   claimNotApproved,
   correctionReceived,
+  nominationNotAdded,
   profileLive,
 } = messages.mail
 
 export const signInLinkMail = (to: string, link: string) => mail(signIn, to, { link })
 // No visitor text: the address is not verified, so the form must not carry someone else's words to it (D-040).
 export const nominationReceivedMail = (to: string) => mail(nominationReceived, to, {})
+// The editor's reason only: never the internal note, and still nothing the visitor typed (ticket 32).
+export const nominationNotAddedMail = (to: string, reason: string) =>
+  mail(nominationNotAdded, to, { reason })
 export const claimReceivedMail = (to: string, shop: string, link: string) =>
   mail(claimReceived, to, { shop, link })
 export const claimApprovedMail = (to: string, shop: string, link: string) =>

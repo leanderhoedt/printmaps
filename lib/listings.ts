@@ -103,5 +103,98 @@ export async function staffListings(db: Db, actor: Actor): Promise<StaffListing[
   }
 }
 
+// Ticket 32 (FR-034, FR-035, FR-023): the nominations queue and its decisions, through the functions of migration
+// 0012, which run as nomination_reviewer and check the actor's role and live, stepped-up session as those above do.
+
+export type StaffNomination = {
+  id: string
+  status: Enum<"submission_status">
+  shopName: string
+  place: string
+  website: string | null
+  identification: string | null
+  context: string | null
+  possibleDuplicateOf: string | null
+  hintedShopId: string | null
+  hintedShop: string | null
+  wantsUpdates: boolean
+  createdAt: string
+  decidedAt: string | null
+  reason: string | null
+  note: string | null
+  shopId: string | null
+}
+
+/** Every pending nomination, oldest first, then the 50 latest decisions; null when the actor is not staff. */
+export async function staffNominations(db: Db, actor: Actor): Promise<StaffNomination[] | null> {
+  try {
+    const { rows } = await db.query<StaffNomination>(
+      `select id, status, shop_name as "shopName", place, website, identification, context,
+              possible_duplicate_of as "possibleDuplicateOf", hinted_shop_id as "hintedShopId",
+              hinted_shop as "hintedShop", wants_updates as "wantsUpdates", created_at as "createdAt",
+              decided_at as "decidedAt", decision_reason as reason, internal_note as note, shop_id as "shopId"
+       from public.staff_nominations($1, $2)`,
+      [actor.userId, actor.sessionToken],
+    )
+    return rows
+  } catch (error) {
+    if ((error as { code?: string }).code === "42501") return null
+    throw error
+  }
+}
+
+export type Decision = "approved" | "rejected"
+
+/**
+ * Approves a pending nomination into a private draft listing, or rejects it, with a reason and an optional internal
+ * note. `notify` is the address to tell about a rejection when the submitter asked to hear back; never the note.
+ */
+export async function decideSubmission(
+  db: Db,
+  actor: Actor,
+  submission: string,
+  decision: Decision,
+  reason: string,
+  note: string,
+): Promise<{ outcome: Outcome; shop: string | null; notify: string | null }> {
+  const none = { shop: null, notify: null }
+  try {
+    const { rows } = await db.query<{
+      outcome: string
+      shop: string | null
+      notify: string | null
+    }>("select * from public.decide_nomination($1, $2, $3, $4, $5, $6)", [
+      actor.userId,
+      actor.sessionToken,
+      submission,
+      decision,
+      reason,
+      note,
+    ])
+    const row = rows[0]!
+    return row.outcome === "done"
+      ? { ...row, outcome: "done" as const }
+      : { outcome: "conflict" as const, ...none }
+  } catch (error) {
+    const code = (error as { code?: string }).code
+    if (code === "42501") return { outcome: "refused", ...none }
+    if (code === "22023") return { outcome: "invalid", ...none }
+    throw error
+  }
+}
+
+/** After a publish: who to tell that the profile is live, each returned once, with the listing's name and slug. */
+export async function liveNotices(
+  db: Db,
+  actor: Actor,
+  shop: string,
+): Promise<{ email: string; name: string; slug: string }[]> {
+  const { rows } = await db.query<{ email: string; name: string; slug: string }>(
+    "select email, name, slug from public.nomination_live_notices($1, $2, $3)",
+    [actor.userId, actor.sessionToken, shop],
+  )
+  return rows
+}
+
 /** The cache tags a change to this listing expires: its profile, and every slug lookup and list (ADR-0007 §3). */
 export const publicTags = (shop: string) => [shopTag(shop), SHOPS_LIST_TAG, SITEMAP_TAG]

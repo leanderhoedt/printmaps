@@ -11,24 +11,30 @@ export const ownClientIp = (page: Page) =>
     "x-forwarded-for": `198.51.100.${Math.floor(Math.random() * 250) + 1}, 10.0.0.1`,
   })
 
-type InboxMessage = { ID: string; To: { Address: string }[] }
+type InboxMessage = { ID: string; Subject: string; To: { Address: string }[] }
 
-/** The sign-in link mailed to `to`, waiting for Mailpit to receive it. */
-export async function mailedLink(to: string) {
+/** The text of the latest mail to `to` (with this subject, if given), waiting for Mailpit to receive it. */
+export async function mailedText(to: string, subject?: string) {
   let id: string | undefined
   await expect(async () => {
     const search = await fetch(
       new URL(`/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`, INBOX),
     )
     const { messages } = (await search.json()) as { messages: InboxMessage[] }
-    id = messages.find((m) => m.To.some((t) => t.Address === to))?.ID
+    id = messages.find(
+      (m) => m.To.some((t) => t.Address === to) && (subject === undefined || m.Subject === subject),
+    )?.ID
     expect(id).toBeDefined()
   }).toPass()
   const { Text } = (await (await fetch(new URL(`/api/v1/message/${id}`, INBOX))).json()) as {
     Text: string
   }
-  return new URL(/http\S+\/auth\/callback\S+/.exec(Text)![0])
+  return Text
 }
+
+/** The sign-in link mailed to `to`. */
+export const mailedLink = async (to: string) =>
+  new URL(/http\S+\/auth\/callback\S+/.exec(await mailedText(to))![0])
 
 /** Signs in through /login, the mailed link and the confirm button. */
 export async function signInByMail(page: Page, email: string) {

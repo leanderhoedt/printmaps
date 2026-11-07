@@ -7,13 +7,24 @@ import { z } from "zod"
 import { staffSession } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
 import { ENUMS } from "@/lib/db/types"
-import { CHANGEABLE, changeStatus, publicTags, setPrecision, STATUS_CHANGE } from "@/lib/listings"
+import {
+  CHANGEABLE,
+  changeStatus,
+  liveNotices,
+  publicTags,
+  setPrecision,
+  STATUS_CHANGE,
+} from "@/lib/listings"
+import { profileLiveMail } from "@/lib/mail/templates"
+import { mailTransport } from "@/lib/mail/transport"
+import { siteUrl } from "@/lib/site-url"
 
 // Ticket 25 (FR-035, FR-048, D-043): one Server Action for every listing change. It reads the staff decision itself
 // (Proxy and the page are not trusted here), validates the form, and lets the database check the role and this live,
 // stepped-up session again and apply the change only from the state the editor saw. A done change expires the
 // listing's public cache tags at once (updateTag: the next request waits for fresh data). The answer is the listing's
-// page with what happened; a Server Action has no HTTP status.
+// page with what happened; a Server Action has no HTTP status. A publish also tells the submitters of the nomination it
+// came from, who asked to hear back, that the profile is live (ticket 32), once.
 
 const reason = z.string().trim().min(3).max(500)
 const change = z.discriminatedUnion("kind", [
@@ -46,5 +57,18 @@ export async function changeListing(form: FormData) {
       : await setPrecision(appDb(), actor, p.shop, p.seen, p.target, p.reason)
   if (result === "done") for (const tag of publicTags(p.shop)) updateTag(tag)
   const done = p.kind === "status" ? STATUS_CHANGE[p.seen] : "precision"
-  redirect(`/admin/listings/${p.shop}?${result === "done" ? `done=${done}` : `error=${result}`}`)
+  let notice = ""
+  if (result === "done" && done === "publish") {
+    const notices = await liveNotices(appDb(), actor, p.shop)
+    const sent = await Promise.all(
+      notices.map(async (n) => {
+        const link = new URL(`/shops/${n.slug}`, siteUrl()).href
+        return (await mailTransport().send(profileLiveMail(n.email, n.name, link))).ok
+      }),
+    )
+    if (sent.length) notice = `&notice=${sent.every(Boolean) ? "sent" : "failed"}`
+  }
+  redirect(
+    `/admin/listings/${p.shop}?${result === "done" ? `done=${done}${notice}` : `error=${result}`}`,
+  )
 }
