@@ -23,3 +23,4 @@
 
 ## Comments
 - **Created by the milestone B review (Claude, 2026-11-07):** at 1440×900 the count line sits at about 525 px and the first card at about 680 px under the full hero. Ticket 69 covers numbering, plates and the placeholder only, so this is its own ticket; priority waits for the owner.
+- **Note from ticket 13 (Claude, 2026-11-07):** the filter row and applied pills now sit between the search form and the results, adding about 60–130 px before the first card; the compact header should hold them.

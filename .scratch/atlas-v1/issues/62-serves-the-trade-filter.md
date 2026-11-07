@@ -28,3 +28,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from ticket 13 (Claude, 2026-11-07):** `facetOptionsOf` (`lib/discovery/facets.ts`) leaves client-type terms out; add the facet there, to `FACETS`/the link and `API_PARAMS`, and to `listing_matches` (migration 0010) with its own AND clause.
