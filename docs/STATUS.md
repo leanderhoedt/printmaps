@@ -564,6 +564,12 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
   - **Owner decisions open:** Claude's drafts in COPY §11 ("About {shop} on Print Shop Atlas" for a replaced owner) and §14 (claims); the rejection mail's "You can reply with more evidence" has no reply path until 53.
   - **FR states:** FR-025 (decisions, conflicts, hijack prevention), FR-029 ("Owner claimed" label) and FR-024 (decision mails) are implemented; owner editing is 48, document evidence 53.
 - **Claims and moderation priority:** 32, 33 and 39 are done; next in the owner's order are the Instagram templates.
+- **Ticket 39 landed** (main `10690f7`).
+- **Ticket 43:** Instagram templates, the editor social generator (lane `t43-social-generator`).
+  - **What it does.** `/admin/social`: The Print Map (post, story, link card), Finishing Finder and Shop spotlight from live data, previewed and downloaded as PNGs at exact sizes; numbers are the database's counts; capabilities carry their evidence labels; spotlights need the shop's permission.
+  - **Checks on `b376e2a`:** `pnpm check` 0 (313 unit); `pnpm test:integration` 0 (179); full e2e 921 passed, 680 skipped, 0 failed; `pnpm budget` 0 (new route baseline); `pnpm secrets:scan` no leaks. Visual evidence: `docs/review/evidence/43-social/`.
+  - **Owner decisions open:** the stylised plate stands in for the designs' OpenStreetMap plate until the tiles decision (ticket 22); the drafts in COPY §10 ("report … in-house", Finishing Finder's label line); JPEG export not built (PNG only).
+  - **FR states:** FR-041 (editor social assets) and FR-040's 1080×1350, 1080×1920 and 1200×630 templates are implemented for the editor; city and capability link previews are 42, public share images 45.
 - **Next, by the owner's priorities of 2026-11-07** ("filters; responsive map; social images; SEO pages; claims and moderation; Instagram templates; PREPTA owner tools and analytics; final readiness"):
   - responsive map: 20, 28 and 18 done; 34 (landscape phones, safe areas) next in that line; 22 (production tiles) waits on the owner's tile decision;
   - social images: 29 done; SEO pages: 30 done, 40 and 41 built (Ghent's intro and the definitions await approval); claims and moderation: 32, 33 and 39 done; text search 12 (blocks 19 and 23);

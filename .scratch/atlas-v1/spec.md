@@ -393,7 +393,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 40 | City pages | C | M | ready-for-human | 08, 30 |
 | 41 | Capability pages | C | S | ready-for-human | 40 |
 | 42 | Link-preview images for city and capability pages | C | S | ready-for-agent | 29, 41 |
-| 43 | Editor social asset generator (Instagram templates) | C | L | ready-for-agent | 13, 16, 29 |
+| 43 | Editor social asset generator (Instagram templates) | C | L | done | 13, 16, 29 |
 | 44 | Privacy-safe aggregate analytics | C | M | ready-for-agent | 09, 13, 16, 26 |
 | 45 | Shop share assets from public data (4:5, 9:16, 1200×630) | C | M | ready-for-agent | 24, 29, 44 |
 | 46 | Press kit page | C | S | done | 17 |

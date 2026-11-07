@@ -1674,3 +1674,37 @@ Content: ticket 39 (`.scratch/atlas-v1/issues/39-claim-decisions.md`), the "clai
 | Likely duplicates and fuller prior ownership | Low | Recorded as not built (37, audit log) |
 
 Changed tests: new `tests/integration/claim-decisions.test.ts` (7), new `tests/e2e/claim-decisions-publishing.spec.ts` (1, `publishing` project), `tests/e2e/admin.spec.ts` (claims in the sweep), `tests/e2e/claims.spec.ts` (decided states), `tests/unit/mail-templates.test.ts`, `db/tests/public_access.test.sql`, `tests/support/staff-session.ts` (`verifiedAccount`).
+
+## t43-social-generator
+
+Content: ticket 43 (`.scratch/atlas-v1/issues/43-editor-social-generator.md`), the "Instagram templates" priority.
+
+- `/admin/social` (staff only): editors make The Print Map (post 1080×1350, story or Reel cover 1080×1920, link card 1200×630), Finishing Finder (post) and Shop spotlight (post) from live data, with a preview and a PNG download from `/admin/social/image`.
+- Drawn by `ImageResponse` with lib/og's faces, token colours and marks, as the approved D-025 social designs.
+- **Plate:** a stylised plate (the shops' public positions on a lettered grid) stands in for the OpenStreetMap street plate until the tiles decision.
+- **Numbers:** every number is the discovery search's count over published listings, and capabilities appear only with their evidence labels.
+- **Headlines:** up to two lines, no figures, nothing COPY §9/§12 rule out (the rules now live in `lib/content-rules.ts`, shared with the content lint).
+- **Spotlights:** need the shop's permission confirmed.
+
+| Field | Value |
+|---|---|
+| Commits | `9f38743` (build); `b376e2a` (review fixes); this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1) | On `b376e2a`: `pnpm check` 0 (313 unit); `pnpm test:integration` 0 (179); full e2e 921 passed, 680 skipped (classified), 0 failed (10.6 min); `pnpm budget` 0; `pnpm secrets:scan` no leaks. The full run on `9f38743` was also green (921 passed, 0 failed) |
+| JS budget (docs/06) | `/admin/social` is a new route: baseline recorded with `pnpm budget --update` |
+| Visual review | `docs/review/evidence/43-social/` (10 renders, with and without the longest headline), its README lists each deviation from the designs |
+| Review | Two axes, one pass: one high, fixed: a custom headline pushed the story and link layouts off the sheet. Mediums fixed: four template switches; Finishing Finder overflowing at 4 shops; figures in headlines; spotlights without permission; rank-like numbers; the in-house line without a qualifier; disclosures under 26px |
+| Landed | By `but land t43-social-generator --yes` after `but pull --check` |
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| A headline broke the story and link layouts | High | Sized by its own text, capped at two lines on every size; rendered in the evidence |
+| The template switch repeated four times | Medium | One `TEMPLATES` record |
+| Finishing Finder overflowed with 4 shops | Medium | At most 3, with "{shown} of {n}" |
+| Headlines could carry invented numbers or ranks | Medium | Figures and "#" refused |
+| Spotlights without the shop's permission | Medium | A required "The shop agreed" confirmation (methodology) |
+| "No. 001" and numbered rows read as ranks | Medium | Place only; unnumbered rows |
+| "{m} print … in-house" with unchecked capabilities | Medium | "{m} report … in-house" (Claude's draft, recorded) |
+| Disclosures under 26px; deviations unrecorded | Medium | 26px; the evidence README and COPY §10 record each |
+| Non-null reads; 404 on an outage; `route.tsx` without JSX; the evidence variable in `.env.example`; docs/03's route name; small smells; test gaps | Low | Fixed (null-safe, 503, `route.ts`, `TEST_ONLY`, docs/03, `HEADLINE_MAX`, the headline renders and permission tests) |
+
+Changed tests: new `tests/integration/social.test.ts` (4), `tests/e2e/admin.spec.ts` (the generator in the sweep: the page at every width, each PNG's size over HTTP, the download name, a refused headline, signed out is the 404), `tests/unit/content-lint.test.ts` (rules moved to `lib/content-rules.ts`), `tests/unit/env-example.test.ts`.
