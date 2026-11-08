@@ -1,16 +1,21 @@
+import { DownloadIcon } from "lucide-react"
+
 import { ShareButtons } from "@/components/shop/share-buttons"
+import { Button } from "@/components/ui/button"
 import { messages } from "@/lib/messages"
 import { cardTitle, panel } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
 /*
- * "Share this profile" (ticket 24, FR-018, COPY §7, the approved profile design): the buttons, and a text-only card
- * showing exactly what is shared. Its link stays selectable, so the panel works without JavaScript or clipboard access.
- * Share images and the phone's sticky Website/Share bar are ticket 45.
+ * "Share this profile" (ticket 24, FR-018, COPY §7, the approved profile design): the buttons, a text-only card showing
+ * exactly what is shared (its link stays selectable, so the panel works without JavaScript or clipboard access), and
+ * ticket 45's share images, plain download links to the three sizes.
  */
 const m = messages.share
 
-export function SharePanel(props: { title: string; text: string; url: string }) {
+const SIZES = ["post", "story", "link"] as const
+
+export function SharePanel(props: { title: string; text: string; url: string; slug: string }) {
   return (
     <section id="share" aria-labelledby="share-title" className={cn(panel, "p-5")}>
       <h2 id="share-title" className={cardTitle}>
@@ -22,6 +27,21 @@ export function SharePanel(props: { title: string; text: string; url: string }) 
         <p>{props.text}</p>
         <p className="font-mono break-all select-all">{props.url}</p>
       </figure>
+      <div className="mt-4 grid gap-2">
+        <p className="text-(length:--fs-small) font-semibold">{m.download}</p>
+        <ul className="grid gap-2">
+          {SIZES.map((size) => (
+            <li key={size}>
+              <Button asChild variant="outline" className="w-full justify-start">
+                <a href={`/shops/${props.slug}/share-image?size=${size}&download=1`} download>
+                  <DownloadIcon aria-hidden="true" />
+                  {m.sizes[size]}
+                </a>
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </div>
       <p className="mt-3 t-caption">{m.help}</p>
     </section>
   )

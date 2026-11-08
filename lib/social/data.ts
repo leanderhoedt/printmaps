@@ -136,3 +136,19 @@ export const HEADLINE_MAX = 60
  */
 export const headlineAllowed = (headline: string) =>
   headline.length <= HEADLINE_MAX && !/[0-9#]/.test(headline) && lint(headline).length === 0
+
+/**
+ * A shop's own public position for its share image (ticket 45): its published point when exact, its place's reference
+ * point when city-level (approximate), nothing when hidden. Read from the search, as the map reads it.
+ */
+export async function shopMarker(shop: { id: string; placeSlug: string }): Promise<Marker | null> {
+  // ponytail: the place's first 50 shops by name; a shop past them in a larger place gets no marker.
+  const { shops } = await searchShops({
+    place: shop.placeSlug,
+    radiusKm: 0,
+    sort: "name",
+    pageSize: 50,
+  })
+  const found = shops.find((s) => s.id === shop.id)
+  return found?.marker ? { ...found.marker, approximate: found.precision !== "exact" } : null
+}

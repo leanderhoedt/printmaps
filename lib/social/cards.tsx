@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from "react"
 import { isDemoMode } from "@/lib/demo-mode"
 import { format, messages } from "@/lib/messages"
 import { load, mono, oneLine, shopCardText, Stamp, type Palette } from "@/lib/og/image"
-import { formatDate } from "@/lib/shops/capability-labels"
+import { evidenceLabel, formatDate, provisionLabel } from "@/lib/shops/capability-labels"
 import type { ShopProfile } from "@/lib/shops/profile"
 
 import type { FinishingFinder, Marker, PrintMap } from "./data"
@@ -618,5 +618,136 @@ export async function spotlightCard(shop: ShopProfile, number: number, headline:
         note={format(s.published, { date: today() })}
       />
     </Sheet>
+  )
+}
+
+/**
+ * A shop's share image (ticket 45, FR-018; the approved D-025 share designs): the vermillion band, the shop as hero, its
+ * place (saying when the exact location is not public), up to three capabilities with their provision and evidence
+ * label (known provisions first, "Not confirmed" said as such), its own public position on the plate, and "Find us on
+ * Print Shop Atlas". A story keeps 250px at the top and bottom clear and a band above the foot free for a link sticker.
+ * The link-preview size is the shop's link preview (lib/og).
+ */
+export async function shareCard(shop: ShopProfile, marker: Marker | null, size: "post" | "story") {
+  const { colours, marks } = await load()
+  const demo = isDemoMode(process.env.DEMO_MODE) || shop.isDemo
+  const capabilities = [...shop.capabilities]
+    .sort((a, b) => Number(a.provision === "unknown") - Number(b.provision === "unknown"))
+    .slice(0, 3)
+  const where =
+    shop.precision === "exact"
+      ? shop.place
+      : format(shop.precision === "city" ? s.cityLevel : s.notOnMap, { place: shop.place })
+  const story = size === "story"
+  const plate = story ? 420 : 320
+  return (
+    <div style={{ ...column, width: "100%", height: "100%", background: colours.paper }}>
+      <div
+        style={{
+          ...flex,
+          alignItems: "center",
+          gap: 20,
+          background: colours.vermillionInk,
+          padding: story ? "250px 72px 32px" : "24px 64px",
+        }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws this <img>, not a browser */}
+        <img src={marks.reversed} width={52} height={52} alt="" />
+        <div style={{ ...display(44, 700), color: colours.paper }}>{s.listedOn}</div>
+      </div>
+      <div
+        style={{
+          ...column,
+          flexGrow: 1,
+          padding: story ? "48px 72px 250px" : "48px 64px 48px",
+        }}
+      >
+        <div style={{ ...mono, fontSize: 26, color: colours.muted }}>
+          {format(s.printShopIn, { place: shop.place })}
+        </div>
+        <div
+          style={{
+            ...twoLines(fit(shop.name, 940, 140, 2)),
+            color: colours.ink,
+            marginTop: 16,
+          }}
+        >
+          {shop.name}
+        </div>
+        <div style={{ ...sans(32, 600), color: colours.ink, marginTop: 20 }}>{where}</div>
+        <div style={{ height: 2, background: colours.ink, marginTop: 28 }} />
+        <div style={{ ...flex, gap: 40, marginTop: 28 }}>
+          <div style={{ ...column, flexGrow: 1, minWidth: 0 }}>
+            <div style={{ ...mono, fontSize: 26, color: colours.muted }}>
+              {s.capabilitiesListed}
+            </div>
+            {capabilities.length ? (
+              capabilities.map((c) => (
+                <div
+                  key={c.id}
+                  style={{
+                    ...column,
+                    padding: "18px 0",
+                    borderTop: `1px solid ${colours.line}`,
+                    marginTop: 12,
+                  }}
+                >
+                  <div style={{ ...flex, gap: 14, alignItems: "baseline" }}>
+                    <div style={{ ...display(40), ...oneLine, color: colours.ink }}>{c.label}</div>
+                    <div style={{ ...sans(28), color: colours.muted, flexShrink: 0 }}>
+                      {provisionLabel(c.provision)}
+                    </div>
+                  </div>
+                  <div
+                    style={{
+                      ...mono,
+                      fontSize: 22,
+                      color: colours.muted,
+                      marginTop: 8,
+                      whiteSpace: "normal",
+                    }}
+                  >
+                    {evidenceLabel(c)}
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div style={{ ...sans(28), color: colours.muted, marginTop: 16 }}>
+                {s.noCapabilities}
+              </div>
+            )}
+          </div>
+          <Plate
+            markers={marker ? [marker] : []}
+            width={plate}
+            height={plate}
+            colours={colours}
+            on={colours.ink}
+          />
+        </div>
+        <div
+          style={{
+            ...flex,
+            justifyContent: "space-between",
+            alignItems: "flex-end",
+            marginTop: "auto",
+            gap: 24,
+          }}
+        >
+          <div style={column}>
+            <div style={{ ...display(52), color: colours.ink, lineHeight: 1.05, maxWidth: 460 }}>
+              {s.findUs}
+            </div>
+            <div style={{ ...mono, fontSize: 26, color: colours.muted, marginTop: 12 }}>
+              {s.linkInBio}
+            </div>
+          </div>
+          <div style={{ ...column, alignItems: "flex-end", gap: 12, flexShrink: 0 }}>
+            {demo ? <Stamp colour={colours.ink} fontSize={26} /> : null}
+            <div style={{ ...sans(22), color: colours.muted }}>{messages.og.maker}</div>
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }

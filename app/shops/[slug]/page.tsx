@@ -389,7 +389,7 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
             </div>
           </section>
 
-          <SharePanel {...shared} />
+          <SharePanel {...shared} slug={shop.slug} />
 
           {claim ? <p className={cn(band, "text-(length:--fs-small)")}>{m.claimedNote}</p> : null}
         </aside>

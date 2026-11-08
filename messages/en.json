@@ -428,12 +428,18 @@
     "copied": "Link copied.",
     "copyFailed": "Couldn't copy the link. Select it below and copy it.",
     "cardLabel": "What gets shared",
-    "help": "Made only from public listing data.",
+    "help": "Made only from public listing data. No logo unless the shop allows it.",
     "title": "{shop}: {place} · Print Shop Atlas",
     "text": "{shop}, {place}.",
     "inHouse": "Reported in-house: {capabilities}.",
     "outsourced": "Reported outsourced: {capabilities}.",
-    "masthead": "Share"
+    "masthead": "Share",
+    "download": "Download share image (PNG)",
+    "sizes": {
+      "post": "Post · 1080 × 1350",
+      "story": "Story · 1080 × 1920",
+      "link": "Link preview · 1200 × 630"
+    }
   },
   "evidence": {
     "imported": "Imported",
@@ -841,6 +847,14 @@
     "counts": "Counts from Print Shop Atlas, {date}",
     "demoCounts": "Counts from demo fixtures, {date}",
     "shownOf": "{shown} of {n}",
-    "published": "From the published listing, {date}"
+    "published": "From the published listing, {date}",
+    "listedOn": "Listed on Print Shop Atlas",
+    "printShopIn": "Print shop · {place}",
+    "cityLevel": "{place} · exact location not public",
+    "notOnMap": "{place} · not on the map",
+    "capabilitiesListed": "Capabilities listed",
+    "noCapabilities": "No capabilities on record yet.",
+    "findUs": "Find us on Print Shop Atlas",
+    "linkInBio": "Link in bio"
   }
 }
