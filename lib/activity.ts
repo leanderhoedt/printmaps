@@ -1,31 +1,15 @@
 import "server-only"
 
 import type { Db } from "@/lib/db/pool"
+import { isActivity, type ActivityEvent, type Dimension } from "@/lib/activity-events"
 import type { Account } from "@/lib/claims"
+
+export { EVENTS, isActivity, northStar } from "@/lib/activity-events"
+export type { ActivityEvent, ActivityPair, Dimension } from "@/lib/activity-events"
 
 // Ticket 44 (FR-033, FR-012; docs/04 event dictionary; TEST-SEAMS S9): meaningful activity as daily aggregate counts,
 // through the functions of migration 0015. An event carries one small word from a fixed list (EVENTS), never a query,
 // an address, a place someone stands, a session or anything about the visitor; the database checks the same list.
-
-/** Each event and the only dimensions it may carry ("" for none). */
-export const EVENTS = {
-  search_performed: ["results", "none"],
-  filter_applied: ["process", "product", "finishing", "region", "in_house"],
-  profile_opened: ["search", "direct"],
-  external_shop_click: ["card", "profile"],
-  nomination_submitted: [""],
-  listing_claim_approved: [""],
-  social_export_created: [""],
-  prepta_resource_opened: [""],
-} as const
-export type ActivityEvent = keyof typeof EVENTS
-export type Dimension<E extends ActivityEvent> = (typeof EVENTS)[E][number]
-
-/** Whether this pair is on the list (anything else is dropped, never stored). */
-export const isActivity = (event: unknown, dimension: unknown): event is ActivityEvent =>
-  typeof event === "string" &&
-  Object.hasOwn(EVENTS, event) &&
-  (EVENTS[event as ActivityEvent] as readonly string[]).includes(String(dimension ?? ""))
 
 /**
  * Adds one to today's count. Measurement never breaks a page or an action: a failure is logged without the event's

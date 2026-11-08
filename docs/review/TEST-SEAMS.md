@@ -239,6 +239,7 @@ The layout is validated in browser renders at 844×390, 667×375 and 740×360. T
 
 ### S9 Privacy & analytics
 - `recordEvent('search_performed', {resultCount, hasQuery})` → a daily aggregate counter. Passing a raw `query` or `lat` is a type error and is dropped at runtime.
+- *Ticket 44 (2026-11-08):* `recordEvent(db, event, dimension)` with the dimensions of docs/04 "Measurement definitions" (`results`/`none` stands in for `resultCount`, and a query is never an argument), in `tests/integration/activity.test.ts`: the table's only columns are day, event, dimension and count; a query, a place or coordinates are dropped by the app and refused by the database; only stepped-up staff read the counts; the app role reaches the table only through the functions. J7 and the beacon's payloads in `tests/e2e/activity.spec.ts`; the admin view's day row, previous week and north star in `tests/e2e/admin.spec.ts`.
 - "Use my location" with Playwright geolocation: the URL anchor is rounded to 2 decimals; the captured logger has no coordinates.
 - `purge(clock)`:
   - +25h deletes abuse fingerprints.

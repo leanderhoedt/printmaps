@@ -1,5 +1,6 @@
 "use client"
 
+import { sendActivity } from "@/components/activity/activity-beacon"
 import "maplibre-gl/dist/maplibre-gl.css"
 
 import {
@@ -148,6 +149,7 @@ function popoverContent(shop: MapShop) {
     site.target = "_blank"
     site.rel = "noopener noreferrer"
     site.setAttribute("aria-label", `${m.website} ${format(m.websiteSr, { shop: shop.name })}`)
+    site.addEventListener("click", () => sendActivity(["external_shop_click", "map"])) // ticket 44
     actions.append(site)
   }
   box.append(actions)

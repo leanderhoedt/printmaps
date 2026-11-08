@@ -12,7 +12,7 @@ import type { ReactNode } from "react"
 
 import { ContourField } from "@/components/brand/contour-field"
 import { LogoMark } from "@/components/brand/logo"
-import { ActivityBeacon } from "@/components/activity/activity-beacon"
+import { ProfileOpened } from "@/components/activity/activity-beacon"
 import { ShopWebsiteLink } from "@/components/activity/tracked-link"
 import { CapabilitySheet } from "@/components/shop/capability-sheet"
 import { Missing } from "@/components/shop/missing"
@@ -115,7 +115,7 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
 
   return (
     <main id="main" className="page-container flex-1 py-10 md:py-14">
-      <ActivityBeacon events={[["profile_opened", "from-search"]]} />
+      <ProfileOpened slug={shop.slug} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(shopJsonLd(shop, siteUrl().href)) }}

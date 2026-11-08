@@ -50,7 +50,7 @@ export function ListedShops({
       {results.total ? (
         <ol className="mt-6 grid gap-4 md:grid-cols-2">
           {results.shops.map((shop, i) => (
-            <ShopCard key={shop.id} shop={shop} position={i + 1} />
+            <ShopCard key={shop.id} shop={shop} position={i + 1} websiteFrom="list" />
           ))}
         </ol>
       ) : empty ? (

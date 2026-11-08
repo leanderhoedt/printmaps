@@ -23,7 +23,16 @@ const m = messages.explore
 const km = (value: number) =>
   new Intl.NumberFormat("en", { maximumFractionDigits: value < 10 ? 1 : 0 }).format(value)
 
-export function ShopCard({ shop, position }: { shop: ShopResult; position: number }) {
+export function ShopCard({
+  shop,
+  position,
+  websiteFrom = "card",
+}: {
+  shop: ShopResult
+  position: number
+  /** Where a click on the website counts (ticket 44): an Explore card, or a place or capability list. */
+  websiteFrom?: "card" | "list"
+}) {
   const website = safeExternalUrl(shop.website)
   const approximate = shop.precision !== "exact"
   return (
@@ -89,7 +98,7 @@ export function ShopCard({ shop, position }: { shop: ShopResult; position: numbe
           </Link>
           {website ? (
             <ShopWebsiteLink
-              from="card"
+              from={websiteFrom}
               href={website}
               target="_blank"
               rel="noopener noreferrer"

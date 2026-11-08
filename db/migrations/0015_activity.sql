@@ -30,7 +30,7 @@ create table public.activity_counts (
     (event = 'search_performed' and dimension in ('results', 'none'))
     or (event = 'filter_applied' and dimension in ('process', 'product', 'finishing', 'region', 'in_house'))
     or (event = 'profile_opened' and dimension in ('search', 'direct'))
-    or (event = 'external_shop_click' and dimension in ('card', 'profile'))
+    or (event = 'external_shop_click' and dimension in ('card', 'map', 'list', 'profile'))
     or (event in ('nomination_submitted', 'listing_claim_approved', 'social_export_created',
                   'prepta_resource_opened') and dimension = '')
   )

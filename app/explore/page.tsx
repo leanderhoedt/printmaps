@@ -202,14 +202,18 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
 
   return (
     <main id="main" className="page-container flex-1 pt-3 pb-12 md:py-16">
-      {/* Ticket 44: a place search and the facets it filters by, counted (never the words or the place). */}
+      {/* Ticket 44: a search (its place, never sent, scopes the count) and each facet it filters by. */}
       <ActivityBeacon
+        scope="explore"
+        context={place ?? parsed.placeInput ?? ""}
         events={[
-          ...(place ? [["search_performed", total ? "results" : "none"] as [string, string]] : []),
-          ...(["process", "product", "finishing", "region"] as const)
-            .filter((key) => parsed.query[key]?.length)
-            .map((key) => ["filter_applied", key] as [string, string]),
-          ...(parsed.query.inHouse ? [["filter_applied", "in_house"] as [string, string]] : []),
+          ...(place || parsed.placeInput
+            ? [["search_performed", total ? "results" : "none"] as const]
+            : []),
+          ...FILTER_KEYS.filter((key) => parsed.query[key]?.length).map(
+            (key) => ["filter_applied", key] as const,
+          ),
+          ...(parsed.query.inHouse ? [["filter_applied", "in_house"] as const] : []),
         ]}
       />
       {/* Ticket 28: phones open on the map, so the introduction gives way to one row of search and Filters. */}

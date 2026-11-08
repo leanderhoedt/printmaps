@@ -10,7 +10,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { EVENTS, staffActivity, type ActivityEvent, type ActivityRow } from "@/lib/activity"
+import {
+  EVENTS,
+  northStar,
+  staffActivity,
+  type ActivityEvent,
+  type ActivityRow,
+} from "@/lib/activity"
 import { staffPage } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
 import { format, messages } from "@/lib/messages"
@@ -27,11 +33,6 @@ const m = messages.admin.activity
 export const metadata = { title: m.title }
 
 const EVENT_NAMES = Object.keys(EVENTS) as ActivityEvent[]
-
-/** The north-star proxy: a profile opened from Explore, or a shop's website clicked on a result card. */
-const northStar = (r: ActivityRow) =>
-  (r.event === "profile_opened" && r.dimension === "search") ||
-  (r.event === "external_shop_click" && r.dimension === "card")
 
 const sum = (rows: ActivityRow[], keep: (r: ActivityRow) => boolean) =>
   rows.filter(keep).reduce((n, r) => n + Number(r.count), 0)

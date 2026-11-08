@@ -250,10 +250,31 @@ test("the admin pages are accessible and fit at every width, light and dark", as
       "Ownership overridden: The previous owner sold",
     )
     await sweep("Demo Offset Works 03")
-    // Ticket 44: the activity counts.
-    await page.goto("/admin/activity")
-    await expect(page.getByRole("heading", { name: "Last 7 days" })).toBeVisible()
-    await sweep("Activity")
+    // Ticket 44: the activity counts. Known counts on days no other test writes (3 and 10 days ago, UTC): the day's row
+    // and the week before show exactly them, and the north-star proxy adds a profile from a search and map clicks.
+    const seeded = await admin.query<{ day: string }>(
+      `insert into public.activity_counts (day, event, dimension, count)
+       select (now() at time zone 'utc')::date - d, e, dim, n
+       from (values (3, 'search_performed', 'results', 7), (3, 'profile_opened', 'search', 4),
+                    (3, 'external_shop_click', 'map', 2), (10, 'nomination_submitted', '', 5)) as v(d, e, dim, n)
+       on conflict (day, event, dimension) do update set count = excluded.count
+       returning to_char(day, 'YYYY-MM-DD') as day`,
+    )
+    try {
+      await page.goto("/admin/activity")
+      const day = seeded.rows[0]!.day
+      const row = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: day }) })
+      await expect(row.getByRole("cell")).toHaveText(["7", "0", "4", "2", "6"]) // searches, filters, profiles, clicks, north star
+      await expect(page.getByRole("listitem").filter({ hasText: "Nominations" })).toContainText(
+        "7 days before: 5",
+      )
+      await sweep("Activity")
+    } finally {
+      await admin.query(
+        `delete from public.activity_counts where day in ((now() at time zone 'utc')::date - 3,
+           (now() at time zone 'utc')::date - 10)`,
+      )
+    }
     // Ticket 43: the social generator with a preview, and each template's PNG at its exact size; a download names its
     // file. Signed out, the image route is the ordinary 404 (Proxy).
     await page.goto(
