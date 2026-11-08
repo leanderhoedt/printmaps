@@ -439,7 +439,8 @@
       "post": "Post · 1080 × 1350",
       "story": "Story · 1080 × 1920",
       "link": "Link preview · 1200 × 630"
-    }
+    },
+    "downloadSr": "Download share image, "
   },
   "evidence": {
     "imported": "Imported",
@@ -854,7 +855,10 @@
     "notOnMap": "{place} · not on the map",
     "capabilitiesListed": "Capabilities listed",
     "noCapabilities": "No capabilities on record yet.",
-    "findUs": "Find us on Print Shop Atlas",
-    "linkInBio": "Link in bio"
+    "linkInBio": "Link in bio",
+    "printsInHouse": "Prints in-house",
+    "findUsOn": "Find us on",
+    "claimed": "Owner claimed · since {date}",
+    "reviewed": "Capabilities reviewed: {n} of {m}"
   }
 }

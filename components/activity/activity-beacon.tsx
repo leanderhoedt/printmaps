@@ -26,8 +26,8 @@ let previous: string | null = null
 
 /**
  * In the root layout: remembers the path before this one, for "reached from a search" (nothing is stored or sent), and
- * counts clicks on any link marked `data-activity` (a shop's website: "card", "map", "list" or "profile"), with one
- * listener for the whole page, so the links themselves stay server-rendered.
+ * counts clicks on any link marked `data-activity` (a shop's website: "card", "map", "list" or "profile") or
+ * `data-export` (a share image download), with one listener for the whole page, so the links stay server-rendered.
  */
 export function ActivityTracker() {
   const pathname = usePathname()
@@ -38,9 +38,10 @@ export function ActivityTracker() {
   }, [pathname])
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
-      const link = (event.target as Element | null)?.closest?.("a[data-activity]")
-      const from = link?.getAttribute("data-activity")
+      const target = event.target as Element | null
+      const from = target?.closest?.("a[data-activity]")?.getAttribute("data-activity")
       if (from) sendActivity(["external_shop_click", from] as ActivityPair)
+      if (target?.closest?.("a[data-export]")) sendActivity(["social_export_created", ""])
     }
     document.addEventListener("click", onClick)
     return () => document.removeEventListener("click", onClick)

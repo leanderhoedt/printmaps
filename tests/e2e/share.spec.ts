@@ -56,10 +56,9 @@ test("Copy link copies the canonical URL and says so; keyboard only; Share… hi
   const panel = page.getByRole("region", { name: "Share this profile" })
   await expect(panel.getByRole("button", { name: "Share…" })).toHaveCount(0)
   // The masthead's Share link leads to the panel.
-  await expect(page.getByRole("main").getByRole("link", { name: "Share" })).toHaveAttribute(
-    "href",
-    "#share",
-  )
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "Share", exact: true }),
+  ).toHaveAttribute("href", "#share")
   const copy = panel.getByRole("button", { name: "Copy link" })
   await copy.focus()
   await page.keyboard.press("Enter")

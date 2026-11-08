@@ -28,6 +28,11 @@ test("a profile's three share images download at their exact sizes; a suppressed
     )
     expect(size(await response.body()), label).toEqual(dims)
   }
+  // A download is counted in the browser, as an event with no dimension and nothing else (ticket 44).
+  const beacon = page.waitForRequest((r) => new URL(r.url()).pathname === "/api/activity")
+  await page.evaluate(() => document.addEventListener("click", (e) => e.preventDefault(), true)) // no file is saved: the click only has to reach the page's listener
+  await share.getByRole("link", { name: "Post · 1080 × 1350" }).click()
+  expect((await beacon).postDataJSON()).toEqual({ event: "social_export_created", dimension: "" })
   expect((await request.get("/shops/demo-suppressed-15/share-image?size=post")).status()).toBe(404)
   expect((await request.get("/shops/demo-quick-print-10/share-image?size=huge")).status()).toBe(404)
 })

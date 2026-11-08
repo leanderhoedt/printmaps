@@ -4,6 +4,7 @@ import { activeCapability, definitionApproved } from "@/lib/capabilities"
 import { lint } from "@/lib/content-rules"
 import { publicDb } from "@/lib/db/pool"
 import { isDemoMode } from "@/lib/demo-mode"
+import type { Search } from "@/lib/discovery/query"
 import { searchShops } from "@/lib/discovery/search"
 import { evidenceLabel, provisionLabel } from "@/lib/shops/capability-labels"
 
@@ -142,13 +143,21 @@ export const headlineAllowed = (headline: string) =>
  * point when city-level (approximate), nothing when hidden. Read from the search, as the map reads it.
  */
 export async function shopMarker(shop: { id: string; placeSlug: string }): Promise<Marker | null> {
-  // ponytail: the place's first 50 shops by name; a shop past them in a larger place gets no marker.
-  const { shops } = await searchShops({
-    place: shop.placeSlug,
-    radiusKm: 0,
-    sort: "name",
-    pageSize: 50,
-  })
-  const found = shops.find((s) => s.id === shop.id)
-  return found?.marker ? { ...found.marker, approximate: found.precision !== "exact" } : null
+  // The place's shops by name, page by page, until this one (a pilot place holds a few pages at most).
+  let cursor: Search["cursor"]
+  for (let page = 0; page < 20; page++) {
+    const { shops, next } = await searchShops({
+      place: shop.placeSlug,
+      radiusKm: 0,
+      sort: "name",
+      pageSize: 50,
+      cursor,
+    })
+    const found = shops.find((s) => s.id === shop.id)
+    if (found)
+      return found.marker ? { ...found.marker, approximate: found.precision !== "exact" } : null
+    if (!next) return null
+    cursor = next
+  }
+  return null
 }

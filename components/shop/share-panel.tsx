@@ -28,13 +28,22 @@ export function SharePanel(props: { title: string; text: string; url: string; sl
         <p className="font-mono break-all select-all">{props.url}</p>
       </figure>
       <div className="mt-4 grid gap-2">
-        <p className="text-(length:--fs-small) font-semibold">{m.download}</p>
-        <ul className="grid gap-2">
+        <p id="share-images" className="text-(length:--fs-small) font-semibold">
+          {m.download}
+        </p>
+        {/* role="list": Safari drops a list's semantics once its markers are styled away. */}
+        <ul role="list" aria-labelledby="share-images" className="grid gap-2">
           {SIZES.map((size) => (
             <li key={size}>
               <Button asChild variant="outline" className="w-full justify-start">
-                <a href={`/shops/${props.slug}/share-image?size=${size}&download=1`} download>
+                {/* data-export: counted by the beacon on click (ticket 44, social_export_created). */}
+                <a
+                  href={`/shops/${props.slug}/share-image?size=${size}&download=1`}
+                  download
+                  data-export=""
+                >
                   <DownloadIcon aria-hidden="true" />
+                  <span className="sr-only">{m.downloadSr}</span>
                   {m.sizes[size]}
                 </a>
               </Button>
