@@ -1708,3 +1708,33 @@ Content: ticket 43 (`.scratch/atlas-v1/issues/43-editor-social-generator.md`), t
 | Non-null reads; 404 on an outage; `route.tsx` without JSX; the evidence variable in `.env.example`; docs/03's route name; small smells; test gaps | Low | Fixed (null-safe, 503, `route.ts`, `TEST_ONLY`, docs/03, `HEADLINE_MAX`, the headline renders and permission tests) |
 
 Changed tests: new `tests/integration/social.test.ts` (4), `tests/e2e/admin.spec.ts` (the generator in the sweep: the page at every width, each PNG's size over HTTP, the download name, a refused headline, signed out is the 404), `tests/unit/content-lint.test.ts` (rules moved to `lib/content-rules.ts`), `tests/unit/env-example.test.ts`.
+
+## t44-activity
+
+Content: ticket 44 (`.scratch/atlas-v1/issues/44-privacy-safe-analytics.md`), the "PREPTA owner tools and analytics" priority.
+
+- `activity_counts` (migration 0015) stores a count per UTC day, event and dimension, nothing else; the events and their dimensions (docs/04 "Measurement definitions") are checked in the table.
+- A NOLOGIN `activity_recorder` owns `record_activity` and `staff_activity`; `atlas_app` never touches the table directly.
+- **How counting works:** browsers count with a same-origin `sendBeacon` to `/api/activity` (no cookie, nothing about the request stored, off-list pairs ignored, dropped while the app's pool is busy).
+  - A pair is counted once per context in the tab.
+  - Website links carry `data-activity` and one listener in the layout counts their clicks.
+  - Nominations count on the server.
+- `/admin/activity` shows each event over 7 days against the 7 before, the north-star proxy and 14 days by day.
+
+| Field | Value |
+|---|---|
+| Commits | `0a63c5a` (build); `ac74e42` (review fixes); `9fd9678` (one delegated listener, to keep the profile within its budget); this records commit |
+| Checks (2026-11-08, Claude, Node 24.14.1) | On `9fd9678`: `pnpm check` 0 (313 unit); full e2e 923 passed, 698 skipped (classified), 0 failed (6.3 min); `pnpm budget` 0. On `ac74e42`: `pnpm test:integration` 0 (183), `pnpm test:db` PASS, e2e 923 passed, 0 failed; `pnpm secrets:scan` no leaks. The first full run on `0a63c5a` ran 2.1 h under a load average up to 28 (other projects' workloads): 35 e2e timeouts, a unit timeout (press kit) and one integration failure (`staff-mfa`, an RLS error that passed 3 of 3 runs alone afterwards); all superseded by the runs above |
+| JS budget (docs/06) | `/admin/activity` baseline recorded with `pnpm budget --update`. `/shops/[slug]` is at its limit (206.2 kB of 206.2 kB): the per-link client component first pushed it 0.1 kB over, and was replaced by one listener in the layout. The next profile growth needs a justified re-baseline |
+| Review | Two axes, one pass: no critical or high. Mediums fixed: the unthrottled beacon could exhaust the app's pool; filter changes and Back/Forward re-counted; the map's and lists' website clicks were missed or miscounted; the admin numbers and the beacon's payloads were untested |
+| Landed | By `but land t44-activity --yes` after `but pull --check` |
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| A flood of beacons could exhaust the `atlas_app` pool | Medium | Dropped while the pool has waiting requests; content-length checked first; the residual and an edge rate rule (ticket 64) recorded |
+| Filter changes re-counted the search; Back/Forward re-counted | Medium | Once per scope and context, in the tab |
+| Map popover clicks missed; list clicks counted as Explore cards | Medium | `map` and `list` dimensions; the north star counts card and map clicks |
+| Admin counts and the J7 proof untested | Medium | Seeded counts asserted; the beacon bodies asserted exactly |
+| Body read before the size check; stringly typed pairs; the north-star predicate in the page; an unrecognised place search uncounted; docs behind; J7 over four pages | Low | Fixed (`lib/activity-events.ts`, nine pages, docs/04, TEST-SEAMS, ROLES) |
+
+Changed tests: new `tests/integration/activity.test.ts` (4), new `tests/e2e/activity.spec.ts` (2, once), `tests/e2e/admin.spec.ts` (Activity in the sweep with seeded counts), `tests/unit/chrome-copy.test.ts` (technical props), `db/tests/public_access.test.sql`.

@@ -570,6 +570,12 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
   - **Checks on `b376e2a`:** `pnpm check` 0 (313 unit); `pnpm test:integration` 0 (179); full e2e 921 passed, 680 skipped, 0 failed; `pnpm budget` 0 (new route baseline); `pnpm secrets:scan` no leaks. Visual evidence: `docs/review/evidence/43-social/`.
   - **Owner decisions open:** the stylised plate stands in for the designs' OpenStreetMap plate until the tiles decision (ticket 22); the drafts in COPY §10 ("report … in-house", Finishing Finder's label line); JPEG export not built (PNG only).
   - **FR states:** FR-041 (editor social assets) and FR-040's 1080×1350, 1080×1920 and 1200×630 templates are implemented for the editor; city and capability link previews are 42, public share images 45.
+- **Ticket 43 landed** (main `619bdfa`).
+- **Ticket 44:** privacy-safe aggregate analytics (lane `t44-activity`).
+  - **What it does.** Searches, filters, profile opens (from a search or not), website clicks (card, map, list, profile) and nominations are counted per day, with no cookie and nothing personal; `/admin/activity` shows the counts and the north-star proxy. Migration 0015 adds the NOLOGIN `activity_recorder`.
+  - **Checks:** on `9fd9678` `pnpm check` 0 (313 unit), full e2e 923 passed, 698 skipped, 0 failed, `pnpm budget` 0; on `ac74e42` `pnpm test:integration` 0 (183), `pnpm test:db` PASS; `pnpm secrets:scan` no leaks. The profile's JS is at its budget limit.
+  - **Owner decisions open:** the measurement definitions and north-star proxy (docs/04, Claude's definitions); the privacy page (60) should state the aggregate counting.
+  - **FR states:** FR-033 (aggregate analytics) is implemented for discovery and nominations; the owner-side events arrive with 45, 48, 55 and 56.
 - **Next, by the owner's priorities of 2026-11-07** ("filters; responsive map; social images; SEO pages; claims and moderation; Instagram templates; PREPTA owner tools and analytics; final readiness"):
   - responsive map: 20, 28 and 18 done; 34 (landscape phones, safe areas) next in that line; 22 (production tiles) waits on the owner's tile decision;
   - social images: 29 done; SEO pages: 30 done, 40 and 41 built (Ghent's intro and the definitions await approval); claims and moderation: 32, 33 and 39 done; text search 12 (blocks 19 and 23);
