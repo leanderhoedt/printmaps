@@ -13,7 +13,6 @@ import type { ReactNode } from "react"
 import { ContourField } from "@/components/brand/contour-field"
 import { LogoMark } from "@/components/brand/logo"
 import { ProfileOpened } from "@/components/activity/activity-beacon"
-import { ShopWebsiteLink } from "@/components/activity/tracked-link"
 import { CapabilitySheet } from "@/components/shop/capability-sheet"
 import { Missing } from "@/components/shop/missing"
 import { SharePanel } from "@/components/shop/share-panel"
@@ -164,16 +163,11 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
         <div className="mt-6 flex flex-wrap gap-3">
           {website ? (
             <Button asChild>
-              <ShopWebsiteLink
-                from="profile"
-                href={website}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              <a data-activity="profile" href={website} target="_blank" rel="noopener noreferrer">
                 {m.visitWebsite}
                 <span className="sr-only"> {format(m.visitWebsiteSr, { shop: shop.name })}</span>
                 <ExternalLinkIcon aria-hidden="true" />
-              </ShopWebsiteLink>
+              </a>
             </Button>
           ) : null}
           <Button asChild variant="secondary">
@@ -335,8 +329,8 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
               <dt className="t-label text-muted-foreground">{m.website}</dt>
               <dd className="break-words">
                 {website ? (
-                  <ShopWebsiteLink
-                    from="profile"
+                  <a
+                    data-activity="profile"
                     href={website}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -347,7 +341,7 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
                       {" "}
                       {format(m.visitWebsiteSr, { shop: shop.name })}
                     </span>
-                  </ShopWebsiteLink>
+                  </a>
                 ) : (
                   <Missing>{m.websiteNotListed}</Missing>
                 )}

@@ -19,18 +19,32 @@ export const sendActivity = ([event, dimension]: ActivityPair) => {
   }
 }
 
-// The tab's last two paths, in memory only (PathMemory, in the root layout): a client navigation keeps the referrer.
+// The tab's last two paths, in memory only (ActivityTracker, in the root layout): a client navigation keeps the
+// referrer.
 let current: string | null = null
 let previous: string | null = null
 
-/** Remembers the path before this one, for "reached from a search" (nothing is stored or sent). */
-export function PathMemory() {
+/**
+ * In the root layout: remembers the path before this one, for "reached from a search" (nothing is stored or sent), and
+ * counts clicks on any link marked `data-activity` (a shop's website: "card", "map", "list" or "profile"), with one
+ * listener for the whole page, so the links themselves stay server-rendered.
+ */
+export function ActivityTracker() {
   const pathname = usePathname()
   useEffect(() => {
     if (pathname === current) return
     previous = current
     current = pathname
   }, [pathname])
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const link = (event.target as Element | null)?.closest?.("a[data-activity]")
+      const from = link?.getAttribute("data-activity")
+      if (from) sendActivity(["external_shop_click", from] as ActivityPair)
+    }
+    document.addEventListener("click", onClick)
+    return () => document.removeEventListener("click", onClick)
+  }, [])
   return null
 }
 

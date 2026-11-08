@@ -38,7 +38,7 @@ const FILES = [
 const TECHNICAL = new Set([
   "className",
   "events", // ActivityBeacon: event names and dimensions (ticket 44), never shown
-  "from", // ShopWebsiteLink: where the click was (ticket 44), never shown
+  "data-activity", // where a website click was (ticket 44), never shown
   "href",
   "id",
   "aria-labelledby",
