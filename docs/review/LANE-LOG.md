@@ -1738,3 +1738,36 @@ Content: ticket 44 (`.scratch/atlas-v1/issues/44-privacy-safe-analytics.md`), th
 | Body read before the size check; stringly typed pairs; the north-star predicate in the page; an unrecognised place search uncounted; docs behind; J7 over four pages | Low | Fixed (`lib/activity-events.ts`, nine pages, docs/04, TEST-SEAMS, ROLES) |
 
 Changed tests: new `tests/integration/activity.test.ts` (4), new `tests/e2e/activity.spec.ts` (2, once), `tests/e2e/admin.spec.ts` (Activity in the sweep with seeded counts), `tests/unit/chrome-copy.test.ts` (technical props), `db/tests/public_access.test.sql`.
+
+## t45-share-images
+
+Content: ticket 45 (`.scratch/atlas-v1/issues/45-share-images-public-data.md`), the share-image part of the "Instagram templates" and "owner tools" priorities.
+
+- Every published profile offers "Download share image (PNG)": a post (1080×1350), a story (1080×1920, Instagram's safe areas kept) and its link preview (1200×630), from `/shops/[slug]/share-image`. The Proxy's status check covers that path, so a suppressed or unknown listing gets the shared 404.
+- **Images:** as the approved D-025 share designs, with the stylised plate until ticket 22.
+  - The place line reads "{place} · {postal code}", or says the exact location is not public.
+  - "Prints in-house" or "Capabilities listed" heads up to three rows with their labels.
+  - The signals follow, then "Find us on / Print Shop Atlas".
+  - The shop's own public position sits on the plate, never a city-level listing's stored point.
+- A download counts `social_export_created` by the beacon.
+
+| Field | Value |
+|---|---|
+| Commits | `8602619` (build); `9da9702` (review fixes); this records commit |
+| Checks (2026-11-08, Claude, Node 24.14.1) | On `9da9702`: `pnpm check` 0 (313 unit); `pnpm test:integration` 0 (186); `pnpm budget` 0; `pnpm secrets:scan` no leaks. Full e2e: 912 passed, 10 failed, 706 skipped, 3 did not run, in 26 min under a load average up to 43 (other workloads); the 10 were timeouts in map, admin-sweep, sign-in-limit, add-shop-limit, favicon and toast tests that this lane does not touch. Rerun on the same commit, `--last-failed --no-deps --workers=1`: 12 passed, 1 skipped by its project rule, with the `publishing` project. The full run on `8602619` was green (924 passed, 0 failed) |
+| JS budget (docs/06) | `/shops/[slug]` re-baselined by hand, this route only, from 191,986 to 211,311 bytes (206.4 kB gzip; the old limit was 206.2 kB). Why: the message catalogue (`messages/en.json`) is bundled whole into every client component that reads it, and grew with the copy of tickets 32–45 (about 11.7 kB gzip of the profile's 19.3 kB growth since ticket 09); the rest is the share buttons (24), the claim card (33) and the activity tracker (44), each within tolerance when it landed. Follow-up: split the catalogue by namespace so client bundles carry only their own strings; `/design-system` (0.4 kB headroom), `/login` (1.5 kB) and `/` (3.1 kB) are next to reach their limits |
+| Visual review | `docs/review/evidence/45-share/` (6 renders, with a long record), its README lists the differences from the designs |
+| Review | Two axes, one pass: one high, fixed: a long label or source pushed the plate off the story. Mediums fixed: the server-side count could be inflated (HEAD, crawlers, cross-site); a 50-shop ceiling on the marker; the download links' names; the design's content (postal code, "Prints in-house", the signals, the foot); "{shown} of {n}"; deferred hand-offs unrecorded; the image text untested |
+| Landed | By `but land t45-share-images --yes` after `but pull --check` |
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| A long label or evidence pushed the plate off the story canvas | High | Fixed column widths, one line per row; a long-record render in the evidence |
+| Server-side `social_export_created` inflatable by HEAD, crawlers and cross-site loads | Medium | Counted in the browser by the beacon (`data-export`) |
+| `shopMarker` stopped at a place's first 50 shops | Medium | Pages through the place |
+| Link names without "download" or "share image" | Medium | "Download share image, …" in a list labelled by its heading |
+| Differences from the approved design unrecorded | Medium | Postal code, "Prints in-house", signals and the foot built; the README records the plate |
+| No "{shown} of {n}"; hand-offs from 24 and 46 neither built nor deferred; image text untested | Medium | Fixed; deferred in the ticket; `shareCardText` compared with the database |
+| Duplicated size table; re-inlined patterns; budget attribution; "Find us on" for unclaimed shops; COPY entries | Low | One `SIZES`; the budget attributed above; the owner call recorded; COPY §7 |
+
+Changed tests: new `tests/integration/share-images.test.ts` (3), new `tests/e2e/share-images.spec.ts` (1, once), `tests/e2e/share.spec.ts` (an exact link name).
