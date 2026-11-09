@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { staffPage } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
 import { safeExternalUrl } from "@/lib/external-link"
+import { nominationDuplicates } from "@/lib/duplicates"
 import { staffNominations } from "@/lib/listings"
 import { format, messages } from "@/lib/messages"
 import { backLink, band, panel, underlineLink } from "@/lib/surface"
@@ -52,6 +53,8 @@ export default async function NominationPage({
   const error =
     typeof query.error === "string" && Object.hasOwn(m.errors, query.error) ? query.error : null
   const website = safeExternalUrl(nomination.website)
+  // Ticket 37: every listing that may be this shop, whatever its status, with its reasons.
+  const candidates = (await nominationDuplicates(appDb(), actor, nomination.id)) ?? []
 
   return (
     <main id="main" className="page-container flex-1 py-10 md:py-14">
@@ -128,6 +131,36 @@ export default async function NominationPage({
               </Link>
             </p>
           ) : null}
+        </section>
+
+        <section aria-labelledby="candidates-title" className={cn(panel, "p-6")}>
+          <h2 id="candidates-title" className="t-h3">
+            {m.candidatesTitle}
+          </h2>
+          <p className="mt-2 text-(length:--fs-small)">{m.candidatesHelp}</p>
+          {candidates.length ? (
+            <ul className="mt-4 grid gap-3">
+              {candidates.map((c) => (
+                <li key={c.id} className="text-(length:--fs-small)">
+                  <Link href={`/admin/listings/${c.id}`} className={cn("text-link", underlineLink)}>
+                    {c.name}
+                  </Link>
+                  <span className="text-muted-foreground">
+                    {" · "}
+                    {format(m.candidateStatus, {
+                      status: messages.admin.listings.status[c.status],
+                    })}
+                    {" · "}
+                    {c.reasons.map((r) => m.reasons[r]).join(", ")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 text-(length:--fs-small) text-muted-foreground">
+              {m.candidatesNone}
+            </p>
+          )}
         </section>
 
         <section aria-labelledby="decision-title" className={cn(panel, "p-6")}>

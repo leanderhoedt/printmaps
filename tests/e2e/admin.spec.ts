@@ -217,6 +217,7 @@ test("the admin pages are accessible and fit at every width, light and dark", as
     await page.goto("/admin/nominations")
     await sweep("Nominations")
     await page.goto(`/admin/nominations/${waiting}?error=invalid`)
+    await expect(page.getByRole("heading", { name: "Possible duplicates" })).toBeVisible() // ticket 37
     await sweep(WAITING)
     await page.goto(`/admin/nominations/${decided}?done=rejectedSent`)
     await sweep(DECIDED)

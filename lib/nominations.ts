@@ -63,31 +63,8 @@ export const nominationInput = (form: FormData): NominationInput => ({
 
 const t = messages.nominate.errors
 
-// Hosts many unrelated shops share: the same host there says nothing (ticket 37 compares canonical URLs).
-const SHARED_HOSTS = new Set([
-  "facebook.com",
-  "m.facebook.com",
-  "instagram.com",
-  "linkedin.com",
-  "google.com",
-  "goo.gl",
-  "maps.app.goo.gl",
-  "linktr.ee",
-  "x.com",
-  "twitter.com",
-  "tiktok.com",
-  "youtube.com",
-])
 /** Characters as Postgres counts them (code points), so the checks here match the table's. */
 const length = (value: string) => [...value].length
-/** The host of a website, without "www.", for comparing addresses. */
-const hostOf = (raw: string | null) => {
-  try {
-    return raw ? new URL(raw).hostname.replace(/^www\./, "") : ""
-  } catch {
-    return ""
-  }
-}
 
 // Field rules (docs/03: zod for every input). The two rules that join fields come after, so every error shows at once.
 const fields = z.object({
@@ -160,37 +137,22 @@ export async function submitNomination(
   const email = input.email ? normalizeEmail(input.email) : null
 
   const nameKey = normalize(input.name)
-  // The duplicate hint names published listings only (FR-020, FR-049): the same name in the same place, or the same
-  // website host anywhere. The visitor decides: "it's a different shop" sends it, and the editor sees which listing the
-  // hint named. A changed name or website that matches another listing shows the hint again. Public data, so the check
-  // comes before the rate limit and the hint costs no attempt.
-  // ponytail: by place name, which two municipalities can share; ticket 37 adds proximity.
-  const host = hostOf(website)
-  type Listed = { id: string; name: string; slug: string; website: string | null }
-  let sameName: Listed[], sameSite: Listed[]
+  // The duplicate hint names published listings only (FR-020, FR-049): the same business name (legal forms aside) or
+  // the same website host, in the same country (ticket 37, duplicate_hint). The visitor decides: "it's a different shop"
+  // sends it, and the editor sees which listing the hint named and every candidate with its reasons. A changed name or
+  // website that matches another listing shows the hint again. Public data, so the check comes before the rate limit
+  // and the hint costs no attempt.
+  let same: { id: string; name: string; slug: string } | undefined
   try {
-    ;[sameName, sameSite] = await Promise.all([
-      deps.publicDb
-        .query<Listed>(
-          "select id, name, slug, website from public.public_shops where place_name = $1",
-          [place.name_en],
-        )
-        .then((r) => r.rows),
-      host && !SHARED_HOSTS.has(host)
-        ? deps.publicDb
-            .query<Listed>(
-              "select id, name, slug, website from public.public_shops where website ilike $1",
-              [`%${host}%`],
-            )
-            .then((r) => r.rows)
-        : [],
-    ])
+    same = (
+      await deps.publicDb.query<{ id: string; name: string; slug: string }>(
+        "select id, name, slug from public.duplicate_hint($1, $2, $3)",
+        [input.name, website, place.id],
+      )
+    ).rows[0]
   } catch {
     return failed("duplicate check")
   }
-  const same =
-    sameName.find((shop) => normalize(shop.name) === nameKey) ??
-    sameSite.find((shop) => hostOf(shop.website) === host)
   if (same?.name && same.slug && same.slug !== input.confirmed)
     return { status: "duplicate", shop: { name: same.name, slug: same.slug }, input }
 

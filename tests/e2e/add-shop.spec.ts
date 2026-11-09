@@ -112,7 +112,8 @@ test("a published listing with the same name: the hint, then a deliberate send",
 }) => {
   await ownClient(page)
   await page.goto("/add-shop")
-  await page.getByLabel("Shop name").fill("Demo Print House 01")
+  // Ticket 37: the same name, its legal form aside (TEST-SEAMS S2 N-DUP).
+  await page.getByLabel("Shop name").fill("Demo Print House 01 BV")
   await page.getByLabel("City or postcode").fill("Gand")
   await page.getByLabel("Website (optional)").fill("https://another-print-house.example/")
   await page.getByRole("button", { name: "Send suggestion" }).click()

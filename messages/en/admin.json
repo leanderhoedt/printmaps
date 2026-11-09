@@ -153,6 +153,15 @@
     "earlier": "Open the earlier nomination",
     "hinted": "The form pointed to the listing {shop}; the submitter said this is a different shop.",
     "hintedLink": "Open {shop}",
+    "candidatesTitle": "Possible duplicates",
+    "candidatesHelp": "Listings that may be this shop, with why. Nothing is merged: decide here, and merge from a listing's page.",
+    "candidatesNone": "No listing looks like this shop.",
+    "candidateStatus": "{status} listing",
+    "reasons": {
+      "website_domain": "same website",
+      "normalized_name": "same name, legal form aside",
+      "proximity": "close by"
+    },
     "decisionTitle": "Decision",
     "decisionHelp": "Approving creates a city-level draft listing from the name, place and website. Nothing is public until someone publishes it.",
     "reasonLabel": "Reason",
