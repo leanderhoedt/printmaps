@@ -24,7 +24,7 @@ export function parseApprovedText(markdown: string): ApprovedText {
   if (!text) throw new Error("An approved text has no text")
   // A link path the text points to, approved with it (the PREPTA panel's destination, D-055): a plain absolute path.
   const path = field("path")
-  if (path && !/^\/[a-z0-9/-]*$/.test(path))
+  if (path && !/^(\/[a-z0-9-]+)+\/?$/.test(path))
     throw new Error("An approved text's path is a plain absolute path")
   return {
     text,

@@ -51,11 +51,18 @@ describe("the PREPTA owner panel", () => {
     expect(claim.approved).toBe(false)
     expect(claim.path).toBe("/tools/print-file-checker")
     expect(claim.text).toContain("free file checker")
-    expect(claim.text).toContain("paid service")
+    expect(claim.text).toContain("part of full PREPTA, on its paid plans")
     expect(claim.text).toContain(
       "Optional, and never needed to claim, edit or publish your listing.",
     )
-    for (const word of ["independent", "sponsored", "partner", "verified", "guarantee"])
+    for (const word of [
+      "independent",
+      "sponsored",
+      "partner",
+      "verified",
+      "guarantee",
+      "corrected",
+    ])
       expect(claim.text.toLowerCase(), word).not.toContain(word)
   })
 
@@ -67,7 +74,16 @@ describe("the PREPTA owner panel", () => {
     const url = new URL(panel.href)
     expect(url.origin + url.pathname).toBe("https://prepta.example/tools/print-file-checker")
     expect([...url.searchParams.keys()]).toEqual(["utm_source", "utm_medium", "utm_campaign"])
-    for (const path of ["//evil.example/x", "https://evil.example", "/tools/x?y=1", "/Tools"])
+    for (const path of [
+      "//evil.example/x",
+      "https://evil.example",
+      "/tools/x?y=1",
+      "/Tools",
+      "//x",
+      "/../x",
+      "/tools//x",
+      "/",
+    ])
       expect(
         () => parseApprovedText(`---\napproved_by:\napproved_on:\npath: ${path}\n---\nText.\n`),
         path,

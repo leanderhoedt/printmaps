@@ -13,7 +13,7 @@ export const PREPTA_UTM = {
 /**
  * A PREPTA link, or null: PREPTA stays plain text until an https URL is configured (D-008). Any query string in the
  * configured URL is dropped, so the link carries only the documented parameters: the maker credit's campaign, or the
- * owner panel's (ticket 56).
+ * owner panel's (ticket 56). `path` puts the link on another page of the same origin (the panel's checker, D-055).
  */
 export function preptaHref(
   configured: string | undefined,
