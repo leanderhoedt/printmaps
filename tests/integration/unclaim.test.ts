@@ -234,6 +234,9 @@ describe("an editor ending an ownership in a dispute", () => {
       status: "pending",
     })
     expect((await events("report.removal_requested")).at(-1)?.actor).toBe(first.userId)
+    // The owner's page still reads (a request has no field, so it is no waiting field proposal).
+    const { ownerShops } = await import("../../lib/owners")
+    expect((await ownerShops(app, first))!.find((x) => x.id === SHOP)?.pending).toEqual({})
     await changeOwnership(app, editor, SHOP, first.userId, REASON, null)
     await db.asAdmin("delete from public.reports where shop_id = $1", [SHOP])
   })

@@ -11,7 +11,7 @@
 -- login role may run it. request_removal runs as owner_editor (0018), after the owner's check.
 --
 -- Rollback: drop the six functions and the three new policies, revoke claim_reviewer's execute on check_shop_owner and
--- its reports columns, and owner_editor's insert on reports.details, and restore reports_owner_kind as in 0018 (after deleting owners' problem
+-- its reports columns, and owner_editor's insert on reports.details; recreate owner_shops as in 0018; and restore reports_owner_kind as in 0018 (after deleting owners' problem
 -- reports), in a new migration. Ended and transferred ownerships stay as they are; the audit log keeps each.
 
 create policy "claim reviewer marks listings unclaimed" on public.shops for update to claim_reviewer
@@ -162,6 +162,33 @@ begin
   return made;
 end
 $$;
+-- 0018's owner_shops, counting only the waiting field proposals (a removal request has no field).
+create or replace function public.owner_shops(actor uuid, session_token text)
+returns table (id uuid, slug text, name text, listing_status public.listing_status, last_owner_update_at date,
+               description text, website text, public_email text, public_phone text, contact_held text[],
+               pending jsonb)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.check_account_session(actor, session_token);
+  return query
+    select s.id, s.slug, s.name, s.listing_status, s.last_owner_update_at, s.description, s.website,
+           case when s.contact_permission_on is not null and s.contact_source is not null then s.public_email end,
+           case when s.contact_permission_on is not null and s.contact_source is not null then s.public_phone end,
+           array_remove(array[
+             case when s.public_email is not null and (s.contact_permission_on is null
+                       or s.contact_source is distinct from 'self_report') then 'public_email' end,
+             case when s.public_phone is not null and (s.contact_permission_on is null
+                       or s.contact_source is distinct from 'self_report') then 'public_phone' end
+           ], null),
+           coalesce((select jsonb_object_agg(r.field, r.suggested_value) from public.reports r
+                     where r.shop_id = s.id and r.owner_id = actor and r.status = 'pending'
+                       and r.field is not null), '{}'::jsonb)
+    from public.shops s
+    join public.shop_memberships m on m.shop_id = s.id and m.user_id = actor
+    order by s.name, s.id;
+end
+$$;
+
 grant create on schema public to owner_editor;
 alter function public.request_removal(uuid, text, uuid, text) owner to owner_editor;
 revoke create on schema public from owner_editor;
