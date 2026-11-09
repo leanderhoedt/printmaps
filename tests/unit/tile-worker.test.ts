@@ -18,7 +18,7 @@ function setup() {
   const bucket: Bucket = {
     async head(key) {
       if (state.fail) throw new Error("R2 unavailable")
-      return key === "ghent-z12.pmtiles" ? { etag: state.etag } : null
+      return key === "ghent-z12.pmtiles" ? { etag: state.etag } : null // gitleaks:allow (an R2 object name)
     },
     async get(key, { range, onlyIf }) {
       if (state.fail) throw new Error("R2 unavailable")
