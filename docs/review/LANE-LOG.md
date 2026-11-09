@@ -2046,3 +2046,20 @@ Content: ticket 61 (`.scratch/atlas-v1/issues/61-retention-purge.md`), launch re
 
 Changed tests: new `tests/integration/retention.test.ts` (11), new `tests/unit/retention-route.test.ts` (2), new `tests/e2e/retention.spec.ts` (1, once).
 
+## e2e-reliability-1
+
+Content: the owner's E2E reliability investigation (2026-11-09): distinguish application defects from machine load, with evidence.
+
+| Failure (run at load 20–70) | Diagnosis | Fix |
+|---|---|---|
+| J3 `map-select.spec.ts`: base map data cut off, the map showed "ready" instead of "failed" | **Application race.** An error before MapLibre's `load` marked the map failed; `load` then fired (the style is inline, its GeoJSON fails on the way) and set "ready". At low load `load` came first, so the test passed. | `atlas-map.tsx`: a failure is final; `load` never turns a failed map back into a ready one |
+| "Esc in a cluster's list…" (`map-select.spec.ts`): no marker to give focus back to | **Test synchronisation.** The test picked `.map-marker:visible` first while the cluster's zoom was still animating; re-clustering changed or hid it. | Wait until markers stop moving (two stable samples), then keep one marker by its accessible name; same assertions |
+| Phone menu (`chrome.spec.ts`, 390 Chrome and WebKit): `boundingBox()` null right after `toBeVisible()` | **Benign re-render under load.** No hydration error or detach at low load (a 3 s, 20 ms sampling probe in Chrome and WebKit); under 20× CPU throttling a MutationObserver counted 32 replacements of button-holding nodes after load in 8 runs: the header's Suspense fallback swapping for the same markup. | Poll the box height (same property, same ≥ 44 px threshold) |
+
+| Field | Value |
+|---|---|
+| Commits | the fix commit, format, the review lows |
+| Checks (2026-11-09, Claude) | `pnpm lint` 0; `map-select.spec.ts` and `chrome.spec.ts` on 1440 dark, 390 light and WebKit iPhone: 5 repeats 115 passed, 0 failed (load 5–23); after the review lows, 3 repeats 69 passed, 0 failed (load 8–17). The full suite runs once for the wave (STATUS). |
+| Review | One reviewer for both axes. No critical or high; no assertion weaker. Medium addressed: the phone-menu evidence was taken at low load only (the throttled probe above). Lows fixed: `still` now needs two stable samples; the phone-menu comment names the Suspense swap. Not done: a deterministic regression test for the J3 race (it needs CPU throttling inside the suite; the fix is recorded with its reasoning). |
+| Landed | By `but land e2e-reliability-1 --yes` after `but pull --check` |
+

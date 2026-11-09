@@ -150,7 +150,8 @@ test.describe("navigation in the chrome preview (/design-system)", () => {
       await page.goto("/design-system")
       const menu = page.getByTestId("chrome-preview").getByRole("button", { name: "Menu" })
       await expect(menu).toBeVisible()
-      // Measured once laid out: on a busy machine the box can still be missing just after the button shows.
+      // Measured once laid out: the header's Suspense fallback swaps for the same markup late on a busy machine, so the
+      // button can be replaced right after it shows (a 20x CPU-throttled probe saw 4 such swaps per load).
       await expect
         .poll(async () => (await menu.boundingBox())?.height ?? 0)
         .toBeGreaterThanOrEqual(44)

@@ -24,18 +24,26 @@ const layout = (page: Page) =>
         return `${e.getAttribute("aria-label")}@${Math.round(r.x)},${Math.round(r.y)}`
       }),
     )
-/** Waits until the markers stop moving: a cluster's zoom animates, and a marker picked mid-flight may cluster again. */
-const still = (page: Page) =>
-  expect
+/**
+ * Waits until the markers stop moving: a cluster's zoom animates, and a marker picked mid-flight may cluster again. Two
+ * stable samples in a row, so a frame that a busy machine has not painted yet does not pass for the end of the move.
+ */
+const still = async (page: Page) => {
+  let stable = 0
+  let last = ""
+  await expect
     .poll(
       async () => {
-        const before = (await layout(page)).join("|")
         await page.waitForTimeout(250)
-        return before === (await layout(page)).join("|")
+        const now = (await layout(page)).join("|")
+        stable = now === last ? stable + 1 : 0
+        last = now
+        return stable
       },
       { timeout: 15_000 },
     )
-    .toBe(true)
+    .toBeGreaterThanOrEqual(2)
+}
 
 test(
   "J3: with the base map's data cut off, the note shows, the list still filters and a profile opens",
