@@ -9,7 +9,7 @@ import { fingerprint, recipientSlot } from "@/lib/abuse"
 import { normalizeEmail } from "@/lib/auth/sign-in"
 import type { Account } from "@/lib/claims"
 import type { Db } from "@/lib/db/pool"
-import type { Enum } from "@/lib/db/types"
+import { ENUMS, type Enum } from "@/lib/db/types"
 import { isPublicWebsite, safeExternalUrl } from "@/lib/external-link"
 import type { Outcome } from "@/lib/listings"
 import { correctionReceivedMail, removalReceivedMail } from "@/lib/mail/templates"
@@ -116,10 +116,7 @@ export const APPLIED_FIELDS: readonly ReportField[] = [
   "description",
 ]
 
-const schema = z.object({
-  shop: z.uuid(),
-  kind: z.enum(["correction", "report_problem", "removal_privacy"]),
-})
+const schema = z.object({ shop: z.uuid(), kind: z.enum(ENUMS.report_kind) })
 
 /** Files a report on a published listing, or says why not. */
 export async function submitReport(
@@ -211,10 +208,9 @@ export type StaffReport = {
   details: string | null
   /** An owner's proposal (ticket 48), not a visitor's report. */
   owner: boolean
-  /** A removal or privacy request's due date, when its listing was hidden, and whether the requester waits (47). */
+  /** A removal or privacy request's due date, and when this request hid its listing (ticket 47). */
   dueOn: string | null
   suppressedAt: string | null
-  wantsNotice: boolean
   status: Enum<"report_status">
   createdAt: string
   decidedAt: string | null
@@ -230,7 +226,7 @@ export async function staffReports(db: Db, staff: Account): Promise<StaffReport[
     const { rows } = await db.query<StaffReport>(
       `select id, shop_id as "shopId", shop_name as "shopName", shop_slug as "shopSlug", kind, field,
               suggested_value as "suggestedValue", evidence_url as "evidenceUrl", details, owner,
-              due_on as "dueOn", suppressed_at as "suppressedAt", wants_notice as "wantsNotice",
+              due_on as "dueOn", suppressed_at as "suppressedAt",
               status, created_at as "createdAt", decided_at as "decidedAt",
               decision_reason as reason, internal_note as note, before, after
        from public.staff_reports($1, $2)`,
@@ -297,33 +293,31 @@ export const reportKindLine = (r: Pick<StaffReport, "kind" | "field" | "owner">)
       : messages.report.kinds[r.kind]
 
 // Ticket 47 (FR-052): a removal or privacy request's temporary suppression and its decision notice (migration 0021).
+// Hiding, and the decision's own hide or restore, happen in the database, in one transaction each.
 
-/** Records that the request's listing is hidden while deciding; false when it is no waiting removal request. */
-export async function markSuppressed(db: Db, staff: Account, report: string) {
+/** Hides the request's listing while deciding: "done", "not_public" (hidden for another reason), or "conflict". */
+export async function hideForRemoval(db: Db, staff: Account, report: string, reason: string) {
   try {
-    await db.query("select public.mark_report_suppressed($1, $2, $3)", [
-      staff.userId,
-      staff.sessionToken,
-      report,
-    ])
-    return true
+    const { rows } = await db.query<{ outcome: "done" | "not_public" | "conflict" }>(
+      "select public.hide_for_removal($1, $2, $3, $4) as outcome",
+      [staff.userId, staff.sessionToken, report, reason],
+    )
+    return rows[0]!.outcome
   } catch (error) {
-    if (["22023", "42501"].includes((error as { code?: string }).code ?? "")) return false
+    if ((error as { code?: string }).code === "42501") return "refused" as const
     throw error
   }
 }
 
-/** For a decided removal or privacy request: where the notice goes, and what to tell; null for any other report. */
+/** For a decided removal or privacy request: where the notice goes, and what it says; null for any other report. */
 export async function removalNotice(db: Db, staff: Account, report: string) {
   const { rows } = await db.query<{
     email: string
     shopName: string
-    suppressed: boolean
     status: Enum<"report_status">
     reason: string
   }>(
-    `select email, shop_name as "shopName", suppressed, status, reason
-     from public.removal_notice($1, $2, $3)`,
+    `select email, shop_name as "shopName", status, reason from public.removal_notice($1, $2, $3)`,
     [staff.userId, staff.sessionToken, report],
   )
   return rows[0] ?? null

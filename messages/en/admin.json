@@ -303,7 +303,7 @@
     "linkBody": "Check what visitors say is wrong: apply a correction as a reviewed revision, or reject it with a reason.",
     "queueCount": "{n} waiting",
     "title": "Corrections and reports",
-    "lede": "Approving a correction of a name, website, postal code or description, or an owner’s proposal, changes the listing at once and keeps the value before and after. Other reports are acknowledged and change nothing. Every decision needs a reason and is logged.",
+    "lede": "Removal and privacy requests come first, by due date. Approving a correction of a name, website, postal code or description, or an owner’s proposal, changes the listing at once and keeps the value before and after; a problem report is acknowledged and changes nothing. Every decision needs a reason and is logged.",
     "pendingTitle": "Waiting",
     "pendingEmpty": "No report is waiting.",
     "decidedTitle": "Decided recently",
@@ -340,23 +340,28 @@
       "removalApproved": "Approved. The listing is hidden, and the requester was emailed the decision.",
       "removalRejected": "Rejected. The listing is public again if it was hidden, and the requester was emailed the decision.",
       "removalApprovedQuiet": "Approved. The listing is hidden. The email to the requester could not be sent.",
-      "removalRejectedQuiet": "Rejected. The email to the requester could not be sent."
+      "removalRejectedQuiet": "Rejected. The email to the requester could not be sent.",
+      "noticeSent": "The decision email was sent again.",
+      "noticeFailed": "The decision email could not be sent. Try again later."
     },
     "errors": {
       "conflict": "Someone decided this report a moment ago. Its decision is below.",
       "invalid": "That value can’t go on the listing as it is (or the reason or note is out of bounds). Reject it, or ask for a correct value.",
       "refused": "Your session can’t make this decision. Enter a code at two-step verification and try again.",
       "stale": "Its author no longer manages this listing, so it can’t be applied. Reject it.",
-      "needs_both": "The listing holds another contact detail that the owner didn’t give, and both are shown under one permission. Approve this once the owner has sent both, or reject it."
+      "needs_both": "The listing holds another contact detail that the owner didn’t give, and both are shown under one permission. Approve this once the owner has sent both, or reject it.",
+      "not_public": "The listing is not public: it is hidden for another reason or no longer published. This request does not change that, and rejecting it will not restore it."
     },
     "ownerRequest": "Owner’s request",
-    "due": "Due {date}",
     "hidden": "Listing hidden while deciding, since {date}",
-    "wantsNotice": "The requester waits for the decision by email.",
+    "wantsNotice": "The requester is emailed the decision and your reason.",
     "hideTitle": "Hide the listing while deciding",
     "hideHelp": "Suppresses the listing at once, as a suppression does: it answers like a listing that never existed. Rejecting the request restores it.",
     "hide": "Hide the listing",
-    "hideReason": "Hidden while deciding a removal or privacy request",
-    "removalApplies": "Approving removes the listing (it stays hidden, or is hidden now); rejecting keeps it (and restores it if it was hidden). Either way the requester is emailed your reason, never an internal note."
+    "hideReason": "Hidden for a removal or privacy request: see its decision in the reports queue",
+    "removalApplies": "Approving removes the listing (it stays hidden, or is hidden now); rejecting keeps it (and restores it if it was hidden). Either way the requester is emailed your reason, never an internal note.",
+    "target": "Due {date} · internal target {target}",
+    "overdue": "Past the internal target",
+    "resend": "Send the decision email again"
   }
 }

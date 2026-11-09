@@ -227,7 +227,7 @@ describe("an editor ending an ownership in a dispute", () => {
       [SHOP],
     )
     expect(request).toEqual({
-      kind: "report_problem",
+      kind: "removal_privacy",
       field: null,
       details: "We closed the shop last month.",
       owner_id: first.userId,

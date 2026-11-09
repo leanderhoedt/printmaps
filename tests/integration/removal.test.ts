@@ -4,7 +4,7 @@ import { changeStatus } from "../../lib/listings"
 import { FakeTransport } from "../../lib/mail/transport"
 import {
   decideReport,
-  markSuppressed,
+  hideForRemoval,
   removalNotice,
   staffReports,
   submitReport,
@@ -117,7 +117,7 @@ describe("a removal or privacy request", () => {
       (r) => r.shopId === SHOP && r.status === "pending",
     )
     expect(queue.map((r) => r.kind)).toEqual(["removal_privacy", "correction"])
-    expect(queue[0]).toMatchObject({ wantsNotice: true, suppressedAt: null })
+    expect(queue[0]).toMatchObject({ suppressedAt: null })
     expect(queue[0]!.dueOn).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     expect(JSON.stringify(queue)).not.toContain("person@example.test")
   })
@@ -126,33 +126,32 @@ describe("a removal or privacy request", () => {
     const [request] = (await staffReports(app, editor))!.filter(
       (r) => r.shopId === SHOP && r.kind === "removal_privacy",
     )
-    expect(await changeStatus(app, editor, SHOP, "published", "Hidden while deciding")).toBe("done")
-    expect(await markSuppressed(app, editor, request!.id)).toBe(true)
+    expect(await hideForRemoval(app, editor, request!.id, "Hidden while deciding")).toBe("done")
     expect(await isPublishedSlug(SLUG)).toBe(false)
     expect(await db.asPublic("select 1 from public.public_shops where id = $1", [SHOP])).toEqual([])
-    // Only a waiting removal request can be marked, and only by staff.
+    expect(await hideForRemoval(app, editor, request!.id, "Again")).toBe("conflict") // once
     const [correction] = (await staffReports(app, editor))!.filter(
       (r) => r.shopId === SHOP && r.kind === "correction",
     )
-    expect(await markSuppressed(app, editor, correction!.id)).toBe(false)
-    expect(await markSuppressed(app, { ...editor, sessionToken: "forged" }, request!.id)).toBe(
-      false,
+    expect(await hideForRemoval(app, editor, correction!.id, "Not a removal")).toBe("conflict")
+    expect(await hideForRemoval(app, { ...editor, sessionToken: "forged" }, request!.id, "x")).toBe(
+      "refused",
     )
   })
 
-  it("gives the decision notice the reason, never the internal note", async () => {
+  it("restores the listing when the request is rejected after hiding it, and mails only the reason", async () => {
     const [request] = (await staffReports(app, editor))!.filter(
       (r) => r.shopId === SHOP && r.kind === "removal_privacy",
     )
     expect(await removalNotice(app, editor, request!.id)).toBeNull() // not decided yet
     expect(
-      await decideReport(app, editor, request!.id, "approved", REASON, "Internal: phoned them"),
-    ).toMatchObject({ outcome: "done", changed: false })
+      await decideReport(app, editor, request!.id, "rejected", REASON, "Internal: phoned them"),
+    ).toMatchObject({ outcome: "done", changed: true })
+    expect(await isPublishedSlug(SLUG)).toBe(true)
     expect(await removalNotice(app, editor, request!.id)).toEqual({
       email: "person@example.test",
       shopName: "Demo Riso Studio 02",
-      suppressed: true,
-      status: "approved",
+      status: "rejected",
       reason: REASON,
     })
     const [correction] = (await staffReports(app, editor))!.filter(
@@ -162,6 +161,37 @@ describe("a removal or privacy request", () => {
     await expect(
       removalNotice(app, { ...editor, sessionToken: "forged" }, request!.id),
     ).rejects.toMatchObject({ code: "42501" })
+  })
+
+  it("hides the listing when a request is approved without an earlier hide", async () => {
+    expect(
+      (await submit({ details: "Please remove this listing of me.", email: "two@example.test" }))
+        .status,
+    ).toBe("received")
+    const request = await latest()
+    expect(await decideReport(app, editor, request.id, "approved", REASON, "")).toMatchObject({
+      outcome: "done",
+      changed: true,
+    })
+    expect(await isPublishedSlug(SLUG)).toBe(false)
+    await changeStatus(app, editor, SHOP, "suppressed", "Test: published again") // for the next case
+  })
+
+  it("never restores a listing that something else hid", async () => {
+    expect(
+      (await submit({ details: "Please remove this listing of me.", email: "three@example.test" }))
+        .status,
+    ).toBe("received")
+    const request = await latest()
+    // An editor suppresses it for another reason; the request cannot record a hide, so rejecting it changes nothing.
+    expect(await changeStatus(app, editor, SHOP, "published", "Moderation")).toBe("done")
+    expect(await hideForRemoval(app, editor, request.id, "Hidden while deciding")).toBe(
+      "not_public",
+    )
+    expect(await decideReport(app, editor, request.id, "rejected", REASON, "")).toMatchObject({
+      changed: false,
+    })
+    expect(await isPublishedSlug(SLUG)).toBe(false)
   })
 
   it("gives the app role no way to set a due date or read an address", async () => {

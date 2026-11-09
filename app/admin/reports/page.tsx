@@ -49,7 +49,12 @@ function Group({
               <p className="text-(length:--fs-small)">{reportKindLine(r)}</p>
               {r.dueOn && r.status === "pending" ? (
                 <p className="text-(length:--fs-small) font-semibold">
-                  {format(m.due, { date: r.dueOn })}
+                  {format(m.target, {
+                    date: r.dueOn,
+                    target: new Date(Date.parse(r.createdAt) + 7 * 86_400_000)
+                      .toISOString()
+                      .slice(0, 10),
+                  })}
                 </p>
               ) : null}
               <p className="text-(length:--fs-small) text-muted-foreground">

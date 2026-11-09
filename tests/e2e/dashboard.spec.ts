@@ -98,10 +98,10 @@ test(
         "Your request was sent. An editor will check it.",
       )
       const removal = await admin.query(
-        "select kind, owner_id from public.reports where shop_id = $1 and kind = 'report_problem'",
+        "select kind, owner_id from public.reports where shop_id = $1 and kind = 'removal_privacy'",
         [shop.id],
       )
-      expect(removal.rows).toEqual([{ kind: "report_problem", owner_id: owner.id }])
+      expect(removal.rows).toEqual([{ kind: "removal_privacy", owner_id: owner.id }])
     } finally {
       await shop.remove()
       await owner.remove()

@@ -16,7 +16,7 @@ import { APPLIED_FIELDS, fieldLabel, reportKindLine, staffReports } from "@/lib/
 import { backLink, band, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
-import { decideReportAction, hideListingAction } from "../actions"
+import { decideReportAction, hideListingAction, resendNoticeAction } from "../actions"
 
 // Ticket 38 (FR-021, FR-035; spec §8 scenario 4; TEST-SEAMS S2 C-XSS): one report as sent and the decision, with a reason and an optional internal note. Approving a
 // correction of the name, website, postal code or description applies it; a decided report shows its decision and, for
@@ -24,6 +24,10 @@ import { decideReportAction, hideListingAction } from "../actions"
 export const instant = false
 
 const m = messages.admin.reports
+// FR-052.2: a removal or privacy request's internal target is 7 days after receipt (the due date is the database's).
+const target = (received: string) =>
+  new Date(Date.parse(received) + 7 * 86_400_000).toISOString().slice(0, 10)
+const today = () => new Date().toISOString().slice(0, 10)
 
 function Field({ label, value }: { label: string; value: string | null }) {
   return (
@@ -66,7 +70,8 @@ export default async function ReportPage({
         <span>{format(m.received, { date: report.createdAt.slice(0, 10) })}</span>
         {report.dueOn && report.status === "pending" ? (
           <span className="font-semibold text-foreground">
-            {format(m.due, { date: report.dueOn })}
+            {format(m.target, { date: report.dueOn, target: target(report.createdAt) })}
+            {target(report.createdAt) < today() ? ` · ${m.overdue}` : null}
           </span>
         ) : null}
       </div>
@@ -126,9 +131,7 @@ export default async function ReportPage({
             <h2 id="hide-title" className="t-h3">
               {m.hideTitle}
             </h2>
-            {report.wantsNotice ? (
-              <p className="text-(length:--fs-small)">{m.wantsNotice}</p>
-            ) : null}
+            <p className="text-(length:--fs-small)">{m.wantsNotice}</p>
             {report.suppressedAt ? (
               <p className="font-semibold">
                 {format(m.hidden, { date: report.suppressedAt.slice(0, 10) })}
@@ -218,6 +221,14 @@ export default async function ReportPage({
                     after: report.after,
                   })}
                 </p>
+              ) : null}
+              {report.kind === "removal_privacy" ? (
+                <form action={resendNoticeAction}>
+                  <input type="hidden" name="report" value={report.id} />
+                  <Button type="submit" variant="secondary">
+                    {m.resend}
+                  </Button>
+                </form>
               ) : null}
               {report.note ? (
                 <p className="text-(length:--fs-small) break-words whitespace-pre-line text-muted-foreground">

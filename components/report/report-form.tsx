@@ -16,7 +16,7 @@ import { checkboxLabel, fieldError } from "@/lib/field-control"
 import { around } from "@/lib/message-format"
 import nominateMessages from "@/messages/en/nominate.json"
 import reportMessages from "@/messages/en/report.json"
-import type { ReportErrorField, ReportInput, ReportState } from "@/lib/reports"
+import type { ReportErrorField, ReportInput, ReportKind, ReportState } from "@/lib/reports"
 import { underlineLink } from "@/lib/surface"
 
 // Only the namespaces this module shows, so a client bundle carries no other strings (lib/messages.ts).
@@ -35,7 +35,7 @@ export function ReportForm({
   kind: initialKind = "correction",
 }: {
   shop: { id: string; slug: string }
-  kind?: "correction" | "report_problem" | "removal_privacy"
+  kind?: ReportKind
 }) {
   const [state, action, pending] = useActionState(report, { status: "idle" } as ReportState)
   const input: Partial<ReportInput> = "input" in state ? state.input : {}
@@ -157,7 +157,7 @@ export function ReportForm({
       </Field>
       <Field
         id="details"
-        label={m.detailsLabel}
+        label={removal ? m.detailsLabelRemoval : m.detailsLabel}
         hint={correction ? undefined : removal ? m.detailsHintRemoval : m.detailsHintProblem}
         error={errors.details}
       >
@@ -190,25 +190,27 @@ export function ReportForm({
           />
         )}
       </Field>
-      <div className={removal ? "hidden" : "grid gap-1"}>
-        <Label className={checkboxLabel}>
-          {/* A new key remounts the box with what was sent, so a tick survives an error (see the nomination form). */}
-          <Checkbox
-            key={String(input.notify ?? false)}
-            id="notify"
-            name="notify"
-            defaultChecked={input.notify ?? false}
-            aria-invalid={errors.notify ? true : undefined}
-            aria-describedby={errors.notify ? "notify-error" : undefined}
-          />
-          {m.notifyLabel}
-        </Label>
-        {errors.notify ? (
-          <p id="notify-error" className={fieldError}>
-            {errors.notify}
-          </p>
-        ) : null}
-      </div>
+      {removal ? null : (
+        <div className="grid gap-1">
+          <Label className={checkboxLabel}>
+            {/* A new key remounts the box with what was sent, so a tick survives an error (see the nomination form). */}
+            <Checkbox
+              key={String(input.notify ?? false)}
+              id="notify"
+              name="notify"
+              defaultChecked={input.notify ?? false}
+              aria-invalid={errors.notify ? true : undefined}
+              aria-describedby={errors.notify ? "notify-error" : undefined}
+            />
+            {m.notifyLabel}
+          </Label>
+          {errors.notify ? (
+            <p id="notify-error" className={fieldError}>
+              {errors.notify}
+            </p>
+          ) : null}
+        </div>
+      )}
       {/* Honeypot: hidden from people and assistive technology; only bots fill it. */}
       <div aria-hidden="true" className="sr-only">
         <label>

@@ -55,5 +55,8 @@
     "how": "Open the listing and choose “Request removal or a privacy change”, under its sources and freshness. Tell us what should go and why, and give an email for the decision.",
     "when": "An editor checks every request within a month, usually much sooner, and can hide the listing at once while deciding.",
     "find": "Find the listing"
-  }
+  },
+  "removalTitle": "Request removal or a privacy change",
+  "removalLede": "Tell an editor what should be removed from the listing of {shop}, and why. They can hide the listing at once while deciding.",
+  "detailsLabelRemoval": "What should be removed, and why"
 }
