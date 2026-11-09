@@ -30,12 +30,15 @@
     "/admin/reports": 197839,
     "/auth/callback": 192903,
     "/capabilities/[slug]": 197839,
+    "/contact": 198914,
     "/dashboard": 198675,
     "/dashboard/claims/[id]": 197839,
     "/dashboard/forbidden": 198675,
     "/methodology": 192035,
     "/places/[country]/[city]": 197839,
+    "/privacy": 198914,
     "/removal": 198680,
-    "/shops/[slug]/claim": 197839
+    "/shops/[slug]/claim": 197839,
+    "/terms": 198914
   }
 }
