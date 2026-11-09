@@ -370,7 +370,7 @@
       "empty": "Neither the listing nor its history holds this detail, so there is nothing to remove. Reject the request and say so in the reason.",
       "names_detail": "Your reason or note names the detail being removed. Write it without the detail: it is kept, and the reason is emailed.",
       "vague": "A named value is too general to block (one short word). Name it more fully, such as a full name or a whole number.",
-      "business_field": "A named value is part of the business’s name or website, its place’s name or a specialty’s name. Those are not a person’s detail, and a privacy request does not change them: use a correction or a rename.",
+      "business_field": "A named value is part of the business’s name or website, a place’s name or a specialty’s name. Those are not a person’s detail, and a privacy request does not change them: use a correction or a rename.",
       "address_gone": "There is no decision email to send: the request is still open, or the requester’s address is no longer kept (30 days after the last notice)."
     },
     "ownerRequest": "Owner’s request",
@@ -390,7 +390,7 @@
     "otherEraseLabel": "The personal data to remove",
     "otherEraseHelp": "One per line, as the listing or the request has it, such as a person’s name, a home address or a private number (up to 10). It need not be on the listing: naming it keeps it off this listing from now on.",
     "coarsenLabel": "Town only: delete the listing’s exact location",
-    "coarsenHelp": "For a home address. The listing then shows its town, and its stored point is deleted.",
+    "coarsenHelp": "For a home address. Its stored point is deleted and the listing shows its town (a hidden listing stays hidden); no point can be set again without an editor.",
     "eraseHelp": "One per line, as the description has it, such as a person’s name or a phone number (up to 10). Each must be in the current description and not in your text; none of them can be published in the description again.",
     "target": "Due {date} · internal target {target}",
     "overdue": "Past the internal target",

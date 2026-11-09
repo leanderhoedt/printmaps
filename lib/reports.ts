@@ -278,7 +278,8 @@ export async function decideReport(
    * stale: its author no longer manages the listing; needs_both: an owner's contact detail needs the other too; erased:
    * the value was removed from this listing on request; empty: the listing no longer shows the detail to remove;
    * names_detail: the reason or note names the value being removed; vague: a named value too general to block (one
-   * short word); business_field: a named value in the business's name or website (ticket 92).
+   * short word); business_field: a named value in the business's name or website, a place's name or a specialty's
+   * name or alias (D-059).
    */
   outcome:
     | Outcome

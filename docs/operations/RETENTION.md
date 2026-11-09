@@ -67,12 +67,14 @@ Exceptions, on purpose:
 **Backups and branches.** The database provider (Neon) keeps restorable history for the project's restore window, and a
 branch copied from production carries its data. Data deleted or erased by the atlas stays in that history and in such
 branches until the window passes or the branch is deleted; the atlas cannot erase it sooner. Branches copied from
-production are made only when needed and deleted after use. **Before any restore**, the operator exports from the
-current database the removal and privacy decisions made after the restore point: the requests (`reports` decided since,
-with their listing and detail kind) and the keyed hashes and town-only marks they produced (`erased_details`,
-`shops.location_withheld_at`). **After the restore**, those hashes and marks are written back, the restored listings'
-fields are checked against them (`public.is_erased` over each listing's email, phone, description and aliases; a
-withheld listing's point), and an editor removes what matches before the listings are published again. A request received
-after the restore point exists only in that export: its requester is contacted through the address kept there (30 days)
-if more is needed. The restore drill (ticket 66) runs this procedure.
+production are made only when needed and deleted after use. A restore never goes straight to the live site:
+1. Restore into a new branch, which serves nothing yet.
+2. From the current database, export everything decided or received in removal and privacy requests since the restore
+   point: the requests (with their requester's address while it is kept), the keyed hashes and town-only marks
+   (`erased_details`, `shops.location_withheld_at`), and the current, already scrubbed text of the listings they
+   concern (the listing, its revisions, requests, claims and suggestions).
+3. Write that into the restored branch: the hashes and marks, then the scrubbed text over the restored copies; check
+   each restored listing's fields with `public.is_erased`, and delete a withheld listing's point.
+4. Requests still waiting in the export are waiting again in the branch; an editor decides them.
+5. Only then does the branch become the live database. The restore drill (ticket 66) runs this procedure.
 

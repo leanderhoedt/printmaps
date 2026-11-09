@@ -334,6 +334,12 @@ describe("removing one personal detail (FR-052.7)", () => {
        where id = $1`,
       [shop],
     )
+    // A claim on the listing whose notes name the person.
+    await db.asAdmin(
+      `insert into public.claims (shop_id, user_id, status, role, other_evidence, notes)
+       values ($1, $2, 'pending', 'owner', true, 'Marie Exemplaire runs it from home')`,
+      [shop, OWNER1],
+    )
     expect(
       (await request("other", "My home is the listing's address, and my name is on it.")).status,
     ).toBe("received")
@@ -345,9 +351,9 @@ describe("removing one personal detail (FR-052.7)", () => {
     // A named value must be specific, and the business's own name is not a person's detail.
     expect(await decide("Marie")).toMatchObject({ outcome: "vague" })
     // Business words are not a person's detail: the business's name, its place, a specialty.
-    for (const words of ["Demo Detail Shop", "Risograph"])
+    for (const words of ["Demo Detail Shop", "Risograph", "Antwerpen"])
       expect(await decide(words), words).toMatchObject({ outcome: "business_field" })
-    expect(await decide("Ghent")).toMatchObject({ outcome: "vague" }) // and the listing's place
+    expect(await decide("Ghent")).toMatchObject({ outcome: "vague" }) // too short to name alone anyway
     expect(await decide("Marie Exemplaire\nKerkstraat 12", true)).toMatchObject({
       outcome: "done",
       changed: true,
@@ -373,6 +379,11 @@ describe("removing one personal detail (FR-052.7)", () => {
     )
     expect(event!.details).toMatchObject({ field: "other", named: 2, town_only: true })
     expect(await history()).not.toContain("exemplaire")
+    const [claim] = await db.asAdmin<{ notes: string }>(
+      "select notes from public.claims where shop_id = $1 order by created_at desc limit 1",
+      [shop],
+    )
+    expect(claim).toEqual({ notes: "[removed on request] runs it from home" })
     // Kept off this listing in any field, however it is written; another listing is not affected.
     expect(await proposeEdit(app, owner, shop, "description", "Ask MARIE  exemplaire.")).toBe(
       "erased",
@@ -399,26 +410,35 @@ describe("removing one personal detail (FR-052.7)", () => {
   })
 
   it("is scoped to the listing: the same number on another business stays, and its owner can propose it", async () => {
+    const number = "+32 470 11 22 33"
     const [second] = await db.asAdmin<{ id: string }>(
       `insert into public.shops (slug, name, place_id, location_precision, listing_status, is_demo, public_phone,
                                  contact_permission_on, contact_source)
        values ($1, 'Demo Other Business', 'a0000000-0000-4000-8000-000000000001', 'city', 'published', true,
-               '+32 470 99 88 77', current_date, 'self_report') returning id`,
-      [`${run}-second`],
+               $2, current_date, 'self_report') returning id`,
+      [`${run}-second`, number],
     )
     try {
       await db.asAdmin(
         "insert into public.shop_memberships (shop_id, user_id, granted_by) values ($1, $2, 'test')",
         [second!.id, OWNER1],
       )
+      // The same digits are a person's private number on this listing: erased here only.
+      expect(
+        (await request("other", "Please keep my private mobile off this listing.")).status,
+      ).toBe("received")
+      expect(
+        await decideReport(app, editor, (await latest()).id, "approved", REASON, "", "", number),
+      ).toMatchObject({ outcome: "done" })
       const [kept] = await db.asPublic<{ phone: string }>(
         "select public_phone as phone from public.public_shops where id = $1",
         [second!.id],
       )
-      expect(kept).toEqual({ phone: "+32 470 99 88 77" })
-      expect(await proposeEdit(app, owner, second!.id, "public_phone", "0470 99 88 77")).toBe(
+      expect(kept).toEqual({ phone: number })
+      expect(await proposeEdit(app, owner, second!.id, "public_phone", "0470 11 22 33")).toBe(
         "done",
       )
+      expect(await proposeEdit(app, owner, shop, "public_phone", "0470 11 22 33")).toBe("erased")
     } finally {
       await db.asAdmin("delete from public.shops where id = $1", [second!.id])
     }
@@ -436,6 +456,42 @@ describe("removing one personal detail (FR-052.7)", () => {
       await decideReport(app, editor, req, "approved", REASON, "", "", "09 222 33 44"),
     ).toMatchObject({ outcome: "done", changed: true })
     expect(await published()).toMatchObject({ public_phone: null })
+    // An email address too.
+    await db.asAdmin(
+      "update public.shops set public_email = 'marie.private@example.com' where id = $1",
+      [shop],
+    )
+    expect((await request("other", "The email on the listing is my private address.")).status).toBe(
+      "received",
+    )
+    expect(
+      await decideReport(
+        app,
+        editor,
+        (await latest()).id,
+        "approved",
+        REASON,
+        "",
+        "",
+        "marie.private@example.com",
+      ),
+    ).toMatchObject({ outcome: "done", changed: true })
+    expect(await published()).toMatchObject({ public_email: null })
+    // Town only on a hidden listing deletes the point and keeps it hidden.
+    await db.asAdmin(
+      `update public.shops set location = extensions.st_point(3.73, 51.05, 4326)::extensions.geography,
+                               location_precision = 'hidden' where id = $1`,
+      [shop],
+    )
+    expect((await request("other", "The hidden location is my home.")).status).toBe("received")
+    expect(
+      await decideReport(app, editor, (await latest()).id, "approved", REASON, "", "", "", true),
+    ).toMatchObject({ outcome: "done" })
+    const [hidden] = await db.asAdmin<{ precision: string; point: boolean }>(
+      "select location_precision as precision, location is not null as point from public.shops where id = $1",
+      [shop],
+    )
+    expect(hidden).toEqual({ precision: "hidden", point: false })
     // Town only belongs to other personal data, never to another kind of request.
     expect(
       (await request("public_email", "Please remove the address info@example.com.")).status,

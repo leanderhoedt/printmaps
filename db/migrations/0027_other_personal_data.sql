@@ -17,15 +17,27 @@
 -- that is part of the business's name or website, its place's name or a specialty's name is refused: those are not a
 -- person's detail, and are changed through a correction or a rename (ticket 31), never by a privacy request. The same
 -- guards now apply to a description's named values.
--- Rollback, in a new migration: recreate 0026's erase_detail and decide_report (owners, grants); drop the policy and
--- revoke the grants below; drop location_withheld_at. Scrubbed text and deleted points stay as they are.
+-- Also scrubbed: the listing's claims (the claimant's notes, reasons, staff notes) and the suggestions that led to it
+-- or point at it. Rollback, in a new migration: recreate 0026's erase_detail and decide_report (owners, grants); drop
+-- the policies and revoke the grants below; drop location_withheld_at. Scrubbed text and deleted points stay as they are.
 
 alter table public.shops add column location_withheld_at timestamptz;
 comment on column public.shops.location_withheld_at is
   'Ticket 92 / D-059: a home address was removed on request ("town only"); no point may be set again without an editor.';
 grant update (location, location_precision, aliases, location_withheld_at) on public.shops to report_reviewer;
 grant update (evidence_url) on public.reports to report_reviewer;
-grant select (label) on public.taxonomy_terms to report_reviewer;
+grant select (label, aliases_nl, aliases_fr) on public.taxonomy_terms to report_reviewer;
+-- A claim's or a suggestion's text about the listing is scrubbed too.
+grant select (shop_id, notes, decision_reason, internal_note, override_reason),
+      update (notes, decision_reason, internal_note, override_reason)
+  on public.claims to report_reviewer;
+create policy "report reviewer scrubs claims" on public.claims for all to report_reviewer
+  using (true) with check (true);
+grant select (shop_id, hinted_shop_id, possible_duplicate_of, identification, context, decision_reason, internal_note),
+      update (identification, context, decision_reason, internal_note)
+  on public.submissions to report_reviewer;
+create policy "report reviewer scrubs suggestions" on public.submissions for all to report_reviewer
+  using (true) with check (true);
 create policy "report reviewer reads specialty names" on public.taxonomy_terms for select to report_reviewer
   using (true);
 -- Never select on the point: it is only deleted.
@@ -97,14 +109,11 @@ begin
     if exists (
       select from unnest(erased) e
       where business ~* public.erased_pattern(e, place_country)
-         or exists (select from public.taxonomy_terms t
-                    where public.erased_words(t.label, place_country) = public.erased_words(e, place_country))
-         or exists (select from public.shops s join public.places p on p.id = s.place_id
-                    where s.id = listing
-                      and public.erased_words(e, place_country) in (public.erased_words(p.name_en, place_country),
-                                                              public.erased_words(p.name_nl, place_country),
-                                                              public.erased_words(p.name_fr, place_country),
-                                                              public.erased_words(p.name_de, place_country)))
+         or exists (select from public.taxonomy_terms t, unnest(array[t.label] || t.aliases_nl || t.aliases_fr) name
+                    where public.erased_words(name, place_country) = public.erased_words(e, place_country))
+         or exists (select from public.places p, unnest(array[p.name_en, p.name_nl, p.name_fr, p.name_de]) name
+                    where name is not null
+                      and public.erased_words(name, place_country) = public.erased_words(e, place_country))
     ) then
       raise exception 'business_field' using errcode = '22023';
     end if;
@@ -130,13 +139,21 @@ begin
     updated_at = now()
   where s.id = listing and detail <> 'other';
   changed := detail <> 'other';
-  -- Named values the listing shows as its public email or phone go too.
-  update public.shops s set
-    public_email = case when public.is_erased(listing, s.public_email) then null else s.public_email end,
-    public_phone = case when public.is_erased(listing, s.public_phone) then null else s.public_phone end,
-    updated_at = now()
-  where s.id = listing and (public.is_erased(listing, s.public_email) or public.is_erased(listing, s.public_phone));
-  changed := changed or found;
+  -- Named values the listing shows as its public email or phone go too, each with its revision.
+  update public.shops s set public_email = null, updated_at = now()
+  where s.id = listing and public.is_erased(listing, s.public_email);
+  if found then
+    changed := true;
+    insert into public.shop_revisions (shop_id, field, before, after, report_id, actor)
+    values (listing, 'public_email', '[removed on request]', null, report, actor);
+  end if;
+  update public.shops s set public_phone = null, updated_at = now()
+  where s.id = listing and public.is_erased(listing, s.public_phone);
+  if found then
+    changed := true;
+    insert into public.shop_revisions (shop_id, field, before, after, report_id, actor)
+    values (listing, 'public_phone', '[removed on request]', null, report, actor);
+  end if;
   -- A home address: the stored point is deleted and an exact listing shows its town (a hidden one stays hidden); the
   -- listing is marked so no point comes back without an editor.
   if coalesce(coarsen, false) then
@@ -189,6 +206,22 @@ begin
     where x.shop_id = listing
       and (x.details ~* pattern or x.suggested_value ~* pattern or x.decision_reason ~* pattern
            or x.internal_note ~* pattern or x.evidence_url::text ~* pattern);
+    update public.claims c
+    set notes = left(regexp_replace(c.notes, pattern, '[removed on request]', 'gi'), 600),
+        decision_reason = regexp_replace(c.decision_reason, pattern, '[removed on request]', 'gi'),
+        internal_note = left(regexp_replace(c.internal_note, pattern, '[removed on request]', 'gi'), 2000),
+        override_reason = regexp_replace(c.override_reason, pattern, '[removed on request]', 'gi')
+    where c.shop_id = listing
+      and (c.notes ~* pattern or c.decision_reason ~* pattern or c.internal_note ~* pattern
+           or c.override_reason ~* pattern);
+    update public.submissions n
+    set identification = left(regexp_replace(n.identification, pattern, '[removed on request]', 'gi'), 1000),
+        context = left(regexp_replace(n.context, pattern, '[removed on request]', 'gi'), 2000),
+        decision_reason = regexp_replace(n.decision_reason, pattern, '[removed on request]', 'gi'),
+        internal_note = left(regexp_replace(n.internal_note, pattern, '[removed on request]', 'gi'), 2000)
+    where listing in (n.shop_id, n.hinted_shop_id, n.possible_duplicate_of)
+      and (n.identification ~* pattern or n.context ~* pattern or n.decision_reason ~* pattern
+           or n.internal_note ~* pattern);
     update public.audit_events a
     set details = jsonb_set(a.details, '{reason}',
                             to_jsonb(regexp_replace(a.details ->> 'reason', pattern, '[removed on request]', 'gi')))
