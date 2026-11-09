@@ -260,7 +260,8 @@ export async function staffReports(db: Db, staff: Account): Promise<StaffReport[
 /**
  * Approves or rejects a pending report; `changed` when the decision changed the public listing. For a request to remove
  * personal data from the description (ticket 92): `replacement`, the editor's redacted description (empty: none), and
- * `erase`, the personal data it removes, one per line.
+ * `erase`, the personal data it removes, one per line; for other personal data, `erase` and `coarsen` (the listing
+ * shows its town only and its stored point is deleted, for a home address).
  */
 export async function decideReport(
   db: Db,
@@ -271,13 +272,23 @@ export async function decideReport(
   note: string,
   replacement = "",
   erase = "",
+  coarsen = false,
 ): Promise<{
   /**
    * stale: its author no longer manages the listing; needs_both: an owner's contact detail needs the other too; erased:
    * the value was removed from this listing on request; empty: the listing no longer shows the detail to remove;
-   * names_detail: the reason or note names the value being removed (ticket 92).
+   * names_detail: the reason or note names the value being removed; vague: a named value too general to block (one
+   * short word); business_field: a named value in the business's name or website (ticket 92).
    */
-  outcome: Outcome | "stale" | "needs_both" | "erased" | "empty" | "names_detail"
+  outcome:
+    | Outcome
+    | "stale"
+    | "needs_both"
+    | "erased"
+    | "empty"
+    | "names_detail"
+    | "vague"
+    | "business_field"
   shop: string | null
   changed: boolean
 }> {
@@ -286,7 +297,7 @@ export async function decideReport(
       outcome: "done" | "conflict" | "stale" | "needs_both" | "erased"
       shop: string | null
       changed: boolean
-    }>("select * from public.decide_report($1, $2, $3, $4, $5, $6, $7, $8)", [
+    }>("select * from public.decide_report($1, $2, $3, $4, $5, $6, $7, $8, $9)", [
       staff.userId,
       staff.sessionToken,
       report,
@@ -295,6 +306,7 @@ export async function decideReport(
       note,
       replacement,
       erase,
+      coarsen,
     ])
     return rows[0]!
   } catch (error) {
@@ -302,7 +314,10 @@ export async function decideReport(
     if (code === "42501") return { outcome: "refused", shop: null, changed: false }
     if (code === "22023")
       return {
-        outcome: message === "empty" || message === "names_detail" ? message : "invalid",
+        outcome:
+          (["empty", "names_detail", "vague", "business_field"] as const).find(
+            (named) => named === message,
+          ) ?? "invalid",
         shop: null,
         changed: false,
       }

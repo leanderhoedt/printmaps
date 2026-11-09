@@ -318,22 +318,81 @@ describe("removing one personal detail (FR-052.7)", () => {
     })
   })
 
-  it("'other personal data' changes nothing by itself; the app role reaches neither the key nor the hashes", async () => {
-    expect((await request("other", "My home address is in a photo caption.")).status).toBe(
+  it("other personal data: named values leave the listing and stay off it; town only deletes the point", async () => {
+    // The listing has an exact point (a home, say) and a search alias naming the person.
+    await db.asAdmin(
+      `update public.shops set location = extensions.st_point(3.7251, 51.0536, 4326)::extensions.geography,
+                               location_precision = 'exact', aliases = array['Studio of Marie Exemplaire'],
+                               description = 'Risograph. Ask for Marie Exemplaire at Kerkstraat 12.'
+       where id = $1`,
+      [shop],
+    )
+    expect(
+      (await request("other", "My home is the listing's address, and my name is on it.")).status,
+    ).toBe("received")
+    const req = (await latest()).id
+    const decide = (erase: string, coarsen = false) =>
+      decideReport(app, editor, req, "approved", REASON, "", "", erase, coarsen)
+    // Approval needs at least one named value or Town only.
+    expect(await decide("")).toMatchObject({ outcome: "invalid" })
+    // A named value must be specific, and the business's own name is not a person's detail.
+    expect(await decide("Marie")).toMatchObject({ outcome: "vague" })
+    expect(await decide("Demo Detail Shop")).toMatchObject({ outcome: "business_field" })
+    expect(await decide("Marie Exemplaire\nKerkstraat 12", true)).toMatchObject({
+      outcome: "done",
+      changed: true,
+    })
+    expect(await published()).toMatchObject({
+      description: "Risograph. Ask for [removed on request] at [removed on request].",
+    })
+    const [row] = await db.asAdmin<{ precision: string; point: boolean; aliases: string[] }>(
+      "select location_precision as precision, location is not null as point, aliases from public.shops where id = $1",
+      [shop],
+    )
+    expect(row).toEqual({ precision: "city", point: false, aliases: [] })
+    expect(await history()).not.toContain("exemplaire")
+    // Kept off this listing in any field, however it is written; another listing is not affected.
+    expect(await proposeEdit(app, owner, shop, "description", "Ask MARIE  exemplaire.")).toBe(
+      "erased",
+    )
+    const [{ id: other }] = await db.asAdmin<{ id: string }>(
+      "select id from public.shops where id <> $1 and listing_status = 'published' limit 1",
+      [shop],
+    )
+    expect(
+      (
+        await db.asAdmin<{ hit: boolean }>(
+          "select public.is_erased($1, 'Marie Exemplaire') as hit",
+          [other],
+        )
+      )[0]!.hit,
+    ).toBe(false)
+  })
+
+  it("other personal data named before it reaches the listing is still kept off it", async () => {
+    expect((await request("other", "Please never publish my private mobile.")).status).toBe(
       "received",
     )
-    const before = await published()
     expect(
-      await decideReport(app, editor, (await latest()).id, "approved", REASON, ""),
-    ).toMatchObject({
-      outcome: "done",
-      changed: false,
-    })
-    expect(await published()).toEqual(before)
+      await decideReport(
+        app,
+        editor,
+        (await latest()).id,
+        "approved",
+        REASON,
+        "",
+        "",
+        "+32 470 99 88 77",
+      ),
+    ).toMatchObject({ outcome: "done", changed: false })
+    expect(await proposeEdit(app, owner, shop, "public_phone", "0470 99 88 77")).toBe("erased")
+  })
+
+  it("the app role reaches neither the key nor the hashes", async () => {
     for (const sql of ["select * from public.erasure_key", "select * from public.erased_details"])
       await expect(db.asApp(sql), sql).rejects.toMatchObject({ code: "42501" })
     for (const sql of [
-      "select public.erase_detail(gen_random_uuid(), 'public_email', null, gen_random_uuid(), null, null, null, null)",
+      "select public.erase_detail(gen_random_uuid(), 'public_email', null, gen_random_uuid(), null, null, null, null, false)",
       "select public.erased_hash('x')",
       "select public.is_erased(gen_random_uuid(), 'x')",
       "select public.erasure_country(gen_random_uuid())",

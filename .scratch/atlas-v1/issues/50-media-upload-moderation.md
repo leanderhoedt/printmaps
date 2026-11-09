@@ -21,6 +21,7 @@
 - [ ] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
 - [ ] Migrations are reversible or carry a documented rollback; new tables have RLS; `pnpm test:integration` covers the seam.
 - [ ] Every new input is validated on the server, authorised by role and RLS, rate-limited where public, and escaped on output.
+- [ ] Ticket 92 (D-052): a caption, alt text or file name that holds a value erased from the listing is refused (`public.is_erased(listing, value)`), and uploaded images lose their location metadata (EXIF GPS) before storage, so a home address removed with "town only" cannot return through a photo (integration).
 
 ## Verification
 - S5 byte-level integration tests; e2e upload; security tests.

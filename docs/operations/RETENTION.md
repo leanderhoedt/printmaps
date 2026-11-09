@@ -35,7 +35,7 @@ notice: D-010.
 | A visitor's address for updates on a suggestion | `consents` | 30 days after the visitor heard back: the decision for a rejection, the "now listed" notice for an approval; an approval never published, 180 days after the decision | deleted |
 | Suggestions not added | `submissions` (rejected) | 180 days after the decision | deleted |
 | A removal or privacy requester's address | `reports.requester_email` | 30 days after the last notice (the decision or a resend, `reports.notice_at`) | cleared; the request and its decision stay |
-| Values erased on request (ticket 92, D-052): keyed hashes (HMAC-SHA256 of the value's words, with a key only the database holds), never the value | `erased_details` | as long as the listing: the hash is what stops the value returning (D-052) | deleted with the listing; pseudonymous personal data, listed in a personal-data export for the address (0025, 0026); legal review (D-010) |
+| Values erased on request (ticket 92, D-052; other personal data and "town only" from 0027): keyed hashes (HMAC-SHA256 of the value's words, with a key only the database holds), never the value; a home address's stored point is deleted, not hashed | `erased_details` | as long as the listing: the hash is what stops the value returning (D-052) | deleted with the listing; pseudonymous personal data, listed in a personal-data export for the address (0025, 0026); legal review (D-010) |
 | Claim evidence (the claimant's notes) | `claims.notes` | 90 days after the decision | cleared; the claim, its decision and the editors' notes stay as the record of the decision |
 | Inactive owner accounts | `auth.user` and what cascades from it | no activity (a sign-in or a session refreshed by use, `account_activity`) for 23 months, then a notice; 30 days later, still without activity | memberships released (the "Owner claimed" label goes with the last owner), the account deleted, audit events pseudonymised |
 | Audit events | `audit_events` | kept (FR-051) | an account's deletion rewrites every event naming it (actor, subject, details) to one fresh pseudonym; a departed operator's name likewise, by `pnpm roles forget-actor`; a value erased on request (ticket 92) is replaced in the reasons of its listing's events |
@@ -63,3 +63,10 @@ Exceptions, on purpose:
   (ticket 66, docs/AUTH.md).
 - Mail provider logs: with the provider's terms (D-010, DP-29).
 - Local development (Mailpit, test data): no real person's data; the test suites remove what they make.
+
+**Backups.** The database provider (Neon) keeps restorable history for the project's restore window. Data deleted or
+erased by the atlas stays in that history until the window passes; the atlas cannot erase it sooner. A restore to a
+time before a removal or privacy decision brings the request back as waiting, with its details, so after any restore an
+editor decides again every request decided since the restore point (`reports.decided_at`), before the listing is
+published again (ticket 66's restore drill records this step).
+

@@ -74,3 +74,58 @@ test("one personal detail removed on request: the listing stays, the address goe
   expect(await api.text()).toContain(SLUG)
   expect(await api.text()).not.toContain(ADDRESS)
 })
+
+// D-059: other personal data. A listing at a home's exact point, with a person's name in its description: the editor
+// names the name and chooses "Town only"; the name leaves the profile and the listing shows its town.
+test("other personal data: the editor names it and chooses town only; the profile drops both", async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  const name = `Demo Other ${stamp}`
+  const slug = name.toLowerCase().replace(/\W+/g, "-")
+  const person = "Marie Exemplaire"
+  const { rows } = await admin.query<{ id: string }>(
+    `insert into public.shops (slug, name, place_id, location, location_precision, listing_status, is_demo, description)
+     select $1, $2, p.id, extensions.st_point(3.7251, 51.0536, 4326)::extensions.geography, 'exact', 'published',
+            true, $3
+     from public.places p where p.slug = 'ghent' returning id`,
+    [slug, name, `Risograph prints. Ask for ${person}.`],
+  )
+  const shop = rows[0]!.id
+  cleanups.push(() => admin.query("delete from public.shops where id = $1", [shop]))
+
+  await ownClientIp(page)
+  await page.goto(`/shops/${slug}`)
+  await expect(page.getByRole("main")).toContainText(person)
+  await page.getByRole("link", { name: "Request removal or a privacy change" }).click()
+  await page
+    .getByLabel("What should be removed?")
+    .selectOption({ label: "Other personal data on the listing" })
+  await page
+    .getByLabel("What should be removed, and why")
+    .fill("The listing shows my home and my name.")
+  await page.getByLabel("Your email").fill(`other-${stamp}@${DOMAIN}`)
+  await page.getByRole("button", { name: "Send" }).click()
+  await expect(page.getByRole("status").getByRole("heading", { level: 2 })).toHaveText("Thank you.")
+
+  const editor = await account("reviewer")
+  cleanups.push(editor.remove)
+  await signInByMail(page, editor.email)
+  await page.goto("/admin/mfa")
+  await enrol(page)
+  await page.goto("/admin/reports")
+  await page.getByRole("link", { name: `Review the report on ${name}`, exact: true }).click()
+  await page
+    .getByLabel("Reason", { exact: true })
+    .fill("Removed the person's name and the home location")
+  await page.getByLabel("The personal data to remove").fill(person)
+  await page
+    .getByRole("checkbox", { name: "Town only: delete the listing’s exact location" })
+    .check()
+  await page.getByRole("button", { name: "Approve" }).click()
+  await expect(page.getByRole("status")).toContainText("Approved.")
+  await page.goto(`/shops/${slug}`)
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name)
+  await expect(page.getByRole("main")).not.toContainText(person)
+  await expect(page.getByRole("main")).toContainText("Shown at city level.")
+})

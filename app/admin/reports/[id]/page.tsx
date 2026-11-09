@@ -5,11 +5,13 @@ import { z } from "zod"
 import { ReviewBadge } from "@/components/admin/review-badge"
 import { AlertBanner } from "@/components/brand/alert-banner"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { staffPage } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
 import { safeExternalUrl } from "@/lib/external-link"
+import { checkboxLabel } from "@/lib/field-control"
 import { format, messages } from "@/lib/messages"
 import { CONTACT_FIELDS } from "@/lib/owners"
 import { APPLIED_FIELDS, fieldLabel, reportKindLine, staffReports } from "@/lib/reports"
@@ -220,6 +222,31 @@ export default async function ReportPage({
                         {m.eraseHelp}
                       </p>
                     </div>
+                  </>
+                ) : null}
+                {report.kind === "removal_privacy" && report.field === "other" ? (
+                  // Ticket 92 follow-up: other personal data, named one per line, and the town-only choice.
+                  <>
+                    <div className="grid gap-2">
+                      <Label htmlFor="erase">{m.otherEraseLabel}</Label>
+                      <Textarea
+                        id="erase"
+                        name="erase"
+                        maxLength={2100}
+                        rows={3}
+                        aria-describedby="other-erase-help"
+                      />
+                      <p id="other-erase-help" className="t-caption">
+                        {m.otherEraseHelp}
+                      </p>
+                    </div>
+                    <Label className={checkboxLabel}>
+                      <Checkbox name="coarsen" value="on" aria-describedby="coarsen-help" />
+                      {m.coarsenLabel}
+                    </Label>
+                    <p id="coarsen-help" className="-mt-3 t-caption">
+                      {m.coarsenHelp}
+                    </p>
                   </>
                 ) : null}
                 <div className="grid gap-2">
