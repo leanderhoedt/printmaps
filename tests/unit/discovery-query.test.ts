@@ -535,6 +535,8 @@ describe("text", () => {
       parseQuery(Object.fromEntries(new URLSearchParams(serializeQuery(query))), PLACES).query,
     ).toEqual(query)
     expect(searchFor({ q: "riso" })).toMatchObject({ text: "riso", radiusKm: 15 })
+    // D-056: text never becomes a capability filter, even when it names one.
+    expect(searchFor({ q: "digital" }).terms ?? {}).toEqual({})
   })
 
   it("drops text over 100 characters or without two letters or digits: wildcards search nothing", () => {

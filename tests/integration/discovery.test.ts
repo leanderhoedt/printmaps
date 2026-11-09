@@ -753,12 +753,10 @@ describe("Text search (ticket 12)", () => {
         everyone.find((s) => s.id === found!.id)!.capabilities,
       )
     }
-    // A capability's own name searches names and aliases only: it never selects the shops that offer it.
-    const offering = (await run({ terms: { process: ["digital"] } })).shops
-    expect(offering.length).toBeGreaterThan(1)
-    const byText = (await run({ text: "digital" })).shops
-    expect(byText.length).toBeLessThan(offering.length)
-    for (const shop of byText) expect(shop.name.toLowerCase(), shop.name).toMatch(/digit/)
+    // A capability's own name searches names and aliases only: D01, D07, D09 and D10 offer digital printing and none
+    // is named for it, so the text finds no shop.
+    expect((await run({ terms: { process: ["digital"] } })).total).toBeGreaterThan(1)
+    expect(await names({ text: "digital" })).toEqual([])
   })
 
   it("treats wildcards as values: %, _ and a lone letter match nothing", async () => {
