@@ -410,7 +410,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 57 | CSV import: approve with provenance and roll back by batch | D | M | ready-for-agent | 25, 52 |
 | 58 | Admin reporting and the stale-records queue | D | M | ready-for-agent | 32, 47, 57 |
 | 59 | Personal-data access export | E | S | ready-for-agent | 39, 47 |
-| 60 | Contact, privacy and terms pages | E | S | ready-for-agent | 04, 47 |
+| 60 | Contact, privacy and terms pages | E | S | done | 04, 47 |
 | 61 | Retention schedule and purge job | E | M | ready-for-agent | 39, 47, 50, 53 |
 | 62 | "Serves the trade" filter | B | S | ready-for-agent | 13 |
 | 63 | Licensed logos and photos in share assets and social templates | C | M | ready-for-agent | 43, 54, 55 |

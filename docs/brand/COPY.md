@@ -195,6 +195,8 @@ Later transactional mail (for example the inactive-account notice, ticket 61) ge
 | Error action | Try again |
 | Temporarily unavailable (503, plain text) | Print Shop Atlas is temporarily unavailable. Please try again in a minute. |
 
+- Contact, privacy and terms *(ticket 60, Claude's drafts; the legal texts are the owner's and counsel's, D-010)*: `/contact` **Contact** "Write to the team behind Print Shop Atlas.", the configured address as a mail link (or "The contact address is added before the atlas opens to the public."), **Faster for listings**: "To correct a listing, use “Suggest a correction” on its page.", "To ask for a listing’s removal, or for your data in it to be changed or removed:" **Removal and privacy requests**, "For journalists: the press kit." **Press**. `/privacy` and `/terms` are `content/pages/privacy.md` and `terms.md`, each opening "**Pending legal review.**": drafts for the owner and counsel, true to the code today, naming as pending what is not decided (the controller, the mail provider) and as planned what is not built (the retention job, ticket 61).
+
 ## 14. Admin: listings and nominations *(Claude's draft, 2026-11-07, tickets 25 and 32; the owner may change it; staff-only pages)*
 | Slot | Copy |
 |---|---|

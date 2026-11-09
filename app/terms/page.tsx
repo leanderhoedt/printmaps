@@ -4,8 +4,8 @@ import { EditorialArticle } from "@/components/editorial/markdown"
 import { readEditorialPage } from "@/lib/editorial"
 import { messages } from "@/lib/messages"
 
-// Ticket 60 (FR-002, docs/05): content/pages/terms.md, a draft marked "Pending legal review" until the owner and counsel
-// supply the final text (D-010). No company data is invented: the controller is named when it is confirmed.
+// Ticket 60 (FR-002): content/pages/terms.md, a draft marked "Pending legal review" until the owner and counsel supply
+// the final text (D-010). No company data is invented.
 const page = readEditorialPage("terms")
 
 export const metadata: Metadata = {

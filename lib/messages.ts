@@ -4,6 +4,7 @@ import brand from "@/messages/en/brand.json"
 import capabilities from "@/messages/en/capabilities.json"
 import chrome from "@/messages/en/chrome.json"
 import claim from "@/messages/en/claim.json"
+import contact from "@/messages/en/contact.json"
 import evidence from "@/messages/en/evidence.json"
 import explore from "@/messages/en/explore.json"
 import footer from "@/messages/en/footer.json"
@@ -50,6 +51,7 @@ export const messages = {
   social,
   report,
   owner,
+  contact,
 }
 
 export { around, format } from "@/lib/message-format"

@@ -10,7 +10,7 @@ import { underlineLink } from "@/lib/surface"
 // Ticket 60 (FR-002, FR-052.1): how to reach the team, and the faster routes for a listing: a correction, or a removal
 // or privacy request (also in the footer). CONTACT_EMAIL is read at build time; a deployment's build fails without it
 // (next.config.ts), and only the labelled local demo says it is still to come.
-const m = messages.system.contact
+const m = messages.contact
 const address = process.env.CONTACT_EMAIL
 
 export const metadata: Metadata = {

@@ -10,18 +10,19 @@ Print Shop Atlas is a free print-industry resource, a project by PREPTA. The dat
 
 ## Browsing and searching
 
-You can use the atlas without an account. It sets no cookies for visitors and stores no search text. It counts what people do, such as searches, filters and profile visits, as numbers per day, with nothing that identifies you or your device.
+You can use the atlas without an account. It sets no cookies while you are not signed in, and it stores no search text. It counts what people do, such as searches, filters and profile visits, as numbers per day, with nothing that identifies you or your device.
 
 ## Suggestions, corrections and requests
 
 - When you suggest a shop, correct a listing or report a problem, an editor reads what you send. It is never shown publicly.
-- If you give your email to hear back, it is used for that message only. A correction's email is used for the receipt and not kept.
-- A removal or privacy request needs your email, so we can send you the decision. It is deleted 30 days after the last message about your request.
-- Each form limits how often it can be used, with a short-lived, scrambled fingerprint of your connection that is deleted within a day.
+- If you suggest a shop and ask to hear back, your email is used for messages about that suggestion: the receipt, and the decision or the news that the shop is listed. A correction's email is used for its receipt only and is not kept.
+- A removal or privacy request needs your email, so we can send you the decision.
+- Each form limits how often it can be used, with scrambled fingerprints of your connection and of the email address you enter, never the address or connection itself.
+- These are kept only as long as needed. The planned periods are 30 days after the last message for an email, and one day at most for a fingerprint; the automatic deletion that applies them is added before the atlas opens to the public.
 
 ## Shop owners and editors
 
-Signing in uses your email and a one-time link. An owner's claim keeps the evidence they send until 90 days after the decision. Editors' decisions are logged, and the log keeps who decided, which is replaced by a pseudonym once an account is deleted.
+Signing in uses your email and a one-time link. While you are signed in, a cookie keeps you signed in for up to 7 days, and the record of that sign-in stores your device's internet address and browser name, to keep the account safe. An owner's claim keeps the evidence they send; the planned period is 90 days after the decision. Editors' and owners' decisions are logged with the account that made them; replacing that with a pseudonym when an account is deleted is added before launch.
 
 ## Listings
 
@@ -30,7 +31,8 @@ Listings hold business information: the shop's name, place, website, what it pri
 ## Other services
 
 - **The map** is drawn from map data the atlas serves itself, so no map provider receives your address today. If a map provider is used later, it is named here first.
-- **The sign-in check against bots** uses a third-party service in production, named here before launch.
+- **The sign-in check against bots** is Cloudflare Turnstile, on the sign-in page only; it processes your internet address and browser signals.
+- **The database** is hosted by Neon, in the European Union (Frankfurt).
 - **Email** is delivered by a mail provider, named here before launch.
 - The atlas uses no advertising trackers and no third-party analytics.
 
