@@ -1,4 +1,4 @@
-import { findPlace, type PlaceNames } from "@/lib/places"
+import { findPlace, normalize, type PlaceNames } from "@/lib/places"
 
 // The Explore query as a URL (ticket 08, FR-008, TEST-SEAMS S1), with its filters (13) and pages (15). Every search
 // surface parses and serialises through here, so a link reproduces its results; /api/shops reads the same search
@@ -117,7 +117,11 @@ export type Facet = (typeof FACETS)[number]
  * One choice in a facet: an active term, or a group of terms that filters as one, OR over its members (D-035). A link
  * may also name one member of a group on its own (TEST-SEAMS S1 `process=offset_sheetfed`).
  */
-export type FacetOption = { id: string; label: string; members: { id: string; label: string }[] }
+export type FacetOption = {
+  id: string
+  label: string
+  members: { id: string; label: string; aliases?: string[] }[]
+}
 /** What can be filtered by: the active taxonomy, and the gazetteer's regions (`id` is a slug, `label` the name). */
 export type FacetOptions = Record<Facet, FacetOption[]> & {
   region: { id: string; label: string }[]
@@ -152,7 +156,8 @@ export type Search = {
 
 export type DiscoveryQuery = {
   place?: string // a gazetteer slug
-  q?: string // the search box's text when it names no place (ticket 12)
+  q?: string // the search box's name text: what names no place or specialty (tickets 12 and 19)
+  match?: "name" // ticket 19: `q` is a shop name only, read as typed (no place or specialty taken from it)
   within?: Scope // only with a place; absent means DEFAULT_SCOPE
   sort?: Exclude<Sort, "relevance"> // absent means relevance
   pageSize?: number // 1 to 49; absent means PAGE_SIZE
@@ -179,6 +184,8 @@ export type ParsedQuery = {
   suggestions: string[]
   /** Some parameters were malformed or unknown and were skipped (COPY §5 "Malformed link"). */
   dropped: boolean
+  /** Ticket 19: the search box's text when specialties were read from it, for the plain name search beside them. */
+  typed?: string
 }
 
 type SearchParams = Record<string, string | string[] | undefined>
@@ -194,6 +201,7 @@ const KNOWN = new Set([
   "bbox",
   "view",
   "select",
+  "match",
   ...MULTI,
 ])
 // Campaign and click identifiers that links pick up on the way; they are not filters, so they are not reported.
@@ -216,6 +224,71 @@ export function readText(
     : { text, suggestions: resolved.suggestions }
 }
 
+/** The longest run of words read as one place or specialty: "screen printing", "Sint-Martens-Latem". */
+const LONGEST_NAME = 4
+
+/**
+ * Ticket 19 (FR-006 AM-16, FR-037, D-035): the search box's text as a place, specialties and name text, read left to
+ * right, the longest run of words first (precedence: place, then specialty, then name). A specialty is an active term's
+ * or group's label, or a term's reviewed NL or FR alias (Q6): exactly, after accents and case, never fuzzily, so a
+ * keyword never stands for a capability it does not name. A run that is both a place and a specialty stays name text,
+ * with the place as a suggestion: never an automatic choice. The rest is name text, as typed; without any place or
+ * specialty, the places the whole text could mean are suggested (ticket 12). Spaces collapse.
+ */
+export function readSearch(
+  input: string,
+  places: PlaceNames[],
+  facets: FacetOptions,
+): {
+  place?: string
+  terms: Partial<Record<Facet, string[]>>
+  text?: string
+  suggestions: string[]
+} {
+  const words = input.trim().split(/\s+/).filter(Boolean)
+  const named = new Map<string, { facet: Facet; id: string }>()
+  for (const facet of FACETS)
+    for (const option of facets[facet]) {
+      for (const member of option.members)
+        for (const name of [member.label, ...(member.aliases ?? [])])
+          named.set(normalize(name), { facet, id: member.id })
+      named.set(normalize(option.label), { facet, id: option.id })
+    }
+  let place: string | undefined
+  const terms: Partial<Record<Facet, string[]>> = {}
+  const rest: string[] = []
+  const suggestions: string[] = []
+  for (let i = 0; i < words.length;) {
+    let taken = 0
+    for (let n = Math.min(LONGEST_NAME, words.length - i); n >= 1 && !taken; n--) {
+      const phrase = words.slice(i, i + n).join(" ")
+      const key = normalize(phrase)
+      if (!key) continue
+      const term = named.get(key)
+      const found = place || phrase.length > MAX_PLACE ? undefined : findPlace(phrase, places).place
+      if (term && found) {
+        suggestions.push(found)
+        continue
+      }
+      if (term) (terms[term.facet] ??= []).includes(term.id) || terms[term.facet]!.push(term.id)
+      else if (found) place = found
+      else continue
+      taken = n
+    }
+    if (taken) i += taken
+    else rest.push(words[i++]!)
+  }
+  const text = rest.join(" ") || undefined
+  if (!place && !Object.keys(terms).length && text)
+    suggestions.push(...findPlace(text.length <= MAX_PLACE ? text : "", places).suggestions)
+  return {
+    ...(place && { place }),
+    terms,
+    ...(text && { text }),
+    suggestions: [...new Set(suggestions)],
+  }
+}
+
 /** Reads a query from URL parameters. Never throws: anything it cannot use is dropped and reported. */
 export function parseQuery(
   params: SearchParams,
@@ -230,12 +303,20 @@ export function parseQuery(
       parsed.dropped = true
   }
   let raw = [params.place].flat()[0]?.trim()
-  // Ticket 12: the search box. With a place in the link, it searches names there.
-  const typed = readText([params.q].flat()[0] ?? "", raw ? [] : places)
+  // Tickets 12 and 19: the search box. With a place in the link, it searches names and specialties there; with
+  // `match=name`, names only, as typed.
+  const input = [params.q].flat()[0] ?? ""
+  const byName = params.match === "name"
+  if (params.match !== undefined && (!byName || !input.trim())) parsed.dropped = true
+  const typed = byName
+    ? { ...readText(input, []), terms: {} as Partial<Record<Facet, string[]>> }
+    : readSearch(input, raw ? [] : places, facets)
   if (typed.place) raw = typed.place
   parsed.suggestions = typed.suggestions
   if (typed.text && isSearchText(typed.text)) parsed.query.q = typed.text
   else if (typed.text) parsed.dropped = true
+  if (byName && parsed.query.q) parsed.query.match = "name"
+  if (Object.keys(typed.terms).length) parsed.typed = input.trim().replace(/\s+/g, " ")
   // A scope only means something for a place search; one the page does not offer is reported.
   const scope =
     params.within === undefined ? undefined : SCOPES.find((s) => String(s) === params.within)
@@ -272,10 +353,11 @@ export function parseQuery(
   }
   // Filters: known ids only, each once, in the options' order, so equal filters give equal links.
   for (const key of FILTER_KEYS) {
-    const values = [params[key] ?? []].flat()
+    const linked = [params[key] ?? []].flat()
+    const values = [...linked, ...((key !== "region" && typed.terms[key]) || [])]
     if (!values.length) continue
     const known = filterIds(facets, key)
-    if (values.some((v) => !known.some((o) => o.id === v))) parsed.dropped = true
+    if (linked.some((v) => !known.some((o) => o.id === v))) parsed.dropped = true
     const chosen = known.filter((o) => values.includes(o.id)).map((o) => o.id)
     if (chosen.length) parsed.query[key] = chosen
   }
@@ -306,6 +388,7 @@ export function serializeQuery(query: DiscoveryQuery): string {
   if (query.place && query.within && query.within !== DEFAULT_SCOPE)
     params.set("within", String(query.within))
   if (query.q) params.set("q", query.q)
+  if (query.q && query.match) params.set("match", query.match)
   for (const key of FILTER_KEYS) for (const value of query[key] ?? []) params.append(key, value)
   if (query.inHouse) params.set("inHouse", "1")
   if (query.bbox) params.set("bbox", roundBox(query.bbox).join(","))

@@ -1,0 +1,79 @@
+import type { Page } from "@playwright/test"
+
+import { expect, test } from "./fixtures"
+import { expectAccessible, expectNoOverflow, JOURNEY, once, oncePerEngine } from "./helpers"
+
+// Ticket 19 (FR-006 AM-16, FR-037, TEST-SEAMS S1): one box reads a place, specialties and a shop name. Specialties
+// become the same removable filters the filter form sets, the results are exactly that filtered search, and the words
+// can always be searched as a shop name instead. The fixtures' active specialty is Digital (D-035); NL and FR aliases
+// wait for review (Q6), so the place is typed in Dutch here and the specialty in English.
+const box = (page: Page) => page.getByRole("searchbox", { name: "Shop name, city or postal code" })
+const cards = (page: Page) =>
+  page.getByRole("main").getByRole("listitem").getByRole("heading", { level: 3 }).allTextContents()
+const search = async (page: Page, text: string) => {
+  await box(page).fill(text)
+  await box(page).press("Enter")
+  await page.waitForURL((url) => url.searchParams.get("q") === text)
+}
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false })
+
+  test(
+    "a place and a specialty become the place search with a removable filter",
+    JOURNEY,
+    async ({ page }, info) => {
+      oncePerEngine(info)
+      await page.goto("/explore?place=ghent&process=digital")
+      const filtered = await cards(page)
+      expect(filtered.length).toBeGreaterThan(0)
+      await page.goto("/explore")
+      await search(page, "Gent digital")
+      expect(await cards(page)).toEqual(filtered)
+      const pills = page.getByRole("list", { name: "Applied filters" })
+      await expect(pills).toContainText("Digital")
+      await expect(page.getByRole("main")).toContainText(
+        "Your search was read as a place and specialties",
+      )
+      // Removing the filter keeps the place.
+      await pills.getByRole("link", { name: "Remove Digital filter" }).click()
+      await expect(page).toHaveURL(/\/explore\?place=ghent$/)
+    },
+  )
+})
+
+test("the same words can be searched as a shop name; a name is never read as a specialty", async ({
+  page,
+}, info) => {
+  once(info)
+  await page.goto("/explore")
+  await search(page, "Gent digital")
+  await page.getByRole("link", { name: "Search shop names for “Gent digital”" }).click()
+  await expect(page).toHaveURL(/\/explore\?q=Gent\+digital&match=name$/)
+  await expect(page.getByRole("list", { name: "Applied filters" })).toHaveCount(0)
+  // "Demo Riso" names a shop, not a specialty: a name search, no filter.
+  await search(page, "Demo Riso")
+  expect((await cards(page))[0]).toBe("Demo Riso Studio 02")
+  await expect(page.getByRole("list", { name: "Applied filters" })).toHaveCount(0)
+})
+
+test("the API reads the box's text the same way (S1)", async ({ page, request }, info) => {
+  once(info)
+  const ids = async (query: string) =>
+    (
+      (await (await request.get(`/api/shops?${query}`)).json()) as { items: { id: string }[] }
+    ).items.map((i) => i.id)
+  expect(await ids(`q=${encodeURIComponent("Gent digital")}`)).toEqual(
+    await ids("place=ghent&process=digital"),
+  )
+  expect(await ids(`q=${encodeURIComponent("Gent digital")}&match=name`)).toEqual([])
+  await page.goto("/explore") // keeps the fixture's page open for the shared afterEach
+})
+
+test("the read search is accessible and fits at every width", async ({ page }) => {
+  await page.goto("/explore")
+  await search(page, "Gent digital")
+  await expect(page.getByRole("list", { name: "Applied filters" })).toBeVisible()
+  await expectAccessible(page)
+  await expectNoOverflow(page)
+})

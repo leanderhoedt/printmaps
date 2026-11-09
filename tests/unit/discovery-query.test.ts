@@ -11,6 +11,7 @@ import {
   exploreHref,
   parseQuery,
   readBox,
+  readSearch,
   scaleBox,
   searchFor,
   serializeQuery,
@@ -600,5 +601,125 @@ describe("text", () => {
       search: { text: `${"a".repeat(50)} ${"b".repeat(49)}` },
     })
     expect(parseQuery({ q: spaced }, PLACES).query.q).toBe(`${"a".repeat(50)} ${"b".repeat(49)}`)
+  })
+})
+
+// Ticket 19 (FR-006 AM-16, FR-037, TEST-SEAMS S1): one box for places, specialties and names. The specialties here are
+// test options: Screen printing with a reviewed NL alias, Risograph without one, and the Cutting group.
+const SPECIALTIES: FacetOptions = {
+  process: [
+    {
+      id: "screen_print",
+      label: "Screen printing",
+      members: [
+        { id: "screen_print", label: "Screen printing", aliases: ["zeefdruk", "sérigraphie"] },
+      ],
+    },
+    { id: "risograph", label: "Risograph", members: [{ id: "risograph", label: "Risograph" }] },
+  ],
+  product: [],
+  finishing: [
+    {
+      id: "cutting",
+      label: "Cutting",
+      members: [
+        { id: "die_cutting", label: "Die cutting", aliases: ["stansen"] },
+        { id: "digital_contour_cutting", label: "Digital contour cutting" },
+        { id: "kiss_cutting", label: "Kiss cutting" },
+      ],
+    },
+  ],
+  region: [],
+}
+const ANTWERP = place("antwerp", "Antwerp", ["2000"], { name_nl: "Antwerpen", name_fr: "Anvers" })
+const MORE_PLACES = [...PLACES, ANTWERP]
+
+describe("readSearch (ticket 19)", () => {
+  it("reads a place and a specialty in any order and language (S1)", () => {
+    expect(readSearch("zeefdruk Antwerpen", MORE_PLACES, SPECIALTIES)).toEqual({
+      place: "antwerp",
+      terms: { process: ["screen_print"] },
+      suggestions: [],
+    })
+    expect(readSearch("Gand   risograph", MORE_PLACES, SPECIALTIES)).toEqual({
+      place: "ghent",
+      terms: { process: ["risograph"] },
+      suggestions: [],
+    })
+    expect(readSearch("SÉRIGRAPHIE à Gand", MORE_PLACES, SPECIALTIES)).toMatchObject({
+      place: "ghent",
+      terms: { process: ["screen_print"] },
+      text: "à",
+    })
+  })
+
+  it("keeps die, contour and kiss cutting apart, and reads the group as the group", () => {
+    expect(readSearch("die cutting", MORE_PLACES, SPECIALTIES).terms).toEqual({
+      finishing: ["die_cutting"],
+    })
+    expect(readSearch("kiss cutting", MORE_PLACES, SPECIALTIES).terms).toEqual({
+      finishing: ["kiss_cutting"],
+    })
+    expect(readSearch("cutting", MORE_PLACES, SPECIALTIES).terms).toEqual({
+      finishing: ["cutting"],
+    })
+  })
+
+  it("matches specialties exactly, never fuzzily or by a part of a word: the rest is name text", () => {
+    for (const input of ["Demo Riso", "Screen Print", "risographs", "zeefdrukker"])
+      expect(readSearch(input, MORE_PLACES, SPECIALTIES), input).toEqual({
+        terms: {},
+        text: input,
+        suggestions: [],
+      })
+    // An alias that is not reviewed is not an option's alias, so it is name text.
+    expect(readSearch("risografie", MORE_PLACES, SPECIALTIES)).toMatchObject({
+      terms: {},
+      text: "risografie",
+    })
+  })
+
+  it("never chooses between a place and a specialty with the same name: it suggests the place", () => {
+    const clash: FacetOptions = {
+      ...SPECIALTIES,
+      process: [{ id: "x", label: "Gand", members: [{ id: "x", label: "Gand" }] }],
+    }
+    expect(readSearch("Gand", MORE_PLACES, clash)).toEqual({
+      terms: {},
+      text: "Gand",
+      suggestions: ["ghent"],
+    })
+  })
+
+  it("is the old place-or-name reading when no specialty is named (ticket 12)", () => {
+    expect(readSearch("Bru", MORE_PLACES, SPECIALTIES)).toEqual({
+      terms: {},
+      text: "Bru",
+      suggestions: ["bruges", "brussels"],
+    })
+    expect(readSearch(" 9000 ", MORE_PLACES, SPECIALTIES)).toEqual({
+      place: "ghent",
+      terms: {},
+      suggestions: [],
+    })
+  })
+
+  it("becomes filters in the link, with the typed text kept for a plain name search", () => {
+    const parsed = parseQuery({ q: "zeefdruk Antwerpen" }, MORE_PLACES, SPECIALTIES)
+    expect(parsed).toMatchObject({
+      query: { place: "antwerp", process: ["screen_print"] },
+      typed: "zeefdruk Antwerpen",
+      dropped: false,
+    })
+    expect(exploreHref(parsed.query)).toBe("/explore?place=antwerp&process=screen_print")
+    // match=name: the text is a shop name only, as typed, and round-trips.
+    const byName = parseQuery({ q: "zeefdruk Antwerpen", match: "name" }, MORE_PLACES, SPECIALTIES)
+    expect(byName.query).toEqual({ q: "zeefdruk Antwerpen", match: "name" })
+    expect(serializeQuery(byName.query)).toBe("q=zeefdruk+Antwerpen&match=name")
+    expect(parseQuery({ match: "name" }, MORE_PLACES, SPECIALTIES).dropped).toBe(true)
+    // A specialty both typed and linked appears once.
+    expect(
+      parseQuery({ q: "risograph", process: "risograph" }, MORE_PLACES, SPECIALTIES).query,
+    ).toEqual({ process: ["risograph"] })
   })
 })

@@ -11,7 +11,15 @@ import { FACETS, type Facet, type FacetOption, type FacetOptions } from "./query
 // one choice standing for its active members (OR), in the taxonomy's order, and the gazetteer's regions. Inactive terms
 // never appear: their definitions are not approved yet. Changes only with a taxonomy or gazetteer sync.
 
-type Term = { id: string; kind: Facet | "client_type"; label: string; group_id: string | null }
+type Term = {
+  id: string
+  kind: Facet | "client_type"
+  label: string
+  group_id: string | null
+  /** The reviewed NL and FR aliases (content-sync stores none before review, Q6): search reads them (ticket 19). */
+  aliases_nl?: string[]
+  aliases_fr?: string[]
+}
 
 /** Turns active terms into facet options: an ungrouped term stands alone; a group appears once, where its first term does. */
 export function facetOptionsOf(terms: Term[], groups: { id: string; label: string }[]) {
@@ -22,9 +30,10 @@ export function facetOptionsOf(terms: Term[], groups: { id: string; label: strin
   for (const term of terms) {
     if (term.kind === "client_type") continue // "Serves the trade" is ticket 62's
     const list = options[term.kind]
-    const member = { id: term.id, label: term.label }
+    const aliases = [...(term.aliases_nl ?? []), ...(term.aliases_fr ?? [])]
+    const member = { id: term.id, label: term.label, ...(aliases.length && { aliases }) }
     if (!term.group_id) {
-      list.push({ ...member, members: [member] })
+      list.push({ id: member.id, label: member.label, members: [member] })
       continue
     }
     const group = list.find((o) => o.id === term.group_id)
@@ -50,7 +59,7 @@ export async function getFacetOptions(): Promise<FacetOptions> {
   try {
     const [terms, groups, regions] = await Promise.all([
       db.query<Term>(
-        "select id, kind, label, group_id from public.taxonomy_terms where active order by kind, sort, id",
+        "select id, kind, label, group_id, aliases_nl, aliases_fr from public.taxonomy_terms where active order by kind, sort, id",
       ),
       db.query<{ id: string; label: string }>("select id, label from public.taxonomy_groups"),
       db.query<{ region: string }>(

@@ -52,6 +52,12 @@ const GROUP_RULES: Record<string, Rule> = {
     ok: (v) => Object.values(TERM_FILES).includes(v as Kind),
   },
 }
+/** null, or who signed something off and when: { by, date }. */
+const isSignOff = (v: unknown) => {
+  if (v === null) return true
+  const a = v as Record<string, unknown>
+  return typeof v === "object" && Object.keys(a).length === 2 && isText(a.by) && isDate(a.date)
+}
 const TERM_RULES: Record<string, Rule> = {
   id: { expected: "an id (a-z, 0-9, _)", ok: isId },
   label: { expected: "text", ok: isText },
@@ -71,13 +77,13 @@ const TERM_RULES: Record<string, Rule> = {
     ok: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < 2 ** 31,
   },
   active: { expected: "true or false", ok: (v) => typeof v === "boolean" },
-  approved: {
-    expected: "null or { by: <editor>, date: <YYYY-MM-DD> }",
-    ok: (v) => {
-      if (v === null) return true
-      const a = v as Record<string, unknown>
-      return typeof v === "object" && Object.keys(a).length === 2 && isText(a.by) && isDate(a.date)
-    },
+  approved: { expected: "null or { by: <editor>, date: <YYYY-MM-DD> }", ok: (v) => isSignOff(v) },
+  // Q6 (docs/review/TAXONOMY-OPEN-QUESTIONS.md): the NL and FR aliases reach search once a native print-trade reviewer
+  // has checked them. Absent or null: they stay in this file, out of the database.
+  aliases_reviewed: {
+    expected: "null or { by: <reviewer>, date: <YYYY-MM-DD> }",
+    ok: (v) => isSignOff(v),
+    optional: true,
   },
 }
 
@@ -125,6 +131,7 @@ export function readTaxonomy(sources: Record<string, string>, { demo }: { demo: 
       : []
   })
   const draftsActivated: string[] = []
+  const proposed = new Map<string, string[]>() // every alias in the files, reviewed or not
   const terms: Term[] = Object.entries(TERM_FILES).flatMap(([file, kind]) =>
     entries(file).flatMap((t, i) => {
       const record = check(`${file}, entry ${i + 1}`, t, TERM_RULES, problems)
@@ -145,14 +152,16 @@ export function readTaxonomy(sources: Record<string, string>, { demo }: { demo: 
           )
       }
       const aliases = (record.aliases ?? {}) as { nl?: string[]; fr?: string[] }
+      proposed.set(String(record.id), [...(aliases.nl ?? []), ...(aliases.fr ?? [])])
+      const reviewed = record.aliases_reviewed !== undefined && record.aliases_reviewed !== null
       return [
         {
           id: String(record.id),
           kind,
           label: String(record.label),
           definition: String(record.definition),
-          aliases_nl: aliases.nl ?? [],
-          aliases_fr: aliases.fr ?? [],
+          aliases_nl: reviewed ? (aliases.nl ?? []) : [],
+          aliases_fr: reviewed ? (aliases.fr ?? []) : [],
           sort: Number(record.sort),
           active: record.active === true,
           group_id: (record.group as string | undefined) ?? null,
@@ -168,7 +177,7 @@ export function readTaxonomy(sources: Record<string, string>, { demo }: { demo: 
       problems.push(`duplicate ${what} id "${id}"`)
 
   if (problems.length) throw new Error(`content/taxonomy is not valid:\n- ${problems.join("\n- ")}`)
-  return { groups, terms, draftsActivated }
+  return { groups, terms, draftsActivated, proposed }
 }
 
 export type SyncReport = {
@@ -205,7 +214,7 @@ export async function syncTaxonomy(
   sources: Record<string, string>,
   options: { demo: boolean },
 ): Promise<SyncReport> {
-  const { groups, terms, draftsActivated } = readTaxonomy(sources, options)
+  const { groups, terms, draftsActivated, proposed } = readTaxonomy(sources, options)
   type Place = Parameters<typeof placeNames>[0] & { slug: string }
   const [storedGroups, storedTerms, places] = await Promise.all([
     db.query("select id, kind, label from public.taxonomy_groups"),
@@ -225,7 +234,8 @@ export async function syncTaxonomy(
   )
   for (const [what, id, names] of [
     ...groups.map((g) => ["group", g.id, [g.label]] as const),
-    ...terms.map((t) => ["term", t.id, [t.label, ...t.aliases_nl, ...t.aliases_fr]] as const),
+    // Every alias in the files, reviewed or not: one that reaches search later must not collide either.
+    ...terms.map((t) => ["term", t.id, [t.label, ...(proposed.get(t.id) ?? [])]] as const),
   ])
     for (const name of names)
       if (placeOf.has(normalize(name)))

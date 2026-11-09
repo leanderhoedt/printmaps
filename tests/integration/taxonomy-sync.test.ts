@@ -189,6 +189,27 @@ describe("content:sync", () => {
 describe("content:sync target", () => {
   const env = { DEMO_MODE: "true" }
   const hosted = "postgres://neondb_owner:x@ep-cool-name.eu-central-1.aws.neon.tech/atlas"
+  it("stores NL and FR aliases only once they are reviewed (Q6), and checks every alias against place names", async () => {
+    await sync()
+    const unreviewed = await db.asAdmin<{ nl: string[]; fr: string[] }>(
+      "select aliases_nl as nl, aliases_fr as fr from public.taxonomy_terms where id = 'screen_print'",
+    )
+    expect(unreviewed[0]).toEqual({ nl: [], fr: [] })
+    await sync(
+      withTerms((t) => (t.id === "screen_print" ? { ...t, aliases_reviewed: APPROVAL } : t)),
+    )
+    const reviewed = await db.asAdmin<{ nl: string[]; fr: string[] }>(
+      "select aliases_nl as nl, aliases_fr as fr from public.taxonomy_terms where id = 'screen_print'",
+    )
+    expect(reviewed[0]).toEqual({ nl: ["zeefdruk"], fr: ["sérigraphie"] })
+    // An unreviewed alias that is also a place's name is still refused.
+    const clash = withTerms((t) =>
+      t.id === "screen_print" ? { ...t, aliases: { nl: ["Liège"], fr: [] } } : t,
+    )
+    await expect(sync(clash)).rejects.toThrow(/also a name of the place "liege"/)
+    await sync()
+  })
+
   it("allows demo mode only against a local database", () => {
     for (const url of [
       "postgres://p:x@127.0.0.1:55432/atlas",

@@ -13,7 +13,8 @@ import {
   MAX_PLACE,
   MAX_TEXT,
   NO_FACETS,
-  readText,
+  readSearch,
+  FACETS,
   orderOf,
   MAX_BOX_DEG2,
   PAGE_SIZE,
@@ -29,8 +30,9 @@ import {
  * The /api/shops parameters (ticket 15, docs/03 "Search semantics / API"): strict, unlike a page link. Anything unknown,
  * repeated or out of range is an issue that names the parameter and says what it takes, never anything of the server.
  *   place     a gazetteer slug, place name or postal code (at most MAX_PLACE characters)
- *   q         a shop name or alias (ticket 12): at most MAX_TEXT characters, at least two letters or digits; text
- *             that names a place is the place, as in the Explore box
+ *   q         the Explore box's text (tickets 12 and 19): at most MAX_TEXT characters; a place it names is the place,
+ *             a specialty it names is that filter, the rest a shop name or alias (at least two letters or digits)
+ *   match     "name": q is a shop name only, as typed
  *   radiusKm  1–60, or "all"; with a place only; default DEFAULT_SCOPE, as on Explore (D-045)
  *   sort      relevance (default) · distance (needs a place) · name
  *   bbox      west,south,east,north in plain decimal degrees, longitude first; at most 25 square degrees
@@ -42,6 +44,7 @@ const MAX_RADIUS_KM = 60
 const API_HELP: Record<string, string> = {
   place: `place takes a Belgian place name, postal code or slug of at most ${MAX_PLACE} characters.`,
   q: `q takes a shop name or alias of at most ${MAX_TEXT} characters, with at least two letters or digits.`,
+  match: 'match takes "name", with q: q is then a shop name only.',
   radiusKm: `radiusKm takes a whole number of kilometres from 1 to ${MAX_RADIUS_KM}, or "all", with a place.`,
   sort: 'sort takes "relevance", "distance" (with a place) or "name".',
   bbox: `bbox takes west,south,east,north in degrees, longitude first, covering at most ${MAX_BOX_DEG2} square degrees.`,
@@ -92,12 +95,14 @@ const API_PARAMS = z
     finishing: values.optional(),
     region: values.optional(),
     inHouse: z.literal("1").optional(),
+    match: z.literal("name").optional(),
   })
   .superRefine((p, ctx) => {
     const issue = (param: string) => ctx.addIssue({ code: "custom", path: [param], message: param })
     if (p.radiusKm !== undefined && p.place === undefined) issue("radiusKm")
     if (p.sort === "distance" && p.place === undefined) issue("sort")
     if (p.cursor && p.cursor.by !== orderOf(p.sort, p.q)) issue("cursor")
+    if (p.match !== undefined && p.q === undefined) issue("match")
   })
 
 /** Reads /api/shops parameters into a search, or the issues that make it a 400. */
@@ -112,13 +117,18 @@ export function parseApiQuery(
     const seen = raw[key]
     raw[key] = seen === undefined ? value : [seen, value].flat()
   }
-  // Ticket 12: text that names a place is that place, as in the Explore box, so `?q=Ghent` answers like Explore.
-  if (typeof raw.q === "string" && raw.place === undefined) {
-    const read = readText(raw.q, places)
-    if (read.place) {
-      raw.place = read.place
-      delete raw.q
-    }
+  // Tickets 12 and 19: the text reads as in the Explore box (a place, specialties, name text), so `?q=Ghent` and
+  // `?q=zeefdruk Antwerpen` answer like Explore; with match=name it is a shop name only.
+  if (typeof raw.q === "string" && raw.match === undefined) {
+    const read = readSearch(raw.q, raw.place === undefined ? places : [], facets)
+    if (read.place) raw.place = read.place
+    for (const facet of FACETS)
+      if (read.terms[facet]) raw[facet] = [...[raw[facet] ?? []].flat(), ...read.terms[facet]]
+    // Text that named a place or a specialty keeps only usable name text beside it (a lone short word is left out, as
+    // on Explore); text that named nothing stays as given, so a bad one is still a 400.
+    const named = Boolean(read.place) || Object.keys(read.terms).length > 0
+    if (read.text && (!named || isSearchText(read.text))) raw.q = read.text
+    else if (named) delete raw.q
   }
   const parsed = API_PARAMS.safeParse(raw)
   if (!parsed.success) {

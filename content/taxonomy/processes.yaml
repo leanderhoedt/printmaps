@@ -3,6 +3,8 @@
 # aliases), sort, active, approved. A term is public only when it is active and its definition is approved:
 #   approved: { by: <editor>, date: <YYYY-MM-DD> }
 # `approved: null` marks a draft. The drafts below were written by Claude on 2026-10-31 and wait for an editor (D-035).
+# aliases_reviewed (optional): { by: <reviewer>, date: <YYYY-MM-DD> } once a native print-trade reviewer has checked the
+#   NL and FR aliases; until then they stay here and search does not use them (taxonomy question Q6, ticket 19).
 - id: digital
   label: Digital
   definition: Printing straight from digital files with toner or inkjet, without printing plates. Suited to short runs and personalised items.

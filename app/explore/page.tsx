@@ -316,7 +316,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
         </div>
       </div>
 
-      {parsed.dropped || parsed.placeInput || (q && parsed.suggestions.length) ? (
+      {parsed.dropped || parsed.placeInput || parsed.typed || (q && parsed.suggestions.length) ? (
         <div className={cn(band, "mt-2 grid max-w-reading gap-2 text-(length:--fs-small)")}>
           {parsed.dropped ? <p>{m.malformed}</p> : null}
           {parsed.placeInput && parsed.suggestions.length ? (
@@ -330,6 +330,15 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
           ) : q && parsed.suggestions.length ? (
             // Ticket 12: text that could also mean a place searches names, and offers the places.
             <PlaceSuggestions lead={m.textPlaces} slugs={parsed.suggestions} places={places} />
+          ) : null}
+          {parsed.typed ? (
+            // Ticket 19: specialties were read from the text; the same words as a shop name are one link away.
+            <p>
+              {m.typedSpecialties}{" "}
+              <Link href={exploreHref({ q: parsed.typed, match: "name" })} className="font-medium">
+                {format(m.searchAsName, { text: parsed.typed })}
+              </Link>
+            </p>
           ) : null}
         </div>
       ) : null}

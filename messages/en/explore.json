@@ -11,6 +11,8 @@
   "textCountOne": "1 shop matches “{q}”",
   "textCountMany": "{n} shops match “{q}”",
   "textPlaces": "Looking for a place? Did you mean",
+  "typedSpecialties": "Your search was read as a place and specialties, shown as filters you can remove. Looking for a shop by that name?",
+  "searchAsName": "Search shop names for “{text}”",
   "scopeCountOne": "1 shop within {km} km of {place}",
   "scopeCountMany": "{n} shops within {km} km of {place}",
   "scopeMoreOne": "1 more further away.",
