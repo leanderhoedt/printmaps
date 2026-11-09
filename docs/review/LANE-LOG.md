@@ -1944,3 +1944,32 @@ Content: ticket 49 (`.scratch/atlas-v1/issues/49-unclaim-delete-disputes.md`), t
 | Landed | By `but land t49-unclaim-disputes --yes` after `but pull --check` |
 
 Changed tests: new `tests/integration/unclaim.test.ts` (8), new `tests/e2e/unclaim-publishing.spec.ts` (1, `publishing`), `tests/e2e/dashboard.spec.ts` (the removal request), `db/tests/public_access.test.sql` (the new functions, `claim_reviewer`'s reports columns).
+
+## t47-removal-privacy
+
+Content: ticket 47 (`.scratch/atlas-v1/issues/47-removal-privacy-requests.md`), launch readiness (FR-052).
+
+- **Two interactions from every profile:** "Request removal or a privacy change", then Send, opens the report form's `removal_privacy` kind; no account needed. The footer's "Removal and privacy" leads to `/removal`.
+- **A request:**
+  - needs an address and a reason;
+  - gets a due date one month out (the database's own trigger);
+  - is acknowledged by email.
+- **The queue:** waiting requests come first by due date, with the 7-day internal target and an overdue marker.
+- **"Hide the listing"** suppresses it through the publishing service and records the hide, in one transaction. A listing already hidden for another reason is left alone and not recorded.
+- **The decision's own hide or restore** runs in the same transaction as the decision:
+  - approving hides the listing if it is still public;
+  - rejecting restores it only if this request hid it.
+- **The requester's notice:** it carries the reason, never the note, and can be sent again.
+- **An owner's removal request** (ticket 49) is now such a request, at the account's address.
+- **Migrations:** 0020 (an enum value) and 0021, both with rollbacks written in them.
+
+| Field | Value |
+|---|---|
+| Commits | `56d28c4` (build); `222fed0` (footer link in COPY §4); `60e6811` (review fixes); `fdda83e` (tests, budget, docs); this records commit |
+| Checks (2026-11-09, Claude, Node 24.14.1) | On `fdda83e`: `pnpm format:check`, `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0 (374 unit); `pnpm test:integration` 0 (230, the removal file 8); `pnpm test:db` PASS; `pnpm budget` 0 (`/removal` recorded with `--update`, 194.0 kB). Full e2e (`pnpm test:e2e`, 7.0 min, load average up to 74 from other workloads): 1045 passed, 5 failed, 7 did not run. The 5 were timeouts under load, none in this lane's code: the admin MFA journey (whose cleanup then met a closed pool; its one leftover account was deleted by hand), map-select K-11 (streamed lines), two map-abort waits and a sign-in journey. Rerun at a load of about 13, `--last-failed --no-deps --workers=1`: 12 passed (the 5 and the 7 `publishing` tests), then `publishing` alone 7 of 7. The build commit's run had 1048 passed and 2 Firefox timeouts |
+| Review | Two axes, one pass. One high, found by both, fixed: rejecting a request could re-publish a listing that something else had hidden. A "conflict" hide was recorded, and the action restored on rejection. Now hiding and the decision's hide or restore happen in the database, in one transaction each, and restore only what the request hid. Mediums fixed: the decision and the listing change were not atomic, and the change's outcome was ignored; the shop came from a form field; a failed notice could not be resent; the owner's removal request was not a removal request; the restore and approve-without-hide branches were untested (both are now integration tests). Lows fixed: decided removals sorted above newer decisions; the 7-day target was not shown; a dead "wants notice" column; stale copy (the page title, the queue lede, the details label, the action comment); the kind list in four places; only removal requests may hold an address (a table check); the address purge handed to 61 |
+| Landed | By `but land t47-removal-privacy --yes` after `but pull --check` |
+
+Recorded for the owner: a partial privacy change (one detail) can only be met by hiding the listing or a correction (no erasure tool for a single detail yet); `/removal` is a new route for the footer link (spec §5 puts the entry point on `/contact`, ticket 60, which will link here).
+
+Changed tests: new `tests/integration/removal.test.ts` (8), new `tests/e2e/removal.spec.ts` (2, every project), new `tests/e2e/removal-publishing.spec.ts` (1, `publishing`), `tests/unit/chrome-copy.test.ts` (the footer), `tests/integration/unclaim.test.ts` and `tests/e2e/dashboard.spec.ts` (the owner's request kind), `db/tests/public_access.test.sql`.
