@@ -11,6 +11,7 @@ import {
 } from "react"
 
 import { Button } from "@/components/ui/button"
+import { RESULTS_LIST } from "@/lib/map/shell"
 import type { MapShop } from "@/lib/map/shops"
 import { underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
@@ -109,10 +110,17 @@ export function ResultPages({
     })
   }
   useEffect(() => {
-    if (arrived)
-      document
-        .querySelector<HTMLElement>(`[data-shop-card="${CSS.escape(arrived.id)}"] a[href]`)
-        ?.focus()
+    const card = arrived && document.querySelector(`[data-shop-card="${CSS.escape(arrived.id)}"]`)
+    if (!card) return
+    // Focus without moving the page: on phones the list scrolls inside the results sheet, and the page must stay put
+    // under the map (COMPONENT-STATES §3a); elsewhere the new card comes into view.
+    card.querySelector<HTMLElement>("a[href]")?.focus({ preventScroll: true })
+    const box = document.getElementById(RESULTS_LIST)
+    if (box && box.scrollHeight > box.clientHeight)
+      box.scrollTo({
+        top: box.scrollTop + card.getBoundingClientRect().top - box.getBoundingClientRect().top - 8,
+      })
+    else card.scrollIntoView({ block: "nearest" })
   }, [arrived])
   const value: Shown = {
     from: run[0]!.from,

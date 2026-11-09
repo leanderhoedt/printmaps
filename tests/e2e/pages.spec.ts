@@ -1,14 +1,25 @@
 import type { Page } from "@playwright/test"
 
+import { RESULTS_LIST } from "../../lib/map/shell"
+
 import { expect, test } from "./fixtures"
 import { expectAccessible, expectNoOverflow, JOURNEY, once, oncePerEngine } from "./helpers"
 
 // Ticket 15 (FR-008, FR-046, COMPONENT-STATES §2 Sort and §3 Pagination): the Explore list sorts by relevance (the
 // default), distance or name, pages by cursor, and keeps both in the link, so Back and a shared link restore them.
+// Ticket 91 (D-051): Show more is a link to the next cursor page; with JavaScript it appends that page in place.
 const cardNames = (page: Page) =>
   page.getByRole("main").getByRole("listitem").getByRole("heading", { level: 3 }).allTextContents()
 const sort = (page: Page) => page.getByRole("combobox", { name: "Sort" })
 const caption = (page: Page) => page.getByRole("main").getByText(/^Showing \d+–\d+ of \d+\.$/)
+const more = (page: Page) => page.getByRole("link", { name: "Show more", exact: true })
+/** Show more as a person reaches it: the results list scrolled to its end (on phones it scrolls inside the sheet). */
+const showMore = async (page: Page) => {
+  await page.locator(`#${RESULTS_LIST}`).evaluate((list) => list.scrollTo(0, list.scrollHeight))
+  await more(page).click()
+}
+const mapStatus = (page: Page) =>
+  page.getByRole("region", { name: "Map of these results" }).getByRole("status")
 /** search_shops' name order: lower case, then the id (the fixtures' names are plain ASCII). */
 const byName = (names: string[]) =>
   [...names].sort((a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : 1))
@@ -55,39 +66,90 @@ test.describe("without JavaScript", () => {
     await page.getByRole("button", { name: "Apply", exact: true }).click()
     await expect(page).toHaveURL(/\/explore\?place=ghent&within=all&pageSize=5&sort=name$/)
     await expect(caption(page)).toHaveText("Showing 1–5 of 17.")
-    await page.getByRole("link", { name: "Show the next 5" }).click()
+    // A plain link to the next cursor page, which replaces the list: crawlers and pages without JavaScript follow it.
+    await expect(more(page)).toHaveAttribute("href", /&cursor=/)
+    await more(page).click()
     await expect(caption(page)).toHaveText("Showing 6–10 of 17.")
+    await expect(page.getByRole("main").getByRole("list").first()).toHaveAttribute("start", "6")
   })
 })
 
-test("pages of five: numbered on, never repeating, and Back to the start; accessible at every width", async ({
+test("Show more appends five at a time: focus, announcement, the map, Back, Forward and reload; accessible at every width", async ({
   page,
 }) => {
   await page.goto("/explore?place=ghent&within=all")
   const all = await cardNames(page)
   expect(all).toHaveLength(17)
+  await expect(mapStatus(page)).toHaveText(/^Map ready\. \d+ shops on the map\.$/)
+  const onMap = await mapStatus(page).textContent()
   await page.goto("/explore?place=ghent&within=all&pageSize=5")
   await expect(caption(page)).toHaveText("Showing 1–5 of 17.")
-  const seen = await cardNames(page)
-  for (const [n, range] of [
-    [5, "6–10"],
-    [5, "11–15"],
-    [2, "16–17"],
+  for (const [range, first, said] of [
+    ["1–10", 6, "5 more shops shown, 6 to 10."],
+    ["1–15", 11, "5 more shops shown, 11 to 15."],
   ] as const) {
-    await page.getByRole("link", { name: `Show the next ${n}` }).click()
+    await showMore(page)
     await expect(caption(page)).toHaveText(`Showing ${range} of 17.`)
-    seen.push(...(await cardNames(page)))
+    await expect(page).toHaveURL(/\/explore\?place=ghent&within=all&pageSize=5&cursor=/)
+    await expect(
+      page
+        .locator("[data-shop-card]")
+        .nth(first - 1)
+        .getByRole("link")
+        .first(),
+    ).toBeFocused()
+    await expect(page.getByRole("status").filter({ hasText: said })).toHaveCount(1)
   }
-  expect(seen).toEqual(all) // every shop once, in the full list's order
-  // The last page: the list and its map number on from 16; no next link.
-  await expect(page.getByRole("main").getByRole("list").first()).toHaveAttribute("start", "16")
-  await expect(page.locator("[data-shop-card] .marker").first()).toHaveText("16")
-  await expect(page.getByRole("link", { name: /^Show the next/ })).toHaveCount(0)
+  await showMore(page)
+  // Every shop once, in the full list's order; the map has them all; nothing more to show.
+  await expect(
+    page.getByRole("status").filter({ hasText: "2 more shops shown, 16 to 17." }),
+  ).toHaveCount(1)
+  expect(await cardNames(page)).toEqual(all)
+  await expect(caption(page)).toHaveCount(0)
+  await expect(more(page)).toHaveCount(0)
+  await expect(mapStatus(page)).toHaveText(onMap!)
   await expectAccessible(page)
   await expectNoOverflow(page)
+  // Back and Forward show the list as it was; a reload shows the page in the link, numbered on, with the way back.
+  await page.goBack()
+  await expect(caption(page)).toHaveText("Showing 1–15 of 17.")
+  expect(await cardNames(page)).toEqual(all.slice(0, 15))
+  await page.goForward()
+  await expect(more(page)).toHaveCount(0)
+  expect(await cardNames(page)).toEqual(all)
+  await page.reload()
+  await expect(caption(page)).toHaveText("Showing 16–17 of 17.")
+  await expect(page.getByRole("main").getByRole("list").first()).toHaveAttribute("start", "16")
+  await expect(page.locator("[data-shop-card] .marker").first()).toHaveText("16")
   await page.getByRole("link", { name: "Back to the start" }).click()
   await expect(page).toHaveURL(/\/explore\?place=ghent&within=all&pageSize=5$/)
   await expect(caption(page)).toHaveText("Showing 1–5 of 17.")
+})
+
+test("Show more keeps the search's order and filters; another search starts over; a later page is not indexed", async ({
+  page,
+  request,
+}, info) => {
+  once(info)
+  await page.goto("/explore?place=ghent&within=all&sort=name&pageSize=5")
+  const first = await cardNames(page)
+  await showMore(page)
+  await expect(caption(page)).toHaveText("Showing 1–10 of 17.")
+  await expect(page).toHaveURL(/sort=name&pageSize=5&cursor=/)
+  const names = await cardNames(page)
+  expect(names.slice(0, 5)).toEqual(first)
+  expect(names).toEqual(byName(names))
+  const later = page.url()
+  await sort(page).selectOption("relevance")
+  await expect(page).toHaveURL(/\/explore\?place=ghent&within=all&pageSize=5&sort=relevance$/) // no cursor
+  await expect(caption(page)).toHaveText("Showing 1–5 of 17.")
+  // A later page: followed, not indexed, its canonical the search itself.
+  const html = await (await request.get(later)).text()
+  expect(html.match(/<meta name="robots" content="([^"]+)"/)?.[1]).toContain("noindex")
+  expect(html.match(/<link rel="canonical" href="([^"]+)"/)?.[1]).toMatch(
+    /\/explore\?place=ghent&(amp;)?within=all&(amp;)?sort=name&(amp;)?pageSize=5$/,
+  )
 })
 
 test("widening the scope from a later page starts the wider list from its start", async ({
@@ -95,7 +157,7 @@ test("widening the scope from a later page starts the wider list from its start"
 }, info) => {
   once(info)
   await page.goto("/explore?place=ghent&sort=name&pageSize=5")
-  await page.getByRole("link", { name: "Show the next 5" }).click()
+  await page.goto((await more(page).getAttribute("href"))!) // the second page, as a shared link opens it
   await expect(caption(page)).toHaveText("Showing 6–10 of 14.")
   await page.getByRole("link", { name: /^Include \d+ more shops? up to 60 km away$/ }).click()
   await expect(page).toHaveURL(/\/explore\?place=ghent&within=60&sort=name&pageSize=5$/)
