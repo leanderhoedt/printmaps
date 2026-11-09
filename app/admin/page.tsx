@@ -8,21 +8,23 @@ import { appDb } from "@/lib/db/pool"
 import { staffClaims } from "@/lib/claims"
 import { staffListings, staffNominations, type ListingStatus } from "@/lib/listings"
 import { format, messages } from "@/lib/messages"
+import { staffReports } from "@/lib/reports"
 import { panel, queueCard, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
 // Ticket 16 (FR-053.3): the admin shell. Queues are listed here as their tickets add them: listings (25), nominations
-// (32), claims (39), then corrections and others.
+// (32), claims (39), corrections and reports (38), then others.
 export const instant = false
 
 const m = messages.admin
 
 export default async function AdminPage() {
   const { access, user, actor } = await staffPage()
-  const [listings, nominations, claims] = await Promise.all([
+  const [listings, nominations, claims, reports] = await Promise.all([
     staffListings(appDb(), actor).then((rows) => rows ?? []),
     staffNominations(appDb(), actor).then((rows) => rows ?? []),
     staffClaims(appDb(), actor).then((rows) => rows ?? []),
+    staffReports(appDb(), actor).then((rows) => rows ?? []),
   ])
   const count = (...statuses: ListingStatus[]) =>
     listings.filter((l) => statuses.includes(l.status)).length
@@ -78,6 +80,15 @@ export default async function AdminPage() {
           <span className="t-caption">
             {format(m.claims.queueCount, {
               n: claims.filter((c) => c.status === "pending").length,
+            })}
+          </span>
+        </Link>
+        <Link href="/admin/reports" className={cn(queueCard, "mt-4")}>
+          <span className="t-h3">{m.reports.link}</span>
+          <span>{m.reports.linkBody}</span>
+          <span className="t-caption">
+            {format(m.reports.queueCount, {
+              n: reports.filter((r) => r.status === "pending").length,
             })}
           </span>
         </Link>

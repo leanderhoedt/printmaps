@@ -6,7 +6,7 @@ import { appDb } from "@/lib/db/pool"
 import { messages } from "@/lib/messages"
 import { activeCapability } from "@/lib/capabilities"
 import { findPlacePage, hasPublishedShop } from "@/lib/place-pages"
-import { isClaimableSlug, isPublishedSlug } from "@/lib/shops/listing-status"
+import { isClaimableSlug, isPublishedId, isPublishedSlug } from "@/lib/shops/listing-status"
 import { siteUrl } from "@/lib/site-url"
 
 // Profiles are partially prerendered: the static shell streams before the page runs, so the page itself can no longer
@@ -18,11 +18,13 @@ export async function proxy(request: NextRequest) {
   if (path === "/admin" || path.startsWith("/admin/")) return guardAdmin(request)
   if (path.startsWith("/places/")) return routePlace(request)
   if (path.startsWith("/capabilities/")) return routeCapability(request)
-  const [, , slug = "", sub] = request.nextUrl.pathname.split("/")
+  const [, top, slug = "", sub] = request.nextUrl.pathname.split("/")
+  // A claim page (ticket 33) exists only while the listing is unclaimed; a report page (ticket 38) names the listing
+  // by its id, which a slug change keeps.
+  const check =
+    top === "report" ? isPublishedId : sub === "claim" ? isClaimableSlug : isPublishedSlug
   try {
-    // A claim page (ticket 33) exists only while the listing is unclaimed.
-    if (await (sub === "claim" ? isClaimableSlug : isPublishedSlug)(slug))
-      return NextResponse.next()
+    if (await check(slug)) return NextResponse.next()
   } catch (error) {
     // Fail closed: never serve a cached profile whose status could not be checked (FR-048).
     console.error("Listing status check failed", error instanceof Error ? error.message : error)
@@ -155,6 +157,7 @@ export const config = {
     "/shops/:slug/:path*",
     "/places/:country/:city/:path*",
     "/capabilities/:slug/:path*",
+    "/report/:id/:path*",
     "/admin",
     "/admin/:path*",
   ],

@@ -315,7 +315,11 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
               {format(m.freshness, {
                 checked: shop.lastCheckedAt ? formatDate(shop.lastCheckedAt) : m.notYet,
                 updated: shop.lastOwnerUpdateAt ? formatDate(shop.lastOwnerUpdateAt) : m.notYet,
-              })}
+              })}{" "}
+              {m.suggestAsk}{" "}
+              <Link href={`/report/${shop.id}`} className={cn("font-semibold", underlineLink)}>
+                {m.suggestLink}
+              </Link>
             </p>
           </section>
         </div>

@@ -1,0 +1,249 @@
+import "server-only"
+
+import { z } from "zod"
+
+import { fingerprint } from "@/lib/abuse"
+import { normalizeEmail } from "@/lib/auth/sign-in"
+import type { Account } from "@/lib/claims"
+import type { Db } from "@/lib/db/pool"
+import { ENUMS, type Enum } from "@/lib/db/types"
+import { safeExternalUrl } from "@/lib/external-link"
+import { correctionReceivedMail } from "@/lib/mail/templates"
+import type { MailTransport } from "@/lib/mail/transport"
+import { format, messages } from "@/lib/messages"
+
+// Ticket 38 (FR-021, FR-035, FR-013; scenario 4): anyone suggests a correction to a published listing or reports a
+// problem with it, through migration 0016. Nothing public changes on a report: it waits for an editor, whose approval
+// of a correction (name, website, postal code, description) applies it as a revision. The visitor's words are stored
+// as text and shown as text; their email, when given, only receives the receipt (the 07 template, with the listing's
+// own name and nothing they typed). Reports use the nominations' limits: 5 an hour per client, under their own key, and
+// 5 receipts an hour per address, shared with the nomination receipt.
+
+export type ReportKind = Enum<"report_kind">
+export type ReportField = Enum<"report_field">
+export type ReportErrorField = "field" | "value" | "evidence" | "details" | "email" | "notify"
+export type ReportInput = {
+  kind: string
+  field: string
+  value: string
+  evidence: string
+  details: string
+  email: string
+  notify: boolean
+  trap: string
+}
+export type ReportState =
+  | { status: "idle" }
+  | { status: "invalid"; errors: Partial<Record<ReportErrorField, string>>; input: ReportInput }
+  | { status: "rate_limited"; minutes: number; input: ReportInput }
+  | { status: "failed"; input: ReportInput }
+  | { status: "received" }
+
+export type ReportDeps = {
+  db: Db // atlas_app: files the report and counts requests
+  publicDb: Db // atlas_public: the listing must be published
+  transport: MailTransport
+  hmacSecret: string | undefined
+}
+
+const text = (value: FormDataEntryValue | null) => (typeof value === "string" ? value.trim() : "")
+
+export const reportInput = (form: FormData): ReportInput => ({
+  kind: text(form.get("kind")),
+  field: text(form.get("field")),
+  value: text(form.get("value")),
+  evidence: text(form.get("evidence")),
+  details: text(form.get("details")),
+  email: text(form.get("email")),
+  notify: form.get("notify") === "on",
+  trap: text(form.get("leave_blank")),
+})
+
+const e = messages.report.errors
+const FIELDS = ENUMS.report_field
+const length = (value: string) => [...value].length
+
+/** Every error at once, keyed by field (empty when the input is valid). */
+export function reportErrors(input: ReportInput): Partial<Record<ReportErrorField, string>> {
+  const errors: Partial<Record<ReportErrorField, string>> = {}
+  const correction = input.kind !== "report_problem"
+  if (correction && !(FIELDS as readonly string[]).includes(input.field)) errors.field = e.field
+  if (correction && (length(input.value) < 1 || length(input.value) > 500)) errors.value = e.value
+  if (input.evidence && (!safeExternalUrl(input.evidence) || input.evidence.length > 2048))
+    errors.evidence = e.evidence
+  if (length(input.details) > 1000 || (!correction && length(input.details) < 10))
+    errors.details = e.details
+  if (input.email && !normalizeEmail(input.email)) errors.email = e.email
+  if (input.notify && !input.email) errors.notify = e.notify
+  return errors
+}
+
+/** The published listing a report is about, or null (the Proxy has already answered 404 for any other id). */
+export async function reportTarget(db: Db, shop: string) {
+  if (!z.uuid().safeParse(shop).success) return null
+  const { rows } = await db.query<{ name: string; slug: string }>(
+    "select name, slug from public.public_shops where id = $1",
+    [shop],
+  )
+  return rows[0] ?? null
+}
+
+const schema = z.object({ shop: z.uuid(), kind: z.enum(["correction", "report_problem"]) })
+
+/** Files a report on a published listing, or says why not. */
+export async function submitReport(
+  shop: string,
+  input: ReportInput,
+  ip: string,
+  deps: ReportDeps,
+): Promise<ReportState> {
+  if (input.trap) return { status: "received" } // a bot filled the hidden field: nothing is stored
+  const parsed = schema.safeParse({ shop, kind: input.kind || "correction" })
+  if (!parsed.success) return { status: "failed", input }
+  const errors = reportErrors(input)
+  if (Object.keys(errors).length) return { status: "invalid", errors, input }
+  const listing = await reportTarget(deps.publicDb, shop).catch(() => null)
+  if (!listing || !deps.hmacSecret) return { status: "failed", input }
+  const wait = await deps.db
+    .query<{ wait: number }>("select public.take_nomination_slot($1) as wait", [
+      fingerprint(deps.hmacSecret, `report-ip:${ip}`),
+    ])
+    .then((r) => r.rows[0]?.wait ?? null)
+    .catch(() => null)
+  if (wait === null) return { status: "failed", input }
+  if (wait > 0) return { status: "rate_limited", minutes: Math.ceil(wait / 60), input }
+  const correction = parsed.data.kind === "correction"
+  const email = input.email ? normalizeEmail(input.email) : null
+  try {
+    const { rows } = await deps.db.query<{ id: string }>(
+      `insert into public.reports (shop_id, kind, field, suggested_value, evidence_url, details, contact_email)
+       values ($1, $2, $3, $4, $5, $6, $7) returning id`,
+      [
+        shop,
+        parsed.data.kind,
+        correction ? input.field : null,
+        correction ? input.value : null,
+        input.evidence ? safeExternalUrl(input.evidence) : null,
+        input.details || null,
+        input.notify ? email : null,
+      ],
+    )
+    await deps.db.query(
+      "insert into public.audit_events (actor, action, details) values ('public', 'report.created', $1)",
+      [
+        {
+          report: rows[0]!.id,
+          shop,
+          kind: parsed.data.kind,
+          field: correction ? input.field : null,
+        },
+      ],
+    )
+  } catch (error) {
+    console.error("Report not saved:", error instanceof Error ? error.message : error)
+    return { status: "failed", input }
+  }
+  if (input.notify && email) {
+    // Best effort, as the nomination receipt: each address (without a +tag) gets at most 5 receipts an hour from both
+    // forms together, from any number of clients, so the form cannot fill someone else's inbox.
+    const recipient = await deps.db
+      .query<{ wait: number }>("select public.take_nomination_slot($1) as wait", [
+        fingerprint(deps.hmacSecret, `mail:${email.replace(/\+[^@]*@/, "@")}`),
+      ])
+      .then((r) => r.rows[0]?.wait ?? null)
+      .catch(() => null)
+    const sent =
+      recipient === 0
+        ? await deps.transport.send(correctionReceivedMail(email, listing.name))
+        : {
+            ok: false as const,
+            reason: recipient === null ? "recipient limit check" : "recipient limit",
+          }
+    if (!sent.ok) console.error("Report receipt not sent:", sent.reason)
+  }
+  return { status: "received" }
+}
+
+// The editors' side, through the functions of migration 0016 (report_reviewer, after the staff check).
+
+export type StaffReport = {
+  id: string
+  shopId: string
+  shopName: string
+  shopSlug: string
+  kind: ReportKind
+  field: ReportField | null
+  suggestedValue: string | null
+  evidenceUrl: string | null
+  details: string | null
+  wantsUpdates: boolean
+  status: Enum<"report_status">
+  createdAt: string
+  decidedAt: string | null
+  reason: string | null
+  note: string | null
+  before: string | null
+  after: string | null
+}
+
+/** Every pending report, oldest first, then the 50 latest decisions; null when the actor is not staff. */
+export async function staffReports(db: Db, staff: Account): Promise<StaffReport[] | null> {
+  try {
+    const { rows } = await db.query<StaffReport>(
+      `select id, shop_id as "shopId", shop_name as "shopName", shop_slug as "shopSlug", kind, field,
+              suggested_value as "suggestedValue", evidence_url as "evidenceUrl", details,
+              wants_updates as "wantsUpdates", status, created_at as "createdAt", decided_at as "decidedAt",
+              decision_reason as reason, internal_note as note, before, after
+       from public.staff_reports($1, $2)`,
+      [staff.userId, staff.sessionToken],
+    )
+    return rows
+  } catch (error) {
+    if ((error as { code?: string }).code === "42501") return null
+    throw error
+  }
+}
+
+/** Approves or rejects a pending report; `changed` when an approved correction changed the listing. */
+export async function decideReport(
+  db: Db,
+  staff: Account,
+  report: string,
+  decision: "approved" | "rejected",
+  reason: string,
+  note: string,
+): Promise<{
+  outcome: "done" | "conflict" | "invalid" | "refused"
+  shop: string | null
+  changed: boolean
+}> {
+  try {
+    const { rows } = await db.query<{
+      outcome: "done" | "conflict"
+      shop: string | null
+      changed: boolean
+    }>("select * from public.decide_report($1, $2, $3, $4, $5, $6)", [
+      staff.userId,
+      staff.sessionToken,
+      report,
+      decision,
+      reason,
+      note,
+    ])
+    return rows[0]!
+  } catch (error) {
+    const code = (error as { code?: string }).code
+    if (code === "42501") return { outcome: "refused", shop: null, changed: false }
+    if (code === "22023") return { outcome: "invalid", shop: null, changed: false }
+    throw error
+  }
+}
+
+/** "A detail is wrong or out of date · Website", or the problem report's kind alone. */
+export const reportKindLine = (r: Pick<StaffReport, "kind" | "field">) =>
+  r.field
+    ? format(messages.admin.reports.kindLine, {
+        kind: messages.report.kinds[r.kind],
+        field: messages.report.fields[r.field],
+      })
+    : messages.report.kinds[r.kind]

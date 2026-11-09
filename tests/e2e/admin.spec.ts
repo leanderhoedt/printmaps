@@ -123,9 +123,9 @@ test("the admin pages are accessible and fit at every width, light and dark", as
   page,
 }, info) => {
   once(info)
-  // About 170 axe scans in one browser (listings, nominations and claims): about a minute on an idle machine, so up to
-  // four under load.
-  test.setTimeout(240_000)
+  // About 200 axe scans in one browser (listings, nominations, claims and reports): over a minute on an idle machine,
+  // so up to five under load.
+  test.setTimeout(300_000)
   const editor = await account("widths")
   const widths = [360, 390, 768, 1280, 1440]
   // Two nominations to look at (ticket 32), long enough to test the wrapping; read only, deleted at the end.
@@ -151,6 +151,7 @@ test("the admin pages are accessible and fit at every width, light and dark", as
     `override-${Date.now()}@${DOMAIN}`,
   ]
   const [waiting, decided] = [idOf(WAITING), idOf(DECIDED)]
+  const reports: string[] = []
   const sweep = async (heading: string) => {
     for (const colorScheme of ["light", "dark"] as const)
       for (const width of widths) {
@@ -250,6 +251,40 @@ test("the admin pages are accessible and fit at every width, light and dark", as
       "Ownership overridden: The previous owner sold",
     )
     await sweep("Demo Offset Works 03")
+    // Ticket 38: the reports queue, a waiting correction with its error state and markup sent as text, and an applied
+    // one with its revision and note. On D2, which no other e2e reports on; read only, deleted below.
+    const filedReports = await admin.query<{ id: string; status: string }>(
+      `insert into public.reports (shop_id, kind, field, suggested_value, evidence_url, details, contact_email, status,
+                                   decided_at, decided_by, decision_reason, internal_note)
+       values ($1, 'correction', 'website', 'https://riso-studio-02.example/' || repeat('long-path-segment-', 6),
+               'https://riso-studio-02.example/contact', $2, 'reporter@${DOMAIN}', 'pending', null, null, null, null),
+              ($1, 'correction', 'name', 'Demo Riso Studio Zwei', null, null, null, 'approved', now(), $3,
+               'Matches the shop sign', 'Internal: phoned the shop')
+       returning id, status`,
+      [
+        "d0000000-0000-4000-8000-000000000002",
+        `<script>alert("widths")</script> ${"Long note. ".repeat(20)}`,
+        editor.id,
+      ],
+    )
+    reports.push(...filedReports.rows.map((r) => r.id))
+    const reportOf = (status: string) => filedReports.rows.find((r) => r.status === status)!.id
+    await admin.query(
+      `insert into public.shop_revisions (shop_id, field, before, after, report_id, actor)
+       values ($1, 'name', 'Demo Riso Studio 02', 'Demo Riso Studio Zwei', $2, $3)`,
+      ["d0000000-0000-4000-8000-000000000002", reportOf("approved"), editor.id],
+    )
+    await page.goto("/admin/reports")
+    await sweep("Corrections and reports")
+    await page.goto(`/admin/reports/${reportOf("pending")}?error=invalid`)
+    await expect(page.getByRole("main")).toContainText('<script>alert("widths")</script>')
+    await expect(page.getByRole("main")).not.toContainText(`reporter@${DOMAIN}`)
+    await sweep("Demo Riso Studio 02")
+    await page.goto(`/admin/reports/${reportOf("approved")}?done=applied`)
+    await expect(page.getByRole("main")).toContainText(
+      "Changed Name from “Demo Riso Studio 02” to “Demo Riso Studio Zwei”.",
+    )
+    await sweep("Demo Riso Studio 02")
     // Ticket 44: the activity counts. Known counts on days no other test writes (3 and 10 days ago, UTC): the day's row
     // and the week before show exactly them, and the north-star proxy adds a profile from a search and map clicks.
     const seeded = await admin.query<{ day: string }>(
@@ -318,6 +353,10 @@ test("the admin pages are accessible and fit at every width, light and dark", as
     ).toBe(404)
     await signedOut.close()
   } finally {
+    await admin.query("delete from public.shop_revisions where report_id = any($1::uuid[])", [
+      reports,
+    ])
+    await admin.query("delete from public.reports where id = any($1::uuid[])", [reports])
     await admin.query('delete from auth."user" where email = any($1)', [claimants]) // their claims go too
     await admin.query("delete from public.submissions where id = any($1::uuid[])", [
       [waiting, decided],

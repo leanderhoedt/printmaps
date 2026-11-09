@@ -1,10 +1,11 @@
 "use client"
 
 import Link from "next/link"
-import { useActionState, useEffect, useRef, useState, type ReactNode } from "react"
+import { useActionState, useEffect, useRef, useState } from "react"
 
 import { nominate } from "@/app/add-shop/actions"
 import { AlertBanner, minutesText } from "@/components/brand/alert-banner"
+import { FormField as Field } from "@/components/forms/form-field"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { checkboxLabel } from "@/lib/field-control"
@@ -21,41 +22,6 @@ import { band } from "@/lib/surface"
  * unchecked by default; a honeypot field is hidden from people and assistive technology.
  */
 const m = messages.nominate
-
-function Field(props: {
-  id: NominationField
-  label: string
-  hint?: string
-  error?: string
-  children: (aria: { id: string; "aria-invalid"?: true; "aria-describedby"?: string }) => ReactNode
-}) {
-  const described = [props.hint && `${props.id}-hint`, props.error && `${props.id}-error`]
-    .filter(Boolean)
-    .join(" ")
-  return (
-    <div className="grid gap-2">
-      <Label htmlFor={props.id}>{props.label}</Label>
-      {props.hint ? (
-        <p id={`${props.id}-hint`} className="text-(length:--fs-small) text-muted-foreground">
-          {props.hint}
-        </p>
-      ) : null}
-      {props.children({
-        id: props.id,
-        "aria-invalid": props.error ? true : undefined,
-        "aria-describedby": described || undefined,
-      })}
-      {props.error ? (
-        <p
-          id={`${props.id}-error`}
-          className="text-(length:--fs-small) font-medium text-destructive"
-        >
-          {props.error}
-        </p>
-      ) : null}
-    </div>
-  )
-}
 
 function Received({ shopName, restart }: { shopName: string; restart: () => void }) {
   const [before, after] = around(m.receivedBody, "shop")

@@ -1,0 +1,88 @@
+import Link from "next/link"
+import { redirect } from "next/navigation"
+
+import { ReviewBadge } from "@/components/admin/review-badge"
+import { staffPage } from "@/lib/auth/staff"
+import { appDb } from "@/lib/db/pool"
+import { format, messages } from "@/lib/messages"
+import { reportKindLine, staffReports, type StaffReport } from "@/lib/reports"
+import { backLink, cardTitle, panel, underlineLink } from "@/lib/surface"
+import { cn } from "@/lib/utils"
+
+// Ticket 38 (FR-021, FR-034): the corrections and reports queue for editors and admins: the waiting ones, oldest first,
+// then the latest decisions. Each opens its page, where the decision is made. Proxy answers 404 or 403 first; the page
+// and the database check again.
+export const instant = false
+
+const m = messages.admin.reports
+
+export const metadata = { title: m.title }
+
+function Group({
+  id,
+  title,
+  empty,
+  reports,
+}: {
+  id: string
+  title: string
+  empty: string
+  reports: StaffReport[]
+}) {
+  return (
+    <section aria-labelledby={id} className="mt-12">
+      <h2 id={id} className="t-h2">
+        {title} <span className="t-label text-muted-foreground">{reports.length}</span>
+      </h2>
+      {reports.length ? (
+        <ul className="mt-5 grid gap-3">
+          {reports.map((r) => (
+            <li key={r.id} className={cn(panel, "grid justify-items-start gap-1.5 px-5 py-4")}>
+              <Link
+                href={`/admin/reports/${r.id}`}
+                aria-label={format(m.review, { shop: r.shopName })}
+                className={cn(cardTitle, underlineLink, "break-words")}
+              >
+                {r.shopName}
+              </Link>
+              <ReviewBadge status={r.status} />
+              <p className="text-(length:--fs-small)">{reportKindLine(r)}</p>
+              <p className="text-(length:--fs-small) text-muted-foreground">
+                {format(m.received, { date: r.createdAt.slice(0, 10) })}
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-5 text-muted-foreground">{empty}</p>
+      )}
+    </section>
+  )
+}
+
+export default async function ReportsPage() {
+  const { actor } = await staffPage()
+  const reports = await staffReports(appDb(), actor)
+  if (!reports) redirect("/admin/mfa") // the database did not find this session's code
+  return (
+    <main id="main" className="page-container flex-1 py-10 md:py-14">
+      <Link href="/admin" className={backLink}>
+        {messages.admin.eyebrow}
+      </Link>
+      <h1 className="t-h1 mt-4">{m.title}</h1>
+      <p className="mt-4 max-w-reading">{m.lede}</p>
+      <Group
+        id="pending"
+        title={m.pendingTitle}
+        empty={m.pendingEmpty}
+        reports={reports.filter((r) => r.status === "pending")}
+      />
+      <Group
+        id="decided"
+        title={m.decidedTitle}
+        empty={m.decidedEmpty}
+        reports={reports.filter((r) => r.status !== "pending")}
+      />
+    </main>
+  )
+}

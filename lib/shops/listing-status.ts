@@ -16,8 +16,14 @@ export const isClaimableSlug = (slug: string) =>
     "select 1 from public.public_shops where slug = $1 and claim_status = 'unclaimed' limit 1",
   )
 
-async function exists(slug: string, sql: string): Promise<boolean> {
-  if (!SLUG.test(slug)) return false
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+
+/** True only for a published listing's id: its report page exists (ticket 38). */
+export const isPublishedId = (id: string) =>
+  exists(id, "select 1 from public.public_shops where id = $1 limit 1", UUID)
+
+async function exists(slug: string, sql: string, form = SLUG): Promise<boolean> {
+  if (!form.test(slug)) return false
   try {
     const { rowCount } = await publicDb().query(sql, [slug])
     return rowCount === 1

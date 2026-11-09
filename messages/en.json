@@ -419,7 +419,9 @@
     "sourcesTitle": "Sources & freshness",
     "sourcesLede": "Each evidence date on this profile, with its source.",
     "logClaim": "Claim approved",
-    "logClaimBody": "An editor approved the owner's claim."
+    "logClaimBody": "An editor approved the owner's claim.",
+    "suggestAsk": "Something wrong or out of date?",
+    "suggestLink": "Suggest a correction"
   },
   "share": {
     "heading": "Share this profile",
@@ -469,7 +471,7 @@
     "sessionEnds": "This admin session ends at {time} UTC, 12 hours after you signed in. Then sign in again.",
     "queuesTitle": "Queues",
     "queuesEmptyTitle": "No queues yet.",
-    "queuesEmptyBody": "Corrections and other queues appear here as their review tools are built.",
+    "queuesEmptyBody": "More queues appear here as their review tools are built.",
     "mfaLink": "Two-step verification",
     "signOut": "Sign out",
     "mfaRequiredTitle": "Two-step verification required.",
@@ -740,6 +742,49 @@
       "northStarHelp": "Profiles opened from Explore, plus website clicks on result cards: the north-star proxy (spec §1).",
       "empty": "Nothing counted yet.",
       "tableLabel": "Table of counts by day"
+    },
+    "reports": {
+      "link": "Corrections and reports",
+      "linkBody": "Check what visitors say is wrong: apply a correction as a reviewed revision, or reject it with a reason.",
+      "queueCount": "{n} waiting",
+      "title": "Corrections and reports",
+      "lede": "Approving a correction of a name, website, postal code or description changes the listing at once and keeps the value before and after. Other reports are acknowledged and change nothing. Every decision needs a reason and is logged.",
+      "pendingTitle": "Waiting",
+      "pendingEmpty": "No report is waiting.",
+      "decidedTitle": "Decided recently",
+      "decidedEmpty": "No decision yet.",
+      "review": "Review the report on {shop}",
+      "back": "All corrections and reports",
+      "received": "Received on {date}",
+      "kindLine": "{kind} · {field}",
+      "suggested": "Suggested value",
+      "evidence": "Where to check it",
+      "details": "From the visitor",
+      "none": "Not given",
+      "wantsUpdates": "The visitor asked for a receipt by email.",
+      "applies": "Approving applies the suggested value to the listing.",
+      "acknowledges": "Approving records the report as handled; it changes nothing on the listing.",
+      "decisionTitle": "Decision",
+      "reasonLabel": "Reason",
+      "reasonHelp": "3 to 500 characters, kept in the audit log.",
+      "noteLabel": "Internal note (optional)",
+      "noteHelp": "Up to 2,000 characters, for editors and admins only.",
+      "approve": "Approve",
+      "reject": "Reject",
+      "decided": "{status} on {date}: {reason}",
+      "note": "Internal note: {note}",
+      "revision": "Changed {field} from “{before}” to “{after}”.",
+      "viewProfile": "View the public profile",
+      "done": {
+        "approved": "Approved.",
+        "applied": "Approved and applied: the listing shows the new value now.",
+        "rejected": "Rejected. Nothing changed."
+      },
+      "errors": {
+        "conflict": "Someone decided this report a moment ago. Its decision is below.",
+        "invalid": "That value can’t go on the listing as it is (or the reason or note is out of bounds). Reject it, or ask for a correct value.",
+        "refused": "Your session can’t make this decision. Enter a code at two-step verification and try again."
+      }
     }
   },
   "claim": {
@@ -860,5 +905,50 @@
     "findUsOn": "Find us on",
     "claimed": "Owner claimed · since {date}",
     "reviewed": "Capabilities reviewed: {n} of {m}"
+  },
+  "report": {
+    "eyebrow": "Corrections",
+    "title": "Suggest a correction",
+    "lede": "Tell an editor what is wrong or out of date on the listing of {shop}. Nothing changes until an editor has checked it.",
+    "notice": "An editor checks every report before anything changes. Your notes and email are never shown publicly.",
+    "kindLabel": "What would you like to report?",
+    "kinds": {
+      "correction": "A detail is wrong or out of date",
+      "report_problem": "Something else is wrong with this listing"
+    },
+    "fieldLabel": "Which detail",
+    "fields": {
+      "name": "Name",
+      "website": "Website",
+      "postal_code": "Postal code",
+      "description": "Description",
+      "capability": "A capability",
+      "other": "Something else"
+    },
+    "valueLabel": "What it should say",
+    "evidenceLabel": "Where an editor can check it (optional)",
+    "evidenceHint": "A link to a page that shows it, such as the shop’s own website.",
+    "detailsLabel": "Anything else an editor should know",
+    "detailsHintProblem": "Required for a problem report: what is wrong (at least 10 characters).",
+    "emailLabel": "Your email (optional)",
+    "notifyLabel": "Email me that you received it",
+    "submit": "Send",
+    "sending": "Sending…",
+    "receivedTitle": "Thank you.",
+    "receivedBody": "An editor will check it. Nothing on the listing changes until then.",
+    "backToProfile": "Back to the profile",
+    "errorSummary": "Please check the fields marked below.",
+    "errors": {
+      "field": "Choose which detail is wrong.",
+      "value": "Say what it should say (up to 500 characters).",
+      "evidence": "Use a full web address that starts with https:// or http://.",
+      "details": "Say what is wrong, in at least 10 and at most 1,000 characters.",
+      "email": "Enter an email address, like name@example.com, or leave it empty.",
+      "notify": "Enter your email to hear back, or untick the box."
+    },
+    "limitedTitle": "Too many reports from here.",
+    "limitedBody": "Nothing was sent. Try again in {wait}.",
+    "failedTitle": "We couldn’t save your report.",
+    "failedBody": "Nothing was sent. Try again in a minute."
   }
 }
