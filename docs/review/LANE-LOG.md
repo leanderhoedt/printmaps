@@ -2113,3 +2113,14 @@ Content: the owner's approval of the PREPTA owner panel (D-050, 2026-11-09): lab
 | Review | One reviewer for this lane and ticket 94. No critical or high. Mediums fixed: FR-031 and COMPONENT-STATES named the old label; the D-050 row contradicted itself (rewritten with the owner's words). Lows fixed: stale comments in the e2e spec, README and component. |
 | Landed | By `but land prepta-panel-approved --yes` after `but pull --check` |
 
+## t94-owner-confirmed-date
+
+Content: ticket 94 (D-058, owner ruling of 2026-11-09): "Confirm details are current" records an owner-confirmed date, apart from the owner-update date, the editorial check and the evidence dates.
+
+| Field | Value |
+|---|---|
+| Commits | the build commit, the copy and records commit, the review-fix commit, this records commit |
+| Checks (2026-11-09, Claude) | `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0; `pnpm test:db` PASS (the projection, owner and public allowlists name `owner_confirmed_at`); `tests/integration/owners.test.ts` and `unclaim.test.ts` 21 passed; e2e owner-publishing, dashboard, unclaim-publishing 40 passed with the other lanes' specs, 0 failed. |
+| Review | One reviewer for this lane and the panel lane. No critical or high. Medium fixed: a listing left without an owner kept "details confirmed by the owner" (the shared release step now clears it). Lows fixed: the dead-session refusal tested; the owner's page label checked in e2e; COPY §8 and GLOSSARY carry the three dates. Noted, not changed: the pgTAP write allowlist is per table, so the integration test pins the revoked column. |
+| Landed | By `but land t94-owner-confirmed-date --yes` after `but pull --check` |
+
