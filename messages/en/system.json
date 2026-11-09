@@ -1,0 +1,11 @@
+{
+  "notFoundEyebrow": "404 · Page not available",
+  "notFoundTitle": "This page isn’t available.",
+  "notFoundLede": "The link may be wrong, or the page may have moved. You can search the atlas or start from Explore.",
+  "errorEyebrow": "Error",
+  "errorTitle": "Something went wrong on our side.",
+  "errorLede": "Nothing you did caused this. Please try again.",
+  "errorAction": "Try again",
+  "unavailable": "Print Shop Atlas is temporarily unavailable. Please try again in a minute.",
+  "notFoundExplore": "Start from Explore"
+}

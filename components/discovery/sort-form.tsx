@@ -8,7 +8,10 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import type { Sort } from "@/lib/discovery/query"
-import { messages } from "@/lib/messages"
+import exploreMessages from "@/messages/en/explore.json"
+
+// Only the namespaces this module shows, so a client bundle carries no other strings (lib/messages.ts).
+const messages = { explore: exploreMessages }
 
 /*
  * The Sort select (ticket 15, COMPONENT-STATES §2): a native select in a GET form, so the order is part of the link and

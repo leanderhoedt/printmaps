@@ -1,7 +1,11 @@
 import { CircleAlertIcon } from "lucide-react"
 import type { ReactNode } from "react"
 
-import { around, messages } from "@/lib/messages"
+import { around } from "@/lib/message-format"
+import authMessages from "@/messages/en/auth.json"
+
+// Only the namespaces this module shows, so a client bundle carries no other strings (lib/messages.ts).
+const messages = { auth: authMessages }
 
 /** Error banner (COMPONENT-STATES §6): error rule, icon, plain text; the form around it is the recovery action. */
 export function AlertBanner({

@@ -7,7 +7,7 @@ import { messages } from "../../lib/messages"
 import { PREPTA_UTM, preptaHref } from "../../lib/prepta"
 
 // Ticket 04: the chrome and the system pages take every user-facing string from the message catalogue
-// (messages/en.json, seeded from COPY.md), so Dutch and French can follow without touching components.
+// (messages/en/, seeded from COPY.md), so Dutch and French can follow without touching components.
 const FILES = [
   "components/brand/site-chrome.tsx",
   "components/brand/site-nav.tsx",

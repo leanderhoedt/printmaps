@@ -12,7 +12,10 @@ import {
   type FilterKey,
 } from "@/lib/discovery/query"
 import { facetChip } from "@/lib/field-control"
-import { messages } from "@/lib/messages"
+import exploreMessages from "@/messages/en/explore.json"
+
+// Only the namespaces this module shows, so a client bundle carries no other strings (lib/messages.ts).
+const messages = { explore: exploreMessages }
 
 /*
  * The filter controls (ticket 13, FR-007, COMPONENT-STATES §2). Once the page runs they are shadcn controls: each

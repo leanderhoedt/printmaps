@@ -1,0 +1,21 @@
+{
+  "heading": "Share this profile",
+  "copy": "Copy link",
+  "share": "Share…",
+  "copied": "Link copied.",
+  "copyFailed": "Couldn't copy the link. Select it below and copy it.",
+  "cardLabel": "What gets shared",
+  "help": "Made only from public listing data. No logo unless the shop allows it.",
+  "title": "{shop}: {place} · Print Shop Atlas",
+  "text": "{shop}, {place}.",
+  "inHouse": "Reported in-house: {capabilities}.",
+  "outsourced": "Reported outsourced: {capabilities}.",
+  "masthead": "Share",
+  "download": "Download share image (PNG)",
+  "sizes": {
+    "post": "Post · 1080 × 1350",
+    "story": "Story · 1080 × 1920",
+    "link": "Link preview · 1200 × 630"
+  },
+  "downloadSr": "Download share image, "
+}

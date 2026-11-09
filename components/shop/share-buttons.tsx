@@ -4,8 +4,11 @@ import { CopyIcon, Share2Icon } from "lucide-react"
 import { useSyncExternalStore } from "react"
 
 import { Button } from "@/components/ui/button"
-import { messages } from "@/lib/messages"
+import shareMessages from "@/messages/en/share.json"
 import { toast } from "@/lib/toast"
+
+// Only the namespaces this module shows, so a client bundle carries no other strings (lib/messages.ts).
+const messages = { share: shareMessages }
 
 // Ticket 24: Copy link, and Share… only where the browser has a share sheet (known only in the browser, so the server
 // renders without it). Copy success and failure go through lib/toast; a cancelled share says nothing.

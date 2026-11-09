@@ -28,9 +28,13 @@ import { boxKm2, CITY_LEVEL_SHARE, MAX_BOX_DEG2, outwardBox, type Box } from "@/
 import { groupMarkers } from "@/lib/map/clusters"
 import { replaceParam, SELECT_EVENT, SHEET_HALF } from "@/lib/map/shell"
 import type { MapShop } from "@/lib/map/shops"
-import { format, messages } from "@/lib/messages"
+import { format } from "@/lib/message-format"
+import exploreMessages from "@/messages/en/explore.json"
 import { cardTitle, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
+
+// Only the namespaces this module shows, so a client bundle carries no other strings (lib/messages.ts).
+const messages = { explore: exploreMessages }
 
 // The live map (ticket 11, COMPONENT-STATES §3, the approved validation design's atlas-map.js). Loaded only on demand by
 // ExploreMap. Markers are real buttons, one per result with a public position (decided on the server, ADR-0005).

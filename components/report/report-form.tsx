@@ -13,9 +13,14 @@ import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
 import { checkboxLabel, fieldError } from "@/lib/field-control"
-import { around, messages } from "@/lib/messages"
+import { around } from "@/lib/message-format"
+import nominateMessages from "@/messages/en/nominate.json"
+import reportMessages from "@/messages/en/report.json"
 import type { ReportErrorField, ReportInput, ReportState } from "@/lib/reports"
 import { underlineLink } from "@/lib/surface"
+
+// Only the namespaces this module shows, so a client bundle carries no other strings (lib/messages.ts).
+const messages = { nominate: nominateMessages, report: reportMessages }
 
 /*
  * The correction and problem form (ticket 38, COPY §7, COMPONENT-STATES §5 form rules), as the nomination form: errors

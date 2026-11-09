@@ -11,9 +11,13 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { fieldError } from "@/lib/field-control"
 import type { SignInState } from "@/lib/auth/sign-in"
-import { around, messages } from "@/lib/messages"
+import { around } from "@/lib/message-format"
+import authMessages from "@/messages/en/auth.json"
 import { panel } from "@/lib/surface"
 import { cn } from "@/lib/utils"
+
+// Only the namespaces this module shows, so a client bundle carries no other strings (lib/messages.ts).
+const messages = { auth: authMessages }
 
 /*
  * The magic-link form (COMPONENT-STATES §5, approved claim.html "sent" step): default → sending → sent (state panel

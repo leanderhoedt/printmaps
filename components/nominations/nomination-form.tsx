@@ -12,9 +12,13 @@ import { checkboxLabel } from "@/lib/field-control"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { around, messages } from "@/lib/messages"
+import { around } from "@/lib/message-format"
+import nominateMessages from "@/messages/en/nominate.json"
 import type { NominationField, NominationInput, NominationState } from "@/lib/nominations"
 import { band } from "@/lib/surface"
+
+// Only the namespaces this module shows, so a client bundle carries no other strings (lib/messages.ts).
+const messages = { nominate: nominateMessages }
 
 /*
  * The nomination form (ticket 26, COPY §5a, COMPONENT-STATES §5 form rules): errors are linked to their fields, with a

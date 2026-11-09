@@ -13,8 +13,11 @@ import {
 import { SegmentedControl } from "@/components/brand/segmented-control"
 import type { DiscoveryQuery, View } from "@/lib/discovery/query"
 import { PHONE, replaceParam, RESULTS_LIST, SELECT_EVENT, SHEET_HALF } from "@/lib/map/shell"
-import { messages } from "@/lib/messages"
+import exploreMessages from "@/messages/en/explore.json"
 import { cn } from "@/lib/utils"
+
+// Only the namespaces this module shows, so a client bundle carries no other strings (lib/messages.ts).
+const messages = { explore: exploreMessages }
 
 /*
  * The Explore results (ticket 28, D-026, COMPONENT-STATES §3a). From md the page's grid lays out the head, the list and

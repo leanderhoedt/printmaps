@@ -1,6 +1,10 @@
 import { AlertBanner, minutesText } from "@/components/brand/alert-banner"
 import type { SignInState } from "@/lib/auth/sign-in"
-import { around, messages } from "@/lib/messages"
+import { around } from "@/lib/message-format"
+import authMessages from "@/messages/en/auth.json"
+
+// Only the namespaces this module shows, so a client bundle carries no other strings (lib/messages.ts).
+const messages = { auth: authMessages }
 
 /** The sign-in form's error banner, if any. */
 export function SignInNotice({

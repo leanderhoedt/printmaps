@@ -1,0 +1,15 @@
+{
+  "imported": "Imported",
+  "editorChecked": "Editor checked",
+  "ownerReported": "Owner reported",
+  "importedFrom": "Imported from {source}",
+  "inHouse": "In-house",
+  "outsourced": "Outsourced",
+  "unknown": "Not confirmed",
+  "editorTooltip": "An editor reviewed documented evidence for this capability on {date}. Not a quality guarantee.",
+  "ownerTooltip": "The shop's representative reported this. Not independently checked.",
+  "importedTooltip": "Recorded by a data source. Not checked by us.",
+  "inHouseTooltip": "Production happens at this shop, as reported.",
+  "outsourcedTooltip": "The shop arranges this through a partner.",
+  "unknownTooltip": "No source says who does this work."
+}

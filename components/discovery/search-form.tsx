@@ -6,8 +6,11 @@ import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { messages } from "@/lib/messages"
+import exploreMessages from "@/messages/en/explore.json"
 import { cn } from "@/lib/utils"
+
+// Only the namespaces this module shows, so a client bundle carries no other strings (lib/messages.ts).
+const messages = { explore: exploreMessages }
 
 /*
  * The Explore search (ticket 08): a native GET form, so it works without JavaScript and every search is a link

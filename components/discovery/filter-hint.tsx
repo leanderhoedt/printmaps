@@ -1,4 +1,8 @@
-import { around, messages } from "@/lib/messages"
+import { around } from "@/lib/message-format"
+import exploreMessages from "@/messages/en/explore.json"
+
+// Only the namespaces this module shows, so a client bundle carries no other strings (lib/messages.ts).
+const messages = { explore: exploreMessages }
 
 const m = messages.explore.filters
 

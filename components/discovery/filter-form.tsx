@@ -18,9 +18,13 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { FILTER_KEYS, type DiscoveryQuery, type FacetOptions } from "@/lib/discovery/query"
-import { format, messages } from "@/lib/messages"
+import { format } from "@/lib/message-format"
+import exploreMessages from "@/messages/en/explore.json"
 import { panel } from "@/lib/surface"
 import { cn } from "@/lib/utils"
+
+// Only the namespaces this module shows, so a client bundle carries no other strings (lib/messages.ts).
+const messages = { explore: exploreMessages }
 
 /*
  * The Explore filters (ticket 13, FR-007, COMPONENT-STATES §2): a GET form, so every filter is part of the link and

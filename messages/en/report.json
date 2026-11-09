@@ -1,0 +1,46 @@
+{
+  "eyebrow": "Corrections",
+  "title": "Suggest a correction",
+  "lede": "Tell an editor what is wrong or out of date on the listing of {shop}. Nothing changes until an editor has checked it.",
+  "notice": "An editor checks every report before anything changes. Your notes and email are never shown publicly.",
+  "kindLabel": "What would you like to report?",
+  "kinds": {
+    "correction": "A detail is wrong or out of date",
+    "report_problem": "Something else is wrong with this listing"
+  },
+  "fieldLabel": "Which detail",
+  "fields": {
+    "name": "Name",
+    "website": "Website",
+    "postal_code": "Postal code",
+    "description": "Description",
+    "capability": "A capability",
+    "other": "Something else"
+  },
+  "valueLabel": "What it should say",
+  "evidenceLabel": "Where an editor can check it (optional)",
+  "evidenceHint": "A link to a page that shows it, such as the shop’s own website.",
+  "detailsLabel": "Anything else an editor should know",
+  "detailsHintProblem": "Required for a problem report: what is wrong (at least 10 characters).",
+  "emailLabel": "Your email (optional)",
+  "notifyLabel": "Email me that you received it",
+  "submit": "Send",
+  "sending": "Sending…",
+  "receivedTitle": "Thank you.",
+  "receivedBody": "An editor will check it. Nothing on the listing changes until then.",
+  "backToProfile": "Back to the profile",
+  "errorSummary": "Please check the fields marked below.",
+  "errors": {
+    "field": "Choose which detail is wrong.",
+    "value": "Say what it should say (up to 500 characters).",
+    "evidence": "Use a full web address that starts with https:// or http://.",
+    "website": "Use the shop’s public web address, starting with https:// or http://.",
+    "details": "Say what is wrong, in at least 10 and at most 1,000 characters.",
+    "email": "Enter an email address, like name@example.com, or leave it empty.",
+    "notify": "Enter your email to get the receipt, or untick the box."
+  },
+  "limitedTitle": "Too many reports from here.",
+  "limitedBody": "Nothing was sent. Try again in {wait}.",
+  "failedTitle": "We couldn’t save your report.",
+  "failedBody": "Nothing was sent. Try again in a minute."
+}

@@ -10,9 +10,12 @@ import { exploreHref, type Box, type DiscoveryQuery } from "@/lib/discovery/quer
 import { checkboxLabel } from "@/lib/field-control"
 import { PHONE } from "@/lib/map/shell"
 import type { MapShop } from "@/lib/map/shops"
-import { messages } from "@/lib/messages"
+import exploreMessages from "@/messages/en/explore.json"
 import { panel } from "@/lib/surface"
 import { cn } from "@/lib/utils"
+
+// Only the namespaces this module shows, so a client bundle carries no other strings (lib/messages.ts).
+const messages = { explore: exploreMessages }
 
 // The map slot on /explore (ticket 11, ADR-0006): MapLibre loads only here, on demand, over the static plate the page
 // renders. Loading says so; if the library, WebGL or the chunk fails, the plate stays with the "Map unavailable" note

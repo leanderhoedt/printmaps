@@ -1,0 +1,10 @@
+{
+  "process": "Process",
+  "finishing": "Finishing",
+  "title": "{capability} print shops",
+  "ogTitle": "{capability} print shops: {brand}",
+  "countOne": "1 shop lists it",
+  "countMany": "{n} shops list it",
+  "none": "No published shop lists it yet.",
+  "draftDefinition": "Draft definition, not yet approved"
+}

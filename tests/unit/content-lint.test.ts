@@ -8,7 +8,7 @@ import { lint } from "../../lib/content-rules"
 const root = new URL("../../", import.meta.url)
 const files = [
   ...readdirSync(new URL("content/pages/", root)).map((f) => `content/pages/${f}`),
-  "messages/en.json",
+  ...readdirSync(new URL("messages/en/", root)).map((f) => `messages/en/${f}`),
 ]
 
 describe("content lint (COPY §9, §12)", () => {

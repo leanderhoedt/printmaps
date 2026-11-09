@@ -14,8 +14,11 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
-import { messages } from "@/lib/messages"
+import chromeMessages from "@/messages/en/chrome.json"
 import type { NavItem } from "@/lib/site-nav"
+
+// Only the namespaces this module shows, so a client bundle carries no other strings (lib/messages.ts).
+const messages = { chrome: chromeMessages }
 
 /*
  * Client leaves of the header (COMPONENT-STATES §6, atlas.css §6). The current route needs the pathname and the phone

@@ -13,9 +13,12 @@ import { AlertBanner } from "@/components/brand/alert-banner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { messages } from "@/lib/messages"
+import adminMessages from "@/messages/en/admin.json"
 import { panel } from "@/lib/surface"
 import { cn } from "@/lib/utils"
+
+// Only the namespaces this module shows, so a client bundle carries no other strings (lib/messages.ts).
+const messages = { admin: adminMessages }
 
 // Tickets 16 and 84 (D-043): adding an authenticator with the operator's set-up code, and the challenge at each admin
 // sign-in (COMPONENT-STATES §1 button and field states, §6 error banner). The server decides

@@ -1,0 +1,8 @@
+{
+  "eyebrow": "Places",
+  "title": "Print shops in {place}",
+  "ogTitle": "Print shops in {place}: {brand}",
+  "countOne": "1 print shop in {place}",
+  "countMany": "{n} print shops in {place}",
+  "draftIntro": "Draft intro, not yet approved"
+}

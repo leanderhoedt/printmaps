@@ -1,0 +1,39 @@
+{
+  "footer": "Print Shop Atlas is a free print-industry resource by the team behind PREPTA.",
+  "signIn": {
+    "subject": "Your Print Shop Atlas sign-in link",
+    "body": "You requested a sign-in link for Print Shop Atlas.\n\n{link}\n\nThe link works once and expires in 60 minutes.\n\nIf you didn't request this, you can safely ignore this email."
+  },
+  "nominationReceived": {
+    "subject": "We received your suggestion",
+    "body": "Thank you for suggesting a print shop for Print Shop Atlas. An editor checks every suggestion, and nothing is published unless an editor approves it. We'll email you when there is a decision.\n\nYou're receiving this because you asked to hear about your suggestion."
+  },
+  "claimReceived": {
+    "subject": "We received your claim for {shop}",
+    "body": "We received your request to manage the listing of {shop} on Print Shop Atlas. An editor will review it, and nothing changes publicly until then.\n\nFollow your claim: {link}"
+  },
+  "claimApproved": {
+    "subject": "Your claim for {shop} was approved",
+    "body": "An editor approved your request. You manage the listing of {shop} on Print Shop Atlas now, and your edits are reviewed before they go live.\n\n{link}"
+  },
+  "claimNotApproved": {
+    "subject": "About your claim for {shop}",
+    "body": "An editor reviewed your request to manage the listing of {shop} and did not approve it.\n\nReason: {reason}\n\nYou can reply with more evidence: {link}"
+  },
+  "ownershipEnded": {
+    "subject": "About {shop} on Print Shop Atlas",
+    "body": "An editor approved another account’s request to manage the listing of {shop}. You no longer manage it.\n\n{link}"
+  },
+  "correctionReceived": {
+    "subject": "We received your correction for {shop}",
+    "body": "Thank you for your correction to the listing of {shop}. An editor reviews every change before it is published."
+  },
+  "nominationNotAdded": {
+    "subject": "About your suggestion",
+    "body": "An editor reviewed your suggestion for Print Shop Atlas and did not add it.\n\nReason: {reason}\n\nYou're receiving this because you asked to hear about your suggestion."
+  },
+  "profileLive": {
+    "subject": "Your print shop profile is live on Print Shop Atlas",
+    "body": "The listing of {shop} is now published on Print Shop Atlas.\n\n{link}\n\nSee something wrong? Every listing can be corrected from its page."
+  }
+}
