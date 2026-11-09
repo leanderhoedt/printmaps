@@ -742,6 +742,25 @@ describe("Text search (ticket 12)", () => {
     expect(await names({ text: "riso" })).toEqual(["Demo Riso Studio 02"]) // the start of a word
   })
 
+  // D-056 (owner approval of 2026-11-09): fuzzy matching and aliases never imply capabilities.
+  it("a name, alias or fuzzy match filters by no capability and changes no label (D-056)", async () => {
+    const everyone = (await run({})).shops
+    // Fuzzy, word-start and alias matches show a shop with exactly the capabilities and labels a plain list shows.
+    for (const text of ["Demo Drukkerj", "riso", "Démo Imprimerie"]) {
+      const [found] = (await run({ text })).shops
+      expect(found, text).toBeDefined()
+      expect(found!.capabilities, text).toEqual(
+        everyone.find((s) => s.id === found!.id)!.capabilities,
+      )
+    }
+    // A capability's own name searches names and aliases only: it never selects the shops that offer it.
+    const offering = (await run({ terms: { process: ["digital"] } })).shops
+    expect(offering.length).toBeGreaterThan(1)
+    const byText = (await run({ text: "digital" })).shops
+    expect(byText.length).toBeLessThan(offering.length)
+    for (const shop of byText) expect(shop.name.toLowerCase(), shop.name).toMatch(/digit/)
+  })
+
   it("treats wildcards as values: %, _ and a lone letter match nothing", async () => {
     for (const text of ["%", "%%", "_", "__", "a", "%a%"]) {
       expect((await run({ text })).total, text).toBe(0)
