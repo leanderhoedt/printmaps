@@ -154,7 +154,7 @@ Use feature ownership rather than an endlessly layered `utils` folder. Do not in
 ## Config and environment
 - Required for real running mode: `NEXT_PUBLIC_SITE_URL`, the server-only database URLs `DATABASE_URL_PUBLIC`, `DATABASE_URL_APP` and `DATABASE_URL_AUTH`, `BETTER_AUTH_SECRET`, `MFA_ENCRYPTION_KEY`, `ABUSE_HMAC_SECRET`, `NEXT_PUBLIC_MAP_STYLE_URL`, and the mail adapter credentials `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`. Document names precisely in `.env.example` and README; a unit test keeps both complete (ticket 02).
 - Optional until verified: `NEXT_PUBLIC_PREPTA_URL`, `NEXT_PUBLIC_PREPTA_DISPLAY_NAME`, the geo-provider key `GEOCODER_API_KEY`, the analytics provider key `NEXT_PUBLIC_ANALYTICS_KEY`; never use an invented PREPTA URL in production.
-- Also: `CONTACT_EMAIL` (required for production, FR-002), `OWNER_AUTOPUBLISH_FIELDS` (empty until an ADR, FR-026), MFA settings for editor/admin (FR-053).
+- Also: `CONTACT_EMAIL` (required for production, FR-002), `CRON_SECRET` (the daily retention job, FR-051, docs/operations/RETENTION.md), `OWNER_AUTOPUBLISH_FIELDS` (empty until an ADR, FR-026), MFA settings for editor/admin (FR-053).
 - `DEMO_MODE=true` only local/test; must fail production build or deployment if fixture data or demo watermark are mistakenly enabled.
 
 ## State and failure handling

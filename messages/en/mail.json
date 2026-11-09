@@ -55,5 +55,9 @@
   "removalDeclined": {
     "subject": "Your request about {shop}",
     "body": "An editor decided to keep the listing of {shop} on Print Shop Atlas. Their reason: {reason}\n\nIf you think this is wrong, reply to this email."
+  },
+  "inactiveAccount": {
+    "subject": "Your Print Shop Atlas account will be deleted on {date}",
+    "body": "You have not signed in to Print Shop Atlas for nearly two years. We keep accounts only while they are used, so we will delete yours on {date}: your sign-in, and your role on any listing you manage. The listings themselves stay.\n\nTo keep your account, sign in before then:\n\n{link}\n\nIf you no longer need it, you need do nothing."
   }
 }

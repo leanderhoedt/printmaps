@@ -44,6 +44,7 @@ const {
   removalDeclined,
   nominationNotAdded,
   profileLive,
+  inactiveAccount,
 } = messages.mail
 
 export const signInLinkMail = (to: string, link: string) => mail(signIn, to, { link })
@@ -79,3 +80,6 @@ export const correctionReceivedMail = (to: string, shop: string) =>
   mail(correctionReceived, to, { shop })
 export const profileLiveMail = (to: string, shop: string, link: string) =>
   mail(profileLive, to, { shop, link })
+/** Ticket 61 (FR-051.2): 23 months without signing in; the account goes on `date` unless its owner signs in. */
+export const inactiveAccountMail = (to: string, date: string, link: string) =>
+  mail(inactiveAccount, to, { date, link })

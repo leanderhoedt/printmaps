@@ -350,7 +350,8 @@
       "refused": "Your session can’t make this decision. Enter a code at two-step verification and try again.",
       "stale": "Its author no longer manages this listing, so it can’t be applied. Reject it.",
       "needs_both": "The listing holds another contact detail that the owner didn’t give, and both are shown under one permission. Approve this once the owner has sent both, or reject it.",
-      "not_public": "The listing is not public: it is hidden for another reason or no longer published. This request does not change that, and rejecting it will not restore it."
+      "not_public": "The listing is not public: it is hidden for another reason or no longer published. This request does not change that, and rejecting it will not restore it.",
+      "address_gone": "The requester’s address is no longer kept (30 days after the last notice), so the email can’t be sent again."
     },
     "ownerRequest": "Owner’s request",
     "hidden": "Listing hidden while deciding, since {date}",

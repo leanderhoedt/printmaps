@@ -89,7 +89,8 @@ export async function resendNoticeAction(form: FormData) {
   const report = z.uuid().safeParse(form.get("report")).data
   if (!report) redirect("/admin/reports")
   const notice = await removalNotice(appDb(), actor, report)
-  if (!notice) redirect(`/admin/reports/${report}?error=invalid`)
+  // Ticket 61 (FR-051): the address goes 30 days after the last notice, and with it the resend.
+  if (!notice) redirect(`/admin/reports/${report}?error=address_gone`)
   redirect(
     `/admin/reports/${report}?done=${(await sendRemovalNotice(notice)) ? "noticeSent" : "noticeFailed"}`,
   )

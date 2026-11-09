@@ -44,7 +44,7 @@ select results_eq($$
   select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(a.attname::text, ',' order by a.attname) collate "default"
   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
   join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
-  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('staff_registrar')) r(role)
+  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('staff_registrar')) r(role)
   where c.relkind in ('r', 'p', 'v', 'm', 'f') and has_column_privilege(r.role, c.oid, a.attnum, 'SELECT')
   group by 1, 2 order by 1, 2 $$,
   $$ values
@@ -115,6 +115,20 @@ select results_eq($$
     ('report_reviewer', 'public.shop_memberships', 'shop_id,user_id'),
     ('report_reviewer', 'public.shop_revisions', 'actor,after,before,created_at,field,id,report_id,shop_id'),
     ('report_reviewer', 'public.shops', 'contact_permission_on,contact_source,description,id,last_owner_update_at,name,postal_code,public_email,public_phone,slug,website'),
+    ('retention_purger', 'auth.session', 'expiresAt,userId'),
+    ('retention_purger', 'auth.user', 'createdAt,email,emailVerified,id'),
+    ('retention_purger', 'auth.verification', 'expiresAt'),
+    ('retention_purger', 'public.account_activity', 'notice_sent_at,signed_in_at,user_id'),
+    ('retention_purger', 'public.audit_events', 'actor,details,subject_user'),
+    ('retention_purger', 'public.claims', 'decided_at,id,notes'),
+    ('retention_purger', 'public.consents', 'submission_id'),
+    ('retention_purger', 'public.nomination_requests', 'requested_at'),
+    ('retention_purger', 'public.reports', 'decided_at,id,notice_at,requester_email,status'),
+    ('retention_purger', 'public.role_assignments', 'user_id'),
+    ('retention_purger', 'public.shop_memberships', 'shop_id,user_id'),
+    ('retention_purger', 'public.sign_in_requests', 'requested_at'),
+    ('retention_purger', 'public.staff_enrolment_codes', 'expires_at'),
+    ('retention_purger', 'public.submissions', 'decided_at,id,live_notice_at,status'),
     ('staff_registrar', 'public.staff_enrolment_codes', 'code_hash,expires_at,user_id'),
     ('staff_registrar', 'public.staff_factors', 'id,registered_at,user_id') $$,
   'each role reads exactly its allowlisted columns');
@@ -122,7 +136,7 @@ select results_eq($$
 select results_eq($$
   select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(p.priv, ',' order by p.priv)
   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
-  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('staff_registrar')) r(role)
+  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('staff_registrar')) r(role)
   cross join (values ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) p(priv)
   where c.relkind in ('r', 'p', 'v') and pg_get_userbyid(c.relowner) <> r.role
     and case when p.priv in ('INSERT', 'UPDATE', 'REFERENCES') then has_any_column_privilege(r.role, c.oid, p.priv)
@@ -166,6 +180,18 @@ select results_eq($$
     ('report_reviewer', 'public.reports', 'UPDATE'),
     ('report_reviewer', 'public.shop_revisions', 'INSERT'),
     ('report_reviewer', 'public.shops', 'UPDATE'),
+    ('retention_purger', 'auth.session', 'DELETE'),
+    ('retention_purger', 'auth.user', 'DELETE'),
+    ('retention_purger', 'auth.verification', 'DELETE'),
+    ('retention_purger', 'public.account_activity', 'INSERT,UPDATE'),
+    ('retention_purger', 'public.audit_events', 'INSERT,UPDATE'),
+    ('retention_purger', 'public.claims', 'UPDATE'),
+    ('retention_purger', 'public.consents', 'DELETE'),
+    ('retention_purger', 'public.nomination_requests', 'DELETE'),
+    ('retention_purger', 'public.reports', 'UPDATE'),
+    ('retention_purger', 'public.sign_in_requests', 'DELETE'),
+    ('retention_purger', 'public.staff_enrolment_codes', 'DELETE'),
+    ('retention_purger', 'public.submissions', 'DELETE'),
     ('staff_registrar', 'public.audit_events', 'INSERT'),
     ('staff_registrar', 'public.staff_enrolment_codes', 'DELETE'),
     ('staff_registrar', 'public.staff_factors', 'UPDATE') $$,
@@ -195,6 +221,9 @@ select results_eq($$
     ('atlas_app', 'removal_notice(uuid,text,uuid)'),
     ('atlas_app', 'request_claim(uuid,text,uuid,claim_role,boolean,boolean,boolean,text,boolean,boolean)'),
     ('atlas_app', 'request_removal(uuid,text,uuid,text)'),
+    ('atlas_app', 'retention_noticed(uuid,timestamp with time zone)'),
+    ('atlas_app', 'retention_notices(timestamp with time zone)'),
+    ('atlas_app', 'retention_purge(timestamp with time zone)'),
     ('atlas_app', 'setup_code_hash(text)'),
     ('atlas_app', 'setup_code_valid(uuid,text)'),
     ('atlas_app', 'staff_activity(uuid,text,date)'),

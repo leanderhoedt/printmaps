@@ -18,11 +18,11 @@ You can use the atlas without an account. It sets no cookies while you are not s
 - If you suggest a shop and ask to hear back, your email is used for messages about that suggestion: the receipt, and the decision or the news that the shop is listed. A correction's email is used for its receipt only and is not kept.
 - A removal or privacy request needs your email, so we can send you the decision.
 - Each form limits how often it can be used, with scrambled fingerprints of your connection and of the email address you enter, never the address or connection itself.
-- These are kept only as long as needed. The planned periods are 30 days after the last message for an email, and one day at most for a fingerprint; the automatic deletion that applies them is added before the atlas opens to the public.
+- These are kept only as long as needed, and a daily job deletes them: an email 30 days after the last message about it, a fingerprint after one day, and a suggestion that was not added 180 days after the decision.
 
 ## Shop owners and editors
 
-Signing in uses your email and a one-time link. While you are signed in, a cookie keeps you signed in for up to 7 days, and the record of that sign-in stores your device's internet address and browser name, to keep the account safe. An owner's claim keeps the evidence they send; the planned period is 90 days after the decision. Editors' and owners' decisions are logged with the account that made them; replacing that with a pseudonym when an account is deleted is added before launch.
+Signing in uses your email and a one-time link. While you are signed in, a cookie keeps you signed in for up to 7 days, and the record of that sign-in stores your device's internet address and browser name, to keep the account safe. The sign-in record is deleted when it expires. An owner's claim keeps the evidence they send until 90 days after the decision. An account that has not signed in for 23 months gets an email, and is deleted 30 days later unless its owner signs in. Editors' and owners' decisions are logged with the account that made them; when an account is deleted, the log keeps the decisions under a pseudonym that no longer leads to anyone.
 
 ## Listings
 
