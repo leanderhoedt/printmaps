@@ -31,12 +31,15 @@ grant select (label, aliases_nl, aliases_fr) on public.taxonomy_terms to report_
 grant select (shop_id, notes, decision_reason, internal_note, override_reason),
       update (notes, decision_reason, internal_note, override_reason)
   on public.claims to report_reviewer;
-create policy "report reviewer scrubs claims" on public.claims for all to report_reviewer
+create policy "report reviewer reads claims" on public.claims for select to report_reviewer using (true);
+create policy "report reviewer scrubs claims" on public.claims for update to report_reviewer
   using (true) with check (true);
 grant select (shop_id, hinted_shop_id, possible_duplicate_of, identification, context, decision_reason, internal_note),
       update (identification, context, decision_reason, internal_note)
   on public.submissions to report_reviewer;
-create policy "report reviewer scrubs suggestions" on public.submissions for all to report_reviewer
+create policy "report reviewer reads suggestions" on public.submissions for select to report_reviewer
+  using (true);
+create policy "report reviewer scrubs suggestions" on public.submissions for update to report_reviewer
   using (true) with check (true);
 create policy "report reviewer reads specialty names" on public.taxonomy_terms for select to report_reviewer
   using (true);
@@ -111,7 +114,8 @@ begin
       where business ~* public.erased_pattern(e, place_country)
          or exists (select from public.taxonomy_terms t, unnest(array[t.label] || t.aliases_nl || t.aliases_fr) name
                     where public.erased_words(name, place_country) = public.erased_words(e, place_country))
-         or exists (select from public.places p, unnest(array[p.name_en, p.name_nl, p.name_fr, p.name_de]) name
+         or exists (select from public.places p,
+                           unnest(array[p.name_en, p.name_nl, p.name_fr, p.name_de] || p.aliases) name
                     where name is not null
                       and public.erased_words(name, place_country) = public.erased_words(e, place_country))
     ) then

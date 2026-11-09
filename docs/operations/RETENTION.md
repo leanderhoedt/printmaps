@@ -72,7 +72,7 @@ production are made only when needed and deleted after use. A restore never goes
 2. From the current database, export everything decided or received in removal and privacy requests since the restore
    point: the requests (with their requester's address while it is kept), the keyed hashes and town-only marks
    (`erased_details`, `shops.location_withheld_at`), and the current, already scrubbed text of the listings they
-   concern (the listing, its revisions, requests, claims and suggestions).
+   concern (the listing, its revisions, requests, claims and suggestions, and the reasons in its audit events).
 3. Write that into the restored branch: the hashes and marks, then the scrubbed text over the restored copies; check
    each restored listing's fields with `public.is_erased`, and delete a withheld listing's point.
 4. Requests still waiting in the export are waiting again in the branch; an editor decides them.

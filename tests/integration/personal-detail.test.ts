@@ -107,6 +107,7 @@ beforeAll(async () => {
   )
 })
 afterAll(async () => {
+  await db.asAdmin("delete from public.submissions where hinted_shop_id = $1", [shop])
   await db.asAdmin("delete from public.shops where id = $1", [shop])
   await db.asAdmin("delete from auth.session where token like $1", [`${run}-%`])
   await db.asAdmin("delete from public.staff_factors where user_id = $1", [EDITOR])
@@ -334,6 +335,13 @@ describe("removing one personal detail (FR-052.7)", () => {
        where id = $1`,
       [shop],
     )
+    // A suggestion that points at the listing, and a claim on it, whose texts name the person.
+    await db.asAdmin(
+      `insert into public.submissions (shop_name, name_key, place_id, identification, hinted_shop_id)
+       values ('Studio Exemplaire', 'studio exemplaire', 'a0000000-0000-4000-8000-000000000001',
+               'Ask Marie Exemplaire at the door', $1)`,
+      [shop],
+    )
     // A claim on the listing whose notes name the person.
     await db.asAdmin(
       `insert into public.claims (shop_id, user_id, status, role, other_evidence, notes)
@@ -384,6 +392,11 @@ describe("removing one personal detail (FR-052.7)", () => {
       [shop],
     )
     expect(claim).toEqual({ notes: "[removed on request] runs it from home" })
+    const [suggestion] = await db.asAdmin<{ identification: string }>(
+      "select identification from public.submissions where hinted_shop_id = $1",
+      [shop],
+    )
+    expect(suggestion).toEqual({ identification: "Ask [removed on request] at the door" })
     // Kept off this listing in any field, however it is written; another listing is not affected.
     expect(await proposeEdit(app, owner, shop, "description", "Ask MARIE  exemplaire.")).toBe(
       "erased",
