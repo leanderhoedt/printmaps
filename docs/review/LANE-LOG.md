@@ -2179,3 +2179,47 @@ Content: ticket 91 (D-051): Show more on Explore. Each page stays a cursor link 
 | Review | Two axes. No critical. Spec high fixed (text, filter and phone view across appends untested; the phone list view was in fact lost: the sheet now keeps a view the link named). Mediums fixed: kept pages rebuilt the map on every click (memoised), ids from React keys (pages carry ids), the "no marker" note counted one page, a later append was not announced or focused (found while testing), no full no-JS walk, records. Lows fixed: stale announcement after Back, duplicated scroll code, `format`, the map's ignored prop, the draft marker in COMPONENT-STATES, a singular map status. Open, low: the robots check asserts `noindex` only (`follow` follows the site's pre-launch rule, ticket 30). |
 | Landed | By `but land t91-show-more --yes` after `but pull --check` |
 
+## copy-accuracy
+
+Content: the owner's request of 2026-11-09 to review COPY §5, §11 and §14: Claude's draft wording where a string said something the code does not do (`docs/review/COPY-REVIEW-2026-11-09.md`, A1–A3, A5–A8, A12, A14–A16), recorded in COPY as drafts; approved rows left alone (A10, A11).
+
+| Field | Value |
+|---|---|
+| Commits | the drafts, the capability test, the review-fix commit |
+| Checks (2026-11-09, Claude) | `pnpm typecheck`, `pnpm lint`, `pnpm format:check` 0; `pnpm test` 404 passed; e2e capabilities, map-results and places 91 passed; claim-decision, nomination and report publishing journeys 3 passed (`--no-deps`) |
+| Review | Two axes in one reviewer. High fixed: the refused-claim mail promised a new claim on a listing someone else already holds. Mediums fixed: capability counts stated provision as fact (now "listed with it"); the approved empty-view line had been changed (restored, owner decision). Lows fixed: privacy notice wording for reports and the 180-day case, "deleted after". |
+| Landed | By `but land copy-accuracy --yes` after `but pull --check` |
+
+## records-wave3
+
+Content: D-056 owner-approved; the six taxonomy questions as a decision table (`docs/review/TAXONOMY-OPEN-QUESTIONS.md`, approves nothing); the copy review record; ticket 90 P0 on launch gate 68; spec tables regenerated.
+
+| Field | Value |
+|---|---|
+| Commits | the records, the review-fix commit |
+| Checks (2026-11-09, Claude) | `python3 docs/review/tools/check-tickets.py` passes (94 tickets; 54 MUST FRs covered by P0); `pnpm format:check` 0 |
+| Review | With `copy-accuracy`. Mediums fixed: the spec tables were stale for ticket 91 (regenerated after it landed); D-056's row now names its tests. Lows fixed: ticket 90's P0 basis (D-025 conformance), native review for every alias under Q6 (a). |
+| Landed | By `but land records-wave3 --yes` after `but pull --check` |
+
+## d056-regression
+
+Content: the owner's D-056 approval asked for regression tests: overlapping names, aliases, accents, place names and ambiguous input were already covered by ticket 12; this adds that a match never implies a capability (card labels unchanged; a capability's name searched as text finds no shop that is not named for it; the parser never turns text into a filter).
+
+| Field | Value |
+|---|---|
+| Commits | the test, the review-fix commit |
+| Checks (2026-11-09, Claude) | `tests/integration/discovery.test.ts` 44 passed; `tests/unit/discovery-query.test.ts` passed |
+| Review | One reviewer: a loop that asserted nothing was replaced by the stated result; a parse-level check added. |
+| Landed | By `but land d056-regression --yes` after `but pull --check` |
+
+## gitleaks-tile-fixture
+
+Content: `pnpm secrets:scan` flagged `tests/unit/tile-worker.test.ts:21` in the landed D-057 commit (`generic-api-key` on an R2 object name). A reviewed false positive: fingerprinted in `.gitleaksignore`, with the inline allow on the line. D-057's lane had not run the secret scan; it is run before every landing from now on.
+
+| Field | Value |
+|---|---|
+| Commits | two |
+| Checks (2026-11-09, Claude) | `pnpm secrets:scan`: no leaks |
+| Review | One reviewer: a real false positive; parity with the earlier fingerprints (inline allow) added. |
+| Landed | By `but land gitleaks-tile-fixture --yes` after `but pull --check` |
+
