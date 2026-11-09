@@ -42,8 +42,8 @@ describe("transactional mail templates", () => {
       claimReceived: "We received your claim for Demo Print House 01",
       claimApproved: "Your claim for Demo Print House 01 was approved",
       claimNotApproved: "About your claim for Demo Print House 01",
-      correctionReceived: "We received your correction for Demo Print House 01",
-      profileLive: "Your print shop profile is live on Print Shop Atlas",
+      correctionReceived: "We received your report about Demo Print House 01",
+      profileLive: "A shop you suggested is now on Print Shop Atlas",
       ownershipEnded: "About Demo Print House 01 on Print Shop Atlas",
     })
   })

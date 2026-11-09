@@ -18,7 +18,7 @@ You can use the atlas without an account. It sets no cookies while you are not s
 - If you suggest a shop and ask to hear back, your email is used for messages about that suggestion: the receipt, and the decision or the news that the shop is listed. A correction's email is used for its receipt only and is not kept.
 - A removal or privacy request needs your email, so we can send you the decision.
 - Each form limits how often it can be used, with scrambled fingerprints of your connection and of the email address you enter, never the address or connection itself.
-- These are kept only as long as needed, and a scheduled job deletes them: an email 30 days after the last message about it, a fingerprint once the hour it limits has passed, and a suggestion that was not added 180 days after the decision.
+- These are kept only as long as needed, and a scheduled job deletes them: an email 30 days after the last message about it (or 180 days after an editor approves a suggestion that is never published), a fingerprint once the hour it limits has passed, and a suggestion that was not added 180 days after the decision.
 
 ## Shop owners and editors
 

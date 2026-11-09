@@ -98,7 +98,7 @@ test("an editor approves a nomination into a draft and publishes it, and the sub
     "Published. The listing is public now. The submitter who asked to hear back was emailed that the profile is live.",
   )
   expect((await request.get(profile)).status()).toBe(200)
-  expect(await mailedText(asked, "Your print shop profile is live on Print Shop Atlas")).toContain(
+  expect(await mailedText(asked, "A shop you suggested is now on Print Shop Atlas")).toContain(
     profile,
   )
 

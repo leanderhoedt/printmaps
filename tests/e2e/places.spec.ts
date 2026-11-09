@@ -14,7 +14,9 @@ test("Ghent lists its own published shops under its draft intro, with honest str
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Print shops in Ghent")
   await expect(page.getByText("Draft intro, not yet approved")).toBeVisible() // demo mode (D-035)
   const count = await page.locator("[data-shop-card]").count()
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText(`${count} print shops in Ghent`)
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(
+    `${count} print shops listed in Ghent`,
+  )
   const jsonLd = JSON.parse(
     (await page.locator('script[type="application/ld+json"]').textContent())!,
   )

@@ -50,12 +50,13 @@ export async function decideClaimAction(form: FormData) {
     await recordEvent(appDb(), "listing_claim_approved", "") // ticket 48 (44): a count, nothing of the claim
   }
   const link = new URL(`/dashboard/claims/${claim}`, siteUrl()).href
+  const profile = new URL(`/shops/${result.shopSlug}`, siteUrl()).href
   const transport = mailTransport()
+  // Not approved: the way to try again is a new claim from the profile (COPY review A2: no reply address is kept).
   const mail =
     d.decision === "approved"
       ? claimApprovedMail(result.notify!, result.shopName!, link)
-      : claimNotApprovedMail(result.notify!, result.shopName!, d.reason, link)
-  const profile = new URL(`/shops/${result.shopSlug}`, siteUrl()).href
+      : claimNotApprovedMail(result.notify!, result.shopName!, d.reason, profile)
   const sent = (
     await Promise.all([
       transport.send(mail),

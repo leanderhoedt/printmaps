@@ -243,7 +243,7 @@ test("a view the 25% rule leaves Ghent's city-level shops out of names them; Zoo
 test("an empty view says so and offers Zoom out and Show all", async ({ page }, info) => {
   once(info)
   await page.goto("/explore?bbox=2.6,49.6,2.7,49.7")
-  await expect(page.getByRole("main")).toContainText("No shops in this view")
+  await expect(page.getByRole("main")).toContainText("No listed shops in this view")
   // The map stays, so the visitor can move it back to where the shops are.
   await expect(page.getByRole("region", { name: "Map of these results" })).toBeVisible()
   await page.getByRole("link", { name: "Zoom out", exact: true }).click()
@@ -280,7 +280,7 @@ test("results in a view are accessible and fit at every width", async ({ page },
   await expectAccessible(page)
   await expectNoOverflow(page)
   await page.goto("/explore?bbox=2.6,49.6,2.7,49.7") // the empty view
-  await expect(page.getByRole("main")).toContainText("No shops in this view")
+  await expect(page.getByRole("main")).toContainText("No listed shops in this view")
   await expectAccessible(page)
   await expectNoOverflow(page)
 })

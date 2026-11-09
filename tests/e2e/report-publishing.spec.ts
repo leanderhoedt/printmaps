@@ -73,7 +73,7 @@ test("an editor applies a correction as a revision and rejects a malicious one; 
   await expect(page.getByLabel("What it should say")).toHaveAttribute("aria-invalid", "true")
   // A postal code of another place does, and cannot go on the listing.
   await suggest("postal_code", "1000")
-  const receipt = await mailedText(visitor, `We received your correction for ${ORIGINAL}`)
+  const receipt = await mailedText(visitor, `We received your report about ${ORIGINAL}`)
   expect(receipt).not.toContain(REVISED) // nothing the visitor typed (D-040)
   expect(await profileText()).toBe(untouched)
 
