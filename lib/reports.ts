@@ -269,11 +269,13 @@ export const fieldLabel = (field: ReportField) =>
     ? messages.report.fields[field as keyof typeof messages.report.fields]
     : messages.owner.fields[field as keyof typeof messages.owner.fields]
 
-/** "A detail is wrong or out of date · Website", "Owner proposal · Description", or a problem report's kind. */
+/** "A detail is wrong or out of date · Website", "Owner proposal · Description", a problem report's kind, or an owner's request (ticket 49). */
 export const reportKindLine = (r: Pick<StaffReport, "kind" | "field" | "owner">) =>
   r.field
     ? format(messages.admin.reports.kindLine, {
         kind: r.owner ? messages.admin.reports.ownerKind : messages.report.kinds[r.kind],
         field: fieldLabel(r.field),
       })
-    : messages.report.kinds[r.kind]
+    : r.owner
+      ? `${messages.admin.reports.ownerRequest}: ${messages.report.kinds[r.kind]}`
+      : messages.report.kinds[r.kind]

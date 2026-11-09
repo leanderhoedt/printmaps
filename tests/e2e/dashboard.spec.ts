@@ -89,6 +89,19 @@ test(
         [shop.id],
       )
       expect(rows).toEqual([{ status: "pending", owner_id: owner.id }])
+      // Ticket 49: the owner asks for the listing's removal, filed as theirs.
+      await page
+        .getByLabel("Ask for this listing to be removed")
+        .fill("We closed the shop last month.")
+      await page.getByRole("button", { name: "Send the request" }).click()
+      await expect(page.getByRole("status")).toHaveText(
+        "Your request was sent. An editor will check it.",
+      )
+      const removal = await admin.query(
+        "select kind, owner_id from public.reports where shop_id = $1 and kind = 'report_problem'",
+        [shop.id],
+      )
+      expect(removal.rows).toEqual([{ kind: "report_problem", owner_id: owner.id }])
     } finally {
       await shop.remove()
       await owner.remove()

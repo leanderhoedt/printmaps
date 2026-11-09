@@ -6,6 +6,7 @@ import { ConfirmSubmit } from "@/components/forms/confirm-submit"
 import { StatusBadge } from "@/components/admin/status-badge"
 import { AlertBanner } from "@/components/brand/alert-banner"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
@@ -18,7 +19,7 @@ import { format, messages } from "@/lib/messages"
 import { backLink, band, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
-import { changeListing, endOwnershipAction } from "../actions"
+import { changeListing, changeOwnershipAction } from "../actions"
 
 // Ticket 25 (FR-019, FR-034, FR-035, FR-048): one listing's status and map precision, and the change each allows, with
 // a required reason; suppressing asks for confirmation (COMPONENT-STATES §1 Danger). The forms post to one Server Action
@@ -27,7 +28,8 @@ export const instant = false
 
 const m = messages.admin.listings
 
-function Reason({ id }: { id: string }) {
+/** The reason field; `help` says who reads it (the audit log, or also the former owner's email). */
+function Reason({ id, help = m.reasonHelp }: { id: string; help?: string }) {
   return (
     <div className="grid gap-2">
       <Label htmlFor={id}>{m.reasonLabel}</Label>
@@ -41,7 +43,7 @@ function Reason({ id }: { id: string }) {
         aria-describedby={`${id}-help`}
       />
       <p id={`${id}-help`} className="t-caption">
-        {m.reasonHelp}
+        {help}
       </p>
     </div>
   )
@@ -196,10 +198,24 @@ export default async function ListingPage({
                       date: owner.grantedAt.slice(0, 10),
                     })}
                   </p>
-                  <form id={`owner-${i}`} action={endOwnershipAction} className="grid gap-4">
+                  <form id={`owner-${i}`} action={changeOwnershipAction} className="grid gap-4">
                     <input type="hidden" name="shop" value={listing.id} />
                     <input type="hidden" name="owner" value={owner.userId} />
-                    <Reason id={`owner-${i}-reason`} />
+                    <Reason id={`owner-${i}-reason`} help={m.endReasonHelp} />
+                    <div className="grid gap-2">
+                      <Label htmlFor={`owner-${i}-successor`}>{m.successorLabel}</Label>
+                      <Input
+                        id={`owner-${i}-successor`}
+                        name="successor"
+                        type="email"
+                        autoComplete="off"
+                        maxLength={254}
+                        aria-describedby={`owner-${i}-successor-help`}
+                      />
+                      <p id={`owner-${i}-successor-help`} className="t-caption">
+                        {m.successorHelp}
+                      </p>
+                    </div>
                     <ConfirmSubmit
                       form={`owner-${i}`}
                       label={m.endOwnership}

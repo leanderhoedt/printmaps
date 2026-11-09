@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
-import { endOwnership, staffOwners } from "../../lib/claims"
-import { unclaimShop } from "../../lib/owners"
+import { changeOwnership, staffOwners } from "../../lib/claims"
+import { proposeEdit, requestRemoval, unclaimShop } from "../../lib/owners"
 import { testDb } from "../support/db"
 import { staffSession, verifiedAccount } from "../support/staff-session"
 
@@ -59,6 +59,7 @@ beforeAll(async () => {
   )[0]!.max
 })
 afterAll(async () => {
+  await db.asAdmin("delete from public.reports where shop_id = $1", [SHOP])
   await db.asAdmin("delete from public.shop_memberships where shop_id = $1", [SHOP])
   await db.asAdmin(
     "update public.shops set claim_status = 'unclaimed', claimed_at = null where id = $1",
@@ -115,11 +116,16 @@ describe("an editor ending an ownership in a dispute", () => {
 
   it("ends it with a reason, returns the address for the notice, and audits it", async () => {
     for (const reason of ["", "  "])
-      expect((await endOwnership(app, editor, SHOP, first.userId, reason)).outcome).toBe("invalid")
-    expect((await endOwnership(app, first, SHOP, first.userId, REASON)).outcome).toBe("refused")
-    expect(await endOwnership(app, editor, SHOP, first.userId, REASON)).toEqual({
+      expect((await changeOwnership(app, editor, SHOP, first.userId, reason, null)).outcome).toBe(
+        "invalid",
+      )
+    expect((await changeOwnership(app, first, SHOP, first.userId, REASON, null)).outcome).toBe(
+      "refused",
+    )
+    expect(await changeOwnership(app, editor, SHOP, first.userId, REASON, null)).toEqual({
       outcome: "done",
       email: `first-${run}@unclaim.example.test`,
+      successorEmail: null,
       shopName: "Demo Drukkerij 12",
       shopSlug: "demo-drukkerij-12",
     })
@@ -132,7 +138,104 @@ describe("an editor ending an ownership in a dispute", () => {
       subject_user: first.userId,
     })
     // Again: nobody owns it now.
-    expect((await endOwnership(app, editor, SHOP, first.userId, REASON)).outcome).toBe("conflict")
+    expect((await changeOwnership(app, editor, SHOP, first.userId, REASON, null)).outcome).toBe(
+      "conflict",
+    )
+  })
+
+  it("transfers an ownership to another account by its address, and refuses an unknown one", async () => {
+    await own(first)
+    expect(
+      (
+        await changeOwnership(
+          app,
+          editor,
+          SHOP,
+          first.userId,
+          REASON,
+          "nobody@unclaim.example.test",
+        )
+      ).outcome,
+    ).toBe("no_account")
+    expect(
+      (
+        await changeOwnership(
+          app,
+          editor,
+          SHOP,
+          first.userId,
+          REASON,
+          `FIRST-${run}@unclaim.example.test`,
+        )
+      ).outcome,
+    ).toBe("invalid") // the same account
+    expect(
+      await changeOwnership(
+        app,
+        editor,
+        SHOP,
+        first.userId,
+        REASON,
+        `Second-${run}@unclaim.example.test`,
+      ),
+    ).toMatchObject({
+      outcome: "done",
+      email: `first-${run}@unclaim.example.test`,
+      successorEmail: `second-${run}@unclaim.example.test`,
+    })
+    expect((await staffOwners(app, editor, SHOP))!.map((o) => o.email)).toEqual([
+      `second-${run}@unclaim.example.test`,
+    ])
+    expect((await label()).claim_status).toBe("approved")
+    expect(await events("claim.ownership_transferred")).toEqual([
+      {
+        actor: EDITOR,
+        subject_user: first.userId,
+        details: { shop: SHOP, reason: REASON, to: second.userId },
+      },
+    ])
+    await changeOwnership(app, editor, SHOP, second.userId, REASON, null) // back to nobody
+  })
+
+  it("closes the former owner's waiting proposals, so none can apply after a return", async () => {
+    await own(first)
+    expect(await proposeEdit(app, first, SHOP, "description", "A proposal from before.")).toBe(
+      "done",
+    )
+    expect(await unclaimShop(app, first, SHOP)).toBe(true)
+    const closed = await db.asAdmin(
+      "select status, decision_reason from public.reports where shop_id = $1",
+      [SHOP],
+    )
+    expect(closed).toEqual([{ status: "rejected", decision_reason: "The ownership ended" }])
+    // Stepping back again, with no ownership left, is refused and audits nothing.
+    const before = (await events("claim.unclaimed")).length
+    expect(await unclaimShop(app, first, SHOP)).toBeNull()
+    expect(await events("claim.unclaimed")).toHaveLength(before)
+    await db.asAdmin("delete from public.reports where shop_id = $1", [SHOP])
+  })
+
+  it("files an owner's removal request as theirs, for an editor to decide", async () => {
+    await own(first)
+    expect(await requestRemoval(app, first, SHOP, "short")).toBe("invalid")
+    expect(await requestRemoval(app, second, SHOP, "We closed the shop last month.")).toBe(
+      "refused",
+    )
+    expect(await requestRemoval(app, first, SHOP, "We closed the shop last month.")).toBe("done")
+    const [request] = await db.asAdmin(
+      "select kind, field, details, owner_id, status from public.reports where shop_id = $1",
+      [SHOP],
+    )
+    expect(request).toEqual({
+      kind: "report_problem",
+      field: null,
+      details: "We closed the shop last month.",
+      owner_id: first.userId,
+      status: "pending",
+    })
+    expect((await events("report.removal_requested")).at(-1)?.actor).toBe(first.userId)
+    await changeOwnership(app, editor, SHOP, first.userId, REASON, null)
+    await db.asAdmin("delete from public.reports where shop_id = $1", [SHOP])
   })
 
   it("gives the app role no direct way to end a membership", async () => {

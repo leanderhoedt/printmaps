@@ -7,6 +7,9 @@ import { ConfirmSubmit } from "@/components/forms/confirm-submit"
 import { ProposalForm } from "@/components/owner/proposal-form"
 import { ShareButtons } from "@/components/shop/share-buttons"
 import { Button } from "@/components/ui/button"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { fieldError } from "@/lib/field-control"
 import { format, messages } from "@/lib/messages"
 import { CONTACT_FIELDS, requireOwnerShop, type OwnerField, type OwnerShop } from "@/lib/owners"
 import { preptaPanel } from "@/lib/prepta"
@@ -17,7 +20,7 @@ import { siteUrl } from "@/lib/site-url"
 import { backLink, band, cardTitle, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
-import { confirm, unclaim } from "./actions"
+import { confirm, requestRemovalAction, unclaim } from "./actions"
 
 // Ticket 48 (FR-026, FR-027; docs/05 owner reconfirmation; spec §8 scenarios 5 and 6): one listing an owner manages.
 // Each field shows what visitors see now and any proposal waiting for an editor, and says it is reviewed before it is
@@ -53,7 +56,10 @@ export default async function OwnerShopPage({
 }: PageProps<"/dashboard/shops/[id]">) {
   const id = (await params).id
   const shop = await requireOwnerShop(id, `/dashboard/shops/${id}`)
-  const confirmed = (await searchParams).done === "confirmed"
+  const query = await searchParams
+  const confirmed = query.done === "confirmed"
+  const removalSent = query.done === "removalRequested"
+  const removalError = query.error === "removal"
   const profile = new URL(`/shops/${shop.slug}`, siteUrl()).href
   const published = shop.listingStatus === "published"
   // Ticket 56: only with PREPTA's verified URL and the owner's approved claim (D-008, FR-031).
@@ -66,9 +72,9 @@ export default async function OwnerShopPage({
       </Link>
       <h1 className="t-h1 mt-4 break-words">{shop.name}</h1>
       <p className="t-lede mt-4 max-w-reading">{m.shopLede}</p>
-      {confirmed ? (
+      {confirmed || removalSent ? (
         <p role="status" className={cn(band, "mt-6 max-w-reading")}>
-          {m.confirmed}
+          {confirmed ? m.confirmed : m.removalSent}
         </p>
       ) : null}
 
@@ -143,8 +149,8 @@ export default async function OwnerShopPage({
             </section>
           ) : null}
           {prepta ? <PreptaPanel resource={prepta} /> : null}
-          {/* Ticket 49 (FR-028): stepping back, and asking for removal through the reports queue (ticket 47 adds
-              its own removal and privacy type). */}
+          {/* Ticket 49 (FR-028): stepping back, and asking for removal as the owner, through the reports queue
+              (ticket 47 adds its own removal and privacy type). */}
           <section aria-labelledby="unclaim-title" className={cn(panel, "grid gap-3 p-6")}>
             <h2 id="unclaim-title" className={cardTitle}>
               {m.unclaimTitle}
@@ -161,14 +167,31 @@ export default async function OwnerShopPage({
                 cancel={m.cancel}
               />
             </form>
-            {published ? (
-              <Link
-                href={`/report/${shop.id}?kind=report_problem`}
-                className={cn("text-link", underlineLink)}
-              >
-                {m.removalLink}
-              </Link>
-            ) : null}
+            <form action={requestRemovalAction} className="grid gap-3 border-t border-border pt-4">
+              <input type="hidden" name="shop" value={shop.id} />
+              <Label htmlFor="removal">{m.removalLabel}</Label>
+              <p id="removal-hint" className="text-(length:--fs-small) text-muted-foreground">
+                {m.removalHint}
+              </p>
+              <Textarea
+                id="removal"
+                name="why"
+                required
+                minLength={10}
+                maxLength={1000}
+                rows={3}
+                aria-describedby={removalError ? "removal-hint removal-error" : "removal-hint"}
+                aria-invalid={removalError ? true : undefined}
+              />
+              {removalError ? (
+                <p id="removal-error" className={fieldError}>
+                  {m.removalError}
+                </p>
+              ) : null}
+              <Button type="submit" variant="secondary" className="justify-self-start">
+                {m.removalSend}
+              </Button>
+            </form>
           </section>
         </aside>
       </div>

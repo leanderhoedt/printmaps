@@ -37,7 +37,8 @@ const {
   claimNotApproved,
   correctionReceived,
   ownershipEnded,
-  ownershipRevoked,
+  ownershipEndedByEditor,
+  ownershipGranted,
   nominationNotAdded,
   profileLive,
 } = messages.mail
@@ -57,9 +58,16 @@ export const claimNotApprovedMail = (to: string, shop: string, reason: string, l
 // To an owner whose membership an editor's override ended (ticket 39): restrained, with the profile's link.
 export const ownershipEndedMail = (to: string, shop: string, link: string) =>
   mail(ownershipEnded, to, { shop, link })
-/** Ticket 49: an editor ended the ownership in a dispute; the reason, never an internal note. */
-export const ownershipRevokedMail = (to: string, shop: string, reason: string, link: string) =>
-  mail(ownershipRevoked, to, { shop, reason, link })
+/** Ticket 49: an editor ended or transferred the ownership in a dispute; the reason, never an internal note. */
+export const ownershipEndedByEditorMail = (
+  to: string,
+  shop: string,
+  reason: string,
+  link: string,
+) => mail(ownershipEndedByEditor, to, { shop, reason, link })
+/** Ticket 49: an editor gave the account the listing's ownership. */
+export const ownershipGrantedMail = (to: string, shop: string, link: string) =>
+  mail(ownershipGranted, to, { shop, link })
 export const correctionReceivedMail = (to: string, shop: string) =>
   mail(correctionReceived, to, { shop })
 export const profileLiveMail = (to: string, shop: string, link: string) =>

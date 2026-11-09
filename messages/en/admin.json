@@ -99,7 +99,9 @@
       "precision": "Precision changed.",
       "approved": "Nomination approved. This draft listing stays private until you publish it.",
       "ownershipEnded": "Ownership ended. The former owner was emailed the reason.",
-      "ownershipEndedQuiet": "Ownership ended. The email to the former owner could not be sent."
+      "ownershipEndedQuiet": "Ownership ended. The email to the former owner could not be sent.",
+      "ownershipTransferred": "Ownership transferred. Both accounts were emailed.",
+      "ownershipTransferredQuiet": "Ownership transferred. An email could not be sent."
     },
     "notice": {
       "sent": "The submitter who asked to hear back was emailed that the profile is live.",
@@ -109,15 +111,19 @@
       "conflict": "Someone changed this listing a moment ago. Check its status below and try again.",
       "invalid": "That change isn't possible. Give a reason of 3 to 500 characters, and record a map point before showing an exact address.",
       "refused": "Your session can't make this change. Enter a code at two-step verification and try again.",
-      "ownership": "That account no longer manages this listing. Its owners are below."
+      "ownership": "That account no longer manages this listing. Its owners are below.",
+      "no_account": "No account uses that email. Ask them to sign in to Print Shop Atlas once, then try again."
     },
     "ownersTitle": "Owners",
-    "ownersHelp": "End an ownership in a dispute, with a reason. The former owner is emailed the reason, never an internal note. To hand the listing to someone else, approve their claim with an override.",
+    "ownersHelp": "End an ownership in a dispute, or give it to another account, with a reason. The former owner is emailed the reason, so write nothing for staff only.",
     "ownersEmpty": "Nobody manages this listing.",
     "ownerSince": "{email} · since {date}",
     "endOwnership": "End ownership",
     "endOwnershipConfirmTitle": "End {email}’s ownership of {name}?",
-    "endOwnershipConfirmBody": "They stop managing the listing at once and are emailed your reason. With no owner left, the profile no longer says “Owner claimed”."
+    "endOwnershipConfirmBody": "They stop managing the listing at once and are emailed your reason. If you named an account, it manages the listing from now on and is told; otherwise, with no owner left, the profile no longer says “Owner claimed”.",
+    "endReasonHelp": "3 to 500 characters. Emailed to the former owner and kept in the audit log.",
+    "successorLabel": "Give it to (optional)",
+    "successorHelp": "The email of an account that has signed in to Print Shop Atlas. Leave it empty to end the ownership only."
   },
   "nominations": {
     "link": "Nominations",
@@ -337,6 +343,7 @@
       "refused": "Your session can’t make this decision. Enter a code at two-step verification and try again.",
       "stale": "Its author no longer manages this listing, so it can’t be applied. Reject it.",
       "needs_both": "The listing holds another contact detail that the owner didn’t give, and both are shown under one permission. Approve this once the owner has sent both, or reject it."
-    }
+    },
+    "ownerRequest": "Owner’s request"
   }
 }

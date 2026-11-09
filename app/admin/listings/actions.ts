@@ -5,7 +5,7 @@ import { redirect } from "next/navigation"
 import { z } from "zod"
 
 import { staffSession } from "@/lib/auth/staff"
-import { endOwnership } from "@/lib/claims"
+import { changeOwnership } from "@/lib/claims"
 import { appDb } from "@/lib/db/pool"
 import { ENUMS } from "@/lib/db/types"
 import {
@@ -16,7 +16,11 @@ import {
   setPrecision,
   STATUS_CHANGE,
 } from "@/lib/listings"
-import { ownershipRevokedMail, profileLiveMail } from "@/lib/mail/templates"
+import {
+  ownershipEndedByEditorMail,
+  ownershipGrantedMail,
+  profileLiveMail,
+} from "@/lib/mail/templates"
 import { mailTransport } from "@/lib/mail/transport"
 import { siteUrl } from "@/lib/site-url"
 
@@ -75,35 +79,62 @@ export async function changeListing(form: FormData) {
 }
 
 /**
- * Ticket 49 (FR-028, FR-025): an editor ends an ownership in a dispute, with a reason. The database checks the role
- * and the stepped-up session again; the former owner is emailed the reason (never an internal note: there is none),
- * and the profile's cache expires, since "Owner claimed" may go.
+ * Ticket 49 (FR-028, FR-025): an editor ends an ownership in a dispute, or transfers it to another account, with a
+ * reason. The database checks the role and the stepped-up session again; the former owner is emailed the reason (never
+ * an internal note: there is none), a new owner is told, and the profile's cache expires, since "Owner claimed" may
+ * change.
  */
-export async function endOwnershipAction(form: FormData) {
+export async function changeOwnershipAction(form: FormData) {
   const { access, user, sessionToken } = await staffSession()
   if (access.status !== "allowed" || !user || !sessionToken) redirect("/admin")
   const parsed = z
-    .object({ shop: z.uuid(), owner: z.uuid(), reason })
+    .object({
+      shop: z.uuid(),
+      owner: z.uuid(),
+      reason,
+      successor: z.union([z.literal(""), z.email().max(254)]).default(""),
+    })
     .safeParse(Object.fromEntries(form))
-  const shop = z.uuid().safeParse(form.get("shop")).data
-  if (!parsed.success) redirect(shop ? `/admin/listings/${shop}?error=invalid` : "/admin/listings")
-  const { owner, reason: why } = parsed.data
-  const result = await endOwnership(
+  if (!parsed.success) {
+    const shop = z.uuid().safeParse(form.get("shop")).data
+    redirect(shop ? `/admin/listings/${shop}?error=invalid` : "/admin/listings")
+  }
+  const { shop, owner, reason: why, successor } = parsed.data
+  const result = await changeOwnership(
     appDb(),
     { userId: user.id, sessionToken },
-    parsed.data.shop,
+    shop,
     owner,
     why,
+    successor || null,
   )
-  if (result.outcome === "conflict") redirect(`/admin/listings/${parsed.data.shop}?error=ownership`)
-  if (result.outcome !== "done")
-    redirect(`/admin/listings/${parsed.data.shop}?error=${result.outcome}`)
-  for (const tag of publicTags(parsed.data.shop)) updateTag(tag)
-  const link = new URL(`/shops/${result.shopSlug}`, siteUrl()).href
-  const sent = (
-    await mailTransport().send(ownershipRevokedMail(result.email!, result.shopName!, why, link))
-  ).ok
-  redirect(
-    `/admin/listings/${parsed.data.shop}?done=${sent ? "ownershipEnded" : "ownershipEndedQuiet"}`,
-  )
+  if (result.outcome !== "done") {
+    const error = result.outcome === "conflict" ? "ownership" : result.outcome
+    redirect(`/admin/listings/${shop}?error=${error}`)
+  }
+  for (const tag of publicTags(shop)) updateTag(tag)
+  const transport = mailTransport()
+  const sent = await Promise.all([
+    transport.send(
+      ownershipEndedByEditorMail(
+        result.email,
+        result.shopName,
+        why,
+        new URL(`/shops/${result.shopSlug}`, siteUrl()).href,
+      ),
+    ),
+    ...(result.successorEmail
+      ? [
+          transport.send(
+            ownershipGrantedMail(
+              result.successorEmail,
+              result.shopName,
+              new URL("/dashboard", siteUrl()).href,
+            ),
+          ),
+        ]
+      : []),
+  ])
+  const done = result.successorEmail ? "ownershipTransferred" : "ownershipEnded"
+  redirect(`/admin/listings/${shop}?done=${done}${sent.every((s) => s.ok) ? "" : "Quiet"}`)
 }

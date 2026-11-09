@@ -24,9 +24,13 @@
     "subject": "About {shop} on Print Shop Atlas",
     "body": "An editor approved another account’s request to manage the listing of {shop}. You no longer manage it.\n\n{link}"
   },
-  "ownershipRevoked": {
+  "ownershipEndedByEditor": {
     "subject": "About {shop} on Print Shop Atlas",
     "body": "An editor ended your management of the listing of {shop}. Their reason: {reason}\n\nIf you think this is wrong, reply to this email.\n\n{link}"
+  },
+  "ownershipGranted": {
+    "subject": "You now manage {shop} on Print Shop Atlas",
+    "body": "An editor gave you the management of the listing of {shop}. Your edits are reviewed before they go live.\n\n{link}"
   },
   "correctionReceived": {
     "subject": "We received your correction for {shop}",

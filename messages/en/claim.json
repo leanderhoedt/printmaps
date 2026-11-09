@@ -84,5 +84,5 @@
   "approvedOn": "Approved · {date}",
   "rejectedOn": "Not approved · {date}",
   "endedTitle": "You no longer manage {shop}.",
-  "endedLede": "An editor gave the listing to another account on {date}."
+  "endedLede": "Your management of the listing ended on {date}."
 }

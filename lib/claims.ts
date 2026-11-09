@@ -210,33 +210,47 @@ export async function staffOwners(
   }
 }
 
-export type EndOwnershipResult = {
-  outcome: "done" | "conflict" | "invalid" | "refused"
-  email: string | null
-  shopName: string | null
-  shopSlug: string | null
+export type OwnershipChange =
+  | {
+      outcome: "done"
+      email: string
+      successorEmail: string | null
+      shopName: string
+      shopSlug: string
+    }
+  | { outcome: "conflict" | "no_account" | "invalid" | "refused" }
+
+const ownershipRefusal = (error: unknown): OwnershipChange => {
+  const code = (error as { code?: string }).code
+  if (code === "42501") return { outcome: "refused" }
+  if (code === "22023") return { outcome: "invalid" }
+  throw error
 }
 
-/** Ends an owner's membership with a reason; the former owner's address comes back for the notice. */
-export async function endOwnership(
+/**
+ * Ends an owner's membership with a reason or, given another account's address, transfers it there. The addresses come
+ * back for the notices: the former owner's, and the new owner's after a transfer.
+ */
+export async function changeOwnership(
   db: Db,
   staff: Account,
   shop: string,
   owner: string,
   reason: string,
-): Promise<EndOwnershipResult> {
-  const none = { email: null, shopName: null, shopSlug: null }
+  successor: string | null,
+): Promise<OwnershipChange> {
   try {
-    const { rows } = await db.query<EndOwnershipResult>(
-      `select outcome, email, shop_name as "shopName", shop_slug as "shopSlug"
-       from public.end_ownership($1, $2, $3, $4, $5)`,
-      [staff.userId, staff.sessionToken, shop, owner, reason],
+    const { rows } = await db.query<OwnershipChange>(
+      successor
+        ? `select outcome, email, successor_email as "successorEmail", shop_name as "shopName",
+                  shop_slug as "shopSlug"
+           from public.transfer_ownership($1, $2, $3, $4, $6, $5)`
+        : `select outcome, email, null as "successorEmail", shop_name as "shopName", shop_slug as "shopSlug"
+           from public.end_ownership($1, $2, $3, $4, $5)`,
+      [staff.userId, staff.sessionToken, shop, owner, reason, ...(successor ? [successor] : [])],
     )
     return rows[0]!
   } catch (error) {
-    const code = (error as { code?: string }).code
-    if (code === "42501") return { outcome: "refused", ...none }
-    if (code === "22023") return { outcome: "invalid", ...none }
-    throw error
+    return ownershipRefusal(error)
   }
 }

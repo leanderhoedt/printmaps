@@ -195,3 +195,29 @@ export async function unclaimShop(db: Db, account: Account, shop: string) {
     ])
     .then((r) => r.rows[0]!.unclaimed, refusedIsNull)
 }
+
+/** Ticket 49 (FR-028): the owner asks for the listing's removal, as a problem report marked as theirs. */
+export async function requestRemoval(
+  db: Db,
+  account: Account,
+  shop: string,
+  why: string,
+): Promise<ProposalOutcome> {
+  const text = why.trim()
+  if (!z.uuid().safeParse(shop).success || [...text].length < 10 || [...text].length > 1000)
+    return "invalid"
+  try {
+    await db.query("select public.request_removal($1, $2, $3, $4)", [
+      account.userId,
+      account.sessionToken,
+      shop,
+      text,
+    ])
+    return "done"
+  } catch (error) {
+    const code = (error as { code?: string }).code
+    if (code === "42501") return "refused"
+    if (code === "22023") return "invalid"
+    throw error
+  }
+}

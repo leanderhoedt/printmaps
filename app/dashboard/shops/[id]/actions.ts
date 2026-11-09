@@ -14,6 +14,7 @@ import {
   proposalError,
   proposeEdit,
   type OwnerField,
+  requestRemoval,
   unclaimShop,
 } from "@/lib/owners"
 
@@ -83,4 +84,22 @@ export async function unclaim(form: FormData) {
   if (unclaimed === null) redirect("/dashboard")
   if (unclaimed) for (const tag of publicTags(shop)) updateTag(tag)
   redirect("/dashboard?done=unclaimed")
+}
+
+/** Ticket 49 (FR-028): the owner asks for the listing's removal; an editor decides it in the reports queue. */
+export async function requestRemovalAction(form: FormData) {
+  const shop = shopId(form)
+  const session = await accountSession()
+  if (!shop || !session) redirect("/dashboard")
+  const why = typeof form.get("why") === "string" ? String(form.get("why")) : ""
+  const outcome = await requestRemoval(
+    appDb(),
+    { userId: session.id, sessionToken: session.sessionToken },
+    shop,
+    why,
+  )
+  if (outcome === "refused") redirect("/dashboard")
+  redirect(
+    `/dashboard/shops/${shop}?${outcome === "done" ? "done=removalRequested" : "error=removal"}`,
+  )
 }

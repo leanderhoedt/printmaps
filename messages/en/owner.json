@@ -75,9 +75,13 @@
   "unclaimBody": "You stop managing it here. The listing stays on the atlas, and its profile no longer says “Owner claimed” unless someone else manages it.",
   "unclaim": "Step back",
   "unclaimConfirmTitle": "Step back from {shop}?",
-  "unclaimConfirmBody": "You can claim it again later; an editor checks every claim.",
+  "unclaimConfirmBody": "Once nobody manages it, you or anyone else can claim it again; an editor checks every claim.",
   "unclaimConfirm": "Step back",
   "cancel": "Cancel",
-  "removalLink": "Ask for this listing to be removed",
-  "unclaimed": "You no longer manage that listing."
+  "unclaimed": "You no longer manage that listing.",
+  "removalLabel": "Ask for this listing to be removed",
+  "removalHint": "Tell an editor why, in at least 10 characters. They check it before anything changes. To stop managing it but keep it listed, step back instead.",
+  "removalSend": "Send the request",
+  "removalSent": "Your request was sent. An editor will check it.",
+  "removalError": "Say why in at least 10 and at most 1,000 characters."
 }
