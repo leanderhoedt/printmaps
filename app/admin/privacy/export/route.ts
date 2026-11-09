@@ -19,17 +19,21 @@ export async function POST(request: NextRequest) {
   if (request.headers.get("origin") !== siteUrl().origin)
     return new NextResponse(null, { status: 403, headers: noStore })
   const { access, user, sessionToken } = await staffSession()
+  // A failing staff check is an outage, not a missing page (D-046).
+  if (access.status === "unavailable")
+    return new NextResponse(null, { status: 503, headers: { ...noStore, "retry-after": "60" } })
   if (access.status !== "allowed" || !user || !sessionToken || !access.roles.includes("admin"))
     return new NextResponse(null, { status: 404, headers: noStore })
+  const form = await request.formData().catch(() => null)
   const address = z
     .email()
     .max(254)
-    .safeParse(String((await request.formData()).get("email") ?? "").trim())
+    .safeParse(String(form?.get("email") ?? "").trim())
   if (!address.success) return back("invalid")
-  const found = await exportPersonalData(appDb(), { userId: user.id, sessionToken }, address.data)
-  if (found === "invalid") return back("invalid")
-  if (found === "refused") return new NextResponse(null, { status: 404, headers: noStore })
-  return new NextResponse(JSON.stringify(found, null, 2), {
+  const answer = await exportPersonalData(appDb(), { userId: user.id, sessionToken }, address.data)
+  if (answer === "invalid") return back("invalid")
+  if (answer === "refused") return new NextResponse(null, { status: 404, headers: noStore })
+  return new NextResponse(JSON.stringify(answer, null, 2), {
     headers: {
       ...noStore,
       "content-type": "application/json; charset=utf-8",

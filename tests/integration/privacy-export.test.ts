@@ -80,26 +80,74 @@ describe("a personal-data export (FR-052.6)", () => {
         }),
       ]),
       nomination_update_addresses: expect.arrayContaining([
-        expect.objectContaining({ suggested_shop: `${run} suggested by ${OWNER1_EMAIL}` }),
+        expect.objectContaining({
+          suggested_shop: `${run} suggested by ${OWNER1_EMAIL}`,
+          website: "https://example.com",
+        }),
       ]),
     })
     expect(Array.isArray(found.audit_trail)).toBe(true)
   })
 
   it("holds nothing about anyone else, no staff notes and no secret", async () => {
-    const found = await exportPersonalData(app, admin, OWNER1_EMAIL)
-    const text = JSON.stringify(found)
-    for (const absent of [
-      OWNER2_EMAIL,
-      "other person's evidence",
-      "staff note",
-      EDITOR, // the deciding editor
-      "sealed", // a factor's secret
-      "token",
-      "password",
-      "secret",
-    ])
-      expect(text, absent).not.toContain(absent)
+    // A co-owner on D01 for this test: their account must not appear in U-OWNER1's export.
+    await db.asAdmin(
+      "insert into public.shop_memberships (shop_id, user_id, granted_by) values ($1, $2, 'test')",
+      [D(1), OWNER2],
+    )
+    try {
+      const text = JSON.stringify(await exportPersonalData(app, admin, OWNER1_EMAIL))
+      for (const absent of [
+        OWNER2_EMAIL,
+        OWNER2,
+        "other person's evidence",
+        "staff note",
+        EDITOR, // the deciding editor
+        "token",
+        "password",
+        "secret",
+      ])
+        expect(text, absent).not.toContain(absent)
+    } finally {
+      await db.asAdmin("delete from public.shop_memberships where shop_id = $1 and user_id = $2", [
+        D(1),
+        OWNER2,
+      ])
+    }
+    // The admin's own export: their sessions are listed, their tokens and their factor's secret are not.
+    const own = await exportPersonalData(app, admin, "u-admin@fixtures.example.test")
+    if (typeof own === "string") throw new Error(own)
+    const ownText = JSON.stringify(own)
+    expect((own.sessions as unknown[]).length).toBeGreaterThan(0)
+    const secrets = await db.asAdmin<{ value: string }>(
+      `select token as value from auth.session where "userId" = $1
+       union all select secret_ciphertext from public.staff_factors where user_id = $1`,
+      [ADMIN],
+    )
+    expect(secrets.length).toBeGreaterThan(1)
+    for (const { value } of secrets) expect(ownText).not.toContain(value)
+    expect(Object.keys(own).sort()).toEqual(
+      [
+        "account",
+        "activity",
+        "audit_trail",
+        "claims",
+        "email_address",
+        "exported_at",
+        "listings_managed",
+        "listings_showing_this_address",
+        "nomination_update_addresses",
+        "owner_requests",
+        "pending_sign_in_links",
+        "removal_and_privacy_requests",
+        "roles",
+        "second_factor",
+        "second_factor_checks",
+        "sessions",
+        "setup_codes",
+        "sign_in_methods",
+      ].sort(),
+    )
   })
 
   it("answers for an address with no account, from what was sent from it", async () => {

@@ -280,9 +280,9 @@
     "title": "Personal data requests",
     "lede": "Export the personal data the atlas database keeps for one email address, as a file to send to the person who asked. The export is recorded in the audit log without the address.",
     "emailLabel": "Email address",
-    "emailHelp": "The address the person used: their account, a claim, a request or a nomination.",
+    "emailHelp": "The address the person used: their account, a claim, a request or a nomination. Before sending the file, make sure the request comes from that address’s owner, for example by replying to it at that address.",
     "submit": "Download the export",
-    "contents": "The file holds the account, its sign-in methods and sessions (with internet address and browser), roles, listings managed, claims with the person’s own notes, their proposals and requests, removal or privacy requests from that address, nomination update addresses, and the audit actions naming the account. Staff notes and other people’s data are left out.",
+    "contents": "The file holds the account, its sign-in methods, sessions (with internet address and browser) and pending sign-in links (dates only), roles and second-factor dates, listings managed and listings showing the address, claims with the person’s own notes, their proposals and requests, removal or privacy requests from that address, nominations with their update address and the person’s own text, the notices sent, and the audit actions naming the account. Staff notes, secrets and other people’s data are left out; so are the rate-limit fingerprints, kept for an hour and not linked to an address.",
     "invalid": "That isn’t an email address. Check it and try again."
   },
   "activity": {
