@@ -13,8 +13,14 @@ const cardNames = (page: Page) =>
 const sort = (page: Page) => page.getByRole("combobox", { name: "Sort" })
 const caption = (page: Page) => page.getByRole("main").getByText(/^Showing \d+–\d+ of \d+\.$/)
 const more = (page: Page) => page.getByRole("link", { name: "Show more", exact: true })
-/** Show more as a person reaches it: the results list scrolled to its end (on phones it scrolls inside the sheet). */
+/**
+ * Show more as a person reaches it: once the page has settled (the map ready, the phone sheet sized), the results list
+ * scrolled to its end (on phones it scrolls inside the sheet; the page itself does not move).
+ */
 const showMore = async (page: Page) => {
+  await expect(page.locator(".atlas-map")).toHaveAttribute("data-state", "ready", {
+    timeout: 15_000,
+  })
   await page.locator(`#${RESULTS_LIST}`).evaluate((list) => list.scrollTo(0, list.scrollHeight))
   await more(page).click()
 }
@@ -71,6 +77,21 @@ test.describe("without JavaScript", () => {
     await more(page).click()
     await expect(caption(page)).toHaveText("Showing 6–10 of 17.")
     await expect(page.getByRole("main").getByRole("list").first()).toHaveAttribute("start", "6")
+  })
+
+  test("Show more links walk the whole list without a repeat or a gap", async ({ page }, info) => {
+    once(info)
+    await page.goto("/explore?place=ghent&within=all")
+    const all = await cardNames(page)
+    await page.goto("/explore?place=ghent&within=all&pageSize=5")
+    const seen = await cardNames(page)
+    while (await more(page).count()) {
+      const before = page.url()
+      await more(page).click()
+      await page.waitForURL((url) => url.href !== before) // a full page load without JavaScript
+      seen.push(...(await cardNames(page)))
+    }
+    expect(seen).toEqual(all)
   })
 })
 
@@ -150,6 +171,38 @@ test("Show more keeps the search's order and filters; another search starts over
   expect(html.match(/<link rel="canonical" href="([^"]+)"/)?.[1]).toMatch(
     /\/explore\?place=ghent&(amp;)?within=all&(amp;)?sort=name&(amp;)?pageSize=5$/,
   )
+})
+
+test("Show more keeps text, a filter and the phone's list view; arriving on a later page appends from there", async ({
+  page,
+}, info) => {
+  const phone = (info.project.use.viewport?.width ?? 1280) < 768
+  // Text (ticket 12), and on phones the list view the sheet keeps in the link.
+  await page.goto(`/explore?q=demo&pageSize=5${phone ? "&view=list" : ""}`)
+  const textFirst = await cardNames(page)
+  await showMore(page)
+  await expect(caption(page)).toHaveText(/^Showing 1–10 of \d+\.$/)
+  await expect(page).toHaveURL(/[?&]q=demo&pageSize=5&cursor=/)
+  if (phone) await expect(page).toHaveURL(/[&?]view=list/)
+  expect((await cardNames(page)).slice(0, 5)).toEqual(textFirst)
+  // A filter.
+  await page.goto("/explore?place=ghent&within=all&process=digital&pageSize=2")
+  const total = Number((await caption(page).textContent())!.match(/of (\d+)/)![1])
+  expect(total).toBeGreaterThan(2)
+  await showMore(page)
+  await expect(page).toHaveURL(/process=digital&pageSize=2&cursor=/)
+  await expect(page.locator("[data-shop-card]")).toHaveCount(Math.min(4, total))
+  // The range shows while the list holds less than every result.
+  if (total > 4) await expect(caption(page)).toHaveText(`Showing 1–4 of ${total}.`)
+  else await expect(caption(page)).toHaveCount(0)
+  // A later page opened from a link: Show more appends to it, and the way back to the start stays.
+  await page.goto("/explore?place=ghent&within=all&pageSize=5")
+  await page.goto((await more(page).getAttribute("href"))!)
+  await expect(caption(page)).toHaveText("Showing 6–10 of 17.")
+  await showMore(page)
+  await expect(caption(page)).toHaveText("Showing 6–15 of 17.")
+  await expect(page.getByRole("main").getByRole("list").first()).toHaveAttribute("start", "6")
+  await expect(page.getByRole("link", { name: "Back to the start" })).toBeVisible()
 })
 
 test("widening the scope from a later page starts the wider list from its start", async ({

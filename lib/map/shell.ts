@@ -20,3 +20,10 @@ export function replaceParam(name: string, value: string | null) {
   else url.searchParams.delete(name)
   if (url.href !== window.location.href) window.history.replaceState(null, "", url)
 }
+
+/** Scrolls the results list (not the page) so `card` sits at its top, with a little air. */
+export function scrollListTo(list: Element, card: Element) {
+  list.scrollTo({
+    top: list.scrollTop + card.getBoundingClientRect().top - list.getBoundingClientRect().top - 8,
+  })
+}

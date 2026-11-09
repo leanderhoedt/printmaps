@@ -6,7 +6,13 @@ import { AtlasPlate } from "@/components/discovery/atlas-plate"
 import { EmptyPanel } from "@/components/discovery/empty-panel"
 import { ExploreMap } from "@/components/discovery/explore-map"
 import { NoResults } from "@/components/discovery/no-results"
-import { MorePages, ResultPages, ShownCards, ShownRange } from "@/components/discovery/result-pages"
+import {
+  MorePages,
+  NotOnMap,
+  ResultPages,
+  ShownCards,
+  ShownRange,
+} from "@/components/discovery/result-pages"
 import { ResultsShell } from "@/components/discovery/results-shell"
 import { SearchForm } from "@/components/discovery/search-form"
 import { ShopCard } from "@/components/discovery/shop-card"
@@ -189,6 +195,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   // shown before it in this search, and links on.
   const page = {
     from,
+    ids: shops.map((shop) => shop.id),
     cards: shops.map((shop, i) => <ShopCard key={shop.id} shop={shop} position={from + i} />),
     markers,
   }
@@ -340,18 +347,10 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
               <style>{NO_SCRIPT_SHELL}</style>
             </noscript>
             <ResultPages
-              search={exploreHref({ ...parsed.query, cursor: undefined })}
+              firstHref={exploreHref({ ...parsed.query, cursor: undefined })}
               page={page}
               total={total}
-              next={
-                nextPage
-                  ? {
-                      href: exploreHref({ ...parsed.query, cursor: nextPage }),
-                      from: from + shops.length,
-                    }
-                  : null
-              }
-              firstHref={exploreHref({ ...parsed.query, cursor: undefined })}
+              next={nextPage ? exploreHref({ ...parsed.query, cursor: nextPage }) : null}
             >
               <ResultsShell
                 view={shownAs}
@@ -405,14 +404,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                           {m.howSorting}
                         </Link>
                       </p>
-                      {markers.length < shops.length ? (
-                        <p className="mt-1 t-caption">
-                          {(shops.length - markers.length === 1
-                            ? m.map.notOnMap
-                            : m.map.notOnMapMany
-                          ).replace("{n}", String(shops.length - markers.length))}
-                        </p>
-                      ) : null}
+                      <NotOnMap />
                     </div>
                   </>
                 }
@@ -463,14 +455,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                           {m.howSorting}
                         </Link>
                       </p>
-                      {markers.length < shops.length ? (
-                        <p className="mt-1 t-caption">
-                          {(shops.length - markers.length === 1
-                            ? m.map.notOnMap
-                            : m.map.notOnMapMany
-                          ).replace("{n}", String(shops.length - markers.length))}
-                        </p>
-                      ) : null}
+                      <NotOnMap />
                     </div>
                   </div>
                 }
@@ -494,7 +479,6 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                           pageSize: undefined,
                           view: undefined,
                         })}
-                        shops={markers}
                         query={parsed.query}
                       />
                     </div>

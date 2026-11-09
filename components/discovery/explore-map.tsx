@@ -9,8 +9,7 @@ import { Label } from "@/components/ui/label"
 import { exploreHref, type Box, type DiscoveryQuery } from "@/lib/discovery/query"
 import { checkboxLabel } from "@/lib/field-control"
 import { PHONE } from "@/lib/map/shell"
-import type { MapShop } from "@/lib/map/shops"
-import { useShownMarkers } from "./result-pages"
+import { useShownMarkers } from "@/components/discovery/result-pages"
 import exploreMessages from "@/messages/en/explore.json"
 import { panel } from "@/lib/surface"
 import { cn } from "@/lib/utils"
@@ -45,9 +44,9 @@ class MapBoundary extends Component<
   }
 }
 
-export function ExploreMap({ shops: page, query }: { shops: MapShop[]; query: DiscoveryQuery }) {
+export function ExploreMap({ query }: { query: DiscoveryQuery }) {
   // Ticket 91: the markers of every shown card, the pages kept by Show more included.
-  const shops = useShownMarkers() ?? page
+  const shops = useShownMarkers()
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading")
   const onState = useCallback((next: "ready" | "failed") => setState(next), [])
   const router = useRouter()
@@ -68,7 +67,9 @@ export function ExploreMap({ shops: page, query }: { shops: MapShop[]; query: Di
         {state === "loading"
           ? t.loading
           : state === "ready"
-            ? t.ready.replace("{n}", String(shops.length))
+            ? shops.length === 1
+              ? t.readyOne
+              : t.ready.replace("{n}", String(shops.length))
             : `${t.unavailableTitle} ${t.unavailableBody}`}
       </p>
       {/* The plate's credit while the live map loads (ticket 18: attribution in every state); then the map's own. */}

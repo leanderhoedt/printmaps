@@ -12,7 +12,14 @@ import {
 
 import { SegmentedControl } from "@/components/brand/segmented-control"
 import type { DiscoveryQuery, View } from "@/lib/discovery/query"
-import { PHONE, replaceParam, RESULTS_LIST, SELECT_EVENT, SHEET_HALF } from "@/lib/map/shell"
+import {
+  PHONE,
+  replaceParam,
+  RESULTS_LIST,
+  scrollListTo,
+  SELECT_EVENT,
+  SHEET_HALF,
+} from "@/lib/map/shell"
 import exploreMessages from "@/messages/en/explore.json"
 import { cn } from "@/lib/utils"
 
@@ -125,9 +132,12 @@ export function ResultsShell({
   }
 
   // The page builds its links without the view (so none brings back an old one); after each navigation (a pan, a sort,
-  // a page) and a view restored from the session, the link gets the view on screen.
+  // a page) and a view restored from the session, the link gets the view on screen. The session keeps it too, a view a
+  // link named included, so Show more and the next search keep it (ticket 91).
   useEffect(() => {
-    if (shell) replaceParam("view", snap === "full" ? "list" : null)
+    if (!shell) return
+    replaceParam("view", snap === "full" ? "list" : null)
+    remember(snap === "full" ? "list" : "map")
   }, [query, shell, snap])
 
   // Phones: the shell fills the screen below where it starts; the snaps follow its height and the first card.
@@ -193,11 +203,7 @@ export function ResultsShell({
       const card = box.querySelector(
         `[data-shop-card="${CSS.escape(String((e as CustomEvent).detail))}"]`,
       )
-      if (card)
-        box.scrollTo({
-          top:
-            box.scrollTop + card.getBoundingClientRect().top - box.getBoundingClientRect().top - 8,
-        })
+      if (card) scrollListTo(box, card)
     }
     el.addEventListener(SELECT_EVENT, onSelect)
     return () => el.removeEventListener(SELECT_EVENT, onSelect)

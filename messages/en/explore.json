@@ -86,6 +86,7 @@
     "label": "Map of these results",
     "loading": "Loading map…",
     "ready": "Map ready. {n} shops on the map.",
+    "readyOne": "Map ready. 1 shop on the map.",
     "selected": "Selected: {name}.",
     "unavailableTitle": "Map unavailable right now.",
     "unavailableBody": "The list still works and shows every result.",

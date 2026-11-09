@@ -1,18 +1,12 @@
 "use client"
 
 import Link from "next/link"
-import {
-  createContext,
-  isValidElement,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react"
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
-import { RESULTS_LIST } from "@/lib/map/shell"
+import { RESULTS_LIST, scrollListTo } from "@/lib/map/shell"
 import type { MapShop } from "@/lib/map/shops"
+import { format } from "@/lib/message-format"
 import { underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 import exploreMessages from "@/messages/en/explore.json"
@@ -29,8 +23,8 @@ const m = exploreMessages
  * Forward show the list as it was; a reload shows the page in the link, as a shared link does. A new search starts over.
  */
 
-/** One page of results as the server renders it: where it starts, its cards and its markers. */
-export type ResultPage = { from: number; cards: ReactNode[]; markers: MapShop[] }
+/** One page of results as the server renders it: where it starts, its shops' ids, their cards and markers. */
+export type ResultPage = { from: number; ids: string[]; cards: ReactNode[]; markers: MapShop[] }
 
 type Shown = {
   from: number
@@ -38,76 +32,90 @@ type Shown = {
   cards: ReactNode[]
   markers: MapShop[]
   total: number
-  next: { href: string; from: number } | null
+  /** The next page's link, if there is one. */
+  next: string | null
   firstHref: string
+  /** Whether the list shows less than every result (a range and page links then show). */
+  paged: boolean
   expect: (from: number) => void
 }
 const ShownContext = createContext<Shown | null>(null)
+const useShown = () => useContext(ShownContext)!
 
-/** The markers of every shown card, for the map (ticket 91); null outside Explore's pages. */
-export const useShownMarkers = () => useContext(ShownContext)?.markers ?? null
-
-const keyOf = (node: ReactNode) => (isValidElement(node) ? node.key : null)
+/** The markers of every shown card, for the map (ticket 91). */
+export const useShownMarkers = () => useShown().markers
 
 export function ResultPages({
-  search,
+  firstHref,
   page,
   total,
   next,
-  firstHref,
   children,
 }: {
-  /** The search without its page: another search starts over. */
-  search: string
+  /** The search's first page: also what identifies the search, so another one starts over. */
+  firstHref: string
   page: ResultPage
   total: number
-  /** The next page's link and first position, if there is one. */
-  next: { href: string; from: number } | null
-  firstHref: string
+  next: string | null
   children: ReactNode
 }) {
   // The pages seen in this search, by their first position; the page in the link always comes from the server. Kept as
   // each new page arrives (a new search starts over).
-  const [kept, setKept] = useState(() => ({ search, page, pages: new Map([[page.from, page]]) }))
+  const [kept, setKept] = useState(() => ({
+    search: firstHref,
+    page,
+    pages: new Map([[page.from, page]]),
+  }))
   let pages = kept.pages
-  if (kept.page !== page) {
-    pages = new Map(kept.search === search ? kept.pages : [])
+  const arriving = kept.page !== page
+  if (arriving) {
+    pages = new Map(kept.search === firstHref ? kept.pages : [])
     pages.set(page.from, page)
-    setKept({ search, page, pages })
+    setKept({ search: firstHref, page, pages })
   }
-  // The run of kept pages that ends with this one, each starting where the one before ended.
-  const run = [page]
-  while (run[0]!.from > 1) {
-    const before = [...pages.values()].find((p) => p.from + p.cards.length === run[0]!.from)
-    if (!before) break
-    run.unshift(before)
-  }
-  // A list that changed between pages could repeat a shop: it shows once.
-  const seen = new Set<unknown>()
-  const cards = run
-    .flatMap((p) => p.cards)
-    .filter((card) => {
-      const key = keyOf(card)
-      if (key === null) return true
-      if (seen.has(key)) return false
-      seen.add(key)
-      return true
-    })
-  const ids = new Set<string>()
-  const markers = run.flatMap((p) => p.markers).filter((s) => !ids.has(s.id) && ids.add(s.id))
-  const to = page.from + page.cards.length - 1
-  // After Show more: the new page's first card takes focus, and how many came is said (COMPONENT-STATES §3).
+  // The run of kept pages that ends with this one, each starting where the one before ended. A list that changed
+  // between pages could repeat a shop: it shows once, card and marker.
+  const { from, cards, markers } = useMemo(() => {
+    const run = [page]
+    while (run[0]!.from > 1) {
+      const before = [...pages.values()].find((p) => p.from + p.ids.length === run[0]!.from)
+      if (!before) break
+      run.unshift(before)
+    }
+    const listed = new Set<string>()
+    const cards: ReactNode[] = []
+    const markers: MapShop[] = []
+    for (const p of run) {
+      p.ids.forEach((id, i) => {
+        if (listed.has(id)) return
+        listed.add(id)
+        cards.push(p.cards[i])
+      })
+      for (const shop of p.markers)
+        if (listed.has(shop.id) && !markers.some((s) => s.id === shop.id)) markers.push(shop)
+    }
+    return { from: run[0]!.from, cards, markers }
+  }, [pages, page])
+  const to = page.from + page.ids.length - 1
+  // After Show more: the new page's first card takes focus, and how many came is said (COMPONENT-STATES §3). Another
+  // page arriving (Back, Forward, a new search) clears both.
   const [awaiting, setAwaiting] = useState<number | null>(null)
-  const [arrived, setArrived] = useState<{ id: string; said: string } | null>(null)
-  if (awaiting !== null && awaiting === page.from) {
-    setAwaiting(null)
-    setArrived({
-      id: String(keyOf(page.cards[0])),
-      said: (page.cards.length === 1 ? m.moreShownOne : m.moreShown)
-        .replace("{n}", String(page.cards.length))
-        .replace("{from}", String(page.from))
-        .replace("{to}", String(to)),
-    })
+  const [arrived, setArrived] = useState<{ from: number; id: string; said: string } | null>(null)
+  if (arriving) {
+    if (awaiting !== null) setAwaiting(null)
+    setArrived(
+      awaiting === page.from
+        ? {
+            from: page.from,
+            id: page.ids[0]!,
+            said: format(page.ids.length === 1 ? m.moreShownOne : m.moreShown, {
+              n: page.ids.length,
+              from: page.from,
+              to,
+            }),
+          }
+        : null,
+    )
   }
   useEffect(() => {
     const card = arrived && document.querySelector(`[data-shop-card="${CSS.escape(arrived.id)}"]`)
@@ -115,21 +123,19 @@ export function ResultPages({
     // Focus without moving the page: on phones the list scrolls inside the results sheet, and the page must stay put
     // under the map (COMPONENT-STATES §3a); elsewhere the new card comes into view.
     card.querySelector<HTMLElement>("a[href]")?.focus({ preventScroll: true })
-    const box = document.getElementById(RESULTS_LIST)
-    if (box && box.scrollHeight > box.clientHeight)
-      box.scrollTo({
-        top: box.scrollTop + card.getBoundingClientRect().top - box.getBoundingClientRect().top - 8,
-      })
+    const list = document.getElementById(RESULTS_LIST)
+    if (list && list.scrollHeight > list.clientHeight) scrollListTo(list, card)
     else card.scrollIntoView({ block: "nearest" })
   }, [arrived])
   const value: Shown = {
-    from: run[0]!.from,
+    from,
     to,
     cards,
     markers,
     total,
     next,
     firstHref,
+    paged: from > 1 || next !== null,
     expect: setAwaiting,
   }
   return (
@@ -142,19 +148,20 @@ export function ResultPages({
   )
 }
 
-const useShown = () => useContext(ShownContext)!
-
 /** "Showing 1–100 of 140." once the list does not show every result. */
 export function ShownRange() {
-  const { from, to, total, next } = useShown()
-  if (from === 1 && !next) return null
+  const { from, to, total, paged } = useShown()
+  if (!paged) return null
+  return <p className="mt-1 t-caption">{format(m.shownRange, { from, to, total })}</p>
+}
+
+/** "2 results have no marker…": shown cards whose location is not public (counted over every shown page). */
+export function NotOnMap() {
+  const { cards, markers } = useShown()
+  const n = cards.length - markers.length
+  if (n <= 0) return null
   return (
-    <p className="mt-1 t-caption">
-      {m.shownRange
-        .replace("{from}", String(from))
-        .replace("{to}", String(to))
-        .replace("{total}", String(total))}
-    </p>
+    <p className="mt-1 t-caption">{format(n === 1 ? m.map.notOnMap : m.map.notOnMapMany, { n })}</p>
   )
 }
 
@@ -170,13 +177,13 @@ export function ShownCards({ className }: { className?: string }) {
 
 /** Show more, a link to the next page; and Back to the start when the first page is not shown. */
 export function MorePages() {
-  const { from, next, firstHref, expect } = useShown()
-  if (!next && from === 1) return null
+  const { from, to, next, firstHref, paged, expect } = useShown()
+  if (!paged) return null
   return (
     <nav aria-label={m.pagesLabel} className="flex flex-wrap items-center gap-x-6 gap-y-3">
       {next ? (
         <Button asChild variant="secondary">
-          <Link href={next.href} scroll={false} onClick={() => expect(next.from)}>
+          <Link href={next} scroll={false} onClick={() => expect(to + 1)}>
             {m.showMore}
           </Link>
         </Button>
