@@ -1,12 +1,14 @@
 import "server-only"
 
 import { getSessionCookie } from "better-auth/cookies"
+import { notFound, redirect } from "next/navigation"
 import { z } from "zod"
 
 import { COOKIE_PREFIX, type Auth } from "@/lib/auth/auth"
+import { accountSession } from "@/lib/auth/server"
 import { normalizeEmail } from "@/lib/auth/sign-in"
 import type { Account } from "@/lib/claims"
-import type { Db } from "@/lib/db/pool"
+import { appDb, type Db } from "@/lib/db/pool"
 import { ENUMS, type Enum } from "@/lib/db/types"
 import { isPublicWebsite, safeExternalUrl } from "@/lib/external-link"
 import { messages } from "@/lib/messages"
@@ -73,6 +75,19 @@ export const ownerClaims = (db: Db, account: Account) =>
       [account.userId, account.sessionToken],
     )
     .then((r) => r.rows, refusedIsNull)
+
+/**
+ * For an owner page: the listing `id` the signed-in account manages. Signed out, or the session ended, sign in and come
+ * back to `path`; a listing no longer managed (the Proxy answered 403 before the page ran) is the 404.
+ */
+export async function requireOwnerShop(id: string, path: string): Promise<OwnerShop> {
+  const session = await accountSession()
+  const shops = session
+    ? await ownerShops(appDb(), { userId: session.id, sessionToken: session.sessionToken })
+    : null
+  if (!shops) redirect(`/login?next=${encodeURIComponent(path)}`)
+  return shops.find((listing) => listing.id === id) ?? notFound()
+}
 
 export type OwnerAccess = "owner" | "not_owner" | "signed_out" | "unavailable"
 

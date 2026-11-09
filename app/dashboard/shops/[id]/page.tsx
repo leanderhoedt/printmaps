@@ -1,15 +1,12 @@
 import { CheckIcon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { notFound, redirect } from "next/navigation"
 
 import { ProposalForm } from "@/components/owner/proposal-form"
 import { ShareButtons } from "@/components/shop/share-buttons"
 import { Button } from "@/components/ui/button"
-import { accountSession } from "@/lib/auth/server"
-import { appDb } from "@/lib/db/pool"
 import { format, messages } from "@/lib/messages"
-import { CONTACT_FIELDS, ownerShops, type OwnerField, type OwnerShop } from "@/lib/owners"
+import { CONTACT_FIELDS, requireOwnerShop, type OwnerField, type OwnerShop } from "@/lib/owners"
 import { NOT_FOR_INDEX } from "@/lib/seo"
 import { formatDate } from "@/lib/shops/capability-labels"
 import { siteUrl } from "@/lib/site-url"
@@ -50,16 +47,8 @@ export default async function OwnerShopPage({
   params,
   searchParams,
 }: PageProps<"/dashboard/shops/[id]">) {
-  const session = await accountSession()
   const id = (await params).id
-  if (!session) redirect(`/login?next=/dashboard/shops/${id}`)
-  const shops = await ownerShops(appDb(), {
-    userId: session.id,
-    sessionToken: session.sessionToken,
-  })
-  if (!shops) redirect(`/login?next=/dashboard/shops/${id}`)
-  const shop = shops.find((s) => s.id === id)
-  if (!shop) notFound() // the Proxy has answered 403 already; a membership ended since
+  const shop = await requireOwnerShop(id, `/dashboard/shops/${id}`)
   const confirmed = (await searchParams).done === "confirmed"
   const profile = new URL(`/shops/${shop.slug}`, siteUrl()).href
   const published = shop.listingStatus === "published"

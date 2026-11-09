@@ -13,7 +13,28 @@ import { cn } from "@/lib/utils"
  */
 const m = messages.share
 
-const SIZES = ["post", "story", "link"] as const
+export const SHARE_SIZES = ["post", "story", "link"] as const
+
+/** One share image's download (ticket 45), counted by the beacon on click (ticket 44, social_export_created). */
+export function ShareImageLink({
+  slug,
+  size,
+  className,
+}: {
+  slug: string
+  size: (typeof SHARE_SIZES)[number]
+  className?: string
+}) {
+  return (
+    <Button asChild variant="outline" className={cn("justify-start", className)}>
+      <a href={`/shops/${slug}/share-image?size=${size}&download=1`} download data-export="">
+        <DownloadIcon aria-hidden="true" />
+        <span className="sr-only">{m.downloadSr}</span>
+        {m.sizes[size]}
+      </a>
+    </Button>
+  )
+}
 
 export function SharePanel(props: { title: string; text: string; url: string; slug: string }) {
   return (
@@ -33,20 +54,9 @@ export function SharePanel(props: { title: string; text: string; url: string; sl
         </p>
         {/* role="list": Safari drops a list's semantics once its markers are styled away. */}
         <ul role="list" aria-labelledby="share-images" className="grid gap-2">
-          {SIZES.map((size) => (
+          {SHARE_SIZES.map((size) => (
             <li key={size}>
-              <Button asChild variant="outline" className="w-full justify-start">
-                {/* data-export: counted by the beacon on click (ticket 44, social_export_created). */}
-                <a
-                  href={`/shops/${props.slug}/share-image?size=${size}&download=1`}
-                  download
-                  data-export=""
-                >
-                  <DownloadIcon aria-hidden="true" />
-                  <span className="sr-only">{m.downloadSr}</span>
-                  {m.sizes[size]}
-                </a>
-              </Button>
+              <ShareImageLink slug={props.slug} size={size} className="w-full" />
             </li>
           ))}
         </ul>

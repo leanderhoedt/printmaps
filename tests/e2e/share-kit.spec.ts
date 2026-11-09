@@ -10,13 +10,6 @@ const { admin, account, end } = staffAccounts(DOMAIN)
 test.afterAll(() => end())
 const D01 = "d0000000-0000-4000-8000-000000000001"
 const pngSize = (body: Buffer) => [body.readUInt32BE(16), body.readUInt32BE(20)]
-const exports = () =>
-  admin
-    .query<{ n: number }>(
-      `select coalesce(sum(count), 0)::int as n from public.activity_counts
-       where event = 'social_export_created' and day = (now() at time zone 'utc')::date`,
-    )
-    .then((r) => r.rows[0]!.n)
 
 test(
   "the D01 owner previews and downloads the three images, with no opt-in of any kind",
@@ -59,14 +52,19 @@ test(
         expect(response.headers()["content-disposition"]).toContain("attachment")
         expect(pngSize(await response.body()), size).toEqual(dimensions)
       }
-      // A download counts social_export_created (ticket 44), and nothing about the owner.
-      const before = await exports()
+      // A download counts social_export_created (ticket 44), with nothing about the owner; by keyboard, too.
+      const beacon = page.waitForRequest((r) => new URL(r.url()).pathname === "/api/activity")
+      const post = page.getByRole("link", { name: "Download share image, Post · 1080 × 1350" })
+      await post.focus()
       const [download] = await Promise.all([
         page.waitForEvent("download"),
-        page.getByRole("link", { name: "Download share image, Post · 1080 × 1350" }).click(),
+        page.keyboard.press("Enter"),
       ])
       expect(download.suggestedFilename()).toMatch(/\.png$/)
-      await expect.poll(exports).toBeGreaterThan(before)
+      expect((await beacon).postDataJSON()).toEqual({
+        event: "social_export_created",
+        dimension: "",
+      })
     } finally {
       await owner.remove() // the membership goes with the account
     }
@@ -86,5 +84,38 @@ test("another account gets 403 for the share kit of a listing it does not manage
     )
   } finally {
     await other.remove()
+  }
+})
+
+test("signed out, the share kit is the sign-in page; a listing that is not public has no images", async ({
+  page,
+}, info) => {
+  const response = await page.request.get(`/dashboard/shops/${D01}/share`, { maxRedirects: 0 })
+  expect(response.status()).toBe(307)
+  expect(response.headers()["location"]).toContain("/login?next=")
+  const owner = await account(`draft-${info.project.name}`, false)
+  const name = `Demo Share Kit Draft ${Date.now()}`
+  const { rows } = await admin.query<{ id: string }>(
+    `insert into public.shops (slug, name, place_id, location_precision, is_demo)
+     select $1, $2, p.id, 'city', true from public.places p where p.slug = 'ghent' returning id`,
+    [name.toLowerCase().replace(/\W+/g, "-"), name],
+  )
+  const draft = rows[0]!.id
+  try {
+    await admin.query(
+      "insert into public.shop_memberships (shop_id, user_id, granted_by) values ($1, $2, 'e2e')",
+      [draft, owner.id],
+    )
+    await signInByMail(page, owner.email)
+    await page.goto(`/dashboard/shops/${draft}/share`)
+    await expect(page.getByRole("main")).toContainText(
+      "Your listing isn’t public right now, so it has no share images.",
+    )
+    await expect(page.getByRole("img")).toHaveCount(0)
+    await expectAccessible(page)
+    await expectNoOverflow(page)
+  } finally {
+    await admin.query("delete from public.shops where id = $1", [draft])
+    await owner.remove()
   }
 })

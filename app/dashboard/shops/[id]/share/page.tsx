@@ -1,18 +1,14 @@
-import { DownloadIcon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { notFound, redirect } from "next/navigation"
 
 import { ShareButtons } from "@/components/shop/share-buttons"
-import { Button } from "@/components/ui/button"
-import { accountSession } from "@/lib/auth/server"
-import { appDb } from "@/lib/db/pool"
+import { SHARE_SIZES, ShareImageLink } from "@/components/shop/share-panel"
 import { format, messages } from "@/lib/messages"
-import { ownerShops } from "@/lib/owners"
+import { requireOwnerShop } from "@/lib/owners"
 import { NOT_FOR_INDEX } from "@/lib/seo"
 import { siteUrl } from "@/lib/site-url"
 import { SIZES } from "@/lib/social/cards"
-import { backLink, band, panel } from "@/lib/surface"
+import { backLink, band, cardTitle, panel } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
 // Ticket 55 (FR-027, FR-018; docs/04 flywheel step 3; D-025 share templates): an owner's share kit. Ticket 45's three
@@ -20,23 +16,15 @@ import { cn } from "@/lib/utils"
 // marketing opt-in anywhere. The Proxy answers 403 for an account that does not manage the listing; a download is
 // counted by the beacon (`data-export`, social_export_created), never with anything of the owner.
 const m = messages.owner
-const s = messages.share
+const share = messages.share
 
 export const instant = false
 
 export const metadata: Metadata = { title: m.shareKitTitle, robots: NOT_FOR_INDEX }
 
 export default async function ShareKitPage({ params }: PageProps<"/dashboard/shops/[id]/share">) {
-  const session = await accountSession()
   const id = (await params).id
-  if (!session) redirect(`/login?next=/dashboard/shops/${id}/share`)
-  const shops = await ownerShops(appDb(), {
-    userId: session.id,
-    sessionToken: session.sessionToken,
-  })
-  if (!shops) redirect(`/login?next=/dashboard/shops/${id}/share`)
-  const shop = shops.find((x) => x.id === id)
-  if (!shop) notFound() // the Proxy has answered 403 already; a membership ended since
+  const shop = await requireOwnerShop(id, `/dashboard/shops/${id}/share`)
   const published = shop.listingStatus === "published"
   const profile = new URL(`/shops/${shop.slug}`, siteUrl()).href
 
@@ -53,44 +41,34 @@ export default async function ShareKitPage({ params }: PageProps<"/dashboard/sho
             aria-labelledby="link-title"
             className={cn(panel, "mt-8 grid max-w-reading gap-3 p-6")}
           >
-            <h2 id="link-title" className="t-h3">
+            <h2 id="link-title" className={cardTitle}>
               {m.linkTitle}
             </h2>
-            <p className="text-(length:--fs-small) break-all text-muted-foreground">{profile}</p>
             <ShareButtons title={shop.name} text={shop.name} url={profile} />
+            {/* Selectable, so the link can be copied by hand where the clipboard is refused (the toast says so). */}
+            <p className="font-mono text-(length:--fs-small) break-all select-all">{profile}</p>
           </section>
           <section aria-labelledby="images-title" className="mt-10">
             <h2 id="images-title" className="t-h2">
-              {s.download}
+              {share.download}
             </h2>
-            <ul role="list" className="mt-5 grid items-start gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {(["post", "story", "link"] as const).map((size) => {
-                const src = `/shops/${shop.slug}/share-image?size=${size}`
-                return (
-                  <li key={size} className={cn(panel, "grid justify-items-start gap-4 p-4")}>
-                    <p className="font-semibold">{s.sizes[size]}</p>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- the exact PNG the owner downloads */}
-                    <img
-                      src={src}
-                      width={SIZES[size].width}
-                      height={SIZES[size].height}
-                      loading="lazy"
-                      alt={format(m.previewAlt, { shop: shop.name, size: s.sizes[size] })}
-                      className="h-auto max-h-[60vh] w-auto max-w-full border border-border"
-                    />
-                    <Button asChild variant="secondary">
-                      {/* data-export: counted by the beacon on click (ticket 44, social_export_created). */}
-                      <a href={`${src}&download=1`} download data-export="">
-                        <DownloadIcon aria-hidden="true" />
-                        <span className="sr-only">{s.downloadSr}</span>
-                        {s.sizes[size]}
-                      </a>
-                    </Button>
-                  </li>
-                )
-              })}
+            <ul role="list" className="mt-5 grid items-start gap-6 md:grid-cols-2 xl:grid-cols-3">
+              {SHARE_SIZES.map((size) => (
+                <li key={size} className={cn(panel, "grid justify-items-start gap-4 p-4")}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- the exact PNG the owner downloads */}
+                  <img
+                    src={`/shops/${shop.slug}/share-image?size=${size}`}
+                    width={SIZES[size].width}
+                    height={SIZES[size].height}
+                    loading="lazy"
+                    alt={format(m.previewAlt, { shop: shop.name, size: share.sizes[size] })}
+                    className="h-auto max-h-[60vh] w-auto max-w-full border border-border"
+                  />
+                  <ShareImageLink slug={shop.slug} size={size} />
+                </li>
+              ))}
             </ul>
-            <p className="mt-4 t-caption">{s.help}</p>
+            <p className="mt-4 t-caption">{share.help}</p>
           </section>
         </>
       ) : (
