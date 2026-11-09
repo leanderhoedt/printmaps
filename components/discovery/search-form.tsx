@@ -115,7 +115,10 @@ export function SearchForm({ value, className }: { value: string; className?: st
             >
               {/* First, and chosen until the arrows move: the search for the text as typed. */}
               <CommandGroup>
-                <CommandItem value="search" onSelect={() => form.current?.requestSubmit()}>
+                <CommandItem
+                  value={`?${text.trim()}`}
+                  onSelect={() => form.current?.requestSubmit()}
+                >
                   <SearchIcon aria-hidden="true" className="size-4" />
                   <span className="min-w-0 flex-1 break-words">
                     {m.searchFor.replace("{text}", text.trim())}

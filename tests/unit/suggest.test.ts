@@ -16,7 +16,10 @@ const place = (slug: string, name_en: string, more: Partial<PlaceNames> = {}): P
   postal_codes: [],
   ...more,
 })
-const PLACES = [place("ghent", "Ghent", { name_nl: "Gent", name_fr: "Gand" }), place("genk", "Genk")]
+const PLACES = [
+  place("ghent", "Ghent", { name_nl: "Gent", name_fr: "Gand" }),
+  place("genk", "Genk"),
+]
 const FACETS: FacetOptions = {
   process: [{ id: "digital", label: "Digital", members: [{ id: "digital", label: "Digital" }] }],
   product: [],
