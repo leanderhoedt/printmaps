@@ -366,8 +366,8 @@
       "stale": "Its author no longer manages this listing, so it can’t be applied. Reject it.",
       "needs_both": "The listing holds another contact detail that the owner didn’t give, and both are shown under one permission. Approve this once the owner has sent both, or reject it.",
       "not_public": "The listing is not public: it is hidden for another reason or no longer published. This request does not change that, and rejecting it will not restore it.",
-      "erased": "That value was removed from this listing at someone’s request, so it can’t be published again. Reject this report.",
-      "empty": "The listing no longer shows this detail, so there is nothing to remove. Reject the request and say so in the reason.",
+      "erased": "That value was removed from this listing at someone’s request, so it can’t be published again. The report is rejected with your reason; nothing changed on the listing.",
+      "empty": "Neither the listing nor its history holds this detail, so there is nothing to remove. Reject the request and say so in the reason.",
       "names_detail": "Your reason or note names the detail being removed. Write it without the detail: it is kept, and the reason is emailed.",
       "address_gone": "There is no decision email to send: the request is still open, or the requester’s address is no longer kept (30 days after the last notice)."
     },

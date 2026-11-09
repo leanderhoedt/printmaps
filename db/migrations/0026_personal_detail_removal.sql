@@ -7,19 +7,25 @@
 --   number, up to 10), each in the old text and none in the new one.
 -- - Other personal data: the editor changes the listing with its own tools (for a home address, the location precision)
 --   and the reason, which the requester receives, says what changed. Nothing is erased or blocked here.
+-- When the listing no longer shows the detail (its owner removed it meanwhile), the value it showed last, from its
+-- revisions, is erased.
 -- erase_detail keeps a keyed hash of each erased value (HMAC-SHA256 with a key that only report_reviewer's functions
--- read; never the value), scrubs the value from the listing's revisions, from its requests and proposals (text, proposed
--- value, reasons, notes) and from the reasons in its audit events, and rejects waiting proposals that carry it, with the
--- editor's reason. A decision whose reason or note names the value is refused, so it is never stored again. From then on
--- the value is refused when an owner proposes it or an editor approves a correction with it; imports (tickets 52 and 57)
--- call is_erased too. Values compare as words (erased_words): lower case, punctuation as spaces, a number's digits
--- together, so "+32 9 123 45 67" and "+3291234567" are one number; a proposal is refused when any run of its words is an
--- erased value. The audit trail keeps the kind of detail, the actor and the time. The export (0025) lists the listings an
--- address was erased from; the hashes live as long as their listing (docs/operations/RETENTION.md).
+-- read; never the value), scrubs the value from the listing's other text (description, status reason), revisions,
+-- requests and proposals (text, proposed value, reasons, notes) and from the reasons in its audit events, and rejects
+-- waiting proposals that carry it, with the editor's reason. A decision whose reason or note names the value is refused,
+-- so it is never stored again. From then on a value that holds an erased one is refused in any field of the listing:
+-- an owner's proposal fails, and a correction an editor approves is rejected and its value scrubbed; imports (tickets
+-- 52 and 57, not built yet) must call is_erased too. Values compare as words (erased_words): lower case, punctuation as
+-- spaces, a number's digits together, and a phone number in one international form, from the listing's country:
+-- "+32 9 123 45 67", "+32 (0)9 123 45 67", "0032 9 123 45 67" and "09/123.45.67" are one number. A value is refused when
+-- any run of its words is an erased value. The audit trail keeps the kind of detail, the actor and the time. The export
+-- (0025) lists the listings an address was erased from; the hashes live as long as their listing
+-- (docs/operations/RETENTION.md).
 -- Rollback, in a new migration: recreate 0021's decide_report and staff_reports, 0023's removal_notice, 0018's
 -- propose_owner_edit and 0025's personal_data_export (owners, grants); delete or rewrite the visitor requests that name
 -- a detail, then restore 0023's reports_removal and 0018's reports_owner_fields; drop erase_detail, is_erased,
--- erased_pattern, erased_hash, erased_words, erased_details and erasure_key.
+-- erasure_country, erased_pattern, erased_hash, erased_words, erased_details and erasure_key. Scrubbed text stays
+-- scrubbed.
 
 -- The request: which detail, if one.
 alter table public.reports drop constraint reports_removal;
@@ -58,40 +64,64 @@ create policy "report reviewer records erasures" on public.erased_details for al
 grant select, insert on public.erased_details to report_reviewer;
 grant update (before, after) on public.shop_revisions to report_reviewer;
 grant update (details, suggested_value) on public.reports to report_reviewer;
+grant select (place_id, status_reason), update (status_reason) on public.shops to report_reviewer;
 create policy "report reviewer scrubs audit reasons" on public.audit_events for update to report_reviewer
   using (true) with check (true);
 create policy "report reviewer reads audit reasons" on public.audit_events for select to report_reviewer
   using (true);
 grant select (details), update (details) on public.audit_events to report_reviewer;
 
--- A value as words: lower case, every run of punctuation or space one space, a number's digits together.
-create function public.erased_words(value text) returns text
+-- A value as words: lower case, every run of punctuation or space one space, a number's digits together, and a number
+-- of 8 digits or more (a phone number) with its country code and without a trunk 0: 0032…, 32 (0)…, and 0… in the
+-- listing's country (BE 32, NL 31, LU 352) all become 32….
+create function public.erased_words(value text, country text default 'BE') returns text
 language sql immutable set search_path = '' as $$
-  select trim(regexp_replace(regexp_replace(lower(value), '[^[:alnum:]]+', ' ', 'g'), '([0-9]) (?=[0-9])', '\1', 'g'))
+  select case when value is not null then coalesce(string_agg(
+           case when t !~ '^[0-9]{8,}$' then t
+                when t ~ '^00' then regexp_replace(substr(t, 3), '^(352|32|31)0', '\1')
+                when t ~ '^0' then case upper(country) when 'NL' then '31' when 'LU' then '352' else '32' end
+                                   || substr(t, 2)
+                else regexp_replace(t, '^(352|32|31)0', '\1') end, ' ' order by n), '') end
+  from unnest(string_to_array(trim(regexp_replace(regexp_replace(lower(value), '[^[:alnum:]]+', ' ', 'g'),
+                                                  '([0-9]) (?=[0-9])', '\1', 'g')), ' ')) with ordinality u(t, n)
 $$;
 
--- The keyed hash of a value's words.
-create function public.erased_hash(value text) returns text
+-- The keyed hash of words (erased_words).
+create function public.erased_hash(words text) returns text
 language sql stable security definer set search_path = '' as $$
-  select encode(extensions.hmac(convert_to(public.erased_words(value), 'UTF8'),
+  select encode(extensions.hmac(convert_to(words, 'UTF8'),
                                 (select k.key from public.erasure_key k where k.id = 1), 'sha256'), 'hex')
 $$;
 
--- A case-blind pattern that finds a value in free text however it is spaced or punctuated, whole words only.
-create function public.erased_pattern(value text) returns text
+-- A case-blind pattern that finds a value in free text however it is spaced or punctuated, as whole words, and a phone
+-- number in any of its forms (+32 9…, 0032 9…, +32 (0)9…, 09…). Null for a value without words.
+create function public.erased_pattern(value text, country text default 'BE') returns text
 language sql immutable set search_path = '' as $$
-  select '\m' || replace(regexp_replace(public.erased_words(value), '([0-9])(?=[0-9])', '\1[^[:alnum:]]*', 'g'),
-                         ' ', '[^[:alnum:]]+') || '\M'
+  select '(?<![[:alnum:]])' || string_agg(
+           case when t ~ '^(352|32|31)[0-9]{6,}$' then
+                  '(?:(?:\+|00)?' || regexp_replace(substring(t from '^(352|32|31)'), '([0-9])(?=[0-9])', '\1[^[:alnum:]]*', 'g')
+                  || '(?:[^[:alnum:]]*\(0\))?|0)[^[:alnum:]]*'
+                  || regexp_replace(regexp_replace(t, '^(352|32|31)', ''), '([0-9])(?=[0-9])', '\1[^[:alnum:]]*', 'g')
+                else regexp_replace(t, '([0-9])(?=[0-9])', '\1[^[:alnum:]]*', 'g') end,
+           '[^[:alnum:]]+' order by n) || '(?![[:alnum:]])'
+  from unnest(string_to_array(public.erased_words(value, country), ' ')) with ordinality u(t, n)
+  where t <> ''
 $$;
 
--- Whether a value holds, as any run of its words, a value erased from this listing's field on request.
-create function public.is_erased(listing uuid, detail public.report_field, value text) returns boolean
+-- The country of a listing's place, for its phone numbers.
+create function public.erasure_country(listing uuid) returns text
+language sql stable security definer set search_path = '' as $$
+  select p.country from public.shops s join public.places p on p.id = s.place_id where s.id = listing
+$$;
+
+-- Whether a value holds, as any run of its words, a value erased from this listing on request (in any of its fields).
+create function public.is_erased(listing uuid, value text) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
     select from public.erased_details e,
-         lateral (select string_to_array(public.erased_words(value), ' ') as w) x,
+         lateral (select string_to_array(public.erased_words(value, public.erasure_country(listing)), ' ') as w) x,
          lateral generate_series(1, cardinality(x.w) - e.words + 1) i
-    where e.shop_id = listing and e.field = detail
+    where e.shop_id = listing
       and e.value_hash = public.erased_hash(array_to_string(x.w[i:i + e.words - 1], ' ')))
 $$;
 
@@ -107,6 +137,7 @@ declare
   erased text[];
   value text;
   pattern text;
+  country text := public.erasure_country(listing);
 begin
   if detail not in ('public_email', 'public_phone', 'description') then
     return false; -- other personal data: the editor changes the listing with its own tools (see the header)
@@ -114,31 +145,40 @@ begin
   select case detail when 'public_email' then s.public_email when 'public_phone' then s.public_phone
                      else s.description end
   into old from public.shops s where s.id = listing for update;
+  if old is null then -- removed meanwhile: the value the listing showed last
+    select v.before into old from public.shop_revisions v
+    where v.shop_id = listing and v.field = detail and v.before is not null and v.before !~ '^\[removed'
+    order by v.created_at desc limit 1;
+  end if;
   if old is null then
     raise exception 'empty' using errcode = '22023';
   end if;
   if detail = 'description' then
     -- The personal data the editor names, one per line: each in the old text, none in the new one.
     select coalesce(array_agg(distinct trim(l)), '{}') into erased
-    from regexp_split_to_table(coalesce(erase, ''), '\n') l where public.erased_words(l) <> '';
+    from regexp_split_to_table(coalesce(erase, ''), '\n') l where public.erased_words(l, country) <> '';
     if cardinality(erased) not between 1 and 10 or char_length(new_value) > 1000 or exists (
       select from unnest(erased) e
       where char_length(e) > 200
-         or strpos(' ' || public.erased_words(old) || ' ', ' ' || public.erased_words(e) || ' ') = 0
-         or strpos(' ' || public.erased_words(coalesce(new_value, '')) || ' ', ' ' || public.erased_words(e) || ' ') > 0
+         or strpos(' ' || public.erased_words(old, country) || ' ', ' ' || public.erased_words(e, country) || ' ') = 0
+         or strpos(' ' || public.erased_words(coalesce(new_value, ''), country) || ' ',
+                   ' ' || public.erased_words(e, country) || ' ') > 0
     ) then
       raise exception 'value' using errcode = '22023';
     end if;
+  elsif public.erased_words(old, country) = '' then
+    raise exception 'value' using errcode = '22023'; -- nothing to recognise it by
   else
     erased := array[old];
     new_value := null;
   end if;
   if exists (select from unnest(erased) e
-             where concat_ws(' ', why, memo) ~* public.erased_pattern(e)) then
+             where concat_ws(' ', why, memo) ~* public.erased_pattern(e, country)) then
     raise exception 'names_detail' using errcode = '22023';
   end if;
   insert into public.erased_details (shop_id, field, value_hash, words, report_id)
-  select listing, detail, public.erased_hash(e), cardinality(string_to_array(public.erased_words(e), ' ')), report
+  select listing, detail, public.erased_hash(public.erased_words(e, country)),
+         cardinality(string_to_array(public.erased_words(e, country), ' ')), report
   from unnest(erased) e
   on conflict do nothing;
   update public.shops s set
@@ -151,8 +191,8 @@ begin
   with dropped as (
     update public.reports x
     set status = 'rejected', decided_at = now(), decided_by = actor, decision_reason = why
-    where x.shop_id = listing and x.kind = 'correction' and x.status = 'pending' and x.field = detail
-      and public.is_erased(listing, detail, x.suggested_value)
+    where x.shop_id = listing and x.kind = 'correction' and x.status = 'pending'
+      and public.is_erased(listing, x.suggested_value)
     returning x.id, x.owner_id
   )
   insert into public.audit_events (actor, action, details)
@@ -160,23 +200,29 @@ begin
          jsonb_build_object('report', d.id, 'shop', listing, 'kind', 'correction', 'field', detail,
                             'owner', d.owner_id is not null, 'applied', false, 'erased', true, 'with', report)
   from dropped d;
-  -- The value leaves every copy the app keeps of this listing's history.
+  -- The value leaves the listing's other text and every copy the app keeps of its history.
   foreach value in array erased loop
-    pattern := public.erased_pattern(value);
+    pattern := public.erased_pattern(value, country);
+    continue when pattern is null;
+    update public.shops s
+    set description = regexp_replace(s.description, pattern, '[removed on request]', 'gi'),
+        status_reason = regexp_replace(s.status_reason, pattern, '[removed on request]', 'gi')
+    where s.id = listing and (s.description ~* pattern or s.status_reason ~* pattern);
     update public.shop_revisions v
-    set before = regexp_replace(v.before, pattern, '[removed]', 'gi'),
-        after = regexp_replace(v.after, pattern, '[removed]', 'gi')
+    set before = regexp_replace(v.before, pattern, '[removed on request]', 'gi'),
+        after = regexp_replace(v.after, pattern, '[removed on request]', 'gi')
     where v.shop_id = listing and (v.before ~* pattern or v.after ~* pattern);
     update public.reports x
-    set details = left(regexp_replace(x.details, pattern, '[removed]', 'gi'), 1000),
-        suggested_value = left(regexp_replace(x.suggested_value, pattern, '[removed]', 'gi'), 500),
-        decision_reason = regexp_replace(x.decision_reason, pattern, '[removed]', 'gi'),
-        internal_note = left(regexp_replace(x.internal_note, pattern, '[removed]', 'gi'), 2000)
+    set details = left(regexp_replace(x.details, pattern, '[removed on request]', 'gi'), 1000),
+        suggested_value = left(regexp_replace(x.suggested_value, pattern, '[removed on request]', 'gi'), 500),
+        decision_reason = regexp_replace(x.decision_reason, pattern, '[removed on request]', 'gi'),
+        internal_note = left(regexp_replace(x.internal_note, pattern, '[removed on request]', 'gi'), 2000)
     where x.shop_id = listing
       and (x.details ~* pattern or x.suggested_value ~* pattern or x.decision_reason ~* pattern
            or x.internal_note ~* pattern);
     update public.audit_events a
-    set details = jsonb_set(a.details, '{reason}', to_jsonb(regexp_replace(a.details ->> 'reason', pattern, '[removed]', 'gi')))
+    set details = jsonb_set(a.details, '{reason}',
+                            to_jsonb(regexp_replace(a.details ->> 'reason', pattern, '[removed on request]', 'gi')))
     where a.details ->> 'shop' = listing::text and a.details ->> 'reason' ~* pattern;
   end loop;
   insert into public.shop_revisions (shop_id, field, before, after, report_id, actor)
@@ -227,8 +273,18 @@ begin
     if r.field = 'name' and char_length(trim(r.suggested_value)) not between 2 and 120 then
       raise exception 'value' using errcode = '22023';
     end if;
-    -- Ticket 92: a value erased on request never comes back through a correction or an owner's proposal.
-    if public.is_erased(r.shop_id, r.field, r.suggested_value) then
+    -- Ticket 92: a value erased on request never comes back through a correction or an owner's proposal: the report is
+    -- rejected with the editor's reason and its value scrubbed.
+    if public.is_erased(r.shop_id, r.suggested_value) then
+      update public.reports x
+      set status = 'rejected', decided_at = now(), decided_by = actor, decision_reason = why, internal_note = memo,
+          suggested_value = '[removed on request]'
+      where x.id = report;
+      insert into public.audit_events (actor, action, details)
+      values (actor::text, 'report.rejected',
+              jsonb_build_object('report', report, 'shop', r.shop_id, 'kind', r.kind, 'field', r.field,
+                                 'owner', r.owner_id is not null, 'applied', false, 'erased', true, 'reason', why,
+                                 'noted', memo is not null));
       return query select 'erased', r.shop_id, false;
       return;
     end if;
@@ -352,7 +408,7 @@ begin
     end;
   end if;
   -- Ticket 92: a value erased from this listing on request is refused (FR-052.7).
-  if public.is_erased(listing, detail, v) then
+  if public.is_erased(listing, v) then
     raise exception 'erased' using errcode = '22023';
   end if;
   select r.id into earlier from public.reports r
@@ -509,7 +565,7 @@ begin
       select jsonb_agg(jsonb_build_object('listing', s.name, 'field', e.field, 'erased_at', e.erased_at)
                        order by e.erased_at)
       from public.erased_details e join public.shops s on s.id = e.shop_id
-      where e.value_hash = public.erased_hash(wanted)), '[]'),
+      where e.value_hash = public.erased_hash(public.erased_words(wanted))), '[]'),
     'nomination_update_addresses', coalesce((
       select jsonb_agg(jsonb_build_object('suggested_shop', n.shop_name, 'website', n.website,
                                           'how_to_identify_it', n.identification, 'context', n.context,
@@ -531,17 +587,18 @@ end
 $$;
 
 grant create on schema public to report_reviewer;
-alter function public.erased_words(text) owner to report_reviewer;
+alter function public.erased_words(text, text) owner to report_reviewer;
 alter function public.erased_hash(text) owner to report_reviewer;
-alter function public.erased_pattern(text) owner to report_reviewer;
-alter function public.is_erased(uuid, public.report_field, text) owner to report_reviewer;
+alter function public.erased_pattern(text, text) owner to report_reviewer;
+alter function public.erasure_country(uuid) owner to report_reviewer;
+alter function public.is_erased(uuid, text) owner to report_reviewer;
 alter function public.erase_detail(uuid, public.report_field, uuid, uuid, text, text, text, text) owner to report_reviewer;
 alter function public.decide_report(uuid, text, uuid, public.report_status, text, text, text, text)
   owner to report_reviewer;
 alter function public.removal_notice(uuid, text, uuid) owner to report_reviewer;
 alter function public.staff_reports(uuid, text) owner to report_reviewer;
 revoke create on schema public from report_reviewer;
-grant execute on function public.is_erased(uuid, public.report_field, text) to owner_editor;
-grant execute on function public.erased_hash(text) to data_exporter;
+grant execute on function public.is_erased(uuid, text) to owner_editor;
+grant execute on function public.erased_words(text, text), public.erased_hash(text) to data_exporter;
 grant execute on function public.decide_report(uuid, text, uuid, public.report_status, text, text, text, text),
   public.removal_notice(uuid, text, uuid), public.staff_reports(uuid, text) to atlas_app;

@@ -38,7 +38,7 @@ notice: D-010.
 | Values erased on request (ticket 92, D-052): keyed hashes (HMAC-SHA256 of the value's words, with a key only the database holds), never the value | `erased_details` | as long as the listing: the hash is what stops the value returning (D-052) | deleted with the listing; pseudonymous personal data, listed in a personal-data export for the address (0025, 0026); legal review (D-010) |
 | Claim evidence (the claimant's notes) | `claims.notes` | 90 days after the decision | cleared; the claim, its decision and the editors' notes stay as the record of the decision |
 | Inactive owner accounts | `auth.user` and what cascades from it | no activity (a sign-in or a session refreshed by use, `account_activity`) for 23 months, then a notice; 30 days later, still without activity | memberships released (the "Owner claimed" label goes with the last owner), the account deleted, audit events pseudonymised |
-| Audit events | `audit_events` | kept (FR-051) | an account's deletion rewrites every event naming it (actor, subject, details) to one fresh pseudonym; a departed operator's name likewise, by `pnpm roles forget-actor` |
+| Audit events | `audit_events` | kept (FR-051) | an account's deletion rewrites every event naming it (actor, subject, details) to one fresh pseudonym; a departed operator's name likewise, by `pnpm roles forget-actor`; a value erased on request (ticket 92) is replaced in the reasons of its listing's events |
 | Operators' names | `audit_events.actor`, `role_assignments.granted_by`, `shop_memberships.granted_by`, `staff_enrolment_codes.created_by` | while the operator works on the atlas (accountability) | `pnpm roles forget-actor <name>` when they leave (docs/ROLES.md) |
 
 Exceptions, on purpose:

@@ -19,6 +19,7 @@
 - [ ] The preview writes nothing (database unchanged, test).
 - [ ] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
 - [ ] Migrations are reversible or carry a documented rollback; new tables have RLS; `pnpm test:integration` covers the seam.
+- [ ] A value erased from a listing on request (ticket 92, D-052) is refused for that listing, with a clear reason: `public.is_erased(listing, value)` (integration).
 
 ## Verification
 - S10 integration tests; e2e.
@@ -29,4 +30,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
-- **Hand-off from ticket 92 (Claude, 2026-11-09, D-052, FR-052.7):** a value erased from a listing on request must not come back through an import. Before a row's email, phone or description is staged or applied to an existing listing, call `public.is_erased(listing, field, value)` (migration 0026; true when any run of the value's words is an erased value of that field) and refuse the row's value with a clear reason ("removed from this listing at someone's request"). Owned by `report_reviewer`; grant execute to the import role. Test: an erased email in a CSV row is refused (ticket 92's acceptance criterion "refused … by an import").
+- **Hand-off from ticket 92 (Claude, 2026-11-09, D-052, FR-052.7):** a value erased from a listing on request must not come back through an import. Before a row's email, phone or description is staged or applied to an existing listing, call `public.is_erased(listing, value)` (migration 0026; true when any run of the value's words is a value erased from that listing) and refuse the row's value with a clear reason ("removed from this listing at someone's request"). Owned by `report_reviewer`; grant execute to the import role. Test: an erased email in a CSV row is refused (ticket 92's acceptance criterion "refused … by an import").

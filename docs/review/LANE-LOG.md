@@ -2135,3 +2135,14 @@ Content: ticket 59 (`.scratch/atlas-v1/issues/59-personal-data-export.md`), FR-0
 | Review | Two axes in one reviewer. No critical or high. Mediums fixed: the nominator's own text and notice dates were missing; listings showing the address as public email were missing; the "nothing about anyone else" test could not fail (it now adds a co-owner, exports the admin with real tokens and a factor secret, and pins the keys). Lows fixed: 503 on an outage (D-046); a malformed body no longer gives a 500; pending sign-in links, second-factor and set-up-code dates, image, evidence links and audit events naming the account in their details; the identity check named on the page; the export's description no longer overclaims. Noted: an editor without a second factor gets the MFA refusal on `/admin/privacy`, like the rest of `/admin`. |
 | Landed | By `but land t59-data-export --yes` after `but pull --check` |
 
+## t92-personal-detail
+
+Content: ticket 92 (`.scratch/atlas-v1/issues/92-personal-detail-removal.md`), D-052, FR-052.7: a removal or privacy request about one personal detail; approving erases that detail only and keeps it from returning.
+
+| Field | Value |
+|---|---|
+| Commits | two build commits, the e2e commit, two review-fix commits, this records commit |
+| Checks (2026-11-09, Claude, Node 24.14.1) | `pnpm typecheck`, `pnpm lint`, `pnpm format:check` 0; `pnpm test` 402 passed; `pnpm test:integration` 263 passed (28 files); `pnpm test:db` PASS; e2e personal-detail, removal, owner and report publishing journeys 4 passed (`--no-deps`), admin and privacy-export specs 6 passed, 36 skipped (run once), 0 failed. Rerun after the last fix. |
+| Review | Two rounds, two axes each. Round 1: highs fixed (a description's personal data was hashed as one text; the scrub missed decided requests, reasons and notes; "other" mailed a removal it never made; a hidden listing's description was lost in the editor's form). Round 2: one high fixed (a phone number in national form passed the block; numbers now compare in one international form from the listing's country), mediums fixed (the block now covers every field of the listing; the description and status reason are scrubbed; an erased correction is rejected and scrubbed at once; the last shown value is erased when the field was emptied meanwhile), lows fixed (whole-word boundaries, constraint-safe placeholder, status reason, COPY drift, import criteria). Open for the owner: "other personal data" is not hashed or blocked (ticket comment). |
+| Landed | By `but land t92-personal-detail --yes` after `but pull --check` |
+

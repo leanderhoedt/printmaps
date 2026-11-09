@@ -188,7 +188,7 @@ export async function submitReport(
           report: id,
           shop,
           kind: parsed.data.kind,
-          field: correction || (removal && input.field) ? input.field : null,
+          field,
         },
       ],
     )

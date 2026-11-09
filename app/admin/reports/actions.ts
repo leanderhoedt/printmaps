@@ -25,7 +25,7 @@ const decision = z.object({
   note: z.string().trim().max(2000).default(""),
   // Ticket 92: a redacted description, and the personal data it removes (one per line).
   replacement: z.string().trim().max(1000).default(""),
-  erase: z.string().trim().max(2100).default(""),
+  erase: z.string().trim().max(2100).default(""), // up to 10 lines of 200 characters (erase_detail)
 })
 
 export async function decideReportAction(form: FormData) {

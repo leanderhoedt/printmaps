@@ -134,7 +134,7 @@ select results_eq($$
     ('report_reviewer', 'public.reports', 'created_at,decided_at,decision_reason,details,due_on,evidence_url,field,id,internal_note,kind,owner_id,requester_email,shop_id,status,suggested_value,suppressed_at'),
     ('report_reviewer', 'public.shop_memberships', 'shop_id,user_id'),
     ('report_reviewer', 'public.shop_revisions', 'actor,after,before,created_at,field,id,report_id,shop_id'),
-    ('report_reviewer', 'public.shops', 'contact_permission_on,contact_source,description,id,last_owner_update_at,name,postal_code,public_email,public_phone,slug,website'),
+    ('report_reviewer', 'public.shops', 'contact_permission_on,contact_source,description,id,last_owner_update_at,name,place_id,postal_code,public_email,public_phone,slug,status_reason,website'),
     ('retention_purger', 'auth.session', 'expiresAt,userId'),
     ('retention_purger', 'auth.user', 'createdAt,email,emailVerified,id'),
     ('retention_purger', 'auth.verification', 'expiresAt'),

@@ -154,7 +154,7 @@ describe("removing one personal detail (FR-052.7)", () => {
     const text = await history()
     expect(text).not.toContain(EMAIL.toLowerCase())
     expect(text).toContain("[removed on request]")
-    expect(text).toContain("mail to [removed] bounces") // the other report keeps its sense
+    expect(text).toContain("mail to [removed on request] bounces") // the other report keeps its sense
     const [rejected] = await db.asAdmin<{ status: string; reason: string }>(
       `select status, decision_reason as reason from public.reports
        where shop_id = $1 and kind = 'correction' and owner_id = $2 order by created_at desc limit 1`,
@@ -173,6 +173,13 @@ describe("removing one personal detail (FR-052.7)", () => {
       status: "approved",
       detail: "public_email",
     })
+    // The trail keeps the kind of detail, the actor and the time.
+    const [event] = await db.asAdmin<{ actor: string; field: string; at: string }>(
+      `select actor, details->>'field' as field, at from public.audit_events
+       where action = 'report.approved' and details->>'report' = $1`,
+      [req.id],
+    )
+    expect(event).toMatchObject({ actor: EDITOR, field: "public_email", at: expect.anything() })
   })
 
   it("refuses the erased value when it is proposed again, however it is written", async () => {
@@ -180,6 +187,8 @@ describe("removing one personal detail (FR-052.7)", () => {
     expect(await proposeEdit(app, owner, shop, "public_email", `other-${run}@example.com`)).toBe(
       "done",
     )
+    // Nor in another field of the listing.
+    expect(await proposeEdit(app, owner, shop, "description", `Write to ${EMAIL}.`)).toBe("erased")
   })
 
   it("lists the listing in the export for the erased address", async () => {
@@ -231,23 +240,55 @@ describe("removing one personal detail (FR-052.7)", () => {
         })
       ).status,
     ).toBe("received")
-    expect(
-      await decideReport(app, editor, (await latest("correction")).id, "approved", "Checked", ""),
-    ).toMatchObject({ outcome: "erased" })
+    const correction = await latest("correction")
+    expect(await decideReport(app, editor, correction.id, "approved", "Checked", "")).toMatchObject(
+      { outcome: "erased" },
+    )
+    // It is rejected at once, and its value does not stay behind.
+    const [after] = await db.asAdmin<{ status: string; value: string }>(
+      "select status, suggested_value as value from public.reports where id = $1",
+      [correction.id],
+    )
+    expect(after).toEqual({ status: "rejected", value: "[removed on request]" })
   })
 
-  it("erases the phone number, and answers 'empty' once the listing no longer shows a detail", async () => {
+  it("erases the phone number in all its forms, from other text of the listing too", async () => {
+    // The description repeats the number in its national form (as an editor's earlier edit might have left it).
+    await db.asAdmin("update public.shops set description = $2 where id = $1", [
+      shop,
+      "Risograph and letterpress. Call 09/123.45.67.",
+    ])
     expect(
       (await request("public_phone", "Please remove the phone, it is my own number.")).status,
     ).toBe("received")
     expect(
       await decideReport(app, editor, (await latest()).id, "approved", REASON, ""),
     ).toMatchObject({ changed: true })
-    expect(await published()).toMatchObject({ public_phone: null })
-    expect(await proposeEdit(app, owner, shop, "public_phone", "+32 (0)9 123 45 67")).not.toBe(
-      "erased",
-    ) // ponytail: another way of writing the number (with its trunk 0) is not the same words
-    expect(await proposeEdit(app, owner, shop, "public_phone", "+3291234567")).toBe("erased")
+    expect(await published()).toMatchObject({
+      public_phone: null,
+      description: "Risograph and letterpress. Call [removed on request].",
+    })
+    for (const written of ["+32 (0)9 123 45 67", "0032 9 123 45 67", "09 123 45 67", "+3291234567"])
+      expect(await proposeEdit(app, owner, shop, "public_phone", written), written).toBe("erased")
+  })
+
+  it("erases the value a listing showed last when it no longer shows it, and answers 'empty' without one", async () => {
+    // The address left the listing before the decision (an owner's edit), its revision keeps it.
+    const gone = `gone.${run}@example.com`
+    await db.asAdmin(
+      `insert into public.shop_revisions (shop_id, field, before, after, actor)
+       values ($1, 'public_email', $2, null, $3)`,
+      [shop, gone, EDITOR],
+    )
+    await db.asAdmin("update public.shops set public_email = null where id = $1", [shop])
+    expect((await request("public_email", `Please remove ${gone}, it was mine.`)).status).toBe(
+      "received",
+    )
+    expect(
+      await decideReport(app, editor, (await latest()).id, "approved", REASON, ""),
+    ).toMatchObject({ outcome: "done" })
+    expect(await history()).not.toContain(gone)
+    expect(await proposeEdit(app, owner, shop, "public_email", gone)).toBe("erased")
     expect(
       (await request("public_phone", "Please remove the phone again, just in case.")).status,
     ).toBe("received")
@@ -270,6 +311,11 @@ describe("removing one personal detail (FR-052.7)", () => {
       await decideReport(app, editor, req.id, "rejected", "It is the business's own address", ""),
     ).toMatchObject({ outcome: "done", changed: true })
     expect(await published()).toMatchObject({ public_email: "info@example.com" })
+    expect(await removalNotice(app, editor, req.id)).toMatchObject({
+      status: "rejected",
+      reason: "It is the business's own address",
+      detail: "public_email",
+    })
   })
 
   it("'other personal data' changes nothing by itself; the app role reaches neither the key nor the hashes", async () => {
@@ -289,7 +335,8 @@ describe("removing one personal detail (FR-052.7)", () => {
     for (const sql of [
       "select public.erase_detail(gen_random_uuid(), 'public_email', null, gen_random_uuid(), null, null, null, null)",
       "select public.erased_hash('x')",
-      "select public.is_erased(gen_random_uuid(), 'public_email', 'x')",
+      "select public.is_erased(gen_random_uuid(), 'x')",
+      "select public.erasure_country(gen_random_uuid())",
     ])
       await expect(db.asApp(sql), sql).rejects.toMatchObject({ code: "42501" })
   })
