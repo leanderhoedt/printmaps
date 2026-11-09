@@ -408,20 +408,38 @@ describe("an editor deciding an owner's proposal", () => {
 })
 
 describe("confirming the details are current", () => {
-  it("dates the profile's last owner update today, for the owner only", async () => {
-    await db.asAdmin("update public.shops set last_owner_update_at = '2026-01-01' where id = $1", [
-      D(5),
-    ])
+  // Ticket 94 (D-058): confirming records the owner-confirmed date, never the owner-update date or another date.
+  it("dates the owner's confirmation today, for the owner only, and moves no other date", async () => {
+    await db.asAdmin(
+      "update public.shops set last_owner_update_at = '2026-01-01', owner_confirmed_at = null where id = $1",
+      [D(5)],
+    )
+    const dates = () =>
+      db
+        .asPublic<Listing>(
+          `select last_owner_update_at::text as updated, owner_confirmed_at::text as confirmed,
+                  last_checked_at::text as checked from public.public_shops where id = $1`,
+          [D(5)],
+        )
+        .then((rows) => rows[0]!)
+    const before = await dates()
     expect(await confirmDetails(app, owner1, D(5))).toBeNull()
     expect(await confirmDetails(app, stranger, D(5))).toBeNull()
-    expect((await published(D(5))).last_owner_update_at).toBe("2026-01-01")
+    expect(await dates()).toEqual(before)
     expect(await confirmDetails(app, owner2, D(5))).toBe(await today())
-    expect((await published(D(5))).last_owner_update_at).toBe(await today())
+    expect(await dates()).toEqual({ ...before, confirmed: await today() })
+    const [event] = await db.asAdmin<{ actor: string }>(
+      "select actor from public.audit_events where action = 'listing.owner_confirmed' and details->>'shop' = $1 order by id desc limit 1",
+      [D(5)],
+    )
+    expect(event).toEqual({ actor: OWNER2 }) // auditable, by the owner who confirmed
+    await db.asAdmin("update public.shops set owner_confirmed_at = null where id = $1", [D(5)])
   })
 
   it("gives the app role no direct way to change a listing or file an owner's proposal", async () => {
     for (const sql of [
       `update public.shops set last_owner_update_at = current_date where id = '${D(1)}'`,
+      `update public.shops set owner_confirmed_at = current_date where id = '${D(1)}'`,
       `insert into public.reports (id, shop_id, kind, field, suggested_value, owner_id)
        values (gen_random_uuid(), '${D(1)}', 'correction', 'description', 'x', '${OWNER1}')`,
     ])

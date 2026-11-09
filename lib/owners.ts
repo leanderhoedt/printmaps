@@ -30,6 +30,8 @@ export type OwnerShop = {
   name: string
   listingStatus: Enum<"listing_status">
   lastOwnerUpdateAt: string | null
+  /** When the owner last confirmed the details are current (D-058); apart from the owner-update date. */
+  ownerConfirmedAt: string | null
   description: string | null
   website: string | null
   /** As the profile shows them: null when not public. */
@@ -59,7 +61,7 @@ export const ownerShops = (db: Db, account: Account) =>
   db
     .query<OwnerShop>(
       `select id, slug, name, listing_status as "listingStatus", last_owner_update_at as "lastOwnerUpdateAt",
-              description, website, public_email as "publicEmail", public_phone as "publicPhone",
+              owner_confirmed_at as "ownerConfirmedAt", description, website, public_email as "publicEmail", public_phone as "publicPhone",
               contact_held as "contactHeld", pending
        from public.owner_shops($1, $2)`,
       [account.userId, account.sessionToken],

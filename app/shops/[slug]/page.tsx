@@ -312,9 +312,11 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
               </ol>
             ) : null}
             <p className={cn(band, "mt-6 text-(length:--fs-small)")}>
-              {format(m.freshness, {
+              {/* Three dates kept apart (D-054, D-058): an editor's check, an approved owner edit, the owner's confirmation. */}
+              {format(shop.ownerConfirmedAt ? m.freshnessConfirmed : m.freshness, {
                 checked: shop.lastCheckedAt ? formatDate(shop.lastCheckedAt) : m.notYet,
                 updated: shop.lastOwnerUpdateAt ? formatDate(shop.lastOwnerUpdateAt) : m.notYet,
+                confirmed: shop.ownerConfirmedAt ? formatDate(shop.ownerConfirmedAt) : "",
               })}{" "}
               {m.suggestAsk}{" "}
               <Link href={`/report/${shop.id}`} className={cn("font-semibold", underlineLink)}>

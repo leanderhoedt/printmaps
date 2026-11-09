@@ -48,6 +48,7 @@
   "noPhotosTitle": "No photos yet.",
   "noPhotosBody": "The shop can add rights-cleared photos after claiming. We never use stock or invented shop photography.",
   "freshness": "Last checked {checked} · last owner update {updated}.",
+  "freshnessConfirmed": "Last checked {checked} · last owner update {updated} · details confirmed by the owner {confirmed}.",
   "notYet": "not yet",
   "metaDescription": "{shop}, a print shop in {place}: what it makes, who does the work and how we know.",
   "reviewedChecked": "{capabilities} checked against documented evidence.",

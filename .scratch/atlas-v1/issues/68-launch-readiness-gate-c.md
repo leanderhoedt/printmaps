@@ -2,7 +2,7 @@
 
 **Priority:** P0 · **Milestone:** E · Launch readiness · **Size:** L
 **Status:** ready-for-human
-**Blocked by:** 65 (Accessibility, privacy, performance audit), 66 (Production readiness), 67 (Real-device validation), 87 (Remove Supabase), 88 (Neon project and cutover), 89 (Place search scope), 91 (Show more pagination), 92 (Remove one personal detail), 93 (Owner-update date)
+**Blocked by:** 65 (Accessibility, privacy, performance audit), 66 (Production readiness), 67 (Real-device validation), 87 (Remove Supabase), 88 (Neon project and cutover), 89 (Place search scope), 91 (Show more pagination), 92 (Remove one personal detail), 93 (Owner-update date), 94 (Owner-confirmed date)
 **Sources:** FR-049, FR-050 · spec §10 Gate C · docs/06 launch sequence · docs/05 go-live sign-offs · D-001, D-004, D-008, D-009, D-010, DP-16, DP-28, DP-29
 
 **What to build:** The real atlas is ready for the owner's launch decision: licensed data loaded and checked, legal texts and providers in place, no demo data anywhere.

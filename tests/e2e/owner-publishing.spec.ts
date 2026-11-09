@@ -53,13 +53,16 @@ test("an owner's description is published only after an editor approves it; conf
   await expect(description).toContainText(`Waiting for review: ${DESCRIPTION}`)
   await page.getByRole("button", { name: "Confirm details are current" }).click()
   await expect(page.getByRole("status")).toHaveText(
-    "Thanks. Your profile shows today as the last owner update.",
+    "Thanks. Your profile shows today as the date you confirmed your details.",
   )
   const today = (
     await admin.query<{ d: string }>("select to_char(current_date, 'DD Mon YYYY') as d")
   ).rows[0]!.d
   await page.goto(profile)
-  await expect(page.getByRole("main")).toContainText(`last owner update ${today}`)
+  // Ticket 94 (D-058): the confirmation has its own date; the owner-update date waits for an approved edit.
+  await expect(page.getByRole("main")).toContainText(
+    `last owner update 05 Jan 2026 · details confirmed by the owner ${today}.`,
+  )
   await expect(page.getByRole("main")).not.toContainText(DESCRIPTION) // scenario 6: not before approval
 
   const editor = await account("reviewer")
@@ -74,9 +77,6 @@ test("an owner's description is published only after an editor approves it; conf
   await expect(page.getByRole("main")).not.toContainText(owner.email) // never the owner's address
   await expectAccessible(page)
   // Ticket 93 (D-054): the approval itself dates the profile, apart from the owner's confirmation above.
-  await admin.query("update public.shops set last_owner_update_at = '2026-01-05' where id = $1", [
-    shop,
-  ])
   await page.getByLabel("Reason", { exact: true }).fill("The owner describes their own shop")
   await page.getByRole("button", { name: "Approve" }).click()
   await expect(page.getByRole("status")).toHaveText(

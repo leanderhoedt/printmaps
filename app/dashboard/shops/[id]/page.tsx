@@ -116,6 +116,10 @@ export default async function OwnerShopPage({
             </h2>
             <p>{m.confirmBody}</p>
             <p className="text-(length:--fs-small) text-muted-foreground">
+              {format(m.lastConfirmed, {
+                date: shop.ownerConfirmedAt ? formatDate(shop.ownerConfirmedAt) : m.notYet,
+              })}
+              <br />
               {format(m.lastUpdate, {
                 date: shop.lastOwnerUpdateAt ? formatDate(shop.lastOwnerUpdateAt) : m.notYet,
               })}

@@ -26,6 +26,7 @@ type PublicShopRow = {
   claimed_at: string | null
   last_checked_at: string | null
   last_owner_update_at: string | null
+  owner_confirmed_at: string | null
   is_demo: boolean
   catalogue_number: number
 }
@@ -55,6 +56,8 @@ export type ShopProfile = {
   claimedAt: string | null
   lastCheckedAt: string | null
   lastOwnerUpdateAt: string | null
+  /** The owner confirmed the details are current (D-058): not an edit, not a check. */
+  ownerConfirmedAt: string | null
   isDemo: boolean
   capabilities: ShopCapability[]
 }
@@ -147,6 +150,7 @@ export async function getPublishedShop(slug: string): Promise<ShopProfile | null
     claimedAt: shop.claimed_at,
     lastCheckedAt: shop.last_checked_at,
     lastOwnerUpdateAt: shop.last_owner_update_at,
+    ownerConfirmedAt: shop.owner_confirmed_at,
     isDemo: shop.is_demo === true,
     capabilities,
   }
