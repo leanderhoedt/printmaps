@@ -8,17 +8,11 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { staffPage } from "@/lib/auth/staff"
-import { appDb, publicDb } from "@/lib/db/pool"
+import { appDb } from "@/lib/db/pool"
 import { safeExternalUrl } from "@/lib/external-link"
 import { format, messages } from "@/lib/messages"
 import { CONTACT_FIELDS } from "@/lib/owners"
-import {
-  APPLIED_FIELDS,
-  fieldLabel,
-  publicDescription,
-  reportKindLine,
-  staffReports,
-} from "@/lib/reports"
+import { APPLIED_FIELDS, fieldLabel, reportKindLine, staffReports } from "@/lib/reports"
 import { backLink, band, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
@@ -174,6 +168,11 @@ export default async function ReportPage({
                       ? m.appliesContact
                       : m.applies}
               </p>
+              {report.kind === "removal_privacy" && report.listingValue !== null ? (
+                <p className="mt-2 text-(length:--fs-small) break-words">
+                  {format(m.listingValue, { value: report.listingValue })}
+                </p>
+              ) : null}
               <form action={decideReportAction} className="mt-5 grid gap-5">
                 <input type="hidden" name="report" value={report.id} />
                 <div className="grid gap-2">
@@ -192,21 +191,36 @@ export default async function ReportPage({
                   </p>
                 </div>
                 {report.kind === "removal_privacy" && report.field === "description" ? (
-                  // Ticket 92: the description without the personal data; empty removes it.
-                  <div className="grid gap-2">
-                    <Label htmlFor="replacement">{m.replacementLabel}</Label>
-                    <Textarea
-                      id="replacement"
-                      name="replacement"
-                      maxLength={1000}
-                      rows={4}
-                      defaultValue={await publicDescription(publicDb(), report.shopId)}
-                      aria-describedby="replacement-help"
-                    />
-                    <p id="replacement-help" className="t-caption">
-                      {m.replacementHelp}
-                    </p>
-                  </div>
+                  // Ticket 92: the description without the personal data (empty removes it), and what that removes.
+                  <>
+                    <div className="grid gap-2">
+                      <Label htmlFor="replacement">{m.replacementLabel}</Label>
+                      <Textarea
+                        id="replacement"
+                        name="replacement"
+                        maxLength={1000}
+                        rows={4}
+                        defaultValue={report.listingValue ?? ""}
+                        aria-describedby="replacement-help"
+                      />
+                      <p id="replacement-help" className="t-caption">
+                        {m.replacementHelp}
+                      </p>
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="erase">{m.eraseLabel}</Label>
+                      <Textarea
+                        id="erase"
+                        name="erase"
+                        maxLength={2100}
+                        rows={3}
+                        aria-describedby="erase-help"
+                      />
+                      <p id="erase-help" className="t-caption">
+                        {m.eraseHelp}
+                      </p>
+                    </div>
+                  </>
                 ) : null}
                 <div className="grid gap-2">
                   <Label htmlFor="note">{m.noteLabel}</Label>

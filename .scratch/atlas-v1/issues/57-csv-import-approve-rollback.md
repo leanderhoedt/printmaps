@@ -33,3 +33,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from ticket 92 (Claude, 2026-11-09, D-052, FR-052.7):** a value erased from a listing on request must not come back through an import. Before a row's email, phone or description is staged or applied to an existing listing, call `public.is_erased(listing, field, value)` (migration 0026; true when any run of the value's words is an erased value of that field) and refuse the row's value with a clear reason ("removed from this listing at someone's request"). Owned by `report_reviewer`; grant execute to the import role. Test: an erased email in a CSV row is refused (ticket 92's acceptance criterion "refused … by an import").

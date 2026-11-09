@@ -23,7 +23,9 @@ const decision = z.object({
   decision: z.enum(["approved", "rejected"]),
   reason: z.string().trim().min(3).max(500),
   note: z.string().trim().max(2000).default(""),
-  replacement: z.string().trim().max(1000).default(""), // ticket 92: a redacted description
+  // Ticket 92: a redacted description, and the personal data it removes (one per line).
+  replacement: z.string().trim().max(1000).default(""),
+  erase: z.string().trim().max(2100).default(""),
 })
 
 export async function decideReportAction(form: FormData) {
@@ -43,6 +45,7 @@ export async function decideReportAction(form: FormData) {
     d.reason,
     d.note,
     d.replacement,
+    d.erase,
   )
   if (result.outcome !== "done") redirect(`/admin/reports/${report}?error=${result.outcome}`)
   if (result.changed) for (const tag of publicTags(result.shop!)) updateTag(tag)

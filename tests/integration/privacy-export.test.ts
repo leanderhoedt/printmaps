@@ -133,6 +133,7 @@ describe("a personal-data export (FR-052.6)", () => {
         "audit_trail",
         "claims",
         "email_address",
+        "erased_on_request",
         "exported_at",
         "listings_managed",
         "listings_showing_this_address",

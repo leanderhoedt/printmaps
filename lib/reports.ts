@@ -78,6 +78,7 @@ const FIELDS: readonly string[] = [
  * listing). "other" is decided by an editor with the listing tools.
  */
 export const PERSONAL_DETAILS = ["public_email", "public_phone", "description", "other"] as const
+export type PersonalDetail = (typeof PERSONAL_DETAILS)[number]
 const length = (value: string) => [...value].length
 
 /** Every error at once, keyed by field (empty when the input is valid). */
@@ -151,6 +152,7 @@ export async function submitReport(
   const removal = parsed.data.kind === "removal_privacy"
   const email = input.email ? normalizeEmail(input.email) : null
   const id = randomUUID()
+  const field = correction || (removal && input.field) ? input.field : null
   const value = !correction
     ? null
     : input.field === "website"
@@ -165,7 +167,7 @@ export async function submitReport(
         id,
         shop,
         parsed.data.kind,
-        correction || (removal && input.field) ? input.field : null,
+        field,
         value,
         input.evidence ? safeExternalUrl(input.evidence) : null,
         input.details || null,
@@ -232,6 +234,8 @@ export type StaffReport = {
   note: string | null
   before: string | null
   after: string | null
+  /** A waiting removal request's detail as the listing holds it now (ticket 92), for the editor. */
+  listingValue: string | null
 }
 
 /** Every pending report, oldest first, then the 50 latest decisions; null when the actor is not staff. */
@@ -242,7 +246,7 @@ export async function staffReports(db: Db, staff: Account): Promise<StaffReport[
               suggested_value as "suggestedValue", evidence_url as "evidenceUrl", details, owner,
               due_on as "dueOn", suppressed_at as "suppressedAt",
               status, created_at as "createdAt", decided_at as "decidedAt",
-              decision_reason as reason, internal_note as note, before, after
+              decision_reason as reason, internal_note as note, before, after, listing_value as "listingValue"
        from public.staff_reports($1, $2)`,
       [staff.userId, staff.sessionToken],
     )
@@ -254,8 +258,9 @@ export async function staffReports(db: Db, staff: Account): Promise<StaffReport[
 }
 
 /**
- * Approves or rejects a pending report; `changed` when the decision changed the public listing. `replacement`: for a
- * request to remove personal data from the description (ticket 92), the editor's redacted description (empty: none).
+ * Approves or rejects a pending report; `changed` when the decision changed the public listing. For a request to remove
+ * personal data from the description (ticket 92): `replacement`, the editor's redacted description (empty: none), and
+ * `erase`, the personal data it removes, one per line.
  */
 export async function decideReport(
   db: Db,
@@ -265,12 +270,14 @@ export async function decideReport(
   reason: string,
   note: string,
   replacement = "",
+  erase = "",
 ): Promise<{
   /**
    * stale: its author no longer manages the listing; needs_both: an owner's contact detail needs the other too; erased:
-   * the value was removed from this listing on request (ticket 92).
+   * the value was removed from this listing on request; empty: the listing no longer shows the detail to remove;
+   * names_detail: the reason or note names the value being removed (ticket 92).
    */
-  outcome: Outcome | "stale" | "needs_both" | "erased"
+  outcome: Outcome | "stale" | "needs_both" | "erased" | "empty" | "names_detail"
   shop: string | null
   changed: boolean
 }> {
@@ -279,7 +286,7 @@ export async function decideReport(
       outcome: "done" | "conflict" | "stale" | "needs_both" | "erased"
       shop: string | null
       changed: boolean
-    }>("select * from public.decide_report($1, $2, $3, $4, $5, $6, $7)", [
+    }>("select * from public.decide_report($1, $2, $3, $4, $5, $6, $7, $8)", [
       staff.userId,
       staff.sessionToken,
       report,
@@ -287,12 +294,18 @@ export async function decideReport(
       reason,
       note,
       replacement,
+      erase,
     ])
     return rows[0]!
   } catch (error) {
-    const code = (error as { code?: string }).code
+    const { code, message } = error as { code?: string; message?: string }
     if (code === "42501") return { outcome: "refused", shop: null, changed: false }
-    if (code === "22023") return { outcome: "invalid", shop: null, changed: false }
+    if (code === "22023")
+      return {
+        outcome: message === "empty" || message === "names_detail" ? message : "invalid",
+        shop: null,
+        changed: false,
+      }
     throw error
   }
 }
@@ -339,19 +352,10 @@ export async function removalNotice(db: Db, staff: Account, report: string) {
     status: Enum<"report_status">
     reason: string
     /** The one detail the request named (ticket 92), or null for the whole listing. */
-    detail: ReportField | null
+    detail: PersonalDetail | null
   }>(
     `select email, shop_name as "shopName", status, reason, detail from public.removal_notice($1, $2, $3)`,
     [staff.userId, staff.sessionToken, report],
   )
   return rows[0] ?? null
 }
-
-/** Ticket 92: the description a request to remove personal data from it starts the editor's redaction from (public). */
-export const publicDescription = (db: Db, shop: string) =>
-  db
-    .query<{ description: string | null }>(
-      "select description from public.public_shops where id = $1",
-      [shop],
-    )
-    .then((r) => r.rows[0]?.description ?? "")

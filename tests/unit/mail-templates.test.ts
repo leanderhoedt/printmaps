@@ -97,15 +97,16 @@ describe("transactional mail templates", () => {
   })
 
   it("tells a removal requester what was decided: the listing, one detail, or other personal data (ticket 92)", () => {
-    const body = (approved: boolean, detail: string | null) =>
-      removalDecisionMail("a@b.example", SHOP, approved, "Checked", detail).text
+    const body = (approved: boolean, detail: Parameters<typeof removalDecisionMail>[4]) =>
+      removalDecisionMail("a@b.example", SHOP, approved, "Set to the town only", detail).text
     expect(body(true, null)).toContain(`the listing of ${SHOP} is no longer shown`)
     expect(body(true, "public_phone")).toContain(
       `the public phone number is removed from the listing of ${SHOP}`,
     )
     expect(body(true, "description")).toContain("personal data in the description is removed")
-    expect(body(true, "other")).toContain("the personal data you named is removed")
-    expect(body(true, "other")).not.toContain("will not be published")
+    // Other personal data: the editor's reason says what changed; nothing claims a removal the editor did not make.
+    expect(body(true, "other")).toContain("What they changed: Set to the town only")
+    expect(body(true, "other")).not.toMatch(/is removed|will not be published/)
     expect(body(false, "public_email")).toContain("decided to keep the public email address")
     expect(body(false, null)).toContain(`decided to keep the listing of ${SHOP}`)
   })

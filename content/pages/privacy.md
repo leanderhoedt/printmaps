@@ -26,7 +26,7 @@ Signing in uses your email and a one-time link. While you are signed in, a cooki
 
 ## Listings
 
-Listings hold business information: the shop's name, place, website, what it prints and how each capability is known. A listing shows a public email or phone only with the shop's permission and its source. Ask for a change or a removal from the listing's page.
+Listings hold business information: the shop's name, place, website, what it prints and how each capability is known. A listing shows a public email or phone only with the shop's permission and its source. Ask for a change or a removal from the listing's page. If a listing shows personal data, such as a personal email address or phone number or a person's name in its description, you can ask for that detail alone to be removed and the listing stays. Once it is removed, the atlas keeps only a scrambled fingerprint of it, never the detail itself, so the same detail is not published on that listing again; the fingerprint goes when the listing does.
 
 ## Other services
 

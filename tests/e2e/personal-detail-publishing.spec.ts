@@ -56,6 +56,7 @@ test("one personal detail removed on request: the listing stays, the address goe
   await page.goto("/admin/reports")
   await page.getByRole("link", { name: `Review the report on ${NAME}`, exact: true }).click()
   await expect(page.getByRole("main")).toContainText("This request is about one detail")
+  await expect(page.getByRole("main")).toContainText(`The listing shows now: ${ADDRESS}`)
   await page
     .getByLabel("Reason", { exact: true })
     .fill("The address is a person's, not the business's")
@@ -67,5 +68,9 @@ test("one personal detail removed on request: the listing stays, the address goe
   expect(notice).toContain("the public email address is removed from the listing")
   await page.goto(`/shops/${SLUG}`)
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(NAME) // the listing stays
-  await expect(page.getByRole("main")).not.toContainText(ADDRESS)
+  expect(await page.content()).not.toContain(ADDRESS) // nor its structured data
+  const api = await page.request.get(`/api/shops?q=${encodeURIComponent(NAME)}`)
+  expect(api.ok()).toBe(true)
+  expect(await api.text()).toContain(SLUG)
+  expect(await api.text()).not.toContain(ADDRESS)
 })

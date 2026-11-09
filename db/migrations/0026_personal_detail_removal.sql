@@ -1,14 +1,25 @@
 -- Ticket 92 (D-052, FR-052.7; owner ruling of 2026-11-09): a removal or privacy request may name one personal detail
 -- instead of the whole listing: the public email address, the public phone number, personal data in the description, or
--- something else (handled by an editor through the listing tools, recorded here). Approving it erases that detail only:
--- the listing stays published (and is shown again if this request hid it while deciding). erase_detail clears the field
--- (the description: the editor's redacted text, or nothing), scrubs the value from the listing's earlier revisions and
--- from the request's own text, drops waiting proposals carrying it, and keeps a keyed hash of it (HMAC with a key only
--- the database holds; never the value) so the same value is refused if proposed again by an owner or a correction.
--- Imports (tickets 52 and 57) must check it too. The audit trail keeps the kind of detail, the actor and the time.
--- Rollback, in a new migration: recreate 0021's decide_report, 0023's removal_notice and 0018's propose_owner_edit
--- (owners, grants), restore
--- 0023's reports_removal and 0017's reports_owner_fields, drop erase_detail, is_erased, erased_details and erasure_key.
+-- other personal data. Approving it erases that detail only; the listing stays published (and is shown again if this
+-- request hid it while deciding).
+-- - The email address or the phone number: the field is cleared.
+-- - The description: the editor publishes a redacted text and names the personal data that leaves it (a name, a
+--   number, up to 10), each in the old text and none in the new one.
+-- - Other personal data: the editor changes the listing with its own tools (for a home address, the location precision)
+--   and the reason, which the requester receives, says what changed. Nothing is erased or blocked here.
+-- erase_detail keeps a keyed hash of each erased value (HMAC-SHA256 with a key that only report_reviewer's functions
+-- read; never the value), scrubs the value from the listing's revisions, from its requests and proposals (text, proposed
+-- value, reasons, notes) and from the reasons in its audit events, and rejects waiting proposals that carry it, with the
+-- editor's reason. A decision whose reason or note names the value is refused, so it is never stored again. From then on
+-- the value is refused when an owner proposes it or an editor approves a correction with it; imports (tickets 52 and 57)
+-- call is_erased too. Values compare as words (erased_words): lower case, punctuation as spaces, a number's digits
+-- together, so "+32 9 123 45 67" and "+3291234567" are one number; a proposal is refused when any run of its words is an
+-- erased value. The audit trail keeps the kind of detail, the actor and the time. The export (0025) lists the listings an
+-- address was erased from; the hashes live as long as their listing (docs/operations/RETENTION.md).
+-- Rollback, in a new migration: recreate 0021's decide_report and staff_reports, 0023's removal_notice, 0018's
+-- propose_owner_edit and 0025's personal_data_export (owners, grants); delete or rewrite the visitor requests that name
+-- a detail, then restore 0023's reports_removal and 0018's reports_owner_fields; drop erase_detail, is_erased,
+-- erased_pattern, erased_hash, erased_words, erased_details and erasure_key.
 
 -- The request: which detail, if one.
 alter table public.reports drop constraint reports_removal;
@@ -18,21 +29,22 @@ alter table public.reports add constraint reports_removal
              and (requester_email is not null or status <> 'pending') and due_on is not null
              and char_length(details) >= 10));
 
--- A visitor may name a contact field only to ask for its removal (a correction of one stays an owner's, 0017).
+-- A visitor may name a contact field only to ask for its removal (a correction of one stays an owner's, 0018).
 alter table public.reports drop constraint reports_owner_fields;
 alter table public.reports add constraint reports_owner_fields
   check (owner_id is not null or field is null or field not in ('public_email', 'public_phone')
          or kind = 'removal_privacy');
 
--- The key, made here once, readable by no login role.
+-- The key, made here once; only report_reviewer (no login) reads it, through the functions below.
 create table public.erasure_key (id integer primary key check (id = 1), key bytea not null);
 alter table public.erasure_key enable row level security;
 insert into public.erasure_key (id, key) values (1, extensions.gen_random_bytes(32));
--- Erased values, as keyed hashes per listing and field.
+-- Erased values, as keyed hashes of their words, per listing and field.
 create table public.erased_details (
   shop_id uuid not null references public.shops (id) on delete cascade,
   field public.report_field not null,
   value_hash text not null check (value_hash ~ '^[0-9a-f]{64}$'),
+  words smallint not null check (words between 1 and 100),
   report_id uuid references public.reports (id) on delete set null,
   erased_at timestamptz not null default now(),
   primary key (shop_id, field, value_hash)
@@ -44,81 +56,140 @@ grant select on public.erasure_key to report_reviewer;
 create policy "report reviewer records erasures" on public.erased_details for all to report_reviewer
   using (true) with check (true);
 grant select, insert on public.erased_details to report_reviewer;
-grant update (description, public_email, public_phone) on public.shops to report_reviewer;
 grant update (before, after) on public.shop_revisions to report_reviewer;
-grant update (details), delete on public.reports to report_reviewer;
-create policy "report reviewer scrubs revisions" on public.shop_revisions for update to report_reviewer
+grant update (details, suggested_value) on public.reports to report_reviewer;
+create policy "report reviewer scrubs audit reasons" on public.audit_events for update to report_reviewer
   using (true) with check (true);
-create policy "report reviewer drops erased proposals" on public.reports for delete to report_reviewer
-  using (status = 'pending' and kind = 'correction');
+create policy "report reviewer reads audit reasons" on public.audit_events for select to report_reviewer
+  using (true);
+grant select (details), update (details) on public.audit_events to report_reviewer;
 
--- The keyed hash of a value as a field holds it: addresses in lower case, phone numbers as their digits and +.
-create function public.erased_hash(detail public.report_field, value text) returns text
-language sql stable security definer set search_path = '' as $$
-  select encode(extensions.hmac(
-           case detail when 'public_phone' then regexp_replace(value, '[^0-9+]', '', 'g')
-                       else lower(trim(value)) end,
-           (select k.key from public.erasure_key k where k.id = 1)::text, 'sha256'), 'hex')
+-- A value as words: lower case, every run of punctuation or space one space, a number's digits together.
+create function public.erased_words(value text) returns text
+language sql immutable set search_path = '' as $$
+  select trim(regexp_replace(regexp_replace(lower(value), '[^[:alnum:]]+', ' ', 'g'), '([0-9]) (?=[0-9])', '\1', 'g'))
 $$;
 
--- Whether a value was erased from this listing's field on request.
+-- The keyed hash of a value's words.
+create function public.erased_hash(value text) returns text
+language sql stable security definer set search_path = '' as $$
+  select encode(extensions.hmac(convert_to(public.erased_words(value), 'UTF8'),
+                                (select k.key from public.erasure_key k where k.id = 1), 'sha256'), 'hex')
+$$;
+
+-- A case-blind pattern that finds a value in free text however it is spaced or punctuated, whole words only.
+create function public.erased_pattern(value text) returns text
+language sql immutable set search_path = '' as $$
+  select '\m' || replace(regexp_replace(public.erased_words(value), '([0-9])(?=[0-9])', '\1[^[:alnum:]]*', 'g'),
+                         ' ', '[^[:alnum:]]+') || '\M'
+$$;
+
+-- Whether a value holds, as any run of its words, a value erased from this listing's field on request.
 create function public.is_erased(listing uuid, detail public.report_field, value text) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select value is not null and exists (
-    select from public.erased_details e
-    where e.shop_id = listing and e.field = detail and e.value_hash = public.erased_hash(detail, value))
+  select exists (
+    select from public.erased_details e,
+         lateral (select string_to_array(public.erased_words(value), ' ') as w) x,
+         lateral generate_series(1, cardinality(x.w) - e.words + 1) i
+    where e.shop_id = listing and e.field = detail
+      and e.value_hash = public.erased_hash(array_to_string(x.w[i:i + e.words - 1], ' ')))
 $$;
 
--- Erases one detail of a listing (see the header). Returns whether the public listing changed.
+-- Erases one detail of a listing (see the header). Returns whether the public listing changed. Raises 22023 with
+-- 'empty' when the listing no longer shows the detail, 'names_detail' when the editor's reason or note names the value,
+-- and 'value' for a redaction that does not hold (the description).
 create function public.erase_detail(listing uuid, detail public.report_field, report uuid, actor uuid,
-                                    replacement text) returns boolean
+                                    replacement text, erase text, why text, memo text) returns boolean
 language plpgsql security definer set search_path = '' as $$
 declare
   old text;
   new_value text := nullif(trim(replacement), '');
+  erased text[];
+  value text;
+  pattern text;
 begin
   if detail not in ('public_email', 'public_phone', 'description') then
-    return false; -- "something else": an editor applies it through the listing tools
-  end if;
-  if detail <> 'description' then
-    new_value := null;
-  elsif char_length(new_value) > 1000 then
-    raise exception 'value' using errcode = '22023';
+    return false; -- other personal data: the editor changes the listing with its own tools (see the header)
   end if;
   select case detail when 'public_email' then s.public_email when 'public_phone' then s.public_phone
                      else s.description end
   into old from public.shops s where s.id = listing for update;
-  if old is null or old is not distinct from new_value then
-    return false;
+  if old is null then
+    raise exception 'empty' using errcode = '22023';
   end if;
-  insert into public.erased_details (shop_id, field, value_hash, report_id)
-  values (listing, detail, public.erased_hash(detail, old), report) on conflict do nothing;
+  if detail = 'description' then
+    -- The personal data the editor names, one per line: each in the old text, none in the new one.
+    select coalesce(array_agg(distinct trim(l)), '{}') into erased
+    from regexp_split_to_table(coalesce(erase, ''), '\n') l where public.erased_words(l) <> '';
+    if cardinality(erased) not between 1 and 10 or char_length(new_value) > 1000 or exists (
+      select from unnest(erased) e
+      where char_length(e) > 200
+         or strpos(' ' || public.erased_words(old) || ' ', ' ' || public.erased_words(e) || ' ') = 0
+         or strpos(' ' || public.erased_words(coalesce(new_value, '')) || ' ', ' ' || public.erased_words(e) || ' ') > 0
+    ) then
+      raise exception 'value' using errcode = '22023';
+    end if;
+  else
+    erased := array[old];
+    new_value := null;
+  end if;
+  if exists (select from unnest(erased) e
+             where concat_ws(' ', why, memo) ~* public.erased_pattern(e)) then
+    raise exception 'names_detail' using errcode = '22023';
+  end if;
+  insert into public.erased_details (shop_id, field, value_hash, words, report_id)
+  select listing, detail, public.erased_hash(e), cardinality(string_to_array(public.erased_words(e), ' ')), report
+  from unnest(erased) e
+  on conflict do nothing;
   update public.shops s set
     public_email = case when detail = 'public_email' then null else s.public_email end,
     public_phone = case when detail = 'public_phone' then null else s.public_phone end,
     description = case when detail = 'description' then new_value else s.description end,
     updated_at = now()
   where s.id = listing;
-  update public.shop_revisions v
-  set before = case when v.before = old then '[removed on request]' else v.before end,
-      after = case when v.after = old then '[removed on request]' else v.after end
-  where v.shop_id = listing and v.field = detail and (v.before = old or v.after = old);
-  update public.reports x set details = replace(x.details, old, '[removed]')
-  where x.id = report and strpos(x.details, old) > 0;
-  delete from public.reports x
-  where x.shop_id = listing and x.field = detail and x.status = 'pending' and x.kind = 'correction'
-    and public.erased_hash(detail, x.suggested_value) = public.erased_hash(detail, old);
+  -- Waiting proposals and corrections that carry the value are rejected with the editor's reason.
+  with dropped as (
+    update public.reports x
+    set status = 'rejected', decided_at = now(), decided_by = actor, decision_reason = why
+    where x.shop_id = listing and x.kind = 'correction' and x.status = 'pending' and x.field = detail
+      and public.is_erased(listing, detail, x.suggested_value)
+    returning x.id, x.owner_id
+  )
+  insert into public.audit_events (actor, action, details)
+  select actor::text, 'report.rejected',
+         jsonb_build_object('report', d.id, 'shop', listing, 'kind', 'correction', 'field', detail,
+                            'owner', d.owner_id is not null, 'applied', false, 'erased', true, 'with', report)
+  from dropped d;
+  -- The value leaves every copy the app keeps of this listing's history.
+  foreach value in array erased loop
+    pattern := public.erased_pattern(value);
+    update public.shop_revisions v
+    set before = regexp_replace(v.before, pattern, '[removed]', 'gi'),
+        after = regexp_replace(v.after, pattern, '[removed]', 'gi')
+    where v.shop_id = listing and (v.before ~* pattern or v.after ~* pattern);
+    update public.reports x
+    set details = left(regexp_replace(x.details, pattern, '[removed]', 'gi'), 1000),
+        suggested_value = left(regexp_replace(x.suggested_value, pattern, '[removed]', 'gi'), 500),
+        decision_reason = regexp_replace(x.decision_reason, pattern, '[removed]', 'gi'),
+        internal_note = left(regexp_replace(x.internal_note, pattern, '[removed]', 'gi'), 2000)
+    where x.shop_id = listing
+      and (x.details ~* pattern or x.suggested_value ~* pattern or x.decision_reason ~* pattern
+           or x.internal_note ~* pattern);
+    update public.audit_events a
+    set details = jsonb_set(a.details, '{reason}', to_jsonb(regexp_replace(a.details ->> 'reason', pattern, '[removed]', 'gi')))
+    where a.details ->> 'shop' = listing::text and a.details ->> 'reason' ~* pattern;
+  end loop;
   insert into public.shop_revisions (shop_id, field, before, after, report_id, actor)
   values (listing, detail, '[removed on request]', new_value, report, actor);
   return true;
 end
 $$;
 
--- 0021's decide_report, with the redaction for a description and the erasure of one detail.
+-- 0021's decide_report, with the erasure of one detail (the description: the editor's redaction and what it removes).
 drop function public.decide_report(uuid, text, uuid, public.report_status, text, text);
 create function public.decide_report(actor uuid, session_token text, report uuid,
                                      decision public.report_status, reason text, note text,
-                                     replacement text default null)
+                                     replacement text default null, erase text default null)
 returns table (outcome text, shop uuid, changed boolean)
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -231,7 +302,7 @@ begin
   -- hid it while deciding).
   if r.kind = 'removal_privacy' and r.field is not null then
     if decision = 'approved' then
-      applied := public.erase_detail(r.shop_id, r.field, report, actor, replacement);
+      applied := public.erase_detail(r.shop_id, r.field, report, actor, replacement, erase, why, memo);
     end if;
     if r.suppressed_at is not null then
       applied := public.change_listing_status(actor, session_token, r.shop_id, 'suppressed', 'published', why) = 'done'
@@ -316,15 +387,161 @@ begin
 end
 $$;
 
+-- 0021's staff_reports, with the listing's current value of the detail a waiting removal request names (for the editor).
+drop function public.staff_reports(uuid, text);
+create function public.staff_reports(actor uuid, session_token text)
+returns table (id uuid, shop_id uuid, shop_name text, shop_slug text, kind public.report_kind,
+               field public.report_field, suggested_value text, evidence_url text, details text, owner boolean,
+               due_on date, suppressed_at timestamptz, status public.report_status, created_at timestamptz, decided_at timestamptz,
+               decision_reason text, internal_note text, before text, after text, listing_value text)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.check_listing_staff(actor, session_token);
+  return query
+    select r.id, r.shop_id, s.name, s.slug, r.kind, r.field, r.suggested_value, r.evidence_url::text, r.details,
+           r.owner_id is not null, r.due_on, r.suppressed_at, r.status, r.created_at, r.decided_at, r.decision_reason, r.internal_note,
+           v.before, v.after,
+           case when r.kind = 'removal_privacy' and r.status = 'pending' then
+             case r.field when 'public_email' then s.public_email when 'public_phone' then s.public_phone
+                          when 'description' then s.description end
+           end
+    from public.reports r
+    join public.shops s on s.id = r.shop_id
+    left join public.shop_revisions v on v.report_id = r.id and v.field = r.field
+    where r.status = 'pending'
+       or r.id in (select d.id from public.reports d where d.status <> 'pending'
+                   order by d.decided_at desc, d.id limit 50)
+    order by r.status <> 'pending',
+             case when r.status = 'pending' then r.kind <> 'removal_privacy' end,
+             case when r.status = 'pending' then r.due_on end,
+             case when r.status = 'pending' then r.created_at end, r.decided_at desc, r.id;
+end
+$$;
+
+-- 0025's personal_data_export, with the listings the address was erased from.
+create policy "data exporter reads erasures" on public.erased_details for select to data_exporter using (true);
+grant select (shop_id, field, value_hash, erased_at) on public.erased_details to data_exporter;
+create or replace function public.personal_data_export(actor uuid, session_token text, address text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  wanted text := lower(trim(address));
+  account uuid;
+  export jsonb;
+begin
+  perform public.check_listing_staff(actor, session_token);
+  if not exists (select from public.role_assignments r where r.user_id = actor and r.role = 'admin') then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  if wanted is null or char_length(wanted) > 254 or wanted !~ '^[^@\s]+@[^@\s]+\.[^@\s.]+$' then
+    raise exception 'address' using errcode = '22023';
+  end if;
+  select u.id into account from auth."user" u where lower(u.email) = wanted;
+
+  export := jsonb_build_object(
+    'exported_at', now(),
+    'email_address', wanted,
+    'account', (
+      select jsonb_build_object('name', u.name, 'email', u.email, 'image', u.image, 'email_verified', u."emailVerified",
+                                'created_at', u."createdAt", 'updated_at', u."updatedAt")
+      from auth."user" u where u.id = account),
+    'sign_in_methods', coalesce((
+      select jsonb_agg(jsonb_build_object('method', a."providerId", 'added_at', a."createdAt") order by a."createdAt")
+      from auth.account a where a."userId" = account), '[]'),
+    'sessions', coalesce((
+      select jsonb_agg(jsonb_build_object('started_at', s."createdAt", 'expires_at', s."expiresAt",
+                                          'ip_address', s."ipAddress", 'browser', s."userAgent")
+                       order by s."createdAt")
+      from auth.session s where s."userId" = account), '[]'),
+    'activity', (
+      select jsonb_build_object('last_active_at', a.active_at, 'inactivity_notice_sent_at', a.notice_sent_at)
+      from public.account_activity a where a.user_id = account),
+    'roles', coalesce((
+      select jsonb_agg(jsonb_build_object('role', r.role, 'granted_at', r.granted_at) order by r.granted_at)
+      from public.role_assignments r where r.user_id = account), '[]'),
+    -- Sign-in links still waiting for this address: when made and until when (never the link itself).
+    'pending_sign_in_links', coalesce((
+      select jsonb_agg(jsonb_build_object('sent_at', v."createdAt", 'expires_at', v."expiresAt") order by v."createdAt")
+      from auth.verification v where strpos(lower(v.value), wanted) > 0), '[]'),
+    'second_factor', (
+      select jsonb_build_object('added_at', f.created_at, 'registered_at', f.registered_at)
+      from public.staff_factors f where f.user_id = account),
+    'second_factor_checks', coalesce((
+      select jsonb_agg(u.verified_at order by u.verified_at) from public.staff_step_ups u where u.user_id = account), '[]'),
+    'setup_codes', coalesce((
+      select jsonb_agg(jsonb_build_object('issued_at', c.created_at, 'expires_at', c.expires_at) order by c.created_at)
+      from public.staff_enrolment_codes c where c.user_id = account), '[]'),
+    'listings_managed', coalesce((
+      select jsonb_agg(jsonb_build_object('listing', s.name, 'slug', s.slug, 'since', m.granted_at)
+                       order by m.granted_at)
+      from public.shop_memberships m join public.shops s on s.id = m.shop_id where m.user_id = account), '[]'),
+    'claims', coalesce((
+      select jsonb_agg(jsonb_build_object('listing', s.name, 'role', c.role, 'status', c.status,
+                                          'evidence_domain_email', c.domain_email, 'evidence_callback', c.callback,
+                                          'evidence_other', c.other_evidence, 'notes', c.notes,
+                                          'updates_consented_at', c.updates_consented_at,
+                                          'news_consented_at', c.news_consented_at, 'requested_at', c.created_at,
+                                          'decided_at', c.decided_at, 'decision_reason', c.decision_reason,
+                                          'ended_at', c.ended_at)
+                       order by c.created_at)
+      from public.claims c join public.shops s on s.id = c.shop_id where c.user_id = account), '[]'),
+    'owner_requests', coalesce((
+      select jsonb_agg(jsonb_build_object('listing', s.name, 'kind', r.kind, 'field', r.field,
+                                          'proposed_value', r.suggested_value, 'details', r.details,
+                                          'status', r.status, 'due_on', r.due_on, 'sent_at', r.created_at,
+                                          'decided_at', r.decided_at, 'decision_reason', r.decision_reason,
+                                          'notice_sent_at', r.notice_at)
+                       order by r.created_at)
+      from public.reports r join public.shops s on s.id = r.shop_id where r.owner_id = account), '[]'),
+    'removal_and_privacy_requests', coalesce((
+      select jsonb_agg(jsonb_build_object('listing', s.name, 'detail', r.field, 'details', r.details,
+                                          'evidence', r.evidence_url, 'status', r.status, 'due_on', r.due_on,
+                                          'sent_at', r.created_at, 'decided_at', r.decided_at,
+                                          'decision_reason', r.decision_reason, 'notice_sent_at', r.notice_at)
+                       order by r.created_at)
+      from public.reports r join public.shops s on s.id = r.shop_id
+      where lower(r.requester_email) = wanted and r.owner_id is distinct from account), '[]'),
+    -- A listing that shows this address as its public email (a sole trader's address is personal data, docs/05).
+    'listings_showing_this_address', coalesce((
+      select jsonb_agg(jsonb_build_object('listing', s.name, 'slug', s.slug, 'field', 'public_email') order by s.name)
+      from public.shops s where lower(s.public_email) = wanted), '[]'),
+    -- Ticket 92: listings this address was erased from on request (a keyed hash of it is kept to stop it returning).
+    'erased_on_request', coalesce((
+      select jsonb_agg(jsonb_build_object('listing', s.name, 'field', e.field, 'erased_at', e.erased_at)
+                       order by e.erased_at)
+      from public.erased_details e join public.shops s on s.id = e.shop_id
+      where e.value_hash = public.erased_hash(wanted)), '[]'),
+    'nomination_update_addresses', coalesce((
+      select jsonb_agg(jsonb_build_object('suggested_shop', n.shop_name, 'website', n.website,
+                                          'how_to_identify_it', n.identification, 'context', n.context,
+                                          'purpose', c.purpose, 'given_at', c.given_at, 'status', n.status,
+                                          'suggested_at', n.created_at, 'decided_at', n.decided_at,
+                                          'decision_reason', n.decision_reason, 'listed_notice_at', n.live_notice_at)
+                       order by c.given_at)
+      from public.consents c join public.submissions n on n.id = c.submission_id
+      where lower(c.email) = wanted), '[]'),
+    'audit_trail', coalesce((
+      select jsonb_agg(jsonb_build_object('action', e.action, 'at', e.at) order by e.at)
+      from public.audit_events e
+      where e.actor = account::text or e.subject_user = account or strpos(e.details::text, account::text) > 0), '[]'));
+
+  insert into public.audit_events (actor, action, subject_user, details)
+  values (actor::text, 'privacy.exported', account, jsonb_build_object('account_found', account is not null));
+  return export;
+end
+$$;
+
 grant create on schema public to report_reviewer;
-alter function public.erased_hash(public.report_field, text) owner to report_reviewer;
+alter function public.erased_words(text) owner to report_reviewer;
+alter function public.erased_hash(text) owner to report_reviewer;
+alter function public.erased_pattern(text) owner to report_reviewer;
 alter function public.is_erased(uuid, public.report_field, text) owner to report_reviewer;
-alter function public.erase_detail(uuid, public.report_field, uuid, uuid, text) owner to report_reviewer;
-alter function public.decide_report(uuid, text, uuid, public.report_status, text, text, text) owner to report_reviewer;
+alter function public.erase_detail(uuid, public.report_field, uuid, uuid, text, text, text, text) owner to report_reviewer;
+alter function public.decide_report(uuid, text, uuid, public.report_status, text, text, text, text)
+  owner to report_reviewer;
 alter function public.removal_notice(uuid, text, uuid) owner to report_reviewer;
+alter function public.staff_reports(uuid, text) owner to report_reviewer;
 revoke create on schema public from report_reviewer;
-revoke execute on function public.erased_hash(public.report_field, text),
-  public.erase_detail(uuid, public.report_field, uuid, uuid, text) from public;
 grant execute on function public.is_erased(uuid, public.report_field, text) to owner_editor;
-grant execute on function public.decide_report(uuid, text, uuid, public.report_status, text, text, text),
-  public.removal_notice(uuid, text, uuid) to atlas_app;
+grant execute on function public.erased_hash(text) to data_exporter;
+grant execute on function public.decide_report(uuid, text, uuid, public.report_status, text, text, text, text),
+  public.removal_notice(uuid, text, uuid), public.staff_reports(uuid, text) to atlas_app;

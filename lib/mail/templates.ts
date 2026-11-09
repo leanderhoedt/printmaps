@@ -48,6 +48,7 @@ const {
   nominationNotAdded,
   profileLive,
   inactiveAccount,
+  detailNames,
 } = messages.mail
 
 export const signInLinkMail = (to: string, link: string) => mail(signIn, to, { link })
@@ -77,17 +78,19 @@ export const ownershipGrantedMail = (to: string, shop: string, link: string) =>
   mail(ownershipGranted, to, { shop, link })
 /** Ticket 47 (FR-052.4): a removal or privacy request's acknowledgement and decision; the reason, never a note. */
 export const removalReceivedMail = (to: string, shop: string) => mail(removalReceived, to, { shop })
-/** Ticket 92 (D-052): `detail` is the one detail the request named (null: the whole listing), told as the form names it. */
+/**
+ * Ticket 92 (D-052): `detail` is the one detail the request named (null: the whole listing). For other personal data the
+ * editor's reason says what changed.
+ */
 export const removalDecisionMail = (
   to: string,
   shop: string,
   approved: boolean,
   reason: string,
-  detail: string | null = null,
+  detail: keyof typeof detailNames | null = null,
 ) => {
-  const named = messages.report.removalWhat[detail as "other"] as string | undefined
-  const values = { shop, reason, detail: named ? named[0]!.toLowerCase() + named.slice(1) : "" }
-  if (!detail || !named) return mail(approved ? removalApproved : removalDeclined, to, values)
+  const values = { shop, reason, detail: detail ? detailNames[detail] : "" }
+  if (!detail) return mail(approved ? removalApproved : removalDeclined, to, values)
   if (!approved) return mail(removalDetailDeclined, to, values)
   return mail(detail === "other" ? removalOtherApproved : removalDetailApproved, to, values)
 }

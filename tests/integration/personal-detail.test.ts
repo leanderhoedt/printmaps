@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { FakeTransport } from "../../lib/mail/transport"
 import { proposeEdit } from "../../lib/owners"
+import { exportPersonalData } from "../../lib/privacy-export"
 import {
   decideReport,
   hideForRemoval,
@@ -14,18 +15,22 @@ import { testDb } from "../support/db"
 import { staffSession } from "../support/staff-session"
 
 // Ticket 92 (D-052, FR-052.7): a removal or privacy request about one personal detail, through lib/reports and migration
-// 0026. On a published listing made for this file (U-OWNER1 manages it): approving erases that detail only, everywhere
-// the app keeps it, keeps a keyed hash so the value never returns, and leaves the listing published; rejecting changes
-// nothing. Rows made here are removed afterwards.
+// 0026. On a published listing made for this file (U-OWNER1 manages it): approving erases that detail only, from the
+// listing and every copy of its history the app keeps, keeps a keyed hash so the value never returns, and leaves the
+// listing published; rejecting changes nothing. Rows made here are removed afterwards.
 const db = testDb()
 const app = db.pools.app
 const run = `t92-${Date.now()}`
-const [EDITOR, OWNER1] = [2, 3].map((n) => `c0000000-0000-4000-8000-${String(n).padStart(12, "0")}`)
+const [ADMIN, EDITOR, OWNER1] = [1, 2, 3].map(
+  (n) => `c0000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+)
 const EMAIL = `private.person.${Date.now()}@example.com`
 const PHONE = "+32 9 123 45 67"
-const DESCRIPTION = `Run by Jan Example, who answers on ${PHONE}. Risograph and letterpress.`
-const REASON = "The address is a person's, not the business's"
+const NAME = "Jan Example"
+const DESCRIPTION = `Run by ${NAME}, who answers on ${PHONE}. Risograph and letterpress.`
+const REASON = "A person's own detail, not the business's"
 let shop = ""
+let admin: Awaited<ReturnType<typeof staffSession>>
 let editor: Awaited<ReturnType<typeof staffSession>>
 let owner: Awaited<ReturnType<typeof staffSession>>
 let client = 0
@@ -36,27 +41,29 @@ const deps = (): ReportDeps => ({
   transport: new FakeTransport(),
   hmacSecret: process.env.ABUSE_HMAC_SECRET,
 })
-const request = (field: string, details: string) =>
+const send = (input: Partial<ReportInput>) =>
   submitReport(
     shop,
     {
       kind: "removal_privacy",
-      field,
+      field: "",
       value: "",
       evidence: "",
-      details,
+      details: "",
       email: `requester-${run}@example.test`,
       notify: false,
       trap: "",
+      ...input,
     } satisfies ReportInput,
     `198.51.100.${++client + 150}`,
     deps(),
   )
-const latest = () =>
+const request = (field: string, details: string) => send({ field, details })
+const latest = (kind = "removal_privacy") =>
   db
     .asAdmin<{ id: string; field: string | null; details: string }>(
-      "select id, field, details from public.reports where shop_id = $1 and kind = 'removal_privacy' order by created_at desc limit 1",
-      [shop],
+      "select id, field, details from public.reports where shop_id = $1 and kind = $2 order by created_at desc limit 1",
+      [shop, kind],
     )
     .then((rows) => rows[0]!)
 const published = () =>
@@ -69,26 +76,33 @@ const published = () =>
       shop,
     ])
     .then((rows) => rows[0] ?? null)
+/** Everything the app keeps about this listing's history, as one lower-case text. */
+const history = async () =>
+  JSON.stringify(
+    await db.asAdmin(
+      `select (select json_agg(v) from public.shop_revisions v where v.shop_id = $1) as revisions,
+              (select json_agg(r) from public.reports r where r.shop_id = $1) as reports,
+              (select json_agg(e) from public.erased_details e where e.shop_id = $1) as erased,
+              (select json_agg(a) from public.audit_events a where a.details->>'shop' = $1::text) as audit`,
+      [shop],
+    ),
+  ).toLowerCase()
 
 beforeAll(async () => {
+  admin = await staffSession(db, run, ADMIN)
   editor = await staffSession(db, run, EDITOR)
   owner = await staffSession(db, run, OWNER1, { stepUp: false })
   const [row] = await db.asAdmin<{ id: string }>(
-    `insert into public.shops (slug, name, place_id, location_precision, listing_status, is_demo, public_email,
-                               public_phone, contact_permission_on, contact_source, description)
-     values ($1, 'Demo Detail Shop', 'a0000000-0000-4000-8000-000000000001', 'city', 'published', true, $2, $3,
-             current_date, 'self_report', $4) returning id`,
-    [`${run}-shop`, EMAIL, PHONE, DESCRIPTION],
+    `insert into public.shops (slug, name, place_id, location_precision, listing_status, is_demo, public_phone,
+                               contact_permission_on, contact_source, description)
+     values ($1, 'Demo Detail Shop', 'a0000000-0000-4000-8000-000000000001', 'city', 'published', true, $2,
+             current_date, 'self_report', $3) returning id`,
+    [`${run}-shop`, PHONE, DESCRIPTION],
   )
   shop = row!.id
   await db.asAdmin(
     "insert into public.shop_memberships (shop_id, user_id, granted_by) values ($1, $2, 'test')",
     [shop, OWNER1],
-  )
-  // An earlier revision that carried the address, as an approved owner edit would have left it.
-  await db.asAdmin(
-    "insert into public.shop_revisions (shop_id, field, before, after, actor) values ($1, 'public_email', null, $2, $3)",
-    [shop, EMAIL, EDITOR],
   )
 })
 afterAll(async () => {
@@ -100,6 +114,15 @@ afterAll(async () => {
 
 describe("removing one personal detail (FR-052.7)", () => {
   it("files a request about one detail, without hiding the listing", async () => {
+    // The owner's address reaches the listing the usual way: an approved proposal, with its revision and audit event.
+    expect(await proposeEdit(app, owner, shop, "public_email", EMAIL)).toBe("done")
+    expect(
+      await decideReport(app, editor, (await latest("correction")).id, "approved", "Checked", ""),
+    ).toMatchObject({ outcome: "done", changed: true })
+    expect(
+      (await send({ kind: "report_problem", details: `Mail to ${EMAIL} bounces, please check.` }))
+        .status,
+    ).toBe("received")
     expect(
       (await request("public_email", `Please remove ${EMAIL}, it is my private address.`)).status,
     ).toBe("received")
@@ -111,10 +134,14 @@ describe("removing one personal detail (FR-052.7)", () => {
     )
   })
 
-  it("approving erases the detail everywhere, keeps the listing published, and never keeps the value", async () => {
-    // A waiting owner proposal carrying the same address goes with it.
-    expect(await proposeEdit(app, owner, shop, "public_email", EMAIL)).toBe("done")
+  it("approving erases the detail from every copy, rejects proposals carrying it, and keeps the listing", async () => {
+    // A waiting owner proposal carrying the same address, written differently, goes with it.
+    expect(await proposeEdit(app, owner, shop, "public_email", EMAIL.toUpperCase())).toBe("done")
     const req = await latest()
+    // A reason that repeats the value would store it again: refused.
+    expect(
+      await decideReport(app, editor, req.id, "approved", `Removed ${EMAIL} as asked`, ""),
+    ).toMatchObject({ outcome: "names_detail" })
     expect(await decideReport(app, editor, req.id, "approved", REASON, "")).toMatchObject({
       outcome: "done",
       changed: true,
@@ -124,17 +151,16 @@ describe("removing one personal detail (FR-052.7)", () => {
       public_phone: PHONE,
       description: DESCRIPTION,
     })
-    const text = JSON.stringify(
-      await db.asAdmin(
-        `select (select json_agg(v) from public.shop_revisions v where v.shop_id = $1) as revisions,
-                (select json_agg(r) from public.reports r where r.shop_id = $1) as reports,
-                (select json_agg(e) from public.erased_details e where e.shop_id = $1) as erased,
-                (select json_agg(a) from public.audit_events a where a.details->>'shop' = $1::text) as audit`,
-        [shop],
-      ),
-    )
-    expect(text).not.toContain(EMAIL)
+    const text = await history()
+    expect(text).not.toContain(EMAIL.toLowerCase())
     expect(text).toContain("[removed on request]")
+    expect(text).toContain("mail to [removed] bounces") // the other report keeps its sense
+    const [rejected] = await db.asAdmin<{ status: string; reason: string }>(
+      `select status, decision_reason as reason from public.reports
+       where shop_id = $1 and kind = 'correction' and owner_id = $2 order by created_at desc limit 1`,
+      [shop, OWNER1],
+    )
+    expect(rejected).toEqual({ status: "rejected", reason: REASON })
     const [erased] = await db.asAdmin<{ field: string; value_hash: string }>(
       "select field, value_hash from public.erased_details where shop_id = $1",
       [shop],
@@ -156,25 +182,78 @@ describe("removing one personal detail (FR-052.7)", () => {
     )
   })
 
-  it("redacts the description with the editor's text, and normalises a phone number when it compares", async () => {
+  it("lists the listing in the export for the erased address", async () => {
+    const found = await exportPersonalData(app, admin, EMAIL)
+    if (typeof found === "string") throw new Error(found)
+    expect(found.erased_on_request).toEqual([
+      expect.objectContaining({ listing: "Demo Detail Shop", field: "public_email" }),
+    ])
+  })
+
+  it("redacts the description with the editor's text and keeps the named data out of it", async () => {
     expect(
       (await request("description", "The description names me and my phone number.")).status,
     ).toBe("received")
     const req = await latest()
-    expect(
-      await decideReport(app, editor, req.id, "approved", REASON, "", "Risograph and letterpress."),
-    ).toMatchObject({ outcome: "done", changed: true })
+    const decide = (replacement: string, erase: string) =>
+      decideReport(app, editor, req.id, "approved", REASON, "", replacement, erase)
+    // The redaction must hold: something named, each in the old text, none left in the new one.
+    for (const [replacement, erase] of [
+      ["Risograph and letterpress.", ""],
+      ["Risograph and letterpress.", "Someone Else"],
+      [`Ask ${NAME}. Risograph and letterpress.`, NAME],
+    ])
+      expect(await decide(replacement!, erase!), erase).toMatchObject({ outcome: "invalid" })
+    expect(await decide("Risograph and letterpress.", `${NAME}\n${PHONE}`)).toMatchObject({
+      outcome: "done",
+      changed: true,
+    })
     expect(await published()).toMatchObject({ description: "Risograph and letterpress." })
+    const text = await history()
+    expect(text).not.toContain(NAME.toLowerCase())
+    expect(text).not.toContain(PHONE)
+    // The named data is refused inside any description, however it is spaced or cased.
+    for (const [value, outcome] of [
+      ["Risograph. Ask for JAN  example.", "erased"],
+      ["Risograph. Call +3291234567.", "erased"],
+      ["Risograph and letterpress since 1990, run by Janet Examples.", "done"],
+    ])
+      expect(await proposeEdit(app, owner, shop, "description", value!), value).toBe(outcome)
+    // A visitor's correction carrying it is refused when an editor approves it.
     expect(
-      (await request("public_phone", `Please remove ${PHONE}, it is my own phone.`)).status,
+      (
+        await send({
+          kind: "correction",
+          field: "description",
+          value: `Letterpress, ask ${NAME}`,
+          details: "",
+          email: "",
+        })
+      ).status,
+    ).toBe("received")
+    expect(
+      await decideReport(app, editor, (await latest("correction")).id, "approved", "Checked", ""),
+    ).toMatchObject({ outcome: "erased" })
+  })
+
+  it("erases the phone number, and answers 'empty' once the listing no longer shows a detail", async () => {
+    expect(
+      (await request("public_phone", "Please remove the phone, it is my own number.")).status,
     ).toBe("received")
     expect(
       await decideReport(app, editor, (await latest()).id, "approved", REASON, ""),
-    ).toMatchObject({
-      changed: true,
-    })
+    ).toMatchObject({ changed: true })
     expect(await published()).toMatchObject({ public_phone: null })
+    expect(await proposeEdit(app, owner, shop, "public_phone", "+32 (0)9 123 45 67")).not.toBe(
+      "erased",
+    ) // ponytail: another way of writing the number (with its trunk 0) is not the same words
     expect(await proposeEdit(app, owner, shop, "public_phone", "+3291234567")).toBe("erased")
+    expect(
+      (await request("public_phone", "Please remove the phone again, just in case.")).status,
+    ).toBe("received")
+    expect(
+      await decideReport(app, editor, (await latest()).id, "approved", REASON, ""),
+    ).toMatchObject({ outcome: "empty" })
   })
 
   it("rejecting changes nothing; a listing hidden while deciding is shown again either way", async () => {
@@ -193,7 +272,7 @@ describe("removing one personal detail (FR-052.7)", () => {
     expect(await published()).toMatchObject({ public_email: "info@example.com" })
   })
 
-  it("'other personal data' records the decision only; the app role reaches neither the key nor the hashes", async () => {
+  it("'other personal data' changes nothing by itself; the app role reaches neither the key nor the hashes", async () => {
     expect((await request("other", "My home address is in a photo caption.")).status).toBe(
       "received",
     )
@@ -208,8 +287,9 @@ describe("removing one personal detail (FR-052.7)", () => {
     for (const sql of ["select * from public.erasure_key", "select * from public.erased_details"])
       await expect(db.asApp(sql), sql).rejects.toMatchObject({ code: "42501" })
     for (const sql of [
-      "select public.erase_detail(gen_random_uuid(), 'public_email', null, gen_random_uuid(), null)",
-      "select public.erased_hash('public_email', 'x')",
+      "select public.erase_detail(gen_random_uuid(), 'public_email', null, gen_random_uuid(), null, null, null, null)",
+      "select public.erased_hash('x')",
+      "select public.is_erased(gen_random_uuid(), 'public_email', 'x')",
     ])
       await expect(db.asApp(sql), sql).rejects.toMatchObject({ code: "42501" })
   })
