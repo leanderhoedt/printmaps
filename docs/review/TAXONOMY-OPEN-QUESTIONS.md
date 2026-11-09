@@ -6,7 +6,7 @@
 
 **The 2026-10-31 rulings stand.** A row marked **Yes** in the last column changes one of them only if you choose that option. In every option below, die cutting (physical die), digital contour cutting (no die) and kiss cutting (cutting depth) stay three separate terms. No option merges them.
 
-**(native review)** marks an NL or FR word that is not certain as Belgian print-trade usage. One Flemish and one Brussels/Walloon reviewer from the trade should check it. Q6 decides when that check must be finished.
+**(native review)** marks the NL or FR words most in doubt as Belgian print-trade usage; under Q6 (a) every NL and FR alias waits for the native check, marked or not. One Flemish and one Brussels/Walloon reviewer from the trade should check it. Q6 decides when that check must be finished.
 
 | Question | Exact proposed definition or wording | Alternatives | Recommendation | Search and classification consequences | Changes an earlier owner ruling? |
 |---|---|---|---|---|---|

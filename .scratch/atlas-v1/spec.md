@@ -450,7 +450,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 88 | Neon development project, cutover and rollback runbook | A | M | done | 87 |
 | 89 | Place search with a city/nearby scope and an option to widen | B | M | done | 82 |
 | 90 | Results first on Explore after a search (desktop and tablet) | B | S | ready-for-agent | 11, 15, 89 |
-| 91 | "Show more" pagination on Explore | B | M | ready-for-agent | 12, 15 |
+| 91 | "Show more" pagination on Explore | B | M | done | 12, 15 |
 | 92 | Remove or redact one personal detail without removing the listing | E | M | done | 38, 47 |
 | 93 | An approved owner edit dates the profile's "last owner update" | D | S | done | 48 |
 | 94 | "Confirm details are current" records an owner-confirmed date | D | S | done | 93 |
