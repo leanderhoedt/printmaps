@@ -34,11 +34,12 @@ describe("the PREPTA owner panel", () => {
     })
   })
 
-  it("shows the approved claim under 'Provided by PREPTA', with a link that sends no referrer", () => {
+  it("shows the approved claim under its PREPTA label, with a link that sends no referrer", () => {
     const html = renderToStaticMarkup(
       <PreptaPanel resource={preptaPanel("https://prepta.example", approved)!} />,
     )
-    expect(html).toContain("Provided by PREPTA")
+    expect(html).toContain("Free artwork check by PREPTA")
+    expect(html).toContain("Check a file for free")
     expect(html).toContain(approved.text)
     expect(html).toContain('rel="noopener noreferrer"')
     expect(html).toMatch(/referrerpolicy="no-referrer"/i)
@@ -46,15 +47,13 @@ describe("the PREPTA owner panel", () => {
     expect(html).toContain("opens in a new tab")
   })
 
-  it("ships its claim as a text the owner has to approve, pointing at PREPTA's free checker (D-055)", () => {
+  it("ships the owner's approved wording, pointing at PREPTA's free checker (D-050, D-055)", () => {
     const claim = parseApprovedText(readFileSync("content/prepta/owner-panel.md", "utf8"))
-    expect(claim.approved).toBe(false)
-    expect(claim.path).toBe("/tools/print-file-checker")
-    expect(claim.text).toContain("free file checker")
-    expect(claim.text).toContain("part of full PREPTA, on its paid plans")
-    expect(claim.text).toContain(
-      "Optional, and never needed to claim, edit or publish your listing.",
-    )
+    expect(claim).toEqual({
+      approved: true,
+      path: "/tools/print-file-checker",
+      text: "Check one print file against a print profile. See potential issues before production, with no account required.",
+    })
     for (const word of [
       "independent",
       "sponsored",

@@ -1,6 +1,6 @@
 # PREPTA owner panel
 
-`owner-panel.md` is the product claim of the owner dashboard's "Provided by PREPTA" panel (ticket 56, FR-031, COPY §9). The panel appears only when both of these hold:
+`owner-panel.md` is the product claim of the owner dashboard's "Free artwork check by PREPTA" panel (ticket 56, FR-031, COPY §9). The panel appears only when both of these hold:
 
 - `NEXT_PUBLIC_PREPTA_URL` holds PREPTA's verified https URL (D-008);
 - the owner has approved this text: `approved_by` names who and `approved_on` the day (`YYYY-MM-DD`).

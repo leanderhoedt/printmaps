@@ -68,8 +68,8 @@
   "previewAlt": "Share image for {shop}, {size}: a preview of the file you download",
   "backToShop": "Back to {shop}",
   "prepta": {
-    "label": "Provided by PREPTA",
-    "link": "Open PREPTA's free file checker"
+    "label": "Free artwork check by PREPTA",
+    "link": "Check a file for free"
   },
   "unclaimTitle": "Step back from this listing",
   "unclaimBody": "You stop managing it here. The listing stays on the atlas, and its profile no longer says “Owner claimed” unless someone else manages it.",
