@@ -40,7 +40,7 @@ Within 3 seconds a visitor must know: **you can find print shops here, by place 
 
 ## 4. Navigation and footer
 - Nav: **Explore** · **About** · **Add a shop** · **For shop owners** (sign in). **Stories** appears only when editorial content exists.
-- Footer links: Methodology · Privacy · Terms · Corrections · Contact · Press *(Press: Claude's addition, 2026-10-31, ticket 46, so journalists find the kit; the owner may drop it)*.
+- Footer links: Methodology · Privacy · Terms · Corrections · Contact · Press · Removal and privacy *(Press: Claude's addition, 2026-10-31, ticket 46, so journalists find the kit; the owner may drop it. Removal and privacy: Claude's addition, ticket 47, because FR-052.1 asks for a footer link; it leads to `/removal`)*.
 - Footer note when no PREPTA URL is configured: "PREPTA" stays plain text (no link).
 - With `NEXT_PUBLIC_PREPTA_URL` set to an https URL, "PREPTA" in the maker credit links there, opens in a new tab (a visible ↗, announced to screen readers) and carries only these static referral parameters (FR-033): `utm_source=print-shop-atlas`, `utm_medium=referral`, `utm_campaign=maker-credit`; any query in the configured URL is dropped. Never user, search or shop data. *(Claude's addition, ticket 04, D-036; the owner may change it.)* The owner dashboard's PREPTA panel (ticket 56) uses the same link with `utm_campaign=owner-panel` and sends no referrer (the page's address names the listing). *(Claude's addition, ticket 56.)*
 - Interface strings ship from `messages/en/` (one file per namespace); this file stays the source (ticket 04).

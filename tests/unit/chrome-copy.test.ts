@@ -214,6 +214,7 @@ describe("chrome copy", () => {
       "Corrections",
       "Contact",
       "Press",
+      "Removal and privacy",
     ])
     expect(messages.system.notFoundTitle).toBe("This page isn’t available.")
   })
