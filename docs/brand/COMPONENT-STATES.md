@@ -51,7 +51,7 @@ Values follow `docs/brand/system/atlas.css`, which D-025 approved (02-BRAND-SYST
 | Map unavailable | Banner "Map unavailable right now. The list still works…" over the static plate. The list keeps working. |
 | Empty results | Contour-field illustration, "No perfect match.", plus [Clear filters] [Add a shop]. |
 | Result count / live status | `role="status"`: "{n} shops match in this view" (COPY §5). Updates are announced once per settle. |
-| Pagination | "Show more" button (cursor), and the count of shown vs total. *Ticket 15 draft (2026-11-07), for the owner: page links "Show the next {n}" and "Back to the start", which replace the list rather than append to it, because the list renders on the server and works without JavaScript; see COPY §5 "Sort and pages".* |
+| Pagination | "Show more" button (cursor), and the count of shown vs total. *Ticket 91 (D-051): **Show more** is a link to the next cursor page, so without JavaScript it opens that page ("Showing 51–100 of 140", **Back to the start**); with JavaScript it appends the page in place: focus moves to the first new card (the list scrolls inside the phone sheet, the page stays), "{n} more shops shown, {from} to {to}." is announced, the map shows every shown card, the link and history follow each page (Back and Forward show the list as it was; a reload shows the page in the link). A new search starts over.* |
 
 ## 3a. Map-first phone experience (D-026 and D-031, approved 2026-10-30)
 
