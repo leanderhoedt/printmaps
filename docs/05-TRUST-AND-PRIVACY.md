@@ -19,6 +19,7 @@
 ## Data subject and business rights
 - Treat sole proprietor names, public addresses, emails and profiles as potentially personal data. Publish only necessary, justified fields; privacy-first workflows for requests to access, correct, restrict or remove.
 - Provide easy, effective `suggest correction`, `report`, and direct deletion/suppression request channels. Record review outcome while minimizing audit retention.
+- **One personal detail (D-052, owner 2026-11-09):** a request may remove or redact a single personal detail (personal email or phone, a named contact person, other personal data shown publicly) without removing the listing. An approved removal reaches every published surface and cache, scrubs earlier stored copies, and blocks the same value from returning through owner edits, corrections or imports; the audit trail keeps the kind of detail, actor and time, never the value; business data is not removed because a personal detail is. Ticket 92. *Privacy-notice wording: legal review (D-010).*
 - Do not automatically display private residence if business contact address is residential and not appropriate for disclosure; allow service-area-only or city-level positioning after editorial review.
 - Do not display contact emails entered in a claim form on public pages by default. Separate authenticated owner email from intentionally public business email.
 - Implement explicit retention policy for pending claims, rejected submissions, rate-limit fingerprints, audit logs, media and inactive accounts; define purge job and associated tests.

@@ -430,6 +430,9 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 87 | Remove Supabase from the codebase | A | S | done | 10, 31, 85, 86 |
 | 88 | Neon development project, cutover and rollback runbook | A | M | done | 87 |
 | 89 | Place search with a city/nearby scope and an option to widen | B | M | done | 82 |
+| 91 | "Show more" pagination on Explore (D-051) | B | M | ready-for-agent | 15, 12 |
+| 92 | Remove or redact one personal detail without removing the listing (D-052) | E | M | ready-for-agent | 47, 38 |
+| 93 | An approved owner edit dates "last owner update" (D-054) | D | S | ready-for-agent | 48 |
 <!-- /generated -->
 
 ### P1
