@@ -7,8 +7,9 @@ Earth development sheet (`lib/map/atlas-style.ts`), `NEXT_PUBLIC_MAP_STYLE_URL` 
 
 ## Recommendation
 
-**Protomaps, self-hosted:** a Belgium extract (z0–15) of the daily Protomaps planet build, stored in Cloudflare R2 and
-served as TileJSON plus z/x/y tiles by the Protomaps Worker on a tiles subdomain; Benelux when NL/LU launch.
+**Protomaps, self-hosted:** a Belgium extract of the daily Protomaps planet build (measured below at z0–15; production
+takes z11–15, D-057), stored in Cloudflare R2 and served as TileJSON plus z/x/y tiles by a Worker on a tiles subdomain
+(the atlas's own, `workers/tiles`, after the Protomaps Worker's design); Benelux when NL/LU launch.
 
 - **Cost:** about $5/month at 1k, 10k and 100k map sessions: Protomaps' Cloudflare deployment typically needs the
   Workers Paid plan ($5/month) from the start (**owner correction of 2026-11-09**; this page first said $0 up to 10k).

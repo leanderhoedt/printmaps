@@ -1,5 +1,4 @@
 allowBuilds:
   sharp: false
   unrs-resolver: false
-  workerd: false
 saveExact: true

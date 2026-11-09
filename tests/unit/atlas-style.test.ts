@@ -110,18 +110,23 @@ describe("atlasStyle", () => {
 describe("townName (owner ruling, 2026-11-09)", () => {
   it("names a town in the page's language where the data has it, its own name beneath, never invented", () => {
     const own = ["get", "name"]
-    for (const locale of ["en", "nl", "fr"]) {
-      const named = ["coalesce", ["get", `name:${locale}`], own]
+    for (const [locale, language] of [
+      ["en", "en"],
+      ["nl", "nl"],
+      ["fr", "fr"],
+      ["en-GB", "en"],
+      ["NL-be", "nl"],
+    ]) {
+      const named = ["coalesce", ["get", `name:${language}`], own]
       expect(townName(locale)).toEqual([
         "case",
-        ["==", named, own],
-        own,
+        ["any", ["!", ["has", "name"]], ["==", named, own]],
+        named,
         ["format", named, {}, "\n", {}, own, { "font-scale": 0.75 }],
       ])
     }
-    // Any other language: the town's own name only, never English by default.
-    expect(townName("de")).toEqual(own)
-    expect(townName("")).toEqual(own)
+    // Any other language, or none: the town's own name only.
+    for (const locale of ["de", "", undefined]) expect(townName(locale)).toEqual(own)
   })
 
   it("is what the town layer draws, for the page's language", () => {

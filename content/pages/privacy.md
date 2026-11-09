@@ -30,7 +30,7 @@ Listings hold business information: the shop's name, place, website, what it pri
 
 ## Other services
 
-- **The map.** Below street level it is drawn from map outlines the atlas serves itself. At street level it loads small squares of map data (tiles) from the atlas's tile service, which runs on Cloudflare. Each of those requests gives Cloudflare your internet address, your browser's name and version, the atlas's address and which part of the map you are looking at; never the page you are on or what you searched for. The atlas keeps no record of these requests; Cloudflare handles them under its own terms. *(Draft for legal review: until the tile service runs, development uses a local copy.)*
+- **The map.** Below street level it is drawn from map outlines the atlas serves itself. At street level it loads small squares of map data (tiles) from the atlas's tile service, which runs on Cloudflare. Each of those requests gives Cloudflare your internet address (and so roughly where you are), your browser's name, version and operating system, your preferred languages, the atlas's address and which part of the map you are looking at; never the page you are on or what you searched for. The atlas's tile service writes no log of them; Cloudflare keeps its own records of them under its terms, for a period confirmed here before launch. *(Draft for legal review: until the tile service runs, development uses a local copy.)*
 - **The sign-in check against bots** is Cloudflare Turnstile, on the sign-in page only; it processes your internet address and browser signals.
 - **The database** is hosted by Neon, in the European Union (Frankfurt).
 - **Email** is delivered by a mail provider, named here before launch.

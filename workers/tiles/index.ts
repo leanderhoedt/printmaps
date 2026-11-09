@@ -9,6 +9,8 @@ import { PMTiles, ResolvedValueCache, EtagMismatch, TileType, type Source } from
  * ranged reads; its header and directories stay in memory per isolate. Only the atlas's own origins may draw the tiles
  * in a browser (another site's page gets 403); a query string is ignored, so it can neither carry anything to the
  * cache nor bypass it. Nothing about a visitor is logged: a failure logs the archive and the tile, then answers 503.
+ * `/<archive>/health` reads the bucket live (never cached), for an uptime check. Its deployment settings (name, bucket,
+ * origins, logs off) are in MAP-TILES.md "Provisioning".
  */
 
 /** The R2 bucket as this Worker uses it (the Workers runtime's R2Bucket.get with a range and a precondition). */
@@ -25,7 +27,10 @@ export type Env = {
 }
 
 const IMMUTABLE = "public, max-age=31536000, immutable"
-const PATH = /^\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.json|\/(\d{1,2})\/(\d{1,8})\/(\d{1,8})\.mvt)$/
+// An archive's name, then its TileJSON, a tile (numbers without leading zeros, so one tile has one address) or its
+// health check.
+const PATH =
+  /^\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.json|\/health|\/(0|[1-9]\d?)\/(0|[1-9]\d{0,7})\/(0|[1-9]\d{0,7})\.mvt)$/
 /** Headers and directories of the archives, shared by the requests an isolate serves. */
 const directories = new ResolvedValueCache(50)
 
@@ -54,27 +59,54 @@ class R2Source implements Source {
 const empty = (status: number, headers: Record<string, string> = {}) =>
   new Response(null, { status, headers: { "cache-control": "no-store", ...headers } })
 
-async function fromArchive(env: Env, origin: string, path: RegExpExecArray): Promise<Response> {
-  const [, name, z, x, y] = path
-  const archive = new PMTiles(new R2Source(env.TILES, `${name}.pmtiles`), directories)
+/** What a path asks for: an archive's TileJSON, one of its tiles, or whether the bucket answers for it. */
+type Asked = { archive: string; tile?: [number, number, number]; health?: true }
+
+function read(pathname: string): Asked | null {
+  const match = PATH.exec(pathname)
+  if (!match) return null
+  const [, archive, z, x, y] = match
+  if (pathname.endsWith("/health")) return { archive: archive!, health: true }
+  return { archive: archive!, ...(z !== undefined && { tile: [Number(z), Number(x), Number(y)] }) }
+}
+
+/** The answer from the archive, and whether the edge may keep it (map data under a dated name: yes, failures: no). */
+async function fromArchive(env: Env, origin: string, asked: Asked) {
+  const keep = (response: Response) => ({ response, keep: true })
+  const fail = (response: Response) => ({ response, keep: false })
+  const key = `${asked.archive}.pmtiles`
   try {
-    if (z === undefined) {
-      const tileJson = await archive.getTileJson(`${origin}/${name}`)
-      return Response.json(tileJson, { headers: { "cache-control": IMMUTABLE } })
+    // For monitoring: a live read from the bucket, never from a cache.
+    if (asked.health)
+      return fail(
+        empty((await env.TILES.get(key, { range: { offset: 0, length: 127 } })) ? 200 : 404),
+      )
+    const archive = new PMTiles(new R2Source(env.TILES, key), directories)
+    if (!asked.tile) {
+      const tileJson = await archive.getTileJson(`${origin}/${asked.archive}`)
+      return keep(Response.json(tileJson, { headers: { "cache-control": IMMUTABLE } }))
     }
-    const [zoom, column, row] = [Number(z), Number(x), Number(y)]
-    if (zoom > 26 || column >= 2 ** zoom || row >= 2 ** zoom) return empty(404)
-    const tile = await archive.getZxy(zoom, column, row)
-    // No tile there (beyond the extract or its zooms): an empty tile, which the map draws as nothing.
-    if (!tile) return new Response(null, { status: 204, headers: { "cache-control": IMMUTABLE } })
+    const [z, x, y] = asked.tile
+    if (z > 26 || x >= 2 ** z || y >= 2 ** z) return fail(empty(404))
     if ((await archive.getHeader()).tileType !== TileType.Mvt) throw new Error("not vector tiles")
-    return new Response(tile.data, {
-      headers: { "content-type": "application/x-protobuf", "cache-control": IMMUTABLE },
-    })
+    const tile = await archive.getZxy(z, x, y)
+    // No tile there (beyond the extract or its zooms): an empty tile, which the map draws as nothing.
+    if (!tile)
+      return keep(new Response(null, { status: 204, headers: { "cache-control": IMMUTABLE } }))
+    return keep(
+      new Response(tile.data, {
+        headers: { "content-type": "application/x-protobuf", "cache-control": IMMUTABLE },
+      }),
+    )
   } catch (error) {
-    if (error instanceof MissingArchive) return empty(404)
-    console.error("Tiles unavailable", name, z ?? "tilejson", x ?? "", y ?? "", String(error))
-    return empty(503, { "retry-after": "60" })
+    if (error instanceof MissingArchive) return fail(empty(404))
+    console.error(
+      "Tiles unavailable",
+      asked.archive,
+      asked.tile?.join("/") ?? "tilejson",
+      String(error),
+    )
+    return fail(empty(503, { "retry-after": "60" }))
   }
 }
 
@@ -86,39 +118,43 @@ export async function handle(
   later: (work: Promise<unknown>) => void,
 ): Promise<Response> {
   const origin = request.headers.get("origin")
-  const allowed = env.ALLOWED_ORIGINS.split(",").map((o) => o.trim())
+  const allowed = env.ALLOWED_ORIGINS.split(",")
+    .map((o) => o.trim())
+    .filter(Boolean)
   if (origin !== null && !allowed.includes(origin)) return empty(403)
-  const cors = (response: Response, status: "hit" | "miss" | null) => {
+  // The answer for this origin: CORS for an allowed page, and whether it came from the edge cache. Neither is kept in
+  // the shared cache.
+  const forOrigin = (response: Response, cacheState?: "hit" | "miss") => {
     const headers = new Headers(response.headers)
     headers.set("vary", "origin")
     if (origin) headers.set("access-control-allow-origin", origin)
-    if (status) headers.set("x-tile-cache", status)
+    if (cacheState) headers.set("x-tile-cache", cacheState)
     return new Response(response.body, { status: response.status, headers })
   }
   if (request.method === "OPTIONS")
-    return cors(
+    return forOrigin(
       empty(204, {
         "access-control-allow-methods": "GET, HEAD",
         "access-control-max-age": "86400",
       }),
-      null,
     )
   if (request.method !== "GET" && request.method !== "HEAD")
     return empty(405, { allow: "GET, HEAD, OPTIONS" })
   const url = new URL(request.url)
-  const path = PATH.exec(url.pathname)
-  if (!path) return cors(empty(404), null)
+  const asked = read(url.pathname)
+  if (!asked) return forOrigin(empty(404))
   const key = new Request(`${url.origin}${url.pathname}`)
-  const cached = await cache.match(key)
-  if (cached) return cors(cached, "hit")
-  const response = await fromArchive(env, url.origin, path)
-  if (response.headers.get("cache-control") === IMMUTABLE) later(cache.put(key, response.clone()))
-  return cors(response, "miss")
+  const cached = asked.health ? undefined : await cache.match(key)
+  if (cached) return forOrigin(cached, "hit")
+  const { response, keep } = await fromArchive(env, url.origin, asked)
+  if (keep) later(cache.put(key, response.clone()))
+  return forOrigin(response, asked.health ? undefined : "miss")
 }
 
-export default {
+const worker = {
   fetch: (request: Request, env: Env, ctx: { waitUntil(work: Promise<unknown>): void }) =>
     handle(request, env, (caches as unknown as { default: Cache }).default, (work) =>
       ctx.waitUntil(work),
     ),
 }
+export default worker

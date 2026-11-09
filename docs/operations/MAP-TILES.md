@@ -29,7 +29,7 @@ not provisioned yet (below).
 ## Development
 
 1. Install the go-pmtiles CLI (github.com/protomaps/go-pmtiles releases; verify the asset's SHA-256 digest).
-2. Extract Belgium (about 2 minutes, about 1.2 GB; retry on a network timeout):
+2. Extract Belgium (about 2 minutes, about 1.3 GB; retry on a network timeout):
 
    ```sh
    pmtiles extract https://build.protomaps.com/<YYYYMMDD>.pmtiles tiles/belgium-<YYYYMMDD>.pmtiles \
@@ -57,11 +57,13 @@ deployment ships a map that is blank at street zoom.
 
 ### The tile Worker
 
-`workers/tiles/index.ts` (configuration `workers/tiles/cloudflare.config.ts`, tests `tests/unit/tile-worker.test.ts`):
+`workers/tiles/index.ts` (tests `tests/unit/tile-worker.test.ts`; its deployment settings in "Provisioning" below):
 
 - `GET /<archive>.json`: TileJSON for `<archive>.pmtiles` in the bucket (tiles URL, zooms, bounds, layers, the
   OpenStreetMap credit). `GET /<archive>/<z>/<x>/<y>.mvt`: one tile, decompressed (the edge compresses it for the
-  browser); 204 where the extract has no tile, 404 for an unknown archive or an impossible tile.
+  browser); 204 where the extract has no tile, 404 for an unknown archive or an impossible tile (numbers without
+  leading zeros, so a tile has one address). `GET /<archive>/health`: 200 when the bucket answers for the archive,
+  read live and never cached, for an uptime check.
 - **Ranged reads:** each answer reads only the archive's header, directories and the one tile from R2, with the ETag
   of the archive it first read as a precondition; a replaced object is read afresh. Headers and directories stay in
   memory per isolate.
@@ -69,14 +71,15 @@ deployment ships a map that is blank at street zoom.
   immutable (`public, max-age=31536000, immutable`) and the edge caches it (Cache API, on the tiles domain only; not
   on workers.dev). The cache key is the path alone: a query string never bypasses or reaches the cache.
 - **CORS:** browsers may use the tiles only from `ALLOWED_ORIGINS` (the site's origins); another site's page gets 403.
-  A request without an Origin (a health check) is served.
+  A request without an Origin (a health check, a server) is served; the rate-limiting rule (Provisioning, step 5)
+  bounds those.
 - **Failure:** a storage error answers 503 with `no-store` and `retry-after`, logs the archive and tile only, and is
   never cached. The map keeps its sheet and the list (ticket 22's outage path).
 - **Privacy:** no per-request logs (Workers Logs off); nothing about a visitor is cached (MAP-LICENSES.md).
 
 Verified so far: the unit tests against a one-tile ODbL extract of central Ghent (`tests/fixtures/tiles`), through
 stand-ins for R2 and the edge cache. **Not verified yet:** the Worker in workerd and at Cloudflare's edge (cache hits,
-latency, compression). `cf dev` needs a Vite or Wrangler dev server, which the project does not add; the edge needs
+latency, compression): `cf dev` needs a Vite or Wrangler dev server, which the project does not add, and the edge needs
 the account (below).
 
 ### Provisioning (blocked: the account)
@@ -89,15 +92,21 @@ scoped API token for it:
 1. Check the account's name, and that no `print-shop-atlas-tiles` bucket or Worker exists; never reuse or overwrite one.
 2. Subscribe the account to Workers Paid ($5/month) unless it is already; set billing notifications where Cloudflare
    offers them (they warn; they do not cap spending). Expected total: about $5/month (below).
-3. Create the bucket `print-shop-atlas-tiles`; upload `belgium-<YYYYMMDD>.pmtiles` (about 1.2 GB: a multipart upload
+3. Create the bucket `print-shop-atlas-tiles`; upload `belgium-<YYYYMMDD>.pmtiles` (about 1.3 GB: a multipart upload
    through R2's S3 API, since `cf r2 objects put` stops at 300 MB).
-4. Deploy the Worker from `workers/tiles` with `TILES_ALLOWED_ORIGINS` set to the site's origins: a workers.dev preview
-   first, for the TileJSON and a tile; `tiles.<domain>` once the domain is decided (production DNS needs the owner's
-   separate approval).
-5. Verify on the tiles domain: a repeated request answers `x-tile-cache: hit`; p50 and p95 of a modelled session, cold
+4. Create the Worker's configuration with the cf CLI (`cloudflare.config.ts` in `workers/tiles`, `cf` as a pinned dev
+   dependency then; the repository does not carry them before an account exists): name `print-shop-atlas-tiles`,
+   entrypoint `index.ts`, the R2 binding `TILES` to the bucket, the text binding `ALLOWED_ORIGINS` (the site's origins,
+   required: no default), Workers Logs off. Deploy with workers.dev on for a preview (the TileJSON and a tile), then
+   on `tiles.<domain>` once the domain is decided, with workers.dev off (production DNS needs the owner's separate
+   approval).
+5. On the tiles domain: a rate-limiting rule per client IP for the Worker's routes (a few hundred requests a minute is
+   far above a person panning a map), so a scraper cannot run up requests; this, not a billing alert, bounds the cost.
+   Keep bot-protection features that set cookies off for the tiles hostname.
+6. Verify on the tiles domain: a repeated request answers `x-tile-cache: hit`; p50 and p95 of a modelled session, cold
    and warm; the map at zoom 12–16 in both themes. Record the numbers in TILE-OPTIONS.md.
-6. Watch: an uptime check of `/<archive>.json`; the Worker's 5xx in its metrics; R2 operations against the free
-   allowance.
+7. Watch: an uptime check of `/<archive>/health` (a live read from the bucket, never cached); the Worker's 5xx and
+   CPU time in its metrics; R2 operations against the free allowance.
 
 Pointing the site's map at it (`NEXT_PUBLIC_MAP_TILES_URL=https://tiles.<domain>/belgium-<YYYYMMDD>.json`) is a
 production configuration change and needs the owner's approval.
@@ -106,10 +115,13 @@ production configuration change and needs the owner's approval.
 
 - Workers Paid: **$5**, which Protomaps' Cloudflare deployment typically needs (owner correction of 2026-11-09). It
   includes 10 million requests; a modelled session is about 50, so about 200,000 sessions a month fit.
-- R2: the archive (about 1.2 GB) fits the 10 GB of free storage; reads happen only on cache misses (10 million a month
+- R2: the archive (about 1.3 GB) fits the 10 GB of free storage; reads happen only on cache misses (10 million a month
   free); egress is free.
+- CPU: Workers Paid includes 30 million CPU-milliseconds a month; only a cache miss does work (a ranged read and the
+  tile's decompression, a few milliseconds), so a cached map costs almost none. To be measured at step 6.
 - Expected: **about $5/month** in total up to roughly 200,000 map sessions, within the owner's limit of $10/month;
-  more needs the owner's approval. Requests beyond those included: $0.30 per million.
+  more needs the owner's approval. Requests beyond those included: $0.30 per million; the rate-limiting rule (step 5)
+  keeps a scraper from running them up.
 
 ### Refresh
 

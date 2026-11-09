@@ -44,20 +44,22 @@ export const MAP_TOKEN_VARS: Record<keyof MapTokens, string> = {
  */
 export type Streets = { tiles: string; glyphs: string; locale?: string }
 /** The languages a town may be named in besides its own name (Belgium's, and the site's English). */
-export const NAME_LOCALES = ["en", "nl", "fr"] as const
+const NAME_LOCALES = ["en", "nl", "fr"]
 /**
- * A town's name (owner ruling, 2026-11-09): in the page's language where OpenStreetMap has it ("Ghent" on an English
- * page), with its own name beneath when that differs ("Gent"); otherwise its own name alone. Never a translation of our
- * own; any other language falls back to the town's own name.
+ * A town's name (owner ruling, 2026-11-09): in the page's language (`<html lang>`, English today; Dutch and French
+ * when the site has them) where OpenStreetMap has it ("Ghent" on an English page), with its own name beneath when that
+ * differs ("Gent"); otherwise its own name alone. Never a translation of our own; another language, or none, gives
+ * the town's own name.
  */
-export function townName(locale = "en"): ExpressionSpecification {
+export function townName(locale: string | undefined): ExpressionSpecification {
   const own: ExpressionSpecification = ["get", "name"]
-  if (!(NAME_LOCALES as readonly string[]).includes(locale)) return own
-  const named: ExpressionSpecification = ["coalesce", ["get", `name:${locale}`], own]
+  const language = locale?.toLowerCase().split("-")[0]
+  if (!language || !NAME_LOCALES.includes(language)) return own
+  const named: ExpressionSpecification = ["coalesce", ["get", `name:${language}`], own]
   return [
     "case",
-    ["==", named, own],
-    own,
+    ["any", ["!", ["has", "name"]], ["==", named, own]],
+    named,
     ["format", named, {}, "\n", {}, own, { "font-scale": 0.75 }],
   ]
 }

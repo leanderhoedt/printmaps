@@ -480,6 +480,12 @@ body:has([data-slot="dialog-content"][data-state="open"])
     0 0 4px var(--map-land);
   white-space: nowrap;
 }
+/* A town's own name beneath its English one, a little lighter (owner ruling of 2026-11-09). */
+@utility map-label-own {
+  display: block;
+  font-weight: 400;
+  text-align: center;
+}
 /* Ticket 22: from street zoom the street tiles name places themselves (atlas-map.tsx sets both attributes). */
 [data-street-names] [data-sheet-label] {
   visibility: hidden;

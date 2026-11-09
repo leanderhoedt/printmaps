@@ -13,6 +13,10 @@ DATA_BBOX = (-2.5, 47.2, 10.5, 54.8)   # Belgium + neighbours + southern North S
 NEAR_BBOX = (1.6, 49.2, 7.1, 52.2)     # detail layers (urban, roads, rail) only near Belgium
 COUNTRIES = {'BEL': 'Belgium', 'NLD': 'Netherlands', 'LUX': 'Luxembourg', 'FRA': 'France', 'DEU': 'Germany', 'GBR': 'United Kingdom'}
 # Curated places: NE name -> (English label, rank 1-3, label side). Rank drives zoom visibility.
+# The town's own name where it differs from the English label (OpenStreetMap's `name`), shown beneath it (owner ruling
+# of 2026-11-09: never English names alone).
+OWN = {'Antwerp': 'Antwerpen', 'Ghent': 'Gent', 'Bruges': 'Brugge', 'Brussels': 'Bruxelles - Brussel', 'Cologne': 'Köln',
+       'Luxembourg': 'Lëtzebuerg'}
 PLACES = {
     'Brussels': ('Brussels', 1, 'below'), 'Antwerpen': ('Antwerp', 1, 'below'), 'Gent': ('Ghent', 1, 'below'),
     'Liège': ('Liège', 1, 'below'), 'Brugge': ('Bruges', 2, 'left'), 'Charleroi': ('Charleroi', 2, 'right'),
@@ -262,7 +266,10 @@ def main(src, out):
         if p.get('name') in PLACES and p.get('adm0_a3') in COUNTRIES:
             label, rank, side = PLACES[p['name']]
             gap = {'Ghent': 24}.get(label, 5) if side == 'below' else 0   # Ghent's shop cluster sits on the city point
-            feats.append({'type': 'Feature', 'properties': {'name': label, 'rank': rank, 'side': side, 'gap': gap, 'iso': p['adm0_a3']},
+            props = {'name': label, 'rank': rank, 'side': side, 'gap': gap, 'iso': p['adm0_a3']}
+            if label in OWN:
+                props['own'] = OWN[label]
+            feats.append({'type': 'Feature', 'properties': props,
                           'geometry': {'type': 'Point', 'coordinates': rnd(f['geometry']['coordinates'])}})
     feats.sort(key=lambda f: (f['properties']['rank'], f['properties']['name']))
     write(out, 'places', feats)

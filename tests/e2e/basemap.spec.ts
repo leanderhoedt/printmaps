@@ -47,6 +47,13 @@ test("Belgium's sheet loads no street tile", async ({ page }, info) => {
   // Zoomed out to the country the sheet alone draws: no street tile, no OSM credit.
   expect(tiles).toEqual([])
   await expect(map(page).locator(".maplibregl-ctrl-attrib")).not.toContainText("OpenStreetMap")
+  // Towns keep their own names beneath the English ones (owner ruling of 2026-11-09).
+  await expect(map(page).locator(".map-label", { hasText: /^Antwerp/ })).toHaveText(
+    "AntwerpAntwerpen",
+  )
+  await expect(map(page).locator(".map-label", { hasText: /^Brussels/ })).toHaveText(
+    "BrusselsBruxelles - Brussel",
+  )
 })
 
 test("a street-tile outage keeps the map and the list: the sheet stays underneath", async ({

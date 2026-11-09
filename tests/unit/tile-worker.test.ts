@@ -80,11 +80,15 @@ describe("the tile Worker (D-057)", () => {
     expect((await get("/ghent-z12/3/9/0.mvt")).status).toBe(404) // no such tile at zoom 3
     expect((await get("/belgium-19990101.json")).status).toBe(404)
     expect((await get("/../secret.pmtiles")).status).toBe(404)
+    expect((await get("/ghent-z12/012/2090/1370.mvt")).status).toBe(404) // one address per tile
+    const head = await get(TILE, { method: "HEAD", headers: { origin: SITE } })
+    expect(head.status).toBe(200)
   })
 
   it("draws only on the atlas's own origins", async () => {
     const { get } = setup()
     expect((await get(TILE, { headers: { origin: "https://other.example" } })).status).toBe(403)
+    expect((await get(TILE, { headers: { origin: "null" } })).status).toBe(403) // a sandboxed or file page
     const direct = await get(TILE, {})
     expect(direct.status).toBe(200) // no Origin: not a page of another site
     expect(direct.headers.get("access-control-allow-origin")).toBeNull()
@@ -104,10 +108,12 @@ describe("the tile Worker (D-057)", () => {
   })
 
   it("rereads an archive replaced under the same name, and fails closed with a 503 that is never cached", async () => {
-    const { get, state } = setup()
+    const { get, state, reads } = setup()
     expect((await get("/ghent-z12.json")).status).toBe(200)
     state.etag = "v2" // the object changed since its header was read
+    const before = reads.length
     expect((await get(TILE)).status).toBe(200)
+    expect(reads.slice(before).some((r) => r.offset === 0)).toBe(true) // its header read again
     const error = vi.spyOn(console, "error").mockImplementation(() => {})
     const broken = setup()
     broken.state.etag = "v2"
@@ -120,10 +126,18 @@ describe("the tile Worker (D-057)", () => {
     expect(error).toHaveBeenCalledWith(
       "Tiles unavailable",
       "ghent-z12",
-      "12",
-      "2090",
-      "1370",
+      "12/2090/1370",
       expect.any(String),
     )
+  })
+
+  it("answers a health check from the bucket itself, never from the cache", async () => {
+    const { get, state, stored } = setup()
+    expect((await get("/ghent-z12/health", {})).status).toBe(200)
+    expect((await get("/belgium-19990101/health", {})).status).toBe(404)
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    state.fail = true
+    expect((await get("/ghent-z12/health", {})).status).toBe(503)
+    expect(stored.size).toBe(0)
   })
 })

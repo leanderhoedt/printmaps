@@ -206,8 +206,15 @@ function clusterListContent(shops: MapShop[], choose: (shop: MapShop) => void, m
 
 /** Country, sea and place names: HTML labels, so no glyph server. Decorative. */
 function addLabels(map: MapLibreMap, signal: AbortSignal) {
-  const label = (text: string, at: LngLatLike, anchor: "left" | "right" | "top" | "center") => {
+  const label = (
+    text: string,
+    at: LngLatLike,
+    anchor: "left" | "right" | "top" | "center",
+    own?: string,
+  ) => {
     const el = element("span", "map-label", text)
+    // A town's own name beneath its English one (owner ruling of 2026-11-09), as the street tiles do (townName).
+    if (own) el.append(element("span", "map-label-own", own))
     el.setAttribute("aria-hidden", "true")
     el.dataset.sheetLabel = "" // hidden from street zoom, where the tiles name places (ticket 22)
     new Marker({ element: el, anchor }).setLngLat(at).addTo(map)
@@ -215,7 +222,7 @@ function addLabels(map: MapLibreMap, signal: AbortSignal) {
   for (const l of MAP_LABELS) label(t.labels[l.key], l.at, "center")
   type Places = {
     features: {
-      properties: { name: string; side?: string }
+      properties: { name: string; side?: string; own?: string }
       geometry: { coordinates: [number, number] }
     }[]
   }
@@ -227,6 +234,7 @@ function addLabels(map: MapLibreMap, signal: AbortSignal) {
           f.properties.name,
           f.geometry.coordinates,
           f.properties.side === "left" ? "right" : f.properties.side === "below" ? "top" : "left",
+          f.properties.own,
         )
     })
     .catch(() => {}) // names are decoration: without them the map still works
