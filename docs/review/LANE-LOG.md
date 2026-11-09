@@ -2223,3 +2223,14 @@ Content: `pnpm secrets:scan` flagged `tests/unit/tile-worker.test.ts:21` in the 
 | Review | One reviewer: a real false positive; parity with the earlier fingerprints (inline allow) added. |
 | Landed | By `but land gitleaks-tile-fixture --yes` after `but pull --check` |
 
+## t92-other-data
+
+Content: ticket 92 follow-up, D-059 (owner ruling of 2026-11-09): other personal data is decided by a manual review with a defined result; migration 0027; the editor's form; privacy notice, retention (backups and restore procedure), FR-052.7, docs/05; ingestion criteria in tickets 50, 52, 57; the restore drill in 66.
+
+| Field | Value |
+|---|---|
+| Commits | the build commit and three review-fix commits |
+| Checks (2026-11-09, Claude, Node 24.14.1) | `pnpm typecheck`, `pnpm lint`, `pnpm format:check` 0; `pnpm test` 415 passed; `pnpm test:integration` 269 passed; `pnpm test:db` PASS; `pnpm secrets:scan` no leaks; e2e personal-detail, removal, report and owner publishing journeys 5 passed (`--no-deps`), admin pages at 1440 and 390 3 passed; 0027 re-applied from the file on the local database |
+| Review | Three rounds, two axes. Round 1 highs fixed: a value named under "other" stayed in the public email or phone; the restore promise could not be kept. Mediums fixed over rounds 1–3: the specificity and business-word guards (any place, aliases, specialties), town only on hidden listings, a durable mark and minimal audit evidence, FR-052.7 and docs/05, claims and suggestions scrubbed, the restore procedure into a new branch, narrower policies. No critical or high open. |
+| Landed | By `but land t92-other-data --yes` after `but pull --check` |
+
