@@ -18,7 +18,7 @@
   },
   "claimNotApproved": {
     "subject": "About your claim for {shop}",
-    "body": "An editor reviewed your request to manage the listing of {shop} and did not approve it.\n\nReason: {reason}\n\nTo try again, claim the listing again from its page and choose other evidence: {link}"
+    "body": "An editor reviewed your request to manage the listing of {shop} and did not approve it.\n\nReason: {reason}\n\nIf the listing is still open to claims, you can claim it from its page once more, with other evidence: {link}\n\nIf you think the decision is wrong, write to us from the contact page on Print Shop Atlas."
   },
   "ownershipEnded": {
     "subject": "About {shop} on Print Shop Atlas",
@@ -75,7 +75,7 @@
     "body": "An editor decided to keep the listing of {shop} on Print Shop Atlas. Their reason: {reason}\n\nIf you think this is wrong, write to us from the contact page on Print Shop Atlas."
   },
   "inactiveAccount": {
-    "subject": "Your Print Shop Atlas account will be deleted from {date}",
-    "body": "You have not signed in to Print Shop Atlas for nearly two years. We keep accounts only while they are used, so your account will be deleted from {date}: your sign-in, and your role on any listing you manage. The listings themselves stay.\n\nTo keep your account, sign in before {date}:\n\n{link}\n\nIf you no longer need it, there is nothing to do."
+    "subject": "Your Print Shop Atlas account will be deleted after {date}",
+    "body": "You have not signed in to Print Shop Atlas for nearly two years. We keep accounts only while they are used, so your account will be deleted after {date}: your sign-in, and your role on any listing you manage. The listings themselves stay.\n\nTo keep your account, sign in before {date}:\n\n{link}\n\nIf you no longer need it, there is nothing to do."
   }
 }

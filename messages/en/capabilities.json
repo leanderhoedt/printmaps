@@ -3,8 +3,8 @@
   "finishing": "Finishing",
   "title": "{capability} print shops",
   "ogTitle": "{capability} print shops: {brand}",
-  "countOne": "1 listed shop offers it, in-house or through a partner",
-  "countMany": "{n} listed shops offer it, in-house or through a partner",
-  "none": "No published shop offers it yet.",
+  "countOne": "1 shop listed with it",
+  "countMany": "{n} shops listed with it",
+  "none": "No published shop is listed with it yet.",
   "draftDefinition": "Draft definition, not yet approved"
 }

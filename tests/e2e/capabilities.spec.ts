@@ -25,7 +25,7 @@ test("Digital lists the shops that list it, in the search's own order, under its
   await expect(page.getByText("Draft definition, not yet approved")).toBeVisible() // demo mode (D-035)
   const expected = await api(request, "process=digital&pageSize=50")
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(
-    `${expected.total} listed shops offer it, in-house or through a partner`,
+    `${expected.total} shops listed with it`,
   )
   const names = await page.locator("[data-shop-card] h3").allTextContents()
   expect(names).toEqual(expected.items.map((i) => i.name)) // FR-011: no editorial boost, the search's order
@@ -38,9 +38,7 @@ test("a card leads with the page's capability and how the shop does it, even whe
 }, info) => {
   once(info)
   await page.goto("/capabilities/die_cutting")
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText(
-    "1 listed shop offers it, in-house or through a partner",
-  )
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText("1 shop listed with it")
   await expect(page.getByText("Sorted by name, never by payment.")).toBeVisible()
   const first = page.locator("[data-shop-card] ul > li").first()
   await expect(first).toContainText("Die cutting")
