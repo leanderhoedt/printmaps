@@ -13,7 +13,10 @@ export const PRIMARY_NAV: NavItem[] = [
 ]
 export const FOOTER_NAV: NavItem[] = [
   { href: "/methodology", label: messages.footer.methodology },
+  { href: "/privacy", label: messages.footer.privacy }, // ticket 60
+  { href: "/terms", label: messages.footer.terms }, // ticket 60
   { href: "/methodology#corrections", label: messages.footer.corrections },
+  { href: "/contact", label: messages.footer.contact }, // ticket 60 (FR-002)
   { href: "/press", label: messages.footer.press },
   { href: "/removal", label: messages.footer.removal }, // ticket 47 (FR-052.1)
 ]

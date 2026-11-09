@@ -7,5 +7,17 @@
   "errorLede": "Nothing you did caused this. Please try again.",
   "errorAction": "Try again",
   "unavailable": "Print Shop Atlas is temporarily unavailable. Please try again in a minute.",
-  "notFoundExplore": "Start from Explore"
+  "notFoundExplore": "Start from Explore",
+  "contact": {
+    "title": "Contact",
+    "lede": "Write to the team behind Print Shop Atlas.",
+    "emailLabel": "Email",
+    "pending": "The contact address is added before the atlas opens to the public.",
+    "routesTitle": "Faster for listings",
+    "correction": "To correct a listing, use “Suggest a correction” on its page.",
+    "removal": "To ask for a listing’s removal, or for your data in it to be changed or removed:",
+    "removalLink": "Removal and privacy requests",
+    "press": "For journalists: the press kit.",
+    "pressLink": "Press"
+  }
 }
