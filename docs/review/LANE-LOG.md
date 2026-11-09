@@ -2013,3 +2013,19 @@ Content: ticket 12 (`.scratch/atlas-v1/issues/12-text-search-ranking.md`), disco
 
 Changed tests: `tests/integration/discovery.test.ts` (+8 text cases, the column list), `tests/unit/discovery-query.test.ts` (+5 text cases, cursor cases), `tests/e2e/explore.spec.ts` (+2, the new label), `tests/e2e/api.spec.ts` (text limits, text pages, alias and misspelling), `tests/e2e/pages.spec.ts` (the cursor format), `tests/e2e/editorial.spec.ts` (the methodology step).
 
+## owner-decisions-1109
+
+Content: the owner's decisions of 2026-11-09 and the taxonomy decision table (records only, no code).
+
+- `docs/DECISIONS.md` D-051 (Show more), D-052 (one personal detail), D-053 (privacy routes), D-054 (owner-update date), D-055 (PREPTA's free checker as the panel's destination, quoted verbatim from prepta.app), D-056 (Claude's word-start text tier, for veto).
+- FR-052.7 and the spec §5 routes table amended; docs/05 bullet for one personal detail.
+- Tickets 91 (Show more), 92 (one personal detail), 93 (owner-update date: mostly built in 48), all P0 and in the launch gate; ticket 56's hand-off with the panel draft; ticket 03's pointer to the table.
+- `docs/review/TAXONOMY-DECISION-TABLE.md`: 36 terms and 2 groups, each with id, EN/NL/FR labels, meaning, synonyms, includes and excludes, kind and a decision box, six open questions first (drafted by a subagent from the YAML and the 2026-10-31 rulings, reviewed).
+
+| Field | Value |
+|---|---|
+| Commits | the records commit, D-056, the review fixes |
+| Checks (2026-11-09, Claude) | `prettier --check` on the changed files 0; `python3 docs/review/tools/check-tickets.py` reports only ticket 90's three known errors (its priority waits for the owner), as on main. |
+| Review | One reviewer for both axes (records only). Two highs, fixed: FR-052 still read as whole-listing only (FR-052.7 added); the checker failed (91–93 not in the launch gate, generated sections stale; `--write` run). Mediums fixed: ticket 93 was mostly built in 48 (reframed; the "confirm details" path recorded as an owner question); D-053 left spec §5 unchanged (amended); D-055 paraphrased PREPTA's page (verbatim now, both pages); the cutting rule contradicted itself (tool terms vs the kiss depth, one rule); Q1 and Q3 change rulings (marked as amendments). Lows fixed: D-051's "where applicable"; ticket 91's SEO criterion; the keyed-hash block marked as Claude's design and added to legal review; ticket 92's business-data rejection test; ticket 93's source-verification date; the table's approval wording for aliases. Not changed: the table's length (one row per term with every field the owner asked for). |
+| Landed | By `but land owner-decisions-1109 --yes` after `but pull --check` |
+
