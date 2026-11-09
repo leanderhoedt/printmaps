@@ -41,6 +41,7 @@ const place = (
 })
 const DISTANCE_CURSOR: Cursor = {
   by: "distance",
+  tier: null,
   distanceM: 4698.2,
   nameKey: "demo quick print 10",
   id: "d0000000-0000-4000-8000-000000000010",
@@ -48,11 +49,13 @@ const DISTANCE_CURSOR: Cursor = {
 }
 const NAME_CURSOR: Cursor = {
   by: "name",
+  tier: null,
   distanceM: null,
   nameKey: "demo copy shop 07",
   id: DISTANCE_CURSOR.id,
   at: 2,
 }
+const TEXT_CURSOR: Cursor = { ...DISTANCE_CURSOR, by: "relevance", tier: 2 }
 const PLACES: PlaceNames[] = [
   place("ghent", "Ghent", ["9000"], { name_nl: "Gent", name_fr: "Gand" }),
   place("brussels", "Brussels", ["1000"], { name_nl: "Brussel", name_fr: "Bruxelles" }),
@@ -210,6 +213,7 @@ describe("sort, page size and cursor", () => {
     for (const cursor of [
       DISTANCE_CURSOR,
       NAME_CURSOR,
+      TEXT_CURSOR,
       { ...DISTANCE_CURSOR, distanceM: 0.1 + 0.2 },
     ]) {
       const text = encodeCursor(cursor)
@@ -226,14 +230,21 @@ describe("sort, page size and cursor", () => {
       "%%%",
       "x".repeat(600),
       forge("not an array"),
-      forge(["distance", "4698", "demo", DISTANCE_CURSOR.id, 50]), // distance as text
-      forge(["distance", -1, "demo", DISTANCE_CURSOR.id, 50]),
-      forge(["name", null, "Demo <b>", DISTANCE_CURSOR.id, 2]), // not a normalised name
-      forge(["name", null, "demo", DISTANCE_CURSOR.id, 2]) + "x".repeat(4096), // too long
-      forge(["name", null, "demo", "1; drop table shops", 2]),
-      forge(["name", null, "demo", DISTANCE_CURSOR.id, 0]),
-      forge(["name", null, "demo", DISTANCE_CURSOR.id, 2.5]),
-      forge(["rating", null, "demo", DISTANCE_CURSOR.id, 2]),
+      forge(["distance", 4698, "demo", DISTANCE_CURSOR.id, 50]), // ticket 15's, without a tier
+      forge(["distance", "4698", "demo", DISTANCE_CURSOR.id, 50, null]), // distance as text
+      forge(["distance", -1, "demo", DISTANCE_CURSOR.id, 50, null]),
+      forge(["name", null, "Demo <b>", DISTANCE_CURSOR.id, 2, null]), // not a normalised name
+      forge(["name", null, "demo", DISTANCE_CURSOR.id, 2, null]) + "x".repeat(4096), // too long
+      forge(["name", null, "demo", "1; drop table shops", 2, null]),
+      forge(["name", null, "demo", DISTANCE_CURSOR.id, 0, null]),
+      forge(["name", null, "demo", DISTANCE_CURSOR.id, 2.5, null]),
+      forge(["rating", null, "demo", DISTANCE_CURSOR.id, 2, null]),
+      // Ticket 12: a match tier, 0 to 3, in relevance order only.
+      forge(["relevance", 4698, "demo", DISTANCE_CURSOR.id, 2, null]),
+      forge(["relevance", 4698, "demo", DISTANCE_CURSOR.id, 2, 4]),
+      forge(["relevance", 4698, "demo", DISTANCE_CURSOR.id, 2, 1.5]),
+      forge(["relevance", 4698, "demo", DISTANCE_CURSOR.id, 2, "0"]),
+      forge(["distance", 4698, "demo", DISTANCE_CURSOR.id, 2, 1]),
     ])
       expect(decodeCursor(text), text.slice(0, 40)).toBeNull()
   })
@@ -268,6 +279,7 @@ describe("parseApiQuery", () => {
     expect(api("place=Gent")).toEqual({
       search: {
         place: "ghent",
+        text: undefined,
         radiusKm: 15,
         sort: "relevance",
         pageSize: 50,
@@ -292,11 +304,11 @@ describe("parseApiQuery", () => {
   })
 
   it("names unknown, inherited and repeated parameters, once each", () => {
-    expect(params("__proto__=x&constructor=y&toString=z&q=riso")).toEqual([
+    expect(params("__proto__=x&constructor=y&toString=z&query=riso")).toEqual([
       "__proto__",
       "constructor",
       "toString",
-      "q",
+      "query",
     ])
     const repeated = api("pageSize=5&pageSize=6")
     expect(repeated).toEqual({
@@ -487,5 +499,90 @@ describe("the view in the link", () => {
     const view: Box = [3.686, 51.029, 3.764, 51.079]
     expect(boxKm2(view)).toBeLessThan(39)
     expect(boxKm2(zoomToInclude(view, 156))).toBeGreaterThanOrEqual(39)
+  })
+})
+
+// Ticket 12 (FR-006, FR-011, TEST-SEAMS S1): one box for places and shop names. A place it names is the place; other
+// text searches names and aliases, and is part of the link; text the search cannot use is reported.
+describe("text", () => {
+  it("is the place when it names one, so equal searches share a link", () => {
+    for (const q of ["Gand", "9000", " ghent "])
+      expect(parseQuery({ q }, PLACES), q).toEqual({
+        query: { place: "ghent" },
+        suggestions: [],
+        dropped: false,
+      })
+    expect(parseQuery({ q: "Gand", within: "60" }, PLACES).query).toEqual({
+      place: "ghent",
+      within: 60,
+    })
+  })
+
+  it("searches names otherwise, with the places it could also mean, and round-trips", () => {
+    expect(parseQuery({ q: "  Démo   Imprimerie " }, PLACES)).toEqual({
+      query: { q: "Démo Imprimerie" },
+      suggestions: [],
+      dropped: false,
+    })
+    expect(parseQuery({ q: "Bru" }, PLACES)).toMatchObject({
+      query: { q: "Bru" },
+      suggestions: ["bruges", "brussels"],
+    })
+    // With a place, the text searches names there.
+    const query: DiscoveryQuery = { place: "ghent", q: "riso", sort: "name" }
+    expect(serializeQuery(query)).toBe("place=ghent&q=riso&sort=name")
+    expect(
+      parseQuery(Object.fromEntries(new URLSearchParams(serializeQuery(query))), PLACES).query,
+    ).toEqual(query)
+    expect(searchFor({ q: "riso" })).toMatchObject({ text: "riso", radiusKm: 15 })
+  })
+
+  it("drops text over 100 characters or without two letters or digits: wildcards search nothing", () => {
+    expect(parseQuery({ q: "a".repeat(100) }, PLACES).query).toEqual({ q: "a".repeat(100) })
+    for (const q of ["a".repeat(101), "%", "%%%%", "_", "a%", "*_*", "''"])
+      expect(parseQuery({ q }, PLACES), q).toMatchObject({ query: {}, dropped: true })
+    expect(parseQuery({ q: "  " }, PLACES)).toEqual({ query: {}, suggestions: [], dropped: false })
+  })
+
+  it("keeps a relevance cursor only with text, and a distance one only without", () => {
+    const text = encodeCursor(TEXT_CURSOR)
+    expect(parseQuery({ q: "riso", cursor: text }, PLACES).query).toEqual({
+      q: "riso",
+      cursor: TEXT_CURSOR,
+    })
+    expect(parseQuery({ cursor: text }, PLACES)).toMatchObject({ query: {}, dropped: true })
+    const distance = encodeCursor(DISTANCE_CURSOR)
+    expect(parseQuery({ q: "riso", cursor: distance }, PLACES)).toMatchObject({
+      query: { q: "riso" },
+      dropped: true,
+    })
+    expect(
+      parseQuery({ q: "riso", sort: "name", cursor: encodeCursor(NAME_CURSOR) }, PLACES).query,
+    ).toMatchObject({
+      cursor: NAME_CURSOR,
+    })
+  })
+
+  it("is q on /api/shops: a 400 over 100 characters or without two letters or digits", () => {
+    const api = (query: string) => parseApiQuery(new URLSearchParams(query), PLACES)
+    expect(api("q=riso")).toMatchObject({ search: { text: "riso", sort: "relevance" } })
+    expect(
+      api(`q=${encodeURIComponent("Démo Imprimerie")}&cursor=${encodeCursor(TEXT_CURSOR)}`),
+    ).toMatchObject({
+      search: { text: "Démo Imprimerie", cursor: TEXT_CURSOR },
+    })
+    for (const q of ["a".repeat(101), "%25%25", "_", "%25", ""])
+      expect(api(`q=${q}`), q).toEqual({
+        issues: [
+          {
+            param: "q",
+            message:
+              "q takes a shop name or alias of at most 100 characters, with at least two letters or digits.",
+          },
+        ],
+      })
+    expect(api(`cursor=${encodeCursor(TEXT_CURSOR)}`)).toMatchObject({
+      issues: [{ param: "cursor" }],
+    })
   })
 })

@@ -60,7 +60,9 @@ test("answers 400 for every limit and malformed value, naming the parameter and 
     ["process=<script>", "process"], // an unknown facet value (TEST-SEAMS S1)
     ["region=atlantis", "region"],
     ["inHouse=yes", "inHouse"],
-    ["q=riso", "q"], // nor text search (ticket 12)
+    [`q=${"a".repeat(101)}`, "q"], // text search (ticket 12): at most 100 characters
+    ["q=%25%25", "q"], // and no run of wildcards
+    ["q=_", "q"],
     ["pageSize=5&pageSize=6", "pageSize"],
     ["cursor=garbage", "cursor"],
     ["place=ghent&cursor=' or 1=1 --", "cursor"],
@@ -135,6 +137,8 @@ test("cursor pages concatenate to the whole list without a repeat or a gap, in e
     "place=ghent&radiusKm=all&sort=name",
     "sort=name",
     "",
+    "q=print", // ticket 12: the text tier joins the cursor
+    "q=print&place=ghent&sort=distance",
   ]) {
     const all = await ok(request, query)
     const pages = await walk(request, `${query}&pageSize=2`)
@@ -145,6 +149,17 @@ test("cursor pages concatenate to the whole list without a repeat or a gap, in e
     expect(pages.every((p) => p.total === all.total)).toBe(true)
     expect(pages.at(-1)!.nextCursor).toBeNull()
   }
+})
+
+test("finds a shop by name or alias, best match first; a cursor without the text is refused (ticket 12)", async ({
+  request,
+}) => {
+  const names = async (query: string) => (await ok(request, query)).items.map((i) => i.name)
+  expect((await names(`q=${encodeURIComponent("Démo Imprimerie")}`))[0]).toBe("Demo Imprimerie 11") // its alias
+  expect(await names("q=Demo%20Drukkerj")).toEqual(["Demo Drukkerij 12"]) // a misspelling
+  expect(await names("q=Dmeo%20Drkkrj")).toEqual([])
+  const print = await ok(request, "q=print&pageSize=2")
+  expect((await get(request, `cursor=${print.nextCursor}`)).status).toBe(400)
 })
 
 test("filters like Explore: a group, a member named on its own, OR within and AND across (ticket 13)", async ({

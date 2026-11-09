@@ -49,6 +49,7 @@ FR-014 lets a listing hide its exact location (`location_precision=city` or `hid
    - Land area must be > 0 (constraint + test); otherwise the listing cannot be city-level.
    - The rule is unbiased in expectation under the model and gives no free distance of 0. At the centre it equals 2R/3; far away it converges to `d`.
 3. **Order** (reqs 5–6): text-relevance tier, then ranking distance, then normalised name, then `id`.
+   - *Text tiers (amended 2026-11-09, ticket 12, migration 0022):* 0 the whole name or an alias, 1 its start, 2 the start of one of its words, 3 trigram similarity ≥ 0.3, each after accent and case folding (`name_key`). Tier 2 refines FR-011's "prefix" for names that do not begin with the word typed ("riso" finds "Demo Riso Studio 02", which whole-name similarity, 0.25, misses); it adds no input (the name and aliases already are) and ranks below a whole-name prefix, so exact > prefix > trigram holds. With text, only matching listings are listed and counted. The text is compared as a value (never a `LIKE` pattern), at least 2 and at most 100 characters after folding.
    - Precision is **not a weighting input**. It only selects which public geometry is measured.
    - Claims, PREPTA relationship, payment, media and ownership are never inputs.
 4. **Display** (req. 4): the shown distance equals the ranking distance, so displayed numbers are in sort order. For city/hidden listings it reads "≈ X km · approximate (city-level location)". It never implies the shop's own position. There is no area circle.

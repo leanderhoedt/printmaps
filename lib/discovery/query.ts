@@ -2,7 +2,7 @@ import { findPlace, type PlaceNames } from "@/lib/places"
 
 // The Explore query as a URL (ticket 08, FR-008, TEST-SEAMS S1), with its filters (13) and pages (15). Every search
 // surface parses and serialises through here, so a link reproduces its results; /api/shops reads the same search
-// strictly in api-query.ts. No dependencies: client components use it too. Text (12) adds its own keys.
+// strictly in api-query.ts. No dependencies: client components use it too. Text (12) is `q`.
 
 /**
  * How far a place search reaches (ticket 89, D-045): the place's own shops plus those within this many km of its
@@ -12,20 +12,32 @@ export const SCOPES = [15, 30, 60, "all"] as const
 export type Scope = (typeof SCOPES)[number]
 export const DEFAULT_SCOPE = 15 satisfies Scope
 
-/** The list order (ticket 15, COMPONENT-STATES §2). Relevance is the default; until text search (12) adds its tier it
- * is the distance order. Distance needs a place. */
+/** The list order (ticket 15, COMPONENT-STATES §2). Relevance is the default: with text, how well the name matches
+ * first (ticket 12), then the distance order. Distance needs a place. */
 export const SORTS = ["relevance", "distance", "name"] as const
 export type Sort = (typeof SORTS)[number]
 export const PAGE_SIZE = 50 // FR-046: the most rows one page or API call returns
-/** The order a sort pages through: name, or ranking distance for relevance and distance alike. */
-export const orderOf = (sort: Sort) => (sort === "name" ? "name" : "distance")
+/** The order a sort pages through: name; the text's match tier, then distance, for relevance with text; else distance. */
+export const orderOf = (sort: Sort, text?: string) =>
+  sort === "name" ? "name" : sort === "relevance" && text ? "relevance" : "distance"
+
+/** The longest text a search takes (TEST-SEAMS S1: 101 characters is a 400 on /api/shops). */
+export const MAX_TEXT = 100
+/**
+ * Text a search can use (ticket 12): at most MAX_TEXT characters, with at least two letters or digits, so a run of
+ * wildcards or punctuation searches nothing. The database compares it as a value, never as a pattern.
+ */
+export const isSearchText = (text: string) =>
+  text.length <= MAX_TEXT && (text.match(/[\p{L}\p{N}]/gu)?.length ?? 0) >= 2
 
 /**
- * Where the next page starts (ticket 15): the last row's order keys (ranking distance in metres, none without a place
- * or in name order; normalised name; id) and how many rows came before the next page, for its numbering.
+ * Where the next page starts (ticket 15): the last row's order keys (the text's match tier in relevance order with
+ * text, else none; ranking distance in metres, none without a place or in name order; normalised name; id) and how many
+ * rows came before the next page, for its numbering.
  */
 export type Cursor = {
   by: ReturnType<typeof orderOf>
+  tier: number | null
   distanceM: number | null
   nameKey: string
   id: string
@@ -126,6 +138,7 @@ export function filterIds(facets: FacetOptions, key: FilterKey): { id: string; l
 /** One search, as the list, the map and /api/shops run it (tickets 13 and 15). */
 export type Search = {
   place?: string // a gazetteer slug; without one, nothing is scoped and the order is by name
+  text?: string // a shop name or alias (ticket 12): only matching shops, and relevance orders by how well
   radiusKm: number | null // how far a place search reaches; null: everywhere
   sort: Sort
   pageSize: number
@@ -139,6 +152,7 @@ export type Search = {
 
 export type DiscoveryQuery = {
   place?: string // a gazetteer slug
+  q?: string // the search box's text when it names no place (ticket 12)
   within?: Scope // only with a place; absent means DEFAULT_SCOPE
   sort?: Exclude<Sort, "relevance"> // absent means relevance
   pageSize?: number // 1 to 49; absent means PAGE_SIZE
@@ -161,7 +175,7 @@ export type ParsedQuery = {
   query: DiscoveryQuery
   /** What the visitor typed when it is not one known place. */
   placeInput?: string
-  /** Places the input could mean, by slug, when it is ambiguous. */
+  /** Places the input could mean, by slug, when it is ambiguous (for text, places it could also mean). */
   suggestions: string[]
   /** Some parameters were malformed or unknown and were skipped (COPY §5 "Malformed link"). */
   dropped: boolean
@@ -171,6 +185,7 @@ type SearchParams = Record<string, string | string[] | undefined>
 const MULTI = new Set<string>([...FACETS, "region"]) // may repeat: one parameter per chosen value
 const KNOWN = new Set([
   "place",
+  "q",
   "within",
   "sort",
   "pageSize",
@@ -198,7 +213,17 @@ export function parseQuery(
     if (!KNOWN.has(key) || (!MULTI.has(key) && Array.isArray(value) && value.length > 1))
       parsed.dropped = true
   }
-  const raw = [params.place].flat()[0]?.trim()
+  let raw = [params.place].flat()[0]?.trim()
+  // Ticket 12: the search box. A place it names is the place (FR-006 precedence: place, then name text); other text
+  // searches names and aliases, with any places it could mean as suggestions.
+  let text = [params.q].flat()[0]?.trim().replace(/\s+/g, " ")
+  if (text && !raw && text.length <= MAX_PLACE) {
+    const resolved = findPlace(text, places)
+    if (resolved.place) [raw, text] = [text, undefined]
+    else parsed.suggestions = resolved.suggestions
+  }
+  if (text && isSearchText(text)) parsed.query.q = text
+  else if (text) parsed.dropped = true
   // A scope only means something for a place search; one the page does not offer is reported.
   const scope =
     params.within === undefined ? undefined : SCOPES.find((s) => String(s) === params.within)
@@ -255,7 +280,8 @@ export function parseQuery(
   }
   if (params.cursor !== undefined) {
     const cursor = typeof params.cursor === "string" ? decodeCursor(params.cursor) : null
-    if (cursor?.by === orderOf(parsed.query.sort ?? "relevance")) parsed.query.cursor = cursor
+    if (cursor?.by === orderOf(parsed.query.sort ?? "relevance", parsed.query.q))
+      parsed.query.cursor = cursor
     else parsed.dropped = true
   }
   return parsed
@@ -267,6 +293,7 @@ export function serializeQuery(query: DiscoveryQuery): string {
   if (query.place) params.set("place", query.place)
   if (query.place && query.within && query.within !== DEFAULT_SCOPE)
     params.set("within", String(query.within))
+  if (query.q) params.set("q", query.q)
   for (const key of FILTER_KEYS) for (const value of query[key] ?? []) params.append(key, value)
   if (query.inHouse) params.set("inHouse", "1")
   if (query.bbox) params.set("bbox", roundBox(query.bbox).join(","))
@@ -282,8 +309,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const NAME_KEY = /^[a-z0-9 ]*$/ // search_shops' normalised name: lower-case ASCII letters, digits and spaces
 
 /** A cursor as URL-safe text (base64url of its keys). */
-export function encodeCursor({ by, distanceM, nameKey, id, at }: Cursor): string {
-  return btoa(JSON.stringify([by, distanceM, nameKey, id, at]))
+export function encodeCursor({ by, tier, distanceM, nameKey, id, at }: Cursor): string {
+  return btoa(JSON.stringify([by, distanceM, nameKey, id, at, tier]))
     .replaceAll("+", "-")
     .replaceAll("/", "_")
     .replaceAll("=", "")
@@ -294,9 +321,16 @@ export function decodeCursor(text: string): Cursor | null {
   if (!text || text.length > 4096 || !/^[A-Za-z0-9_-]+$/.test(text)) return null
   try {
     const value: unknown = JSON.parse(atob(text.replaceAll("-", "+").replaceAll("_", "/")))
-    if (!Array.isArray(value) || value.length !== 5) return null
-    const [by, distanceM, nameKey, id, at] = value as unknown[]
-    if (by !== "distance" && by !== "name") return null
+    if (!Array.isArray(value) || value.length !== 6) return null
+    const [by, distanceM, nameKey, id, at, tier] = value as unknown[]
+    if (by !== "relevance" && by !== "distance" && by !== "name") return null
+    // A match tier (0 to 3, migration 0022) in relevance order only.
+    if (
+      by === "relevance"
+        ? !(Number.isInteger(tier) && (tier as number) >= 0 && (tier as number) <= 3)
+        : tier !== null
+    )
+      return null
     if (
       distanceM !== null &&
       !(typeof distanceM === "number" && Number.isFinite(distanceM) && distanceM >= 0)
@@ -310,7 +344,7 @@ export function decodeCursor(text: string): Cursor | null {
     )
       return null
     if (!Number.isInteger(at) || (at as number) < 1 || (at as number) > 100_000) return null
-    return { by, distanceM, nameKey, id, at: at as number }
+    return { by, tier: tier as number | null, distanceM, nameKey, id, at: at as number }
   } catch {
     return null
   }
@@ -332,6 +366,7 @@ export function searchFor(query: DiscoveryQuery, facets: FacetOptions = NO_FACET
   const regions = facets.region.filter((r) => query.region?.includes(r.id)).map((r) => r.label)
   return {
     place: query.place,
+    text: query.q,
     // In a view the view is the scope: the place still anchors the distance (ticket 20).
     radiusKm: query.bbox || scope === "all" ? null : scope,
     sort: query.sort ?? "relevance",

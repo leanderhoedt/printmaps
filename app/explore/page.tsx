@@ -80,8 +80,8 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   const anchor = places.find((p) => p.slug === parsed.query.place)
   const search = searchFor(parsed.query, facets)
   // Ticket 13: the filters as applied pills, each with a link that removes it; the rest of the search stays.
-  const { place, within, sort, pageSize, bbox } = parsed.query
-  const unfiltered = { place, within, sort, pageSize, bbox } // the view stays (ticket 20)
+  const { place, q, within, sort, pageSize, bbox } = parsed.query
+  const unfiltered = { place, q, within, sort, pageSize, bbox } // the text and the view stay (tickets 12, 20)
   const pills = [
     ...FILTER_KEYS.flatMap((key) =>
       (parsed.query[key] ?? []).map((id) => ({
@@ -125,7 +125,11 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
           .replace("{n}", String(total))
           .replace("{km}", String(km))
           .replace("{place}", anchor!.name_en)
-      : (total === 1 ? m.countOne : m.countMany).replace("{n}", String(total))
+      : q
+        ? (total === 1 ? m.textCountOne : m.textCountMany)
+            .replace("{n}", String(total))
+            .replace("{q}", q)
+        : (total === 1 ? m.countOne : m.countMany).replace("{n}", String(total))
   const everywhere = steps?.find((s) => s.scope === "all")?.total ?? total
   const markers = mapShops(shops, from)
   const next =
@@ -184,6 +188,12 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
         }
       })
     : []
+  // The empty state clears the filters when there are some, else the text (FR-006).
+  const clear = pills.length
+    ? { clearHref: exploreHref(unfiltered) }
+    : q
+      ? { clearHref: exploreHref({ ...unfiltered, q: undefined }), clearLabel: m.clearSearch }
+      : {}
   // An empty view widens to a view that counts a left-out place again, or doubles; near the widest view a search takes
   // it cannot, and Show all is the way out.
   const wider =
@@ -192,7 +202,9 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   const sortNote = !anchor
     ? view && parsed.query.sort !== "name"
       ? m.sortNote.replace("{anchor}", m.viewCentre)
-      : m.sortNoteNoPlace
+      : q && parsed.query.sort !== "name"
+        ? m.sortNoteText
+        : m.sortNoteNoPlace
     : (parsed.query.sort === "name"
         ? m.sortNoteName
         : parsed.query.sort === "distance"
@@ -202,12 +214,13 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
 
   return (
     <main id="main" className="page-container flex-1 pt-3 pb-12 md:py-16">
-      {/* Ticket 44: a search (its place, never sent, scopes the count) and each facet it filters by. */}
+      {/* Ticket 44: a search (its place, never sent, scopes the count; text is never sent either) and each facet it
+      filters by. */}
       <ActivityBeacon
         scope="explore"
         context={place ?? parsed.placeInput ?? ""}
         events={[
-          ...(place || parsed.placeInput
+          ...(place || q || parsed.placeInput
             ? [["search_performed", total ? "results" : "none"] as const]
             : []),
           ...FILTER_KEYS.filter((key) => parsed.query[key]?.length).map(
@@ -222,7 +235,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
       <p className="t-lede mt-4 max-w-reading max-md:hidden">{m.lede}</p>
       <div className="max-md:flex max-md:flex-wrap max-md:items-end max-md:gap-x-2 max-md:gap-y-3">
         <SearchForm
-          place={anchor?.name_en ?? parsed.placeInput ?? ""}
+          value={anchor?.name_en ?? q ?? parsed.placeInput ?? ""}
           className="max-md:mt-0 max-md:min-w-0 max-md:flex-1"
         />
         <div className="mt-6 grid gap-3 max-md:contents">
@@ -262,7 +275,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
         </div>
       </div>
 
-      {parsed.dropped || parsed.placeInput ? (
+      {parsed.dropped || parsed.placeInput || (q && parsed.suggestions.length) ? (
         <div className={cn(band, "mt-2 grid max-w-reading gap-2 text-(length:--fs-small)")}>
           {parsed.dropped ? <p>{m.malformed}</p> : null}
           {parsed.placeInput && parsed.suggestions.length ? (
@@ -280,6 +293,20 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
             </p>
           ) : parsed.placeInput ? (
             <p>{placeNotice(m.placeUnknown, parsed.placeInput)}</p>
+          ) : q && parsed.suggestions.length ? (
+            // Ticket 12: text that could also mean a place searches names, and offers the places.
+            <p>
+              {m.textPlaces}{" "}
+              {parsed.suggestions.slice(0, 5).map((slug, i) => (
+                <span key={slug}>
+                  {i ? ", " : ""}
+                  <Link href={exploreHref({ place: slug })} className="font-medium">
+                    {places.find((p) => p.slug === slug)?.name_en ?? slug}
+                  </Link>
+                </span>
+              ))}
+              ?
+            </p>
           ) : null}
         </div>
       ) : null}
@@ -388,7 +415,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                         </div>
                       </EmptyPanel>
                     ) : (
-                      <NoResults clearHref={pills.length ? exploreHref(unfiltered) : undefined} />
+                      <NoResults {...clear} />
                     )
                   ) : null}
                   <ol
@@ -493,7 +520,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
             </Button>
           </EmptyPanel>
         ) : (
-          <NoResults clearHref={pills.length ? exploreHref(unfiltered) : undefined} />
+          <NoResults {...clear} />
         )}
       </section>
     </main>

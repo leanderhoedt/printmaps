@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import exploreMessages from "@/messages/en/explore.json"
+import { MAX_TEXT } from "@/lib/discovery/query"
 import { cn } from "@/lib/utils"
 
 // Only the namespaces this module shows, so a client bundle carries no other strings (lib/messages.ts).
@@ -20,7 +21,8 @@ const messages = { explore: exploreMessages }
  */
 const m = messages.explore
 
-export function SearchForm({ place, className }: { place: string; className?: string }) {
+/** `value`: what the box shows, the searched place's name or the text (ticket 12: one box for places and shop names). */
+export function SearchForm({ value, className }: { value: string; className?: string }) {
   const [pending, setPending] = useState(false)
   useEffect(() => {
     const reset = () => setPending(false)
@@ -35,16 +37,16 @@ export function SearchForm({ place, className }: { place: string; className?: st
       className={cn("mt-8 grid max-w-reading gap-2", className)}
       onSubmit={() => setPending(true)}
     >
-      <Label htmlFor="place">{m.searchLabel}</Label>
+      <Label htmlFor="q">{m.searchLabel}</Label>
       <div className="flex flex-wrap gap-3">
         <Input
-          id="place"
-          name="place"
+          id="q"
+          name="q"
           type="search"
-          defaultValue={place}
+          defaultValue={value}
           placeholder={m.placeholder}
           autoComplete="off"
-          maxLength={80}
+          maxLength={MAX_TEXT}
           className="min-w-0 flex-1 basis-60 max-md:basis-0"
         />
         <Button type="submit" aria-busy={pending || undefined}>

@@ -1,6 +1,9 @@
-import { afterAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
-import { searchShops } from "../../lib/discovery/search"
+import { parseApiQuery } from "../../lib/discovery/api-query"
+import { parseQuery, searchFor, type Search } from "../../lib/discovery/query"
+import { scopeSteps, searchShops, viewCityLevel } from "../../lib/discovery/search"
+import { readGazetteer } from "../../lib/gazetteer"
 import { testDb } from "../support/db"
 
 // Ticket 08 (FR-006, FR-010, FR-011, FR-032, FR-049; ADR-0005; TEST-SEAMS S1) on the Neon schema (ticket 82): the
@@ -150,8 +153,9 @@ describe("Explore search (S1)", () => {
       "marker_lng",
       "name_key",
       "remaining",
+      "tier",
       "total",
-    ]) // and where the marker goes (ticket 11), and the keys and count a page needs (ticket 15)
+    ]) // and where the marker goes (ticket 11), the keys and count a page needs (ticket 15) and the text tier (12)
     const [count] = await db.asPublic(
       "select * from public.search_scope_counts('ghent', array[15])",
     )
@@ -646,5 +650,159 @@ describe("Results in a view (ticket 20)", () => {
       [bbox, ["digital"]],
     )
     expect(digital).toEqual([{ place: "Ghent", shops: 1 }]) // D10 reports digital, D14 nothing
+  })
+})
+
+// Ticket 12 (FR-006, FR-011 "with text", TEST-SEAMS S1): a name or alias finds the shop. Exact beats the start of the
+// name, which beats the start of one of its words, which beats trigram similarity ≥ 0.3; then distance, name and id, as
+// without text. Accents and case fold; wildcards are values. Labelled shops made for this file, removed afterwards.
+describe("Text search (ticket 12)", () => {
+  const GHENT = "a0000000-0000-4000-8000-000000000001"
+  const made: string[] = []
+  const shop = async (name: string, at?: [number, number], aliases: string[] = []) => {
+    const { rows } = await db.pools.admin.query<{ id: string }>(
+      `insert into public.shops (slug, name, aliases, place_id, location, location_precision, listing_status, is_demo)
+       values ($1, $2, $3, $4, case when $5::float8 is not null then extensions.st_point($5, $6, 4326)::extensions.geography end,
+               $7, 'published', true)
+       returning id`,
+      [
+        `t12-${made.length}-${Date.now()}`,
+        name,
+        aliases,
+        GHENT,
+        at?.[0] ?? null,
+        at?.[1] ?? null,
+        at ? "exact" : "city",
+      ],
+    )
+    made.push(rows[0]!.id)
+    return rows[0]!.id
+  }
+  let ids: Record<string, string> = {}
+  const run = (search: Partial<Search>) =>
+    searchShops({ radiusKm: null, sort: "relevance", pageSize: 50, ...search })
+  const names = async (search: Partial<Search>) => (await run(search)).shops.map((s) => s.name)
+
+  beforeAll(async () => {
+    ids = {
+      exact: await shop("Atelier Lettera", [3.735, 51.06]),
+      prefixFar: await shop("Atelier Lettera Zuid", [3.74, 51.03]),
+      prefixNear: await shop("Atelier Lettera Noord", [3.726, 51.055]),
+      word: await shop("Drukkerij Atelier Lettera", [3.725, 51.054]),
+      trigram: await shop("Ateljee Letera", [3.724, 51.054]),
+      twinA: await shop("Atelier Lettera Twin"),
+      twinB: await shop("Atelier Lettera Twin"),
+      alias: await shop("Studio Noord", undefined, ["Atelier Lettera Archief"]),
+    }
+  })
+  afterAll(async () => {
+    await db.asAdmin("delete from public.shops where id = any($1::uuid[])", [made])
+  })
+
+  it("exact beats prefix beats word start beats trigram; ties by distance, then name, then id (S1)", async () => {
+    const rows = (await run({ place: "ghent", text: "atelier LETTERA" })).shops
+    const [a, b] = [ids.twinA!, ids.twinB!].sort()
+    expect(rows.map((r) => r.id)).toEqual([
+      ids.exact,
+      // Prefix: the two exact shops by distance; the city-level twins (same distance, same name) by id; then Studio
+      // Noord, found by the start of its alias, city-level too: equal distance, so by its own name.
+      ids.prefixNear,
+      ids.prefixFar,
+      a,
+      b,
+      ids.alias,
+      ids.word,
+      ids.trigram,
+    ])
+    expect(rows.map((r) => r.distanceKm)).toSatisfy((d: (number | null)[]) =>
+      d.every((v) => v !== null),
+    )
+    // Identical across runs.
+    expect((await run({ place: "ghent", text: "atelier lettera" })).shops.map((r) => r.id)).toEqual(
+      rows.map((r) => r.id),
+    )
+  })
+
+  it("finds D11 through its alias Démo Imprimerie, with or without the accent (S1, fixture D11)", async () => {
+    for (const text of ["Démo Imprimerie", "demo imprimerie", "DEMO IMPRIMERIE"])
+      expect((await run({ text })).shops[0], text).toMatchObject({
+        id: D(11),
+        name: "Demo Imprimerie 11",
+      })
+  })
+
+  it("matches a misspelling within the threshold and not one below it", async () => {
+    expect(await names({ text: "Demo Drukkerj" })).toEqual(["Demo Drukkerij 12"]) // similarity 0.58
+    expect(await names({ text: "Dmeo Drkkrj" })).toEqual([]) // 0.08
+    expect(await names({ text: "riso" })).toEqual(["Demo Riso Studio 02"]) // the start of a word
+  })
+
+  it("treats wildcards as values: %, _ and a lone letter match nothing", async () => {
+    for (const text of ["%", "%%", "_", "__", "a", "%a%"]) {
+      expect((await run({ text })).total, text).toBe(0)
+      const rows = await db.asPublic(
+        "select id from public.search_shops(place_slug => '', query_text => $1, by_tier => true)",
+        [text],
+      )
+      expect(rows, text).toEqual([])
+    }
+    expect((await run({ text: "a".repeat(101) })).total).toBe(0)
+  })
+
+  it("pages of two concatenate to the whole text list, without a repeat or a gap", async () => {
+    for (const search of [
+      { text: "lettera", place: "ghent" },
+      { text: "print" },
+      { text: "print", sort: "name" as const },
+      { text: "print", place: "ghent", sort: "distance" as const },
+    ]) {
+      const all = (await run(search)).shops.map((s) => s.id)
+      const seen: string[] = []
+      for (let page = await run({ ...search, pageSize: 2 }); ;) {
+        seen.push(...page.shops.map((s) => s.id))
+        if (!page.next) break
+        page = await run({ ...search, pageSize: 2, cursor: page.next })
+      }
+      expect(seen, JSON.stringify(search)).toEqual(all)
+      expect(all.length, JSON.stringify(search)).toBeGreaterThan(1)
+    }
+  })
+
+  it("orders the page and /api/shops identically, through one module", async () => {
+    const places = (await readGazetteer(db.pools.public))!
+    for (const link of [
+      "q=print",
+      "q=print&place=ghent",
+      "q=lettera&place=ghent&sort=name",
+      "q=riso&place=ghent&within=all",
+    ]) {
+      const params = new URLSearchParams(link)
+      const page = searchFor(parseQuery(Object.fromEntries(params), places).query)
+      const api = parseApiQuery(
+        new URLSearchParams(link.replace("within=all", "radiusKm=all")),
+        places,
+      )
+      if (!("search" in api)) throw new Error(JSON.stringify(api))
+      expect(
+        (await searchShops(api.search)).shops.map((s) => s.id),
+        link,
+      ).toEqual((await searchShops(page)).shops.map((s) => s.id))
+    }
+  })
+
+  it("the scope counts and a view's city-level notes take the text too", async () => {
+    const search = searchFor({ q: "print" })
+    const steps = await scopeSteps("ghent", search)
+    for (const { scope, total } of steps)
+      expect(total, String(scope)).toBe(
+        (await searchShops({ ...search, place: "ghent", radiusKm: scope === "all" ? null : scope }))
+          .total,
+      )
+    // A 30 km² view around Ghent's centre leaves out D10 (Demo Quick Print 10) and D14 (Demo Home Studio 14); with the
+    // text "print" it counts D10 only.
+    const view: [number, number, number, number] = [3.685, 51.03, 3.765, 51.0785]
+    expect(await viewCityLevel({ ...search, bbox: view })).toEqual([
+      expect.objectContaining({ slug: "ghent", shops: 1 }),
+    ])
   })
 })

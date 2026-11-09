@@ -20,9 +20,12 @@ With a search text:
 
 1. An exact match on the shop's name or one of its known names.
 2. Then a match on the start of the name or a known name.
-3. Then names that are similar to the search text (trigram similarity of at least 0.3).
-4. Then distance to the search anchor: the place you searched for, or the centre of the map.
-5. Then the shop's name, and finally a fixed identifier, so equal results always come in the same order.
+3. Then a match on the start of a word in the name or a known name ("riso" finds "Demo Riso Studio").
+4. Then names that are similar to the search text (trigram similarity of at least 0.3).
+5. Then distance to the search anchor: the place you searched for, or the centre of the map.
+6. Then the shop's name, and finally a fixed identifier, so equal results always come in the same order.
+
+Accents and capitals are ignored ("Démo" matches "Demo"), and a search text lists only the shops it matches.
 
 Without a search text, results are ordered by distance to the anchor, then by name, then by the identifier.
 

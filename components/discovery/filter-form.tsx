@@ -44,7 +44,13 @@ function countQuery(form: HTMLFormElement) {
   for (const [key, value] of new FormData(form)) {
     if (typeof value !== "string") continue
     if (key === "within") api.set("radiusKm", value)
-    else if (key === "place" || key === "inHouse" || key === "bbox" || keys.includes(key))
+    else if (
+      key === "place" ||
+      key === "q" ||
+      key === "inHouse" ||
+      key === "bbox" ||
+      keys.includes(key)
+    )
       api.append(key, value)
   }
   return api

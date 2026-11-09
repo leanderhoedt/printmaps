@@ -44,15 +44,15 @@ test.describe("without JavaScript (J4)", () => {
         `${names.length} shops within 15 km of Ghent · demo data`,
       )
       // The form is a plain GET form: typing a name in another language reproduces the search as a link.
-      await page.getByLabel("City or postal code").fill("Gand")
+      await page.getByLabel("Shop name, city or postal code").fill("Gand")
       await page.getByRole("button", { name: "Search" }).click()
-      await expect(page).toHaveURL(/\/explore\?place=Gand$/)
+      await expect(page).toHaveURL(/\/explore\?q=Gand$/)
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         "href",
         /\/explore\?place=ghent$/,
       )
       expect((await cardNames(page))[0]).toBe("Demo Print House 01")
-      await expect(page.getByLabel("City or postal code")).toHaveValue("Ghent")
+      await expect(page.getByLabel("Shop name, city or postal code")).toHaveValue("Ghent")
       // View profile goes to the canonical profile.
       await page.getByRole("link", { name: "View profile of Demo Print House 01" }).click()
       await expect(page).toHaveURL(/\/shops\/demo-print-house-01$/)
@@ -170,10 +170,10 @@ test(
 test("keyboard: search, then the first card's profile", async ({ page }, info) => {
   test.skip(isPhone(info), "the keyboard path is checked on wide screens")
   await page.goto("/explore")
-  await page.getByLabel("City or postal code").focus()
+  await page.getByLabel("Shop name, city or postal code").focus()
   await page.keyboard.type("9000")
   await page.keyboard.press("Enter")
-  await expect(page).toHaveURL(/place=9000/)
+  await expect(page).toHaveURL(/q=9000/)
   const first = page.getByRole("link", { name: /^View profile of / }).first()
   await first.focus()
   await expect(first).toBeFocused()
@@ -203,6 +203,43 @@ test("an unknown place is named and the list falls back to every shop by name; a
   const suggestion = page.getByRole("link", { name: "Brussels", exact: true })
   await expect(suggestion).toHaveAttribute("href", "/explore?place=brussels")
   await expectAccessible(page)
+})
+
+// Ticket 12 (FR-006, FR-011; TEST-SEAMS S1): one box for places and shop names. A name or alias finds the shop, accents
+// folded; text that could also be a place offers the places; no match offers to clear the search and to add a shop.
+test("search a shop name through its alias, then open its profile", JOURNEY, async ({ page }) => {
+  await page.goto("/explore")
+  await page.getByLabel("Shop name, city or postal code").fill("Démo Imprimerie")
+  await page.getByRole("button", { name: "Search" }).click()
+  await expect(page).toHaveURL(/\/explore\?q=D%C3%A9mo\+Imprimerie$/)
+  await expect(page.getByRole("status").filter({ hasText: "match" })).toContainText(
+    "“Démo Imprimerie”",
+  )
+  expect((await cardNames(page))[0]).toBe("Demo Imprimerie 11")
+  await expect(page.getByRole("main")).toContainText("Sorted by how closely the name matches")
+  await expect(page.getByLabel("Shop name, city or postal code")).toHaveValue("Démo Imprimerie")
+  await expectAccessible(page)
+  await page.getByRole("link", { name: "View profile of Demo Imprimerie 11" }).click()
+  await expect(page).toHaveURL(/\/shops\/demo-imprimerie-11$/)
+})
+
+test("text that could be a place offers it; text that matches nothing offers to clear it", async ({
+  page,
+}) => {
+  await page.goto("/explore?q=Bru")
+  await expect(page.getByRole("main")).toContainText("Looking for a place? Did you mean")
+  await expect(page.getByRole("link", { name: "Brussels", exact: true })).toHaveAttribute(
+    "href",
+    "/explore?place=brussels",
+  )
+  expect(await cardNames(page)).toContain("Demo Brussels Print 13") // "Bru" starts one of its words
+  await page.goto("/explore?q=Zzyzx%20Qwrt")
+  await expect(page.getByRole("main")).toContainText("No perfect match.")
+  await expect(page.getByRole("link", { name: "Clear search" })).toHaveAttribute("href", "/explore")
+  await expect(page.getByRole("main").getByRole("link", { name: "Add a shop" })).toBeVisible()
+  await expectAccessible(page)
+  await page.goto("/explore?q=%25%25%25")
+  await expect(page.getByRole("main")).toContainText("weren't recognised")
 })
 
 test("campaign identifiers are ignored silently; the 404 page offers search and Explore", async ({

@@ -65,13 +65,17 @@ export async function getGazetteer(): Promise<PlaceNames[]> {
   return places
 }
 
-/** The filter arguments of both search functions: term ids per facet, region names, in-house only (ticket 13). */
+/**
+ * The filter arguments of every search function: term ids per facet, region names, in-house only (ticket 13), and the
+ * text (ticket 12), which keeps only the shops whose name or an alias matches.
+ */
 const filterArgs = (search: Search) => [
   search.terms?.process ?? null,
   search.terms?.product ?? null,
   search.terms?.finishing ?? null,
   search.regions ?? null,
   search.inHouse ?? false,
+  search.text ?? null,
 ]
 
 /**
@@ -87,7 +91,7 @@ export async function scopeSteps(
   try {
     const { rows } = await publicDb().query<{ km: number | null; shops: number }>(
       `select km, shops from public.search_scope_counts(place_slug => $1, steps_km => $2::integer[],
-         processes => $3, products => $4, finishings => $5, regions => $6, in_house => $7)`,
+         processes => $3, products => $4, finishings => $5, regions => $6, in_house => $7, query_text => $8)`,
       [place, SCOPES.map(km), ...filterArgs(search)],
     )
     return SCOPES.map((s) => ({
@@ -118,6 +122,7 @@ export async function searchShops(search: Search): Promise<SearchResult> {
   }
   type Ranked = {
     id: string
+    tier: number | null
     distance_m: number | null
     name_key: string
     total: number
@@ -125,7 +130,7 @@ export async function searchShops(search: Search): Promise<SearchResult> {
     marker_lng: number | null
     marker_lat: number | null
   }
-  const by = orderOf(search.sort)
+  const by = orderOf(search.sort, search.text)
   // A cursor from another order cannot continue this one, so it starts over (the URL parser drops it already).
   const after = search.cursor?.by === by ? search.cursor : undefined
   const from = (after?.at ?? 0) + 1
@@ -136,7 +141,8 @@ export async function searchShops(search: Search): Promise<SearchResult> {
     db.query<Ranked>(
       `select * from public.search_shops(place_slug => $1, result_limit => $2, within_km => $3, by_name => $4,
          after_distance_m => $5, after_name_key => $6, after_id => $7, bbox => $8, processes => $9,
-         products => $10, finishings => $11, regions => $12, in_house => $13)`,
+         products => $10, finishings => $11, regions => $12, in_house => $13, query_text => $14,
+         by_tier => $15, after_tier => $16)`,
       [
         search.place ?? "", // no slug matches "", so without a place the order is by name alone
         limit,
@@ -147,6 +153,8 @@ export async function searchShops(search: Search): Promise<SearchResult> {
         keys?.id ?? null,
         search.bbox ?? null,
         ...filterArgs(search),
+        by === "relevance",
+        keys?.tier ?? null,
       ],
     )
   try {
@@ -217,6 +225,7 @@ export async function searchShops(search: Search): Promise<SearchResult> {
       Number(ranked[0]!.remaining) > ranked.length
         ? {
             by,
+            tier: by === "relevance" ? last.tier : null,
             distanceM: by === "name" ? null : last.distance_m,
             nameKey: last.name_key,
             id: last.id,
@@ -244,7 +253,7 @@ export async function viewCityLevel(search: Search): Promise<LeftOut[]> {
       shops: number
     }>(
       `select slug, place, land_area_km2, shops from public.search_view_city_level(bbox => $1, processes => $2,
-         products => $3, finishings => $4, regions => $5, in_house => $6)`,
+         products => $3, finishings => $4, regions => $5, in_house => $6, query_text => $7)`,
       [search.bbox, ...filterArgs(search)],
     )
     return rows.map((r) => ({

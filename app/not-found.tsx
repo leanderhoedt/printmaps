@@ -14,7 +14,7 @@ export default function NotFound() {
       title={messages.system.notFoundTitle}
       lede={messages.system.notFoundLede}
     >
-      <SearchForm place="" />
+      <SearchForm value="" />
       <Button asChild variant="secondary" className="mt-2">
         <Link href="/explore">{messages.system.notFoundExplore}</Link>
       </Button>

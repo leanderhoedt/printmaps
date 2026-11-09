@@ -9,7 +9,9 @@ import {
   DEFAULT_SCOPE,
   FILTER_KEYS,
   filterIds,
+  isSearchText,
   MAX_PLACE,
+  MAX_TEXT,
   NO_FACETS,
   orderOf,
   MAX_BOX_DEG2,
@@ -26,6 +28,7 @@ import {
  * The /api/shops parameters (ticket 15, docs/03 "Search semantics / API"): strict, unlike a page link. Anything unknown,
  * repeated or out of range is an issue that names the parameter and says what it takes, never anything of the server.
  *   place     a gazetteer slug, place name or postal code (at most MAX_PLACE characters)
+ *   q         a shop name or alias (ticket 12): at most MAX_TEXT characters, at least two letters or digits
  *   radiusKm  1–60, or "all"; with a place only; default DEFAULT_SCOPE, as on Explore (D-045)
  *   sort      relevance (default) · distance (needs a place) · name
  *   bbox      west,south,east,north in plain decimal degrees, longitude first; at most 25 square degrees
@@ -36,11 +39,12 @@ export type ApiIssue = { param: string; message: string; suggestions?: string[] 
 const MAX_RADIUS_KM = 60
 const API_HELP: Record<string, string> = {
   place: `place takes a Belgian place name, postal code or slug of at most ${MAX_PLACE} characters.`,
+  q: `q takes a shop name or alias of at most ${MAX_TEXT} characters, with at least two letters or digits.`,
   radiusKm: `radiusKm takes a whole number of kilometres from 1 to ${MAX_RADIUS_KM}, or "all", with a place.`,
   sort: 'sort takes "relevance", "distance" (with a place) or "name".',
   bbox: `bbox takes west,south,east,north in degrees, longitude first, covering at most ${MAX_BOX_DEG2} square degrees.`,
   pageSize: `pageSize takes a whole number from 1 to ${PAGE_SIZE}.`,
-  cursor: "cursor takes the nextCursor of a previous answer with the same sort.",
+  cursor: "cursor takes the nextCursor of a previous answer with the same sort and q.",
   process:
     "process takes the id of an active process or process group; repeat it for more than one.",
   product:
@@ -71,6 +75,7 @@ const values = z.union([z.string(), z.array(z.string())]).transform((v) => [v].f
 const API_PARAMS = z
   .strictObject({
     place: z.string().trim().min(1).max(MAX_PLACE).optional(),
+    q: z.string().trim().refine(isSearchText).optional(),
     radiusKm: z.union([z.literal("all"), wholeNumber(MAX_RADIUS_KM)]).optional(),
     sort: z.enum(SORTS).default("relevance"),
     bbox: box.optional(),
@@ -86,7 +91,7 @@ const API_PARAMS = z
     const issue = (param: string) => ctx.addIssue({ code: "custom", path: [param], message: param })
     if (p.radiusKm !== undefined && p.place === undefined) issue("radiusKm")
     if (p.sort === "distance" && p.place === undefined) issue("sort")
-    if (p.cursor && p.cursor.by !== orderOf(p.sort)) issue("cursor")
+    if (p.cursor && p.cursor.by !== orderOf(p.sort, p.q)) issue("cursor")
   })
 
 /** Reads /api/shops parameters into a search, or the issues that make it a 400. */
@@ -157,6 +162,7 @@ export function parseApiQuery(
   return {
     search: {
       place,
+      text: p.q,
       // With a box the box is the scope, as on Explore (ticket 20); the place still anchors the distance.
       radiusKm: !place || p.bbox || p.radiusKm === "all" ? null : (p.radiusKm ?? DEFAULT_SCOPE),
       sort: p.sort,
