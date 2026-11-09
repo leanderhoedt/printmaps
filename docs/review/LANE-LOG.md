@@ -1920,3 +1920,27 @@ Content: ticket 56 (`.scratch/atlas-v1/issues/56-prepta-owner-panel.md`), the ow
 Changed tests: new `tests/unit/prepta-panel.test.tsx` (4), new `tests/e2e/prepta-placement.spec.ts` (1, once), `tests/e2e/dashboard.spec.ts` (the absent panel), `tests/unit/place-intros.test.ts` (the shared parser), `tests/unit/content-lint.test.ts` (the claim file).
 
 Leftover test rows from timed-out runs on 2026-11-07 and 2026-11-08 (`*@admin-e2e.example.test` accounts and "Demo Widths" nominations) are still in the local database. They are not this lane's, so they were left alone.
+
+## t49-unclaim-disputes
+
+Content: ticket 49 (`.scratch/atlas-v1/issues/49-unclaim-delete-disputes.md`), the owner's "claims and moderation" line.
+
+- **Owner, on their listing's page:**
+  - "Step back" (confirmed) ends their membership and marks their claim ended; with no owner left the listing is unclaimed and "Owner claimed" leaves the profile at once;
+  - "Ask for this listing to be removed" files a problem report marked as theirs.
+- **Editor, on the listing's admin page,** "Owners" lists the owners. Each can be ended, or given to another account by its address, with a reason. The former owner is emailed the reason; a new owner is told.
+- **Ending an ownership:** it closes the account's waiting proposals for the listing. Every release locks the listing first.
+- **Migration 0019:**
+  - `unclaim_shop`, `staff_owners`, `end_ownership` and `transfer_ownership` as `claim_reviewer`; `request_removal` as `owner_editor`; the shared `release_membership`, which no login role runs;
+  - `owner_shops` re-created to ignore fieldless requests;
+  - reversible, with the rollback written in it.
+
+| Field | Value |
+|---|---|
+| Commits | `99ac5a1` (build); `4c0c2b7` (review fixes, docs); `d0fd62f` (owner_shops and fieldless requests); this records commit |
+| Checks (2026-11-09, Claude, Node 24.14.1) | On `d0fd62f`: `pnpm format:check`, `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0 (374 unit); `pnpm test:integration` 0 (222, the unclaim file 8); `pnpm test:db` PASS; full e2e (`pnpm test:e2e`, 4.4 min) 1034 passed, 707 skipped, 0 failed, with the `publishing` project; `pnpm budget` 0. The build commit's full run was 1034 passed and 0 failed too |
+| JS budget | No route beyond tolerance; the new controls are server-rendered (the confirmation is the existing `ConfirmSubmit`) |
+| Review | Two axes, one pass, no critical or high. Mediums fixed: a transfer was impossible in a real dispute (a claimed listing takes no claims), so `transfer_ownership` gives it to an account by its address; an owner's removal request was anonymous (now marked as theirs); a lock-order deadlock between stepping back and an editor's decision (every release locks the listing first, which also stops two releases leaving the label with no owner); the reason, emailed to the former owner, was labelled staff-only; the claimant's page said "gave the listing to another account" after any ending. Lows fixed: a step back that released nothing still audited; a former owner's waiting proposals could apply after a return (closed now); the confirmation promised a claim that may be unavailable; the shared component's doc reference; the result type (a union, no `!`); mail template names. Found by e2e: `owner_shops` failed on a waiting request with no field (null key) |
+| Landed | By `but land t49-unclaim-disputes --yes` after `but pull --check` |
+
+Changed tests: new `tests/integration/unclaim.test.ts` (8), new `tests/e2e/unclaim-publishing.spec.ts` (1, `publishing`), `tests/e2e/dashboard.spec.ts` (the removal request), `db/tests/public_access.test.sql` (the new functions, `claim_reviewer`'s reports columns).
