@@ -2074,3 +2074,14 @@ Content: ticket 93 (D-054): an approved owner edit dates the profile's "last own
 | Review | One reviewer for both axes (a test and records only). |
 | Landed | By `but land t93-owner-update-date --yes` after `but pull --check` |
 
+## prepta-checker-link
+
+Content: ticket 56 follow-up for the owner's D-055: the hidden owner panel points at PREPTA's verified free checker.
+
+| Field | Value |
+|---|---|
+| Commits | the change and records commit |
+| Checks (2026-11-09, Claude) | `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0; `tests/unit/prepta-panel.test.tsx` covers the path (same origin only, plain path or a parse error), the parameters, the unapproved draft and the words COPY §9 and §12 forbid. The panel stays absent until the owner approves the text. |
+| Review | One reviewer for both axes. |
+| Landed | By `but land prepta-checker-link --yes` after `but pull --check` |
+
