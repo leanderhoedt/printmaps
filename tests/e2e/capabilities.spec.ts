@@ -38,7 +38,9 @@ test("a card leads with the page's capability and how the shop does it, even whe
 }, info) => {
   once(info)
   await page.goto("/capabilities/die_cutting")
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText("1 shop lists it")
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(
+    "1 listed shop offers it, in-house or through a partner",
+  )
   await expect(page.getByText("Sorted by name, never by payment.")).toBeVisible()
   const first = page.locator("[data-shop-card] ul > li").first()
   await expect(first).toContainText("Die cutting")
