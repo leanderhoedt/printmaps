@@ -51,7 +51,14 @@ export async function decideReportAction(form: FormData) {
   const notice = await removalNotice(appDb(), actor, report)
   if (notice) {
     const sent = await sendRemovalNotice(notice)
-    const done = notice.status === "approved" ? "removalApproved" : "removalRejected"
+    const done =
+      notice.status !== "approved"
+        ? "removalRejected"
+        : notice.detail === "other"
+          ? "removalOtherApproved" // ticket 92: the editor changed the listing with its tools
+          : notice.detail
+            ? "removalDetailApproved" // ticket 92: one detail, the listing stays
+            : "removalApproved"
     redirect(`/admin/reports/${report}?done=${done}${sent ? "" : "Quiet"}`)
   }
   const done = result.changed ? "applied" : d.decision
@@ -66,10 +73,7 @@ const sendRemovalNotice = async (notice: NonNullable<Awaited<ReturnType<typeof r
         notice.shopName,
         notice.status === "approved",
         notice.reason,
-        // The detail as the request form named it, lower-case inside the sentence ("the public phone number").
-        notice.detail && notice.detail !== "other"
-          ? messages.report.removalWhat[notice.detail as "public_email"].replace(/^The /, "the ")
-          : undefined,
+        notice.detail,
       ),
     )
   ).ok

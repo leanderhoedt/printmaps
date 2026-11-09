@@ -8,7 +8,7 @@
 -- Imports (tickets 52 and 57) must check it too. The audit trail keeps the kind of detail, the actor and the time.
 -- Rollback, in a new migration: recreate 0021's decide_report, 0023's removal_notice and 0018's propose_owner_edit
 -- (owners, grants), restore
--- 0023's reports_removal, drop erase_detail, is_erased, erased_details and erasure_key.
+-- 0023's reports_removal and 0017's reports_owner_fields, drop erase_detail, is_erased, erased_details and erasure_key.
 
 -- The request: which detail, if one.
 alter table public.reports drop constraint reports_removal;
@@ -17,6 +17,12 @@ alter table public.reports add constraint reports_removal
          or ((field is null or field in ('public_email', 'public_phone', 'description', 'other'))
              and (requester_email is not null or status <> 'pending') and due_on is not null
              and char_length(details) >= 10));
+
+-- A visitor may name a contact field only to ask for its removal (a correction of one stays an owner's, 0017).
+alter table public.reports drop constraint reports_owner_fields;
+alter table public.reports add constraint reports_owner_fields
+  check (owner_id is not null or field is null or field not in ('public_email', 'public_phone')
+         or kind = 'removal_privacy');
 
 -- The key, made here once, readable by no login role.
 create table public.erasure_key (id integer primary key check (id = 1), key bytea not null);

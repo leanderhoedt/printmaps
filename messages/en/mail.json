@@ -56,6 +56,14 @@
     "subject": "Your request about {shop}",
     "body": "An editor approved your request: {detail} is removed from the listing of {shop} on Print Shop Atlas, and will not be published there again. The rest of the listing stays. Their reason: {reason}"
   },
+  "removalOtherApproved": {
+    "subject": "Your request about {shop}",
+    "body": "An editor approved your request: the personal data you named is removed from the listing of {shop} on Print Shop Atlas. The rest of the listing stays. Their reason: {reason}"
+  },
+  "removalDetailDeclined": {
+    "subject": "Your request about {shop}",
+    "body": "An editor decided to keep {detail} on the listing of {shop} on Print Shop Atlas. Their reason: {reason}\n\nIf you think this is wrong, reply to this email."
+  },
   "removalDeclined": {
     "subject": "Your request about {shop}",
     "body": "An editor decided to keep the listing of {shop} on Print Shop Atlas. Their reason: {reason}\n\nIf you think this is wrong, reply to this email."

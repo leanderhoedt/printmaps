@@ -352,6 +352,10 @@
       "removalRejected": "Rejected. The listing is public again if it was hidden, and the requester was emailed the decision.",
       "removalApprovedQuiet": "Approved. The listing is hidden. The email to the requester could not be sent.",
       "removalRejectedQuiet": "Rejected. The email to the requester could not be sent.",
+      "removalDetailApproved": "Approved. The detail is removed from the listing everywhere, the listing stays public, and the requester was emailed the decision.",
+      "removalDetailApprovedQuiet": "Approved. The detail is removed from the listing everywhere and the listing stays public. The email to the requester could not be sent.",
+      "removalOtherApproved": "Approved. Your decision is recorded, the listing stays public, and the requester was emailed it.",
+      "removalOtherApprovedQuiet": "Approved. Your decision is recorded and the listing stays public. The email to the requester could not be sent.",
       "noticeSent": "The decision email was sent again.",
       "noticeFailed": "The decision email could not be sent. Try again later."
     },
