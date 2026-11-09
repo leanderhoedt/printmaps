@@ -110,6 +110,26 @@ export function ReportForm({
           </NativeSelect>
         )}
       </Field>
+      {removal ? (
+        // Ticket 92 (D-052): one personal detail, or the whole listing.
+        <Field id="field" label={m.removalWhatLabel} hint={m.removalWhatHint} error={errors.field}>
+          {(aria) => (
+            <NativeSelect
+              {...aria}
+              key={input.field}
+              name="field"
+              defaultValue={input.field}
+              className="w-full"
+            >
+              {Object.entries(m.removalWhat).map(([value, label]) => (
+                <NativeSelectOption key={value} value={value === "listing" ? "" : value}>
+                  {label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          )}
+        </Field>
+      ) : null}
       {correction ? (
         <>
           <Field id="field" label={m.fieldLabel} error={errors.field}>

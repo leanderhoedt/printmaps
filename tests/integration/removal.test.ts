@@ -153,6 +153,7 @@ describe("a removal or privacy request", () => {
       shopName: "Demo Riso Studio 02",
       status: "rejected",
       reason: REASON,
+      detail: null, // the whole listing (ticket 92)
     })
     const [correction] = (await staffReports(app, editor))!.filter(
       (r) => r.shopId === SHOP && r.kind === "correction",

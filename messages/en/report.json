@@ -18,6 +18,15 @@
     "capability": "A capability",
     "other": "Something else"
   },
+  "removalWhatLabel": "What should be removed?",
+  "removalWhatHint": "Ask for one personal detail to be removed, or for the whole listing.",
+  "removalWhat": {
+    "listing": "The whole listing",
+    "public_email": "The public email address",
+    "public_phone": "The public phone number",
+    "description": "Personal data in the description",
+    "other": "Other personal data on the listing"
+  },
   "valueLabel": "What it should say",
   "evidenceLabel": "Where an editor can check it (optional)",
   "evidenceHint": "A link to a page that shows it, such as the shop’s own website.",

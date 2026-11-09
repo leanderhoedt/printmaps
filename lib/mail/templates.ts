@@ -41,6 +41,7 @@ const {
   ownershipGranted,
   removalReceived,
   removalApproved,
+  removalDetailApproved,
   removalDeclined,
   nominationNotAdded,
   profileLive,
@@ -74,8 +75,18 @@ export const ownershipGrantedMail = (to: string, shop: string, link: string) =>
   mail(ownershipGranted, to, { shop, link })
 /** Ticket 47 (FR-052.4): a removal or privacy request's acknowledgement and decision; the reason, never a note. */
 export const removalReceivedMail = (to: string, shop: string) => mail(removalReceived, to, { shop })
-export const removalDecisionMail = (to: string, shop: string, approved: boolean, reason: string) =>
-  mail(approved ? removalApproved : removalDeclined, to, { shop, reason })
+export const removalDecisionMail = (
+  to: string,
+  shop: string,
+  approved: boolean,
+  reason: string,
+  detail?: string, // ticket 92: the one detail removed, as the form named it
+) =>
+  mail(approved ? (detail ? removalDetailApproved : removalApproved) : removalDeclined, to, {
+    shop,
+    reason,
+    detail: detail ?? "",
+  })
 export const correctionReceivedMail = (to: string, shop: string) =>
   mail(correctionReceived, to, { shop })
 export const profileLiveMail = (to: string, shop: string, link: string) =>

@@ -52,6 +52,10 @@
     "subject": "Your request about {shop}",
     "body": "An editor approved your request: the listing of {shop} is no longer shown on Print Shop Atlas. Their reason: {reason}"
   },
+  "removalDetailApproved": {
+    "subject": "Your request about {shop}",
+    "body": "An editor approved your request: {detail} is removed from the listing of {shop} on Print Shop Atlas, and will not be published there again. The rest of the listing stays. Their reason: {reason}"
+  },
   "removalDeclined": {
     "subject": "Your request about {shop}",
     "body": "An editor decided to keep the listing of {shop} on Print Shop Atlas. Their reason: {reason}\n\nIf you think this is wrong, reply to this email."

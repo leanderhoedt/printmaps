@@ -52,6 +52,7 @@ export async function propose(_previous: ProposalState, form: FormData): Promise
   // The database's own refusal of the value is the field's error, never "try again".
   if (outcome === "invalid")
     return { status: "invalid", error: messages.owner.errors[field], value }
+  if (outcome === "erased") return { status: "invalid", error: messages.owner.errors.erased, value }
   if (outcome !== "done") return { status: outcome, value }
   refresh() // the page shows the proposal as waiting
   return { status: "done" }

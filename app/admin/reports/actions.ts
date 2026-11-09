@@ -23,6 +23,7 @@ const decision = z.object({
   decision: z.enum(["approved", "rejected"]),
   reason: z.string().trim().min(3).max(500),
   note: z.string().trim().max(2000).default(""),
+  replacement: z.string().trim().max(1000).default(""), // ticket 92: a redacted description
 })
 
 export async function decideReportAction(form: FormData) {
@@ -34,7 +35,15 @@ export async function decideReportAction(form: FormData) {
   if (!parsed.success) redirect(`/admin/reports/${report}?error=invalid`)
   const d = parsed.data
   const actor = { userId: user.id, sessionToken }
-  const result = await decideReport(appDb(), actor, report, d.decision, d.reason, d.note)
+  const result = await decideReport(
+    appDb(),
+    actor,
+    report,
+    d.decision,
+    d.reason,
+    d.note,
+    d.replacement,
+  )
   if (result.outcome !== "done") redirect(`/admin/reports/${report}?error=${result.outcome}`)
   if (result.changed) for (const tag of publicTags(result.shop!)) updateTag(tag)
   // Ticket 47 (FR-052.3–5): the decision itself hid or restored a removal request's listing (decide_report); here the
@@ -57,6 +66,10 @@ const sendRemovalNotice = async (notice: NonNullable<Awaited<ReturnType<typeof r
         notice.shopName,
         notice.status === "approved",
         notice.reason,
+        // The detail as the request form named it, lower-case inside the sentence ("the public phone number").
+        notice.detail && notice.detail !== "other"
+          ? messages.report.removalWhat[notice.detail as "public_email"].replace(/^The /, "the ")
+          : undefined,
       ),
     )
   ).ok

@@ -73,6 +73,11 @@ const FIELDS: readonly string[] = [
   "capability",
   "other",
 ] satisfies ReportField[]
+/**
+ * Ticket 92 (D-052): the one detail a removal or privacy request may name instead of the whole listing (empty: the whole
+ * listing). "other" is decided by an editor with the listing tools.
+ */
+export const PERSONAL_DETAILS = ["public_email", "public_phone", "description", "other"] as const
 const length = (value: string) => [...value].length
 
 /** Every error at once, keyed by field (empty when the input is valid). */
@@ -81,6 +86,8 @@ export function reportErrors(input: ReportInput): Partial<Record<ReportErrorFiel
   const removal = input.kind === "removal_privacy"
   const correction = input.kind !== "report_problem" && !removal
   if (correction && !FIELDS.includes(input.field)) errors.field = e.field
+  if (removal && input.field && !(PERSONAL_DETAILS as readonly string[]).includes(input.field))
+    errors.field = e.field
   if (correction && (length(input.value) < 1 || length(input.value) > 500)) errors.value = e.value
   // TEST-SEAMS C-XSS and docs/05 (SSRF): a website, and the evidence, only ever a public web address.
   else if (correction && input.field === "website" && !isPublicWebsite(input.value))
@@ -158,7 +165,7 @@ export async function submitReport(
         id,
         shop,
         parsed.data.kind,
-        correction ? input.field : null,
+        correction || (removal && input.field) ? input.field : null,
         value,
         input.evidence ? safeExternalUrl(input.evidence) : null,
         input.details || null,
@@ -174,7 +181,14 @@ export async function submitReport(
   await deps.db
     .query(
       "insert into public.audit_events (actor, action, details) values ('public', 'report.created', $1)",
-      [{ report: id, shop, kind: parsed.data.kind, field: correction ? input.field : null }],
+      [
+        {
+          report: id,
+          shop,
+          kind: parsed.data.kind,
+          field: correction || (removal && input.field) ? input.field : null,
+        },
+      ],
     )
     .catch(() => console.error("Report audit event not written"))
   if ((input.notify || removal) && email) {
@@ -239,7 +253,10 @@ export async function staffReports(db: Db, staff: Account): Promise<StaffReport[
   }
 }
 
-/** Approves or rejects a pending report; `changed` when an approved correction changed the listing. */
+/**
+ * Approves or rejects a pending report; `changed` when the decision changed the public listing. `replacement`: for a
+ * request to remove personal data from the description (ticket 92), the editor's redacted description (empty: none).
+ */
 export async function decideReport(
   db: Db,
   staff: Account,
@@ -247,24 +264,29 @@ export async function decideReport(
   decision: "approved" | "rejected",
   reason: string,
   note: string,
+  replacement = "",
 ): Promise<{
-  /** stale: its author no longer manages the listing; needs_both: an owner's contact detail needs the other too. */
-  outcome: Outcome | "stale" | "needs_both"
+  /**
+   * stale: its author no longer manages the listing; needs_both: an owner's contact detail needs the other too; erased:
+   * the value was removed from this listing on request (ticket 92).
+   */
+  outcome: Outcome | "stale" | "needs_both" | "erased"
   shop: string | null
   changed: boolean
 }> {
   try {
     const { rows } = await db.query<{
-      outcome: "done" | "conflict" | "stale" | "needs_both"
+      outcome: "done" | "conflict" | "stale" | "needs_both" | "erased"
       shop: string | null
       changed: boolean
-    }>("select * from public.decide_report($1, $2, $3, $4, $5, $6)", [
+    }>("select * from public.decide_report($1, $2, $3, $4, $5, $6, $7)", [
       staff.userId,
       staff.sessionToken,
       report,
       decision,
       reason,
       note,
+      replacement,
     ])
     return rows[0]!
   } catch (error) {
@@ -316,9 +338,20 @@ export async function removalNotice(db: Db, staff: Account, report: string) {
     shopName: string
     status: Enum<"report_status">
     reason: string
+    /** The one detail the request named (ticket 92), or null for the whole listing. */
+    detail: ReportField | null
   }>(
-    `select email, shop_name as "shopName", status, reason from public.removal_notice($1, $2, $3)`,
+    `select email, shop_name as "shopName", status, reason, detail from public.removal_notice($1, $2, $3)`,
     [staff.userId, staff.sessionToken, report],
   )
   return rows[0] ?? null
 }
+
+/** Ticket 92: the description a request to remove personal data from it starts the editor's redaction from (public). */
+export const publicDescription = (db: Db, shop: string) =>
+  db
+    .query<{ description: string | null }>(
+      "select description from public.public_shops where id = $1",
+      [shop],
+    )
+    .then((r) => r.rows[0]?.description ?? "")

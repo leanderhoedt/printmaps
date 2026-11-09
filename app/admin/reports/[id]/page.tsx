@@ -8,11 +8,17 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { staffPage } from "@/lib/auth/staff"
-import { appDb } from "@/lib/db/pool"
+import { appDb, publicDb } from "@/lib/db/pool"
 import { safeExternalUrl } from "@/lib/external-link"
 import { format, messages } from "@/lib/messages"
 import { CONTACT_FIELDS } from "@/lib/owners"
-import { APPLIED_FIELDS, fieldLabel, reportKindLine, staffReports } from "@/lib/reports"
+import {
+  APPLIED_FIELDS,
+  fieldLabel,
+  publicDescription,
+  reportKindLine,
+  staffReports,
+} from "@/lib/reports"
 import { backLink, band, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
@@ -157,7 +163,11 @@ export default async function ReportPage({
             <>
               <p className="mt-2 text-(length:--fs-small)">
                 {report.kind === "removal_privacy"
-                  ? m.removalApplies
+                  ? report.field === "other"
+                    ? m.removalOther
+                    : report.field
+                      ? format(m.removalDetail, { detail: fieldLabel(report.field) })
+                      : m.removalApplies
                   : !applies
                     ? m.acknowledges
                     : CONTACT_FIELDS.includes(report.field ?? "")
@@ -181,6 +191,23 @@ export default async function ReportPage({
                     {m.reasonHelp}
                   </p>
                 </div>
+                {report.kind === "removal_privacy" && report.field === "description" ? (
+                  // Ticket 92: the description without the personal data; empty removes it.
+                  <div className="grid gap-2">
+                    <Label htmlFor="replacement">{m.replacementLabel}</Label>
+                    <Textarea
+                      id="replacement"
+                      name="replacement"
+                      maxLength={1000}
+                      rows={4}
+                      defaultValue={await publicDescription(publicDb(), report.shopId)}
+                      aria-describedby="replacement-help"
+                    />
+                    <p id="replacement-help" className="t-caption">
+                      {m.replacementHelp}
+                    </p>
+                  </div>
+                ) : null}
                 <div className="grid gap-2">
                   <Label htmlFor="note">{m.noteLabel}</Label>
                   <Textarea

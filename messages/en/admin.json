@@ -362,6 +362,7 @@
       "stale": "Its author no longer manages this listing, so it can’t be applied. Reject it.",
       "needs_both": "The listing holds another contact detail that the owner didn’t give, and both are shown under one permission. Approve this once the owner has sent both, or reject it.",
       "not_public": "The listing is not public: it is hidden for another reason or no longer published. This request does not change that, and rejecting it will not restore it.",
+      "erased": "That value was removed from this listing at someone’s request, so it can’t be published again. Reject this report.",
       "address_gone": "There is no decision email to send: the request is still open, or the requester’s address is no longer kept (30 days after the last notice)."
     },
     "ownerRequest": "Owner’s request",
@@ -372,6 +373,10 @@
     "hide": "Hide the listing",
     "hideReason": "Hidden for a removal or privacy request: see its decision in the reports queue",
     "removalApplies": "Approving removes the listing (it stays hidden, or is hidden now); rejecting keeps it (and restores it if it was hidden). Either way the requester is emailed your reason, never an internal note.",
+    "removalDetail": "This request is about one detail: {detail}. Approving removes it from the listing everywhere and keeps it from being published again; the listing stays public (and is shown again if it was hidden). Rejecting keeps the detail, for example when it is the business’s own. Either way the requester is emailed your reason, never an internal note.",
+    "removalOther": "This request is about other personal data on the listing. Approving records your decision only: make the change with the listing tools first. The listing stays public. Either way the requester is emailed your reason, never an internal note.",
+    "replacementLabel": "The description without the personal data",
+    "replacementHelp": "Approving publishes this text instead. Leave it empty to remove the description.",
     "target": "Due {date} · internal target {target}",
     "overdue": "Past the internal target",
     "resend": "Send the decision email again"

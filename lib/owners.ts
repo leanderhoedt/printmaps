@@ -136,7 +136,7 @@ export function proposalError(field: OwnerField, value: string): string | null {
   return null
 }
 
-export type ProposalOutcome = "done" | "invalid" | "refused"
+export type ProposalOutcome = "done" | "invalid" | "refused" | "erased"
 
 /** Sends a proposal for one field of a listing the account manages; a waiting one for that field is replaced. */
 export async function proposeEdit(
@@ -169,7 +169,9 @@ export async function proposeEdit(
   } catch (error) {
     const code = (error as { code?: string }).code
     if (code === "42501") return "refused"
-    if (code === "22023") return "invalid"
+    // Ticket 92: the value was removed from this listing at someone's request (FR-052.7).
+    if (code === "22023")
+      return (error as { message?: string }).message === "erased" ? "erased" : "invalid"
     throw error
   }
 }
