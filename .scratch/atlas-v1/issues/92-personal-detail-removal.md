@@ -2,7 +2,7 @@
 
 **Priority:** P0 · **Milestone:** E · Launch readiness · **Size:** M
 **Status:** ready-for-agent
-**Blocked by:** none (47 and 38 have landed)
+**Blocked by:** 47 (Removal and privacy requests), 38 (Corrections and reports)
 **Sources:** owner decision D-052 (2026-11-09) · FR-052, FR-019, FR-051 · docs/05 "Data subject and business rights" · ticket 47 hand-off
 
 **What to build:** A person can ask for one personal detail on a listing (a personal email address, a personal phone number, a named contact person, other personal data shown publicly) to be removed or redacted; an editor approves it, the detail disappears everywhere it was published, and it cannot quietly come back.
@@ -24,6 +24,7 @@
 - [ ] No table the app reads keeps the erased value afterwards, including revisions and pending proposals (integration).
 - [ ] The same value is refused when proposed again, by an owner, a correction or an import (integration).
 - [ ] Audit events record the field kind, actor and time, never the value (test).
+- [ ] An editor can reject a request because the detail is business data (the shop's own name, business address or website), with a reason the requester receives; nothing changes on the listing (integration).
 - [ ] Every new input is validated on the server, authorised by role and RLS, rate-limited where public, and escaped on output; pgTAP allowlists updated.
 
 ## Verification

@@ -17,7 +17,7 @@ D-025 and D-031 are complete **as approved designs**. The app has no database, s
 <!-- generated: counts -->
 | Priority | Meaning | Tickets | Sizes |
 |---|---|---|---|
-| **P0** | Every MUST requirement of spec v1.3, plus the owner's marketing essentials (D-033). Required for launch. | 79 | 17 S · 44 M · 18 L |
+| **P0** | Every MUST requirement of spec v1.3, plus the owner's marketing essentials (D-033). Required for launch. | 82 | 18 S · 46 M · 18 L |
 | **P1** | Optional enhancements, each with a documented reason (§5) | 2 | 1 S · 1 M · 0 L |
 | **P2** | Post-launch, status `needs-triage`, each with a documented reason (§5) | 8 | 2 S · 4 M · 2 L |
 <!-- /generated -->
@@ -31,10 +31,10 @@ Checkpoints, not permission to omit requirements. A milestone is reached when al
 | Milestone | P0 tickets | P1 / P2 |
 |---|---|---|
 | A · Technical foundation | 01, 02, 03, 04, 05, 06, 07, 10, 16, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88 | — |
-| B · Discoverable atlas | 08, 09, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 25, 27, 28, 34, 35, 62, 89 | 69, 71, 72, 90 |
+| B · Discoverable atlas | 08, 09, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 25, 27, 28, 34, 35, 62, 89, 91 | 69, 71, 72, 90 |
 | C · Organic distribution | 24, 29, 30, 40, 41, 42, 43, 44, 45, 46, 63 | 70, 73 |
-| D · Shop participation | 26, 31, 32, 33, 36, 37, 38, 39, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58 | 75, 76, 78 |
-| E · Launch readiness | 47, 59, 60, 61, 64, 65, 66, 67, 68 | 74, 77 |
+| D · Shop participation | 26, 31, 32, 33, 36, 37, 38, 39, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 93 | 75, 76, 78 |
+| E · Launch readiness | 47, 59, 60, 61, 64, 65, 66, 67, 68, 92 | 74, 77 |
 <!-- /generated -->
 
 - **A · Technical foundation:** database, taxonomy, gazetteer, fixtures, CI and quality gates, site chrome and message catalogue, sign-in, roles, MFA.
@@ -90,6 +90,7 @@ flowchart TD
     T35["35 Landing opens map-first on phones"]
     T62["62 "Serves the trade" filter"]
     T89["89 Place search with a city/nearby…"]
+    T91["91 "Show more" pagination on Explore"]
   end
   subgraph MC["C · Organic distribution"]
     T24["24 Share a profile"]
@@ -124,6 +125,7 @@ flowchart TD
     T56["56 PREPTA resource panel for shop…"]
     T57["57 CSV import"]
     T58["58 Admin reporting and the…"]
+    T93["93 An approved owner edit dates the…"]
   end
   subgraph ME["E · Launch readiness"]
     T47["47 Removal and privacy requests"]
@@ -135,6 +137,7 @@ flowchart TD
     T66["66 Production readiness without…"]
     T67["67 Real-device validation on iOS…"]
     T68["68 Launch readiness"]
+    T92["92 Remove or redact one personal…"]
   end
   T01 --> T02
   T01 --> T03
@@ -300,6 +303,9 @@ flowchart TD
   T87 --> T68
   T88 --> T68
   T89 --> T68
+  T91 --> T68
+  T92 --> T68
+  T93 --> T68
   T79 --> T80
   T80 --> T81
   T81 --> T82
@@ -313,6 +319,11 @@ flowchart TD
   T86 --> T87
   T87 --> T88
   T82 --> T89
+  T12 --> T91
+  T15 --> T91
+  T38 --> T92
+  T47 --> T92
+  T48 --> T93
 ```
 <!-- /generated -->
 
@@ -328,10 +339,10 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 4 | 06, 10, 26, 46, 82 |
 | 5 | 08, 09, 16, 83, 89 |
 | 6 | 11, 12, 13, 14, 15, 24, 25, 33, 84 |
-| 7 | 18, 19, 20, 21, 22, 23, 29, 30, 31, 32, 39, 44, 53, 62, 85, 86 |
+| 7 | 18, 19, 20, 21, 22, 23, 29, 30, 31, 32, 39, 44, 53, 62, 85, 86, 91 |
 | 8 | 27, 28, 36, 37, 38, 40, 43, 45, 49, 87 |
 | 9 | 34, 35, 41, 47, 48, 52, 88 |
-| 10 | 42, 50, 51, 55, 56, 57, 59, 60, 67 |
+| 10 | 42, 50, 51, 55, 56, 57, 59, 60, 67, 92, 93 |
 | 11 | 54, 58, 61 |
 | 12 | 63 |
 | 13 | 64, 65 |
@@ -418,7 +429,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 65 | Accessibility, privacy and performance audit | E | M | ready-for-agent | 15, 18, 19, 21, 22, 27, 31, 34, 35, 36, 42, 46, 49, 51, 53, 56, 58, 60, 62, 63 |
 | 66 | Production readiness without deploying | E | M | ready-for-agent | 02, 64 |
 | 67 | Real-device validation on iOS and Android browsers (human) | E | M | ready-for-human | 18, 19, 34, 35, 36 |
-| 68 | Launch readiness: licensed data and Gate C sign-offs (human) | E | L | ready-for-human | 65, 66, 67, 87, 88, 89 |
+| 68 | Launch readiness: licensed data and Gate C sign-offs (human) | E | L | ready-for-human | 65, 66, 67, 87, 88, 89, 91, 92, 93 |
 | 79 | Neon migration plan, dependency inventory and ADR-0008 | A | M | done | — |
 | 80 | Local Postgres + PostGIS stack, migration runner and scripts | A | M | done | 79 |
 | 81 | Baseline schema and security model on plain Postgres | A | L | done | 80 |
@@ -430,9 +441,9 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 87 | Remove Supabase from the codebase | A | S | done | 10, 31, 85, 86 |
 | 88 | Neon development project, cutover and rollback runbook | A | M | done | 87 |
 | 89 | Place search with a city/nearby scope and an option to widen | B | M | done | 82 |
-| 91 | "Show more" pagination on Explore (D-051) | B | M | ready-for-agent | 15, 12 |
-| 92 | Remove or redact one personal detail without removing the listing (D-052) | E | M | ready-for-agent | 47, 38 |
-| 93 | An approved owner edit dates "last owner update" (D-054) | D | S | ready-for-agent | 48 |
+| 91 | "Show more" pagination on Explore | B | M | ready-for-agent | 12, 15 |
+| 92 | Remove or redact one personal detail without removing the listing | E | M | ready-for-agent | 38, 47 |
+| 93 | An approved owner edit dates the profile's "last owner update" | D | S | ready-for-agent | 48 |
 <!-- /generated -->
 
 ### P1
@@ -519,9 +530,9 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | FR-005 | 11, 20, 28, 34, 35, 67 |
 | FR-006 | 08, 12, 19, 36, 82 |
 | FR-007 | 13, 62 |
-| FR-008 | 08, 15, 18, 20 |
+| FR-008 | 08, 15, 18, 20, 91 |
 | FR-009 | 11, 18, 22, 67 |
-| FR-010 | 08, 18, 82, 89 |
+| FR-010 | 08, 18, 82, 89, 91 |
 | FR-011 | 08, 12, 13, 14, 15, 20, 81, 82, 89 |
 | FR-012 | 27, 44 |
 | FR-013 | 01, 08, 11, 26, 38, 82 |
@@ -530,17 +541,17 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | FR-016 | 50, 54, 63 |
 | FR-017 | 29 |
 | FR-018 | 24, 45, 55, 63 |
-| FR-019 | 06, 25, 30, 31, 47, 64, 81, 82 |
+| FR-019 | 06, 25, 30, 31, 47, 64, 81, 82, 92 |
 | FR-020 | 26, 36, 37, 82 |
 | FR-021 | 38 |
 | FR-022 | 26, 37, 52 |
 | FR-023 | 26, 32 |
-| FR-024 | 07, 10, 33, 39, 64, 83 |
+| FR-024 | 07, 10, 33, 39, 64, 83, 93 |
 | FR-025 | 33, 39, 49, 53 |
 | FR-026 | 10, 48, 51 |
 | FR-027 | 24, 48, 55 |
 | FR-028 | 49 |
-| FR-029 | 09, 39, 51 |
+| FR-029 | 09, 39, 51, 93 |
 | FR-030 | 04, 17, 23, 60 |
 | FR-031 | 56 |
 | FR-032 | 08, 17, 56 |
@@ -557,13 +568,13 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | FR-043 | 17 |
 | FR-044 | 46 |
 | FR-045 | 02, 08, 65 |
-| FR-046 | 08, 15, 82, 89 |
+| FR-046 | 08, 15, 82, 89, 91 |
 | FR-047 | 07, 18, 22, 66, 83 |
 | FR-048 | 25, 82 |
 | FR-049 | 06, 10, 25, 29, 30, 37, 47, 64, 68, 81 |
 | FR-050 | 02, 06, 66, 68 |
-| FR-051 | 49, 53, 61, 83 |
-| FR-052 | 47, 58, 59, 60 |
+| FR-051 | 49, 53, 61, 83, 92 |
+| FR-052 | 47, 58, 59, 60, 92 |
 | FR-053 | 10, 16, 64, 81, 84, 85 |
 | FR-054 | 05, 40, 52, 81 |
 <!-- /generated -->

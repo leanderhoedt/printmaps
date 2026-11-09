@@ -2,20 +2,21 @@
 
 **Priority:** P0 · **Milestone:** D · Participation · **Size:** S
 **Status:** ready-for-agent
-**Blocked by:** none (48 has landed)
+**Blocked by:** 48 (Owner dashboard and reviewed edits)
 **Sources:** owner decision D-054 (2026-11-09) · FR-024, FR-029 · ticket 48
 
-**What to build:** When an editor approves an owner's proposed edit and it is published, the profile's "Last owner update" date becomes that day.
+**What to build:** When an editor approves an owner's proposed edit and it is published, the profile's "Last owner update" date becomes that day, and nothing else moves it except the owner's own confirmation. *Mostly built with ticket 48 (migrations 0018 and 0021 set the date when an owner proposal is applied; `tests/integration/owners.test.ts` "publishes it as a revision and dates the last owner update"): what remains is proving the other paths do not move it and the other dates stay apart.*
 
 **Demo:** As an owner, propose a new description; as an editor, approve it; the profile's last owner update shows today, and the editorial review date is unchanged.
 
 ## Boundaries
-- **In:** Set `last_owner_update_at` when an approved owner proposal is applied (in the same transaction as the change); keep it apart from the last editorial review (`last_checked_at`), capability evidence dates and source verification; the profile label never implies the owner's edit was checked.
+- **In:** `last_owner_update_at` set when an approved owner proposal is applied (built); tests that a rejection, an editor's own correction and a visitor's approved correction leave it alone; tests that the last editorial review (`last_checked_at`), capability evidence dates and source verification (`sources`) are unchanged; the profile label never implies the owner's edit was checked.
 - **Out:** Owner capability edits (51), which follow the same rule when they land.
 
 ## Acceptance criteria
-- [ ] Approving an owner proposal sets the date; rejecting it, or an editor's own correction, does not (integration).
-- [ ] The editorial review date and evidence dates are unchanged (integration).
+- [x] Approving an owner proposal sets the date (built in 48, `tests/integration/owners.test.ts`).
+- [ ] Rejecting it, an editor's own correction or a visitor's approved correction does not (integration).
+- [ ] The editorial review date, capability evidence dates and source verification dates are unchanged (integration).
 - [ ] The profile shows the new date with the existing "Owner reported" wording (e2e).
 
 ## Verification
@@ -27,3 +28,4 @@
 
 ## Comments
 - **Created from owner decision D-054 (Claude, 2026-11-09).**
+- **Records review (Claude, 2026-11-09):** the approval path already dates the profile (ticket 48). Owner question: "Confirm details are current" on the owner's page also sets the date without any edit (0018 `confirm_details`), which D-054 does not mention. Kept as built (the owner updated the listing by confirming it) unless the owner rules otherwise.

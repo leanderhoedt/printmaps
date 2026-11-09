@@ -2,7 +2,7 @@
 
 **Priority:** P0 · **Milestone:** B · Discoverable atlas · **Size:** M
 **Status:** ready-for-agent
-**Blocked by:** none (15 and 12 have landed or are landing)
+**Blocked by:** 15 (Pagination, sort, API limits), 12 (Text search)
 **Sources:** owner decision D-051 (2026-11-09) · FR-008, FR-010, FR-046 · COMPONENT-STATES §3 Pagination · ticket 15 (cursor pages)
 
 **What to build:** The list ends with an accessible **Show more** that appends the next results in place, while every state stays a real, shareable link that works without JavaScript.
@@ -25,6 +25,7 @@
 - [ ] Filters, text, sort and view survive every append; a new search starts over (e2e).
 - [ ] Focus and the announcement follow COMPONENT-STATES; axe clean at 360/390/768/1280/1440 in light and dark.
 - [ ] Map markers match the shown cards after appends.
+- [ ] SEO: Show more is a plain link crawlers follow; cursor pages stay `noindex, follow` with the canonical of their search (ticket 30), so no duplicate page is indexed (e2e).
 
 ## Verification
 - Standard gates (spec.md §6) and the e2e above.

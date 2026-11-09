@@ -272,6 +272,7 @@ Each criterion below is independently testable. The seams are in `docs/review/TE
   4. The requester's acknowledgement and decision notices never contain internal notes.
   5. Every decision records a reason and an audit event.
   6. **Access requests:** an admin export returns all personal data linked to an email (account, claims, submissions, consents) and nothing about other people (test).
+  7. **One personal detail (D-052, owner 2026-11-09):** a `removal_privacy` request may name one personal detail (a personal email or phone, a named contact person, other personal data shown publicly) instead of the whole listing. Approving it removes that detail from the profile, search, the API, share images, the sitemap and cached pages, scrubs its earlier stored values, and blocks the same value from returning through owner edits, corrections or imports; the listing stays published and its business data stays. The audit trail records the kind of detail, the actor and the time, never the erased value (ticket 92). Temporary suppression (3) remains an editor's choice, not automatic.
 - **FR-053 MUST: Administrator and editor account security.**
   1. Role assignments live in a table that the application's database roles (`anon`, `authenticated`, and the request-handling server role) cannot insert, update or delete. A DB-privilege test asserts these grants.
   2. Roles change only through a documented CLI using a separate privileged connection. A test asserts user metadata never confers a role.
@@ -302,7 +303,8 @@ Each criterion below is independently testable. The seams are in `docs/review/TE
 | `/add-shop` | Public | Nomination form | Yes |
 | `/report/[shopId]` | Public | Correction / problem / removal-privacy request (FR-021, FR-052) | No |
 | `/about` | Public | Mission, transparency, maker | Yes |
-| `/contact` | Public | Contact address (`CONTACT_EMAIL`), privacy request entry point | Yes |
+| `/contact` | Public | Contact address (`CONTACT_EMAIL`) for general enquiries, with a clear link to `/removal` (D-053) | Yes |
+| `/removal` | Public | The privacy and removal request entry point (FR-052, D-053, ticket 47) | Yes |
 | `/stories` | Public (LATER) | Editorial stories; hidden until content exists | Yes, when it exists |
 | `/methodology` | Public | Data and ranking policy | Yes |
 | `/press` | Public | Shareable marketing kit | Yes |
