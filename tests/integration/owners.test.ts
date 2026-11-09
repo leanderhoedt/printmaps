@@ -425,6 +425,7 @@ describe("confirming the details are current", () => {
     const before = await dates()
     expect(await confirmDetails(app, owner1, D(5))).toBeNull()
     expect(await confirmDetails(app, stranger, D(5))).toBeNull()
+    expect(await confirmDetails(app, { ...owner2, sessionToken: "dead" }, D(5))).toBeNull()
     expect(await dates()).toEqual(before)
     expect(await confirmDetails(app, owner2, D(5))).toBe(await today())
     expect(await dates()).toEqual({ ...before, confirmed: await today() })

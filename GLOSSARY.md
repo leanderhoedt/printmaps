@@ -24,7 +24,7 @@ Use these terms consistently in code, tickets, specs and UI.
 | Place (gazetteer) | Authoritative municipality/postal record with aliases used for search and pages (FR-054) | A shop's address text |
 | Reference point | A place's public, documented town-centre point. The marker position and distance origin for city-level listings (ADR-0005). | A shop's hidden location |
 | Ranking distance | Distance used for ordering: exact listings use the true distance; city-level/hidden listings use the expected distance over the municipality, R·f(d/R) (ADR-0005) | A claim about where the shop is |
-| Freshness | Last editor check and last owner update timestamps | Proof data remains accurate now |
+| Freshness | Last editor check, last owner update (an approved owner edit, D-054) and owner-confirmed date (the owner confirmed the details are current, D-058) | Proof data remains accurate now |
 | Published | Publicly visible listing after approval | Eligible for paid ranking |
 | Suppressed | Listing intentionally invisible publicly | Permanently deleted underlying audit record |
 | Filter facet | Process, product, finishing, place, provision, trade | Free-text search |

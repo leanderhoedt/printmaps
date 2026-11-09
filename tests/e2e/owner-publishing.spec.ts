@@ -55,6 +55,7 @@ test("an owner's description is published only after an editor approves it; conf
   await expect(page.getByRole("status")).toHaveText(
     "Thanks. Your profile shows today as the date you confirmed your details.",
   )
+  await expect(page.getByRole("main")).toContainText(`Details confirmed by you: `) // the owner's page, its own label
   const today = (
     await admin.query<{ d: string }>("select to_char(current_date, 'DD Mon YYYY') as d")
   ).rows[0]!.d

@@ -77,10 +77,22 @@ describe("an owner stepping back", () => {
   it("keeps the label while another owner remains, and takes it off when the last one goes", async () => {
     await own(first)
     await own(second)
+    await db.asAdmin("update public.shops set owner_confirmed_at = current_date where id = $1", [
+      SHOP,
+    ])
+    const confirmed = () =>
+      db
+        .asAdmin<{ d: string | null }>(
+          "select owner_confirmed_at::text as d from public.shops where id = $1",
+          [SHOP],
+        )
+        .then((rows) => rows[0]!.d)
     expect(await unclaimShop(app, second, SHOP)).toBe(false) // the first still manages it
     expect((await label()).claim_status).toBe("approved")
+    expect(await confirmed()).not.toBeNull() // an owner remains: their confirmation stays (ticket 94)
     expect(await unclaimShop(app, first, SHOP)).toBe(true)
     expect(await label()).toEqual({ claim_status: "unclaimed", claimed_at: null })
+    expect(await confirmed()).toBeNull() // no owner left: nobody's confirmation shows
     const ended = await db.asAdmin<{ user_id: string; ended: boolean }>(
       "select user_id, ended_at is not null as ended from public.claims where shop_id = $1 order by user_id",
       [SHOP],

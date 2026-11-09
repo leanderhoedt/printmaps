@@ -2,9 +2,10 @@
 -- date, and no longer moves the profile's "last owner update", which an approved owner edit alone sets (D-054, ticket
 -- 93). Neither moves the last editorial review (`last_checked_at`), capability evidence (`shop_capabilities.confirmed_at`)
 -- or source verification (`sources`). The confirmation stays the owner's own act: check_shop_owner first, an audit event
--- after (unchanged). The owner role may now write the new date only, not the owner-update date.
--- Rollback, in a new migration: recreate 0018's confirm_owner_details and 0019's owner_shops (their owners and grants),
--- 0001's public_shops, give owner_editor back update (last_owner_update_at), drop the column.
+-- after (unchanged). The owner role may now write the new date only, not the owner-update date. When the last owner
+-- leaves (stepping back, an editor's ending, a transfer away), their confirmation goes with them.
+-- Rollback, in a new migration: recreate 0018's confirm_owner_details and 0019's owner_shops and release_membership
+-- (their owners and grants), 0001's public_shops, give owner_editor back update (last_owner_update_at), drop the column.
 
 alter table public.shops add column owner_confirmed_at date;
 grant select (owner_confirmed_at) on public.shops to projection_reader;
@@ -68,3 +69,28 @@ grant create on schema public to owner_editor;
 alter function public.owner_shops(uuid, text) owner to owner_editor;
 revoke create on schema public from owner_editor;
 grant execute on function public.owner_shops(uuid, text) to atlas_app;
+
+-- 0019's release step: a listing left without an owner also loses its former owner's confirmation.
+grant update (owner_confirmed_at) on public.shops to claim_reviewer;
+create or replace function public.release_membership(listing uuid, owner uuid, by text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform 1 from public.shops s where s.id = listing for update;
+  perform set_config('app.actor', by, true); -- the membership trigger's audit names who ended it
+  delete from public.shop_memberships m where m.shop_id = listing and m.user_id = owner;
+  if not found then
+    return false;
+  end if;
+  update public.claims c set ended_at = now()
+  where c.shop_id = listing and c.user_id = owner and c.status = 'approved' and c.ended_at is null;
+  update public.reports r set status = 'rejected', decided_at = now(), decided_by = by::uuid,
+                              decision_reason = 'The ownership ended'
+  where r.shop_id = listing and r.owner_id = owner and r.status = 'pending';
+  if not exists (select from public.shop_memberships m where m.shop_id = listing) then
+    update public.shops s set claim_status = 'unclaimed', claimed_at = null, owner_confirmed_at = null,
+                              updated_at = now()
+    where s.id = listing;
+  end if;
+  return true;
+end
+$$;
