@@ -107,7 +107,7 @@ test("a page past the end of the list says so and leads back to the start", asyn
 }, info) => {
   once(info)
   const past = btoa(
-    JSON.stringify(["name", null, "zzzz", "ffffffff-ffff-4fff-8fff-ffffffffffff", 5]),
+    JSON.stringify(["name", null, "zzzz", "ffffffff-ffff-4fff-8fff-ffffffffffff", 5, null]),
   )
     .replaceAll("+", "-")
     .replaceAll("/", "_")

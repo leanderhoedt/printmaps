@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import exploreMessages from "@/messages/en/explore.json"
-import { MAX_TEXT } from "@/lib/discovery/query"
 import { cn } from "@/lib/utils"
 
 // Only the namespaces this module shows, so a client bundle carries no other strings (lib/messages.ts).
@@ -46,7 +45,7 @@ export function SearchForm({ value, className }: { value: string; className?: st
           defaultValue={value}
           placeholder={m.placeholder}
           autoComplete="off"
-          maxLength={MAX_TEXT}
+          maxLength={100} // MAX_TEXT (lib/discovery/query.ts), not imported: it would bring the parser into every page
           className="min-w-0 flex-1 basis-60 max-md:basis-0"
         />
         <Button type="submit" aria-busy={pending || undefined}>
