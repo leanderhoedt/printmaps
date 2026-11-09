@@ -14,6 +14,28 @@ const ready = (page: Page) =>
   expect(page.locator(".atlas-map")).toHaveAttribute("data-state", "ready", { timeout: 20_000 })
 const card = (page: Page, id: string) => page.locator(`[data-shop-card="${id}"]`)
 const popover = (page: Page) => map(page).locator(".maplibregl-popup")
+/** Where each visible marker and cluster is: names and rounded positions. */
+const layout = (page: Page) =>
+  map(page)
+    .locator(".map-marker:visible, .map-cluster:visible")
+    .evaluateAll((els) =>
+      els.map((e) => {
+        const r = e.getBoundingClientRect()
+        return `${e.getAttribute("aria-label")}@${Math.round(r.x)},${Math.round(r.y)}`
+      }),
+    )
+/** Waits until the markers stop moving: a cluster's zoom animates, and a marker picked mid-flight may cluster again. */
+const still = (page: Page) =>
+  expect
+    .poll(
+      async () => {
+        const before = (await layout(page)).join("|")
+        await page.waitForTimeout(250)
+        return before === (await layout(page)).join("|")
+      },
+      { timeout: 15_000 },
+    )
+    .toBe(true)
 
 test(
   "J3: with the base map's data cut off, the note shows, the list still filters and a profile opens",
@@ -207,9 +229,15 @@ test("Esc in a cluster's list, and the popover's × from the keyboard, give focu
     await expect(popover(page)).toHaveCount(0)
     await expect(cluster).toBeFocused()
   }
-  // A marker's popover closed with its ×, by keyboard: focus goes back to the marker.
-  const marker = map(page).locator(".map-marker:visible").first()
-  if (!(await marker.count())) return // all in one cluster on this screen; covered above
+  // A marker's popover closed with its ×, by keyboard: focus goes back to the marker. Picked by name once the cluster's
+  // zoom has settled, so it stays the same marker throughout.
+  await still(page)
+  const first = map(page).locator(".map-marker:visible").first()
+  if (!(await first.count())) return // all in one cluster on this screen; covered above
+  const marker = map(page).getByRole("button", {
+    name: (await first.getAttribute("aria-label"))!,
+    exact: true,
+  })
   await marker.focus()
   await page.keyboard.press("Enter")
   await popover(page).locator(".maplibregl-popup-close-button").focus()

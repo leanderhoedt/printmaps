@@ -327,13 +327,20 @@ export function AtlasMap({
     )
     map.addControl(new ScaleControl({ maxWidth: 96, unit: "metric" }), "bottom-left")
     let ready = false
+    let failed = false
     // Before the map is ready any error leaves the plate and the list; after, a base map that cannot load its data
-    // (the development map's GeoJSON, J3) does too. A production style's tiles are ticket 22's to judge.
+    // (the development map's GeoJSON, J3) does too. A production style's tiles are ticket 22's to judge. A failure is
+    // final: `load` can still fire after an early error (the style is inline, its data fails on the way), and must not
+    // turn a failed map back into a ready one.
     map.on("error", (e) => {
-      if (!ready || (!STYLE_URL && (e as { sourceId?: string }).sourceId)) onState("failed")
+      if (!ready || (!STYLE_URL && (e as { sourceId?: string }).sourceId)) {
+        failed = true
+        onState("failed")
+      }
     })
     map.once("load", () => {
       ready = true
+      if (failed) return
       onState("ready")
       setLoaded(true)
     })

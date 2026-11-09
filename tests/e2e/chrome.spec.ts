@@ -149,8 +149,9 @@ test.describe("navigation in the chrome preview (/design-system)", () => {
       test.skip(!isPhone(info), "desktop shows the links inline")
       await page.goto("/design-system")
       const menu = page.getByTestId("chrome-preview").getByRole("button", { name: "Menu" })
-      await expect(menu).toBeVisible() // measured once laid out: a busy machine paints late
-      expect((await menu.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+      await expect(menu).toBeVisible()
+      // Measured once laid out: on a busy machine the box can still be missing just after the button shows.
+      await expect.poll(async () => (await menu.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
       const sheet = page.getByRole("dialog", { name: "Menu" })
       // A click before hydration does nothing, so click until the sheet opens.
       await expect(async () => {
