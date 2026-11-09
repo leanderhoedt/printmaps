@@ -3,31 +3,18 @@ import "server-only"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 
+import { parseApprovedText, type ApprovedText } from "@/lib/approved-text"
 import { listIndexable } from "@/lib/seo"
 
 /**
  * A place's intro from content/places/<country>/<slug>.md (ticket 40, ADR-0004), or null when it has none. Approved
  * when the frontmatter names who approved it and when (content/places/README.md).
  */
-export type PlaceIntro = { text: string; approved: boolean }
+export type PlaceIntro = ApprovedText
 
 const SLUG = /^[a-z0-9-]+$/
-const FILE = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/
 
-export function parsePlaceIntro(markdown: string): PlaceIntro {
-  // Tolerant of a byte-order mark and Windows line endings, which editors add.
-  const match = FILE.exec(markdown.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n"))
-  if (!match)
-    throw new Error("A place intro starts with its frontmatter (content/places/README.md)")
-  const field = (name: string) =>
-    new RegExp(`^${name}:[ \\t]*(.*)$`, "m").exec(match[1]!)?.[1]?.trim() ?? ""
-  const text = match[2]!.trim()
-  if (!text) throw new Error("A place intro has no text")
-  return {
-    text,
-    approved: Boolean(field("approved_by")) && /^\d{4}-\d{2}-\d{2}$/.test(field("approved_on")),
-  }
-}
+export const parsePlaceIntro = parseApprovedText
 
 export async function placeIntro(country: string, slug: string): Promise<PlaceIntro | null> {
   if (!SLUG.test(country) || !SLUG.test(slug)) return null

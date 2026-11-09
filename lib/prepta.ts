@@ -8,15 +8,32 @@ export const PREPTA_UTM = {
 } as const
 
 /**
- * The PREPTA link for the maker credit, or null: PREPTA stays plain text until an https URL is configured (D-008).
- * Any query string in the configured URL is dropped, so the link carries only the documented parameters.
+ * A PREPTA link, or null: PREPTA stays plain text until an https URL is configured (D-008). Any query string in the
+ * configured URL is dropped, so the link carries only the documented parameters: the maker credit's campaign, or the
+ * owner panel's (ticket 56).
  */
-export function preptaHref(configured: string | undefined): string | null {
+export function preptaHref(
+  configured: string | undefined,
+  campaign: "maker-credit" | "owner-panel" = "maker-credit",
+): string | null {
   const href = safeExternalUrl(configured)
   if (!href?.startsWith("https:")) return null
   const url = new URL(href)
   url.search = ""
   url.hash = ""
-  for (const [key, value] of Object.entries(PREPTA_UTM)) url.searchParams.set(key, value)
+  for (const [key, value] of Object.entries({ ...PREPTA_UTM, utm_campaign: campaign }))
+    url.searchParams.set(key, value)
   return url.href
+}
+
+/**
+ * The owner dashboard's PREPTA resource panel (ticket 56, FR-031, COPY §9), or null: only with a configured https URL
+ * and the owner's approved product claim, never one without the other.
+ */
+export function preptaPanel(
+  configured: string | undefined,
+  claim: { text: string; approved: boolean } | null,
+): { href: string; text: string } | null {
+  const href = preptaHref(configured, "owner-panel")
+  return href && claim?.approved ? { href, text: claim.text } : null
 }

@@ -27,7 +27,7 @@ let previous: string | null = null
 /**
  * In the root layout: remembers the path before this one, for "reached from a search" (nothing is stored or sent), and
  * counts clicks on any link marked `data-activity` (a shop's website: "card", "map", "list" or "profile") or
- * `data-export` (a share image download), with one listener for the whole page, so the links stay server-rendered.
+ * `data-export` (a share image download) or `data-prepta` (the owner panel's PREPTA link), with one listener for the whole page, so the links stay server-rendered.
  */
 export function ActivityTracker() {
   const pathname = usePathname()
@@ -42,6 +42,7 @@ export function ActivityTracker() {
       const from = target?.closest?.("a[data-activity]")?.getAttribute("data-activity")
       if (from) sendActivity(["external_shop_click", from] as ActivityPair)
       if (target?.closest?.("a[data-export]")) sendActivity(["social_export_created", ""])
+      if (target?.closest?.("a[data-prepta]")) sendActivity(["prepta_resource_opened", ""]) // ticket 56
     }
     document.addEventListener("click", onClick)
     return () => document.removeEventListener("click", onClick)

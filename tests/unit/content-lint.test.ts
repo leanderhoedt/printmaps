@@ -8,6 +8,7 @@ import { lint } from "../../lib/content-rules"
 const root = new URL("../../", import.meta.url)
 const files = [
   ...readdirSync(new URL("content/pages/", root)).map((f) => `content/pages/${f}`),
+  "content/prepta/owner-panel.md",
   ...readdirSync(new URL("messages/en/", root)).map((f) => `messages/en/${f}`),
 ]
 

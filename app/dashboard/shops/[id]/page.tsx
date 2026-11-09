@@ -2,11 +2,14 @@ import { CheckIcon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 
+import { PreptaPanel } from "@/components/owner/prepta-panel"
 import { ProposalForm } from "@/components/owner/proposal-form"
 import { ShareButtons } from "@/components/shop/share-buttons"
 import { Button } from "@/components/ui/button"
 import { format, messages } from "@/lib/messages"
 import { CONTACT_FIELDS, requireOwnerShop, type OwnerField, type OwnerShop } from "@/lib/owners"
+import { preptaPanel } from "@/lib/prepta"
+import { ownerPanelClaim } from "@/lib/prepta-panel"
 import { NOT_FOR_INDEX } from "@/lib/seo"
 import { formatDate } from "@/lib/shops/capability-labels"
 import { siteUrl } from "@/lib/site-url"
@@ -52,6 +55,8 @@ export default async function OwnerShopPage({
   const confirmed = (await searchParams).done === "confirmed"
   const profile = new URL(`/shops/${shop.slug}`, siteUrl()).href
   const published = shop.listingStatus === "published"
+  // Ticket 56: only with PREPTA's verified URL and the owner's approved claim (D-008, FR-031).
+  const prepta = preptaPanel(process.env.NEXT_PUBLIC_PREPTA_URL, await ownerPanelClaim())
 
   return (
     <main id="main" className="page-container flex-1 py-10 md:py-14">
@@ -136,7 +141,7 @@ export default async function OwnerShopPage({
               </Link>
             </section>
           ) : null}
-          {/* Ticket 56: the labelled, optional PREPTA resource panel goes here. */}
+          {prepta ? <PreptaPanel resource={prepta} /> : null}
         </aside>
       </div>
     </main>
