@@ -2,8 +2,14 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 // Ticket 61 (FR-051): the retention route runs the job only for `Bearer $CRON_SECRET`, and answers counts only.
 vi.mock("server-only", () => ({}))
-const purge = vi.fn(async () => ({ inactivity_notices: 0, abuse_fingerprints: 3 }))
+const SHOP = "d0000000-0000-4000-8000-000000000001"
+const purge = vi.fn(async () => ({
+  counts: { inactivity_notices: 0, abuse_fingerprints: 3 },
+  released: [SHOP],
+}))
+const revalidateTag = vi.fn()
 vi.mock("@/lib/retention", () => ({ purge }))
+vi.mock("next/cache", () => ({ revalidateTag }))
 vi.mock("@/lib/db/pool", () => ({ appDb: () => ({}) }))
 const { GET } = await import("../../app/api/cron/retention/route")
 const call = (authorization?: string) =>
@@ -16,6 +22,7 @@ const call = (authorization?: string) =>
 afterEach(() => {
   vi.unstubAllEnvs()
   purge.mockClear()
+  revalidateTag.mockClear()
 })
 
 describe("GET /api/cron/retention", () => {
@@ -40,5 +47,7 @@ describe("GET /api/cron/retention", () => {
     expect(purge).toHaveBeenCalledWith(
       expect.objectContaining({ signInUrl: "http://localhost:3100/login" }),
     )
+    // A released listing's public pages expire at once; the answer never names it.
+    expect(revalidateTag).toHaveBeenCalledWith(`shop:${SHOP}`, { expire: 0 })
   })
 })

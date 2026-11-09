@@ -30,3 +30,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from ticket 61 (Claude, 2026-11-09):** FR-051 "claim evidence: 90 days after decision" and S9 "+91d after a decision deletes claim evidence objects": the purge clears `claims.notes` today; this ticket's stored documents must go with them. Extend `public.retention_purge` (migration 0023) and `lib/retention.ts` to delete the documents and their stored objects 90 days after the decision, with the period − 1 s / + 1 s test, and add the class to `docs/operations/RETENTION.md`. Acceptance criterion: "A decided claim's documents and their stored files are gone 90 days after the decision, and kept at 90 days − 1 s (S9)."

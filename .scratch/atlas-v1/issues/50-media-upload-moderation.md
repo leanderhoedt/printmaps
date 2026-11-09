@@ -30,3 +30,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from ticket 61 (Claude, 2026-11-09):** FR-051 "unapproved media drafts: 30 days" and "DB rows **and** storage objects": extend `public.retention_purge` (migration 0023) and `lib/retention.ts` with this ticket's drafts, deleting the stored object as well as the row, with the same period − 1 s / + 1 s test in `tests/integration/retention.test.ts`, and add the class to `docs/operations/RETENTION.md`. Acceptance criterion: "An unapproved media draft and its stored file are gone 30 days after upload, and kept at 30 days − 1 s (S9)."

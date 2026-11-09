@@ -30,6 +30,15 @@ DATABASE_URL_OPERATOR='postgresql://atlas_operator:…' pnpm roles list
 - The CLI never prints its connection string, not even when the URL is malformed.
 - The first admin is granted the same way, by whoever holds the database credentials. There is no default account and no default password. Editors and admins then enrol a second factor (ticket 16) before any editor page or action works.
 
+### When an operator leaves (ticket 61, FR-051)
+
+```sh
+DATABASE_URL_OPERATOR='postgresql://atlas_operator:…' pnpm roles forget-actor 'their name'
+```
+
+- Replaces the operator's name with one pseudonym (`forgotten:<uuid>`) everywhere it is kept: audit actors, the "granted by" of roles and memberships (also inside earlier audit events) and the issuer of set-up codes. The decisions stay; they no longer name the person. Use the name exactly as `pnpm roles list` shows it after "by".
+- System labels (`public`, `seed`, `retention`, `operator`), account ids and pseudonyms are refused. Accounts themselves are forgotten by the retention job (docs/operations/RETENTION.md).
+
 ## Two-step verification for editors and admins (ticket 16, D-043)
 
 - Every `/admin` page, action and Proxy decision needs: an editor or admin role, a TOTP factor **registered with a set-up code**, a correct code entered in this session, and a sign-in less than 12 hours old. An editor or admin without that gets 403 and is sent to `/admin/mfa`; anyone without a role gets the ordinary 404; after 12 hours the person is signed out and signs in again.

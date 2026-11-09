@@ -18,11 +18,11 @@ You can use the atlas without an account. It sets no cookies while you are not s
 - If you suggest a shop and ask to hear back, your email is used for messages about that suggestion: the receipt, and the decision or the news that the shop is listed. A correction's email is used for its receipt only and is not kept.
 - A removal or privacy request needs your email, so we can send you the decision.
 - Each form limits how often it can be used, with scrambled fingerprints of your connection and of the email address you enter, never the address or connection itself.
-- These are kept only as long as needed, and a daily job deletes them: an email 30 days after the last message about it, a fingerprint after one day, and a suggestion that was not added 180 days after the decision.
+- These are kept only as long as needed, and a scheduled job deletes them: an email 30 days after the last message about it, a fingerprint once the hour it limits has passed, and a suggestion that was not added 180 days after the decision.
 
 ## Shop owners and editors
 
-Signing in uses your email and a one-time link. While you are signed in, a cookie keeps you signed in for up to 7 days, and the record of that sign-in stores your device's internet address and browser name, to keep the account safe. The sign-in record is deleted when it expires. An owner's claim keeps the evidence they send until 90 days after the decision. An account that has not signed in for 23 months gets an email, and is deleted 30 days later unless its owner signs in. Editors' and owners' decisions are logged with the account that made them; when an account is deleted, the log keeps the decisions under a pseudonym that no longer leads to anyone.
+Signing in uses your email and a one-time link. While you are signed in, a cookie keeps you signed in for up to 7 days, and the record of that sign-in stores your device's internet address and browser name, to keep the account safe. The sign-in record is deleted when it expires, and an account whose sign-in link was never used is deleted after a day. An owner's claim keeps the evidence they send until 90 days after the decision. An owner's account that has not been used for 23 months gets an email, and is deleted 30 days later unless its owner signs in; editors' accounts are managed by the team instead. Editors' and owners' decisions are logged with the account that made them; when an account is deleted, its entries in the log keep the decision, the listing and the date under a pseudonym instead of the account.
 
 ## Listings
 

@@ -1,6 +1,7 @@
 // `pnpm roles grant|revoke <email> <editor|admin>`, `pnpm roles list`, `pnpm roles setup-code <email>` and
 // `pnpm roles reset-mfa <email>` (tickets 10 and 16, FR-053.1–4, D-043, docs/ROLES.md): the only way to change a role,
-// the one-time set-up codes that register a second factor, and the lost-factor recovery. It connects as atlas_operator
+// the one-time set-up codes that register a second factor, and the lost-factor recovery. `pnpm roles forget-actor
+// <name>` (ticket 61, FR-051) replaces a departed operator's name with a pseudonym in every record that keeps it. It connects as atlas_operator
 // (DATABASE_URL_OPERATOR, ADR-0008), a connection the app never has; neither app role (atlas_public, atlas_app) can
 // write role_assignments. Every change writes an audit event (trigger), with the operator's name as actor.
 import { randomInt } from "node:crypto"
@@ -103,6 +104,14 @@ export async function resetMfa(sql: Sql, email: string, actor: string) {
   return { factors: removed, code: await issueSetupCode(sql, email, actor) }
 }
 
+/** A departed operator's name out of the audit trail and the issuer columns (migration 0023); returns the rows changed. */
+export async function forgetActor(sql: Sql, name: string) {
+  const [row] = await sql<
+    { changed: string }[]
+  >`select public.forget_actor(${name.trim()}) as changed`
+  return Number(row!.changed)
+}
+
 const handOver = (email: string, code: string) =>
   `Set-up code for ${email}: ${code} (valid ${SETUP_CODE_HOURS} hours, works once). Give it to the person in person, ` +
   `by phone or by video, never by email. They sign in, open /admin/mfa and enter it when adding their authenticator.`
@@ -150,9 +159,14 @@ if (
         !(await listRoles(sql)).some((r) => r.email === email.toLowerCase() && r.mfa)
       )
         console.log(handOver(email, await issueSetupCode(sql, email, actor)))
+    } else if (action === "forget-actor" && email) {
+      // The second argument is the operator's name here, as `pnpm roles list` shows it ("by …").
+      console.log(
+        `Replaced "${email}" with a pseudonym in ${await forgetActor(sql, email)} record(s).`,
+      )
     } else {
       console.error(
-        "Usage: pnpm roles grant|revoke <email> <editor|admin>, pnpm roles setup-code|reset-mfa <email>, or pnpm roles list",
+        "Usage: pnpm roles grant|revoke <email> <editor|admin>, pnpm roles setup-code|reset-mfa <email>, pnpm roles forget-actor <operator name>, or pnpm roles list",
       )
       process.exitCode = 1
     }
