@@ -324,7 +324,9 @@
     "errors": {
       "conflict": "Someone decided this report a moment ago. Its decision is below.",
       "invalid": "That value can’t go on the listing as it is (or the reason or note is out of bounds). Reject it, or ask for a correct value.",
-      "refused": "Your session can’t make this decision. Enter a code at two-step verification and try again."
+      "refused": "Your session can’t make this decision. Enter a code at two-step verification and try again.",
+      "stale": "Its author no longer manages this listing, so it can’t be applied. Reject it.",
+      "needs_both": "The listing holds another contact detail that the owner didn’t give, and both are shown under one permission. Approve this once the owner has sent both, or reject it."
     }
   }
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
-import { Badge } from "@/components/ui/badge"
+import { ReviewBadge } from "@/components/admin/review-badge"
 import { accountSession } from "@/lib/auth/server"
 import { appDb } from "@/lib/db/pool"
 import { format, messages } from "@/lib/messages"
@@ -19,8 +19,6 @@ const m = messages.owner
 export const instant = false
 
 export const metadata: Metadata = { title: m.title, robots: NOT_FOR_INDEX }
-
-const CLAIM_BADGE = { pending: "outline", approved: "default", rejected: "destructive" } as const
 
 export default async function DashboardPage() {
   const session = await accountSession()
@@ -98,7 +96,7 @@ export default async function DashboardPage() {
                 >
                   {claim.shopName}
                 </Link>
-                <Badge variant={CLAIM_BADGE[claim.status]}>{m.claimStatus[claim.status]}</Badge>
+                <ReviewBadge status={claim.status} label={m.claimStatus[claim.status]} />
                 <p className="text-(length:--fs-small) text-muted-foreground">
                   {format(m.claimLine, { date: formatDate(claim.createdAt.slice(0, 10)) })}
                   {claim.endedAt

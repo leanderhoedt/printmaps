@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { accountSession } from "@/lib/auth/server"
 import { appDb } from "@/lib/db/pool"
 import { format, messages } from "@/lib/messages"
-import { ownerShops, type OwnerField, type OwnerShop } from "@/lib/owners"
+import { CONTACT_FIELDS, ownerShops, type OwnerField, type OwnerShop } from "@/lib/owners"
 import { NOT_FOR_INDEX } from "@/lib/seo"
 import { formatDate } from "@/lib/shops/capability-labels"
 import { siteUrl } from "@/lib/site-url"
@@ -35,7 +35,7 @@ const FIELDS: { field: OwnerField; type?: "url" | "email" | "tel"; multiline?: t
   { field: "public_phone", type: "tel" },
 ]
 
-/** What the profile shows for a field now: the contact details only with the shop's permission. */
+/** What the profile shows for a field now: a contact detail on file without permission is "not shown publicly". */
 function shown(shop: OwnerShop, field: OwnerField) {
   const value = {
     description: shop.description,
@@ -43,10 +43,7 @@ function shown(shop: OwnerShop, field: OwnerField) {
     public_email: shop.publicEmail,
     public_phone: shop.publicPhone,
   }[field]
-  if (!value) return m.notProvided
-  if ((field === "public_email" || field === "public_phone") && !shop.contactPublic)
-    return m.notPublic
-  return value
+  return value || (shop.contactHeld.includes(field) ? m.notPublic : m.notProvided)
 }
 
 export default async function OwnerShopPage({
@@ -98,6 +95,9 @@ export default async function OwnerShopPage({
                 <dt className="t-label text-muted-foreground">{m.current}</dt>
                 <dd className="break-words whitespace-pre-line">{shown(shop, field)}</dd>
               </dl>
+              {CONTACT_FIELDS.includes(field) && shop.contactHeld.length ? (
+                <p className="text-(length:--fs-small)">{m.contactNote}</p>
+              ) : null}
               {shop.pending[field] ? (
                 <p className={cn(band, "break-words whitespace-pre-line")}>
                   {format(m.pending, { value: shop.pending[field] })}

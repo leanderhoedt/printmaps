@@ -7,6 +7,7 @@ import { z } from "zod"
 import { accountSession } from "@/lib/auth/server"
 import { appDb } from "@/lib/db/pool"
 import { publicTags } from "@/lib/listings"
+import { messages } from "@/lib/messages"
 import {
   OWNER_FIELDS,
   confirmDetails,
@@ -46,7 +47,10 @@ export async function propose(_previous: ProposalState, form: FormData): Promise
     console.error("Owner proposal not saved:", e instanceof Error ? e.message : e)
     return "failed" as const
   })
-  if (outcome !== "done") return { status: outcome === "invalid" ? "failed" : outcome, value }
+  // The database's own refusal of the value is the field's error, never "try again".
+  if (outcome === "invalid")
+    return { status: "invalid", error: messages.owner.errors[field], value }
+  if (outcome !== "done") return { status: outcome, value }
   refresh() // the page shows the proposal as waiting
   return { status: "done" }
 }

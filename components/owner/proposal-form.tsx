@@ -7,6 +7,7 @@ import { FormField as Field } from "@/components/forms/form-field"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import type { OwnerField } from "@/lib/owners"
 import ownerMessages from "@/messages/en/owner.json"
 
 /*
@@ -22,7 +23,7 @@ export function ProposalForm({
   type = "text",
 }: {
   shop: string
-  field: keyof typeof ownerMessages.fields
+  field: OwnerField
   multiline?: boolean
   type?: "text" | "url" | "email" | "tel"
 }) {

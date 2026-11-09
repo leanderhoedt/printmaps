@@ -9,13 +9,18 @@
 -- the account's live session) and a membership of the listing; anyone else gets 42501. owns_shop answers the Proxy,
 -- which gives a signed-in account that does not manage the listing a 403 before any page or action runs.
 --
--- A listing shows its public email and phone only with a recorded permission (D-042), one for both. An approved owner
--- contact proposal is that permission; a contact detail stored from another source that the owner did not give is
--- removed at the same time (with its revision), so the permission never publishes it.
+-- A listing shows its public email and phone only with a recorded permission and its source (D-042), one for both. An
+-- approved owner contact proposal is that permission, dated when the owner sent it. Because it covers both details, it
+-- applies alone only when the other detail is empty or already the owner's; otherwise the owner's proposals for both
+-- apply together, and a lone one answers 'needs_both', so no detail is shown without its owner's say and none is
+-- deleted. A proposal whose author no longer manages the listing (an ownership ended or was overridden) answers 'stale'
+-- and can only be rejected.
 --
--- Rollback: drop the five owner functions, recreate staff_reports and decide_report as in 0016, drop the reports
--- constraints and owner_id (owner proposals go with the column's rows: delete them first), revoke report_reviewer's
--- new shop columns, drop owner_editor's policies and grants, then the role, in a new migration.
+-- Rollback, in a new migration: drop the six owner functions; recreate staff_reports as in 0016 (owned by
+-- report_reviewer, executable by atlas_app) and decide_report as in 0016; delete the owner proposals, then drop the
+-- reports index, constraints and owner_id; revoke report_reviewer's new columns; drop owner_editor's policies and
+-- grants, then the role. Applied proposals stay on the listings (their values, a contact permission dated and sourced
+-- self_report, the last owner update); the audit log keeps each.
 do $$
 begin
   if not exists (select from pg_roles where rolname = 'owner_editor') then
@@ -31,18 +36,21 @@ alter table public.reports add column owner_id uuid references auth."user" (id) 
 alter table public.reports add constraint reports_owner_kind check (owner_id is null or kind = 'correction');
 alter table public.reports add constraint reports_owner_fields
   check (owner_id is not null or field is null or field not in ('public_email', 'public_phone'));
+-- One waiting proposal per owner, listing and field: a newer one replaces it.
+create unique index reports_owner_pending on public.reports (shop_id, field, owner_id)
+  where status = 'pending' and owner_id is not null;
 
 -- owner_editor: an account's memberships and claims, its listings' editable fields, and its pending proposals.
 grant execute on function public.check_account_session(uuid, text) to owner_editor;
 create policy "owner editor reads memberships" on public.shop_memberships for select to owner_editor using (true);
 grant select (shop_id, user_id) on public.shop_memberships to owner_editor;
 create policy "owner editor reads claims" on public.claims for select to owner_editor using (true);
-grant select (id, shop_id, user_id, status, created_at, decided_at, ended_at) on public.claims to owner_editor;
+grant select (id, shop_id, user_id, status, created_at, ended_at) on public.claims to owner_editor;
 create policy "owner editor reads listings" on public.shops for select to owner_editor using (true);
 create policy "owner editor confirms listings" on public.shops for update to owner_editor
   using (true) with check (true);
-grant select (id, slug, name, listing_status, claimed_at, last_owner_update_at, description, website, public_email,
-              public_phone, contact_permission_on, contact_source),
+grant select (id, slug, name, listing_status, last_owner_update_at, description, website, public_email, public_phone,
+              contact_permission_on, contact_source),
       update (last_owner_update_at)
   on public.shops to owner_editor;
 create policy "owner editor files proposals" on public.reports for insert to owner_editor
@@ -58,11 +66,15 @@ grant select (id, shop_id, field, suggested_value, status, owner_id, created_at)
 create policy "owner editor audits" on public.audit_events for insert to owner_editor with check (true);
 grant insert (actor, action, details) on public.audit_events to owner_editor;
 
--- report_reviewer applies the contact fields and dates an owner's update.
+-- report_reviewer applies the contact fields, dates an owner's update and checks the owner still manages the listing.
 grant select (public_email, public_phone, contact_permission_on, contact_source, last_owner_update_at),
       update (public_email, public_phone, contact_permission_on, contact_source, last_owner_update_at)
   on public.shops to report_reviewer;
 grant select (owner_id) on public.reports to report_reviewer;
+-- An owner's proposal applies only while its author manages the listing.
+create policy "report reviewer reads memberships" on public.shop_memberships for select to report_reviewer
+  using (true);
+grant select (shop_id, user_id) on public.shop_memberships to report_reviewer;
 
 -- Fails with 42501 unless the caller holds the account's live session and manages the listing.
 create function public.check_shop_owner(actor uuid, session_token text, listing uuid) returns void
@@ -84,35 +96,44 @@ begin
 end
 $$;
 
--- The account's listings, with what an owner may propose, whether the contact details are public, and each field's
--- waiting proposal.
+-- The account's listings, with what an owner may propose: the contact details only as the profile shows them (a
+-- detail stored without permission is never returned), which stored details are not the owner's own (then a contact
+-- proposal needs both), and each field's waiting proposal from this account (never another's, such as an earlier
+-- owner's).
 create function public.owner_shops(actor uuid, session_token text)
-returns table (id uuid, slug text, name text, listing_status public.listing_status, claimed_at date,
-               last_owner_update_at date, description text, website text, public_email text, public_phone text,
-               contact_public boolean, pending jsonb)
+returns table (id uuid, slug text, name text, listing_status public.listing_status, last_owner_update_at date,
+               description text, website text, public_email text, public_phone text, contact_held text[],
+               pending jsonb)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   perform public.check_account_session(actor, session_token);
   return query
-    select s.id, s.slug, s.name, s.listing_status, s.claimed_at, s.last_owner_update_at, s.description, s.website,
-           s.public_email, s.public_phone, s.contact_permission_on is not null and s.contact_source is not null,
+    select s.id, s.slug, s.name, s.listing_status, s.last_owner_update_at, s.description, s.website,
+           case when s.contact_permission_on is not null and s.contact_source is not null then s.public_email end,
+           case when s.contact_permission_on is not null and s.contact_source is not null then s.public_phone end,
+           array_remove(array[
+             case when s.public_email is not null and (s.contact_permission_on is null
+                       or s.contact_source is distinct from 'self_report') then 'public_email' end,
+             case when s.public_phone is not null and (s.contact_permission_on is null
+                       or s.contact_source is distinct from 'self_report') then 'public_phone' end
+           ], null),
            coalesce((select jsonb_object_agg(r.field, r.suggested_value) from public.reports r
-                     where r.shop_id = s.id and r.owner_id is not null and r.status = 'pending'), '{}'::jsonb)
+                     where r.shop_id = s.id and r.owner_id = actor and r.status = 'pending'), '{}'::jsonb)
     from public.shops s
     join public.shop_memberships m on m.shop_id = s.id and m.user_id = actor
     order by s.name, s.id;
 end
 $$;
 
--- The account's claims, newest first, with the listing's name and slug.
+-- The account's claims, newest first, with the listing's name.
 create function public.owner_claims(actor uuid, session_token text)
-returns table (id uuid, shop_slug text, shop_name text, status public.claim_request_status, created_at timestamptz,
-               decided_at timestamptz, ended_at timestamptz)
+returns table (id uuid, shop_name text, status public.claim_request_status, created_at timestamptz,
+               ended_at timestamptz)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   perform public.check_account_session(actor, session_token);
   return query
-    select c.id, s.slug, s.name, c.status, c.created_at, c.decided_at, c.ended_at
+    select c.id, s.name, c.status, c.created_at, c.ended_at
     from public.claims c join public.shops s on s.id = c.shop_id
     where c.user_id = actor
     order by c.created_at desc, c.id;
@@ -145,15 +166,12 @@ begin
     end;
   end if;
   select r.id into earlier from public.reports r
-  where r.shop_id = listing and r.owner_id is not null and r.field = detail and r.status = 'pending'
-  for update;
-  if found then
-    update public.reports r set suggested_value = v, created_at = now() where r.id = earlier;
-    made := earlier;
-  else
-    insert into public.reports (shop_id, kind, field, suggested_value, owner_id)
-    values (listing, 'correction', detail, v, actor) returning reports.id into made;
-  end if;
+  where r.shop_id = listing and r.owner_id = actor and r.field = detail and r.status = 'pending';
+  insert into public.reports (shop_id, kind, field, suggested_value, owner_id)
+  values (listing, 'correction', detail, v, actor)
+  on conflict (shop_id, field, owner_id) where status = 'pending' and owner_id is not null
+  do update set suggested_value = excluded.suggested_value, created_at = now()
+  returning reports.id into made;
   insert into public.audit_events (actor, action, details)
   values (actor::text, 'report.proposed', jsonb_build_object('report', made, 'shop', listing, 'field', detail,
                                                               'replaced', earlier is not null));
@@ -197,8 +215,9 @@ begin
 end
 $$;
 
--- As 0016, and: an owner's contact proposal applies with the permission to show it (the other contact detail, when
--- stored without permission, is removed, with its revision); an owner's approved proposal dates the last owner update.
+-- As 0016, and: an owner's proposal applies only while its author manages the listing ('stale' otherwise); a contact
+-- proposal applies with the owner's permission, alone or with the owner's proposal for the other detail ('needs_both'
+-- when that one is needed and missing, see above); an owner's approved proposal dates the last owner update.
 create or replace function public.decide_report(actor uuid, session_token text, report uuid,
                                                 decision public.report_status, reason text, note text)
 returns table (outcome text, shop uuid, changed boolean)
@@ -210,6 +229,10 @@ declare
   s record;
   old_value text;
   new_value text;
+  other public.report_field;
+  other_now text;
+  other_id uuid;
+  other_value text;
   applied boolean := false;
 begin
   perform public.check_listing_staff(actor, session_token);
@@ -217,10 +240,16 @@ begin
   if decision is null or decision not in ('approved', 'rejected') or char_length(memo) > 2000 then
     raise exception 'decision' using errcode = '22023';
   end if;
-  select x.shop_id, x.kind, x.field, x.suggested_value, x.owner_id into r
+  select x.shop_id, x.kind, x.field, x.suggested_value, x.owner_id, x.created_at into r
   from public.reports x where x.id = report and x.status = 'pending' for update;
   if not found then
     return query select 'conflict', null::uuid, false;
+    return;
+  end if;
+  if decision = 'approved' and r.owner_id is not null and not exists (
+    select from public.shop_memberships m where m.shop_id = r.shop_id and m.user_id = r.owner_id
+  ) then
+    return query select 'stale', r.shop_id, false;
     return;
   end if;
   if decision = 'approved' and r.kind = 'correction'
@@ -228,9 +257,21 @@ begin
     if r.field = 'name' and char_length(trim(r.suggested_value)) not between 2 and 120 then
       raise exception 'value' using errcode = '22023';
     end if;
-    select x.name, x.website, x.postal_code, x.description, x.public_email, x.public_phone,
+    select x.name, x.website, x.postal_code, x.description, x.public_email, x.public_phone, x.contact_source,
            x.contact_permission_on is not null and x.contact_source is not null as permitted
     into s from public.shops x where x.id = r.shop_id for update;
+    if r.field in ('public_email', 'public_phone') then
+      other := case r.field when 'public_email' then 'public_phone' else 'public_email' end;
+      other_now := case r.field when 'public_email' then s.public_phone else s.public_email end;
+      select x.id, x.suggested_value into other_id, other_value from public.reports x
+      where x.shop_id = r.shop_id and x.owner_id = r.owner_id and x.field = other and x.status = 'pending'
+      for update;
+      if other_id is null and other_now is not null
+         and (not s.permitted or s.contact_source is distinct from 'self_report') then
+        return query select 'needs_both', r.shop_id, false;
+        return;
+      end if;
+    end if;
     old_value := case r.field when 'name' then s.name when 'website' then s.website when 'postal_code' then s.postal_code
                               when 'description' then s.description when 'public_email' then s.public_email
                               else s.public_phone end;
@@ -247,23 +288,27 @@ begin
       elsif r.field = 'description' then
         update public.shops x set description = r.suggested_value, updated_at = now()
         where x.id = r.shop_id returning x.description into new_value;
-      elsif r.field = 'public_email' then
-        update public.shops x set public_email = r.suggested_value, contact_permission_on = current_date,
-                                  contact_source = 'self_report', updated_at = now(),
-                                  public_phone = case when s.permitted then x.public_phone end
-        where x.id = r.shop_id returning x.public_email into new_value;
-        if not s.permitted and s.public_phone is not null then
-          insert into public.shop_revisions (shop_id, field, before, after, report_id, actor)
-          values (r.shop_id, 'public_phone', s.public_phone, null, report, actor);
-        end if;
       else
-        update public.shops x set public_phone = r.suggested_value, contact_permission_on = current_date,
-                                  contact_source = 'self_report', updated_at = now(),
-                                  public_email = case when s.permitted then x.public_email end
-        where x.id = r.shop_id returning x.public_phone into new_value;
-        if not s.permitted and s.public_email is not null then
+        -- Both details, with the owner's permission from the day they sent this proposal.
+        update public.shops x set
+          public_email = case when r.field = 'public_email' then r.suggested_value
+                              when other_id is not null then other_value else x.public_email end,
+          public_phone = case when r.field = 'public_phone' then r.suggested_value
+                              when other_id is not null then other_value else x.public_phone end,
+          contact_permission_on = r.created_at::date, contact_source = 'self_report', updated_at = now()
+        where x.id = r.shop_id
+        returning case when r.field = 'public_email' then x.public_email else x.public_phone end into new_value;
+        if other_id is not null then
           insert into public.shop_revisions (shop_id, field, before, after, report_id, actor)
-          values (r.shop_id, 'public_email', s.public_email, null, report, actor);
+          values (r.shop_id, other, other_now, other_value, other_id, actor);
+          update public.reports x
+          set status = 'approved', decided_at = now(), decided_by = actor, decision_reason = why, internal_note = memo
+          where x.id = other_id;
+          insert into public.audit_events (actor, action, details)
+          values (actor::text, 'report.approved',
+                  jsonb_build_object('report', other_id, 'shop', r.shop_id, 'kind', 'correction', 'field', other,
+                                     'owner', true, 'applied', true, 'with', report, 'reason', why,
+                                     'noted', memo is not null));
         end if;
       end if;
     exception when check_violation then

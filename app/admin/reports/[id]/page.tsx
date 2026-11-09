@@ -11,6 +11,7 @@ import { staffPage } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
 import { safeExternalUrl } from "@/lib/external-link"
 import { format, messages } from "@/lib/messages"
+import { CONTACT_FIELDS } from "@/lib/owners"
 import { APPLIED_FIELDS, fieldLabel, reportKindLine, staffReports } from "@/lib/reports"
 import { backLink, band, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
@@ -124,7 +125,7 @@ export default async function ReportPage({
               <p className="mt-2 text-(length:--fs-small)">
                 {!applies
                   ? m.acknowledges
-                  : report.field === "public_email" || report.field === "public_phone"
+                  : CONTACT_FIELDS.includes(report.field ?? "")
                     ? m.appliesContact
                     : m.applies}
               </p>

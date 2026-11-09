@@ -54,10 +54,11 @@
     "website": "Use the shop’s public web address, starting with https:// or http://.",
     "public_email": "Enter an email address, like info@yourshop.example.",
     "public_phone": "Enter a phone number with its digits, like +32 9 123 45 67.",
-    "refused": "Your session has ended. Sign in again, then send it.",
+    "refused": "This couldn’t be sent. Sign in again with the account that manages this listing.",
     "failed": "We couldn’t save that. Try again in a minute."
   },
   "forbiddenTitle": "This listing isn’t yours to manage.",
   "forbiddenBody": "Only a listing’s approved owner can manage it here. If it’s your shop, claim it from its profile.",
-  "signedInLink": "Your shops"
+  "signedInLink": "Your shops",
+  "contactNote": "Your profile shows both contact details under one permission, and one on file isn’t from you yet. Send your email and your phone, and an editor shows them together."
 }

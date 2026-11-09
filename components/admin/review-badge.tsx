@@ -10,8 +10,11 @@ const VARIANT = { pending: "outline", approved: "default", rejected: "destructiv
 
 export function ReviewBadge({
   status,
+  label = messages.admin.nominations.status[status],
 }: {
   status: Enum<"submission_status"> | Enum<"claim_request_status"> | Enum<"report_status">
+  /** The status in the reader's words, such as an owner's "In review" (ticket 48). */
+  label?: string
 }) {
-  return <Badge variant={VARIANT[status]}>{messages.admin.nominations.status[status]}</Badge>
+  return <Badge variant={VARIANT[status]}>{label}</Badge>
 }

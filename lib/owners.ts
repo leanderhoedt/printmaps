@@ -19,30 +19,31 @@ import { messages } from "@/lib/messages"
 /** The fields an owner may propose (migration 0018's propose_owner_edit). */
 export const OWNER_FIELDS = ["description", "website", "public_email", "public_phone"] as const
 export type OwnerField = (typeof OWNER_FIELDS)[number]
+/** Shown together under one permission and source (D-042). */
+export const CONTACT_FIELDS: readonly string[] = ["public_email", "public_phone"]
 
 export type OwnerShop = {
   id: string
   slug: string
   name: string
   listingStatus: Enum<"listing_status">
-  claimedAt: string | null
   lastOwnerUpdateAt: string | null
   description: string | null
   website: string | null
+  /** As the profile shows them: null when not public. */
   publicEmail: string | null
   publicPhone: string | null
-  contactPublic: boolean
+  /** Contact fields holding a stored detail that is not the owner's own (not public, or from another source). */
+  contactHeld: OwnerField[]
   /** Each field's proposal waiting for an editor. */
   pending: Partial<Record<OwnerField, string>>
 }
 
 export type OwnerClaim = {
   id: string
-  shopSlug: string
   shopName: string
   status: Enum<"claim_request_status">
   createdAt: string
-  decidedAt: string | null
   endedAt: string | null
 }
 
@@ -55,9 +56,9 @@ const refusedIsNull = (error: unknown) => {
 export const ownerShops = (db: Db, account: Account) =>
   db
     .query<OwnerShop>(
-      `select id, slug, name, listing_status as "listingStatus", claimed_at as "claimedAt",
-              last_owner_update_at as "lastOwnerUpdateAt", description, website, public_email as "publicEmail",
-              public_phone as "publicPhone", contact_public as "contactPublic", pending
+      `select id, slug, name, listing_status as "listingStatus", last_owner_update_at as "lastOwnerUpdateAt",
+              description, website, public_email as "publicEmail", public_phone as "publicPhone",
+              contact_held as "contactHeld", pending
        from public.owner_shops($1, $2)`,
       [account.userId, account.sessionToken],
     )
@@ -67,8 +68,7 @@ export const ownerShops = (db: Db, account: Account) =>
 export const ownerClaims = (db: Db, account: Account) =>
   db
     .query<OwnerClaim>(
-      `select id, shop_slug as "shopSlug", shop_name as "shopName", status, created_at as "createdAt",
-              decided_at as "decidedAt", ended_at as "endedAt"
+      `select id, shop_name as "shopName", status, created_at as "createdAt", ended_at as "endedAt"
        from public.owner_claims($1, $2)`,
       [account.userId, account.sessionToken],
     )
@@ -104,14 +104,17 @@ export async function ownerAccess(
 }
 
 const e = messages.owner.errors
+// The database's rules (propose_owner_edit), so a value it would refuse is a field error here.
 const PHONE = /^\+?[0-9][0-9 ()./-]{5,28}[0-9]$/
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s.]+$/
 
 /** The error for a proposed value, or null: the database checks the same rules again. */
 export function proposalError(field: OwnerField, value: string): string | null {
   const length = [...value].length
   if (length < 1 || length > 500) return e[field]
   if (field === "website" && !isPublicWebsite(value)) return e.website
-  if (field === "public_email" && (!normalizeEmail(value) || length > 254)) return e.public_email
+  if (field === "public_email" && (!normalizeEmail(value) || !EMAIL.test(value) || length > 254))
+    return e.public_email
   if (field === "public_phone" && !PHONE.test(value)) return e.public_phone
   return null
 }

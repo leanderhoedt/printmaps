@@ -227,31 +227,93 @@ describe("an editor deciding an owner's proposal", () => {
     ])
   })
 
-  it("shows an approved contact detail with the owner's permission, and removes one stored without it", async () => {
-    // D07 has an email from another source and no permission: not public.
+  it("shows contact details only with the owner's permission, both together when one on file is not theirs (D-042)", async () => {
+    // D07 has an email from another source and no permission: not public, and never returned to the owner.
     expect(await published(D(7))).toMatchObject({ public_email: null, public_phone: null })
+    const [d7] = (await ownerShops(app, owner1))!.filter((s) => s.id === D(7))
+    expect(d7).toMatchObject({ publicEmail: null, contactHeld: ["public_email"] })
     expect(await proposeEdit(app, owner1, D(7), "public_phone", "+32 9 123 45 67")).toBe("done")
-    const [waiting] = await pendingOf(D(7))
-    expect((await decideReport(app, editor, waiting!.id, "approved", REASON, "")).changed).toBe(
-      true,
+    const [phone] = await pendingOf(D(7))
+    // Alone it would show the email the owner never gave: not applied, nothing changes.
+    expect(await decideReport(app, editor, phone!.id, "approved", REASON, "")).toMatchObject({
+      outcome: "needs_both",
+      changed: false,
+    })
+    expect(await stored(D(7))).toEqual(original[D(7)])
+    // With the owner's email too, both apply together, with the owner's permission and source; nothing is deleted.
+    expect(await proposeEdit(app, owner1, D(7), "public_email", "Hello@Copy-Shop-07.example")).toBe(
+      "done",
     )
+    expect(await decideReport(app, editor, phone!.id, "approved", REASON, "")).toMatchObject({
+      outcome: "done",
+      changed: true,
+    })
     expect(await published(D(7))).toMatchObject({
       public_phone: "+32 9 123 45 67",
-      public_email: null,
+      public_email: "hello@copy-shop-07.example",
     })
     expect(await stored(D(7))).toMatchObject({
-      public_email: null,
       contact_permission_on: await today(),
       contact_source: "self_report",
     })
+    expect(await pendingOf(D(7))).toEqual([]) // the email proposal was decided with it
     const revisions = await db.asAdmin(
-      "select field, before, after from public.shop_revisions where report_id = $1 order by id",
-      [waiting!.id],
+      "select field, before, after from public.shop_revisions where shop_id = $1 and created_at >= $2 order by id",
+      [D(7), started],
     )
     expect(revisions).toEqual([
-      { field: "public_email", before: original[D(7)]!.public_email, after: null },
+      {
+        field: "public_email",
+        before: original[D(7)]!.public_email,
+        after: "hello@copy-shop-07.example",
+      },
       { field: "public_phone", before: null, after: "+32 9 123 45 67" },
     ])
+    // Now both are the owner's: a new phone alone applies.
+    expect(await proposeEdit(app, owner1, D(7), "public_phone", "+32 9 765 43 21")).toBe("done")
+    const [next] = await pendingOf(D(7))
+    expect((await decideReport(app, editor, next!.id, "approved", REASON, "")).outcome).toBe("done")
+  })
+
+  it("never applies a former owner's proposal, nor shows it to the next owner", async () => {
+    expect(
+      await proposeEdit(app, owner2, D(5), "public_email", "old-owner@letterpress.example"),
+    ).toBe("done")
+    const [old] = await pendingOf(D(5))
+    // An override ends U-OWNER2's ownership and gives the listing to U-OWNER1 (ticket 39).
+    await db.asAdmin("delete from public.shop_memberships where shop_id = $1", [D(5)])
+    await db.asAdmin(
+      "insert into public.shop_memberships (shop_id, user_id, granted_by) values ($1, $2, 'test')",
+      [D(5), OWNER1],
+    )
+    try {
+      const [d5] = (await ownerShops(app, owner1))!.filter((s) => s.id === D(5))
+      expect(d5!.pending).toEqual({})
+      expect(await decideReport(app, editor, old!.id, "approved", REASON, "")).toMatchObject({
+        outcome: "stale",
+        changed: false,
+      })
+      expect((await published(D(5))).public_email).toBeNull()
+      expect(
+        await decideReport(app, editor, old!.id, "rejected", "No longer the owner", ""),
+      ).toMatchObject({
+        outcome: "done",
+      })
+      // The new owner's own proposal is theirs, beside nothing of the old one's.
+      expect(
+        await proposeEdit(app, owner1, D(5), "public_email", "new-owner@letterpress.example"),
+      ).toBe("done")
+      expect((await pendingOf(D(5))).map((r) => r.owner_id)).toEqual([OWNER1])
+    } finally {
+      await db.asAdmin("delete from public.shop_memberships where shop_id = $1", [D(5)])
+      await db.asAdmin(
+        "insert into public.shop_memberships (shop_id, user_id, granted_by) values ($1, $2, 'seed')",
+        [D(5), OWNER2],
+      )
+      await db.asAdmin("delete from public.reports where shop_id = $1 and status = 'pending'", [
+        D(5),
+      ])
+    }
   })
 
   it("shows the queue which reports are an owner's", async () => {

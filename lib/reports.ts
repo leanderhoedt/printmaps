@@ -65,7 +65,14 @@ export const reportInput = (form: FormData): ReportInput => ({
 
 const e = messages.report.errors
 // The fields the public form offers; the contact fields are an owner's to propose (lib/owners.ts, migration 0018).
-const FIELDS = Object.keys(messages.report.fields)
+const FIELDS: readonly string[] = [
+  "name",
+  "website",
+  "postal_code",
+  "description",
+  "capability",
+  "other",
+] satisfies ReportField[]
 const length = (value: string) => [...value].length
 
 /** Every error at once, keyed by field (empty when the input is valid). */
@@ -228,10 +235,15 @@ export async function decideReport(
   decision: "approved" | "rejected",
   reason: string,
   note: string,
-): Promise<{ outcome: Outcome; shop: string | null; changed: boolean }> {
+): Promise<{
+  /** stale: its author no longer manages the listing; needs_both: an owner's contact detail needs the other too. */
+  outcome: Outcome | "stale" | "needs_both"
+  shop: string | null
+  changed: boolean
+}> {
   try {
     const { rows } = await db.query<{
-      outcome: "done" | "conflict"
+      outcome: "done" | "conflict" | "stale" | "needs_both"
       shop: string | null
       changed: boolean
     }>("select * from public.decide_report($1, $2, $3, $4, $5, $6)", [
