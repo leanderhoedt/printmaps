@@ -13,7 +13,16 @@ export const ENUMS = {
   claim_role: ["owner", "manager", "employee", "other"],
   claim_request_status: ["pending", "approved", "rejected"],
   report_kind: ["correction", "report_problem"],
-  report_field: ["name", "website", "postal_code", "description", "capability", "other"],
+  report_field: [
+    "name",
+    "website",
+    "postal_code",
+    "description",
+    "capability",
+    "other",
+    "public_email",
+    "public_phone",
+  ],
   report_status: ["pending", "approved", "rejected"],
 } as const
 

@@ -355,6 +355,7 @@ describe("deciding a report", () => {
           shop: SHOP,
           kind: "correction",
           field: "name",
+          owner: false,
           applied: true,
           reason: REASON,
           noted: true,

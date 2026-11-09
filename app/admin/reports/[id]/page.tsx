@@ -11,7 +11,7 @@ import { staffPage } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
 import { safeExternalUrl } from "@/lib/external-link"
 import { format, messages } from "@/lib/messages"
-import { APPLIED_FIELDS, reportKindLine, staffReports } from "@/lib/reports"
+import { APPLIED_FIELDS, fieldLabel, reportKindLine, staffReports } from "@/lib/reports"
 import { backLink, band, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
@@ -122,7 +122,11 @@ export default async function ReportPage({
           {report.status === "pending" ? (
             <>
               <p className="mt-2 text-(length:--fs-small)">
-                {applies ? m.applies : m.acknowledges}
+                {!applies
+                  ? m.acknowledges
+                  : report.field === "public_email" || report.field === "public_phone"
+                    ? m.appliesContact
+                    : m.applies}
               </p>
               <form action={decideReportAction} className="mt-5 grid gap-5">
                 <input type="hidden" name="report" value={report.id} />
@@ -176,7 +180,7 @@ export default async function ReportPage({
               {report.field && report.after !== null ? (
                 <p className="break-words">
                   {format(m.revision, {
-                    field: messages.report.fields[report.field],
+                    field: fieldLabel(report.field),
                     before: report.before ?? m.none,
                     after: report.after,
                   })}

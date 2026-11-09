@@ -1,0 +1,66 @@
+"use server"
+
+import { refresh, updateTag } from "next/cache"
+import { redirect } from "next/navigation"
+import { z } from "zod"
+
+import { accountSession } from "@/lib/auth/server"
+import { appDb } from "@/lib/db/pool"
+import { publicTags } from "@/lib/listings"
+import {
+  OWNER_FIELDS,
+  confirmDetails,
+  proposalError,
+  proposeEdit,
+  type OwnerField,
+} from "@/lib/owners"
+
+// Ticket 48 (FR-026, D-043): an owner's proposal and confirmation. The Proxy has already answered 403 on this page's
+// path for anyone who does not manage the listing; each action reads the session itself, validates the form, and the
+// database checks the session and the membership again (an action posted from any other path included).
+
+export type ProposalState =
+  | { status: "idle" }
+  | { status: "done" }
+  | { status: "invalid"; error: string; value: string }
+  | { status: "refused" | "failed"; value: string }
+
+const shopId = (form: FormData) => z.uuid().safeParse(form.get("shop")).data
+
+export async function propose(_previous: ProposalState, form: FormData): Promise<ProposalState> {
+  const value = typeof form.get("value") === "string" ? String(form.get("value")).trim() : ""
+  const field = form.get("field") as OwnerField
+  const shop = shopId(form)
+  if (!shop || !OWNER_FIELDS.includes(field)) return { status: "failed", value }
+  const error = proposalError(field, value)
+  if (error) return { status: "invalid", error, value }
+  const session = await accountSession()
+  if (!session) return { status: "refused", value }
+  const outcome = await proposeEdit(
+    appDb(),
+    { userId: session.id, sessionToken: session.sessionToken },
+    shop,
+    field,
+    value,
+  ).catch((e: unknown) => {
+    console.error("Owner proposal not saved:", e instanceof Error ? e.message : e)
+    return "failed" as const
+  })
+  if (outcome !== "done") return { status: outcome === "invalid" ? "failed" : outcome, value }
+  refresh() // the page shows the proposal as waiting
+  return { status: "done" }
+}
+
+export async function confirm(form: FormData) {
+  const shop = shopId(form)
+  const session = await accountSession()
+  if (!shop || !session) redirect("/dashboard")
+  const day = await confirmDetails(
+    appDb(),
+    { userId: session.id, sessionToken: session.sessionToken },
+    shop,
+  )
+  if (!day) redirect("/dashboard")
+  for (const tag of publicTags(shop)) updateTag(tag) // the profile's freshness note
+  redirect(`/dashboard/shops/${shop}?done=confirmed`)
+}

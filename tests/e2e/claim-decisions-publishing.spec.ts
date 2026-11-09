@@ -58,10 +58,20 @@ test("an editor approves one claim, the profile says Owner claimed; the competin
   await expect(page.getByRole("main")).toContainText(second) // the competing claim, for the editor
   await expectAccessible(page)
   await page.getByLabel("Reason", { exact: true }).fill("The register extract names the owner")
+  // Ticket 48 (44): an approval adds one to today's aggregate count, and nothing else.
+  const approvals = () =>
+    admin
+      .query<{ count: number }>(
+        `select coalesce(sum(count), 0)::int as count from public.activity_counts
+         where event = 'listing_claim_approved' and day = (now() at time zone 'utc')::date`,
+      )
+      .then((r) => r.rows[0]!.count)
+  const approvedBefore = await approvals()
   await page.getByRole("button", { name: "Approve as owner" }).click()
   await expect(page.getByRole("status")).toHaveText(
     "Approved. The claimant manages the listing now and was emailed.",
   )
+  expect(await approvals()).toBe(approvedBefore + 1)
   expect(await mailedText(first, "Your claim for Demo Quick Print 10 was approved")).toContain(
     "/dashboard/claims/",
   )

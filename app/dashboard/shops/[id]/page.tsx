@@ -1,0 +1,148 @@
+import { CheckIcon } from "lucide-react"
+import type { Metadata } from "next"
+import Link from "next/link"
+import { notFound, redirect } from "next/navigation"
+
+import { ProposalForm } from "@/components/owner/proposal-form"
+import { ShareButtons } from "@/components/shop/share-buttons"
+import { Button } from "@/components/ui/button"
+import { accountSession } from "@/lib/auth/server"
+import { appDb } from "@/lib/db/pool"
+import { format, messages } from "@/lib/messages"
+import { ownerShops, type OwnerField, type OwnerShop } from "@/lib/owners"
+import { NOT_FOR_INDEX } from "@/lib/seo"
+import { formatDate } from "@/lib/shops/capability-labels"
+import { siteUrl } from "@/lib/site-url"
+import { backLink, band, cardTitle, panel, underlineLink } from "@/lib/surface"
+import { cn } from "@/lib/utils"
+
+import { confirm } from "./actions"
+
+// Ticket 48 (FR-026, FR-027; docs/05 owner reconfirmation; spec §8 scenarios 5 and 6): one listing an owner manages.
+// Each field shows what visitors see now and any proposal waiting for an editor, and says it is reviewed before it is
+// published; "Confirm details are current" dates the last owner update; the profile link can be copied without any
+// PREPTA sign-up. The Proxy answers 403 for an account that does not manage the listing.
+const m = messages.owner
+
+export const instant = false
+
+export const metadata: Metadata = { title: m.title, robots: NOT_FOR_INDEX }
+
+const FIELDS: { field: OwnerField; type?: "url" | "email" | "tel"; multiline?: true }[] = [
+  { field: "description", multiline: true },
+  { field: "website", type: "url" },
+  { field: "public_email", type: "email" },
+  { field: "public_phone", type: "tel" },
+]
+
+/** What the profile shows for a field now: the contact details only with the shop's permission. */
+function shown(shop: OwnerShop, field: OwnerField) {
+  const value = {
+    description: shop.description,
+    website: shop.website,
+    public_email: shop.publicEmail,
+    public_phone: shop.publicPhone,
+  }[field]
+  if (!value) return m.notProvided
+  if ((field === "public_email" || field === "public_phone") && !shop.contactPublic)
+    return m.notPublic
+  return value
+}
+
+export default async function OwnerShopPage({
+  params,
+  searchParams,
+}: PageProps<"/dashboard/shops/[id]">) {
+  const session = await accountSession()
+  const id = (await params).id
+  if (!session) redirect(`/login?next=/dashboard/shops/${id}`)
+  const shops = await ownerShops(appDb(), {
+    userId: session.id,
+    sessionToken: session.sessionToken,
+  })
+  if (!shops) redirect(`/login?next=/dashboard/shops/${id}`)
+  const shop = shops.find((s) => s.id === id)
+  if (!shop) notFound() // the Proxy has answered 403 already; a membership ended since
+  const confirmed = (await searchParams).done === "confirmed"
+  const profile = new URL(`/shops/${shop.slug}`, siteUrl()).href
+  const published = shop.listingStatus === "published"
+
+  return (
+    <main id="main" className="page-container flex-1 py-10 md:py-14">
+      <Link href="/dashboard" className={backLink}>
+        {m.back}
+      </Link>
+      <h1 className="t-h1 mt-4 break-words">{shop.name}</h1>
+      <p className="t-lede mt-4 max-w-reading">{m.shopLede}</p>
+      {confirmed ? (
+        <p role="status" className={cn(band, "mt-6 max-w-reading")}>
+          {m.confirmed}
+        </p>
+      ) : null}
+
+      <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="grid content-start gap-6">
+          {FIELDS.map(({ field, type, multiline }) => (
+            <section
+              key={field}
+              aria-labelledby={`${field}-title`}
+              className={cn(panel, "grid gap-4 p-6")}
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2 id={`${field}-title`} className={cardTitle}>
+                  {m.fields[field]}
+                </h2>
+                <span className="t-label text-muted-foreground">{m.reviewNote}</span>
+              </div>
+              <dl className="grid gap-1">
+                <dt className="t-label text-muted-foreground">{m.current}</dt>
+                <dd className="break-words whitespace-pre-line">{shown(shop, field)}</dd>
+              </dl>
+              {shop.pending[field] ? (
+                <p className={cn(band, "break-words whitespace-pre-line")}>
+                  {format(m.pending, { value: shop.pending[field] })}
+                </p>
+              ) : null}
+              <ProposalForm shop={shop.id} field={field} type={type} multiline={multiline} />
+            </section>
+          ))}
+        </div>
+
+        <aside className="grid content-start gap-6">
+          <section aria-labelledby="confirm-title" className={cn(panel, "grid gap-3 p-6")}>
+            <h2 id="confirm-title" className={cardTitle}>
+              {m.confirmTitle}
+            </h2>
+            <p>{m.confirmBody}</p>
+            <p className="text-(length:--fs-small) text-muted-foreground">
+              {format(m.lastUpdate, {
+                date: shop.lastOwnerUpdateAt ? formatDate(shop.lastOwnerUpdateAt) : m.notYet,
+              })}
+            </p>
+            <form action={confirm}>
+              <input type="hidden" name="shop" value={shop.id} />
+              <Button type="submit">
+                <CheckIcon aria-hidden="true" />
+                {m.confirm}
+              </Button>
+            </form>
+          </section>
+          {published ? (
+            <section aria-labelledby="link-title" className={cn(panel, "grid gap-3 p-6")}>
+              <h2 id="link-title" className={cardTitle}>
+                {m.linkTitle}
+              </h2>
+              <p>{m.linkBody}</p>
+              <p className="text-(length:--fs-small) break-all text-muted-foreground">{profile}</p>
+              <ShareButtons title={shop.name} text={shop.name} url={profile} />
+              <Link href={`/shops/${shop.slug}`} className={cn("text-link", underlineLink)}>
+                {m.viewProfile}
+              </Link>
+            </section>
+          ) : null}
+          {/* Ticket 56: the labelled, optional PREPTA resource panel goes here. */}
+        </aside>
+      </div>
+    </main>
+  )
+}

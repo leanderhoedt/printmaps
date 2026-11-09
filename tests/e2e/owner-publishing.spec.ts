@@ -1,0 +1,82 @@
+import { expect, test } from "./fixtures"
+import { expectAccessible } from "./helpers"
+import { signInByMail } from "./mail"
+import { enrol, staffAccounts } from "./staff"
+
+// Ticket 48 (FR-026; docs/05 owner reconfirmation; spec §8 scenario 6; demo: "as the D01 owner, propose a new
+// description and confirm the details are current; approve it as an editor"). On a published listing made for this test
+// (so no fixture changes), its owner proposes a description, which the profile does not show, and confirms the details,
+// which the profile's freshness note dates today at once. An editor sees the owner's proposal in the queue and approves
+// it; the profile shows it. It publishes a change, so it runs in the `publishing` project, and deletes what it made.
+const DOMAIN = "owner-publishing-e2e.example.test"
+const { admin, account, end } = staffAccounts(DOMAIN)
+const stamp = Date.now()
+const NAME = `Demo Owner Published ${stamp}`
+const SLUG = NAME.toLowerCase().replace(/\W+/g, "-")
+const DESCRIPTION = `Letterpress wedding stationery, printed in the back room. ${stamp}`
+let shop = ""
+const cleanups: (() => Promise<unknown>)[] = []
+
+test.afterAll(async () => {
+  for (const cleanup of cleanups) await cleanup()
+  await end()
+})
+
+test("an owner's description is published only after an editor approves it; confirming dates the profile at once", async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  const owner = await account("owner", false)
+  cleanups.push(owner.remove)
+  const { rows } = await admin.query<{ id: string }>(
+    `insert into public.shops (slug, name, place_id, location_precision, listing_status, is_demo, last_owner_update_at)
+     select $1, $2, p.id, 'city', 'published', true, '2026-01-05' from public.places p where p.slug = 'ghent'
+     returning id`,
+    [SLUG, NAME],
+  )
+  shop = rows[0]!.id
+  cleanups.unshift(() => admin.query("delete from public.shops where id = $1", [shop]))
+  await admin.query(
+    "insert into public.shop_memberships (shop_id, user_id, granted_by) values ($1, $2, 'e2e')",
+    [shop, owner.id],
+  )
+  const profile = `/shops/${SLUG}`
+  await page.goto(profile)
+  await expect(page.getByRole("main")).toContainText("last owner update 05 Jan 2026")
+
+  await signInByMail(page, owner.email)
+  await page.goto("/dashboard")
+  await page.getByRole("link", { name: `Manage ${NAME}`, exact: true }).click()
+  const description = page.getByRole("region", { name: "Description" })
+  await description.getByLabel("Description").fill(DESCRIPTION)
+  await description.getByRole("button", { name: "Send for review" }).click()
+  await expect(description).toContainText(`Waiting for review: ${DESCRIPTION}`)
+  await page.getByRole("button", { name: "Confirm details are current" }).click()
+  await expect(page.getByRole("status")).toHaveText(
+    "Thanks. Your profile shows today as the last owner update.",
+  )
+  const today = (
+    await admin.query<{ d: string }>("select to_char(current_date, 'DD Mon YYYY') as d")
+  ).rows[0]!.d
+  await page.goto(profile)
+  await expect(page.getByRole("main")).toContainText(`last owner update ${today}`)
+  await expect(page.getByRole("main")).not.toContainText(DESCRIPTION) // scenario 6: not before approval
+
+  const editor = await account("reviewer")
+  cleanups.push(editor.remove)
+  await signInByMail(page, editor.email)
+  await page.goto("/admin/mfa")
+  await enrol(page)
+  await page.goto("/admin/reports")
+  await page.getByRole("link", { name: `Review the report on ${NAME}`, exact: true }).click()
+  await expect(page.getByRole("main")).toContainText("Owner proposal · Description")
+  await expect(page.getByRole("main")).not.toContainText(owner.email) // never the owner's address
+  await expectAccessible(page)
+  await page.getByLabel("Reason", { exact: true }).fill("The owner describes their own shop")
+  await page.getByRole("button", { name: "Approve" }).click()
+  await expect(page.getByRole("status")).toHaveText(
+    "Approved and applied: the listing shows the new value now.",
+  )
+  await page.goto(profile)
+  await expect(page.getByRole("main")).toContainText(DESCRIPTION)
+})

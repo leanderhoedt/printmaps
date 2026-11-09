@@ -4,6 +4,7 @@ import { updateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 
+import { recordEvent } from "@/lib/activity"
 import { staffSession } from "@/lib/auth/staff"
 import { decideClaim } from "@/lib/claims"
 import { appDb } from "@/lib/db/pool"
@@ -44,7 +45,10 @@ export async function decideClaimAction(form: FormData) {
     d.override,
   )
   if (result.outcome !== "done") redirect(`/admin/claims/${claim}?error=${result.outcome}`)
-  if (d.decision === "approved") for (const tag of publicTags(result.shop!)) updateTag(tag)
+  if (d.decision === "approved") {
+    for (const tag of publicTags(result.shop!)) updateTag(tag)
+    await recordEvent(appDb(), "listing_claim_approved", "") // ticket 48 (44): a count, nothing of the claim
+  }
   const link = new URL(`/dashboard/claims/${claim}`, siteUrl()).href
   const transport = mailTransport()
   const mail =

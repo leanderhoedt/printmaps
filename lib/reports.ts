@@ -9,7 +9,7 @@ import { fingerprint, recipientSlot } from "@/lib/abuse"
 import { normalizeEmail } from "@/lib/auth/sign-in"
 import type { Account } from "@/lib/claims"
 import type { Db } from "@/lib/db/pool"
-import { ENUMS, type Enum } from "@/lib/db/types"
+import type { Enum } from "@/lib/db/types"
 import { isPublicWebsite, safeExternalUrl } from "@/lib/external-link"
 import type { Outcome } from "@/lib/listings"
 import { correctionReceivedMail } from "@/lib/mail/templates"
@@ -64,14 +64,15 @@ export const reportInput = (form: FormData): ReportInput => ({
 })
 
 const e = messages.report.errors
-const FIELDS = ENUMS.report_field
+// The fields the public form offers; the contact fields are an owner's to propose (lib/owners.ts, migration 0018).
+const FIELDS = Object.keys(messages.report.fields)
 const length = (value: string) => [...value].length
 
 /** Every error at once, keyed by field (empty when the input is valid). */
 export function reportErrors(input: ReportInput): Partial<Record<ReportErrorField, string>> {
   const errors: Partial<Record<ReportErrorField, string>> = {}
   const correction = input.kind !== "report_problem"
-  if (correction && !(FIELDS as readonly string[]).includes(input.field)) errors.field = e.field
+  if (correction && !FIELDS.includes(input.field)) errors.field = e.field
   if (correction && (length(input.value) < 1 || length(input.value) > 500)) errors.value = e.value
   // TEST-SEAMS C-XSS and docs/05 (SSRF): a website, and the evidence, only ever a public web address.
   else if (correction && input.field === "website" && !isPublicWebsite(input.value))
@@ -190,6 +191,8 @@ export type StaffReport = {
   suggestedValue: string | null
   evidenceUrl: string | null
   details: string | null
+  /** An owner's proposal (ticket 48), not a visitor's report. */
+  owner: boolean
   status: Enum<"report_status">
   createdAt: string
   decidedAt: string | null
@@ -204,7 +207,7 @@ export async function staffReports(db: Db, staff: Account): Promise<StaffReport[
   try {
     const { rows } = await db.query<StaffReport>(
       `select id, shop_id as "shopId", shop_name as "shopName", shop_slug as "shopSlug", kind, field,
-              suggested_value as "suggestedValue", evidence_url as "evidenceUrl", details,
+              suggested_value as "suggestedValue", evidence_url as "evidenceUrl", details, owner,
               status, created_at as "createdAt", decided_at as "decidedAt",
               decision_reason as reason, internal_note as note, before, after
        from public.staff_reports($1, $2)`,
@@ -248,11 +251,17 @@ export async function decideReport(
   }
 }
 
-/** "A detail is wrong or out of date · Website", or the problem report's kind alone. */
-export const reportKindLine = (r: Pick<StaffReport, "kind" | "field">) =>
+/** A field's label: the public form's, or an owner's contact field. */
+export const fieldLabel = (field: ReportField) =>
+  field in messages.report.fields
+    ? messages.report.fields[field as keyof typeof messages.report.fields]
+    : messages.owner.fields[field as keyof typeof messages.owner.fields]
+
+/** "A detail is wrong or out of date · Website", "Owner proposal · Description", or a problem report's kind. */
+export const reportKindLine = (r: Pick<StaffReport, "kind" | "field" | "owner">) =>
   r.field
     ? format(messages.admin.reports.kindLine, {
-        kind: messages.report.kinds[r.kind],
-        field: messages.report.fields[r.field],
+        kind: r.owner ? messages.admin.reports.ownerKind : messages.report.kinds[r.kind],
+        field: fieldLabel(r.field),
       })
     : messages.report.kinds[r.kind]

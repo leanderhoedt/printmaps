@@ -12,6 +12,7 @@ import mail from "@/messages/en/mail.json"
 import nav from "@/messages/en/nav.json"
 import nominate from "@/messages/en/nominate.json"
 import og from "@/messages/en/og.json"
+import owner from "@/messages/en/owner.json"
 import places from "@/messages/en/places.json"
 import press from "@/messages/en/press.json"
 import profile from "@/messages/en/profile.json"
@@ -48,6 +49,7 @@ export const messages = {
   claim,
   social,
   report,
+  owner,
 }
 
 export { around, format } from "@/lib/message-format"

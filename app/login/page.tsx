@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Suspense } from "react"
 
@@ -48,11 +49,17 @@ async function SessionPanel({ searchParams }: Pick<PageProps<"/login">, "searchP
   return (
     <>
       <SignInIntro title={messages.auth.signedInTitle} lede={signedInAs} />
-      <form action={signOut} className="mt-8">
-        <Button type="submit" variant="secondary">
-          {messages.auth.signOut}
+      <div className="mt-8 flex flex-wrap items-center gap-4">
+        {/* Ticket 48: an owner's listings and claims. */}
+        <Button asChild>
+          <Link href="/dashboard">{messages.owner.signedInLink}</Link>
         </Button>
-      </form>
+        <form action={signOut}>
+          <Button type="submit" variant="secondary">
+            {messages.auth.signOut}
+          </Button>
+        </form>
+      </div>
     </>
   )
 }

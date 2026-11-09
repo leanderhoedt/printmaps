@@ -6,6 +6,7 @@ import { appDb } from "@/lib/db/pool"
 import { messages } from "@/lib/messages"
 import { activeCapability } from "@/lib/capabilities"
 import { findPlacePage, hasPublishedShop } from "@/lib/place-pages"
+import { ownerAccess } from "@/lib/owners"
 import { isClaimableSlug, isPublishedId, isPublishedSlug } from "@/lib/shops/listing-status"
 import { siteUrl } from "@/lib/site-url"
 
@@ -16,6 +17,7 @@ import { siteUrl } from "@/lib/site-url"
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname
   if (path === "/admin" || path.startsWith("/admin/")) return guardAdmin(request)
+  if (path.startsWith("/dashboard/shops/")) return guardOwner(request)
   if (path.startsWith("/places/")) return routePlace(request)
   if (path.startsWith("/capabilities/")) return routeCapability(request)
   const [, top, slug = "", sub] = request.nextUrl.pathname.split("/")
@@ -114,7 +116,7 @@ async function guardAdmin(request: NextRequest) {
     for (const cookie of headers.getSetCookie()) response.headers.append("set-cookie", cookie)
   } else if (access.status === "allowed" || path === "/admin/mfa" || path === REFUSAL)
     response = NextResponse.next()
-  else response = await refusal(request)
+  else response = await refusal(request, REFUSAL, messages.admin.mfaRequiredTitle)
   response.headers.set("cache-control", "private, no-store")
   response.headers.set("x-robots-tag", "noindex, nofollow")
   return response
@@ -123,41 +125,64 @@ async function guardAdmin(request: NextRequest) {
 const REFUSAL = "/admin/forbidden"
 
 /**
+ * Ticket 48 (FR-026, scenario 5): a listing's owner pages, and any action posted to them, are for an account that
+ * manages the listing. Signed out, sign in and come back; signed in without managing it (or an unknown id), 403 before
+ * anything runs; the membership cannot be read, 503. Pages and actions check again, and the database for every call.
+ */
+async function guardOwner(request: NextRequest) {
+  const path = request.nextUrl.pathname
+  const [, , , shop = ""] = path.split("/")
+  const access = await ownerAccess(appAuth(), appDb(), request.headers, shop)
+  if (access === "unavailable") return unavailable()
+  let response: NextResponse
+  if (access === "signed_out") {
+    const login = new URL("/login", request.url)
+    login.searchParams.set("next", path)
+    response = NextResponse.redirect(login)
+  } else if (access === "owner") response = NextResponse.next()
+  else response = await refusal(request, "/dashboard/forbidden", messages.owner.forbiddenTitle)
+  response.headers.set("cache-control", "private, no-store")
+  response.headers.set("x-robots-tag", "noindex, nofollow")
+  return response
+}
+
+/**
  * The 403 answer. Next.js streams the page shell before a page could set a status, and ignores a status on a rewrite,
  * so Proxy fetches the refusal page itself, from the configured site origin only (never one a Host header names), and
- * answers with its HTML and 403. If that fails, a plain 403.
+ * answers with its HTML and 403. If that fails, a plain 403 with the page's title.
  */
-async function refusal(request: NextRequest) {
+async function refusal(request: NextRequest, page: string, title: string) {
   const plain = () =>
-    new NextResponse(messages.admin.mfaRequiredTitle, {
+    new NextResponse(title, {
       status: 403,
       headers: { "content-type": "text/plain; charset=utf-8" },
     })
   try {
-    const page = await fetch(new URL(REFUSAL, siteUrl()), {
+    const answer = await fetch(new URL(page, siteUrl()), {
       headers: { cookie: request.headers.get("cookie") ?? "" },
       redirect: "manual",
       cache: "no-store",
       signal: AbortSignal.timeout(5_000),
     })
-    if (page.status !== 200) return plain()
-    return new NextResponse(page.body, {
+    if (answer.status !== 200) return plain()
+    return new NextResponse(answer.body, {
       status: 403,
-      headers: { "content-type": page.headers.get("content-type") ?? "text/html; charset=utf-8" },
+      headers: { "content-type": answer.headers.get("content-type") ?? "text/html; charset=utf-8" },
     })
   } catch {
     return plain()
   }
 }
 
-// Every path under a listing, so a later sub-route (share card, Open Graph image) cannot skip the check; and the admin
-// area. Sessions need no refresh here: Better Auth reads them from the database on every check.
+// Every path under a listing, so a later sub-route (share card, Open Graph image) cannot skip the check; an owner's
+// listing pages; and the admin area. Sessions need no refresh here: Better Auth reads them from the database on every check.
 export const config = {
   matcher: [
     "/shops/:slug/:path*",
     "/places/:country/:city/:path*",
     "/capabilities/:slug/:path*",
     "/report/:id/:path*",
+    "/dashboard/shops/:id/:path*",
     "/admin",
     "/admin/:path*",
   ],

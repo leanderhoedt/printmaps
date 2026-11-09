@@ -1,0 +1,63 @@
+{
+  "title": "Your shops",
+  "lede": "Manage the listings you own. Every change you propose is checked by an editor before it appears on your public profile.",
+  "shopsTitle": "Listings you manage",
+  "shopsEmpty": "You don’t manage a listing yet.",
+  "shopsEmptyBody": "Find your shop on the atlas and claim it from its profile. An editor checks every claim.",
+  "findShop": "Find your shop",
+  "claimsTitle": "Your claims",
+  "claimsEmpty": "You haven’t claimed a listing.",
+  "claimStatus": {
+    "pending": "In review",
+    "approved": "Approved",
+    "rejected": "Not approved"
+  },
+  "claimLine": "Requested on {date}",
+  "ended": "Ownership ended on {date}",
+  "manage": "Manage {shop}",
+  "viewClaim": "View your claim for {shop}",
+  "lastUpdate": "Last owner update: {date}",
+  "notYet": "not yet",
+  "waiting": "{n} waiting for review",
+  "back": "All your shops",
+  "eyebrow": "Owner tools",
+  "shopLede": "Propose changes to your listing. An editor checks each one before it changes what visitors see.",
+  "reviewNote": "Reviewed before it’s published",
+  "fields": {
+    "description": "Description",
+    "website": "Website",
+    "public_email": "Public business email",
+    "public_phone": "Public phone"
+  },
+  "hints": {
+    "description": "What the shop does, in your words. Up to 500 characters.",
+    "website": "The shop’s own website, starting with https://.",
+    "public_email": "Shown on your profile once approved, with your permission. Use the shop’s address, not your sign-in email.",
+    "public_phone": "Shown on your profile once approved, with your permission."
+  },
+  "current": "On your profile now",
+  "notPublic": "Not shown publicly",
+  "notProvided": "Not provided",
+  "pending": "Waiting for review: {value}",
+  "propose": "Send for review",
+  "proposing": "Sending…",
+  "proposed": "Sent for review. Your profile changes once an editor approves it.",
+  "confirmTitle": "Are your details still current?",
+  "confirmBody": "Confirm once you’ve checked everything on your profile. Visitors see the date as the last owner update.",
+  "confirm": "Confirm details are current",
+  "confirmed": "Thanks. Your profile shows today as the last owner update.",
+  "linkTitle": "Your profile link",
+  "linkBody": "Copy it for your website, email signature or social profiles. No PREPTA sign-up needed.",
+  "viewProfile": "View your public profile",
+  "errors": {
+    "description": "Write up to 500 characters.",
+    "website": "Use the shop’s public web address, starting with https:// or http://.",
+    "public_email": "Enter an email address, like info@yourshop.example.",
+    "public_phone": "Enter a phone number with its digits, like +32 9 123 45 67.",
+    "refused": "Your session has ended. Sign in again, then send it.",
+    "failed": "We couldn’t save that. Try again in a minute."
+  },
+  "forbiddenTitle": "This listing isn’t yours to manage.",
+  "forbiddenBody": "Only a listing’s approved owner can manage it here. If it’s your shop, claim it from its profile.",
+  "signedInLink": "Your shops"
+}
