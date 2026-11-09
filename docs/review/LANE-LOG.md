@@ -2102,3 +2102,14 @@ Content: ticket 22 (`.scratch/atlas-v1/issues/22-production-basemap-style.md`), 
 
 Changed tests: new `tests/e2e/basemap.spec.ts` (3), new `tests/unit/basemap-sources.test.ts` (1), new `tests/unit/basemap-config.test.ts` (2), `tests/unit/atlas-style.test.ts` (+2), `tests/e2e/fixtures.ts` (the tile source), `playwright.config.ts`.
 
+## prepta-panel-approved
+
+Content: the owner's approval of the PREPTA owner panel (D-050, 2026-11-09): label "Free artwork check by PREPTA", the one-file check text, "Check a file for free", to `https://prepta.app/tools/print-file-checker`.
+
+| Field | Value |
+|---|---|
+| Commits | the wording commit, the review-fix commit, this records commit |
+| Checks (2026-11-09, Claude) | `pnpm typecheck`, `pnpm lint` 0; `tests/unit/prepta-panel.test.tsx` (exact approved wording, path, approval, no forbidden words); e2e dashboard, owner-publishing, unclaim-publishing, admin and privacy-export specs 40 passed, 0 failed (`--no-deps`). The panel stays absent until `NEXT_PUBLIC_PREPTA_URL` is set at deployment. |
+| Review | One reviewer for this lane and ticket 94. No critical or high. Mediums fixed: FR-031 and COMPONENT-STATES named the old label; the D-050 row contradicted itself (rewritten with the owner's words). Lows fixed: stale comments in the e2e spec, README and component. |
+| Landed | By `but land prepta-panel-approved --yes` after `but pull --check` |
+
