@@ -1771,3 +1771,42 @@ Content: ticket 45 (`.scratch/atlas-v1/issues/45-share-images-public-data.md`), 
 | Duplicated size table; re-inlined patterns; budget attribution; "Find us on" for unclaimed shops; COPY entries | Low | One `SIZES`; the budget attributed above; the owner call recorded; COPY §7 |
 
 Changed tests: new `tests/integration/share-images.test.ts` (3), new `tests/e2e/share-images.spec.ts` (1, once), `tests/e2e/share.spec.ts` (an exact link name).
+
+## t38-corrections
+
+Content: ticket 38 (`.scratch/atlas-v1/issues/38-corrections-problem-reports.md`), in the owner's "claims and moderation" and "PREPTA owner tools" lines (it unblocks 47 and 48).
+
+- Every published profile's freshness note ends "Something wrong or out of date? **Suggest a correction**", which opens `/report/[shopId]`. Anyone, without an account, reports one of two things:
+  - a correction: which detail (name, website, postal code, description, a capability or something else), what it should say, an optional evidence link;
+  - a problem: what is wrong.
+  The Proxy answers 404 for an id that is not a published listing. Nothing public changes on a report.
+- **Abuse limits:** a honeypot; 5 reports an hour per client (own key); 5 receipts an hour per address, shared with nominations (`recipientSlot`). A website or evidence link must be a public web address (`isPublicWebsite`, now shared in `lib/external-link.ts`, and the `web_address` domain).
+- **Receipt:** the visitor's email, when given, only receives the 07 receipt and is never stored.
+- `/admin/reports` (editors and admins with a stepped-up session):
+  - Approving a name, website, postal code or description correction applies it at once (cache tags expire), as a revision with the value before and after as stored.
+  - A problem report, or a capability or "something else" correction, is acknowledged and links to the listing's page.
+  - A rejection changes nothing. Every decision needs a reason, takes an optional internal note and is audited.
+- **Migration 0016:** `reports`, `shop_revisions`, the `web_address` domain and the NOLOGIN `report_reviewer` (with `staff_reports`, `decide_report`). It is reversible, with the rollback written in it.
+
+| Field | Value |
+|---|---|
+| Commits | `4f834ec` (build); `9c2aac8` (C-XSS at the form, no read on reports); `d17b893` (review fixes); `374ea40` (budget, test fixes, ticket record); this records commit |
+| Checks (2026-11-09, Claude, Node 24.14.1) | On `374ea40`: `pnpm format:check`, `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0 (313 unit); `pnpm test:integration` 0 (202, on `d17b893`; the reports file 16 of 16 again on `374ea40`); `pnpm test:db` PASS (67); `pnpm budget` 0 after the baselines below; `pnpm secrets:scan` no leaks. Full e2e (`pnpm test:e2e`, 4.9 min): 962 passed, 1 failed, 707 skipped, 4 did not run (the `publishing` project, which waits for every other project). The failure was `phone-shell.spec.ts:106` at 390×844 dark (a flick's velocity, under a load average of about 35 from other workloads), which this lane does not touch. It failed once more in a `--last-failed --no-deps --workers=1` rerun, then passed 9 of 9 (`--repeat-each=3` at 390 light and dark and 360 dark) when the load fell. The `publishing` project then passed 4 of 4 with `--no-deps`. Earlier, on `4f834ec`: 953 passed and 10 failed (the problem-report resubmit at every width: the select reset, fixed in `d17b893`) |
+| JS budget (docs/06) | Three new routes recorded with `--update`: `/report/[shopId]` 214,145 (the form, the one client component), `/admin/reports` 209,195, `/admin/reports/[id]` 209,756. `/design-system` re-baselined by hand, this route only, from 208,753 to 230,407 bytes (225.0 kB gzip; limit was 224.2 kB). It is a QA page until ticket 65. It grew with the controls added to it since its baseline, and with the message catalogue, which is bundled whole into every client component that reads it (13.5 kB gzip now). `/login` has 0.3 kB of headroom left. **Next lane: split the catalogue so client bundles carry only their own strings**, before ticket 48 adds more copy |
+| Review | Two axes, one pass, no critical or high. Mediums fixed: internal hosts accepted as a website or evidence (docs/05 SSRF); the visitor's email stored with no use after the receipt; C-XSS not tested on the public profile; no route from a report to the listing page. Lows fixed: the place trigger ran on every correction; a failed audit insert read as a failed report; app/DB URL rules disagreed; ROLES.md; repeated class strings; the receipt block duplicated; `reportTarget` queried twice. Recorded, not built: per-listing revision history on `/admin/listings/[id]`; applying capability corrections (48/51); the receipt's "correction" wording for problem reports (owner copy call) |
+| Landed | By `but land t38-corrections --yes` after `but pull --check` |
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| Website correction and evidence accepted `http://169.254.169.254`, `localhost`, private IPs | Medium | `isPublicWebsite` at the form, the `web_address` domain in the table and in `decide_report`; integration cases for each |
+| `reports.contact_email` kept indefinitely, used only for the receipt | Medium | Not stored; the receipt goes at submission; `wants_updates` removed from the queue |
+| C-XSS: "public profile byte-identical", markup on the profile untested | Medium | The publishing spec compares the profile's text before and after the reports, and applies a name with markup shown as text |
+| Capability/other corrections not applied; no path to suppression | Medium/Low | Acknowledged with a link to the listing page; capability edits are 48/51 |
+| No per-listing revision history view | Medium | Recorded follow-up; each report's page shows its revision |
+| Place trigger fired on every correction (all columns in SET) | Low | One column per correction |
+| Audit insert failure reported the saved report as failed | Low | Best effort, as nominations |
+| Selects reset to their first option after an answer (found by e2e) | Low | Remounted with what was sent, as the checkbox |
+| Duplicated receipt limit, class strings, UUID regex, `Outcome` type; ROLES.md out of date; `reportTarget` twice | Low | `recipientSlot`, `fieldError`, `z.uuid()`, `Outcome` reused; ROLES.md fixed; React `cache` |
+| Problem reports get the "correction" receipt wording | Low | Owner copy call, COPY §7 |
+
+Changed tests: new `tests/integration/reports.test.ts` (16), new `tests/e2e/report.spec.ts` (4, every project), new `tests/e2e/report-publishing.spec.ts` (1, `publishing`), `tests/e2e/admin.spec.ts` (the reports pages in the width sweep, timeout 300 s), `db/tests/public_access.test.sql` (the role's grants).
