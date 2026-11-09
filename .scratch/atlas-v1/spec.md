@@ -398,7 +398,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 45 | Shop share assets from public data (4:5, 9:16, 1200×630) | C | M | done | 24, 29, 44 |
 | 46 | Press kit page | C | S | done | 17 |
 | 47 | Removal and privacy requests | E | M | ready-for-agent | 38 |
-| 48 | Owner dashboard and reviewed profile edits | D | M | ready-for-agent | 38, 39, 44 |
+| 48 | Owner dashboard and reviewed profile edits | D | M | done | 38, 39, 44 |
 | 49 | Unclaim, delete requests and ownership disputes | D | S | ready-for-agent | 39 |
 | 50 | Shop media uploads with rights checks and moderation | D | L | ready-for-agent | 25, 48 |
 | 51 | Owner capability edits with truthful evidence labels | D | M | ready-for-agent | 48 |

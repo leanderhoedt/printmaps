@@ -1827,3 +1827,44 @@ Content: the follow-up recorded by tickets 45 and 38 (their "JS budget" rows): t
 | JS budget (docs/06) | First-load JavaScript fell on every route: about 11 kB gzip on most (`/` 204.3 → 193.2 kB, `/login` 209.2 → 198.8, `/shops/[slug]` 207.5 → 196.7, `/explore` 218.0 → 208.9, `/design-system` 225.0 → 213.9). Each route's baseline is the smaller of its old one and its new size: 22 routes are lowered to the new size, so the tolerance now guards the smaller bundles. Nine keep their old, smaller baseline, because their size today still carries growth from earlier tickets within tolerance: `/`, `/_not-found`, `/about`, `/methodology`, `/auth/callback`, `/login`, `/add-shop`, `/press` and `/admin/mfa`. A re-baseline that raised them would absorb that growth (review finding) |
 | Review | One combined pass (a refactor with no ticket spec; the goal is the recorded follow-up). No critical or high. Fixed: the guard missed relative imports, re-exports and `import()` (medium; now resolved by the compiler, which found the capability-labels leak); `--update-all` raised nine baselines and absorbed earlier drift (medium; each route keeps the smaller of its old and new baseline). Recorded: the locale is now named in 18 client-side modules (ticket 74 hand-off); `/admin/mfa` ships all of `admin.json` and the report form all of `nominate.json` for one string (low, kept) |
 | Landed | By `but land messages-split --yes` after `but pull --check` |
+
+## t48-owner-dashboard
+
+Content: ticket 48 (`.scratch/atlas-v1/issues/48-owner-dashboard-reviewed-edits.md`), the owner's priority line "PREPTA owner tools and analytics".
+
+- `/dashboard` lists an approved owner's listings (with the last owner update and the proposals waiting) and their claims. The signed-in `/login` links to it.
+- `/dashboard/shops/[id]`:
+  - each of description, website, public email and phone shows what the profile shows now, is marked "Reviewed before it’s published" and has its own proposal form;
+  - "Confirm details are current" dates the profile's last owner update at once;
+  - the profile link can be copied without any PREPTA sign-up;
+  - the PREPTA panel's slot (56) is in the page.
+- Proxy answers 403 for a signed-in account that does not manage the listing, for the page and any action posted to it (the branded `/dashboard/forbidden`, fetched like the admin refusal), and redirects a signed-out one to sign in.
+- **Proposals:** each is a correction with its author in ticket 38's `reports` and queue. An editor's approval publishes it as a revision and dates the last owner update.
+- **Contact details (D-042):** applied with the owner's permission. A lone one applies only when the other detail is empty or already the owner's ("needs both" otherwise). A former owner's proposal is "stale".
+- A claim approval counts `listing_claim_approved` (ticket 44).
+- **Migrations:**
+  - 0017 adds two enum values, with the type-rebuild rollback written in it;
+  - 0018 adds the NOLOGIN `owner_editor` with `owner_shops`, `owner_claims`, `owns_shop`, `propose_owner_edit` and `confirm_owner_details`, a unique waiting proposal per owner, listing and field, and the owner-aware `staff_reports` and `decide_report`. It is reversible, with the rollback written in it.
+
+| Field | Value |
+|---|---|
+| Commits | `52464fa` (build); `bb0e85d` (axe link names, test fixes, budget); `df69493` (review fixes, docs); this records commit |
+| Checks (2026-11-09, Claude, Node 24.14.1) | On `df69493`: `pnpm format:check`, `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0 (369 unit); `pnpm test:integration` 0 (214, the owner file 12); `pnpm test:db` PASS (67); `pnpm budget` 0; `pnpm secrets:scan` no leaks. Full e2e on `bb0e85d` (`pnpm test:e2e`, 6.7 min): 1000 passed, 707 skipped, 0 failed, with the `publishing` project. After the review fixes, on `df69493`, the affected specs on every project (`dashboard`, `admin` sweep, `report`, `sign-in`; `--no-deps`): 152 passed, 36 skipped by their project rules; the `publishing` project 5 of 5 |
+| JS budget (docs/06) | Three new routes recorded with `--update`: `/dashboard/shops/[id]` 197.8 kB gzip (the proposal form, the one new client component), `/dashboard` and `/dashboard/forbidden` 194.0 kB. `/login` 199.6 kB (the "Your shops" link), within tolerance |
+| Review | Two axes, one pass. One high, fixed: a former owner's proposals outlived an ownership override. The new owner saw and replaced them under the old author, and an editor could approve them as the shop's permission. Now an owner sees and replaces only their own, and a proposal whose author no longer manages the listing answers "stale". Mediums fixed: one permission and source cover both contact details (D-042), so approving one could publish a detail the owner never gave, rewrite another source's provenance, or (in the first draft) delete the other; now the pair applies together or "needs both", and nothing is deleted. Lows fixed: two concurrent proposals could both be waiting (unique index); the permission was dated at approval (now when sent); the database's refusal of a value read as "try again"; a misleading refusal message; unused owner reads (claimed and decided dates, the slug; values stored without permission are no longer returned); rollback text; duplicated badge variants and contact checks; an untyped allowlist. Recorded: an owner cannot yet withdraw a contact detail (with FR-028's requests, 49); `/dashboard` itself answers a database outage with the error page, not 503 (the shop pages get 503 from Proxy); an action posted to another path is refused by the database, not by a 403 |
+| Landed | By `but land t48-owner-dashboard --yes` after `but pull --check` |
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| A former owner's waiting proposals shown to, replaced by and approvable for the new owner | High | Own proposals only; "stale" at approval; integration test of an override |
+| One contact permission and source for both details: a lone approval could publish, re-source or delete the other | Medium | Applied as a pair, or "needs both"; nothing deleted; integration test on D07 |
+| Two concurrent first proposals | Low | Unique waiting proposal per owner, listing and field (`on conflict`) |
+| Permission dated at approval | Low | Dated when the owner sent it |
+| Email the app accepted and the database refused read as "try again" | Low | The app checks the database's rule; a refusal is the field's error |
+| "Your session has ended" for a non-owner | Low | "Sign in again with the account that manages this listing" |
+| Owner role read unused columns and private contact values | Low | Dropped; values stored without permission are never returned, only which fields hold one |
+| Rollback text (function count, re-grants, applied values) | Low | Corrected in 0017 and 0018 |
+| Duplicated badge variants, contact-field checks, untyped field allowlist | Low | `ReviewBadge` label, `CONTACT_FIELDS`, a typed list |
+| No contact withdrawal; `/dashboard` outage answer; the 403 is path-based | Low | Recorded above |
+
+Changed tests: new `tests/integration/owners.test.ts` (12), new `tests/e2e/dashboard.spec.ts` (3, every project), new `tests/e2e/owner-publishing.spec.ts` (1, `publishing`), `tests/e2e/claim-decisions-publishing.spec.ts` (the approval count), `tests/integration/reports.test.ts` (the audit's owner flag), `db/tests/public_access.test.sql` (the roles' grants).
