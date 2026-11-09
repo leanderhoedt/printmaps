@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest"
 
-import { atlasStyle, MAP_SOURCES, type MapTokens } from "../../lib/map/atlas-style"
+import {
+  atlasStyle,
+  MAP_SOURCES,
+  STREET_ATTRIBUTION,
+  STREET_ZOOM,
+  type MapTokens,
+} from "../../lib/map/atlas-style"
 
 // Ticket 11 (DESIGN-TOKENS "Map tokens", ADR-0006): the development basemap is the Printed Atlas style over public-domain
 // Natural Earth layers served from /map. Every colour comes from the map tokens the page passes in, and nothing loads
@@ -8,10 +14,17 @@ import { atlasStyle, MAP_SOURCES, type MapTokens } from "../../lib/map/atlas-sty
 const TOKENS: MapTokens = {
   land: "land",
   water: "water",
+  park: "park",
+  street: "street",
   arterial: "arterial",
   rail: "rail",
   boundary: "boundary",
+  label: "label",
   ink: "ink",
+}
+const STREETS = {
+  tiles: "https://tiles.example/belgium.json",
+  glyphs: "http://localhost/map/fonts/{fontstack}/{range}.pbf",
 }
 
 describe("atlasStyle", () => {
@@ -51,5 +64,39 @@ describe("atlasStyle", () => {
     expect(
       ("paint" in others && (others.paint as Record<string, unknown>)["fill-opacity"]) as number,
     ).toBeLessThan(1)
+  })
+
+  // Ticket 22: street tiles from configuration, over the sheet from STREET_ZOOM, with the OSM credit and self-hosted
+  // glyphs; the sheet's own roads, towns, rivers and rail give way there.
+  it("adds the street tiles from STREET_ZOOM, with their credit and the site's glyphs, in token colours only", () => {
+    const style = atlasStyle(TOKENS, STREETS)
+    expect(style.sources.streets).toEqual({
+      type: "vector",
+      url: STREETS.tiles,
+      attribution: STREET_ATTRIBUTION,
+    })
+    expect(STREET_ATTRIBUTION).toContain("https://www.openstreetmap.org/copyright")
+    expect(style.glyphs).toBe(STREETS.glyphs)
+    expect(style.sprite).toBeUndefined()
+    const street = style.layers.filter((l) => "source" in l && l.source === "streets")
+    expect(street.length).toBeGreaterThan(8)
+    for (const l of street) expect(l.minzoom, l.id).toBeGreaterThanOrEqual(STREET_ZOOM)
+    for (const id of ["urban", "rivers", "rail", "roads"])
+      expect(style.layers.find((l) => l.id === id)!.maxzoom, id).toBe(STREET_ZOOM)
+    const colours = style.layers.flatMap((l) =>
+      Object.entries(("paint" in l && l.paint) || {}).filter(([k]) => k.endsWith("-color")),
+    )
+    for (const [, value] of colours) expect(Object.values(TOKENS)).toContain(value)
+    // Labels: street names along the line, neighbourhoods and towns, in the site's glyphs only.
+    const fonts = street.flatMap(
+      (l) => ("layout" in l && (l.layout as { "text-font"?: string[] })?.["text-font"]) || [],
+    )
+    expect(new Set(fonts)).toEqual(new Set(["Noto Sans Regular", "Noto Sans Medium"]))
+  })
+
+  it("without street tiles is the sheet alone, as before", () => {
+    const style = atlasStyle(TOKENS)
+    expect(style.sources.streets).toBeUndefined()
+    expect(style.layers.every((l) => !("maxzoom" in l) || l.maxzoom === undefined)).toBe(true)
   })
 })

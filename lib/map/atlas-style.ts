@@ -1,16 +1,22 @@
 import type { FilterSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl"
 
-// The development basemap (ticket 11; production tiles are ticket 22, DP-16): the Printed Atlas style from the approved
-// validation design (docs/brand/validation/landing/atlas-map.js) over Natural Earth 1:10m layers, public domain, built
-// by docs/brand/validation/landing/data/build-geo.py and served from /map. No tile, glyph or sprite server: place names
-// are HTML labels. Every colour is a map token read from the page (DESIGN-TOKENS "Map tokens"), so dark mode follows.
+// The Printed Atlas base map (tickets 11 and 22): the style of the approved validation design
+// (docs/brand/validation/landing/atlas-map.js) over Natural Earth 1:10m layers, public domain, built by
+// docs/brand/validation/landing/data/build-geo.py and served from /map; country and city names are HTML labels. With
+// street tiles configured (ticket 22, docs/operations/MAP-TILES.md), from STREET_ZOOM the Protomaps basemap schema (v4,
+// OpenStreetMap, ODbL) draws streets, water, parks, buildings and restrained street and neighbourhood names over it,
+// with self-hosted Noto Sans glyphs and no sprite. Every colour is a map token read from the page (DESIGN-TOKENS "Map
+// tokens"), so dark mode follows.
 
 export type MapTokens = {
   land: string
   water: string
+  park: string
+  street: string
   arterial: string
   rail: string
   boundary: string
+  label: string
   ink: string
 }
 
@@ -18,10 +24,217 @@ export type MapTokens = {
 export const MAP_TOKEN_VARS: Record<keyof MapTokens, string> = {
   land: "--map-land",
   water: "--map-water",
+  park: "--map-park",
+  street: "--map-street",
   arterial: "--map-arterial",
   rail: "--map-rail",
   boundary: "--map-boundary",
+  label: "--map-label",
   ink: "--ink",
+}
+
+/** Street tiles (ticket 22): a TileJSON URL of the Protomaps basemap schema (v4), and where the label glyphs are. */
+export type Streets = { tiles: string; glyphs: string }
+/**
+ * From this zoom the street tiles draw, and the sheet's own roads and city names give way. Below it the Natural Earth
+ * sheet alone: z7–11 tiles would be most of a session's bytes for little a sheet does not show (TILE-OPTIONS.md).
+ */
+export const STREET_ZOOM = 11
+/** The credit the tiles' licence requires (ODbL), shown while they draw. */
+export const STREET_ATTRIBUTION =
+  '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>'
+const REGULAR = ["Noto Sans Regular"]
+const MEDIUM = ["Noto Sans Medium"]
+const PARKS = [
+  "park",
+  "forest",
+  "wood",
+  "nature_reserve",
+  "grass",
+  "garden",
+  "golf_course",
+  "recreation_ground",
+  "cemetery",
+  "playground",
+  "protected_area",
+  "national_park",
+  "meadow",
+]
+const NEIGHBOURHOODS = ["neighbourhood", "macrohood", "microhood", "suburb", "quarter"]
+const width = (stops: [number, number][]) =>
+  ["interpolate", ["exponential", 1.6], ["zoom"], ...stops.flat()] as unknown as number
+
+/** The street layers over the sheet, in drawing order. */
+function streetLayers(t: MapTokens): LayerSpecification[] {
+  const from = { source: "streets", minzoom: STREET_ZOOM } as const
+  const kind = (...kinds: string[]): FilterSpecification => [
+    "in",
+    ["get", "kind"],
+    ["literal", kinds],
+  ]
+  const halo = { "text-halo-color": t.land, "text-halo-width": 1.5, "text-halo-blur": 0.5 }
+  return [
+    {
+      id: "s-earth",
+      type: "fill",
+      ...from,
+      "source-layer": "earth",
+      paint: { "fill-color": t.land },
+    },
+    {
+      id: "s-parks",
+      type: "fill",
+      ...from,
+      "source-layer": "landuse",
+      filter: kind(...PARKS),
+      paint: { "fill-color": t.park },
+    },
+    {
+      id: "s-water",
+      type: "fill",
+      ...from,
+      "source-layer": "water",
+      filter: ["==", ["geometry-type"], "Polygon"],
+      paint: { "fill-color": t.water },
+    },
+    {
+      id: "s-waterways",
+      type: "line",
+      ...from,
+      "source-layer": "water",
+      filter: ["==", ["geometry-type"], "LineString"],
+      layout: round,
+      paint: {
+        "line-color": t.water,
+        "line-width": width([
+          [11, 0.8],
+          [16, 4],
+        ]),
+      },
+    },
+    {
+      id: "s-buildings",
+      type: "fill",
+      source: "streets",
+      minzoom: 14,
+      "source-layer": "buildings",
+      paint: {
+        "fill-color": t.ink,
+        "fill-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0, 15, 0.06],
+      },
+    },
+    {
+      id: "s-paths",
+      type: "line",
+      source: "streets",
+      minzoom: 15,
+      "source-layer": "roads",
+      filter: kind("path"),
+      paint: { "line-color": t.street, "line-width": 1, "line-dasharray": [2, 1.5] },
+    },
+    {
+      id: "s-rail",
+      type: "line",
+      ...from,
+      "source-layer": "roads",
+      filter: kind("rail"),
+      paint: { "line-color": t.rail, "line-width": 1, "line-dasharray": [3, 3] },
+    },
+    {
+      id: "s-minor",
+      type: "line",
+      source: "streets",
+      minzoom: 13,
+      "source-layer": "roads",
+      filter: kind("minor_road", "other"),
+      layout: round,
+      paint: {
+        "line-color": t.street,
+        "line-width": width([
+          [13, 0.6],
+          [17, 9],
+        ]),
+      },
+    },
+    {
+      id: "s-medium",
+      type: "line",
+      ...from,
+      "source-layer": "roads",
+      filter: kind("medium_road"),
+      layout: round,
+      paint: {
+        "line-color": t.street,
+        "line-width": width([
+          [11, 0.8],
+          [17, 12],
+        ]),
+      },
+    },
+    {
+      id: "s-major",
+      type: "line",
+      ...from,
+      "source-layer": "roads",
+      filter: kind("major_road", "highway"),
+      layout: round,
+      paint: {
+        "line-color": t.arterial,
+        "line-width": width([
+          [11, 1.4],
+          [17, 16],
+        ]),
+      },
+    },
+    {
+      id: "s-street-names",
+      type: "symbol",
+      source: "streets",
+      minzoom: 14,
+      "source-layer": "roads",
+      filter: kind("major_road", "medium_road", "minor_road"),
+      layout: {
+        "symbol-placement": "line",
+        "text-field": ["get", "name"],
+        "text-font": REGULAR,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 14, 10, 17, 13],
+        "text-letter-spacing": 0.02,
+      },
+      paint: { "text-color": t.label, ...halo },
+    },
+    {
+      id: "s-neighbourhoods",
+      type: "symbol",
+      source: "streets",
+      minzoom: 13,
+      "source-layer": "places",
+      filter: kind(...NEIGHBOURHOODS),
+      layout: {
+        "text-field": ["get", "name"],
+        "text-font": MEDIUM,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 13, 10, 16, 12],
+        "text-transform": "uppercase",
+        "text-letter-spacing": 0.12,
+        "text-max-width": 8,
+      },
+      paint: { "text-color": t.label, ...halo },
+    },
+    {
+      id: "s-places",
+      type: "symbol",
+      ...from,
+      "source-layer": "places",
+      filter: kind("locality"),
+      layout: {
+        // Towns by their English name where OpenStreetMap has one, as the site names them (Ghent, Brussels).
+        "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
+        "text-font": MEDIUM,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 11, 12, 15, 16],
+        "text-max-width": 8,
+      },
+      paint: { "text-color": t.label, ...halo },
+    },
+  ]
 }
 
 export const MAP_SOURCES = {
@@ -81,7 +294,9 @@ function graticule(step: number) {
   return { type: "geojson" as const, data: { type: "FeatureCollection" as const, features: lines } }
 }
 
-export function atlasStyle(t: MapTokens): StyleSpecification {
+export function atlasStyle(t: MapTokens, streets?: Streets): StyleSpecification {
+  // With street tiles, the sheet's own roads, towns, rivers and rail give way to theirs from STREET_ZOOM.
+  const handover = streets ? { maxzoom: STREET_ZOOM } : {}
   const layers: LayerSpecification[] = [
     { id: "sea", type: "background", paint: { "background-color": t.water } },
     {
@@ -100,6 +315,7 @@ export function atlasStyle(t: MapTokens): StyleSpecification {
     },
     {
       id: "urban",
+      ...handover,
       type: "fill",
       source: "urban",
       paint: {
@@ -115,6 +331,7 @@ export function atlasStyle(t: MapTokens): StyleSpecification {
     },
     {
       id: "rivers",
+      ...handover,
       type: "line",
       source: "rivers",
       layout: round,
@@ -125,6 +342,7 @@ export function atlasStyle(t: MapTokens): StyleSpecification {
     },
     {
       id: "rail",
+      ...handover,
       type: "line",
       source: "rail",
       minzoom: 8,
@@ -132,6 +350,7 @@ export function atlasStyle(t: MapTokens): StyleSpecification {
     },
     {
       id: "roads",
+      ...handover,
       type: "line",
       source: "roads",
       minzoom: 6.5,
@@ -156,8 +375,12 @@ export function atlasStyle(t: MapTokens): StyleSpecification {
         Object.entries(MAP_SOURCES).map(([id, url]) => [id, { type: "geojson", data: url }]),
       ),
       grat: graticule(0.5),
+      ...(streets && {
+        streets: { type: "vector", url: streets.tiles, attribution: STREET_ATTRIBUTION },
+      }),
     } as StyleSpecification["sources"],
-    layers,
+    layers: streets ? [...layers, ...streetLayers(t)] : layers,
+    ...(streets && { glyphs: streets.glyphs }),
   }
 }
 

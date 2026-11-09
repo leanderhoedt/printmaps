@@ -22,7 +22,9 @@ import {
   MAP_LABELS,
   MAP_TOKEN_VARS,
   MAP_VIEW,
+  STREET_ZOOM,
   type MapTokens,
+  type Streets,
 } from "@/lib/map/atlas-style"
 import { boxKm2, CITY_LEVEL_SHARE, MAX_BOX_DEG2, outwardBox, type Box } from "@/lib/discovery/query"
 import { groupMarkers } from "@/lib/map/clusters"
@@ -48,8 +50,18 @@ const t = m.map
 // MapLibre finds its worker next to its own module, which a bundle moves; the build emits the file at this URL instead.
 setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href)
 
-/** Production tiles (ticket 22, DP-16) when configured; otherwise the development base map from /map. */
+/** A provider's own style (ticket 22, DP-16) when configured: it replaces the Printed Atlas style altogether. */
 const STYLE_URL = process.env.NEXT_PUBLIC_MAP_STYLE_URL
+/**
+ * Street tiles (ticket 22, docs/operations/MAP-TILES.md): a TileJSON URL of the Protomaps basemap schema. With it the
+ * Printed Atlas style draws streets and their names from STREET_ZOOM; without it, the sheet alone.
+ */
+const TILES_URL = process.env.NEXT_PUBLIC_MAP_TILES_URL
+/** Where the street names' glyphs are: served with the site (public/map/fonts, OFL). */
+const streets = (): Streets | undefined =>
+  TILES_URL
+    ? { tiles: TILES_URL, glyphs: `${location.origin}/map/fonts/{fontstack}/{range}.pbf` }
+    : undefined
 /** List and map side by side (the lg breakpoint, app/explore/page.tsx). */
 const SIDE_BY_SIDE = "(min-width: 1024px)"
 /** A map narrower than this is a phone's: controls sit low and a selection is centred. */
@@ -192,6 +204,7 @@ function addLabels(map: MapLibreMap, signal: AbortSignal) {
   const label = (text: string, at: LngLatLike, anchor: "left" | "right" | "top" | "center") => {
     const el = element("span", "map-label", text)
     el.setAttribute("aria-hidden", "true")
+    el.dataset.sheetLabel = "" // hidden from street zoom, where the tiles name places (ticket 22)
     new Marker({ element: el, anchor }).setLngLat(at).addTo(map)
   }
   for (const l of MAP_LABELS) label(t.labels[l.key], l.at, "center")
@@ -280,7 +293,7 @@ export function AtlasMap({
     try {
       map = new MapLibreMap({
         container: root,
-        style: STYLE_URL || atlasStyle(readTokens()),
+        style: STYLE_URL || atlasStyle(readTokens(), streets()),
         // The link's view when results follow the map (ticket 20); otherwise the results, or Belgium.
         bounds: first.current.view
           ? new LngLatBounds(first.current.view)
@@ -333,7 +346,11 @@ export function AtlasMap({
     // final: `load` can still fire after an early error (the style is inline, its data fails on the way), and must not
     // turn a failed map back into a ready one.
     map.on("error", (e) => {
-      if (!ready || (!STYLE_URL && (e as { sourceId?: string }).sourceId)) {
+      const source = (e as { sourceId?: string }).sourceId
+      // Street tiles that fail (an outage, a missing tile) leave the sheet underneath: the map stays, and so does the
+      // list (ticket 22).
+      if (source === "streets") return
+      if (!ready || (!STYLE_URL && source)) {
         failed = true
         onState("failed")
       }
@@ -358,11 +375,16 @@ export function AtlasMap({
     live.current = map
     const abort = new AbortController()
     if (!STYLE_URL) addLabels(map, abort.signal) // a production style brings its own names
+    // From STREET_ZOOM the street tiles name the towns themselves: the sheet's HTML labels give way.
+    const streetNames = () =>
+      root.toggleAttribute("data-street-names", Boolean(TILES_URL) && map.getZoom() >= STREET_ZOOM)
+    map.on("zoom", streetNames)
+    map.once("load", streetNames)
 
     // Dark mode follows the system: repaint the development base map with the other token set.
     const scheme = window.matchMedia("(prefers-color-scheme: dark)")
     const repaint = () => {
-      if (!STYLE_URL) map.setStyle(atlasStyle(readTokens()))
+      if (!STYLE_URL) map.setStyle(atlasStyle(readTokens(), streets()))
     }
     scheme.addEventListener("change", repaint)
     // Back and Forward bring the entry's own selection, not the one on screen.

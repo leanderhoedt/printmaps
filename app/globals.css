@@ -480,6 +480,11 @@ body:has([data-slot="dialog-content"][data-state="open"])
     0 0 4px var(--map-land);
   white-space: nowrap;
 }
+/* Ticket 22: from street zoom the street tiles name places themselves (atlas-map.tsx sets both attributes; a selector
+   on the utility class itself is not emitted). */
+[data-street-names] [data-sheet-label] {
+  visibility: hidden;
+}
 
 /* MapLibre's own controls and popup, restyled to the brand (COMPONENT-STATES §3 "Map controls", "Popover"). Unlayered on
    purpose: maplibre-gl.css is unlayered, so a layered rule would lose to it; `.atlas-map` scopes these. */
@@ -505,7 +510,9 @@ body:has([data-slot="dialog-content"][data-state="open"])
     filter: invert(1);
   }
 }
-.atlas-map .maplibregl-ctrl-attrib,
+/* The credit's own selector matches MapLibre's two-class one, which would otherwise win by load order (its translucent
+   white strip, unreadable in dark mode; ticket 22). */
+.atlas-map .maplibregl-ctrl.maplibregl-ctrl-attrib,
 .atlas-map .maplibregl-ctrl-scale {
   border-color: var(--muted);
   background: var(--panel);
