@@ -2,6 +2,7 @@ import type { NextConfig } from "next"
 
 import { contactEmailProblem } from "./lib/contact"
 import { demoModeProblem } from "./lib/demo-mode"
+import { basemapProblem } from "./lib/map/basemap-config"
 
 // Ticket 06 (FR-050): a build or server with demo data refuses to start unless both the site and the database are
 // local. Next.js has loaded .env.local before it reads this file.
@@ -10,6 +11,9 @@ if (demoProblem) throw new Error(demoProblem)
 // Ticket 60 (FR-002): and a deployment's build needs the contact address, shown on /contact and the legal pages.
 const contactProblem = contactEmailProblem(process.env)
 if (contactProblem) throw new Error(contactProblem)
+// Ticket 22 (FR-009, D-057): and street tiles, or its map is blank at street zoom.
+const mapProblem = basemapProblem(process.env)
+if (mapProblem) throw new Error(mapProblem)
 
 const nextConfig: NextConfig = {
   // Demo mode is a property of a build: inlined here, so every page of one build shows the demo ribbon, or none does

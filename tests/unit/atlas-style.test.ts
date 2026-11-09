@@ -81,8 +81,11 @@ describe("atlasStyle", () => {
     const street = style.layers.filter((l) => "source" in l && l.source === "streets")
     expect(street.length).toBeGreaterThan(8)
     for (const l of street) expect(l.minzoom, l.id).toBeGreaterThanOrEqual(STREET_ZOOM)
+    // The sheet stays underneath at every zoom, for a tile outage; the tiles' opaque land covers it where they draw.
     for (const id of ["urban", "rivers", "rail", "roads"])
-      expect(style.layers.find((l) => l.id === id)!.maxzoom, id).toBe(STREET_ZOOM)
+      expect(style.layers.find((l) => l.id === id)!.maxzoom, id).toBeUndefined()
+    const order = style.layers.map((l) => l.id)
+    expect(order.indexOf("s-earth")).toBeGreaterThan(order.indexOf("roads"))
     const colours = style.layers.flatMap((l) =>
       Object.entries(("paint" in l && l.paint) || {}).filter(([k]) => k.endsWith("-color")),
     )

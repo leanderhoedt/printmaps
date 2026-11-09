@@ -341,6 +341,14 @@ export function AtlasMap({
     map.addControl(new ScaleControl({ maxWidth: 96, unit: "metric" }), "bottom-left")
     let ready = false
     let failed = false
+    let streetsDown = false
+    // From STREET_ZOOM the street tiles name the towns themselves: the sheet's HTML labels give way, unless the tiles
+    // failed this session (an outage), when the sheet keeps its names.
+    const streetNames = () =>
+      root.toggleAttribute(
+        "data-street-names",
+        Boolean(TILES_URL) && !streetsDown && map.getZoom() >= STREET_ZOOM,
+      )
     // Before the map is ready any error leaves the plate and the list; after, a base map that cannot load its data
     // (the development map's GeoJSON, J3) does too. A production style's tiles are ticket 22's to judge. A failure is
     // final: `load` can still fire after an early error (the style is inline, its data fails on the way), and must not
@@ -349,7 +357,11 @@ export function AtlasMap({
       const source = (e as { sourceId?: string }).sourceId
       // Street tiles that fail (an outage, a missing tile) leave the sheet underneath: the map stays, and so does the
       // list (ticket 22).
-      if (source === "streets") return
+      if (source === "streets") {
+        streetsDown = true
+        streetNames()
+        return
+      }
       if (!ready || (!STYLE_URL && source)) {
         failed = true
         onState("failed")
@@ -375,9 +387,6 @@ export function AtlasMap({
     live.current = map
     const abort = new AbortController()
     if (!STYLE_URL) addLabels(map, abort.signal) // a production style brings its own names
-    // From STREET_ZOOM the street tiles name the towns themselves: the sheet's HTML labels give way.
-    const streetNames = () =>
-      root.toggleAttribute("data-street-names", Boolean(TILES_URL) && map.getZoom() >= STREET_ZOOM)
     map.on("zoom", streetNames)
     map.once("load", streetNames)
 

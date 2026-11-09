@@ -3,8 +3,16 @@ import { test as base } from "@playwright/test"
 // TEST-SEAMS ground rules: no ambient network. Every browser request may go to the local server only; anything else is
 // aborted, and the test fails listing it. Specs import `test` and `expect` from here, not from @playwright/test (ESLint
 // enforces it). Routing turns off the browser's HTTP cache for these tests, so every asset is fetched fresh.
-/** The street tiles' TileJSON the e2e build points at (playwright.config.ts): every tile is empty. */
-export const E2E_TILES = "**/e2e-tiles/**"
+/**
+ * Where the e2e build's street tiles come from (playwright.config.ts): by default `/e2e-tiles/`, answered below with
+ * empty tiles; in a real-tile run (MAP-TILES.md), a local `pmtiles serve`. A test routes it again to simulate an outage.
+ */
+const TILES_URL = process.env.NEXT_PUBLIC_MAP_TILES_URL ?? ""
+export const E2E_TILES = TILES_URL ? `${new URL(".", TILES_URL).href}**` : "**/e2e-tiles/**"
+/** A tile request (z/x/y) from that source. */
+export const isTile = (url: string) =>
+  url.startsWith(new URL(".", TILES_URL || "http://localhost:3100/e2e-tiles/").href) &&
+  /\/\d+\/\d+\/\d+\.\w+/.test(url)
 const tileJson = JSON.stringify({
   tilejson: "3.0.0",
   tiles: ["http://localhost:3100/e2e-tiles/{z}/{x}/{y}.mvt"],
@@ -17,11 +25,12 @@ export const test = base.extend<{ noAmbientNetwork: void; streetTiles: void }>({
   // E2E_TILES again to simulate an outage (a later route wins).
   streetTiles: [
     async ({ context }, use) => {
-      await context.route(E2E_TILES, (route) =>
-        route.request().url().endsWith("/streets.json")
-          ? route.fulfill({ contentType: "application/json", body: tileJson })
-          : route.fulfill({ contentType: "application/x-protobuf", body: Buffer.alloc(0) }),
-      )
+      if (TILES_URL.includes("/e2e-tiles/"))
+        await context.route(E2E_TILES, (route) =>
+          route.request().url().endsWith("/streets.json")
+            ? route.fulfill({ contentType: "application/json", body: tileJson })
+            : route.fulfill({ contentType: "application/x-protobuf", body: Buffer.alloc(0) }),
+        )
       await use()
     },
     { auto: true },

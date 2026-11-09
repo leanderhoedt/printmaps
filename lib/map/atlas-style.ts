@@ -4,9 +4,9 @@ import type { FilterSpecification, LayerSpecification, StyleSpecification } from
 // (docs/brand/validation/landing/atlas-map.js) over Natural Earth 1:10m layers, public domain, built by
 // docs/brand/validation/landing/data/build-geo.py and served from /map; country and city names are HTML labels. With
 // street tiles configured (ticket 22, docs/operations/MAP-TILES.md), from STREET_ZOOM the Protomaps basemap schema (v4,
-// OpenStreetMap, ODbL) draws streets, water, parks, buildings and restrained street and neighbourhood names over it,
-// with self-hosted Noto Sans glyphs and no sprite. Every colour is a map token read from the page (DESIGN-TOKENS "Map
-// tokens"), so dark mode follows.
+// OpenStreetMap, ODbL) draws over it streets, water, parks, buildings and restrained street and neighbourhood names, with
+// self-hosted Noto Sans glyphs and no sprite; the sheet stays underneath, for a tile outage. Every colour is a map token
+// read from the page (DESIGN-TOKENS "Map tokens"), so dark mode follows.
 
 export type MapTokens = {
   land: string
@@ -36,8 +36,9 @@ export const MAP_TOKEN_VARS: Record<keyof MapTokens, string> = {
 /** Street tiles (ticket 22): a TileJSON URL of the Protomaps basemap schema (v4), and where the label glyphs are. */
 export type Streets = { tiles: string; glyphs: string }
 /**
- * From this zoom the street tiles draw, and the sheet's own roads and city names give way. Below it the Natural Earth
- * sheet alone: z7–11 tiles would be most of a session's bytes for little a sheet does not show (TILE-OPTIONS.md).
+ * From this zoom the street tiles draw (covering the sheet) and name places, so the sheet's HTML names give way. Below
+ * it the Natural Earth sheet alone: z7–11 tiles would be most of a session's bytes for little a sheet does not show
+ * (TILE-OPTIONS.md).
  */
 export const STREET_ZOOM = 11
 /** The credit the tiles' licence requires (ODbL), shown while they draw. */
@@ -74,6 +75,7 @@ function streetLayers(t: MapTokens): LayerSpecification[] {
   ]
   const halo = { "text-halo-color": t.land, "text-halo-width": 1.5, "text-halo-blur": 0.5 }
   return [
+    // Opaque land: where tiles draw, they cover the sheet's coarse roads and rivers; where they fail, the sheet shows.
     {
       id: "s-earth",
       type: "fill",
@@ -295,8 +297,6 @@ function graticule(step: number) {
 }
 
 export function atlasStyle(t: MapTokens, streets?: Streets): StyleSpecification {
-  // With street tiles, the sheet's own roads, towns, rivers and rail give way to theirs from STREET_ZOOM.
-  const handover = streets ? { maxzoom: STREET_ZOOM } : {}
   const layers: LayerSpecification[] = [
     { id: "sea", type: "background", paint: { "background-color": t.water } },
     {
@@ -315,7 +315,6 @@ export function atlasStyle(t: MapTokens, streets?: Streets): StyleSpecification 
     },
     {
       id: "urban",
-      ...handover,
       type: "fill",
       source: "urban",
       paint: {
@@ -331,7 +330,6 @@ export function atlasStyle(t: MapTokens, streets?: Streets): StyleSpecification 
     },
     {
       id: "rivers",
-      ...handover,
       type: "line",
       source: "rivers",
       layout: round,
@@ -342,7 +340,6 @@ export function atlasStyle(t: MapTokens, streets?: Streets): StyleSpecification 
     },
     {
       id: "rail",
-      ...handover,
       type: "line",
       source: "rail",
       minzoom: 8,
@@ -350,7 +347,6 @@ export function atlasStyle(t: MapTokens, streets?: Streets): StyleSpecification 
     },
     {
       id: "roads",
-      ...handover,
       type: "line",
       source: "roads",
       minzoom: 6.5,
