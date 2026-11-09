@@ -105,7 +105,7 @@ select results_eq($$
     ('ranking_reader', 'public.taxonomy_terms', 'active,id'),
     ('report_reviewer', 'public.coverage_areas', 'boundary,country'),
     ('report_reviewer', 'public.places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,postal_codes,province,reference_point,region,slug,source_id'),
-    ('report_reviewer', 'public.reports', 'contact_email,created_at,decided_at,decision_reason,details,evidence_url,field,id,internal_note,kind,shop_id,status,suggested_value'),
+    ('report_reviewer', 'public.reports', 'created_at,decided_at,decision_reason,details,evidence_url,field,id,internal_note,kind,shop_id,status,suggested_value'),
     ('report_reviewer', 'public.shop_revisions', 'actor,after,before,created_at,field,id,report_id,shop_id'),
     ('report_reviewer', 'public.shops', 'description,id,name,postal_code,slug,website'),
     ('staff_registrar', 'public.staff_enrolment_codes', 'code_hash,expires_at,user_id'),

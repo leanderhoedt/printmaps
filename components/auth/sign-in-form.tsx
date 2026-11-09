@@ -9,6 +9,7 @@ import { TurnstileField } from "@/components/auth/turnstile-field"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { fieldError } from "@/lib/field-control"
 import type { SignInState } from "@/lib/auth/sign-in"
 import { around, messages } from "@/lib/messages"
 import { panel } from "@/lib/surface"
@@ -173,7 +174,7 @@ function SignInFlow({
             </p>
           ) : null}
           {invalid ? (
-            <p id="email-error" className="text-(length:--fs-small) font-medium text-destructive">
+            <p id="email-error" className={fieldError}>
               {messages.auth.invalidEmail}
             </p>
           ) : null}

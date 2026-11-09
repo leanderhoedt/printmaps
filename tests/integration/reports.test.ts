@@ -94,6 +94,7 @@ afterAll(async () => {
   await db.asAdmin("delete from public.reports where created_at >= $1", [started])
   await db.asAdmin("delete from public.nomination_requests")
   await db.asAdmin("delete from auth.session where token like $1", [`${run}-%`])
+  await db.asAdmin("delete from public.staff_factors where user_id = $1", [EDITOR])
   await db.end()
 })
 
@@ -122,9 +123,9 @@ describe("filing a report", () => {
       suggested_value: "https://screen-print-08.example/",
       evidence_url: "https://screen-print-08.example/contact",
       details: "They moved to a new domain.",
-      contact_email: "visitor@example.test",
       status: "pending",
     })
+    expect(JSON.stringify(row)).not.toContain("example.test") // the address only receives the receipt
     expect(await listing(SHOP)).toEqual(before)
     // The 07 receipt: the listing's own name, nothing the visitor typed.
     expect(transport.sent).toHaveLength(1)
@@ -143,9 +144,38 @@ describe("filing a report", () => {
     ])
   })
 
-  it("keeps an email only when the visitor asked for a receipt", async () => {
-    await file(SHOP, { field: "name", value: "Demo Screen Print", email: "quiet@example.test" })
-    expect((await reportsOf(SHOP)).at(-1)).toMatchObject({ contact_email: null })
+  it("sends no receipt unless the visitor asked for one", async () => {
+    const transport = new FakeTransport()
+    expect(
+      await submitReport(
+        SHOP,
+        input({ field: "name", value: "Demo Screen Print", email: "quiet@example.test" }),
+        ip(),
+        deps(transport),
+      ),
+    ).toEqual({ status: "received" })
+    expect(transport.sent).toEqual([])
+  })
+
+  it("accepts only a public web address as a website or evidence (docs/05: no internal host)", async () => {
+    for (const address of [
+      "http://169.254.169.254/latest/meta-data",
+      "http://localhost:3000/",
+      "http://10.0.0.1/",
+      "https://printer.internal/",
+      "https://user:secret@example.com/",
+    ]) {
+      const result = await submitReport(
+        SHOP,
+        input({ field: "website", value: address, evidence: address }),
+        ip(),
+        deps(),
+      )
+      expect(result.status === "invalid" && Object.keys(result.errors).sort(), address).toEqual([
+        "evidence",
+        "value",
+      ])
+    }
   })
 
   it("returns every error at once, keyed by field", async () => {
@@ -267,8 +297,8 @@ describe("deciding a report", () => {
     const reports = (await staffReports(app, editor))!
     const mine = reports.filter((r) => r.shopId === SHOP && r.status === "pending")
     expect(mine.length).toBeGreaterThan(0)
-    expect(mine[0]).toMatchObject({ shopSlug: "demo-screen-print-08", wantsUpdates: true })
-    expect(JSON.stringify(reports)).not.toContain("visitor@example.test")
+    expect(mine[0]).toMatchObject({ shopSlug: "demo-screen-print-08" })
+    expect(JSON.stringify(reports)).not.toContain("example.test")
     const pendingTimes = reports.filter((r) => r.status === "pending").map((r) => r.createdAt)
     expect(pendingTimes).toEqual([...pendingTimes].sort()) // oldest first
     const visitor = await verifiedAccount(db, run, `${run}@reports.example.test`)

@@ -761,9 +761,9 @@
       "evidence": "Where to check it",
       "details": "From the visitor",
       "none": "Not given",
-      "wantsUpdates": "The visitor asked for a receipt by email.",
       "applies": "Approving applies the suggested value to the listing.",
-      "acknowledges": "Approving records the report as handled; it changes nothing on the listing.",
+      "acknowledges": "Approving records the report as handled; it changes nothing on the listing. To change a capability or suppress the listing, open its listing page.",
+      "openListing": "Open its listing page",
       "decisionTitle": "Decision",
       "reasonLabel": "Reason",
       "reasonHelp": "3 to 500 characters, kept in the audit log.",
@@ -942,9 +942,10 @@
       "field": "Choose which detail is wrong.",
       "value": "Say what it should say (up to 500 characters).",
       "evidence": "Use a full web address that starts with https:// or http://.",
+      "website": "Use the shop’s public web address, starting with https:// or http://.",
       "details": "Say what is wrong, in at least 10 and at most 1,000 characters.",
       "email": "Enter an email address, like name@example.com, or leave it empty.",
-      "notify": "Enter your email to hear back, or untick the box."
+      "notify": "Enter your email to get the receipt, or untick the box."
     },
     "limitedTitle": "Too many reports from here.",
     "limitedBody": "Nothing was sent. Try again in {wait}.",

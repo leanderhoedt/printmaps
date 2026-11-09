@@ -20,6 +20,9 @@ export const fieldControl = cva(
 )
 
 /** The label row a Checkbox sits in, as atlas.css .check: it wraps the box, so the whole 44px row is the target. */
+/** A field's error line under its control (COMPONENT-STATES §5), linked by aria-describedby. */
+export const fieldError = "text-(length:--fs-small) font-medium text-destructive"
+
 export const checkboxLabel =
   "min-h-11 items-start gap-3 justify-self-start pt-2.5 text-(length:--fs-small) font-normal"
 

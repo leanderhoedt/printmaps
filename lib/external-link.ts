@@ -15,3 +15,19 @@ export function safeExternalUrl(raw: string | null | undefined): string | null {
     return null
   }
 }
+
+/**
+ * A plain public http(s) address on a named host: the last label is letters or punycode, so no IP literal (in any
+ * notation the URL parser accepts) and no single-label name, and it is not a local or internal name. A name that
+ * resolves to a private address is caught where the website is fetched (ticket 37), not here. The submissions and
+ * reports tables check the same rule (migrations 0001 and 0016).
+ */
+export const isPublicWebsite = (raw: string) => {
+  const url = safeExternalUrl(raw)
+  if (!url || url.length > 2048) return false
+  const host = new URL(url).hostname
+  return (
+    /\.(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/.test(host) &&
+    !/\.(?:localhost|local|internal|lan|home|corp|arpa)$/.test(host)
+  )
+}

@@ -11,14 +11,13 @@ import { staffPage } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
 import { safeExternalUrl } from "@/lib/external-link"
 import { format, messages } from "@/lib/messages"
-import { reportKindLine, staffReports } from "@/lib/reports"
+import { APPLIED_FIELDS, reportKindLine, staffReports } from "@/lib/reports"
 import { backLink, band, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
 import { decideReportAction } from "../actions"
 
-// Ticket 38 (FR-021, FR-035; spec §8 scenario 4; TEST-SEAMS S2 C-XSS): one report as sent (never the visitor's email,
-// only whether they asked for a receipt) and the decision, with a reason and an optional internal note. Approving a
+// Ticket 38 (FR-021, FR-035; spec §8 scenario 4; TEST-SEAMS S2 C-XSS): one report as sent and the decision, with a reason and an optional internal note. Approving a
 // correction of the name, website, postal code or description applies it; a decided report shows its decision and, for
 // an applied correction, the value before and after. Everything the visitor typed is shown as text.
 export const instant = false
@@ -33,8 +32,6 @@ function Field({ label, value }: { label: string; value: string | null }) {
     </div>
   )
 }
-
-const APPLIES = new Set(["name", "website", "postal_code", "description"])
 
 export default async function ReportPage({
   params,
@@ -54,7 +51,8 @@ export default async function ReportPage({
   const error =
     typeof query.error === "string" && Object.hasOwn(m.errors, query.error) ? query.error : null
   const evidence = safeExternalUrl(report.evidenceUrl)
-  const applies = report.kind === "correction" && APPLIES.has(report.field ?? "")
+  const applies =
+    report.kind === "correction" && !!report.field && APPLIED_FIELDS.includes(report.field)
 
   return (
     <main id="main" className="page-container flex-1 py-10 md:py-14">
@@ -104,15 +102,17 @@ export default async function ReportPage({
             </div>
             <Field label={m.details} value={report.details} />
           </dl>
-          {report.wantsUpdates ? (
-            <p className="mt-5 text-(length:--fs-small)">{m.wantsUpdates}</p>
-          ) : null}
-          <Link
-            href={`/shops/${report.shopSlug}`}
-            className={cn("mt-5 inline-block text-link", underlineLink)}
-          >
-            {m.viewProfile}
-          </Link>
+          <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2">
+            <Link href={`/shops/${report.shopSlug}`} className={cn("text-link", underlineLink)}>
+              {m.viewProfile}
+            </Link>
+            <Link
+              href={`/admin/listings/${report.shopId}`}
+              className={cn("text-link", underlineLink)}
+            >
+              {m.openListing}
+            </Link>
+          </div>
         </section>
 
         <section aria-labelledby="decision-title" className={cn(panel, "p-6")}>

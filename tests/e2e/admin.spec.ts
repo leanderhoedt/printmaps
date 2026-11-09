@@ -254,11 +254,11 @@ test("the admin pages are accessible and fit at every width, light and dark", as
     // Ticket 38: the reports queue, a waiting correction with its error state and markup sent as text, and an applied
     // one with its revision and note. On D2, which no other e2e reports on; read only, deleted below.
     const filedReports = await admin.query<{ id: string; status: string }>(
-      `insert into public.reports (shop_id, kind, field, suggested_value, evidence_url, details, contact_email, status,
+      `insert into public.reports (shop_id, kind, field, suggested_value, evidence_url, details, status,
                                    decided_at, decided_by, decision_reason, internal_note)
        values ($1, 'correction', 'website', 'https://riso-studio-02.example/' || repeat('long-path-segment-', 6),
-               'https://riso-studio-02.example/contact', $2, 'reporter@${DOMAIN}', 'pending', null, null, null, null),
-              ($1, 'correction', 'name', 'Demo Riso Studio Zwei', null, null, null, 'approved', now(), $3,
+               'https://riso-studio-02.example/contact', $2, 'pending', null, null, null, null),
+              ($1, 'correction', 'name', 'Demo Riso Studio Zwei', null, null, 'approved', now(), $3,
                'Matches the shop sign', 'Internal: phoned the shop')
        returning id, status`,
       [
@@ -278,7 +278,6 @@ test("the admin pages are accessible and fit at every width, light and dark", as
     await sweep("Corrections and reports")
     await page.goto(`/admin/reports/${reportOf("pending")}?error=invalid`)
     await expect(page.getByRole("main")).toContainText('<script>alert("widths")</script>')
-    await expect(page.getByRole("main")).not.toContainText(`reporter@${DOMAIN}`)
     await sweep("Demo Riso Studio 02")
     await page.goto(`/admin/reports/${reportOf("approved")}?done=applied`)
     await expect(page.getByRole("main")).toContainText(

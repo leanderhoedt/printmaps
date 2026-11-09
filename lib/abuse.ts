@@ -1,7 +1,9 @@
 import { createHmac } from "node:crypto"
 
+import type { Db } from "@/lib/db/pool"
+
 // Abuse limits (ticket 07, FR-051.1, docs/AUTH.md "Rate limits"): one rule for who the client is and one for how a
-// value is stored, shared by sign-in, nominations and staff codes.
+// value is stored, shared by sign-in, nominations, reports and staff codes.
 
 /**
  * The client as the hosting platform saw it: the first x-forwarded-for entry (Vercel overwrites the header). Without
@@ -13,3 +15,16 @@ export const clientIp = (headers: Headers) =>
 /** A rate-limit key: HMAC-SHA-256 keyed with ABUSE_HMAC_SECRET, never the address or IP itself. */
 export const fingerprint = (secret: string, value: string) =>
   createHmac("sha256", secret).update(value).digest("hex")
+
+/**
+ * Takes one of an address's 5 receipts an hour (the address without a +tag, shared by the nomination and report forms,
+ * from any number of clients), so a form cannot fill someone else's inbox: 0 when the mail may go, otherwise the wait
+ * in seconds, or null when the limit could not be checked.
+ */
+export const recipientSlot = (db: Db, secret: string, email: string) =>
+  db
+    .query<{ wait: number }>("select public.take_nomination_slot($1) as wait", [
+      fingerprint(secret, `mail:${email.replace(/\+[^@]*@/, "@")}`),
+    ])
+    .then((r) => r.rows[0]?.wait ?? null)
+    .catch(() => null)

@@ -2,14 +2,16 @@ import "server-only"
 
 import { randomUUID } from "node:crypto"
 
+import { cache } from "react"
 import { z } from "zod"
 
-import { fingerprint } from "@/lib/abuse"
+import { fingerprint, recipientSlot } from "@/lib/abuse"
 import { normalizeEmail } from "@/lib/auth/sign-in"
 import type { Account } from "@/lib/claims"
 import type { Db } from "@/lib/db/pool"
 import { ENUMS, type Enum } from "@/lib/db/types"
-import { safeExternalUrl } from "@/lib/external-link"
+import { isPublicWebsite, safeExternalUrl } from "@/lib/external-link"
+import type { Outcome } from "@/lib/listings"
 import { correctionReceivedMail } from "@/lib/mail/templates"
 import type { MailTransport } from "@/lib/mail/transport"
 import { format, messages } from "@/lib/messages"
@@ -17,9 +19,9 @@ import { format, messages } from "@/lib/messages"
 // Ticket 38 (FR-021, FR-035, FR-013; scenario 4): anyone suggests a correction to a published listing or reports a
 // problem with it, through migration 0016. Nothing public changes on a report: it waits for an editor, whose approval
 // of a correction (name, website, postal code, description) applies it as a revision. The visitor's words are stored
-// as text and shown as text; their email, when given, only receives the receipt (the 07 template, with the listing's
-// own name and nothing they typed). Reports use the nominations' limits: 5 an hour per client, under their own key, and
-// 5 receipts an hour per address, shared with the nomination receipt.
+// as text and shown as text. Their email, when given, only receives the receipt (the 07 template, with the listing's
+// own name and nothing they typed) and is never stored. Reports use the nominations' limits: 5 an hour per client,
+// under their own key, and 5 receipts an hour per address (recipientSlot).
 
 export type ReportKind = Enum<"report_kind">
 export type ReportField = Enum<"report_field">
@@ -71,10 +73,10 @@ export function reportErrors(input: ReportInput): Partial<Record<ReportErrorFiel
   const correction = input.kind !== "report_problem"
   if (correction && !(FIELDS as readonly string[]).includes(input.field)) errors.field = e.field
   if (correction && (length(input.value) < 1 || length(input.value) > 500)) errors.value = e.value
-  else if (correction && input.field === "website" && !safeExternalUrl(input.value))
-    errors.value = e.evidence // TEST-SEAMS C-XSS: never a javascript: or other non-web address
-  if (input.evidence && (!safeExternalUrl(input.evidence) || input.evidence.length > 2048))
-    errors.evidence = e.evidence
+  // TEST-SEAMS C-XSS and docs/05 (SSRF): a website, and the evidence, only ever a public web address.
+  else if (correction && input.field === "website" && !isPublicWebsite(input.value))
+    errors.value = e.website
+  if (input.evidence && !isPublicWebsite(input.evidence)) errors.evidence = e.evidence
   if (length(input.details) > 1000 || (!correction && length(input.details) < 10))
     errors.details = e.details
   if (input.email && !normalizeEmail(input.email)) errors.email = e.email
@@ -82,15 +84,26 @@ export function reportErrors(input: ReportInput): Partial<Record<ReportErrorFiel
   return errors
 }
 
-/** The published listing a report is about, or null (the Proxy has already answered 404 for any other id). */
-export async function reportTarget(db: Db, shop: string) {
+/**
+ * The published listing a report is about, or null (the Proxy has already answered 404 for any other id). Once per
+ * request: the page and its metadata share it.
+ */
+export const reportTarget = cache(async (db: Db, shop: string) => {
   if (!z.uuid().safeParse(shop).success) return null
   const { rows } = await db.query<{ name: string; slug: string }>(
     "select name, slug from public.public_shops where id = $1",
     [shop],
   )
   return rows[0] ?? null
-}
+})
+
+/** The fields an approved correction changes on the listing; the others are acknowledged (decide_report). */
+export const APPLIED_FIELDS: readonly ReportField[] = [
+  "name",
+  "website",
+  "postal_code",
+  "description",
+]
 
 const schema = z.object({ shop: z.uuid(), kind: z.enum(["correction", "report_problem"]) })
 
@@ -119,38 +132,40 @@ export async function submitReport(
   const correction = parsed.data.kind === "correction"
   const email = input.email ? normalizeEmail(input.email) : null
   const id = randomUUID()
+  const value = !correction
+    ? null
+    : input.field === "website"
+      ? safeExternalUrl(input.value)
+      : input.value
   try {
     await deps.db.query(
-      `insert into public.reports (id, shop_id, kind, field, suggested_value, evidence_url, details, contact_email)
-       values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      `insert into public.reports (id, shop_id, kind, field, suggested_value, evidence_url, details)
+       values ($1, $2, $3, $4, $5, $6, $7)`,
       [
         id,
         shop,
         parsed.data.kind,
         correction ? input.field : null,
-        correction ? input.value : null,
+        value,
         input.evidence ? safeExternalUrl(input.evidence) : null,
         input.details || null,
-        input.notify ? email : null,
       ],
-    )
-    await deps.db.query(
-      "insert into public.audit_events (actor, action, details) values ('public', 'report.created', $1)",
-      [{ report: id, shop, kind: parsed.data.kind, field: correction ? input.field : null }],
     )
   } catch (error) {
     console.error("Report not saved:", error instanceof Error ? error.message : error)
     return { status: "failed", input }
   }
+  // The audit trail (TEST-SEAMS S2), best effort as for nominations: the report is in, so the visitor is never asked to
+  // send it again.
+  await deps.db
+    .query(
+      "insert into public.audit_events (actor, action, details) values ('public', 'report.created', $1)",
+      [{ report: id, shop, kind: parsed.data.kind, field: correction ? input.field : null }],
+    )
+    .catch(() => console.error("Report audit event not written"))
   if (input.notify && email) {
-    // Best effort, as the nomination receipt: each address (without a +tag) gets at most 5 receipts an hour from both
-    // forms together, from any number of clients, so the form cannot fill someone else's inbox.
-    const recipient = await deps.db
-      .query<{ wait: number }>("select public.take_nomination_slot($1) as wait", [
-        fingerprint(deps.hmacSecret, `mail:${email.replace(/\+[^@]*@/, "@")}`),
-      ])
-      .then((r) => r.rows[0]?.wait ?? null)
-      .catch(() => null)
+    // Best effort, as the nomination receipt, and the page never claims it was sent.
+    const recipient = await recipientSlot(deps.db, deps.hmacSecret, email)
     const sent =
       recipient === 0
         ? await deps.transport.send(correctionReceivedMail(email, listing.name))
@@ -175,7 +190,6 @@ export type StaffReport = {
   suggestedValue: string | null
   evidenceUrl: string | null
   details: string | null
-  wantsUpdates: boolean
   status: Enum<"report_status">
   createdAt: string
   decidedAt: string | null
@@ -191,7 +205,7 @@ export async function staffReports(db: Db, staff: Account): Promise<StaffReport[
     const { rows } = await db.query<StaffReport>(
       `select id, shop_id as "shopId", shop_name as "shopName", shop_slug as "shopSlug", kind, field,
               suggested_value as "suggestedValue", evidence_url as "evidenceUrl", details,
-              wants_updates as "wantsUpdates", status, created_at as "createdAt", decided_at as "decidedAt",
+              status, created_at as "createdAt", decided_at as "decidedAt",
               decision_reason as reason, internal_note as note, before, after
        from public.staff_reports($1, $2)`,
       [staff.userId, staff.sessionToken],
@@ -211,11 +225,7 @@ export async function decideReport(
   decision: "approved" | "rejected",
   reason: string,
   note: string,
-): Promise<{
-  outcome: "done" | "conflict" | "invalid" | "refused"
-  shop: string | null
-  changed: boolean
-}> {
+): Promise<{ outcome: Outcome; shop: string | null; changed: boolean }> {
   try {
     const { rows } = await db.query<{
       outcome: "done" | "conflict"

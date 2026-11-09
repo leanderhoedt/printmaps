@@ -15,7 +15,8 @@ const SHOP = "d0000000-0000-4000-8000-000000000008"
 const PROFILE = "/shops/demo-screen-print-08"
 const ORIGINAL = "Demo Screen Print 08"
 const stamp = Date.now()
-const REVISED = `Demo Screen Print Revised ${stamp}`
+// Markup in the new name and in the note: the profile and the admin show both as text (C-XSS).
+const REVISED = `Demo Screen Print <b>Revised</b> ${stamp}`
 const XSS = `<img src=x onerror="window.__xss=1"> ${stamp}`
 let removeEditor: (() => Promise<void>) | undefined
 
@@ -34,7 +35,6 @@ test.afterAll(async () => {
 
 test("an editor applies a correction as a revision and rejects a malicious one; the profile changes only on approval", async ({
   page,
-  request,
 }) => {
   test.setTimeout(120_000)
   const visitor = `visitor-${stamp}@${DOMAIN}`
@@ -54,6 +54,9 @@ test("an editor applies a correction as a revision and rejects a malicious one; 
       "Thank you.",
     )
   }
+  // Scenario 4 and TEST-SEAMS C-XSS: the profile reads the same, word for word, before and after every report.
+  await page.goto(PROFILE)
+  const untouched = await page.getByRole("main").innerText()
   await suggest("name", REVISED, XSS, visitor)
   // C-XSS: a website that is not a web address never reaches an editor.
   await page.goto(PROFILE)
@@ -66,8 +69,8 @@ test("an editor applies a correction as a revision and rejects a malicious one; 
   await suggest("postal_code", "1000")
   const receipt = await mailedText(visitor, `We received your correction for ${ORIGINAL}`)
   expect(receipt).not.toContain(REVISED) // nothing the visitor typed (D-040)
-  // Scenario 4: nothing public changes on a report.
-  expect(await (await request.get(PROFILE)).text()).toContain(ORIGINAL)
+  await page.goto(PROFILE)
+  expect(await page.getByRole("main").innerText()).toBe(untouched)
 
   const editor = await account("reviewer")
   removeEditor = editor.remove
@@ -95,7 +98,6 @@ test("an editor applies a correction as a revision and rejects a malicious one; 
   await page.goto("/admin/reports")
   await review.first().click()
   await expect(page.getByRole("main")).toContainText(XSS)
-  await expect(page.getByRole("main")).toContainText("The visitor asked for a receipt by email.")
   await expect(page.getByRole("main")).not.toContainText(visitor)
   expect(await page.evaluate(() => (window as { __xss?: number }).__xss)).toBeUndefined()
   await page.getByLabel("Reason", { exact: true }).fill("Matches the shop sign")
@@ -110,7 +112,8 @@ test("an editor applies a correction as a revision and rejects a malicious one; 
   await expect(page.getByRole("main")).toContainText("Internal note: Internal: walked past")
   await expectAccessible(page)
   await page.getByRole("link", { name: "View the public profile" }).click()
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(REVISED)
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(REVISED) // the tags as text
+  await expect(page.getByRole("heading", { level: 1 }).locator("b")).toHaveCount(0)
 
   // Put the name back the same way, so every later reader sees the fixture again (and its cache expires).
   await suggest("name", ORIGINAL)
@@ -125,7 +128,6 @@ test("an editor applies a correction as a revision and rejects a malicious one; 
   await expect(page.getByRole("status")).toHaveText(
     "Approved and applied: the listing shows the new value now.",
   )
-  const restored = await (await request.get(PROFILE)).text()
-  expect(restored).toContain(ORIGINAL)
-  expect(restored).not.toContain(REVISED)
+  await page.goto(PROFILE)
+  expect(await page.getByRole("main").innerText()).toBe(untouched)
 })

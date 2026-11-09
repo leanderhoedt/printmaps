@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
-import { checkboxLabel } from "@/lib/field-control"
+import { checkboxLabel, fieldError } from "@/lib/field-control"
 import { around, messages } from "@/lib/messages"
 import type { ReportErrorField, ReportInput, ReportState } from "@/lib/reports"
 import { underlineLink } from "@/lib/surface"
@@ -78,10 +78,13 @@ export function ReportForm({ shop }: { shop: { id: string; slug: string } }) {
 
       <Field id="kind" label={m.kindLabel}>
         {(aria) => (
+          // React resets the form after each answer, and a select resets to the option it mounted with (later
+          // defaultValues are ignored): a new key remounts it with what was sent, as the checkbox below.
           <NativeSelect
             {...aria}
+            key={input.kind}
             name="kind"
-            value={kind}
+            defaultValue={kind}
             onChange={(event) => setKind(event.target.value)}
             className="w-full"
           >
@@ -99,6 +102,7 @@ export function ReportForm({ shop }: { shop: { id: string; slug: string } }) {
             {(aria) => (
               <NativeSelect
                 {...aria}
+                key={input.field}
                 name="field"
                 defaultValue={input.field || "name"}
                 className="w-full"
@@ -180,7 +184,7 @@ export function ReportForm({ shop }: { shop: { id: string; slug: string } }) {
           {m.notifyLabel}
         </Label>
         {errors.notify ? (
-          <p id="notify-error" className="text-(length:--fs-small) font-medium text-destructive">
+          <p id="notify-error" className={fieldError}>
             {errors.notify}
           </p>
         ) : null}

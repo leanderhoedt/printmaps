@@ -2,11 +2,11 @@ import "server-only"
 
 import { z } from "zod"
 
-import { fingerprint } from "@/lib/abuse"
+import { fingerprint, recipientSlot } from "@/lib/abuse"
 import { recordEvent } from "@/lib/activity"
 import { normalizeEmail } from "@/lib/auth/sign-in"
 import type { Db } from "@/lib/db/pool"
-import { safeExternalUrl } from "@/lib/external-link"
+import { isPublicWebsite, safeExternalUrl } from "@/lib/external-link"
 import { nominationReceivedMail } from "@/lib/mail/templates"
 import type { MailTransport } from "@/lib/mail/transport"
 import { messages } from "@/lib/messages"
@@ -63,20 +63,6 @@ export const nominationInput = (form: FormData): NominationInput => ({
 
 const t = messages.nominate.errors
 
-/**
- * A plain public http(s) address on a named host: the last label is letters or punycode, so no IP literal (in any
- * notation the URL parser accepts) and no single-label name, and it is not a local or internal name. A name that
- * resolves to a private address is caught where the website is fetched (ticket 37), not here.
- */
-const isPublicWebsite = (raw: string) => {
-  const url = safeExternalUrl(raw)
-  if (!url || url.length > 2048) return false
-  const host = new URL(url).hostname
-  return (
-    /\.(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/.test(host) &&
-    !/\.(?:localhost|local|internal|lan|home|corp|arpa)$/.test(host)
-  )
-}
 // Hosts many unrelated shops share: the same host there says nothing (ticket 37 compares canonical URLs).
 const SHARED_HOSTS = new Set([
   "facebook.com",
@@ -257,10 +243,8 @@ export async function submitNomination(
 
   if (input.notify && email) {
     // The nomination is in; the acknowledgement mail is best effort, and the page never claims it was sent. It carries
-    // nothing the visitor typed, and each address (without a +tag) gets at most 5 an hour from any number of clients,
-    // so the form cannot fill someone else's inbox.
+    // nothing the visitor typed, and each address gets at most 5 receipts an hour (recipientSlot).
     const notSent = (step: string) => console.error(`Nomination acknowledgement not sent (${step})`)
-    const mailbox = email.replace(/\+[^@]*@/, "@")
     const consent = await deps.db
       .query(
         "insert into public.consents (submission_id, purpose, email) values ($1, 'nomination_updates', $2)",
@@ -268,14 +252,7 @@ export async function submitNomination(
       )
       .then(() => true)
       .catch(() => false)
-    const recipient = consent
-      ? await deps.db
-          .query<{ wait: number }>("select public.take_nomination_slot($1) as wait", [
-            fingerprint(secret, `mail:${mailbox}`),
-          ])
-          .then((r) => r.rows[0]?.wait ?? null)
-          .catch(() => null)
-      : null
+    const recipient = consent ? await recipientSlot(deps.db, secret, email) : null
     if (!consent) notSent("consent")
     else if (recipient === null) notSent("recipient limit check")
     else if (recipient !== 0) notSent("recipient limit")

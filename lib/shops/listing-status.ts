@@ -1,5 +1,7 @@
 import "server-only"
 
+import { z } from "zod"
+
 import { publicDb } from "@/lib/db/pool"
 
 /** A listing slug's form. */
@@ -16,16 +18,23 @@ export const isClaimableSlug = (slug: string) =>
     "select 1 from public.public_shops where slug = $1 and claim_status = 'unclaimed' limit 1",
   )
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
-
 /** True only for a published listing's id: its report page exists (ticket 38). */
 export const isPublishedId = (id: string) =>
-  exists(id, "select 1 from public.public_shops where id = $1 limit 1", UUID)
+  exists(
+    id,
+    "select 1 from public.public_shops where id = $1 limit 1",
+    (v) => z.uuid().safeParse(v).success,
+  )
 
-async function exists(slug: string, sql: string, form = SLUG): Promise<boolean> {
-  if (!form.test(slug)) return false
+/** Whether the query finds a row for the key; a key of the wrong form never reaches the database. */
+async function exists(
+  key: string,
+  sql: string,
+  valid = (v: string) => SLUG.test(v),
+): Promise<boolean> {
+  if (!valid(key)) return false
   try {
-    const { rowCount } = await publicDb().query(sql, [slug])
+    const { rowCount } = await publicDb().query(sql, [key])
     return rowCount === 1
   } catch (error) {
     throw new Error(

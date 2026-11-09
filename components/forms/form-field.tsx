@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 
 import { Label } from "@/components/ui/label"
+import { fieldError } from "@/lib/field-control"
 
 /*
  * A labelled form control with its hint and error linked by aria-describedby (COMPONENT-STATES §5 form rules), shared by
@@ -30,10 +31,7 @@ export function FormField(props: {
         "aria-describedby": described || undefined,
       })}
       {props.error ? (
-        <p
-          id={`${props.id}-error`}
-          className="text-(length:--fs-small) font-medium text-destructive"
-        >
+        <p id={`${props.id}-error`} className={fieldError}>
           {props.error}
         </p>
       ) : null}
