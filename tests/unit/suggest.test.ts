@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest"
+
+import type { FacetOptions } from "../../lib/discovery/query"
+import { suggestNames } from "../../lib/discovery/suggest"
+import type { PlaceNames } from "../../lib/places"
+
+// Ticket 19 (COMPONENT-STATES §2): places and specialties the box suggests, by the start of a name or of the last word,
+// each a link to the search it stands for. Shops come from the server's name search (e2e).
+const place = (slug: string, name_en: string, more: Partial<PlaceNames> = {}): PlaceNames => ({
+  slug,
+  name_en,
+  name_nl: null,
+  name_fr: null,
+  name_de: null,
+  aliases: [],
+  postal_codes: [],
+  ...more,
+})
+const PLACES = [place("ghent", "Ghent", { name_nl: "Gent", name_fr: "Gand" }), place("genk", "Genk")]
+const FACETS: FacetOptions = {
+  process: [{ id: "digital", label: "Digital", members: [{ id: "digital", label: "Digital" }] }],
+  product: [],
+  finishing: [
+    {
+      id: "cutting",
+      label: "Cutting",
+      members: [
+        { id: "die_cutting", label: "Die cutting", aliases: ["stansen"] },
+        { id: "kiss_cutting", label: "Kiss cutting" },
+      ],
+    },
+  ],
+  region: [],
+}
+
+describe("suggestNames (ticket 19)", () => {
+  it("suggests places and specialties by the start of a name, each with its search", () => {
+    expect(suggestNames("Gen", PLACES, FACETS)).toEqual([
+      { kind: "place", label: "Genk", href: "/explore?place=genk" },
+      { kind: "place", label: "Ghent", href: "/explore?place=ghent" },
+    ])
+    expect(suggestNames("Gent dig", PLACES, FACETS)).toEqual([
+      { kind: "specialty", label: "Digital", href: "/explore?process=digital" },
+    ])
+  })
+
+  it("offers a group and its members apart, and a reviewed alias leads to its term", () => {
+    expect(suggestNames("kiss", PLACES, FACETS)).toEqual([
+      { kind: "specialty", label: "Kiss cutting", href: "/explore?finishing=kiss_cutting" },
+    ])
+    expect(suggestNames("stan", PLACES, FACETS)).toEqual([
+      { kind: "specialty", label: "Die cutting", href: "/explore?finishing=die_cutting" },
+    ])
+    expect(suggestNames("cut", PLACES, FACETS).map((s) => s.label)).toEqual(["Cutting"])
+  })
+
+  it("suggests nothing for a single character", () => {
+    expect(suggestNames("g", PLACES, FACETS)).toEqual([])
+  })
+})

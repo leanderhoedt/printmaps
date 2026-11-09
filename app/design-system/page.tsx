@@ -1,6 +1,7 @@
 import { InfoIcon, SearchIcon, SlidersHorizontalIcon } from "lucide-react"
 import type { Metadata } from "next"
 
+import { CommandDemo } from "@/components/design-system/command-demo"
 import { SegmentedDemo } from "@/components/design-system/segmented-demo"
 import { DisabledDemo } from "@/components/design-system/disabled-demo"
 import { ToastDemo } from "@/components/design-system/toast-demo"
@@ -476,6 +477,10 @@ export default function DesignSystemPage() {
         <div className="mt-4">
           <ToastDemo />
         </div>
+      </Section>
+
+      <Section id="command" index="06b" title="Search combobox">
+        <CommandDemo />
       </Section>
 
       <Section id="table" index="07" title="Table">

@@ -270,8 +270,10 @@ export function readSearch(
         suggestions.push(found)
         continue
       }
-      if (term) (terms[term.facet] ??= []).includes(term.id) || terms[term.facet]!.push(term.id)
-      else if (found) place = found
+      if (term) {
+        const chosen = (terms[term.facet] ??= [])
+        if (!chosen.includes(term.id)) chosen.push(term.id)
+      } else if (found) place = found
       else continue
       taken = n
     }

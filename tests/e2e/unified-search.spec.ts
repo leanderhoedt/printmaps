@@ -7,7 +7,7 @@ import { expectAccessible, expectNoOverflow, JOURNEY, once, oncePerEngine } from
 // become the same removable filters the filter form sets, the results are exactly that filtered search, and the words
 // can always be searched as a shop name instead. The fixtures' active specialty is Digital (D-035); NL and FR aliases
 // wait for review (Q6), so the place is typed in Dutch here and the specialty in English.
-const box = (page: Page) => page.getByRole("searchbox", { name: "Shop name, city or postal code" })
+const box = (page: Page) => page.getByRole("combobox", { name: "Shop name, city or postal code" })
 const cards = (page: Page) =>
   page.getByRole("main").getByRole("listitem").getByRole("heading", { level: 3 }).allTextContents()
 const search = async (page: Page, text: string) => {
@@ -74,6 +74,52 @@ test("the read search is accessible and fits at every width", async ({ page }) =
   await page.goto("/explore")
   await search(page, "Gent digital")
   await expect(page.getByRole("list", { name: "Applied filters" })).toBeVisible()
+  await expectAccessible(page)
+  await expectNoOverflow(page)
+})
+
+// The combobox (COMPONENT-STATES §2): suggestions from the server, chosen with the keyboard.
+const choose = async (page: Page, name: RegExp) => {
+  for (let step = 0; step < 8; step++) {
+    await box(page).press("ArrowDown")
+    if (await page.getByRole("option", { name, selected: true }).count()) return
+  }
+  throw new Error(`no suggestion ${name}`)
+}
+
+test(
+  "suggestions: arrows choose, Enter opens, Esc closes; Enter alone submits the text",
+  JOURNEY,
+  async ({ page }, info) => {
+    oncePerEngine(info)
+    await page.goto("/explore")
+    await box(page).fill("Gen")
+    await expect(page.getByRole("option", { name: /^Ghent\s*Place$/ })).toBeVisible()
+    await expect(box(page)).toHaveAttribute("aria-expanded", "true")
+    await box(page).press("Escape")
+    await expect(page.getByRole("listbox")).toBeHidden()
+    await choose(page, /^Ghent/)
+    await box(page).press("Enter")
+    await expect(page).toHaveURL(/\/explore\?place=ghent$/)
+    // A shop opens its profile.
+    await box(page).fill("Demo Riso")
+    await expect(page.getByRole("option", { name: /^Demo Riso Studio 02/ })).toBeVisible()
+    await choose(page, /^Demo Riso Studio 02/)
+    await box(page).press("Enter")
+    await expect(page).toHaveURL(/\/shops\/demo-riso-studio-02$/)
+    // Enter without a chosen suggestion searches the text as typed.
+    await page.goto("/explore")
+    await box(page).fill("Demo Riso")
+    await expect(page.getByRole("option").first()).toBeVisible()
+    await box(page).press("Enter")
+    await expect(page).toHaveURL(/\/explore\?q=Demo\+Riso$/)
+  },
+)
+
+test("the open suggestion list is accessible and fits at every width", async ({ page }) => {
+  await page.goto("/explore")
+  await box(page).fill("Gen")
+  await expect(page.getByRole("option", { name: /^Ghent/ })).toBeVisible()
   await expectAccessible(page)
   await expectNoOverflow(page)
 })
