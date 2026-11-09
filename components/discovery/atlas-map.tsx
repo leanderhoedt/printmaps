@@ -22,6 +22,7 @@ import {
   MAP_LABELS,
   MAP_TOKEN_VARS,
   MAP_VIEW,
+  STREET_SOURCE,
   STREET_ZOOM,
   type MapTokens,
   type Streets,
@@ -357,7 +358,9 @@ export function AtlasMap({
       const source = (e as { sourceId?: string }).sourceId
       // Street tiles that fail (an outage, a missing tile) leave the sheet underneath: the map stays, and so does the
       // list (ticket 22).
-      if (source === "streets") {
+      if (source === STREET_SOURCE) {
+        // Once per map, for operations (docs/06: tile provider errors are collected): the sheet carries on.
+        if (!streetsDown) console.warn("Street tiles failed:", e.error?.message)
         streetsDown = true
         streetNames()
         return

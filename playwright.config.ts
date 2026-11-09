@@ -10,7 +10,7 @@ if (existsSync(".env.local")) process.loadEnvFile(".env.local")
 process.env.NEXT_PUBLIC_SITE_URL = "http://localhost:3100"
 // Ticket 22: the build draws street tiles from a TileJSON that tests/e2e/fixtures.ts answers (empty tiles, so no test
 // depends on map data), unless a run sets its own (the evidence run against a local tile server, MAP-TILES.md).
-process.env.NEXT_PUBLIC_MAP_TILES_URL ??= "http://localhost:3100/e2e-tiles/streets.json"
+process.env.NEXT_PUBLIC_MAP_TILES_URL ||= "http://localhost:3100/e2e-tiles/streets.json"
 
 // Production build, served on :3100. It is always rebuilt and never reuses a running server, so a stale build cannot pass.
 // Uses the installed Google Chrome (no browser download, as docs/brand/tools/axe-check.mjs).

@@ -383,7 +383,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 19 | Unified specialty search (AM-16) | B | L | ready-for-agent | 12, 13 |
 | 20 | Results follow the map, camera in the URL, back and forward | B | L | done | 11, 14 |
 | 21 | Profile mini-map that respects location precision | B | S | ready-for-agent | 09, 11 |
-| 22 | Production basemap and the Printed Atlas map style | B | M | ready-for-agent | 11 |
+| 22 | Production basemap and the Printed Atlas map style | B | M | done | 11 |
 | 23 | Landing page | B | M | ready-for-agent | 04, 08, 11, 13 |
 | 24 | Share a profile: copy link and native share | C | S | done | 09 |
 | 25 | Publish, suppress and restore: one source of public truth | B | M | done | 08, 09, 16, 82, 84 |

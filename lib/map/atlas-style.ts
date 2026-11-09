@@ -1,4 +1,9 @@
-import type { FilterSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl"
+import type {
+  ExpressionSpecification,
+  FilterSpecification,
+  LayerSpecification,
+  StyleSpecification,
+} from "maplibre-gl"
 
 // The Printed Atlas base map (tickets 11 and 22): the style of the approved validation design
 // (docs/brand/validation/landing/atlas-map.js) over Natural Earth 1:10m layers, public domain, built by
@@ -41,9 +46,11 @@ export type Streets = { tiles: string; glyphs: string }
  * (TILE-OPTIONS.md).
  */
 export const STREET_ZOOM = 11
+/** The street tiles' source id in the style. */
+export const STREET_SOURCE = "streets"
 /** The credit the tiles' licence requires (ODbL), shown while they draw. */
 export const STREET_ATTRIBUTION =
-  '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>'
+  '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>'
 const REGULAR = ["Noto Sans Regular"]
 const MEDIUM = ["Noto Sans Medium"]
 const PARKS = [
@@ -63,11 +70,11 @@ const PARKS = [
 ]
 const NEIGHBOURHOODS = ["neighbourhood", "macrohood", "microhood", "suburb", "quarter"]
 const width = (stops: [number, number][]) =>
-  ["interpolate", ["exponential", 1.6], ["zoom"], ...stops.flat()] as unknown as number
+  ["interpolate", ["exponential", 1.6], ["zoom"], ...stops.flat()] as ExpressionSpecification
 
 /** The street layers over the sheet, in drawing order. */
 function streetLayers(t: MapTokens): LayerSpecification[] {
-  const from = { source: "streets", minzoom: STREET_ZOOM } as const
+  const tiles = { source: STREET_SOURCE, minzoom: STREET_ZOOM } as const
   const kind = (...kinds: string[]): FilterSpecification => [
     "in",
     ["get", "kind"],
@@ -79,14 +86,14 @@ function streetLayers(t: MapTokens): LayerSpecification[] {
     {
       id: "s-earth",
       type: "fill",
-      ...from,
+      ...tiles,
       "source-layer": "earth",
       paint: { "fill-color": t.land },
     },
     {
       id: "s-parks",
       type: "fill",
-      ...from,
+      ...tiles,
       "source-layer": "landuse",
       filter: kind(...PARKS),
       paint: { "fill-color": t.park },
@@ -94,7 +101,7 @@ function streetLayers(t: MapTokens): LayerSpecification[] {
     {
       id: "s-water",
       type: "fill",
-      ...from,
+      ...tiles,
       "source-layer": "water",
       filter: ["==", ["geometry-type"], "Polygon"],
       paint: { "fill-color": t.water },
@@ -102,7 +109,7 @@ function streetLayers(t: MapTokens): LayerSpecification[] {
     {
       id: "s-waterways",
       type: "line",
-      ...from,
+      ...tiles,
       "source-layer": "water",
       filter: ["==", ["geometry-type"], "LineString"],
       layout: round,
@@ -117,7 +124,7 @@ function streetLayers(t: MapTokens): LayerSpecification[] {
     {
       id: "s-buildings",
       type: "fill",
-      source: "streets",
+      source: STREET_SOURCE,
       minzoom: 14,
       "source-layer": "buildings",
       paint: {
@@ -128,7 +135,7 @@ function streetLayers(t: MapTokens): LayerSpecification[] {
     {
       id: "s-paths",
       type: "line",
-      source: "streets",
+      source: STREET_SOURCE,
       minzoom: 15,
       "source-layer": "roads",
       filter: kind("path"),
@@ -137,7 +144,7 @@ function streetLayers(t: MapTokens): LayerSpecification[] {
     {
       id: "s-rail",
       type: "line",
-      ...from,
+      ...tiles,
       "source-layer": "roads",
       filter: kind("rail"),
       paint: { "line-color": t.rail, "line-width": 1, "line-dasharray": [3, 3] },
@@ -145,7 +152,7 @@ function streetLayers(t: MapTokens): LayerSpecification[] {
     {
       id: "s-minor",
       type: "line",
-      source: "streets",
+      source: STREET_SOURCE,
       minzoom: 13,
       "source-layer": "roads",
       filter: kind("minor_road", "other"),
@@ -161,7 +168,7 @@ function streetLayers(t: MapTokens): LayerSpecification[] {
     {
       id: "s-medium",
       type: "line",
-      ...from,
+      ...tiles,
       "source-layer": "roads",
       filter: kind("medium_road"),
       layout: round,
@@ -176,7 +183,7 @@ function streetLayers(t: MapTokens): LayerSpecification[] {
     {
       id: "s-major",
       type: "line",
-      ...from,
+      ...tiles,
       "source-layer": "roads",
       filter: kind("major_road", "highway"),
       layout: round,
@@ -191,7 +198,7 @@ function streetLayers(t: MapTokens): LayerSpecification[] {
     {
       id: "s-street-names",
       type: "symbol",
-      source: "streets",
+      source: STREET_SOURCE,
       minzoom: 14,
       "source-layer": "roads",
       filter: kind("major_road", "medium_road", "minor_road"),
@@ -207,7 +214,7 @@ function streetLayers(t: MapTokens): LayerSpecification[] {
     {
       id: "s-neighbourhoods",
       type: "symbol",
-      source: "streets",
+      source: STREET_SOURCE,
       minzoom: 13,
       "source-layer": "places",
       filter: kind(...NEIGHBOURHOODS),
@@ -224,7 +231,7 @@ function streetLayers(t: MapTokens): LayerSpecification[] {
     {
       id: "s-places",
       type: "symbol",
-      ...from,
+      ...tiles,
       "source-layer": "places",
       filter: kind("locality"),
       layout: {
@@ -372,10 +379,17 @@ export function atlasStyle(t: MapTokens, streets?: Streets): StyleSpecification 
       ),
       grat: graticule(0.5),
       ...(streets && {
-        streets: { type: "vector", url: streets.tiles, attribution: STREET_ATTRIBUTION },
+        [STREET_SOURCE]: { type: "vector", url: streets.tiles, attribution: STREET_ATTRIBUTION },
       }),
     } as StyleSpecification["sources"],
-    layers: streets ? [...layers, ...streetLayers(t)] : layers,
+    // The street layers go under the plate's grid and dotted borders, which stay on top at every zoom.
+    layers: streets
+      ? [
+          ...layers.filter((l) => l.id !== "grat" && l.id !== "borders"),
+          ...streetLayers(t),
+          ...layers.filter((l) => l.id === "grat" || l.id === "borders"),
+        ]
+      : layers,
     ...(streets && { glyphs: streets.glyphs }),
   }
 }

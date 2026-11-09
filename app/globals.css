@@ -480,8 +480,7 @@ body:has([data-slot="dialog-content"][data-state="open"])
     0 0 4px var(--map-land);
   white-space: nowrap;
 }
-/* Ticket 22: from street zoom the street tiles name places themselves (atlas-map.tsx sets both attributes; a selector
-   on the utility class itself is not emitted). */
+/* Ticket 22: from street zoom the street tiles name places themselves (atlas-map.tsx sets both attributes). */
 [data-street-names] [data-sheet-label] {
   visibility: hidden;
 }
@@ -522,6 +521,7 @@ body:has([data-slot="dialog-content"][data-state="open"])
 }
 .atlas-map .maplibregl-ctrl-attrib a {
   color: inherit;
+  text-decoration: underline; /* a link, told apart from the text around it by more than colour (WCAG 1.4.1) */
 }
 /* The static plate's credit while the live map loads (explore-map.tsx), in the live map's corner: bottom left on a
    narrow map (and in the phone shell), bottom right on a wide one. The live map's own stays hidden until it is ready,

@@ -86,6 +86,8 @@ describe("atlasStyle", () => {
       expect(style.layers.find((l) => l.id === id)!.maxzoom, id).toBeUndefined()
     const order = style.layers.map((l) => l.id)
     expect(order.indexOf("s-earth")).toBeGreaterThan(order.indexOf("roads"))
+    // The plate's grid and dotted borders stay on top of the street tiles.
+    expect(order.slice(-2)).toEqual(["grat", "borders"])
     const colours = style.layers.flatMap((l) =>
       Object.entries(("paint" in l && l.paint) || {}).filter(([k]) => k.endsWith("-color")),
     )
