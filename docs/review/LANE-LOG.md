@@ -2168,3 +2168,14 @@ Content: D-057 as the owner approved it on 2026-11-09 (ticket 22 follow-up): tow
 | Review | Two rounds. Round 1 (two axes): spec high fixed (the low-zoom sheet named towns in English only); mediums fixed (privacy notice's request data, cost bound, monitoring through a cached file, a beta `cf` dependency that changed the lockfile, config contradictions, `TILES_ALLOWED_ORIGINS` defaulting to localhost, docs/03 "pending"); lows fixed (tile number aliases, empty origins, naming, `en-GB`, null names, tests for HEAD, `Origin: null` and the header reread, doc wording). Round 2: no critical or high; mediums fixed (the rate limit bounds a client, not the bill; the account's own analytics named in the privacy notice; two-line labels aligned and captured); lows fixed (stale "produced work" and "Protomaps Worker" wording, compatibility date, health via `head`, a missing origins setting fails closed). |
 | Landed | By `but land d057-tiles --yes` after `but pull --check` |
 
+## t91-show-more
+
+Content: ticket 91 (D-051): Show more on Explore. Each page stays a cursor link the server renders on its own; with JavaScript the pages seen in a search stay in the list and on the map.
+
+| Field | Value |
+|---|---|
+| Commits | the build commit, the focus and e2e commit, the copy records commit, the review-fix commit, this records commit |
+| Checks (2026-11-09, Claude, Node 24.14.1) | `pnpm typecheck`, `pnpm lint`, `pnpm format:check` 0; `pnpm test` 404 passed; `pnpm test:integration` 263 passed; e2e pages, phone-shell and map-results 137 passed, 235 skipped (run once or per engine), 0 failed; explore, map, map-select, places, capabilities and basemap 283 passed (the one failure, a capability count, belonged to lane `copy-accuracy` and passed after its fix); all after the last fix |
+| Review | Two axes. No critical. Spec high fixed (text, filter and phone view across appends untested; the phone list view was in fact lost: the sheet now keeps a view the link named). Mediums fixed: kept pages rebuilt the map on every click (memoised), ids from React keys (pages carry ids), the "no marker" note counted one page, a later append was not announced or focused (found while testing), no full no-JS walk, records. Lows fixed: stale announcement after Back, duplicated scroll code, `format`, the map's ignored prop, the draft marker in COMPONENT-STATES, a singular map status. Open, low: the robots check asserts `noindex` only (`follow` follows the site's pre-launch rule, ticket 30). |
+| Landed | By `but land t91-show-more --yes` after `but pull --check` |
+
