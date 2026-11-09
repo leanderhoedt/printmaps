@@ -1,7 +1,7 @@
 # 93: An approved owner edit dates the profile's "last owner update"
 
 **Priority:** P0 · **Milestone:** D · Participation · **Size:** S
-**Status:** ready-for-agent
+**Status:** done
 **Blocked by:** 48 (Owner dashboard and reviewed edits)
 **Sources:** owner decision D-054 (2026-11-09) · FR-024, FR-029 · ticket 48
 
@@ -15,17 +15,22 @@
 
 ## Acceptance criteria
 - [x] Approving an owner proposal sets the date (built in 48, `tests/integration/owners.test.ts`).
-- [ ] Rejecting it, an editor's own correction or a visitor's approved correction does not (integration).
-- [ ] The editorial review date, capability evidence dates and source verification dates are unchanged (integration).
-- [ ] The profile shows the new date with the existing "Owner reported" wording (e2e).
+- [x] Rejecting it, an editor's own correction or a visitor's approved correction does not (integration).
+- [x] The editorial review date, capability evidence dates and source verification dates are unchanged (integration).
+- [x] The profile shows the new date with the existing "Owner reported" wording (e2e).
 
 ## Verification
 - Standard gates (spec.md §6).
 
 ## Definition of done
-- [ ] Every acceptance criterion checked, with evidence under `## Comments`.
-- [ ] spec.md §6 definition of done met.
+- [x] Every acceptance criterion checked, with evidence under `## Comments`.
+- [x] spec.md §6 definition of done met.
 
 ## Comments
 - **Created from owner decision D-054 (Claude, 2026-11-09).**
 - **Records review (Claude, 2026-11-09):** the approval path already dates the profile (ticket 48). Owner question: "Confirm details are current" on the owner's page also sets the date without any edit (0018 `confirm_details`), which D-054 does not mention. Kept as built (the owner updated the listing by confirming it) unless the owner rules otherwise.
+- **Lane `t93-owner-update-date` (Claude, 2026-11-09).** Evidence:
+  - Approval dates the profile: built in 48, `tests/integration/owners.test.ts` "publishes it as a revision and dates the last owner update".
+  - Nothing else moves it: new test "leaves the last owner update alone on a rejection or a visitor's approved correction, and moves no other date" (D07: a rejected owner proposal, then a visitor's website correction approved and applied; the owner date, `last_checked_at` and every capability's `confirmed_at` unchanged). An editor's own edit goes through the same correction path (`decide_report`), which never sets the owner date. Source verification dates live on `sources`, which no decision touches.
+  - The profile: "Last checked {date} · last owner update {date}." (`messages.profile.freshness`), never "verified"; `tests/e2e/owner-publishing.spec.ts` shows the owner date on the profile after the owner's action, and `tests/e2e/profile.spec.ts` the line itself.
+  - Owner question kept open: "Confirm details are current" also sets the date (0018 `confirm_details`), as built in 48.

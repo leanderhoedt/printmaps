@@ -2063,3 +2063,14 @@ Content: the owner's E2E reliability investigation (2026-11-09): distinguish app
 | Review | One reviewer for both axes. No critical or high; no assertion weaker. Medium addressed: the phone-menu evidence was taken at low load only (the throttled probe above). Lows fixed: `still` now needs two stable samples; the phone-menu comment names the Suspense swap. Not done: a deterministic regression test for the J3 race (it needs CPU throttling inside the suite; the fix is recorded with its reasoning). |
 | Landed | By `but land e2e-reliability-1 --yes` after `but pull --check` |
 
+## t93-owner-update-date
+
+Content: ticket 93 (D-054): an approved owner edit dates the profile's "last owner update"; nothing else does.
+
+| Field | Value |
+|---|---|
+| Commits | the test and records commit |
+| Checks (2026-11-09, Claude) | `tests/integration/owners.test.ts` 13 passed (one new test); `prettier --check` 0; the ticket checker reports only ticket 90's known errors. No production code changed: the behaviour was built in ticket 48. |
+| Review | One reviewer for both axes (a test and records only). |
+| Landed | By `but land t93-owner-update-date --yes` after `but pull --check` |
+

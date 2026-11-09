@@ -443,7 +443,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 89 | Place search with a city/nearby scope and an option to widen | B | M | done | 82 |
 | 91 | "Show more" pagination on Explore | B | M | ready-for-agent | 12, 15 |
 | 92 | Remove or redact one personal detail without removing the listing | E | M | ready-for-agent | 38, 47 |
-| 93 | An approved owner edit dates the profile's "last owner update" | D | S | ready-for-agent | 48 |
+| 93 | An approved owner edit dates the profile's "last owner update" | D | S | done | 48 |
 <!-- /generated -->
 
 ### P1

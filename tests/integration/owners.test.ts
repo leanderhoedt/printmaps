@@ -227,6 +227,82 @@ describe("an editor deciding an owner's proposal", () => {
     ])
   })
 
+  // Ticket 93 (D-054): only an approved owner edit moves the last owner update; the editorial review and the evidence
+  // dates are apart from it.
+  it("leaves the last owner update alone on a rejection or a visitor's approved correction, and moves no other date", async () => {
+    const [kept] = await db.asAdmin<{ checked: string | null }>(
+      "select last_checked_at::text as checked from public.shops where id = $1",
+      [D(7)],
+    )
+    await db.asAdmin(
+      "update public.shops set last_owner_update_at = '2026-01-15', last_checked_at = '2026-02-01' where id = $1",
+      [D(7)],
+    )
+    const dates = () =>
+      db
+        .asAdmin<Listing>(
+          `select s.last_owner_update_at::text as owner, s.last_checked_at::text as checked,
+                  (select string_agg(c.confirmed_at::text, ',' order by c.term_id)
+                   from public.shop_capabilities c where c.shop_id = s.id) as evidence
+           from public.shops s where s.id = $1`,
+          [D(7)],
+        )
+        .then((rows) => rows[0]!)
+    const before = await dates()
+    try {
+      expect(await proposeEdit(app, owner1, D(7), "description", "We print posters.")).toBe("done")
+      const [waiting] = await pendingOf(D(7))
+      expect((await decideReport(app, editor, waiting!.id, "rejected", REASON, "")).outcome).toBe(
+        "done",
+      )
+      expect(await dates()).toEqual(before)
+      const filed = await submitReport(
+        D(7),
+        {
+          kind: "correction",
+          field: "website",
+          value: "https://www.example.com/copy-shop",
+          evidence: "",
+          details: "",
+          email: "",
+          notify: false,
+          trap: "",
+        },
+        "198.51.100.49",
+        {
+          db: app,
+          publicDb: db.pools.public,
+          transport: new FakeTransport(),
+          hmacSecret: process.env.ABUSE_HMAC_SECRET,
+        },
+      )
+      expect(filed.status).toBe("received")
+      const [correction] = await db.asAdmin<{ id: string }>(
+        "select id from public.reports where shop_id = $1 and status = 'pending' and kind = 'correction' and owner_id is null",
+        [D(7)],
+      )
+      expect(await decideReport(app, editor, correction!.id, "approved", REASON, "")).toMatchObject(
+        {
+          outcome: "done",
+          changed: true,
+        },
+      )
+      expect(await stored(D(7))).toMatchObject({ website: "https://www.example.com/copy-shop" })
+      expect(await dates()).toEqual(before)
+    } finally {
+      // Back as the other tests expect D07: its own website, owner date and review date, and no revision of ours.
+      await db.asAdmin(
+        `delete from public.shop_revisions where shop_id = $1 and report_id in
+           (select id from public.reports where shop_id = $1 and kind = 'correction' and owner_id is null)`,
+        [D(7)],
+      )
+      await db.asAdmin(
+        "update public.shops set last_checked_at = $2::date, website = $3, last_owner_update_at = $4::date where id = $1",
+        [D(7), kept!.checked, original[D(7)]!.website, original[D(7)]!.last_owner_update_at],
+      )
+    }
+  })
+
   it("shows contact details only with the owner's permission, both together when one on file is not theirs (D-042)", async () => {
     // D07 has an email from another source and no permission: not public, and never returned to the owner.
     expect(await published(D(7))).toMatchObject({ public_email: null, public_phone: null })
