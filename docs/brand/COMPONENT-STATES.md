@@ -97,7 +97,7 @@ Values follow `docs/brand/system/atlas.css`, which D-025 approved (02-BRAND-SYST
 | Evidence form | Role (select), evidence options as checkbox cards, private file upload (type, size, rights note, progress, remove), phone-callback option, notes. Consent: required transactional box, plus a separate **unchecked** optional news box. Validation errors are linked per field, with a summary at the top on submit. |
 | Claim progress stepper | Requested → Evidence → Editor review → Decision. Current step: `--vermillion-ink` + white numeral. Done: ink ✓. Rejected: error colour + reason. |
 | Competing-claim notice | Sage band explaining joint review. No public change. |
-| Owner dashboard | Owned shops list (claim state, pending proposals), proposal diff view (before/after, "Pending review" badge), share kit, **Provided by PREPTA** resource panel (configured state; the unconfigured state renders nothing). |
+| Owner dashboard | Owned shops list (claim state, pending proposals), proposal diff view (before/after, "Pending review" badge), share kit, **Free artwork check by PREPTA** resource panel (D-050; earlier label "Provided by PREPTA") (configured state; the unconfigured state renders nothing). |
 | Moderation status badge (admin) | Pending (outline) · Published (ink fill) · Rejected (error outline) · Suppressed (sage + "Hidden from public") · Stale (dashed). Always text plus shape. |
 
 ## 6. Feedback and chrome

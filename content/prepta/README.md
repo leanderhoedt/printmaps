@@ -7,4 +7,4 @@
 
 `path` is the panel's destination on that origin: PREPTA's free file checker, `/tools/print-file-checker`, verified on 2026-11-09 (D-055, which quotes what its page says; the text may claim no more). It is approved with the text, and so is the link's label (`messages.owner.prepta.link`, COPY §9).
 
-Until then it is absent everywhere. Change the text only with the owner's approval, and keep it within COPY §9 and §12: never "independent", "sponsored", "partner" or "verified by PREPTA". The panel never appears in search, the map or profiles.
+The wording was approved on 2026-11-09 (D-050); the panel still stays absent until the URL is set at deployment. Change the text only with the owner's approval, and keep it within COPY §9 and §12: never "independent", "sponsored", "partner" or "verified by PREPTA". The panel never appears in search, the map or profiles.

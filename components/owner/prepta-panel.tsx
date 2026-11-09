@@ -6,11 +6,10 @@ import { cardTitle, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
 /*
- * "Free artwork check by PREPTA" (ticket 56, FR-031, COPY §9, wording approved 2026-11-09, D-050): an optional resource for
- * owners, only on their own listing's page
- * and only when lib/prepta.ts's preptaPanel allows it. The link carries only the documented referral parameters and
- * no referrer, so neither the owner nor the listing travels with it (FR-033); a click counts prepta_resource_opened
- * by the beacon (ticket 44).
+ * "Free artwork check by PREPTA" (ticket 56, FR-031, COPY §9; wording approved 2026-11-09, D-050): an optional resource
+ * for owners, only on their own listing's page and only when lib/prepta.ts's preptaPanel allows it. The link carries
+ * only the documented referral parameters and no referrer, so neither the owner nor the listing travels with it (FR-033);
+ * a click counts prepta_resource_opened by the beacon (ticket 44).
  */
 const m = messages.owner.prepta
 
