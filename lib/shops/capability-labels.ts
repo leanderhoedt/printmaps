@@ -1,7 +1,8 @@
 // Public capability labels. Canonical wording: docs/01-PRODUCT-SPEC.md §6 (docs/brand/COPY.md §6 mirrors it).
 // Never show a bare "verified" or a tick without one of these strings.
 import type { Enum } from "@/lib/db/types"
-import { format, messages } from "@/lib/messages"
+import { format } from "@/lib/message-format"
+import evidence from "@/messages/en/evidence.json"
 
 export type EvidenceLevel = Enum<"evidence_level">
 export type Provision = Enum<"provision">
@@ -13,7 +14,8 @@ export type CapabilityEvidence = {
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 // The labels and their meanings, word for word from the message catalogue.
-const t = messages.evidence
+// Its own namespace only: the result cards on /explore use these labels in the browser (lib/messages.ts).
+const t = evidence
 const PROVISION: Record<Provision, string> = {
   in_house: t.inHouse,
   outsourced: t.outsourced,

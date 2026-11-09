@@ -25,3 +25,4 @@
 - [ ] Triaged with the owner: scope, criteria, verification and priority confirmed; then re-prioritised to P0 or P1 and set to `ready-for-agent`.
 
 ## Comments
+- **Hand-off from the catalogue split (Claude, 2026-11-09, lane `messages-split`):** the catalogue is one file per namespace in `messages/en/`. Server code reads it through `lib/messages.ts`; the 18 modules a client bundle reaches import their own namespace files directly (`@/messages/en/<namespace>.json`), so their bundles carry only their own strings (`tests/unit/client-copy.test.ts`). Adding Dutch and French means choosing the language in those 18 places too: one seam for the client side (for example the strings passed from a Server Component, or a per-locale module chosen at build time) is part of this ticket.
