@@ -187,3 +187,56 @@ export async function decideClaim(
     throw error
   }
 }
+
+// Ticket 49 (FR-028, FR-025): a listing's owners for staff, and ending one in a dispute (migration 0019).
+
+export type StaffOwner = { userId: string; email: string; grantedAt: string }
+
+/** The listing's owners; null when the actor is not staff. */
+export async function staffOwners(
+  db: Db,
+  staff: Account,
+  shop: string,
+): Promise<StaffOwner[] | null> {
+  try {
+    const { rows } = await db.query<StaffOwner>(
+      `select user_id as "userId", email, granted_at as "grantedAt" from public.staff_owners($1, $2, $3)`,
+      [staff.userId, staff.sessionToken, shop],
+    )
+    return rows
+  } catch (error) {
+    if ((error as { code?: string }).code === "42501") return null
+    throw error
+  }
+}
+
+export type EndOwnershipResult = {
+  outcome: "done" | "conflict" | "invalid" | "refused"
+  email: string | null
+  shopName: string | null
+  shopSlug: string | null
+}
+
+/** Ends an owner's membership with a reason; the former owner's address comes back for the notice. */
+export async function endOwnership(
+  db: Db,
+  staff: Account,
+  shop: string,
+  owner: string,
+  reason: string,
+): Promise<EndOwnershipResult> {
+  const none = { email: null, shopName: null, shopSlug: null }
+  try {
+    const { rows } = await db.query<EndOwnershipResult>(
+      `select outcome, email, shop_name as "shopName", shop_slug as "shopSlug"
+       from public.end_ownership($1, $2, $3, $4, $5)`,
+      [staff.userId, staff.sessionToken, shop, owner, reason],
+    )
+    return rows[0]!
+  } catch (error) {
+    const code = (error as { code?: string }).code
+    if (code === "42501") return { outcome: "refused", ...none }
+    if (code === "22023") return { outcome: "invalid", ...none }
+    throw error
+  }
+}

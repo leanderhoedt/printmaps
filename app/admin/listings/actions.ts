@@ -5,6 +5,7 @@ import { redirect } from "next/navigation"
 import { z } from "zod"
 
 import { staffSession } from "@/lib/auth/staff"
+import { endOwnership } from "@/lib/claims"
 import { appDb } from "@/lib/db/pool"
 import { ENUMS } from "@/lib/db/types"
 import {
@@ -15,7 +16,7 @@ import {
   setPrecision,
   STATUS_CHANGE,
 } from "@/lib/listings"
-import { profileLiveMail } from "@/lib/mail/templates"
+import { ownershipRevokedMail, profileLiveMail } from "@/lib/mail/templates"
 import { mailTransport } from "@/lib/mail/transport"
 import { siteUrl } from "@/lib/site-url"
 
@@ -70,5 +71,39 @@ export async function changeListing(form: FormData) {
   }
   redirect(
     `/admin/listings/${p.shop}?${result === "done" ? `done=${done}${notice}` : `error=${result}`}`,
+  )
+}
+
+/**
+ * Ticket 49 (FR-028, FR-025): an editor ends an ownership in a dispute, with a reason. The database checks the role
+ * and the stepped-up session again; the former owner is emailed the reason (never an internal note: there is none),
+ * and the profile's cache expires, since "Owner claimed" may go.
+ */
+export async function endOwnershipAction(form: FormData) {
+  const { access, user, sessionToken } = await staffSession()
+  if (access.status !== "allowed" || !user || !sessionToken) redirect("/admin")
+  const parsed = z
+    .object({ shop: z.uuid(), owner: z.uuid(), reason })
+    .safeParse(Object.fromEntries(form))
+  const shop = z.uuid().safeParse(form.get("shop")).data
+  if (!parsed.success) redirect(shop ? `/admin/listings/${shop}?error=invalid` : "/admin/listings")
+  const { owner, reason: why } = parsed.data
+  const result = await endOwnership(
+    appDb(),
+    { userId: user.id, sessionToken },
+    parsed.data.shop,
+    owner,
+    why,
+  )
+  if (result.outcome === "conflict") redirect(`/admin/listings/${parsed.data.shop}?error=ownership`)
+  if (result.outcome !== "done")
+    redirect(`/admin/listings/${parsed.data.shop}?error=${result.outcome}`)
+  for (const tag of publicTags(parsed.data.shop)) updateTag(tag)
+  const link = new URL(`/shops/${result.shopSlug}`, siteUrl()).href
+  const sent = (
+    await mailTransport().send(ownershipRevokedMail(result.email!, result.shopName!, why, link))
+  ).ok
+  redirect(
+    `/admin/listings/${parsed.data.shop}?done=${sent ? "ownershipEnded" : "ownershipEndedQuiet"}`,
   )
 }

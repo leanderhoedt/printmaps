@@ -97,7 +97,9 @@
       "suppress": "Suppressed. The listing is gone from every public page.",
       "restore": "Restored. The listing is public again.",
       "precision": "Precision changed.",
-      "approved": "Nomination approved. This draft listing stays private until you publish it."
+      "approved": "Nomination approved. This draft listing stays private until you publish it.",
+      "ownershipEnded": "Ownership ended. The former owner was emailed the reason.",
+      "ownershipEndedQuiet": "Ownership ended. The email to the former owner could not be sent."
     },
     "notice": {
       "sent": "The submitter who asked to hear back was emailed that the profile is live.",
@@ -106,8 +108,16 @@
     "errors": {
       "conflict": "Someone changed this listing a moment ago. Check its status below and try again.",
       "invalid": "That change isn't possible. Give a reason of 3 to 500 characters, and record a map point before showing an exact address.",
-      "refused": "Your session can't make this change. Enter a code at two-step verification and try again."
-    }
+      "refused": "Your session can't make this change. Enter a code at two-step verification and try again.",
+      "ownership": "That account no longer manages this listing. Its owners are below."
+    },
+    "ownersTitle": "Owners",
+    "ownersHelp": "End an ownership in a dispute, with a reason. The former owner is emailed the reason, never an internal note. To hand the listing to someone else, approve their claim with an override.",
+    "ownersEmpty": "Nobody manages this listing.",
+    "ownerSince": "{email} · since {date}",
+    "endOwnership": "End ownership",
+    "endOwnershipConfirmTitle": "End {email}’s ownership of {name}?",
+    "endOwnershipConfirmBody": "They stop managing the listing at once and are emailed your reason. With no owner left, the profile no longer says “Owner claimed”."
   },
   "nominations": {
     "link": "Nominations",

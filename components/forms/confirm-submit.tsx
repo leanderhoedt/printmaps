@@ -15,7 +15,7 @@ import {
 import { Button } from "@/components/ui/button"
 
 /*
- * A destructive submit behind a confirmation (ticket 25, COMPONENT-STATES §1 "Danger (admin)"), on the shadcn
+ * A destructive submit behind a confirmation (tickets 25 and 49, COMPONENT-STATES §1 "Danger"), on the shadcn
  * AlertDialog. The form's own checks run first, then the dialog asks. Confirming submits the form named by `form`
  * itself (requestSubmit) before the dialog closes, so the submission never depends on the button that is going away,
  * with or without motion. Esc and Cancel close it and return focus to the button. Before JavaScript loads, the button

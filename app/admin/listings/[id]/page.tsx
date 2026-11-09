@@ -2,7 +2,7 @@ import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
 import { z } from "zod"
 
-import { ConfirmSubmit } from "@/components/admin/confirm-submit"
+import { ConfirmSubmit } from "@/components/forms/confirm-submit"
 import { StatusBadge } from "@/components/admin/status-badge"
 import { AlertBanner } from "@/components/brand/alert-banner"
 import { Button } from "@/components/ui/button"
@@ -12,12 +12,13 @@ import { Textarea } from "@/components/ui/textarea"
 import { staffPage } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
 import { ENUMS } from "@/lib/db/types"
+import { staffOwners } from "@/lib/claims"
 import { isChangeable, STATUS_CHANGE, staffListings } from "@/lib/listings"
 import { format, messages } from "@/lib/messages"
 import { backLink, band, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
-import { changeListing } from "../actions"
+import { changeListing, endOwnershipAction } from "../actions"
 
 // Ticket 25 (FR-019, FR-034, FR-035, FR-048): one listing's status and map precision, and the change each allows, with
 // a required reason; suppressing asks for confirmation (COMPONENT-STATES §1 Danger). The forms post to one Server Action
@@ -53,8 +54,11 @@ export default async function ListingPage({
   const { actor } = await staffPage()
   const id = z.uuid().safeParse((await params).id).data
   if (!id) notFound()
-  const listings = await staffListings(appDb(), actor)
-  if (!listings) redirect("/admin/mfa")
+  const [listings, owners] = await Promise.all([
+    staffListings(appDb(), actor),
+    staffOwners(appDb(), actor, id),
+  ])
+  if (!listings || !owners) redirect("/admin/mfa")
   const listing = listings.find((l) => l.id === id)
   if (!listing) notFound()
   const query = await searchParams
@@ -173,6 +177,47 @@ export default async function ListingPage({
               {m.changePrecision}
             </Button>
           </form>
+        </section>
+
+        {/* Ticket 49 (FR-028, FR-025): ending an ownership in a dispute; a transfer is a claim approved with an
+            override (ticket 39). */}
+        <section aria-labelledby="owners-title" className={cn(panel, "p-6")}>
+          <h2 id="owners-title" className="t-h3">
+            {m.ownersTitle}
+          </h2>
+          <p className="mt-2 text-(length:--fs-small)">{m.ownersHelp}</p>
+          {owners.length ? (
+            <ul className="mt-5 grid gap-6">
+              {owners.map((owner, i) => (
+                <li key={owner.userId} className="grid gap-3">
+                  <p className="font-semibold break-words">
+                    {format(m.ownerSince, {
+                      email: owner.email,
+                      date: owner.grantedAt.slice(0, 10),
+                    })}
+                  </p>
+                  <form id={`owner-${i}`} action={endOwnershipAction} className="grid gap-4">
+                    <input type="hidden" name="shop" value={listing.id} />
+                    <input type="hidden" name="owner" value={owner.userId} />
+                    <Reason id={`owner-${i}-reason`} />
+                    <ConfirmSubmit
+                      form={`owner-${i}`}
+                      label={m.endOwnership}
+                      title={format(m.endOwnershipConfirmTitle, {
+                        email: owner.email,
+                        name: listing.name,
+                      })}
+                      body={m.endOwnershipConfirmBody}
+                      confirm={m.endOwnership}
+                      cancel={m.cancel}
+                    />
+                  </form>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 text-muted-foreground">{m.ownersEmpty}</p>
+          )}
         </section>
       </div>
     </main>

@@ -9,7 +9,7 @@ import { format, messages } from "@/lib/messages"
 import { ownerClaims, ownerShops } from "@/lib/owners"
 import { NOT_FOR_INDEX } from "@/lib/seo"
 import { formatDate } from "@/lib/shops/capability-labels"
-import { cardTitle, panel, underlineLink } from "@/lib/surface"
+import { band, cardTitle, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
 // Ticket 48 (FR-026): an owner's home. The listings the account manages, each opening its own page, and the account's
@@ -20,7 +20,7 @@ export const instant = false
 
 export const metadata: Metadata = { title: m.title, robots: NOT_FOR_INDEX }
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   const session = await accountSession()
   if (!session) redirect("/login?next=/dashboard")
   const account = { userId: session.id, sessionToken: session.sessionToken }
@@ -34,6 +34,11 @@ export default async function DashboardPage() {
       <p className="t-label text-muted-foreground">{m.eyebrow}</p>
       <h1 className="t-h1 mt-4">{m.title}</h1>
       <p className="t-lede mt-4 max-w-reading">{m.lede}</p>
+      {(await searchParams).done === "unclaimed" ? (
+        <p role="status" className={cn(band, "mt-6 max-w-reading")}>
+          {m.unclaimed}
+        </p>
+      ) : null}
 
       <section aria-labelledby="shops" className="mt-12">
         <h2 id="shops" className="t-h2">

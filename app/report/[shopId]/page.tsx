@@ -32,7 +32,7 @@ export async function generateMetadata({
   return { title: shop ? `${m.title}: ${shop.name}` : m.title, robots: NOT_FOR_INDEX }
 }
 
-export default async function ReportPage({ params }: PageProps<"/report/[shopId]">) {
+export default async function ReportPage({ params, searchParams }: PageProps<"/report/[shopId]">) {
   const id = (await params).shopId
   const shop = await reportTarget(publicDb(), id)
   if (!shop) notFound()
@@ -55,7 +55,11 @@ export default async function ReportPage({ params }: PageProps<"/report/[shopId]
       <h1 className="t-h1 mt-4 break-words">{m.title}</h1>
       <p className="t-lede mt-4 max-w-reading break-words">{format(m.lede, { shop: shop.name })}</p>
       <p className={`mt-6 max-w-reading text-(length:--fs-small) ${band}`}>{m.notice}</p>
-      <ReportForm shop={{ id, slug: shop.slug }} />
+      {/* A link may open the problem report directly (an owner's removal request, ticket 49). */}
+      <ReportForm
+        shop={{ id, slug: shop.slug }}
+        kind={(await searchParams).kind === "report_problem" ? "report_problem" : "correction"}
+      />
     </main>
   )
 }

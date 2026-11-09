@@ -30,10 +30,16 @@ const messages = { nominate: nominateMessages, report: reportMessages }
  */
 const m = messages.report
 
-export function ReportForm({ shop }: { shop: { id: string; slug: string } }) {
+export function ReportForm({
+  shop,
+  kind: initialKind = "correction",
+}: {
+  shop: { id: string; slug: string }
+  kind?: "correction" | "report_problem"
+}) {
   const [state, action, pending] = useActionState(report, { status: "idle" } as ReportState)
   const input: Partial<ReportInput> = "input" in state ? state.input : {}
-  const [kind, setKind] = useState(input.kind || "correction")
+  const [kind, setKind] = useState(input.kind || initialKind)
   const summary = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {

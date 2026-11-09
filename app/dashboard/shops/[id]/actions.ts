@@ -14,6 +14,7 @@ import {
   proposalError,
   proposeEdit,
   type OwnerField,
+  unclaimShop,
 } from "@/lib/owners"
 
 // Ticket 48 (FR-026, D-043): an owner's proposal and confirmation. The Proxy has already answered 403 on this page's
@@ -67,4 +68,19 @@ export async function confirm(form: FormData) {
   if (!day) redirect("/dashboard")
   for (const tag of publicTags(shop)) updateTag(tag) // the profile's freshness note
   redirect(`/dashboard/shops/${shop}?done=confirmed`)
+}
+
+/** Ticket 49 (FR-028): the owner steps back; with no owner left, the profile's "Owner claimed" goes at once. */
+export async function unclaim(form: FormData) {
+  const shop = shopId(form)
+  const session = await accountSession()
+  if (!shop || !session) redirect("/dashboard")
+  const unclaimed = await unclaimShop(
+    appDb(),
+    { userId: session.id, sessionToken: session.sessionToken },
+    shop,
+  )
+  if (unclaimed === null) redirect("/dashboard")
+  if (unclaimed) for (const tag of publicTags(shop)) updateTag(tag)
+  redirect("/dashboard?done=unclaimed")
 }

@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { PreptaPanel } from "@/components/owner/prepta-panel"
+import { ConfirmSubmit } from "@/components/forms/confirm-submit"
 import { ProposalForm } from "@/components/owner/proposal-form"
 import { ShareButtons } from "@/components/shop/share-buttons"
 import { Button } from "@/components/ui/button"
@@ -16,7 +17,7 @@ import { siteUrl } from "@/lib/site-url"
 import { backLink, band, cardTitle, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
-import { confirm } from "./actions"
+import { confirm, unclaim } from "./actions"
 
 // Ticket 48 (FR-026, FR-027; docs/05 owner reconfirmation; spec §8 scenarios 5 and 6): one listing an owner manages.
 // Each field shows what visitors see now and any proposal waiting for an editor, and says it is reviewed before it is
@@ -142,6 +143,33 @@ export default async function OwnerShopPage({
             </section>
           ) : null}
           {prepta ? <PreptaPanel resource={prepta} /> : null}
+          {/* Ticket 49 (FR-028): stepping back, and asking for removal through the reports queue (ticket 47 adds
+              its own removal and privacy type). */}
+          <section aria-labelledby="unclaim-title" className={cn(panel, "grid gap-3 p-6")}>
+            <h2 id="unclaim-title" className={cardTitle}>
+              {m.unclaimTitle}
+            </h2>
+            <p>{m.unclaimBody}</p>
+            <form id="unclaim-form" action={unclaim}>
+              <input type="hidden" name="shop" value={shop.id} />
+              <ConfirmSubmit
+                form="unclaim-form"
+                label={m.unclaim}
+                title={format(m.unclaimConfirmTitle, { shop: shop.name })}
+                body={m.unclaimConfirmBody}
+                confirm={m.unclaimConfirm}
+                cancel={m.cancel}
+              />
+            </form>
+            {published ? (
+              <Link
+                href={`/report/${shop.id}?kind=report_problem`}
+                className={cn("text-link", underlineLink)}
+              >
+                {m.removalLink}
+              </Link>
+            ) : null}
+          </section>
         </aside>
       </div>
     </main>

@@ -183,3 +183,15 @@ export async function confirmDetails(db: Db, account: Account, shop: string) {
     ])
     .then((r) => r.rows[0]!.day, refusedIsNull)
 }
+
+/** Ticket 49: the owner steps back from the listing; true when no owner is left (the label goes). Null when refused. */
+export async function unclaimShop(db: Db, account: Account, shop: string) {
+  if (!z.uuid().safeParse(shop).success) return null
+  return db
+    .query<{ unclaimed: boolean }>("select public.unclaim_shop($1, $2, $3) as unclaimed", [
+      account.userId,
+      account.sessionToken,
+      shop,
+    ])
+    .then((r) => r.rows[0]!.unclaimed, refusedIsNull)
+}

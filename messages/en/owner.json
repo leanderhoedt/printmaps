@@ -70,5 +70,14 @@
   "prepta": {
     "label": "Provided by PREPTA",
     "link": "Open PREPTA"
-  }
+  },
+  "unclaimTitle": "Step back from this listing",
+  "unclaimBody": "You stop managing it here. The listing stays on the atlas, and its profile no longer says “Owner claimed” unless someone else manages it.",
+  "unclaim": "Step back",
+  "unclaimConfirmTitle": "Step back from {shop}?",
+  "unclaimConfirmBody": "You can claim it again later; an editor checks every claim.",
+  "unclaimConfirm": "Step back",
+  "cancel": "Cancel",
+  "removalLink": "Ask for this listing to be removed",
+  "unclaimed": "You no longer manage that listing."
 }
