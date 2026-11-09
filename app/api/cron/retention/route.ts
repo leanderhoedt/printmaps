@@ -10,7 +10,7 @@ import { purge } from "@/lib/retention"
 import { siteUrl } from "@/lib/site-url"
 
 /*
- * Ticket 61 (FR-051): the retention job, run daily by the scheduler (vercel.json `crons`, activated on hosting by ticket
+ * Ticket 61 (FR-051): the retention job, run hourly by the scheduler (vercel.json `crons`, activated on hosting by ticket
  * 66). Only a request carrying `Authorization: Bearer $CRON_SECRET` runs it; without a configured secret it never runs.
  * The answer and the log hold counts only. A listing whose last owner it released loses "Owner claimed": its public pages
  * expire at once (a route cannot use updateTag; `expire: 0` is the same, ADR-0007 amendment of ticket 25).

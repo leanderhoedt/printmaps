@@ -320,7 +320,7 @@ describe("retention purge (S9)", () => {
         [operator],
       ),
     ).toEqual([])
-    for (const label of ["public", "seed", "operator", "", editor])
+    for (const label of ["public", "seed", "operator", "", editor, "postgres", "atlas_operator"])
       await expect(
         db.asAdmin("select public.forget_actor($1)", [label]),
         label,

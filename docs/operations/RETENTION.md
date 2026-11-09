@@ -10,12 +10,15 @@ notice: D-010.
 - `purge(at?)` (`lib/retention.ts`) sends the inactivity notices that are due, then runs `public.retention_purge`,
   which removes or pseudonymises exactly what has expired. Running it twice changes nothing the second time.
 - Its clock is the database's (`now()`). Tests pass an earlier instant; the database refuses a later one (`22023`), and
-  each delete policy repeats its limit against `now()`, so no caller can expire data early. The inactivity notice is
+  the row policies repeat the time limits against `now()` where a row carries one (fingerprints, tokens, sessions,
+  set-up codes, rejected nominations, claim notes), so no caller can expire data early. The inactivity notice is
   always dated by the database, never by the caller.
 - It logs and answers counts per class only: never an address, an id or a value. The listings whose last owner it
   released go back to the route alone, which expires their public pages (`revalidateTag(…, { expire: 0 })`).
 - Schedule: `GET /api/cron/retention`, hourly at minute 17 (`vercel.json` `crons`), only with
   `Authorization: Bearer $CRON_SECRET`; without the secret it never runs. Activating it on the hosting is ticket 66.
+  Vercel's Hobby plan allows crons at most once a day, so the hourly schedule needs a plan with hourly crons or
+  another scheduler; a daily run would let a fingerprint live up to 25 hours.
 - Tests: `tests/integration/retention.test.ts` (each class at its period − 1 s and + 1 s, the inactivity notice and a
   returning owner, an operator's name, a second run, the log, the roles), `tests/unit/retention-route.test.ts` (the
   secret, the answer, the cache), `tests/e2e/retention.spec.ts` (the route refuses without the secret).

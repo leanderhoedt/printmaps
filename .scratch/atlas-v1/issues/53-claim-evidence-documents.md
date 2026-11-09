@@ -14,6 +14,7 @@
 - **Out:** Running the purge (61).
 
 ## Acceptance criteria
+- [ ] A decided claim's documents and their stored files are gone 90 days after the decision, and kept at 90 days − 1 s (S9, ticket 61's purge extended).
 - [ ] Guests and other users cannot fetch the file (S4/S5 test); editors reach it only through a signed URL.
 - [ ] Upload validation matches 50 (type by bytes, size).
 - [ ] The decision date is recorded for the 90-day purge.

@@ -2029,3 +2029,20 @@ Content: the owner's decisions of 2026-11-09 and the taxonomy decision table (re
 | Review | One reviewer for both axes (records only). Two highs, fixed: FR-052 still read as whole-listing only (FR-052.7 added); the checker failed (91–93 not in the launch gate, generated sections stale; `--write` run). Mediums fixed: ticket 93 was mostly built in 48 (reframed; the "confirm details" path recorded as an owner question); D-053 left spec §5 unchanged (amended); D-055 paraphrased PREPTA's page (verbatim now, both pages); the cutting rule contradicted itself (tool terms vs the kiss depth, one rule); Q1 and Q3 change rulings (marked as amendments). Lows fixed: D-051's "where applicable"; ticket 91's SEO criterion; the keyed-hash block marked as Claude's design and added to legal review; ticket 92's business-data rejection test; ticket 93's source-verification date; the table's approval wording for aliases. Not changed: the table's length (one row per term with every field the owner asked for). |
 | Landed | By `but land owner-decisions-1109 --yes` after `but pull --check` |
 
+## t61-retention-purge
+
+Content: ticket 61 (`.scratch/atlas-v1/issues/61-retention-purge.md`), launch readiness (FR-051, S9, scenario 14).
+
+- Migration 0023: `retention_purge(at)`, `retention_notices`, `retention_noticed`, `forget_account`, `forget_actor`, `account_activity` with a trigger on new and refreshed sessions, `reports.notice_at`; the role `retention_purger` with a row policy and column grant per table.
+- `lib/retention.ts` (`purge`), `GET /api/cron/retention` (Bearer `CRON_SECRET`, hourly in `vercel.json`), the inactivity notice mail, `pnpm roles forget-actor`.
+- `docs/operations/RETENTION.md`; the privacy draft states the periods; COPY drafts; hand-offs to 50, 53 and 66.
+
+| Field | Value |
+|---|---|
+| Commits | the build commit, the review-fix commit, the recheck fixes, this records commit |
+| Checks (2026-11-09, Claude, Node 24.14.1) | After the fixes: `pnpm format:check`, `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0 (388 unit); `pnpm test:integration` 0 (249, 26 files; retention 11); `pnpm test:db` PASS. E2E (retention, removal, report, legal pages, dashboard, with the `publishing` specs, `--no-deps`): 139 passed, 0 failed, at a load of 20–34. An earlier run without `--no-deps` pulled in the whole suite through the `publishing` project's dependencies: 1110 passed, 4 failed in map and phone-menu specs this lane does not touch (investigated in `e2e-reliability-1`). |
+| Review | Two axes, parallel, then a recheck. Highs fixed: a refreshed session did not count as activity (Better Auth slides sessions with an update), so an owner who stays signed in could be deleted (the trigger now fires on updates of the expiry); stored files (FR-051.3) had no owner (tickets 50 and 53 now carry the purge extension as acceptance criteria); operators' names in the trail were never pseudonymised (ticket 10's hand-off: `forget_actor`). Mediums fixed: the caller's clock dated the notice (now the database's); released listings' pages were not refreshed (the route expires their tags); an approved nomination's address could go before its live notice; fingerprints could live ~48 h (1-hour cutoff, hourly job); pending items had no stated policy; copy drafts were missing from COPY.md; the privacy draft overstated pseudonymisation. Lows fixed: policies hold time limits; unused grants; `removal_notice` as one update; the job's clock; an owner's open request blocks deletion; system role names refused by `forget_actor`; the Hobby cron limit recorded. |
+| Landed | By `but land t61-retention-purge --yes` after `but pull --check` |
+
+Changed tests: new `tests/integration/retention.test.ts` (11), new `tests/unit/retention-route.test.ts` (2), new `tests/e2e/retention.spec.ts` (1, once).
+

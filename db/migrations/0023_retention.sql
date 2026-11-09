@@ -208,8 +208,10 @@ declare
   n bigint := 0;
   m bigint;
 begin
+  -- Never a system label, a database role (the audit trigger's fallback actor), an account id or a pseudonym.
   if label is null or label in ('', 'public', 'seed', 'retention', 'operator') or label like 'forgotten:%'
-     or label ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+     or label ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+     or exists (select from pg_catalog.pg_roles r where r.rolname = label) then
     raise exception 'not an operator label' using errcode = '22023';
   end if;
   perform set_config('app.actor', pseudonym, true);

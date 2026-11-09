@@ -14,6 +14,7 @@
 - **Out:** Profile display (54), use in share images and templates (63).
 
 ## Acceptance criteria
+- [ ] An unapproved media draft and its stored file are gone 30 days after upload, and kept at 30 days − 1 s (S9, ticket 61's purge extended).
 - [ ] Scenario 11: M-FAKE (HTML bytes), M-BIG (12 MB) and disallowed animation are rejected; M-OK is accepted with its GPS EXIF removed (byte check).
 - [ ] Nothing is public before approval; rejected files never appear in the public bucket (storage test).
 - [ ] Alt text and rights fields are required before approval.
