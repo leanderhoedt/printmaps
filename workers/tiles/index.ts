@@ -15,6 +15,7 @@ import { PMTiles, ResolvedValueCache, EtagMismatch, TileType, type Source } from
 
 /** The R2 bucket as this Worker uses it (the Workers runtime's R2Bucket.get with a range and a precondition). */
 export type Bucket = {
+  head(key: string): Promise<object | null>
   get(
     key: string,
     options: { range: { offset: number; length: number }; onlyIf?: { etagMatches: string } },
@@ -23,7 +24,7 @@ export type Bucket = {
 export type Env = {
   TILES: Bucket
   /** The atlas's origins, comma-separated (https://example.org,http://localhost:3000). */
-  ALLOWED_ORIGINS: string
+  ALLOWED_ORIGINS?: string
 }
 
 const IMMUTABLE = "public, max-age=31536000, immutable"
@@ -77,10 +78,7 @@ async function fromArchive(env: Env, origin: string, asked: Asked) {
   const key = `${asked.archive}.pmtiles`
   try {
     // For monitoring: a live read from the bucket, never from a cache.
-    if (asked.health)
-      return fail(
-        empty((await env.TILES.get(key, { range: { offset: 0, length: 127 } })) ? 200 : 404),
-      )
+    if (asked.health) return fail(empty((await env.TILES.head(key)) ? 200 : 404))
     const archive = new PMTiles(new R2Source(env.TILES, key), directories)
     if (!asked.tile) {
       const tileJson = await archive.getTileJson(`${origin}/${asked.archive}`)
@@ -118,7 +116,9 @@ export async function handle(
   later: (work: Promise<unknown>) => void,
 ): Promise<Response> {
   const origin = request.headers.get("origin")
-  const allowed = env.ALLOWED_ORIGINS.split(",")
+  // Without the setting no page may use the tiles (fail closed).
+  const allowed = (env.ALLOWED_ORIGINS ?? "")
+    .split(",")
     .map((o) => o.trim())
     .filter(Boolean)
   if (origin !== null && !allowed.includes(origin)) return empty(403)

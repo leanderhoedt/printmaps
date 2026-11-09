@@ -484,7 +484,6 @@ body:has([data-slot="dialog-content"][data-state="open"])
 @utility map-label-own {
   display: block;
   font-weight: 400;
-  text-align: center;
 }
 /* Ticket 22: from street zoom the street tiles name places themselves (atlas-map.tsx sets both attributes). */
 [data-street-names] [data-sheet-label] {

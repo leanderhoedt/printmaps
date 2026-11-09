@@ -213,8 +213,12 @@ function addLabels(map: MapLibreMap, signal: AbortSignal) {
     own?: string,
   ) => {
     const el = element("span", "map-label", text)
-    // A town's own name beneath its English one (owner ruling of 2026-11-09), as the street tiles do (townName).
-    if (own) el.append(element("span", "map-label-own", own))
+    // A town's own name beneath its English one (owner ruling of 2026-11-09), as the street tiles do (townName), both
+    // lines aligned on the side the label leaves the point from.
+    if (own) {
+      el.append(element("span", "map-label-own", own))
+      el.style.textAlign = anchor === "left" ? "left" : anchor === "right" ? "right" : "center"
+    }
     el.setAttribute("aria-hidden", "true")
     el.dataset.sheetLabel = "" // hidden from street zoom, where the tiles name places (ticket 22)
     new Marker({ element: el, anchor }).setLngLat(at).addTo(map)

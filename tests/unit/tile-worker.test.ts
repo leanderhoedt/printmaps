@@ -16,6 +16,10 @@ function setup() {
   const reads: { offset: number; length: number }[] = []
   const state = { etag: "v1", fail: false }
   const bucket: Bucket = {
+    async head(key) {
+      if (state.fail) throw new Error("R2 unavailable")
+      return key === "ghent-z12.pmtiles" ? { etag: state.etag } : null
+    },
     async get(key, { range, onlyIf }) {
       if (state.fail) throw new Error("R2 unavailable")
       if (key !== "ghent-z12.pmtiles") return null

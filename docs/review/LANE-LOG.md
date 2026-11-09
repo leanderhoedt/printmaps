@@ -2146,3 +2146,25 @@ Content: ticket 92 (`.scratch/atlas-v1/issues/92-personal-detail-removal.md`), D
 | Review | Two rounds, two axes each. Round 1: highs fixed (a description's personal data was hashed as one text; the scrub missed decided requests, reasons and notes; "other" mailed a removal it never made; a hidden listing's description was lost in the editor's form). Round 2: one high fixed (a phone number in national form passed the block; numbers now compare in one international form from the listing's country), mediums fixed (the block now covers every field of the listing; the description and status reason are scrubbed; an erased correction is rejected and scrubbed at once; the last shown value is erased when the field was emptied meanwhile), lows fixed (whole-word boundaries, constraint-safe placeholder, status reason, COPY drift, import criteria). Open for the owner: "other personal data" is not hashed or blocked (ticket comment). |
 | Landed | By `but land t92-personal-detail --yes` after `but pull --check` |
 
+## fix-boundary-owner-confirmed
+
+Content: `tests/integration/public-read-boundary.test.ts` allowlists `owner_confirmed_at`, which migration 0024 (ticket 94, D-058) added to `public_shops`. The test had failed on main since ticket 94 landed: its lane ran selected integration files only, not the whole suite.
+
+| Field | Value |
+|---|---|
+| Commits | one |
+| Checks (2026-11-09, Claude) | the file 4 passed; then `pnpm test:integration` 263 passed with ticket 92 |
+| Review | Reviewed with ticket 92's second round: no findings |
+| Landed | By `but land fix-boundary-owner-confirmed --yes` after `but pull --check` |
+
+## d057-tiles
+
+Content: D-057 as the owner approved it on 2026-11-09 (ticket 22 follow-up): town names in the page's language with their own names (street tiles and the low-zoom sheet); the tile Worker (`workers/tiles`) with its tests and an ODbL fixture; the production, provisioning, cost and licence documents; the privacy notice's map section (draft); a site-wide `Referrer-Policy`. Nothing provisioned: the only Cloudflare login on this machine belongs to another organisation.
+
+| Field | Value |
+|---|---|
+| Commits | town names, the Worker, the docs, two review-fix commits |
+| Checks (2026-11-09, Claude, Node 24.14.1) | `pnpm typecheck`, `pnpm lint`, `pnpm format:check` 0; `pnpm test` 404 passed (the Worker 7, the style 7); e2e basemap and map specs at every width 77 passed, 35 skipped (run once), then basemap 21 passed after the last fix; real-tile evidence (`shots.mjs`, local `pmtiles serve`) and sheet-name screenshots at 1440 and 390 |
+| Review | Two rounds. Round 1 (two axes): spec high fixed (the low-zoom sheet named towns in English only); mediums fixed (privacy notice's request data, cost bound, monitoring through a cached file, a beta `cf` dependency that changed the lockfile, config contradictions, `TILES_ALLOWED_ORIGINS` defaulting to localhost, docs/03 "pending"); lows fixed (tile number aliases, empty origins, naming, `en-GB`, null names, tests for HEAD, `Origin: null` and the header reread, doc wording). Round 2: no critical or high; mediums fixed (the rate limit bounds a client, not the bill; the account's own analytics named in the privacy notice; two-line labels aligned and captured); lows fixed (stale "produced work" and "Protomaps Worker" wording, compatibility date, health via `head`, a missing origins setting fails closed). |
+| Landed | By `but land d057-tiles --yes` after `but pull --check` |
+

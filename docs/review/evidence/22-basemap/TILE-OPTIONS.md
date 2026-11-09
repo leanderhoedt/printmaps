@@ -14,7 +14,7 @@ takes z11–15, D-057), stored in Cloudflare R2 and served as TileJSON plus z/x/
 - **Cost:** about $5/month at 1k, 10k and 100k map sessions: Protomaps' Cloudflare deployment typically needs the
   Workers Paid plan ($5/month) from the start (**owner correction of 2026-11-09**; this page first said $0 up to 10k).
   MapTiler: $30 at 1k and 10k, about $705 at 100k. [estimate]
-- **Terms:** Protomaps tiles are an ODbL produced work (one visible OSM credit); styles CC0, code BSD-3. MapTiler Free
+- **Terms:** Protomaps describes its tiles as an ODbL produced work (one visible OSM credit; a legal check, MAP-LICENSES.md); styles CC0, code BSD-3. MapTiler Free
   is non-commercial only (Terms §1.2), shows a logo and pauses at its limit; server-side caching is forbidden (§7.2).
   [source]
 - **Stack:** the Worker serves TileJSON and z/x/y, so MapLibre 6.15 takes a plain `vector` source; no new client

@@ -8,7 +8,10 @@ not provisioned yet (below).
 ## How the map draws
 
 - Below zoom 11 (`STREET_ZOOM`, `lib/map/atlas-style.ts`): the Natural Earth sheet only, served from `/map` (public
-  domain), with HTML labels for countries and cities. No tile is loaded.
+  domain), with HTML labels for countries and cities; six towns show their own name beneath the English one
+  (Antwerpen, Gent, Brugge, Bruxelles - Brussel, Köln, Lëtzebuerg; `public/map/places.geojson`, evidence
+  `docs/review/evidence/22-basemap/sheet-names-*.png`). The sheet's names are English with those own names: when the
+  site gets Dutch or French pages they follow the page's language as the street tiles do. No tile is loaded.
 - From zoom 11, when `NEXT_PUBLIC_MAP_TILES_URL` is set: the street tiles of the Protomaps basemap schema (v4, from
   OpenStreetMap, ODbL) draw land, water, parks, buildings (from zoom 14), roads by class and restrained names, all in
   the map tokens of DESIGN-TOKENS, light and dark. Towns are named in the page's language (English, Dutch or French)
@@ -96,13 +99,14 @@ scoped API token for it:
    through R2's S3 API, since `cf r2 objects put` stops at 300 MB).
 4. Create the Worker's configuration with the cf CLI (`cloudflare.config.ts` in `workers/tiles`, `cf` as a pinned dev
    dependency then; the repository does not carry them before an account exists): name `print-shop-atlas-tiles`,
-   entrypoint `index.ts`, the R2 binding `TILES` to the bucket, the text binding `ALLOWED_ORIGINS` (the site's origins,
-   required: no default), Workers Logs off. Deploy with workers.dev on for a preview (the TileJSON and a tile), then
+   entrypoint `index.ts`, compatibility date 2026-10-26 (or the date it is deployed), the R2 binding `TILES` to the
+   bucket, the text binding `ALLOWED_ORIGINS` (the site's origins; without it every page is refused), Workers Logs off. Deploy with workers.dev on for a preview (the TileJSON and a tile), then
    on `tiles.<domain>` once the domain is decided, with workers.dev off (production DNS needs the owner's separate
    approval).
-5. On the tiles domain: a rate-limiting rule per client IP for the Worker's routes (a few hundred requests a minute is
-   far above a person panning a map), so a scraper cannot run up requests; this, not a billing alert, bounds the cost.
-   Keep bot-protection features that set cookies off for the tiles hostname.
+5. On the tiles domain: a rate-limiting rule per client IP for the Worker's routes (the plan's smallest period, 10
+   seconds on the free plan, at a rate far above a person panning a map), so one client cannot run up requests. It
+   limits each client, not the total: nothing caps the bill, and the billing notifications only warn; the owner's limit
+   ($10/month) is watched there. Keep bot-protection features that set cookies off for the tiles hostname.
 6. Verify on the tiles domain: a repeated request answers `x-tile-cache: hit`; p50 and p95 of a modelled session, cold
    and warm; the map at zoom 12–16 in both themes. Record the numbers in TILE-OPTIONS.md.
 7. Watch: an uptime check of `/<archive>/health` (a live read from the bucket, never cached); the Worker's 5xx and
@@ -121,7 +125,7 @@ production configuration change and needs the owner's approval.
   tile's decompression, a few milliseconds), so a cached map costs almost none. To be measured at step 6.
 - Expected: **about $5/month** in total up to roughly 200,000 map sessions, within the owner's limit of $10/month;
   more needs the owner's approval. Requests beyond those included: $0.30 per million; the rate-limiting rule (step 5)
-  keeps a scraper from running them up.
+  limits what one client can run up.
 
 ### Refresh
 
