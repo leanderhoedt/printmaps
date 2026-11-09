@@ -1973,3 +1973,25 @@ Content: ticket 47 (`.scratch/atlas-v1/issues/47-removal-privacy-requests.md`), 
 Recorded for the owner: a partial privacy change (one detail) can only be met by hiding the listing or a correction (no erasure tool for a single detail yet); `/removal` is a new route for the footer link (spec §5 puts the entry point on `/contact`, ticket 60, which will link here).
 
 Changed tests: new `tests/integration/removal.test.ts` (8), new `tests/e2e/removal.spec.ts` (2, every project), new `tests/e2e/removal-publishing.spec.ts` (1, `publishing`), `tests/unit/chrome-copy.test.ts` (the footer), `tests/integration/unclaim.test.ts` and `tests/e2e/dashboard.spec.ts` (the owner's request kind), `db/tests/public_access.test.sql`.
+
+## t60-legal-pages
+
+Content: ticket 60 (`.scratch/atlas-v1/issues/60-contact-privacy-terms.md`), launch readiness (FR-002, FR-052.1).
+
+- `/contact` shows `CONTACT_EMAIL` as a mail link, or, in a local build without one, says it comes before launch. It also gives the faster routes for a listing: corrections, removal and privacy requests, the press kit.
+- A build for any deployment (a site URL that is not local) fails without a valid address (`lib/contact.ts`, run by `next.config.ts` like the demo guard).
+- `/privacy` and `/terms`:
+  - Markdown drafts opening "Pending legal review", for the owner and counsel (D-010), true to the code today;
+  - they name Cloudflare Turnstile and Neon (owner-approved, D-037, D-048);
+  - the controller and the mail provider are named as pending, and the retention job (61) as planned;
+  - they disclose that the map is drawn from data the atlas serves itself.
+- The footer is complete, as COPY §4.
+
+| Field | Value |
+|---|---|
+| Commits | the build, budget and review-fix commits on the lane; this records commit |
+| Checks (2026-11-09, Claude, Node 24.14.1) | After the review fixes: `pnpm format:check`, `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0 (381 unit: the guard 2, the page render 2, the content lint over both drafts); `pnpm budget` 0 (`/contact`, `/privacy`, `/terms` recorded with `--update`). Full e2e on the build commit (`pnpm test:e2e`, 6.7 min, load average about 36): 1089 passed, 1 failed, 7 did not run. The failure was the admin MFA journey's 30 s timeout under load, which this lane does not touch; its leftover account was deleted. After the review fixes, at a load of about 10: `legal-pages.spec.ts` and that journey on every project, 43 passed and 9 skipped by their project rules, and `publishing` 7 of 7 |
+| Review | One reviewer for both axes, a small diff, with the axes reported apart. Mediums fixed: the privacy draft stated retention and pseudonymisation as done, though the purge is ticket 61 (now "planned … added before launch"); it left out the signed-in session cookie and the IP address and browser stored with a session; it did not name Turnstile and Neon, both owner-approved; COPY had no entry for the new copy. Lows fixed: the nomination email claim; the fingerprints of addresses; the contact copy in the system namespace and an unused key; the guard failing local builds (now non-local sites only, like the demo guard); a copied comment; the address branch untested (a render test) |
+| Landed | By `but land t60-legal-pages --yes` after `but pull --check` |
+
+Changed tests: new `tests/unit/contact.test.ts` (2), new `tests/unit/contact-page.test.tsx` (2), new `tests/e2e/legal-pages.spec.ts` (4, every project).
