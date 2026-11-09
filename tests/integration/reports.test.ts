@@ -91,6 +91,8 @@ afterAll(async () => {
       "update public.shops set name = $2, website = $3, postal_code = $4, description = $5 where id = $1",
       [id, shop.name, shop.website, shop.postal_code, shop.description],
     )
+  // A revision outlives its report (on delete set null), so this run's go first.
+  await db.asAdmin("delete from public.shop_revisions where created_at >= $1", [started])
   await db.asAdmin("delete from public.reports where created_at >= $1", [started])
   await db.asAdmin("delete from public.nomination_requests")
   await db.asAdmin("delete from auth.session where token like $1", [`${run}-%`])

@@ -1,9 +1,10 @@
 {
   "tolerance": 0.1,
   "routes": {
-    "/design-system": 208753,
+    "/design-system": 230407,
     "/explore": 216903,
     "/press": 200566,
+    "/report/[shopId]": 214145,
     "/login": 194997,
     "/shops/[slug]/claim/sign-in": 210494,
     "/add-shop": 199015,
@@ -14,6 +15,7 @@
     "/shops/[slug]/claim/evidence": 207807,
     "/admin/claims/[id]": 206801,
     "/admin/nominations/[id]": 204758,
+    "/admin/reports/[id]": 209756,
     "/": 191986,
     "/_not-found": 191986,
     "/about": 192035,
@@ -23,6 +25,7 @@
     "/admin/forbidden": 200932,
     "/admin/listings": 202232,
     "/admin/nominations": 204197,
+    "/admin/reports": 209195,
     "/auth/callback": 192903,
     "/capabilities/[slug]": 203985,
     "/dashboard/claims/[id]": 205446,

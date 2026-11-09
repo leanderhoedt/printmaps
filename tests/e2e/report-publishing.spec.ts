@@ -54,9 +54,15 @@ test("an editor applies a correction as a revision and rejects a malicious one; 
       "Thank you.",
     )
   }
+  /** The profile's text once it is interactive ("Share…" appears then, where the browser has a share sheet). */
+  const profileText = async () => {
+    await page.goto(PROFILE)
+    if (await page.evaluate(() => typeof navigator.share === "function"))
+      await expect(page.getByRole("button", { name: "Share…" })).toBeVisible()
+    return page.getByRole("main").innerText()
+  }
   // Scenario 4 and TEST-SEAMS C-XSS: the profile reads the same, word for word, before and after every report.
-  await page.goto(PROFILE)
-  const untouched = await page.getByRole("main").innerText()
+  const untouched = await profileText()
   await suggest("name", REVISED, XSS, visitor)
   // C-XSS: a website that is not a web address never reaches an editor.
   await page.goto(PROFILE)
@@ -69,8 +75,7 @@ test("an editor applies a correction as a revision and rejects a malicious one; 
   await suggest("postal_code", "1000")
   const receipt = await mailedText(visitor, `We received your correction for ${ORIGINAL}`)
   expect(receipt).not.toContain(REVISED) // nothing the visitor typed (D-040)
-  await page.goto(PROFILE)
-  expect(await page.getByRole("main").innerText()).toBe(untouched)
+  expect(await profileText()).toBe(untouched)
 
   const editor = await account("reviewer")
   removeEditor = editor.remove
@@ -128,6 +133,5 @@ test("an editor applies a correction as a revision and rejects a malicious one; 
   await expect(page.getByRole("status")).toHaveText(
     "Approved and applied: the listing shows the new value now.",
   )
-  await page.goto(PROFILE)
-  expect(await page.getByRole("main").innerText()).toBe(untouched)
+  expect(await profileText()).toBe(untouched)
 })
