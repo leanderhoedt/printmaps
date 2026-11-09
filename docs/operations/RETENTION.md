@@ -64,9 +64,15 @@ Exceptions, on purpose:
 - Mail provider logs: with the provider's terms (D-010, DP-29).
 - Local development (Mailpit, test data): no real person's data; the test suites remove what they make.
 
-**Backups.** The database provider (Neon) keeps restorable history for the project's restore window. Data deleted or
-erased by the atlas stays in that history until the window passes; the atlas cannot erase it sooner. A restore to a
-time before a removal or privacy decision brings the request back as waiting, with its details, so after any restore an
-editor decides again every request decided since the restore point (`reports.decided_at`), before the listing is
-published again (ticket 66's restore drill records this step).
+**Backups and branches.** The database provider (Neon) keeps restorable history for the project's restore window, and a
+branch copied from production carries its data. Data deleted or erased by the atlas stays in that history and in such
+branches until the window passes or the branch is deleted; the atlas cannot erase it sooner. Branches copied from
+production are made only when needed and deleted after use. **Before any restore**, the operator exports from the
+current database the removal and privacy decisions made after the restore point: the requests (`reports` decided since,
+with their listing and detail kind) and the keyed hashes and town-only marks they produced (`erased_details`,
+`shops.location_withheld_at`). **After the restore**, those hashes and marks are written back, the restored listings'
+fields are checked against them (`public.is_erased` over each listing's email, phone, description and aliases; a
+withheld listing's point), and an editor removes what matches before the listings are published again. A request received
+after the restore point exists only in that export: its requester is contacted through the address kept there (30 days)
+if more is needed. The restore drill (ticket 66) runs this procedure.
 

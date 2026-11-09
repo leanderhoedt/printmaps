@@ -60,7 +60,7 @@ export async function decideReportAction(form: FormData) {
       notice.status !== "approved"
         ? "removalRejected"
         : notice.detail === "other"
-          ? "removalOtherApproved" // ticket 92: the editor changed the listing with its tools
+          ? "removalOtherApproved" // D-059: named values and/or town only; the reason says what changed
           : notice.detail
             ? "removalDetailApproved" // ticket 92: one detail, the listing stays
             : "removalApproved"

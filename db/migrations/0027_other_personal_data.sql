@@ -7,15 +7,27 @@
 --   business with the same digits, is not affected), so it is refused when proposed again in any field of this
 --   listing, by an owner, a correction or an import (is_erased); and it is scrubbed from the listing's description,
 --   status reason and search aliases, its revisions, requests and audit reasons, as in 0026;
--- - approval needs at least one named value or the town-only choice, so it always does something.
--- Two guards against blocking business information: a named value must be specific (two words, a word of six letters
--- or more, or a number of six digits or more), and one that appears in the business's name or website is refused:
--- those are the business's, changed through a correction or a rename (ticket 31), never by a privacy request. The
--- same guards now apply to a description's named values.
--- Rollback, in a new migration: recreate 0026's erase_detail and decide_report (owners, grants); revoke the grants
--- below. Scrubbed text and deleted points stay as they are.
+-- - approval needs at least one named value or the town-only choice, so it always does something; a named value the
+--   listing shows as its public email or phone is removed from it too;
+-- - town only marks the listing (`location_withheld_at`), so an import or a later edit cannot quietly put a point
+--   back (tickets 52, 57), and an audit event records the decision's shape: how many values were named and whether
+--   town only was used, never the values.
+-- Guards against blocking business information: a named value must be specific (two words, a word of six letters or
+-- more, or a number of six digits or more; a short first name alone cannot be named, only with the surname), and one
+-- that is part of the business's name or website, its place's name or a specialty's name is refused: those are not a
+-- person's detail, and are changed through a correction or a rename (ticket 31), never by a privacy request. The same
+-- guards now apply to a description's named values.
+-- Rollback, in a new migration: recreate 0026's erase_detail and decide_report (owners, grants); drop the policy and
+-- revoke the grants below; drop location_withheld_at. Scrubbed text and deleted points stay as they are.
 
-grant update (location, location_precision, aliases) on public.shops to report_reviewer;
+alter table public.shops add column location_withheld_at timestamptz;
+comment on column public.shops.location_withheld_at is
+  'Ticket 92 / D-059: a home address was removed on request ("town only"); no point may be set again without an editor.';
+grant update (location, location_precision, aliases, location_withheld_at) on public.shops to report_reviewer;
+grant update (evidence_url) on public.reports to report_reviewer;
+grant select (label) on public.taxonomy_terms to report_reviewer;
+create policy "report reviewer reads specialty names" on public.taxonomy_terms for select to report_reviewer
+  using (true);
 -- Never select on the point: it is only deleted.
 grant select (location_precision, aliases) on public.shops to report_reviewer;
 
@@ -33,12 +45,16 @@ declare
   erased text[];
   value text;
   pattern text;
-  country text := public.erasure_country(listing);
+  place_country text := public.erasure_country(listing); -- not `country`: places has a column of that name
   business text;
   changed boolean := false;
 begin
-  if detail not in ('public_email', 'public_phone', 'description', 'other') then
+  if detail not in ('public_email', 'public_phone', 'description', 'other')
+     or (coalesce(coarsen, false) and detail <> 'other') then
     raise exception 'value' using errcode = '22023';
+  end if;
+  if detail = 'other' then
+    new_value := null; -- no replacement text for other personal data
   end if;
   select case detail when 'public_email' then s.public_email when 'public_phone' then s.public_phone
                      when 'description' then s.description else '' end,
@@ -56,43 +72,55 @@ begin
     -- The personal data the editor names, one per line (up to 10). The description's must be in the old text and none
     -- in the new one; other personal data may be anywhere, or not on the listing yet (it is then only blocked).
     select coalesce(array_agg(distinct trim(l)), '{}') into erased
-    from regexp_split_to_table(coalesce(erase, ''), '\n') l where public.erased_words(l, country) <> '';
+    from regexp_split_to_table(coalesce(erase, ''), '\n') l where public.erased_words(l, place_country) <> '';
     if cardinality(erased) > 10 or (detail = 'description' and cardinality(erased) = 0)
        or (detail = 'other' and cardinality(erased) = 0 and not coalesce(coarsen, false))
        or char_length(new_value) > 1000 or exists (
       select from unnest(erased) e
       where char_length(e) > 200
          or (detail = 'description'
-             and (strpos(' ' || public.erased_words(old, country) || ' ', ' ' || public.erased_words(e, country) || ' ') = 0
-                  or strpos(' ' || public.erased_words(coalesce(new_value, ''), country) || ' ',
-                            ' ' || public.erased_words(e, country) || ' ') > 0))
+             and (strpos(' ' || public.erased_words(old, place_country) || ' ', ' ' || public.erased_words(e, place_country) || ' ') = 0
+                  or strpos(' ' || public.erased_words(coalesce(new_value, ''), place_country) || ' ',
+                            ' ' || public.erased_words(e, place_country) || ' ') > 0))
     ) then
       raise exception 'value' using errcode = '22023';
     end if;
     -- Specific enough not to block ordinary words: two words, a word of six letters or more, or a number of six
     -- digits or more.
     if exists (select from unnest(erased) e
-               where public.erased_words(e, country) !~ ' '
-                 and public.erased_words(e, country) !~ '^([^0-9]{6,}|[0-9]{6,})$') then
+               where public.erased_words(e, place_country) !~ ' '
+                 and public.erased_words(e, place_country) !~ '^([^0-9]{6,}|[0-9]{6,})$') then
       raise exception 'vague' using errcode = '22023';
     end if;
-    -- The business's name and website are the business's, not a person's detail (D-052): changed separately.
-    if exists (select from unnest(erased) e where business ~* public.erased_pattern(e, country)) then
+    -- The business's name and website, its place's names and the specialties' names are not a person's detail (D-052):
+    -- changed separately, never blocked by a privacy request.
+    if exists (
+      select from unnest(erased) e
+      where business ~* public.erased_pattern(e, place_country)
+         or exists (select from public.taxonomy_terms t
+                    where public.erased_words(t.label, place_country) = public.erased_words(e, place_country))
+         or exists (select from public.shops s join public.places p on p.id = s.place_id
+                    where s.id = listing
+                      and public.erased_words(e, place_country) in (public.erased_words(p.name_en, place_country),
+                                                              public.erased_words(p.name_nl, place_country),
+                                                              public.erased_words(p.name_fr, place_country),
+                                                              public.erased_words(p.name_de, place_country)))
+    ) then
       raise exception 'business_field' using errcode = '22023';
     end if;
-  elsif public.erased_words(old, country) = '' then
+  elsif public.erased_words(old, place_country) = '' then
     raise exception 'value' using errcode = '22023'; -- nothing to recognise it by
   else
     erased := array[old];
     new_value := null;
   end if;
   if exists (select from unnest(erased) e
-             where concat_ws(' ', why, memo) ~* public.erased_pattern(e, country)) then
+             where concat_ws(' ', why, memo) ~* public.erased_pattern(e, place_country)) then
     raise exception 'names_detail' using errcode = '22023';
   end if;
   insert into public.erased_details (shop_id, field, value_hash, words, report_id)
-  select listing, detail, public.erased_hash(public.erased_words(e, country)),
-         cardinality(string_to_array(public.erased_words(e, country), ' ')), report
+  select listing, detail, public.erased_hash(public.erased_words(e, place_country)),
+         cardinality(string_to_array(public.erased_words(e, place_country), ' ')), report
   from unnest(erased) e
   on conflict do nothing;
   update public.shops s set
@@ -102,12 +130,27 @@ begin
     updated_at = now()
   where s.id = listing and detail <> 'other';
   changed := detail <> 'other';
-  -- A home address: the listing shows the town only, and the stored exact point is deleted.
+  -- Named values the listing shows as its public email or phone go too.
+  update public.shops s set
+    public_email = case when public.is_erased(listing, s.public_email) then null else s.public_email end,
+    public_phone = case when public.is_erased(listing, s.public_phone) then null else s.public_phone end,
+    updated_at = now()
+  where s.id = listing and (public.is_erased(listing, s.public_email) or public.is_erased(listing, s.public_phone));
+  changed := changed or found;
+  -- A home address: the stored point is deleted and an exact listing shows its town (a hidden one stays hidden); the
+  -- listing is marked so no point comes back without an editor.
   if coalesce(coarsen, false) then
-    update public.shops s set location = null, location_precision = 'city', updated_at = now()
+    update public.shops s
+    set location = null,
+        location_precision = case when s.location_precision = 'exact' then 'city' else s.location_precision end,
+        location_withheld_at = now(), updated_at = now()
     where s.id = listing;
     changed := true;
   end if;
+  insert into public.audit_events (actor, action, details)
+  values (actor::text, 'privacy.erased',
+          jsonb_build_object('report', report, 'shop', listing, 'field', detail, 'named', cardinality(erased),
+                             'town_only', coalesce(coarsen, false)));
   -- Waiting proposals and corrections that carry the value are rejected with the editor's reason.
   with dropped as (
     update public.reports x
@@ -123,7 +166,7 @@ begin
   from dropped d;
   -- The value leaves the listing's other text and every copy the app keeps of its history.
   foreach value in array erased loop
-    pattern := public.erased_pattern(value, country);
+    pattern := public.erased_pattern(value, place_country);
     continue when pattern is null;
     update public.shops s
     set description = regexp_replace(s.description, pattern, '[removed on request]', 'gi'),
@@ -138,13 +181,14 @@ begin
         after = regexp_replace(v.after, pattern, '[removed on request]', 'gi')
     where v.shop_id = listing and (v.before ~* pattern or v.after ~* pattern);
     update public.reports x
-    set details = left(regexp_replace(x.details, pattern, '[removed on request]', 'gi'), 1000),
+    set evidence_url = case when x.evidence_url::text ~* pattern then null else x.evidence_url end,
+        details = left(regexp_replace(x.details, pattern, '[removed on request]', 'gi'), 1000),
         suggested_value = left(regexp_replace(x.suggested_value, pattern, '[removed on request]', 'gi'), 500),
         decision_reason = regexp_replace(x.decision_reason, pattern, '[removed on request]', 'gi'),
         internal_note = left(regexp_replace(x.internal_note, pattern, '[removed on request]', 'gi'), 2000)
     where x.shop_id = listing
       and (x.details ~* pattern or x.suggested_value ~* pattern or x.decision_reason ~* pattern
-           or x.internal_note ~* pattern);
+           or x.internal_note ~* pattern or x.evidence_url::text ~* pattern);
     update public.audit_events a
     set details = jsonb_set(a.details, '{reason}',
                             to_jsonb(regexp_replace(a.details ->> 'reason', pattern, '[removed on request]', 'gi')))

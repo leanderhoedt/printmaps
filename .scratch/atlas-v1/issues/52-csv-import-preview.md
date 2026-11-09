@@ -21,6 +21,7 @@
 - [ ] Migrations are reversible or carry a documented rollback; new tables have RLS; `pnpm test:integration` covers the seam.
 - [ ] A value erased from a listing on request (ticket 92, D-052) is refused for that listing, with a clear reason: `public.is_erased(listing, value)` (integration).
 - [ ] Every imported text field (name aside: the business's own), not only email, phone and description, is checked with `is_erased`; a row matching an erased value is shown in the preview with that reason and never staged for the listing (integration).
+- [ ] A row that would give a listing marked "town only" (`shops.location_withheld_at`, D-059) an exact point is shown with that reason and never staged; an editor clears the mark first (integration).
 
 ## Verification
 - S10 integration tests; e2e.

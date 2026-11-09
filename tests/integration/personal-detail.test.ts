@@ -34,6 +34,7 @@ let admin: Awaited<ReturnType<typeof staffSession>>
 let editor: Awaited<ReturnType<typeof staffSession>>
 let owner: Awaited<ReturnType<typeof staffSession>>
 let client = 0
+const NET = Math.floor(Date.now() / 60_000) % 250
 
 const deps = (): ReportDeps => ({
   db: app,
@@ -55,7 +56,7 @@ const send = (input: Partial<ReportInput>) =>
       trap: "",
       ...input,
     } satisfies ReportInput,
-    `198.51.100.${++client + 150}`,
+    `198.51.${NET}.${++client}`, // a fresh network per run: the request limit is per address and hour
     deps(),
   )
 const request = (field: string, details: string) => send({ field, details })
@@ -217,7 +218,11 @@ describe("removing one personal detail (FR-052.7)", () => {
       outcome: "done",
       changed: true,
     })
-    expect(await published()).toMatchObject({ description: "Risograph and letterpress." })
+    // The number named in the description was also the listing's public phone: it goes from there too.
+    expect(await published()).toMatchObject({
+      description: "Risograph and letterpress.",
+      public_phone: null,
+    })
     const text = await history()
     expect(text).not.toContain(NAME.toLowerCase())
     expect(text).not.toContain(PHONE)
@@ -253,10 +258,12 @@ describe("removing one personal detail (FR-052.7)", () => {
   })
 
   it("erases the phone number in all its forms, from other text of the listing too", async () => {
-    // The description repeats the number in its national form (as an editor's earlier edit might have left it).
-    await db.asAdmin("update public.shops set description = $2 where id = $1", [
+    // The phone is shown again and the description repeats it in its national form (as an editor's earlier edits
+    // might have left them).
+    await db.asAdmin("update public.shops set description = $2, public_phone = $3 where id = $1", [
       shop,
       "Risograph and letterpress. Call 09/123.45.67.",
+      PHONE,
     ])
     expect(
       (await request("public_phone", "Please remove the phone, it is my own number.")).status,
@@ -337,7 +344,10 @@ describe("removing one personal detail (FR-052.7)", () => {
     expect(await decide("")).toMatchObject({ outcome: "invalid" })
     // A named value must be specific, and the business's own name is not a person's detail.
     expect(await decide("Marie")).toMatchObject({ outcome: "vague" })
-    expect(await decide("Demo Detail Shop")).toMatchObject({ outcome: "business_field" })
+    // Business words are not a person's detail: the business's name, its place, a specialty.
+    for (const words of ["Demo Detail Shop", "Risograph"])
+      expect(await decide(words), words).toMatchObject({ outcome: "business_field" })
+    expect(await decide("Ghent")).toMatchObject({ outcome: "vague" }) // and the listing's place
     expect(await decide("Marie Exemplaire\nKerkstraat 12", true)).toMatchObject({
       outcome: "done",
       changed: true,
@@ -345,28 +355,28 @@ describe("removing one personal detail (FR-052.7)", () => {
     expect(await published()).toMatchObject({
       description: "Risograph. Ask for [removed on request] at [removed on request].",
     })
-    const [row] = await db.asAdmin<{ precision: string; point: boolean; aliases: string[] }>(
-      "select location_precision as precision, location is not null as point, aliases from public.shops where id = $1",
+    const [row] = await db.asAdmin<{
+      precision: string
+      point: boolean
+      aliases: string[]
+      withheld: boolean
+    }>(
+      `select location_precision as precision, location is not null as point, aliases,
+              location_withheld_at is not null as withheld from public.shops where id = $1`,
       [shop],
     )
-    expect(row).toEqual({ precision: "city", point: false, aliases: [] })
+    expect(row).toEqual({ precision: "city", point: false, aliases: [], withheld: true })
+    // The trail keeps the decision's shape, never the values.
+    const [event] = await db.asAdmin<{ details: Record<string, unknown> }>(
+      "select details from public.audit_events where action = 'privacy.erased' and details->>'report' = $1",
+      [req],
+    )
+    expect(event!.details).toMatchObject({ field: "other", named: 2, town_only: true })
     expect(await history()).not.toContain("exemplaire")
     // Kept off this listing in any field, however it is written; another listing is not affected.
     expect(await proposeEdit(app, owner, shop, "description", "Ask MARIE  exemplaire.")).toBe(
       "erased",
     )
-    const [{ id: other }] = await db.asAdmin<{ id: string }>(
-      "select id from public.shops where id <> $1 and listing_status = 'published' limit 1",
-      [shop],
-    )
-    expect(
-      (
-        await db.asAdmin<{ hit: boolean }>(
-          "select public.is_erased($1, 'Marie Exemplaire') as hit",
-          [other],
-        )
-      )[0]!.hit,
-    ).toBe(false)
   })
 
   it("other personal data named before it reaches the listing is still kept off it", async () => {
@@ -386,6 +396,53 @@ describe("removing one personal detail (FR-052.7)", () => {
       ),
     ).toMatchObject({ outcome: "done", changed: false })
     expect(await proposeEdit(app, owner, shop, "public_phone", "0470 99 88 77")).toBe("erased")
+  })
+
+  it("is scoped to the listing: the same number on another business stays, and its owner can propose it", async () => {
+    const [second] = await db.asAdmin<{ id: string }>(
+      `insert into public.shops (slug, name, place_id, location_precision, listing_status, is_demo, public_phone,
+                                 contact_permission_on, contact_source)
+       values ($1, 'Demo Other Business', 'a0000000-0000-4000-8000-000000000001', 'city', 'published', true,
+               '+32 470 99 88 77', current_date, 'self_report') returning id`,
+      [`${run}-second`],
+    )
+    try {
+      await db.asAdmin(
+        "insert into public.shop_memberships (shop_id, user_id, granted_by) values ($1, $2, 'test')",
+        [second!.id, OWNER1],
+      )
+      const [kept] = await db.asPublic<{ phone: string }>(
+        "select public_phone as phone from public.public_shops where id = $1",
+        [second!.id],
+      )
+      expect(kept).toEqual({ phone: "+32 470 99 88 77" })
+      expect(await proposeEdit(app, owner, second!.id, "public_phone", "0470 99 88 77")).toBe(
+        "done",
+      )
+    } finally {
+      await db.asAdmin("delete from public.shops where id = $1", [second!.id])
+    }
+  })
+
+  it("a named value the listing shows as its public phone is removed from it; town only is for other personal data", async () => {
+    await db.asAdmin("update public.shops set public_phone = '+32 9 222 33 44' where id = $1", [
+      shop,
+    ])
+    expect((await request("other", "The phone on the listing is my private number.")).status).toBe(
+      "received",
+    )
+    const req = (await latest()).id
+    expect(
+      await decideReport(app, editor, req, "approved", REASON, "", "", "09 222 33 44"),
+    ).toMatchObject({ outcome: "done", changed: true })
+    expect(await published()).toMatchObject({ public_phone: null })
+    // Town only belongs to other personal data, never to another kind of request.
+    expect(
+      (await request("public_email", "Please remove the address info@example.com.")).status,
+    ).toBe("received")
+    expect(
+      await decideReport(app, editor, (await latest()).id, "approved", REASON, "", "", "", true),
+    ).toMatchObject({ outcome: "invalid" })
   })
 
   it("the app role reaches neither the key nor the hashes", async () => {

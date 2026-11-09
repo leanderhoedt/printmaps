@@ -240,13 +240,15 @@ export default async function ReportPage({
                         {m.otherEraseHelp}
                       </p>
                     </div>
-                    <Label className={checkboxLabel}>
-                      <Checkbox name="coarsen" value="on" aria-describedby="coarsen-help" />
-                      {m.coarsenLabel}
-                    </Label>
-                    <p id="coarsen-help" className="-mt-3 t-caption">
-                      {m.coarsenHelp}
-                    </p>
+                    <div className="grid gap-1">
+                      <Label className={checkboxLabel}>
+                        <Checkbox name="coarsen" value="on" aria-describedby="coarsen-help" />
+                        {m.coarsenLabel}
+                      </Label>
+                      <p id="coarsen-help" className="t-caption">
+                        {m.coarsenHelp}
+                      </p>
+                    </div>
                   </>
                 ) : null}
                 <div className="grid gap-2">

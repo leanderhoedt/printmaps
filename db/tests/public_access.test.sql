@@ -135,6 +135,7 @@ select results_eq($$
     ('report_reviewer', 'public.shop_memberships', 'shop_id,user_id'),
     ('report_reviewer', 'public.shop_revisions', 'actor,after,before,created_at,field,id,report_id,shop_id'),
     ('report_reviewer', 'public.shops', 'aliases,contact_permission_on,contact_source,description,id,last_owner_update_at,location_precision,name,place_id,postal_code,public_email,public_phone,slug,status_reason,website'),
+    ('report_reviewer', 'public.taxonomy_terms', 'label'),
     ('retention_purger', 'auth.session', 'expiresAt,userId'),
     ('retention_purger', 'auth.user', 'createdAt,email,emailVerified,id'),
     ('retention_purger', 'auth.verification', 'expiresAt'),

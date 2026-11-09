@@ -370,7 +370,7 @@
       "empty": "Neither the listing nor its history holds this detail, so there is nothing to remove. Reject the request and say so in the reason.",
       "names_detail": "Your reason or note names the detail being removed. Write it without the detail: it is kept, and the reason is emailed.",
       "vague": "A named value is too general to block (one short word). Name it more fully, such as a full name or a whole number.",
-      "business_field": "A named value is part of the business’s name or website. Those are the business’s, and a privacy request does not change them: use a correction or a rename.",
+      "business_field": "A named value is part of the business’s name or website, its place’s name or a specialty’s name. Those are not a person’s detail, and a privacy request does not change them: use a correction or a rename.",
       "address_gone": "There is no decision email to send: the request is still open, or the requester’s address is no longer kept (30 days after the last notice)."
     },
     "ownerRequest": "Owner’s request",

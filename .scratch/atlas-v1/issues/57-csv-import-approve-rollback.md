@@ -25,6 +25,7 @@
 - [ ] Every new input is validated on the server, authorised by role and RLS, rate-limited where public, and escaped on output.
 - [ ] A value erased from a listing on request (ticket 92, D-052) is refused for that listing, with a clear reason: `public.is_erased(listing, value)` (integration).
 - [ ] Applying or rolling back an import never restores a value erased on request, nor a point deleted with "town only": a rollback skips those fields and says so (integration).
+- [ ] Applying an import never sets a point on a listing marked "town only" (`location_withheld_at`), and a rollback never restores one deleted that way (integration).
 
 ## Verification
 - S10 integration tests.
