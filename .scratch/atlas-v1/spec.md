@@ -17,7 +17,7 @@ D-025 and D-031 are complete **as approved designs**. The app has no database, s
 <!-- generated: counts -->
 | Priority | Meaning | Tickets | Sizes |
 |---|---|---|---|
-| **P0** | Every MUST requirement of spec v1.3, plus the owner's marketing essentials (D-033). Required for launch. | 83 | 19 S · 46 M · 18 L |
+| **P0** | Every MUST requirement of spec v1.3, plus the owner's marketing essentials (D-033). Required for launch. | 84 | 20 S · 46 M · 18 L |
 | **P1** | Optional enhancements, each with a documented reason (§5) | 2 | 1 S · 1 M · 0 L |
 | **P2** | Post-launch, status `needs-triage`, each with a documented reason (§5) | 8 | 2 S · 4 M · 2 L |
 <!-- /generated -->
@@ -31,7 +31,7 @@ Checkpoints, not permission to omit requirements. A milestone is reached when al
 | Milestone | P0 tickets | P1 / P2 |
 |---|---|---|
 | A · Technical foundation | 01, 02, 03, 04, 05, 06, 07, 10, 16, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88 | — |
-| B · Discoverable atlas | 08, 09, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 25, 27, 28, 34, 35, 62, 89, 91 | 69, 71, 72, 90 |
+| B · Discoverable atlas | 08, 09, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 25, 27, 28, 34, 35, 62, 89, 90, 91 | 69, 71, 72 |
 | C · Organic distribution | 24, 29, 30, 40, 41, 42, 43, 44, 45, 46, 63 | 70, 73 |
 | D · Shop participation | 26, 31, 32, 33, 36, 37, 38, 39, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 93, 94 | 75, 76, 78 |
 | E · Launch readiness | 47, 59, 60, 61, 64, 65, 66, 67, 68, 92 | 74, 77 |
@@ -90,6 +90,7 @@ flowchart TD
     T35["35 Landing opens map-first on phones"]
     T62["62 "Serves the trade" filter"]
     T89["89 Place search with a city/nearby…"]
+    T90["90 Results first on Explore after a…"]
     T91["91 "Show more" pagination on Explore"]
   end
   subgraph MC["C · Organic distribution"]
@@ -304,6 +305,7 @@ flowchart TD
   T87 --> T68
   T88 --> T68
   T89 --> T68
+  T90 --> T68
   T91 --> T68
   T92 --> T68
   T93 --> T68
@@ -321,6 +323,9 @@ flowchart TD
   T86 --> T87
   T87 --> T88
   T82 --> T89
+  T11 --> T90
+  T15 --> T90
+  T89 --> T90
   T12 --> T91
   T15 --> T91
   T38 --> T92
@@ -342,7 +347,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 4 | 06, 10, 26, 46, 82 |
 | 5 | 08, 09, 16, 83, 89 |
 | 6 | 11, 12, 13, 14, 15, 24, 25, 33, 84 |
-| 7 | 18, 19, 20, 21, 22, 23, 29, 30, 31, 32, 39, 44, 53, 62, 85, 86, 91 |
+| 7 | 18, 19, 20, 21, 22, 23, 29, 30, 31, 32, 39, 44, 53, 62, 85, 86, 90, 91 |
 | 8 | 27, 28, 36, 37, 38, 40, 43, 45, 49, 87 |
 | 9 | 34, 35, 41, 47, 48, 52, 88 |
 | 10 | 42, 50, 51, 55, 56, 57, 59, 60, 67, 92, 93 |
@@ -432,7 +437,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 65 | Accessibility, privacy and performance audit | E | M | ready-for-agent | 15, 18, 19, 21, 22, 27, 31, 34, 35, 36, 42, 46, 49, 51, 53, 56, 58, 60, 62, 63 |
 | 66 | Production readiness without deploying | E | M | ready-for-agent | 02, 64 |
 | 67 | Real-device validation on iOS and Android browsers (human) | E | M | ready-for-human | 18, 19, 34, 35, 36 |
-| 68 | Launch readiness: licensed data and Gate C sign-offs (human) | E | L | ready-for-human | 65, 66, 67, 87, 88, 89, 91, 92, 93, 94 |
+| 68 | Launch readiness: licensed data and Gate C sign-offs (human) | E | L | ready-for-human | 65, 66, 67, 87, 88, 89, 90, 91, 92, 93, 94 |
 | 79 | Neon migration plan, dependency inventory and ADR-0008 | A | M | done | — |
 | 80 | Local Postgres + PostGIS stack, migration runner and scripts | A | M | done | 79 |
 | 81 | Baseline schema and security model on plain Postgres | A | L | done | 80 |
@@ -444,6 +449,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 87 | Remove Supabase from the codebase | A | S | done | 10, 31, 85, 86 |
 | 88 | Neon development project, cutover and rollback runbook | A | M | done | 87 |
 | 89 | Place search with a city/nearby scope and an option to widen | B | M | done | 82 |
+| 90 | Results first on Explore after a search (desktop and tablet) | B | S | ready-for-agent | 11, 15, 89 |
 | 91 | "Show more" pagination on Explore | B | M | ready-for-agent | 12, 15 |
 | 92 | Remove or redact one personal detail without removing the listing | E | M | done | 38, 47 |
 | 93 | An approved owner edit dates the profile's "last owner update" | D | S | done | 48 |
@@ -486,7 +492,6 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 76 | Owner auto-publish allowlist | It needs an owner-approved ADR first. |
 | 77 | Netherlands and Luxembourg coverage | Expansion follows the Belgian pilot by spec. |
 | 78 | Owner reconfirmation reminder emails | Reconfirmation itself is P0 (48); reminder emails wait for real staleness data. |
-| 90 | Results first on Explore after a search (desktop and tablet) |  |
 <!-- /generated -->
 
 ## 6. Rules every ticket follows
@@ -531,7 +536,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | FR-002 | 04, 60 |
 | FR-003 | 23 |
 | FR-004 | 02, 04, 65 |
-| FR-005 | 11, 20, 28, 34, 35, 67 |
+| FR-005 | 11, 20, 28, 34, 35, 67, 90 |
 | FR-006 | 08, 12, 19, 36, 82 |
 | FR-007 | 13, 62 |
 | FR-008 | 08, 15, 18, 20, 91 |
