@@ -1,5 +1,7 @@
 import "server-only"
 
+import { randomUUID } from "node:crypto"
+
 import { z } from "zod"
 
 import { fingerprint } from "@/lib/abuse"
@@ -69,6 +71,8 @@ export function reportErrors(input: ReportInput): Partial<Record<ReportErrorFiel
   const correction = input.kind !== "report_problem"
   if (correction && !(FIELDS as readonly string[]).includes(input.field)) errors.field = e.field
   if (correction && (length(input.value) < 1 || length(input.value) > 500)) errors.value = e.value
+  else if (correction && input.field === "website" && !safeExternalUrl(input.value))
+    errors.value = e.evidence // TEST-SEAMS C-XSS: never a javascript: or other non-web address
   if (input.evidence && (!safeExternalUrl(input.evidence) || input.evidence.length > 2048))
     errors.evidence = e.evidence
   if (length(input.details) > 1000 || (!correction && length(input.details) < 10))
@@ -114,11 +118,13 @@ export async function submitReport(
   if (wait > 0) return { status: "rate_limited", minutes: Math.ceil(wait / 60), input }
   const correction = parsed.data.kind === "correction"
   const email = input.email ? normalizeEmail(input.email) : null
+  const id = randomUUID()
   try {
-    const { rows } = await deps.db.query<{ id: string }>(
-      `insert into public.reports (shop_id, kind, field, suggested_value, evidence_url, details, contact_email)
-       values ($1, $2, $3, $4, $5, $6, $7) returning id`,
+    await deps.db.query(
+      `insert into public.reports (id, shop_id, kind, field, suggested_value, evidence_url, details, contact_email)
+       values ($1, $2, $3, $4, $5, $6, $7, $8)`,
       [
+        id,
         shop,
         parsed.data.kind,
         correction ? input.field : null,
@@ -130,14 +136,7 @@ export async function submitReport(
     )
     await deps.db.query(
       "insert into public.audit_events (actor, action, details) values ('public', 'report.created', $1)",
-      [
-        {
-          report: rows[0]!.id,
-          shop,
-          kind: parsed.data.kind,
-          field: correction ? input.field : null,
-        },
-      ],
+      [{ report: id, shop, kind: parsed.data.kind, field: correction ? input.field : null }],
     )
   } catch (error) {
     console.error("Report not saved:", error instanceof Error ? error.message : error)

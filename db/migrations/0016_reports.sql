@@ -63,11 +63,11 @@ create table public.shop_revisions (
 );
 alter table public.shop_revisions enable row level security;
 
--- The public form, through atlas_app: a pending report with these columns only, and its id back.
+-- The public form, through atlas_app: a pending report with these columns only (the app makes its id, so it reads
+-- nothing back).
 create policy "app files reports" on public.reports for insert to atlas_app with check (status = 'pending');
-create policy "app reads its report id" on public.reports for select to atlas_app using (true);
-grant insert (shop_id, kind, field, suggested_value, evidence_url, details, contact_email) on public.reports to atlas_app;
-grant select (id) on public.reports to atlas_app;
+grant insert (id, shop_id, kind, field, suggested_value, evidence_url, details, contact_email)
+  on public.reports to atlas_app;
 
 -- The reviewer.
 create policy "report reviewer reads reports" on public.reports for select to report_reviewer using (true);

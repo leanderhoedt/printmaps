@@ -5,9 +5,9 @@ import { enrol, staffAccounts } from "./staff"
 
 // Ticket 38 (FR-021, FR-035; spec §8 scenario 4; TEST-SEAMS S2 C-XSS; demo: "use Suggest a correction on a profile,
 // approve it as an editor and see the revision"). A visitor suggests a new name with markup in their note and asks for
-// a receipt; another sends a website that is not one. The profile is unchanged until an editor decides; the editor sees
-// the markup as text and never the visitor's address, cannot apply the bad website and rejects it, and approves the
-// name, which the profile shows at once with its revision in the admin. A last correction puts the name back. It
+// a receipt; a website that is not one is refused at the form; a postal code of another place is sent. The profile is
+// unchanged until an editor decides; the editor sees the markup as text and never the visitor's address, cannot apply
+// the postal code and rejects it, and approves the name, which the profile shows at once with its revision in the admin. A last correction puts the name back. It
 // changes a listing, so it runs in the `publishing` project, after every other test, and deletes what it made.
 const DOMAIN = "reports-e2e.example.test"
 const { admin, account, end } = staffAccounts(DOMAIN)
@@ -55,7 +55,15 @@ test("an editor applies a correction as a revision and rejects a malicious one; 
     )
   }
   await suggest("name", REVISED, XSS, visitor)
-  await suggest("website", "javascript:alert(document.cookie)")
+  // C-XSS: a website that is not a web address never reaches an editor.
+  await page.goto(PROFILE)
+  await page.getByRole("link", { name: "Suggest a correction" }).click()
+  await page.getByLabel("Which detail").selectOption("website")
+  await page.getByLabel("What it should say").fill("javascript:alert(document.cookie)")
+  await page.getByRole("button", { name: "Send" }).click()
+  await expect(page.getByLabel("What it should say")).toHaveAttribute("aria-invalid", "true")
+  // A postal code of another place does, and cannot go on the listing.
+  await suggest("postal_code", "1000")
   const receipt = await mailedText(visitor, `We received your correction for ${ORIGINAL}`)
   expect(receipt).not.toContain(REVISED) // nothing the visitor typed (D-040)
   // Scenario 4: nothing public changes on a report.
@@ -70,16 +78,16 @@ test("an editor applies a correction as a revision and rejects a malicious one; 
   await expect(page).toHaveURL(/\/admin\/reports$/)
   await expectAccessible(page)
 
-  // The malicious website cannot go on the listing: the editor is told, and rejects it.
+  // The postal code of Brussels cannot go on a Ghent listing: the editor is told, and rejects it.
   const review = page.getByRole("link", { name: `Review the report on ${ORIGINAL}`, exact: true })
   await review.last().click()
-  await expect(page.getByRole("main")).toContainText("javascript:alert(document.cookie)")
-  await page.getByLabel("Reason", { exact: true }).fill("Not a web address")
+  await expect(page.getByRole("main")).toContainText("Postal code")
+  await page.getByLabel("Reason", { exact: true }).fill("Not a Ghent postal code")
   await page.getByRole("button", { name: "Approve" }).click()
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "That value can’t go on the listing as it is",
   )
-  await page.getByLabel("Reason", { exact: true }).fill("Not a web address")
+  await page.getByLabel("Reason", { exact: true }).fill("Not a Ghent postal code")
   await page.getByRole("button", { name: "Reject" }).click()
   await expect(page.getByRole("status")).toHaveText("Rejected. Nothing changed.")
 

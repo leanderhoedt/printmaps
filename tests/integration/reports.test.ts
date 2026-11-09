@@ -352,12 +352,26 @@ describe("deciding a report", () => {
 
   it("refuses a value the listing cannot take, and leaves the listing and the report as they were", async () => {
     const before = await listing(SHOP)
+    // C-XSS: the form refuses a website that is not one; the database refuses it too, should one get in.
+    expect(
+      await submitReport(
+        SHOP,
+        input({ field: "website", value: "javascript:alert(1)" }),
+        ip(),
+        deps(),
+      ),
+    ).toMatchObject({ status: "invalid", errors: { value: expect.any(String) } })
+    const [smuggled] = await db.asAdmin<{ id: string }>(
+      `insert into public.reports (shop_id, kind, field, suggested_value)
+       values ($1, 'correction', 'website', 'javascript:alert(document.cookie)') returning id`,
+      [SHOP],
+    )
     for (const [field, value] of [
-      ["website", "javascript:alert(document.cookie)"],
+      ["website", smuggled!.id],
       ["postal_code", "1000"], // Brussels, not Ghent
       ["name", "X"],
     ] as const) {
-      const id = await file(SHOP, { field, value })
+      const id = field === "website" ? value : await file(SHOP, { field, value })
       expect(await decideReport(app, editor, id, "approved", REASON, "")).toMatchObject({
         outcome: "invalid",
       })

@@ -50,7 +50,6 @@ select results_eq($$
   $$ values
     ('activity_recorder', 'public.activity_counts', 'count,day,dimension,event'),
     ('atlas_app', 'public.nomination_requests', 'key_hash,requested_at'),
-    ('atlas_app', 'public.reports', 'id'),
     ('atlas_app', 'public.role_assignments', 'granted_at,granted_by,role,user_id'),
     ('atlas_app', 'public.shop_memberships', 'granted_at,granted_by,shop_id,user_id'),
     ('atlas_app', 'public.sign_in_requests', 'key_hash,requested_at'),
