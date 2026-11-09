@@ -100,6 +100,13 @@ export default async function AdminPage() {
           <span className="t-h3">{m.social.link}</span>
           <span>{m.social.linkBody}</span>
         </Link>
+        {/* Ticket 59: access requests are an admin's (FR-052.6). */}
+        {access.roles.includes("admin") ? (
+          <Link href="/admin/privacy" className={cn(queueCard, "mt-4")}>
+            <span className="t-h3">{m.privacy.link}</span>
+            <span>{m.privacy.linkBody}</span>
+          </Link>
+        ) : null}
         <div className={cn(panel, "mt-4 grid max-w-reading justify-items-start gap-2 p-8")}>
           <InboxIcon aria-hidden="true" className="size-8 text-cobalt" strokeWidth={1.5} />
           <p className="font-semibold">{m.queuesEmptyTitle}</p>

@@ -102,7 +102,13 @@ async function guardAdmin(request: NextRequest) {
         "content-type": "text/plain; charset=utf-8",
       },
     })
-  if (access.status === "signed_out" || access.status === "no_role")
+  // Ticket 59: access requests are an admin's alone (FR-052.6): to an editor they are a missing page too.
+  const adminOnly = path === "/admin/privacy" || path.startsWith("/admin/privacy/")
+  if (
+    access.status === "signed_out" ||
+    access.status === "no_role" ||
+    (adminOnly && access.status === "allowed" && !access.roles.includes("admin"))
+  )
     // Exactly what a missing page answers, without the admin headers below (docs/03).
     return NextResponse.rewrite(new URL("/_admin-not-found", request.url))
   let response: NextResponse

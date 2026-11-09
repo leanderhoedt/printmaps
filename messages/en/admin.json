@@ -274,6 +274,17 @@
     },
     "agreedLabel": "The shop agreed to be spotlighted"
   },
+  "privacy": {
+    "link": "Personal data requests",
+    "linkBody": "Export the personal data the atlas database keeps for one email address, to answer an access request. Admins only.",
+    "title": "Personal data requests",
+    "lede": "Export the personal data the atlas database keeps for one email address, as a file to send to the person who asked. The export is recorded in the audit log without the address.",
+    "emailLabel": "Email address",
+    "emailHelp": "The address the person used: their account, a claim, a request or a nomination.",
+    "submit": "Download the export",
+    "contents": "The file holds the account, its sign-in methods and sessions (with internet address and browser), roles, listings managed, claims with the person’s own notes, their proposals and requests, removal or privacy requests from that address, nomination update addresses, and the audit actions naming the account. Staff notes and other people’s data are left out.",
+    "invalid": "That isn’t an email address. Check it and try again."
+  },
   "activity": {
     "link": "Activity",
     "linkBody": "What people do on the atlas, counted by day: searches, filters, profile opens, website clicks and more.",
