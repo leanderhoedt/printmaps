@@ -28,6 +28,7 @@ const PUBLIC_SHOP_COLUMNS = [
   "claimed_at",
   "last_checked_at",
   "last_owner_update_at",
+  "owner_confirmed_at", // ticket 94 (D-058): the date an owner confirmed the details are current
   "is_demo",
   // Ticket 09: the breadcrumb's place link, the address's country and the masthead's catalogue number.
   "place_slug",
