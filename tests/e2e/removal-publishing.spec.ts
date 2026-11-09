@@ -39,7 +39,7 @@ test("scenario 15: a request without an account, temporary suppression, the neve
   await page.goto(`/shops/${SLUG}`)
   await page.getByRole("link", { name: "Request removal or a privacy change" }).click()
   await page
-    .getByLabel("Anything else an editor should know")
+    .getByLabel("What should be removed, and why")
     .fill("This listing names me without my consent.")
   await page.getByLabel("Your email").fill(REQUESTER)
   await page.getByRole("button", { name: "Send" }).click()

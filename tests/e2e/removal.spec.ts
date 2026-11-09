@@ -21,7 +21,7 @@ test(
     await expect(page.getByLabel("Your email")).toHaveAttribute("required", "")
     await expectAccessible(page)
     await expectNoOverflow(page)
-    await page.getByLabel("Anything else an editor should know").fill(details)
+    await page.getByLabel("What should be removed, and why").fill(details)
     await page.getByLabel("Your email").fill(`removal-${Date.now()}@removal-e2e.example.test`)
     await page.getByRole("button", { name: "Send" }).click() // 2
     await expect(page.getByRole("status")).toContainText(
