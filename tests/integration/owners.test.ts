@@ -293,8 +293,9 @@ describe("an editor deciding an owner's proposal", () => {
       // Back as the other tests expect D07: its own website, owner date and review date, and no revision of ours.
       await db.asAdmin(
         `delete from public.shop_revisions where shop_id = $1 and report_id in
-           (select id from public.reports where shop_id = $1 and kind = 'correction' and owner_id is null)`,
-        [D(7)],
+           (select id from public.reports where shop_id = $1 and kind = 'correction' and owner_id is null
+              and created_at >= $2)`,
+        [D(7), started],
       )
       await db.asAdmin(
         "update public.shops set last_checked_at = $2::date, website = $3, last_owner_update_at = $4::date where id = $1",

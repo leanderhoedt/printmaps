@@ -73,6 +73,10 @@ test("an owner's description is published only after an editor approves it; conf
   await expect(page.getByRole("main")).toContainText("Owner proposal · Description")
   await expect(page.getByRole("main")).not.toContainText(owner.email) // never the owner's address
   await expectAccessible(page)
+  // Ticket 93 (D-054): the approval itself dates the profile, apart from the owner's confirmation above.
+  await admin.query("update public.shops set last_owner_update_at = '2026-01-05' where id = $1", [
+    shop,
+  ])
   await page.getByLabel("Reason", { exact: true }).fill("The owner describes their own shop")
   await page.getByRole("button", { name: "Approve" }).click()
   await expect(page.getByRole("status")).toHaveText(
@@ -80,4 +84,6 @@ test("an owner's description is published only after an editor approves it; conf
   )
   await page.goto(profile)
   await expect(page.getByRole("main")).toContainText(DESCRIPTION)
+  await expect(page.getByRole("main")).toContainText(`last owner update ${today}`)
+  await expect(page.getByRole("main")).not.toContainText(/verified/i)
 })
