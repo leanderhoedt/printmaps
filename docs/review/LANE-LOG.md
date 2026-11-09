@@ -1995,3 +1995,21 @@ Content: ticket 60 (`.scratch/atlas-v1/issues/60-contact-privacy-terms.md`), lau
 | Landed | By `but land t60-legal-pages --yes` after `but pull --check` |
 
 Changed tests: new `tests/unit/contact.test.ts` (2), new `tests/unit/contact-page.test.tsx` (2), new `tests/e2e/legal-pages.spec.ts` (4, every project).
+
+## t12-text-search
+
+Content: ticket 12 (`.scratch/atlas-v1/issues/12-text-search-ranking.md`), discovery (FR-006, FR-011 "with text").
+
+- Migration 0022: `shops.aliases`; `fold_text` and `text_tier` (exact, prefix, word start, trigram ≥ 0.3; D-056); `search_shops`, `search_scope_counts` and `search_view_city_level` take the text, and the tier joins the keyset.
+- Explore's one box sends `q`; text that names a place is the place, on the page and `/api/shops` alike (`readText`); the API takes `q` with the S1 limits.
+- ADR-0005 §3 amendment, FR-011 note, methodology step, COPY drafts; timing evidence at 5,000 and 20,000 shops.
+
+| Field | Value |
+|---|---|
+| Commits | `540ffa4` (build); `66ceb59` (bundle, cursor test); review fixes; this records commit |
+| Checks (2026-11-09, Claude, Node 24.14.1) | After the review fixes: `pnpm typecheck`, `pnpm lint`, `pnpm format:check` 0; `pnpm test` 0 (386 unit); `pnpm test:integration` 0 (238, 25 files); `pnpm test:db` PASS (67); `pnpm budget` 0 (`/explore` 209.9 kB against 208.9, limit 229.8; the first attempt put the parser in the shared bundle, +0.4 kB on every route, fixed). E2E subset (explore, api, pages, filters, editorial) on every project: 230 passed, 184 skipped by project rules, 0 failed; the first run's one failure was ticket 15's hand-made cursor in the old five-key format, updated. The full suite runs once for the wave (see STATUS). |
+| Review | Two axes, parallel. No critical or high. Mediums fixed: the API read `q=Ghent` as name text while Explore read it as the place (one `readText` now); no timing evidence (search-scale.md); the word-start tier changed a trust-critical rule without a decision record (D-056, FR-011 note); duplicated suggestion markup (one component). Lows fixed: spaces collapsed on the page only; the 0022 header overstated what the app rejects; `name_key` named like a column (`fold_text`); the text folded per row (once per search now); the empty state's body spoke of filters; the beacon's context left the text out; no test of an exact alias or of place aliases through `q`; the methodology e2e did not check the new step; the methodology example would go stale with ticket 19. Not changed (judgement): the text test stays in three functions rather than in `listing_matches`, whose signature takes a shop id; two order booleans instead of one argument. |
+| Landed | By `but land t12-text-search --yes` after `but pull --check` |
+
+Changed tests: `tests/integration/discovery.test.ts` (+8 text cases, the column list), `tests/unit/discovery-query.test.ts` (+5 text cases, cursor cases), `tests/e2e/explore.spec.ts` (+2, the new label), `tests/e2e/api.spec.ts` (text limits, text pages, alias and misspelling), `tests/e2e/pages.spec.ts` (the cursor format), `tests/e2e/editorial.spec.ts` (the methodology step).
+

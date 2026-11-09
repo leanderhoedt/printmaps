@@ -362,7 +362,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 09 | Shop profile: the complete public profile | B | M | done | 06 |
 | 10 | Roles, row-level security and the authorization boundary | A | L | done | 07 |
 | 11 | Map-to-profile tracer: live map, marker, card, profile (early integrated slice) | B | M | done | 08 |
-| 12 | Text search: name and alias ranking with accent folding | B | M | ready-for-agent | 08 |
+| 12 | Text search: name and alias ranking with accent folding | B | M | done | 08 |
 | 13 | Capability filters with in-house semantics and accurate counts | B | L | done | 08 |
 | 14 | Precision-aware distance for city-level listings (D-028) | B | M | done | 08, 82 |
 | 15 | Pagination, sort and API limits | B | M | done | 08 |
