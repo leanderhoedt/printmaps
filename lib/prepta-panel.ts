@@ -1,18 +1,16 @@
 import "server-only"
 
-import { readFile } from "node:fs/promises"
-import { join } from "node:path"
+import { readApprovedText, type ApprovedText } from "@/lib/approved-text"
 
-import { parseApprovedText, type ApprovedText } from "@/lib/approved-text"
-
-/** The owner panel's product claim (content/prepta/owner-panel.md, ticket 56), or null when the file is missing. */
+/**
+ * The owner panel's product claim (content/prepta/owner-panel.md, ticket 56), or null. An optional panel never stops
+ * the owner's page: a missing or malformed file is no claim, logged for operations.
+ */
 export async function ownerPanelClaim(): Promise<ApprovedText | null> {
   try {
-    return parseApprovedText(
-      await readFile(join(process.cwd(), "content/prepta/owner-panel.md"), "utf8"),
-    )
+    return await readApprovedText("prepta/owner-panel.md")
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null
-    throw error
+    console.error("PREPTA panel claim unreadable:", error instanceof Error ? error.message : error)
+    return null
   }
 }

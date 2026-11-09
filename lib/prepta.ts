@@ -1,6 +1,9 @@
 import { safeExternalUrl } from "@/lib/external-link"
 
-/** The static referral parameters every PREPTA link carries (FR-033, COPY §4, D-036): never user, search or shop data. */
+/**
+ * The static referral parameters every PREPTA link carries, each placement with its own campaign (FR-033, COPY §4, D-036):
+ * never user, search or shop data.
+ */
 export const PREPTA_UTM = {
   utm_source: "print-shop-atlas",
   utm_medium: "referral",
@@ -30,10 +33,12 @@ export function preptaHref(
  * The owner dashboard's PREPTA resource panel (ticket 56, FR-031, COPY §9), or null: only with a configured https URL
  * and the owner's approved product claim, never one without the other.
  */
+export type PreptaResource = { href: string; text: string }
+
 export function preptaPanel(
   configured: string | undefined,
   claim: { text: string; approved: boolean } | null,
-): { href: string; text: string } | null {
+): PreptaResource | null {
   const href = preptaHref(configured, "owner-panel")
   return href && claim?.approved ? { href, text: claim.text } : null
 }

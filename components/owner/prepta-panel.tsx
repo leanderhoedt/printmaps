@@ -1,6 +1,7 @@
 import { ArrowUpRightIcon } from "lucide-react"
 
 import { messages } from "@/lib/messages"
+import type { PreptaResource } from "@/lib/prepta"
 import { cardTitle, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
@@ -12,7 +13,7 @@ import { cn } from "@/lib/utils"
  */
 const m = messages.owner.prepta
 
-export function PreptaPanel({ resource }: { resource: { href: string; text: string } }) {
+export function PreptaPanel({ resource }: { resource: PreptaResource }) {
   return (
     <section aria-labelledby="prepta-title" className={cn(panel, "grid gap-3 p-6")}>
       <h2 id="prepta-title" className={cardTitle}>
@@ -25,7 +26,10 @@ export function PreptaPanel({ resource }: { resource: { href: string; text: stri
         rel="noopener noreferrer"
         referrerPolicy="no-referrer"
         data-prepta=""
-        className={cn("inline-flex min-h-11 items-center gap-1 justify-self-start", underlineLink)}
+        className={cn(
+          "inline-flex min-h-11 items-center gap-1 justify-self-start text-link",
+          underlineLink,
+        )}
       >
         {m.link}
         <ArrowUpRightIcon aria-hidden="true" className="size-4" />

@@ -1891,3 +1891,32 @@ Content: ticket 55 (`.scratch/atlas-v1/issues/55-owner-share-kit.md`), the owner
 | Landed | By `but land t55-share-kit --yes` after `but pull --check` |
 
 Changed tests: new `tests/e2e/share-kit.spec.ts` (3, every project).
+
+## t56-prepta-panel
+
+Content: ticket 56 (`.scratch/atlas-v1/issues/56-prepta-owner-panel.md`), the owner's priority line "PREPTA owner tools and analytics".
+
+- An owner's own listing page shows a "Provided by PREPTA" panel only when both of these hold:
+  - `NEXT_PUBLIC_PREPTA_URL` holds an https URL;
+  - `content/prepta/owner-panel.md` names the owner's approval.
+
+  As shipped the claim is unapproved, so the panel is absent everywhere (D-050).
+- **The link:**
+  - drops any configured query;
+  - carries only the documented `utm_campaign=owner-panel` parameters;
+  - opens a new tab and sends no referrer;
+  - counts `prepta_resource_opened`.
+- **A malformed claim file:** it hides the panel and is logged; the owner page still works.
+- **Shared reader:** place intros and the claim share `lib/approved-text.ts`.
+
+| Field | Value |
+|---|---|
+| Commits | `12e6ea8` (build); the review fixes and records commit |
+| Checks (2026-11-09, Claude, Node 24.14.1) | After the review fixes: `pnpm format:check`, `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0 (374 unit, the S8 gate 4). Full e2e on `12e6ea8` (`pnpm test:e2e`, 8.6 min, load average up to 49 from other workloads): 1027 passed, 1 failed, 5 did not run (`publishing`). The failure was the admin width sweep's 300 s timeout; its cleanup then met a closed pool, and its own rows from that run (2 reports on D2, 4 accounts, 2 nominations) were deleted by hand. Rerun with `--no-deps --workers=1` at a load of about 8: the sweep and the new placement spec passed, and the `publishing` project 5 of 5. `pnpm budget` 0 |
+| JS budget | No route changed beyond tolerance; the panel is server-rendered |
+| Review | Two axes, one pass, no critical or high. Medium fixed: a malformed claim file broke the owner page (now hidden and logged). Low fixed: a literal byte-order mark in the parser's regex (the escape is back); the link's colour (`text-link`); the duplicated file reader and type aliases (`readApprovedText`, `ApprovedText`, `PreptaResource`); the misleading `PREPTA_UTM` comment; the map step of the placement test could pass without testing (it now checks every same-origin data response Explore loads); docs/04's listener list. Recorded for the owner (D-050): the claim text, the URL (D-008), whether the panel should link to a separate preflight page, and the `owner-panel` campaign. Recorded gap: the panel's present state is verified by a server-render unit test, not a page-level axe pass, until a build has the URL and the approved claim; approval is not bound to the text (as for place intros) |
+| Landed | By `but land t56-prepta-panel --yes` after `but pull --check` |
+
+Changed tests: new `tests/unit/prepta-panel.test.tsx` (4), new `tests/e2e/prepta-placement.spec.ts` (1, once), `tests/e2e/dashboard.spec.ts` (the absent panel), `tests/unit/place-intros.test.ts` (the shared parser), `tests/unit/content-lint.test.ts` (the claim file).
+
+Leftover test rows from timed-out runs on 2026-11-07 and 2026-11-08 (`*@admin-e2e.example.test` accounts and "Demo Widths" nominations) are still in the local database. They are not this lane's, so they were left alone.

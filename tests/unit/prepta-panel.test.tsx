@@ -1,10 +1,12 @@
 import { readFileSync } from "node:fs"
 import { renderToStaticMarkup } from "react-dom/server"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import { PreptaPanel } from "../../components/owner/prepta-panel"
-import { parseApprovedText } from "../../lib/approved-text"
 import { preptaPanel } from "../../lib/prepta"
+
+vi.mock("server-only", () => ({}))
+const { parseApprovedText } = await import("../../lib/approved-text")
 
 // Ticket 56 (FR-031, FR-033, COPY §9; TEST-SEAMS S8): the owner panel's config gate, its link and what it renders.
 // `https://prepta.example` is the test-only URL; the approved claim here is a test fixture, not the owner's approval.

@@ -1,7 +1,7 @@
 # 56: PREPTA resource panel for shop owners
 
 **Priority:** P0 · **Milestone:** D · Shop participation · **Size:** S
-**Status:** ready-for-agent
+**Status:** done
 **Blocked by:** 44 (Aggregate analytics), 48 (Owner dashboard)
 **Sources:** FR-031, FR-033 (static UTM, no identifiers), FR-032 · COPY §9 (panel copy and condition) · D-008 · docs/04 brand disclosure and commercial boundaries · D-033 (owners discover PREPTA tools through transparent, optional integration)
 
@@ -17,17 +17,24 @@
 - Production only: a verified PREPTA URL and approved product copy (D-008); the panel stays hidden until supplied. Local adapters, fixtures and tests proceed without it.
 
 ## Acceptance criteria
-- [ ] TEST-SEAMS S8: without the variable the panel is absent; with the test-only `https://prepta.example` and approved content it shows "Provided by PREPTA"; with approved content missing it is absent.
-- [ ] The link carries only the documented UTM parameters, with no user, shop or session identifier (FR-033).
-- [ ] Ranking-invariance tests still pass and no PREPTA string appears in search, map or profile main content (test).
-- [ ] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
+- [x] TEST-SEAMS S8: without the variable the panel is absent; with the test-only `https://prepta.example` and approved content it shows "Provided by PREPTA"; with approved content missing it is absent.
+- [x] The link carries only the documented UTM parameters, with no user, shop or session identifier (FR-033).
+- [x] Ranking-invariance tests still pass and no PREPTA string appears in search, map or profile main content (test).
+- [x] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
 
 ## Verification
 - S8 config-gate test; S1 invariance; e2e.
 - Standard gates (spec.md §6): `pnpm check`; `pnpm test:e2e` with axe at 360/390/768/1280/1440 in light and dark and the keyboard path; once 02 has landed, also the WebKit and Firefox journey projects and the first-load JS budget; two-axis `/code-review` with no unresolved critical or high finding.
 
 ## Definition of done
-- [ ] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
-- [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
+- [x] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
+- [x] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Done (Claude, 2026-11-09, lane `t56-prepta-panel`), evidence per criterion:**
+  - **S8 config gate:** `preptaPanel` (`lib/prepta.ts`) shows the panel only with an https `NEXT_PUBLIC_PREPTA_URL` and the owner's approved claim (`content/prepta/owner-panel.md`, `approved_by` and `approved_on`); `tests/unit/prepta-panel.test.tsx`: unset, empty, http, `javascript:` → absent; the test-only `https://prepta.example` with an approved claim → present, rendered on the server with "Provided by PREPTA", the claim, a new-tab link with no referrer and `data-prepta`; an unapproved or missing claim → absent. As shipped the claim is unapproved, so the panel is absent everywhere; `tests/e2e/dashboard.spec.ts` checks the owner page has none. A malformed claim file hides it (logged), never breaking the page.
+  - **Only documented parameters, no identifier (FR-033):** any configured query and hash dropped; only `utm_source=print-shop-atlas`, `utm_medium=referral`, `utm_campaign=owner-panel` (unit); `rel="noopener noreferrer"` and `referrerPolicy="no-referrer"`, since the page address names the listing; the beacon sends `prepta_resource_opened` with nothing else.
+  - **Ranking invariance; no PREPTA in search, map or profiles:** the ranking code is untouched and its S1 tests run in the suite; `tests/e2e/prepta-placement.spec.ts`: Explore's main content and every same-origin data response it loads (the map's included), and two profiles' main content, never name PREPTA, while the footer credit does.
+  - **ADR-0006:** a Server Component on the owner page (no client code), tokens only, a 44px link target.
+- **Blocked on the owner (D-008, D-050):** the verified PREPTA URL, the approval of the claim text, and whether the panel should link to a separate preflight page. Until then the panel is absent; its present state is verified by the server-render unit test, and a page-level axe pass of it needs a build with the URL and the approved claim.
+

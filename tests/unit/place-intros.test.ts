@@ -4,7 +4,8 @@ import { join } from "node:path"
 import { describe, expect, it, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
-const { parsePlaceIntro, placeIndexable } = await import("../../lib/place-intros")
+const { placeIndexable } = await import("../../lib/place-intros")
+const { parseApprovedText: parsePlaceIntro } = await import("../../lib/approved-text")
 
 // Ticket 40 (FR-039, ADR-0004): a place intro counts as approved only with who approved it and when, and a place page
 // is for search engines only with an approved intro and at least 3 published shops.
