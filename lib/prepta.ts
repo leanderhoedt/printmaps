@@ -18,10 +18,13 @@ export const PREPTA_UTM = {
 export function preptaHref(
   configured: string | undefined,
   campaign: "maker-credit" | "owner-panel" = "maker-credit",
+  path?: string,
 ): string | null {
   const href = safeExternalUrl(configured)
   if (!href?.startsWith("https:")) return null
   const url = new URL(href)
+  // A page on the configured PREPTA origin (the owner panel's free checker, D-055), never another site.
+  if (path) url.pathname = path
   url.search = ""
   url.hash = ""
   for (const [key, value] of Object.entries({ ...PREPTA_UTM, utm_campaign: campaign }))
@@ -37,8 +40,8 @@ export type PreptaResource = { href: string; text: string }
 
 export function preptaPanel(
   configured: string | undefined,
-  claim: { text: string; approved: boolean } | null,
+  claim: { text: string; approved: boolean; path?: string } | null,
 ): PreptaResource | null {
-  const href = preptaHref(configured, "owner-panel")
+  const href = preptaHref(configured, "owner-panel", claim?.path)
   return href && claim?.approved ? { href, text: claim.text } : null
 }

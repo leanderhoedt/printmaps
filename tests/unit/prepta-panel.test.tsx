@@ -46,8 +46,31 @@ describe("the PREPTA owner panel", () => {
     expect(html).toContain("opens in a new tab")
   })
 
-  it("ships its claim as a text the owner has to approve", () => {
+  it("ships its claim as a text the owner has to approve, pointing at PREPTA's free checker (D-055)", () => {
     const claim = parseApprovedText(readFileSync("content/prepta/owner-panel.md", "utf8"))
-    expect(claim.text).toMatch(/^Preparing files for print\?/)
+    expect(claim.approved).toBe(false)
+    expect(claim.path).toBe("/tools/print-file-checker")
+    expect(claim.text).toContain("free file checker")
+    expect(claim.text).toContain("paid service")
+    expect(claim.text).toContain(
+      "Optional, and never needed to claim, edit or publish your listing.",
+    )
+    for (const word of ["independent", "sponsored", "partner", "verified", "guarantee"])
+      expect(claim.text.toLowerCase(), word).not.toContain(word)
+  })
+
+  it("links to the claim's page on the configured PREPTA origin only, with the documented parameters", () => {
+    const panel = preptaPanel("https://prepta.example/?x=1", {
+      ...approved,
+      path: "/tools/print-file-checker",
+    })!
+    const url = new URL(panel.href)
+    expect(url.origin + url.pathname).toBe("https://prepta.example/tools/print-file-checker")
+    expect([...url.searchParams.keys()]).toEqual(["utm_source", "utm_medium", "utm_campaign"])
+    for (const path of ["//evil.example/x", "https://evil.example", "/tools/x?y=1", "/Tools"])
+      expect(
+        () => parseApprovedText(`---\napproved_by:\napproved_on:\npath: ${path}\n---\nText.\n`),
+        path,
+      ).toThrow()
   })
 })
