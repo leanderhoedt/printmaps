@@ -10,6 +10,7 @@ import { exploreHref, type Box, type DiscoveryQuery } from "@/lib/discovery/quer
 import { checkboxLabel } from "@/lib/field-control"
 import { PHONE } from "@/lib/map/shell"
 import type { MapShop } from "@/lib/map/shops"
+import { useShownMarkers } from "./result-pages"
 import exploreMessages from "@/messages/en/explore.json"
 import { panel } from "@/lib/surface"
 import { cn } from "@/lib/utils"
@@ -44,7 +45,9 @@ class MapBoundary extends Component<
   }
 }
 
-export function ExploreMap({ shops, query }: { shops: MapShop[]; query: DiscoveryQuery }) {
+export function ExploreMap({ shops: page, query }: { shops: MapShop[]; query: DiscoveryQuery }) {
+  // Ticket 91: the markers of every shown card, the pages kept by Show more included.
+  const shops = useShownMarkers() ?? page
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading")
   const onState = useCallback((next: "ready" | "failed") => setState(next), [])
   const router = useRouter()

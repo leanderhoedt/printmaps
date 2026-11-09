@@ -6,6 +6,7 @@ import { AtlasPlate } from "@/components/discovery/atlas-plate"
 import { EmptyPanel } from "@/components/discovery/empty-panel"
 import { ExploreMap } from "@/components/discovery/explore-map"
 import { NoResults } from "@/components/discovery/no-results"
+import { MorePages, ResultPages, ShownCards, ShownRange } from "@/components/discovery/result-pages"
 import { ResultsShell } from "@/components/discovery/results-shell"
 import { SearchForm } from "@/components/discovery/search-form"
 import { ShopCard } from "@/components/discovery/shop-card"
@@ -17,7 +18,6 @@ import {
   exploreHref,
   FILTER_KEYS,
   filterIds,
-  PAGE_SIZE,
   parseQuery,
   scaleBox,
   SCOPES,
@@ -26,7 +26,7 @@ import {
   zoomToInclude,
 } from "@/lib/discovery/query"
 import { getFacetOptions } from "@/lib/discovery/facets"
-import { exploreRobots } from "@/lib/seo"
+import { exploreRobots, NOT_FOR_INDEX } from "@/lib/seo"
 import { getGazetteer, scopeSteps, searchShops, viewCityLevel } from "@/lib/discovery/search"
 import { ActivityBeacon } from "@/components/activity/activity-beacon"
 import { PHONE, RESULTS_LIST } from "@/lib/map/shell"
@@ -46,9 +46,15 @@ const m = messages.explore
 // code. A redirect cannot do it here: the shell has streamed, so without JavaScript it would never arrive.
 export async function generateMetadata({ searchParams }: PageProps<"/explore">): Promise<Metadata> {
   const parsed = parseQuery(await searchParams, await getGazetteer(), await getFacetOptions())
-  // The view and the selection are presentation, not the search.
-  const canonical = exploreHref({ ...parsed.query, view: undefined, select: undefined })
-  const robots = exploreRobots(canonical) // ticket 30: only the plain /explore is for search engines
+  // The view, the selection and the page are presentation, not the search (ticket 91: a page's canonical is its search).
+  const canonical = exploreHref({
+    ...parsed.query,
+    view: undefined,
+    select: undefined,
+    cursor: undefined,
+  })
+  // Ticket 30: only the plain /explore is for search engines; a later page is followed, not indexed.
+  const robots = parsed.query.cursor ? NOT_FOR_INDEX : exploreRobots(canonical)
   return {
     ...(robots && { robots }),
     title: m.eyebrow,
@@ -179,15 +185,13 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
         ),
       }
     : null
-  // Ticket 15 (COMPONENT-STATES §3 Pagination): a page of the list, with where it sits in the whole and links on.
-  const to = from + shops.length - 1
-  const shown =
-    from > 1 || nextPage
-      ? m.shownRange
-          .replace("{from}", String(from))
-          .replace("{to}", String(to))
-          .replace("{total}", String(total))
-      : null
+  // Ticket 15 (COMPONENT-STATES §3 Pagination): a page of the list, its cards and markers; ticket 91 keeps the pages
+  // shown before it in this search, and links on.
+  const page = {
+    from,
+    cards: shops.map((shop, i) => <ShopCard key={shop.id} shop={shop} position={from + i} />),
+    markers,
+  }
   // ADR-0005 §5: city-level listings a view leaves out are never dropped silently. Each place's note links to the view
   // that counts it again; the status line reads the notes out with the count.
   const notes = view
@@ -335,184 +339,169 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
             <noscript>
               <style>{NO_SCRIPT_SHELL}</style>
             </noscript>
-            <ResultsShell
-              view={shownAs}
-              query={parsed.query}
-              head={
-                <>
-                  <p role="status" className="t-label">
-                    {count}
-                    {demo ? ` · ${m.demo}` : null}
-                    {notes.length ? (
-                      <span className="sr-only">. {notes.map((n) => n.text).join(" ")}</span>
-                    ) : null}
-                  </p>
-                  {shown ? <p className="mt-1 t-caption">{shown}</p> : null}
-                  {notes.map((note) => (
-                    <p key={note.key} className="mt-1 t-caption">
-                      {note.before}
-                      <Link href={note.href} className={cn("text-link", underlineLink)}>
-                        {note.link}
-                      </Link>
-                      {note.after}
+            <ResultPages
+              search={exploreHref({ ...parsed.query, cursor: undefined })}
+              page={page}
+              total={total}
+              next={
+                nextPage
+                  ? {
+                      href: exploreHref({ ...parsed.query, cursor: nextPage }),
+                      from: from + shops.length,
+                    }
+                  : null
+              }
+              firstHref={exploreHref({ ...parsed.query, cursor: undefined })}
+            >
+              <ResultsShell
+                view={shownAs}
+                query={parsed.query}
+                head={
+                  <>
+                    <p role="status" className="t-label">
+                      {count}
+                      {demo ? ` · ${m.demo}` : null}
+                      {notes.length ? (
+                        <span className="sr-only">. {notes.map((n) => n.text).join(" ")}</span>
+                      ) : null}
                     </p>
-                  ))}
-                  {widen ? (
-                    <p className="mt-1 t-caption">
-                      {widen.more}{" "}
-                      <Link href={widen.href} className={cn("text-link", underlineLink)}>
-                        {widen.label}
-                      </Link>
-                    </p>
-                  ) : null}
-                  <div className="mt-3">
-                    <SortForm
-                      sort={search.sort}
-                      hasPlace={Boolean(parsed.query.place)}
-                      keep={[
-                        ...new URLSearchParams(
-                          serializeQuery({ ...parsed.query, sort: undefined, cursor: undefined }),
-                        ),
-                      ]}
-                    />
-                  </div>
-                  {/* Phones put these after the cards, so the sheet shows the first card (COMPONENT-STATES §3a). */}
-                  <div className="mt-2 max-md:hidden">
-                    <p className="max-w-reading t-caption">
-                      {sortNote}{" "}
-                      <Link href="/methodology#ranking" className={cn("text-link", underlineLink)}>
-                        {m.howSorting}
-                      </Link>
-                    </p>
-                    {markers.length < shops.length ? (
+                    <ShownRange />
+                    {notes.map((note) => (
+                      <p key={note.key} className="mt-1 t-caption">
+                        {note.before}
+                        <Link href={note.href} className={cn("text-link", underlineLink)}>
+                          {note.link}
+                        </Link>
+                        {note.after}
+                      </p>
+                    ))}
+                    {widen ? (
                       <p className="mt-1 t-caption">
-                        {(shops.length - markers.length === 1
-                          ? m.map.notOnMap
-                          : m.map.notOnMapMany
-                        ).replace("{n}", String(shops.length - markers.length))}
+                        {widen.more}{" "}
+                        <Link href={widen.href} className={cn("text-link", underlineLink)}>
+                          {widen.label}
+                        </Link>
                       </p>
                     ) : null}
-                  </div>
-                </>
-              }
-              list={
-                <div className="grid content-start gap-6">
-                  {view && !shops.length ? (
-                    // An empty view keeps the map and the notes above. When nothing matches anywhere either, and the view
-                    // leaves no city-level shop out, it is the zero-results state (COPY §5 "Empty view" is for shops that
-                    // match outside the view).
-                    everyMatch || leftOut.length ? (
-                      <EmptyPanel seed="explore-view" title={m.emptyView}>
-                        <div className="flex flex-wrap gap-3">
-                          {widens ? (
-                            <Button asChild variant="secondary">
-                              <Link
-                                href={exploreHref({
-                                  ...parsed.query,
-                                  cursor: undefined,
-                                  bbox: wider!,
-                                })}
-                              >
-                                {m.zoomOut}
-                              </Link>
-                            </Button>
-                          ) : null}
-                          {everyMatch ? (
-                            <Button asChild variant="outline">
-                              <Link href={exploreHref(withoutView)}>
-                                {m.showAll.replace("{n}", String(everyMatch))}
-                              </Link>
-                            </Button>
-                          ) : null}
-                        </div>
-                      </EmptyPanel>
-                    ) : (
-                      <NoResults {...clear} />
-                    )
-                  ) : null}
-                  <ol
-                    start={from}
-                    className="grid content-start gap-4 md:grid-cols-2 lg:grid-cols-1"
-                  >
-                    {shops.map((shop, i) => (
-                      <ShopCard key={shop.id} shop={shop} position={from + i} />
-                    ))}
-                  </ol>
-                  {nextPage || from > 1 ? (
-                    <nav
-                      aria-label={m.pagesLabel}
-                      className="flex flex-wrap items-center gap-x-6 gap-y-3"
-                    >
-                      {nextPage ? (
-                        <Button asChild variant="secondary">
-                          <Link href={exploreHref({ ...parsed.query, cursor: nextPage })}>
-                            {m.nextPage.replace(
-                              "{n}",
-                              String(
-                                Math.min(
-                                  parsed.query.pageSize ?? PAGE_SIZE,
-                                  Math.max(total - to, 1),
-                                ),
-                              ),
-                            )}
-                          </Link>
-                        </Button>
-                      ) : null}
-                      {from > 1 ? (
+                    <div className="mt-3">
+                      <SortForm
+                        sort={search.sort}
+                        hasPlace={Boolean(parsed.query.place)}
+                        keep={[
+                          ...new URLSearchParams(
+                            serializeQuery({ ...parsed.query, sort: undefined, cursor: undefined }),
+                          ),
+                        ]}
+                      />
+                    </div>
+                    {/* Phones put these after the cards, so the sheet shows the first card (COMPONENT-STATES §3a). */}
+                    <div className="mt-2 max-md:hidden">
+                      <p className="max-w-reading t-caption">
+                        {sortNote}{" "}
                         <Link
-                          href={exploreHref({ ...parsed.query, cursor: undefined })}
+                          href="/methodology#ranking"
                           className={cn("text-link", underlineLink)}
                         >
-                          {m.firstPage}
+                          {m.howSorting}
                         </Link>
-                      ) : null}
-                    </nav>
-                  ) : null}
-                  <div className="md:hidden">
-                    <p className="max-w-reading t-caption">
-                      {sortNote}{" "}
-                      <Link href="/methodology#ranking" className={cn("text-link", underlineLink)}>
-                        {m.howSorting}
-                      </Link>
-                    </p>
-                    {markers.length < shops.length ? (
-                      <p className="mt-1 t-caption">
-                        {(shops.length - markers.length === 1
-                          ? m.map.notOnMap
-                          : m.map.notOnMapMany
-                        ).replace("{n}", String(shops.length - markers.length))}
                       </p>
+                      {markers.length < shops.length ? (
+                        <p className="mt-1 t-caption">
+                          {(shops.length - markers.length === 1
+                            ? m.map.notOnMap
+                            : m.map.notOnMapMany
+                          ).replace("{n}", String(shops.length - markers.length))}
+                        </p>
+                      ) : null}
+                    </div>
+                  </>
+                }
+                list={
+                  <div className="grid content-start gap-6">
+                    {view && !shops.length ? (
+                      // An empty view keeps the map and the notes above. When nothing matches anywhere either, and the view
+                      // leaves no city-level shop out, it is the zero-results state (COPY §5 "Empty view" is for shops that
+                      // match outside the view).
+                      everyMatch || leftOut.length ? (
+                        <EmptyPanel seed="explore-view" title={m.emptyView}>
+                          <div className="flex flex-wrap gap-3">
+                            {widens ? (
+                              <Button asChild variant="secondary">
+                                <Link
+                                  href={exploreHref({
+                                    ...parsed.query,
+                                    cursor: undefined,
+                                    bbox: wider!,
+                                  })}
+                                >
+                                  {m.zoomOut}
+                                </Link>
+                              </Button>
+                            ) : null}
+                            {everyMatch ? (
+                              <Button asChild variant="outline">
+                                <Link href={exploreHref(withoutView)}>
+                                  {m.showAll.replace("{n}", String(everyMatch))}
+                                </Link>
+                              </Button>
+                            ) : null}
+                          </div>
+                        </EmptyPanel>
+                      ) : (
+                        <NoResults {...clear} />
+                      )
                     ) : null}
+                    <ShownCards className="grid content-start gap-4 md:grid-cols-2 lg:grid-cols-1" />
+                    <MorePages />
+                    <div className="md:hidden">
+                      <p className="max-w-reading t-caption">
+                        {sortNote}{" "}
+                        <Link
+                          href="/methodology#ranking"
+                          className={cn("text-link", underlineLink)}
+                        >
+                          {m.howSorting}
+                        </Link>
+                      </p>
+                      {markers.length < shops.length ? (
+                        <p className="mt-1 t-caption">
+                          {(shops.length - markers.length === 1
+                            ? m.map.notOnMap
+                            : m.map.notOnMapMany
+                          ).replace("{n}", String(shops.length - markers.length))}
+                        </p>
+                      ) : null}
+                    </div>
                   </div>
-                </div>
-              }
-              map={
-                markers.length || view ? (
-                  <div
-                    role="region"
-                    aria-label={m.map.label}
-                    className="relative h-80 overflow-hidden rounded-lg border border-line bg-(--map-water) [grid-area:map] max-md:absolute max-md:inset-0 max-md:h-auto max-md:rounded-none max-md:border-0 md:h-96 lg:sticky lg:top-24 lg:h-[calc(100dvh-8rem)] lg:self-start"
-                  >
-                    {/* The static plate: shown at once, kept if the live map never loads. */}
-                    <AtlasPlate />
-                    {/* A new search (place, scope, filters) is a new map, so its loading and failure states start over;
+                }
+                map={
+                  markers.length || view ? (
+                    <div
+                      role="region"
+                      aria-label={m.map.label}
+                      className="relative h-80 overflow-hidden rounded-lg border border-line bg-(--map-water) [grid-area:map] max-md:absolute max-md:inset-0 max-md:h-auto max-md:rounded-none max-md:border-0 md:h-96 lg:sticky lg:top-24 lg:h-[calc(100dvh-8rem)] lg:self-start"
+                    >
+                      {/* The static plate: shown at once, kept if the live map never loads. */}
+                      <AtlasPlate />
+                      {/* A new search (place, scope, filters) is a new map, so its loading and failure states start over;
                     following the map, another page or another order keeps it (ticket 20). */}
-                    <ExploreMap
-                      key={exploreHref({
-                        ...parsed.query,
-                        bbox: undefined,
-                        cursor: undefined,
-                        sort: undefined,
-                        pageSize: undefined,
-                        view: undefined,
-                      })}
-                      shops={markers}
-                      query={parsed.query}
-                    />
-                  </div>
-                ) : null
-              }
-            />
+                      <ExploreMap
+                        key={exploreHref({
+                          ...parsed.query,
+                          bbox: undefined,
+                          cursor: undefined,
+                          sort: undefined,
+                          pageSize: undefined,
+                          view: undefined,
+                        })}
+                        shops={markers}
+                        query={parsed.query}
+                      />
+                    </div>
+                  ) : null
+                }
+              />
+            </ResultPages>
           </>
         ) : parsed.query.cursor ? (
           // A page past the end: what followed was suppressed, or the link is old.
