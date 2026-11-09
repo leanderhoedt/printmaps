@@ -2124,3 +2124,14 @@ Content: ticket 94 (D-058, owner ruling of 2026-11-09): "Confirm details are cur
 | Review | One reviewer for this lane and the panel lane. No critical or high. Medium fixed: a listing left without an owner kept "details confirmed by the owner" (the shared release step now clears it). Lows fixed: the dead-session refusal tested; the owner's page label checked in e2e; COPY §8 and GLOSSARY carry the three dates. Noted, not changed: the pgTAP write allowlist is per table, so the integration test pins the revoked column. |
 | Landed | By `but land t94-owner-confirmed-date --yes` after `but pull --check` |
 
+## t59-data-export
+
+Content: ticket 59 (`.scratch/atlas-v1/issues/59-personal-data-export.md`), FR-052.6: an admin exports the personal data linked to one email address.
+
+| Field | Value |
+|---|---|
+| Commits | the build commit, the review-fix commit, this records commit |
+| Checks (2026-11-09, Claude, Node 24.14.1) | `pnpm typecheck`, `pnpm lint` 0; `tests/integration/privacy-export.test.ts` 4 passed; `pnpm test:db` PASS (the `data_exporter` allowlists); e2e privacy-export (once) passed after the fixes, with admin and the owner specs 40 passed, 0 failed earlier. |
+| Review | Two axes in one reviewer. No critical or high. Mediums fixed: the nominator's own text and notice dates were missing; listings showing the address as public email were missing; the "nothing about anyone else" test could not fail (it now adds a co-owner, exports the admin with real tokens and a factor secret, and pins the keys). Lows fixed: 503 on an outage (D-046); a malformed body no longer gives a 500; pending sign-in links, second-factor and set-up-code dates, image, evidence links and audit events naming the account in their details; the identity check named on the page; the export's description no longer overclaims. Noted: an editor without a second factor gets the MFA refusal on `/admin/privacy`, like the rest of `/admin`. |
+| Landed | By `but land t59-data-export --yes` after `but pull --check` |
+
