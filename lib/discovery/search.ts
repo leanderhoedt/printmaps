@@ -66,10 +66,10 @@ export async function getGazetteer(): Promise<PlaceNames[]> {
 }
 
 /**
- * The filter arguments of every search function: term ids per facet, region names, in-house only (ticket 13), and the
- * text (ticket 12), which keeps only the shops whose name or an alias matches.
+ * What every search function narrows by: term ids per facet, region names, in-house only (ticket 13), and the text
+ * (ticket 12), which keeps only the shops whose name or an alias matches.
  */
-const filterArgs = (search: Search) => [
+const searchArgs = (search: Search) => [
   search.terms?.process ?? null,
   search.terms?.product ?? null,
   search.terms?.finishing ?? null,
@@ -92,7 +92,7 @@ export async function scopeSteps(
     const { rows } = await publicDb().query<{ km: number | null; shops: number }>(
       `select km, shops from public.search_scope_counts(place_slug => $1, steps_km => $2::integer[],
          processes => $3, products => $4, finishings => $5, regions => $6, in_house => $7, query_text => $8)`,
-      [place, SCOPES.map(km), ...filterArgs(search)],
+      [place, SCOPES.map(km), ...searchArgs(search)],
     )
     return SCOPES.map((s) => ({
       scope: s,
@@ -152,7 +152,7 @@ export async function searchShops(search: Search): Promise<SearchResult> {
         keys?.nameKey ?? null,
         keys?.id ?? null,
         search.bbox ?? null,
-        ...filterArgs(search),
+        ...searchArgs(search),
         by === "relevance",
         keys?.tier ?? null,
       ],
@@ -254,7 +254,7 @@ export async function viewCityLevel(search: Search): Promise<LeftOut[]> {
     }>(
       `select slug, place, land_area_km2, shops from public.search_view_city_level(bbox => $1, processes => $2,
          products => $3, finishings => $4, regions => $5, in_house => $6, query_text => $7)`,
-      [search.bbox, ...filterArgs(search)],
+      [search.bbox, ...searchArgs(search)],
     )
     return rows.map((r) => ({
       slug: r.slug,

@@ -584,5 +584,19 @@ describe("text", () => {
     expect(api(`cursor=${encodeCursor(TEXT_CURSOR)}`)).toMatchObject({
       issues: [{ param: "cursor" }],
     })
+    // Text that names a place is the place, as in the Explore box; with a place, text is a name search there.
+    expect(api("q=Gand")).toMatchObject({
+      search: { place: "ghent", text: undefined, radiusKm: 15 },
+    })
+    expect(api("q=Gand&radiusKm=30&sort=distance")).toMatchObject({
+      search: { place: "ghent", radiusKm: 30, sort: "distance" },
+    })
+    expect(api("place=ghent&q=Gand")).toMatchObject({ search: { place: "ghent", text: "Gand" } })
+    // Spaces collapse before the length check, on the page and the API alike.
+    const spaced = `${"a".repeat(50)}  ${"b".repeat(49)}`
+    expect(api(`q=${encodeURIComponent(spaced)}`)).toMatchObject({
+      search: { text: `${"a".repeat(50)} ${"b".repeat(49)}` },
+    })
+    expect(parseQuery({ q: spaced }, PLACES).query.q).toBe(`${"a".repeat(50)} ${"b".repeat(49)}`)
   })
 })

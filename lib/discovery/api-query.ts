@@ -13,6 +13,7 @@ import {
   MAX_PLACE,
   MAX_TEXT,
   NO_FACETS,
+  readText,
   orderOf,
   MAX_BOX_DEG2,
   PAGE_SIZE,
@@ -28,7 +29,8 @@ import {
  * The /api/shops parameters (ticket 15, docs/03 "Search semantics / API"): strict, unlike a page link. Anything unknown,
  * repeated or out of range is an issue that names the parameter and says what it takes, never anything of the server.
  *   place     a gazetteer slug, place name or postal code (at most MAX_PLACE characters)
- *   q         a shop name or alias (ticket 12): at most MAX_TEXT characters, at least two letters or digits
+ *   q         a shop name or alias (ticket 12): at most MAX_TEXT characters, at least two letters or digits; text
+ *             that names a place is the place, as in the Explore box
  *   radiusKm  1–60, or "all"; with a place only; default DEFAULT_SCOPE, as on Explore (D-045)
  *   sort      relevance (default) · distance (needs a place) · name
  *   bbox      west,south,east,north in plain decimal degrees, longitude first; at most 25 square degrees
@@ -75,7 +77,11 @@ const values = z.union([z.string(), z.array(z.string())]).transform((v) => [v].f
 const API_PARAMS = z
   .strictObject({
     place: z.string().trim().min(1).max(MAX_PLACE).optional(),
-    q: z.string().trim().refine(isSearchText).optional(),
+    q: z
+      .string()
+      .transform((t) => t.trim().replace(/\s+/g, " "))
+      .refine(isSearchText)
+      .optional(),
     radiusKm: z.union([z.literal("all"), wholeNumber(MAX_RADIUS_KM)]).optional(),
     sort: z.enum(SORTS).default("relevance"),
     bbox: box.optional(),
@@ -105,6 +111,14 @@ export function parseApiQuery(
   for (const [key, value] of params) {
     const seen = raw[key]
     raw[key] = seen === undefined ? value : [seen, value].flat()
+  }
+  // Ticket 12: text that names a place is that place, as in the Explore box, so `?q=Ghent` answers like Explore.
+  if (typeof raw.q === "string" && raw.place === undefined) {
+    const read = readText(raw.q, places)
+    if (read.place) {
+      raw.place = read.place
+      delete raw.q
+    }
   }
   const parsed = API_PARAMS.safeParse(raw)
   if (!parsed.success) {

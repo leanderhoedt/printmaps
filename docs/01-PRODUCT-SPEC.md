@@ -145,7 +145,7 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
     - Prototype geography (the Ghent OSM extract, D-030) and demo fixtures are never presented as production listing data.
 - **FR-010 MUST:** List mode is fully functional if map tiles are unavailable or user prefers reduced data use; provide meaningful no-JS / slow connection fallback for primary discovery paths where practical.
 - **FR-011 MUST:** Default sort is relevant match, then consistent geography/name-based deterministic tie-breakers. No PREPTA or paying-customer boosting. Document the exact query ranking and use the same backend for map and list.
-  - **With text:** exact name/alias match > name/alias prefix > trigram similarity ≥ 0.3 on name/alias, then distance to the search anchor (place reference point or map centre; precision-aware per D-028), then normalised name, then `id`.
+  - **With text:** exact name/alias match > name/alias prefix > trigram similarity ≥ 0.3 on name/alias (refined by D-056: the start of a word in the name or alias ranks between prefix and trigram), then distance to the search anchor (place reference point or map centre; precision-aware per D-028), then normalised name, then `id`.
   - **Without text:** distance to anchor, then name, then `id`.
   - **This input list is exhaustive.** Claim status, PREPTA relationship, media, completeness, number of declared capabilities and recency are never inputs. Adding an input requires an ADR.
   - The ranking function reads a projection view that does not contain those columns (enforced by test).

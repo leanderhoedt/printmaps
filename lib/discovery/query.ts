@@ -200,6 +200,22 @@ const KNOWN = new Set([
 const TRACKING = /^(utm_[a-z]+|fbclid|gclid|msclkid|mc_cid|mc_eid|ref)$/
 export const MAX_PLACE = 80
 
+/**
+ * The search box's text (ticket 12, FR-006 precedence: place, then name text), for the page and /api/shops alike: a
+ * place it names is that place; other text is a name search, with the places it could also mean. Spaces collapse.
+ */
+export function readText(
+  input: string,
+  places: PlaceNames[],
+): { place?: string; text?: string; suggestions: string[] } {
+  const text = input.trim().replace(/\s+/g, " ")
+  if (!text) return { suggestions: [] }
+  const resolved = text.length <= MAX_PLACE ? findPlace(text, places) : { suggestions: [] }
+  return resolved.place
+    ? { place: resolved.place, suggestions: [] }
+    : { text, suggestions: resolved.suggestions }
+}
+
 /** Reads a query from URL parameters. Never throws: anything it cannot use is dropped and reported. */
 export function parseQuery(
   params: SearchParams,
@@ -214,16 +230,12 @@ export function parseQuery(
       parsed.dropped = true
   }
   let raw = [params.place].flat()[0]?.trim()
-  // Ticket 12: the search box. A place it names is the place (FR-006 precedence: place, then name text); other text
-  // searches names and aliases, with any places it could mean as suggestions.
-  let text = [params.q].flat()[0]?.trim().replace(/\s+/g, " ")
-  if (text && !raw && text.length <= MAX_PLACE) {
-    const resolved = findPlace(text, places)
-    if (resolved.place) [raw, text] = [text, undefined]
-    else parsed.suggestions = resolved.suggestions
-  }
-  if (text && isSearchText(text)) parsed.query.q = text
-  else if (text) parsed.dropped = true
+  // Ticket 12: the search box. With a place in the link, it searches names there.
+  const typed = readText([params.q].flat()[0] ?? "", raw ? [] : places)
+  if (typed.place) raw = typed.place
+  parsed.suggestions = typed.suggestions
+  if (typed.text && isSearchText(typed.text)) parsed.query.q = typed.text
+  else if (typed.text) parsed.dropped = true
   // A scope only means something for a place search; one the page does not offer is reported.
   const scope =
     params.within === undefined ? undefined : SCOPES.find((s) => String(s) === params.within)

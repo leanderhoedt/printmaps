@@ -59,6 +59,32 @@ export async function generateMetadata({ searchParams }: PageProps<"/explore">):
 
 const placeNotice = (template: string, place: string) => around(template, "place").join(place)
 
+/** "… Did you mean Ghent, Gentbrugge?": up to five places the input could mean, each a link to its search. */
+function PlaceSuggestions({
+  lead,
+  slugs,
+  places,
+}: {
+  lead: string
+  slugs: string[]
+  places: { slug: string; name_en: string }[]
+}) {
+  return (
+    <p>
+      {lead}{" "}
+      {slugs.slice(0, 5).map((slug, i) => (
+        <span key={slug}>
+          {i ? ", " : ""}
+          <Link href={exploreHref({ place: slug })} className="font-medium">
+            {places.find((p) => p.slug === slug)?.name_en ?? slug}
+          </Link>
+        </span>
+      ))}
+      ?
+    </p>
+  )
+}
+
 /** Without JavaScript there is no live map: phones get the plain list instead of the shell (ticket 28). */
 const NO_SCRIPT_SHELL = `@media ${PHONE} {
   .results-shell { height: auto; overflow: visible; margin-inline: 0; }
@@ -192,7 +218,11 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   const clear = pills.length
     ? { clearHref: exploreHref(unfiltered) }
     : q
-      ? { clearHref: exploreHref({ ...unfiltered, q: undefined }), clearLabel: m.clearSearch }
+      ? {
+          clearHref: exploreHref({ ...unfiltered, q: undefined }),
+          clearLabel: m.clearSearch,
+          body: m.zeroBodyText,
+        }
       : {}
   // An empty view widens to a view that counts a left-out place again, or doubles; near the widest view a search takes
   // it cannot, and Show all is the way out.
@@ -218,7 +248,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
       filters by. */}
       <ActivityBeacon
         scope="explore"
-        context={place ?? parsed.placeInput ?? ""}
+        context={[place, q, parsed.placeInput].filter(Boolean).join(" ")}
         events={[
           ...(place || q || parsed.placeInput
             ? [["search_performed", total ? "results" : "none"] as const]
@@ -235,7 +265,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
       <p className="t-lede mt-4 max-w-reading max-md:hidden">{m.lede}</p>
       <div className="max-md:flex max-md:flex-wrap max-md:items-end max-md:gap-x-2 max-md:gap-y-3">
         <SearchForm
-          value={anchor?.name_en ?? q ?? parsed.placeInput ?? ""}
+          value={q ?? anchor?.name_en ?? parsed.placeInput ?? ""}
           className="max-md:mt-0 max-md:min-w-0 max-md:flex-1"
         />
         <div className="mt-6 grid gap-3 max-md:contents">
@@ -279,34 +309,16 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
         <div className={cn(band, "mt-2 grid max-w-reading gap-2 text-(length:--fs-small)")}>
           {parsed.dropped ? <p>{m.malformed}</p> : null}
           {parsed.placeInput && parsed.suggestions.length ? (
-            <p>
-              {placeNotice(m.placeAmbiguous, parsed.placeInput)}{" "}
-              {parsed.suggestions.slice(0, 5).map((slug, i) => (
-                <span key={slug}>
-                  {i ? ", " : ""}
-                  <Link href={exploreHref({ place: slug })} className="font-medium">
-                    {places.find((p) => p.slug === slug)?.name_en ?? slug}
-                  </Link>
-                </span>
-              ))}
-              ?
-            </p>
+            <PlaceSuggestions
+              lead={placeNotice(m.placeAmbiguous, parsed.placeInput)}
+              slugs={parsed.suggestions}
+              places={places}
+            />
           ) : parsed.placeInput ? (
             <p>{placeNotice(m.placeUnknown, parsed.placeInput)}</p>
           ) : q && parsed.suggestions.length ? (
             // Ticket 12: text that could also mean a place searches names, and offers the places.
-            <p>
-              {m.textPlaces}{" "}
-              {parsed.suggestions.slice(0, 5).map((slug, i) => (
-                <span key={slug}>
-                  {i ? ", " : ""}
-                  <Link href={exploreHref({ place: slug })} className="font-medium">
-                    {places.find((p) => p.slug === slug)?.name_en ?? slug}
-                  </Link>
-                </span>
-              ))}
-              ?
-            </p>
+            <PlaceSuggestions lead={m.textPlaces} slugs={parsed.suggestions} places={places} />
           ) : null}
         </div>
       ) : null}

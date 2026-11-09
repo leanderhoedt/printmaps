@@ -68,6 +68,7 @@
   "websiteSr": "of {shop} (opens in a new tab)",
   "zeroTitle": "No perfect match.",
   "zeroBody": "Try fewer filters, or suggest a printer we've missed.",
+  "zeroBodyText": "Try another spelling or fewer words, or suggest a printer we've missed.",
   "clear": "Clear filters",
   "clearSearch": "Clear search",
   "resultsLabel": "Search results",

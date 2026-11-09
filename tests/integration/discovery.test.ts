@@ -723,6 +723,11 @@ describe("Text search (ticket 12)", () => {
     )
   })
 
+  it("an exact alias is tier 0: Studio Noord comes first for its former name", async () => {
+    const rows = (await run({ place: "ghent", text: "Atelier Lettera Archief" })).shops
+    expect(rows[0]!.id).toBe(ids.alias)
+  })
+
   it("finds D11 through its alias Démo Imprimerie, with or without the accent (S1, fixture D11)", async () => {
     for (const text of ["Démo Imprimerie", "demo imprimerie", "DEMO IMPRIMERIE"])
       expect((await run({ text })).shops[0], text).toMatchObject({
@@ -775,19 +780,25 @@ describe("Text search (ticket 12)", () => {
       "q=print&place=ghent",
       "q=lettera&place=ghent&sort=name",
       "q=riso&place=ghent&within=all",
+      // Text that names a place is the place, on the page and the API alike (S1 `?q=Ghent`; D12 and D13 place aliases).
+      "q=Ghent",
+      "q=Bruxelles",
+      "q=Antwerpen&within=60",
     ]) {
       const params = new URLSearchParams(link)
       const page = searchFor(parseQuery(Object.fromEntries(params), places).query)
-      const api = parseApiQuery(
-        new URLSearchParams(link.replace("within=all", "radiusKm=all")),
-        places,
-      )
+      const api = parseApiQuery(new URLSearchParams(link.replace("within=", "radiusKm=")), places)
       if (!("search" in api)) throw new Error(JSON.stringify(api))
+      const ids = (await searchShops(page)).shops.map((s) => s.id)
+      expect(ids.length, link).toBeGreaterThan(0)
       expect(
         (await searchShops(api.search)).shops.map((s) => s.id),
         link,
-      ).toEqual((await searchShops(page)).shops.map((s) => s.id))
+      ).toEqual(ids)
     }
+    // `?q=Ghent` is the Ghent search: D01 first, as `?place=ghent`.
+    const ghent = parseApiQuery(new URLSearchParams("q=Ghent"), places)
+    expect(ghent).toMatchObject({ search: { place: "ghent", text: undefined } })
   })
 
   it("the scope counts and a view's city-level notes take the text too", async () => {

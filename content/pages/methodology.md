@@ -20,7 +20,7 @@ With a search text:
 
 1. An exact match on the shop's name or one of its known names.
 2. Then a match on the start of the name or a known name.
-3. Then a match on the start of a word in the name or a known name ("riso" finds "Demo Riso Studio").
+3. Then a match on the start of any word in the name or a known name.
 4. Then names that are similar to the search text (trigram similarity of at least 0.3).
 5. Then distance to the search anchor: the place you searched for, or the centre of the map.
 6. Then the shop's name, and finally a fixed identifier, so equal results always come in the same order.

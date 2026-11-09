@@ -37,6 +37,7 @@ test("/methodology lists every ranking input and the inputs that never count", a
   for (const input of [
     "exact match on the shop's name",
     "start of the name",
+    "start of any word in the name", // ticket 12 (D-056)
     "trigram similarity of at least 0.3",
     "distance to the search anchor",
     "the shop's name, and finally a fixed identifier",
