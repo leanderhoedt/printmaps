@@ -43,5 +43,17 @@
   "profileLive": {
     "subject": "Your print shop profile is live on Print Shop Atlas",
     "body": "The listing of {shop} is now published on Print Shop Atlas.\n\n{link}\n\nSee something wrong? Every listing can be corrected from its page."
+  },
+  "removalReceived": {
+    "subject": "We received your request about {shop}",
+    "body": "Thank you. An editor will check your request about the listing of {shop} within a month at the latest, and email you the decision."
+  },
+  "removalApproved": {
+    "subject": "Your request about {shop}",
+    "body": "An editor approved your request: the listing of {shop} is no longer shown on Print Shop Atlas. Their reason: {reason}"
+  },
+  "removalDeclined": {
+    "subject": "Your request about {shop}",
+    "body": "An editor decided to keep the listing of {shop} on Print Shop Atlas. Their reason: {reason}\n\nIf you think this is wrong, reply to this email."
   }
 }

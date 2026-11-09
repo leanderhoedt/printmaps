@@ -12,7 +12,7 @@ import type { Db } from "@/lib/db/pool"
 import type { Enum } from "@/lib/db/types"
 import { isPublicWebsite, safeExternalUrl } from "@/lib/external-link"
 import type { Outcome } from "@/lib/listings"
-import { correctionReceivedMail } from "@/lib/mail/templates"
+import { correctionReceivedMail, removalReceivedMail } from "@/lib/mail/templates"
 import type { MailTransport } from "@/lib/mail/transport"
 import { format, messages } from "@/lib/messages"
 
@@ -78,7 +78,8 @@ const length = (value: string) => [...value].length
 /** Every error at once, keyed by field (empty when the input is valid). */
 export function reportErrors(input: ReportInput): Partial<Record<ReportErrorField, string>> {
   const errors: Partial<Record<ReportErrorField, string>> = {}
-  const correction = input.kind !== "report_problem"
+  const removal = input.kind === "removal_privacy"
+  const correction = input.kind !== "report_problem" && !removal
   if (correction && !FIELDS.includes(input.field)) errors.field = e.field
   if (correction && (length(input.value) < 1 || length(input.value) > 500)) errors.value = e.value
   // TEST-SEAMS C-XSS and docs/05 (SSRF): a website, and the evidence, only ever a public web address.
@@ -88,7 +89,9 @@ export function reportErrors(input: ReportInput): Partial<Record<ReportErrorFiel
   if (length(input.details) > 1000 || (!correction && length(input.details) < 10))
     errors.details = e.details
   if (input.email && !normalizeEmail(input.email)) errors.email = e.email
-  if (input.notify && !input.email) errors.notify = e.notify
+  // A removal or privacy request is answered by email (FR-052.4), so it needs an address; the receipt goes always.
+  if (removal && !input.email) errors.email = e.emailRequired
+  if (input.notify && !input.email && !removal) errors.notify = e.notify
   return errors
 }
 
@@ -113,7 +116,10 @@ export const APPLIED_FIELDS: readonly ReportField[] = [
   "description",
 ]
 
-const schema = z.object({ shop: z.uuid(), kind: z.enum(["correction", "report_problem"]) })
+const schema = z.object({
+  shop: z.uuid(),
+  kind: z.enum(["correction", "report_problem", "removal_privacy"]),
+})
 
 /** Files a report on a published listing, or says why not. */
 export async function submitReport(
@@ -138,6 +144,7 @@ export async function submitReport(
   if (wait === null) return { status: "failed", input }
   if (wait > 0) return { status: "rate_limited", minutes: Math.ceil(wait / 60), input }
   const correction = parsed.data.kind === "correction"
+  const removal = parsed.data.kind === "removal_privacy"
   const email = input.email ? normalizeEmail(input.email) : null
   const id = randomUUID()
   const value = !correction
@@ -147,8 +154,9 @@ export async function submitReport(
       : input.value
   try {
     await deps.db.query(
-      `insert into public.reports (id, shop_id, kind, field, suggested_value, evidence_url, details)
-       values ($1, $2, $3, $4, $5, $6, $7)`,
+      `insert into public.reports (id, shop_id, kind, field, suggested_value, evidence_url, details,
+                                   requester_email)
+       values ($1, $2, $3, $4, $5, $6, $7, $8)`,
       [
         id,
         shop,
@@ -157,6 +165,7 @@ export async function submitReport(
         value,
         input.evidence ? safeExternalUrl(input.evidence) : null,
         input.details || null,
+        removal ? email : null, // only a removal request keeps its address, for the decision (ticket 61 purges it)
       ],
     )
   } catch (error) {
@@ -171,12 +180,14 @@ export async function submitReport(
       [{ report: id, shop, kind: parsed.data.kind, field: correction ? input.field : null }],
     )
     .catch(() => console.error("Report audit event not written"))
-  if (input.notify && email) {
+  if ((input.notify || removal) && email) {
     // Best effort, as the nomination receipt, and the page never claims it was sent.
     const recipient = await recipientSlot(deps.db, deps.hmacSecret, email)
     const sent =
       recipient === 0
-        ? await deps.transport.send(correctionReceivedMail(email, listing.name))
+        ? await deps.transport.send(
+            (removal ? removalReceivedMail : correctionReceivedMail)(email, listing.name),
+          )
         : {
             ok: false as const,
             reason: recipient === null ? "recipient limit check" : "recipient limit",
@@ -200,6 +211,10 @@ export type StaffReport = {
   details: string | null
   /** An owner's proposal (ticket 48), not a visitor's report. */
   owner: boolean
+  /** A removal or privacy request's due date, when its listing was hidden, and whether the requester waits (47). */
+  dueOn: string | null
+  suppressedAt: string | null
+  wantsNotice: boolean
   status: Enum<"report_status">
   createdAt: string
   decidedAt: string | null
@@ -215,6 +230,7 @@ export async function staffReports(db: Db, staff: Account): Promise<StaffReport[
     const { rows } = await db.query<StaffReport>(
       `select id, shop_id as "shopId", shop_name as "shopName", shop_slug as "shopSlug", kind, field,
               suggested_value as "suggestedValue", evidence_url as "evidenceUrl", details, owner,
+              due_on as "dueOn", suppressed_at as "suppressedAt", wants_notice as "wantsNotice",
               status, created_at as "createdAt", decided_at as "decidedAt",
               decision_reason as reason, internal_note as note, before, after
        from public.staff_reports($1, $2)`,
@@ -279,3 +295,36 @@ export const reportKindLine = (r: Pick<StaffReport, "kind" | "field" | "owner">)
     : r.owner
       ? `${messages.admin.reports.ownerRequest}: ${messages.report.kinds[r.kind]}`
       : messages.report.kinds[r.kind]
+
+// Ticket 47 (FR-052): a removal or privacy request's temporary suppression and its decision notice (migration 0021).
+
+/** Records that the request's listing is hidden while deciding; false when it is no waiting removal request. */
+export async function markSuppressed(db: Db, staff: Account, report: string) {
+  try {
+    await db.query("select public.mark_report_suppressed($1, $2, $3)", [
+      staff.userId,
+      staff.sessionToken,
+      report,
+    ])
+    return true
+  } catch (error) {
+    if (["22023", "42501"].includes((error as { code?: string }).code ?? "")) return false
+    throw error
+  }
+}
+
+/** For a decided removal or privacy request: where the notice goes, and what to tell; null for any other report. */
+export async function removalNotice(db: Db, staff: Account, report: string) {
+  const { rows } = await db.query<{
+    email: string
+    shopName: string
+    suppressed: boolean
+    status: Enum<"report_status">
+    reason: string
+  }>(
+    `select email, shop_name as "shopName", suppressed, status, reason
+     from public.removal_notice($1, $2, $3)`,
+    [staff.userId, staff.sessionToken, report],
+  )
+  return rows[0] ?? null
+}

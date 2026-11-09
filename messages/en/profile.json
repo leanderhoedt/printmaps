@@ -59,5 +59,6 @@
   "logClaim": "Claim approved",
   "logClaimBody": "An editor approved the owner's claim.",
   "suggestAsk": "Something wrong or out of date?",
-  "suggestLink": "Suggest a correction"
+  "suggestLink": "Suggest a correction",
+  "removalLink": "Request removal or a privacy change"
 }

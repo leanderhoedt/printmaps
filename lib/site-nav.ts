@@ -15,6 +15,7 @@ export const FOOTER_NAV: NavItem[] = [
   { href: "/methodology", label: messages.footer.methodology },
   { href: "/methodology#corrections", label: messages.footer.corrections },
   { href: "/press", label: messages.footer.press },
+  { href: "/removal", label: messages.footer.removal }, // ticket 47 (FR-052.1)
 ]
 /** The "For shop owners" button (COMPONENT-STATES §6): owner sign-in (ticket 07). */
 export const OWNER_CTA: NavItem | undefined = { href: "/login", label: messages.nav.owners }

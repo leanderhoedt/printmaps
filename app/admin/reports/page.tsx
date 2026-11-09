@@ -47,6 +47,11 @@ function Group({
               </Link>
               <ReviewBadge status={r.status} />
               <p className="text-(length:--fs-small)">{reportKindLine(r)}</p>
+              {r.dueOn && r.status === "pending" ? (
+                <p className="text-(length:--fs-small) font-semibold">
+                  {format(m.due, { date: r.dueOn })}
+                </p>
+              ) : null}
               <p className="text-(length:--fs-small) text-muted-foreground">
                 {format(m.received, { date: r.createdAt.slice(0, 10) })}
               </p>

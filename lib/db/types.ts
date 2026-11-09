@@ -12,7 +12,7 @@ export const ENUMS = {
   submission_status: ["pending", "approved", "rejected"],
   claim_role: ["owner", "manager", "employee", "other"],
   claim_request_status: ["pending", "approved", "rejected"],
-  report_kind: ["correction", "report_problem"],
+  report_kind: ["correction", "report_problem", "removal_privacy"],
   report_field: [
     "name",
     "website",

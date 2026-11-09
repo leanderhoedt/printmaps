@@ -16,7 +16,7 @@ import { APPLIED_FIELDS, fieldLabel, reportKindLine, staffReports } from "@/lib/
 import { backLink, band, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
-import { decideReportAction } from "../actions"
+import { decideReportAction, hideListingAction } from "../actions"
 
 // Ticket 38 (FR-021, FR-035; spec §8 scenario 4; TEST-SEAMS S2 C-XSS): one report as sent and the decision, with a reason and an optional internal note. Approving a
 // correction of the name, website, postal code or description applies it; a decided report shows its decision and, for
@@ -64,6 +64,11 @@ export default async function ReportPage({
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-muted-foreground">
         <ReviewBadge status={report.status} />
         <span>{format(m.received, { date: report.createdAt.slice(0, 10) })}</span>
+        {report.dueOn && report.status === "pending" ? (
+          <span className="font-semibold text-foreground">
+            {format(m.due, { date: report.dueOn })}
+          </span>
+        ) : null}
       </div>
 
       {done ? (
@@ -116,6 +121,31 @@ export default async function ReportPage({
           </div>
         </section>
 
+        {report.kind === "removal_privacy" && report.status === "pending" ? (
+          <section aria-labelledby="hide-title" className={cn(panel, "grid gap-3 p-6")}>
+            <h2 id="hide-title" className="t-h3">
+              {m.hideTitle}
+            </h2>
+            {report.wantsNotice ? (
+              <p className="text-(length:--fs-small)">{m.wantsNotice}</p>
+            ) : null}
+            {report.suppressedAt ? (
+              <p className="font-semibold">
+                {format(m.hidden, { date: report.suppressedAt.slice(0, 10) })}
+              </p>
+            ) : (
+              <form action={hideListingAction} className="grid justify-items-start gap-3">
+                <input type="hidden" name="report" value={report.id} />
+                <input type="hidden" name="shop" value={report.shopId} />
+                <p className="text-(length:--fs-small)">{m.hideHelp}</p>
+                <Button type="submit" variant="destructive">
+                  {m.hide}
+                </Button>
+              </form>
+            )}
+          </section>
+        ) : null}
+
         <section aria-labelledby="decision-title" className={cn(panel, "p-6")}>
           <h2 id="decision-title" className="t-h3">
             {m.decisionTitle}
@@ -123,11 +153,13 @@ export default async function ReportPage({
           {report.status === "pending" ? (
             <>
               <p className="mt-2 text-(length:--fs-small)">
-                {!applies
-                  ? m.acknowledges
-                  : CONTACT_FIELDS.includes(report.field ?? "")
-                    ? m.appliesContact
-                    : m.applies}
+                {report.kind === "removal_privacy"
+                  ? m.removalApplies
+                  : !applies
+                    ? m.acknowledges
+                    : CONTACT_FIELDS.includes(report.field ?? "")
+                      ? m.appliesContact
+                      : m.applies}
               </p>
               <form action={decideReportAction} className="mt-5 grid gap-5">
                 <input type="hidden" name="report" value={report.id} />

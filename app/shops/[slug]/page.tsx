@@ -321,6 +321,15 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
                 {m.suggestLink}
               </Link>
             </p>
+            {/* Ticket 47 (FR-052.1): a removal or privacy request is two interactions away, this link and Send. */}
+            <p className="mt-3 text-(length:--fs-small)">
+              <Link
+                href={`/report/${shop.id}?kind=removal_privacy`}
+                className={cn("inline-flex min-h-11 items-center", underlineLink)}
+              >
+                {m.removalLink}
+              </Link>
+            </p>
           </section>
         </div>
 

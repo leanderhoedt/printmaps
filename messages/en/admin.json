@@ -335,7 +335,12 @@
     "done": {
       "approved": "Approved.",
       "applied": "Approved and applied: the listing shows the new value now.",
-      "rejected": "Rejected. Nothing changed."
+      "rejected": "Rejected. Nothing changed.",
+      "hidden": "The listing is hidden while you decide.",
+      "removalApproved": "Approved. The listing is hidden, and the requester was emailed the decision.",
+      "removalRejected": "Rejected. The listing is public again if it was hidden, and the requester was emailed the decision.",
+      "removalApprovedQuiet": "Approved. The listing is hidden. The email to the requester could not be sent.",
+      "removalRejectedQuiet": "Rejected. The email to the requester could not be sent."
     },
     "errors": {
       "conflict": "Someone decided this report a moment ago. Its decision is below.",
@@ -344,6 +349,14 @@
       "stale": "Its author no longer manages this listing, so it can’t be applied. Reject it.",
       "needs_both": "The listing holds another contact detail that the owner didn’t give, and both are shown under one permission. Approve this once the owner has sent both, or reject it."
     },
-    "ownerRequest": "Owner’s request"
+    "ownerRequest": "Owner’s request",
+    "due": "Due {date}",
+    "hidden": "Listing hidden while deciding, since {date}",
+    "wantsNotice": "The requester waits for the decision by email.",
+    "hideTitle": "Hide the listing while deciding",
+    "hideHelp": "Suppresses the listing at once, as a suppression does: it answers like a listing that never existed. Rejecting the request restores it.",
+    "hide": "Hide the listing",
+    "hideReason": "Hidden while deciding a removal or privacy request",
+    "removalApplies": "Approving removes the listing (it stays hidden, or is hidden now); rejecting keeps it (and restores it if it was hidden). Either way the requester is emailed your reason, never an internal note."
   }
 }

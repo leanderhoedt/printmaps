@@ -35,7 +35,7 @@ export function ReportForm({
   kind: initialKind = "correction",
 }: {
   shop: { id: string; slug: string }
-  kind?: "correction" | "report_problem"
+  kind?: "correction" | "report_problem" | "removal_privacy"
 }) {
   const [state, action, pending] = useActionState(report, { status: "idle" } as ReportState)
   const input: Partial<ReportInput> = "input" in state ? state.input : {}
@@ -54,7 +54,9 @@ export function ReportForm({
         <h2 ref={heading} tabIndex={-1} className="t-h2">
           {m.receivedTitle}
         </h2>
-        <p className="t-lede">{m.receivedBody}</p>
+        <p className="t-lede">
+          {kind === "removal_privacy" ? m.receivedBodyRemoval : m.receivedBody}
+        </p>
         <Link href={`/shops/${shop.slug}`} className={`text-link ${underlineLink}`}>
           {m.backToProfile}
         </Link>
@@ -64,6 +66,7 @@ export function ReportForm({
   const errors: Partial<Record<ReportErrorField, string>> =
     state.status === "invalid" ? state.errors : {}
   const correction = kind === "correction"
+  const removal = kind === "removal_privacy" // ticket 47: answered by email, so the address is required
   return (
     <form action={action} className="mt-8 grid max-w-reading gap-6" noValidate>
       <input type="hidden" name="shop" value={shop.id} />
@@ -155,7 +158,7 @@ export function ReportForm({
       <Field
         id="details"
         label={m.detailsLabel}
-        hint={correction ? undefined : m.detailsHintProblem}
+        hint={correction ? undefined : removal ? m.detailsHintRemoval : m.detailsHintProblem}
         error={errors.details}
       >
         {(aria) => (
@@ -169,19 +172,25 @@ export function ReportForm({
           />
         )}
       </Field>
-      <Field id="email" label={m.emailLabel} error={errors.email}>
+      <Field
+        id="email"
+        label={removal ? m.emailLabelRemoval : m.emailLabel}
+        hint={removal ? m.emailHintRemoval : undefined}
+        error={errors.email}
+      >
         {(aria) => (
           <Input
             {...aria}
             name="email"
             type="email"
             autoComplete="email"
+            required={removal}
             maxLength={254}
             defaultValue={input.email}
           />
         )}
       </Field>
-      <div className="grid gap-1">
+      <div className={removal ? "hidden" : "grid gap-1"}>
         <Label className={checkboxLabel}>
           {/* A new key remounts the box with what was sent, so a tick survives an error (see the nomination form). */}
           <Checkbox
