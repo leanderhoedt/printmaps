@@ -1868,3 +1868,26 @@ Content: ticket 48 (`.scratch/atlas-v1/issues/48-owner-dashboard-reviewed-edits.
 | No contact withdrawal; `/dashboard` outage answer; the 403 is path-based | Low | Recorded above |
 
 Changed tests: new `tests/integration/owners.test.ts` (12), new `tests/e2e/dashboard.spec.ts` (3, every project), new `tests/e2e/owner-publishing.spec.ts` (1, `publishing`), `tests/e2e/claim-decisions-publishing.spec.ts` (the approval count), `tests/integration/reports.test.ts` (the audit's owner flag), `db/tests/public_access.test.sql` (the roles' grants).
+
+## t55-share-kit
+
+Content: ticket 55 (`.scratch/atlas-v1/issues/55-owner-share-kit.md`), the owner's priority line "PREPTA owner tools and analytics".
+
+- `/dashboard/shops/[id]/share` (linked from the owner page):
+  - previews ticket 45's three share images of the published listing exactly as they download;
+  - links each download, counted by the beacon;
+  - offers the profile link to copy;
+  - has no PREPTA or marketing opt-in;
+  - says so when the listing is not public.
+- The Proxy's owner check covers the path. `requireOwnerShop` (`lib/owners.ts`) is the owner pages' shared preamble.
+- The profile's download link is now the shared `ShareImageLink`.
+
+| Field | Value |
+|---|---|
+| Commits | `2683632` (build); `fce33bd` (layout, budget); `8975a46` (review fixes); this records commit |
+| Checks (2026-11-09, Claude, Node 24.14.1) | After the review fixes: `pnpm format:check`, `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0 (369 unit, the token hygiene rule included); `pnpm test:integration` for owners and reports 0 (28); `pnpm budget` 0. E2E for the share kit, dashboard, share images and share specs on every project (`--no-deps`): 87 passed, 9 skipped by their project rules. Full e2e on `fce33bd` (`pnpm test:e2e`, 5.1 min): 1022 passed, 0 failed. Since then: the grid's breakpoints, the shared link and owner preamble, copy and tests, all covered by the specs above |
+| JS budget (docs/06) | `/dashboard/shops/[id]/share` recorded with `--update` (195.1 kB gzip; no client code of its own) |
+| Review | Two axes, one pass. One high, fixed: `sm:` is not a brand breakpoint, so the "two columns" fix generated nothing and the token hygiene test would fail (my unit run came before that edit); now one column, two from md, three from xl. Medium fixed: the unpublished, signed-out and keyboard states were untested. Lows fixed: "yet" for a suppressed listing; the copy-failure toast's "select it below" (the link is now below and selectable); the beacon assertion counted other projects' exports (now this click's request body); the download link duplicated from the profile (shared `ShareImageLink`); a size label read three times; the copied owner-page preamble (`requireOwnerShop`); heading styles; terse names; COPY entries. Kept: `max-h-[60vh]` as on the admin social preview |
+| Landed | By `but land t55-share-kit --yes` after `but pull --check` |
+
+Changed tests: new `tests/e2e/share-kit.spec.ts` (3, every project).

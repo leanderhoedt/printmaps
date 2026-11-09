@@ -405,7 +405,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 52 | CSV import: preview and validation (dry run) | D | M | ready-for-agent | 16, 37 |
 | 53 | Private claim evidence documents | D | M | ready-for-agent | 33 |
 | 54 | Approved media on profiles with credit and allowed-use checks | D | M | ready-for-agent | 09, 50 |
-| 55 | Owner share kit in the dashboard | D | S | ready-for-agent | 45, 48 |
+| 55 | Owner share kit in the dashboard | D | S | done | 45, 48 |
 | 56 | PREPTA resource panel for shop owners | D | S | ready-for-agent | 44, 48 |
 | 57 | CSV import: approve with provenance and roll back by batch | D | M | ready-for-agent | 25, 52 |
 | 58 | Admin reporting and the stale-records queue | D | M | ready-for-agent | 32, 47, 57 |
