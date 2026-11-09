@@ -138,6 +138,13 @@ export default async function OwnerShopPage({
               <Link href={`/shops/${shop.slug}`} className={cn("text-link", underlineLink)}>
                 {m.viewProfile}
               </Link>
+              {/* Ticket 55: the share images, previewed and downloaded. */}
+              <Link
+                href={`/dashboard/shops/${shop.id}/share`}
+                className={cn("text-link", underlineLink)}
+              >
+                {m.shareKitLink}
+              </Link>
             </section>
           ) : null}
           {/* Ticket 56: the labelled, optional PREPTA resource panel goes here. */}

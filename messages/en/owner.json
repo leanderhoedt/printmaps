@@ -60,5 +60,11 @@
   "forbiddenTitle": "This listing isn’t yours to manage.",
   "forbiddenBody": "Only a listing’s approved owner can manage it here. If it’s your shop, claim it from its profile.",
   "signedInLink": "Your shops",
-  "contactNote": "Your profile shows both contact details under one permission, and one on file isn’t from you yet. Send your email and your phone, and an editor shows them together."
+  "contactNote": "Your profile shows both contact details under one permission, and one on file isn’t from you yet. Send your email and your phone, and an editor shows them together.",
+  "shareKitLink": "Open your share kit",
+  "shareKitTitle": "Share kit",
+  "shareKitLede": "Download your profile’s images for social media, your website or a newsletter. Each is made only from your public listing, exactly as visitors see it, and needs no PREPTA sign-up.",
+  "shareKitUnpublished": "Your listing isn’t published yet, so it has no share images.",
+  "previewAlt": "Share image for {shop}, {size}: a preview of the file you download",
+  "backToShop": "Back to {shop}"
 }
