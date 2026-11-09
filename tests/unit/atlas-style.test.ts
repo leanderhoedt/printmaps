@@ -6,6 +6,7 @@ import {
   STREET_ATTRIBUTION,
   STREET_ZOOM,
   type MapTokens,
+  townName,
 } from "../../lib/map/atlas-style"
 
 // Ticket 11 (DESIGN-TOKENS "Map tokens", ADR-0006): the development basemap is the Printed Atlas style over public-domain
@@ -103,5 +104,40 @@ describe("atlasStyle", () => {
     const style = atlasStyle(TOKENS)
     expect(style.sources.streets).toBeUndefined()
     expect(style.layers.every((l) => !("maxzoom" in l) || l.maxzoom === undefined)).toBe(true)
+  })
+})
+
+describe("townName (owner ruling, 2026-11-09)", () => {
+  it("names a town in the page's language where the data has it, its own name beneath, never invented", () => {
+    const own = ["get", "name"]
+    for (const locale of ["en", "nl", "fr"]) {
+      const named = ["coalesce", ["get", `name:${locale}`], own]
+      expect(townName(locale)).toEqual([
+        "case",
+        ["==", named, own],
+        own,
+        ["format", named, {}, "\n", {}, own, { "font-scale": 0.75 }],
+      ])
+    }
+    // Any other language: the town's own name only, never English by default.
+    expect(townName("de")).toEqual(own)
+    expect(townName("")).toEqual(own)
+  })
+
+  it("is what the town layer draws, for the page's language", () => {
+    const places = atlasStyle(TOKENS, { ...STREETS, locale: "fr" }).layers.find(
+      (l) => l.id === "s-places",
+    )
+    expect((places as { layout: Record<string, unknown> }).layout["text-field"]).toEqual(
+      townName("fr"),
+    )
+    // Streets and neighbourhoods keep their own names in every language.
+    for (const id of ["s-street-names", "s-neighbourhoods"]) {
+      const layer = atlasStyle(TOKENS, { ...STREETS, locale: "fr" }).layers.find((l) => l.id === id)
+      expect((layer as { layout: Record<string, unknown> }).layout["text-field"]).toEqual([
+        "get",
+        "name",
+      ])
+    }
   })
 })

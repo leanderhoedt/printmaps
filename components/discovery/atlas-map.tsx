@@ -58,10 +58,14 @@ const STYLE_URL = process.env.NEXT_PUBLIC_MAP_STYLE_URL
  * Printed Atlas style draws streets and their names from STREET_ZOOM; without it, the sheet alone.
  */
 const TILES_URL = process.env.NEXT_PUBLIC_MAP_TILES_URL
-/** Where the street names' glyphs are: served with the site (public/map/fonts, OFL). */
+/** Where the street names' glyphs are (served with the site, public/map/fonts, OFL), and the page's language. */
 const streets = (): Streets | undefined =>
   TILES_URL
-    ? { tiles: TILES_URL, glyphs: `${location.origin}/map/fonts/{fontstack}/{range}.pbf` }
+    ? {
+        tiles: TILES_URL,
+        glyphs: `${location.origin}/map/fonts/{fontstack}/{range}.pbf`,
+        locale: document.documentElement.lang,
+      }
     : undefined
 /** List and map side by side (the lg breakpoint, app/explore/page.tsx). */
 const SIDE_BY_SIDE = "(min-width: 1024px)"

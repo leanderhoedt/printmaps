@@ -38,8 +38,29 @@ export const MAP_TOKEN_VARS: Record<keyof MapTokens, string> = {
   ink: "--ink",
 }
 
-/** Street tiles (ticket 22): a TileJSON URL of the Protomaps basemap schema (v4), and where the label glyphs are. */
-export type Streets = { tiles: string; glyphs: string }
+/**
+ * Street tiles (ticket 22): a TileJSON URL of the Protomaps basemap schema (v4), where the label glyphs are, and the
+ * page's language, for town names.
+ */
+export type Streets = { tiles: string; glyphs: string; locale?: string }
+/** The languages a town may be named in besides its own name (Belgium's, and the site's English). */
+export const NAME_LOCALES = ["en", "nl", "fr"] as const
+/**
+ * A town's name (owner ruling, 2026-11-09): in the page's language where OpenStreetMap has it ("Ghent" on an English
+ * page), with its own name beneath when that differs ("Gent"); otherwise its own name alone. Never a translation of our
+ * own; any other language falls back to the town's own name.
+ */
+export function townName(locale = "en"): ExpressionSpecification {
+  const own: ExpressionSpecification = ["get", "name"]
+  if (!(NAME_LOCALES as readonly string[]).includes(locale)) return own
+  const named: ExpressionSpecification = ["coalesce", ["get", `name:${locale}`], own]
+  return [
+    "case",
+    ["==", named, own],
+    own,
+    ["format", named, {}, "\n", {}, own, { "font-scale": 0.75 }],
+  ]
+}
 /**
  * From this zoom the street tiles draw (covering the sheet) and name places, so the sheet's HTML names give way. Below
  * it the Natural Earth sheet alone: z7–11 tiles would be most of a session's bytes for little a sheet does not show
@@ -73,7 +94,7 @@ const width = (stops: [number, number][]) =>
   ["interpolate", ["exponential", 1.6], ["zoom"], ...stops.flat()] as ExpressionSpecification
 
 /** The street layers over the sheet, in drawing order. */
-function streetLayers(t: MapTokens): LayerSpecification[] {
+function streetLayers(t: MapTokens, locale?: string): LayerSpecification[] {
   const tiles = { source: STREET_SOURCE, minzoom: STREET_ZOOM } as const
   const kind = (...kinds: string[]): FilterSpecification => [
     "in",
@@ -235,8 +256,8 @@ function streetLayers(t: MapTokens): LayerSpecification[] {
       "source-layer": "places",
       filter: kind("locality"),
       layout: {
-        // Towns by their English name where OpenStreetMap has one, as the site names them (Ghent, Brussels).
-        "text-field": ["coalesce", ["get", "name:en"], ["get", "name"]],
+        // Streets and neighbourhoods keep their own names; towns are named in the page's language too (townName).
+        "text-field": townName(locale),
         "text-font": MEDIUM,
         "text-size": ["interpolate", ["linear"], ["zoom"], 11, 12, 15, 16],
         "text-max-width": 8,
@@ -386,7 +407,7 @@ export function atlasStyle(t: MapTokens, streets?: Streets): StyleSpecification 
     layers: streets
       ? [
           ...layers.filter((l) => l.id !== "grat" && l.id !== "borders"),
-          ...streetLayers(t),
+          ...streetLayers(t, streets.locale),
           ...layers.filter((l) => l.id === "grat" || l.id === "borders"),
         ]
       : layers,
