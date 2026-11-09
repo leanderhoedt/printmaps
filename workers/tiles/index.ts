@@ -33,10 +33,12 @@ class MissingArchive extends Error {}
 
 /** An archive in the bucket, read in ranges; a changed archive (another ETag) is read afresh by PMTiles. */
 class R2Source implements Source {
-  constructor(
-    private bucket: Bucket,
-    private key: string,
-  ) {}
+  bucket: Bucket
+  key: string
+  constructor(bucket: Bucket, key: string) {
+    this.bucket = bucket
+    this.key = key
+  }
   getKey = () => this.key
   async getBytes(offset: number, length: number, _signal?: AbortSignal, etag?: string) {
     const object = await this.bucket.get(this.key, {

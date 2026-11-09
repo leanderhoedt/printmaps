@@ -20,6 +20,16 @@ const nextConfig: NextConfig = {
   // (ticket 04). Next.js has loaded .env.local before it reads this file.
   env: { DEMO_MODE: process.env.DEMO_MODE ?? "", CONTACT_EMAIL: process.env.CONTACT_EMAIL ?? "" },
   cacheComponents: true,
+  // D-057 privacy: other sites (the tile host, a shop's website) learn the atlas's origin at most, never a page's path
+  // or its search. Browsers default to this; set so that none does otherwise.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [{ key: "Referrer-Policy", value: "strict-origin-when-cross-origin" }],
+      },
+    ]
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

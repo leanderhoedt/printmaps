@@ -10,8 +10,9 @@ Earth development sheet (`lib/map/atlas-style.ts`), `NEXT_PUBLIC_MAP_STYLE_URL` 
 **Protomaps, self-hosted:** a Belgium extract (z0–15) of the daily Protomaps planet build, stored in Cloudflare R2 and
 served as TileJSON plus z/x/y tiles by the Protomaps Worker on a tiles subdomain; Benelux when NL/LU launch.
 
-- **Cost:** $0/month at 1k and 10k map sessions, about $5 at 100k (Workers Paid, worth having from launch because the
-  free plan caps at 100k requests a day). MapTiler: $30 at 1k and 10k, about $705 at 100k. [estimate]
+- **Cost:** about $5/month at 1k, 10k and 100k map sessions: Protomaps' Cloudflare deployment typically needs the
+  Workers Paid plan ($5/month) from the start (**owner correction of 2026-11-09**; this page first said $0 up to 10k).
+  MapTiler: $30 at 1k and 10k, about $705 at 100k. [estimate]
 - **Terms:** Protomaps tiles are an ODbL produced work (one visible OSM credit); styles CC0, code BSD-3. MapTiler Free
   is non-commercial only (Terms §1.2), shows a logo and pauses at its limit; server-side caching is forbidden (§7.2).
   [source]
@@ -58,8 +59,8 @@ with 10M requests included. A cached tile still runs the Worker.
 
 | Sessions/month | Protomaps (R2 + Worker) | MapTiler (Flex, plain MapLibre) |
 |---|---|---|
-| 1,000 | $0 | $30 (Free fits the quota but is non-commercial) |
-| 10,000 | $0 | $30 |
+| 1,000 | $5 (Workers Paid) | $30 (Free fits the quota but is non-commercial) |
+| 10,000 | $5 | $30 |
 | 100,000 | ≈ $5 | ≈ $705 ($30 + 4.5M × $0.15/1k) |
 
 Other ways to serve Protomaps, not recommended: direct `pmtiles://` range reads from R2 ($0 but no edge cache, ≥ 500 ms
@@ -73,8 +74,9 @@ Handler range-reading the archive (about $75/month at 100k).
   fork must not use the Protomaps name. Required credit:
   `© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>` (Protomaps credit optional), visible without
   interaction; the current non-compact attribution control complies.
-- **Glyphs:** Noto Sans (SIL OFL) from protomaps/basemaps-assets; Latin ranges suffice for Benelux. IBM Plex has a
-  Reserved Font Name, so converted Plex glyphs would need another name.
+- **Glyphs:** Noto Sans (SIL OFL 1.1) from protomaps/basemaps-assets; Latin ranges suffice for Benelux. IBM Plex Sans is
+  under the SIL OFL 1.1 too and may be used commercially; Noto is kept because its glyph ranges are ready-made (owner,
+  2026-11-09). Licences in full: `docs/operations/MAP-LICENSES.md`.
 - **Share-alike:** shop data stays in its own source, never merged into the OSM archive.
 - **MapTiler:** `© MapTiler © OpenStreetMap contributors` on every plan, plus the logo on Free; removing the MapTiler
   credit needs written permission (§5.4).

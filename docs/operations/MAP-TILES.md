@@ -1,17 +1,20 @@
 # Map tiles
 
 Ticket 22 (FR-009 map quality, FR-047, DP-16). How the map gets its streets, in development and in production. The
-choice and its evidence: `docs/review/evidence/22-basemap/TILE-OPTIONS.md`. The production host waits for the owner
-(D-057).
+choice and its evidence: `docs/review/evidence/22-basemap/TILE-OPTIONS.md`; licences, what the tile host receives and
+what is logged: `MAP-LICENSES.md`. The owner approved the production design (D-057, 2026-11-09); its infrastructure is
+not provisioned yet (below).
 
 ## How the map draws
 
 - Below zoom 11 (`STREET_ZOOM`, `lib/map/atlas-style.ts`): the Natural Earth sheet only, served from `/map` (public
   domain), with HTML labels for countries and cities. No tile is loaded.
 - From zoom 11, when `NEXT_PUBLIC_MAP_TILES_URL` is set: the street tiles of the Protomaps basemap schema (v4, from
-  OpenStreetMap, ODbL) draw land, water, parks, buildings (from zoom 14), roads by class and restrained names (towns in
-  English where OpenStreetMap has it, neighbourhoods in small capitals from zoom 13, street names along the line from
-  zoom 14), all in the map tokens of DESIGN-TOKENS, light and dark. The sheet's own roads, rivers, rail and towns give
+  OpenStreetMap, ODbL) draw land, water, parks, buildings (from zoom 14), roads by class and restrained names, all in
+  the map tokens of DESIGN-TOKENS, light and dark. Towns are named in the page's language (English, Dutch or French)
+  where OpenStreetMap has that name, with their own name beneath when it differs ("Ghent" over "Gent"), and by their
+  own name alone otherwise; no name is translated by us (`townName`, owner ruling of 2026-11-09). Neighbourhoods (small
+  capitals, from zoom 13) and streets (along the line, from zoom 14) keep their own names. The sheet's own roads, rivers, rail and towns give
   way there.
 - Glyphs: Noto Sans Regular and Medium, Latin ranges only, served from `/map/fonts` (SIL OFL, `public/map/fonts/OFL.txt`,
   from protomaps/basemaps-assets). No sprite.
@@ -19,23 +22,26 @@ choice and its evidence: `docs/review/evidence/22-basemap/TILE-OPTIONS.md`. The 
 - Outage: a failing street tile or TileJSON leaves the sheet underneath (it is drawn at every zoom; the tiles' opaque
   land covers it where they draw), with its own place names back; the map stays ready, the list unchanged, and the
   first failure is logged once (`console.warn`) for operations (`tests/e2e/basemap.spec.ts`).
-- Fonts: street labels use Noto Sans, not the brand's Plex Sans (D-057 explains; the HTML names of the sheet keep Plex).
+- Fonts: street labels use Noto Sans (kept by the owner, D-057); the HTML names of the sheet keep Plex Sans.
 - A provider's own complete style (for example MapTiler) can replace all this through `NEXT_PUBLIC_MAP_STYLE_URL`; not
   recommended (TILE-OPTIONS.md).
 
 ## Development
 
 1. Install the go-pmtiles CLI (github.com/protomaps/go-pmtiles releases; verify the asset's SHA-256 digest).
-2. Extract Belgium (about 2 minutes, 1.3 GB; retry on a network timeout):
+2. Extract Belgium (about 2 minutes, about 1.2 GB; retry on a network timeout):
 
    ```sh
-   pmtiles extract https://build.protomaps.com/<YYYYMMDD>.pmtiles tiles/belgium.pmtiles \
-     --bbox=2.5,49.45,6.45,51.55 --maxzoom=15
+   pmtiles extract https://build.protomaps.com/<YYYYMMDD>.pmtiles tiles/belgium-<YYYYMMDD>.pmtiles \
+     --bbox=2.5,49.45,6.45,51.55 --minzoom=11 --maxzoom=15
    ```
+
+   From zoom 11 only: the map draws no tile lower, and the build's lower zooms carry ESA WorldCover (CC BY 4.0) that the
+   atlas then never serves (MAP-LICENSES.md).
 
    Keep `tiles/` outside the repository (the archive is never committed).
 3. Serve it: `pmtiles serve tiles --port 8081 --cors "*" --public-url http://localhost:8081`.
-4. Build with `NEXT_PUBLIC_MAP_TILES_URL=http://localhost:8081/belgium.json` (read at build time), then `pnpm start`.
+4. Build with `NEXT_PUBLIC_MAP_TILES_URL=http://localhost:8081/belgium-<YYYYMMDD>.json` (read at build time), then `pnpm start`.
 
 The e2e build points at `/e2e-tiles/streets.json`, which `tests/e2e/fixtures.ts` answers with empty tiles, so no test
 depends on map data. To run the map suites against real tiles, serve the extract (step 3) and run
@@ -47,17 +53,71 @@ outage test then cuts the real tile server). The evidence screenshots in `docs/r
 A deployment's build needs an https tile source (`lib/map/basemap-config.ts`, run by `next.config.ts`), so no
 deployment ships a map that is blank at street zoom.
 
-## Production (recommended; needs the owner's approval, D-057)
+## Production (approved by the owner, D-057; not provisioned)
 
-- Storage: the extract in a Cloudflare R2 bucket under a dated name (`belgium-<date>.pmtiles`; Benelux when NL and LU
-  launch).
-- Serving: the Protomaps Cloudflare Worker (`protomaps/PMTiles/serverless/cloudflare`) on a tiles subdomain of the
-  atlas's domain, with `ALLOWED_ORIGINS` set to the site, a long `CACHE_CONTROL`, and a rate-limit rule. It answers
-  TileJSON and z/x/y tiles: `NEXT_PUBLIC_MAP_TILES_URL=https://tiles.<domain>/belgium-<date>.json`.
-- Cost (estimate): $0/month up to about 2,000 map sessions a day on Workers Free; the $5/month Workers Paid plan from
-  launch, so a busy day cannot pause the tiles.
-- Refresh: monthly or quarterly, re-extract, upload under a new dated name, rebuild with the new URL, delete the old
-  archive after the cache TTL. Pin tiles v4 (the next breaking release renames road kinds).
-- Privacy: tile requests carry the visitor's IP to Cloudflare, which already serves Turnstile (D-037). The privacy
-  notice today says no map provider receives the address: it must name the tiles host before launch (D-057 release
-  blocker, D-010).
+### The tile Worker
+
+`workers/tiles/index.ts` (configuration `workers/tiles/cloudflare.config.ts`, tests `tests/unit/tile-worker.test.ts`):
+
+- `GET /<archive>.json`: TileJSON for `<archive>.pmtiles` in the bucket (tiles URL, zooms, bounds, layers, the
+  OpenStreetMap credit). `GET /<archive>/<z>/<x>/<y>.mvt`: one tile, decompressed (the edge compresses it for the
+  browser); 204 where the extract has no tile, 404 for an unknown archive or an impossible tile.
+- **Ranged reads:** each answer reads only the archive's header, directories and the one tile from R2, with the ETag
+  of the archive it first read as a precondition; a replaced object is read afresh. Headers and directories stay in
+  memory per isolate.
+- **Caching and versions:** the archive's name carries its build date (`belgium-20261109`), so every answer is
+  immutable (`public, max-age=31536000, immutable`) and the edge caches it (Cache API, on the tiles domain only; not
+  on workers.dev). The cache key is the path alone: a query string never bypasses or reaches the cache.
+- **CORS:** browsers may use the tiles only from `ALLOWED_ORIGINS` (the site's origins); another site's page gets 403.
+  A request without an Origin (a health check) is served.
+- **Failure:** a storage error answers 503 with `no-store` and `retry-after`, logs the archive and tile only, and is
+  never cached. The map keeps its sheet and the list (ticket 22's outage path).
+- **Privacy:** no per-request logs (Workers Logs off); nothing about a visitor is cached (MAP-LICENSES.md).
+
+Verified so far: the unit tests against a one-tile ODbL extract of central Ghent (`tests/fixtures/tiles`), through
+stand-ins for R2 and the edge cache. **Not verified yet:** the Worker in workerd and at Cloudflare's edge (cache hits,
+latency, compression). `cf dev` needs a Vite or Wrangler dev server, which the project does not add; the edge needs
+the account (below).
+
+### Provisioning (blocked: the account)
+
+The only Cloudflare login on this machine belongs to another organisation; nothing was created there or anywhere
+(owner condition: dedicated Print Shop Atlas resources only, ownership verified before any change). Once the owner
+signs the CLI in to the Print Shop Atlas account (`! cf auth login`, then `cf auth whoami` names it) or provides a
+scoped API token for it:
+
+1. Check the account's name, and that no `print-shop-atlas-tiles` bucket or Worker exists; never reuse or overwrite one.
+2. Subscribe the account to Workers Paid ($5/month) unless it is already; set billing notifications where Cloudflare
+   offers them (they warn; they do not cap spending). Expected total: about $5/month (below).
+3. Create the bucket `print-shop-atlas-tiles`; upload `belgium-<YYYYMMDD>.pmtiles` (about 1.2 GB: a multipart upload
+   through R2's S3 API, since `cf r2 objects put` stops at 300 MB).
+4. Deploy the Worker from `workers/tiles` with `TILES_ALLOWED_ORIGINS` set to the site's origins: a workers.dev preview
+   first, for the TileJSON and a tile; `tiles.<domain>` once the domain is decided (production DNS needs the owner's
+   separate approval).
+5. Verify on the tiles domain: a repeated request answers `x-tile-cache: hit`; p50 and p95 of a modelled session, cold
+   and warm; the map at zoom 12–16 in both themes. Record the numbers in TILE-OPTIONS.md.
+6. Watch: an uptime check of `/<archive>.json`; the Worker's 5xx in its metrics; R2 operations against the free
+   allowance.
+
+Pointing the site's map at it (`NEXT_PUBLIC_MAP_TILES_URL=https://tiles.<domain>/belgium-<YYYYMMDD>.json`) is a
+production configuration change and needs the owner's approval.
+
+### Cost (USD a month, before VAT)
+
+- Workers Paid: **$5**, which Protomaps' Cloudflare deployment typically needs (owner correction of 2026-11-09). It
+  includes 10 million requests; a modelled session is about 50, so about 200,000 sessions a month fit.
+- R2: the archive (about 1.2 GB) fits the 10 GB of free storage; reads happen only on cache misses (10 million a month
+  free); egress is free.
+- Expected: **about $5/month** in total up to roughly 200,000 map sessions, within the owner's limit of $10/month;
+  more needs the owner's approval. Requests beyond those included: $0.30 per million.
+
+### Refresh
+
+Monthly or quarterly: extract a new dated archive (zoom 11–15), upload it beside the old one, rebuild the site with the
+new TileJSON URL, then delete the old archive once no deployed site names it. Pin tiles v4 (the next breaking release
+renames road kinds).
+
+### Privacy
+
+Tile requests reach Cloudflare with the visitor's IP address and browser, and show which map area is looked at; never
+the page or its search (MAP-LICENSES.md). The privacy notice names the host (a draft for legal review, D-010).

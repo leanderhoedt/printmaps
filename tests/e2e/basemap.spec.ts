@@ -19,10 +19,13 @@ test("at street zoom the street tiles load with their OpenStreetMap credit, besi
   page.on("request", (r) => {
     if (isTile(r.url())) tiles.push(r.url())
   })
-  await page.goto(STREET_VIEW)
+  const response = await page.goto(STREET_VIEW)
+  // D-057 privacy: the tile host learns the site's origin at most, never the page or its search.
+  expect(response!.headers()["referrer-policy"]).toBe("strict-origin-when-cross-origin")
   await ready(page)
   await expect.poll(() => tiles.length).toBeGreaterThan(0)
   expect(tiles.every((url) => Number(/\/(\d+)\/\d+\/\d+\.\w+/.exec(url)![1]) >= 11)).toBe(true)
+  expect(tiles.every((url) => !new URL(url).search)).toBe(true)
   const credit = map(page).locator(".maplibregl-ctrl-attrib")
   await expect(credit.getByRole("link", { name: "© OpenStreetMap" })).toHaveAttribute(
     "href",
