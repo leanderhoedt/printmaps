@@ -9,7 +9,7 @@ import { format, messages } from "@/lib/messages"
 import { ownerClaims, ownerShops } from "@/lib/owners"
 import { NOT_FOR_INDEX } from "@/lib/seo"
 import { formatDate } from "@/lib/shops/capability-labels"
-import { cardTitle, panel, queueCard, underlineLink } from "@/lib/surface"
+import { cardTitle, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
 // Ticket 48 (FR-026): an owner's home. The listings the account manages, each opening its own page, and the account's
@@ -42,30 +42,29 @@ export default async function DashboardPage() {
           {m.shopsTitle}
         </h2>
         {shops.length ? (
-          <ul className="mt-5 grid gap-4">
+          <ul className="mt-5 grid max-w-reading gap-3">
             {shops.map((shop) => {
               const waiting = Object.keys(shop.pending).length
               return (
-                <li key={shop.id}>
+                <li
+                  key={shop.id}
+                  className={cn(panel, "grid justify-items-start gap-1.5 px-5 py-4")}
+                >
                   <Link
                     href={`/dashboard/shops/${shop.id}`}
                     aria-label={format(m.manage, { shop: shop.name })}
-                    className={queueCard}
+                    className={cn(cardTitle, underlineLink, "break-words")}
                   >
-                    <span className={cn(cardTitle, "break-words")}>{shop.name}</span>
-                    <span className="text-(length:--fs-small) text-muted-foreground">
-                      {format(m.lastUpdate, {
-                        date: shop.lastOwnerUpdateAt
-                          ? formatDate(shop.lastOwnerUpdateAt)
-                          : m.notYet,
-                      })}
-                    </span>
-                    {waiting ? (
-                      <span className="text-(length:--fs-small)">
-                        {format(m.waiting, { n: waiting })}
-                      </span>
-                    ) : null}
+                    {shop.name}
                   </Link>
+                  <p className="text-(length:--fs-small) text-muted-foreground">
+                    {format(m.lastUpdate, {
+                      date: shop.lastOwnerUpdateAt ? formatDate(shop.lastOwnerUpdateAt) : m.notYet,
+                    })}
+                  </p>
+                  {waiting ? (
+                    <p className="text-(length:--fs-small)">{format(m.waiting, { n: waiting })}</p>
+                  ) : null}
                 </li>
               )
             })}

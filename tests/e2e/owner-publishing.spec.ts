@@ -64,6 +64,7 @@ test("an owner's description is published only after an editor approves it; conf
 
   const editor = await account("reviewer")
   cleanups.push(editor.remove)
+  await page.context().clearCookies() // the owner signs out; the editor signs in
   await signInByMail(page, editor.email)
   await page.goto("/admin/mfa")
   await enrol(page)

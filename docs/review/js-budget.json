@@ -9,6 +9,7 @@
     "/login": 194997,
     "/shops/[slug]/claim/sign-in": 203531,
     "/press": 200566,
+    "/dashboard/shops/[id]": 202593,
     "/shops/[slug]": 201446,
     "/admin/listings/[id]": 199934,
     "/admin/social": 200200,
@@ -28,7 +29,9 @@
     "/admin/reports": 197839,
     "/auth/callback": 192903,
     "/capabilities/[slug]": 197839,
+    "/dashboard": 198675,
     "/dashboard/claims/[id]": 197839,
+    "/dashboard/forbidden": 198675,
     "/methodology": 192035,
     "/places/[country]/[city]": 197839,
     "/shops/[slug]/claim": 197839

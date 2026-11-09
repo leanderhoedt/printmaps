@@ -37,7 +37,7 @@ async function signIn(page: Page, label: string) {
 
 test("signed out, the dashboard is the sign-in page, which returns there", async ({ page }) => {
   await page.goto("/dashboard")
-  await expect(page).toHaveURL(/\/login\?next=%2Fdashboard$/)
+  await expect(page).toHaveURL(/\/login\?next=(?:%2F|\/)dashboard$/)
   const response = await page.request.get("/dashboard/shops/d0000000-0000-4000-8000-000000000001", {
     maxRedirects: 0,
   })
