@@ -14,6 +14,7 @@
     "/admin/listings/[id]": 199934,
     "/admin/social": 200200,
     "/shops/[slug]/claim/evidence": 200200,
+    "/dashboard/shops/[id]/share": 199818,
     "/admin/claims/[id]": 198400,
     "/admin/nominations/[id]": 198400,
     "/admin/reports/[id]": 198400,

@@ -63,7 +63,7 @@ export default async function ShareKitPage({ params }: PageProps<"/dashboard/sho
             <h2 id="images-title" className="t-h2">
               {s.download}
             </h2>
-            <ul role="list" className="mt-5 grid items-start gap-6 md:grid-cols-3">
+            <ul role="list" className="mt-5 grid items-start gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {(["post", "story", "link"] as const).map((size) => {
                 const src = `/shops/${shop.slug}/share-image?size=${size}`
                 return (
