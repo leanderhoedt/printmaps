@@ -130,7 +130,8 @@ test(
     // The search's page has rendered (its box is a new one, so typing earlier would go to the old box): its count
     // names the text.
     await expect(page.getByText(/shops? matche?s? “Demo Riso”/).first()).toBeVisible()
-    // The new box already holds the text, and React reports only a change: clear it, then type.
+    // The new box already holds the text: typing the same text changes nothing, so the list would open only if a focus
+    // event happened to. Clear it, then type.
     await box(page).fill("")
     await box(page).fill("Demo Riso")
     await expect(page.getByRole("option", { name: /^Demo Riso Studio 02/ })).toBeVisible()
