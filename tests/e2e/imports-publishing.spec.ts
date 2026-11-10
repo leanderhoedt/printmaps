@@ -90,11 +90,14 @@ test("an editor imports valid.csv as drafts with its source, then rolls the batc
         )
       ).rowCount,
     ).toBe(0)
-    for (const width of [390, 1440]) {
-      await page.setViewportSize({ width, height: 900 })
-      await expectNoOverflow(page)
-      await expectAccessible(page)
-    }
+    // The batches list with a rolled-back batch, at every width, light and dark.
+    for (const colorScheme of ["light", "dark"] as const)
+      for (const width of [360, 390, 768, 1280, 1440]) {
+        await page.emulateMedia({ colorScheme })
+        await page.setViewportSize({ width, height: 900 })
+        await expectNoOverflow(page)
+        await expectAccessible(page)
+      }
   } finally {
     await editor.remove()
   }

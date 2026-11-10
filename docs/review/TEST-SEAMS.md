@@ -257,7 +257,7 @@ The layout is validated in browser renders at 844×390, 667×375 and 740×360. T
 - Dry run → a preview with row-level results and **zero writes** (row counts unchanged).
 - `invalid.csv` → per-row errors: missing name, bad URL, postal code not matching the place, swapped coordinates detected, point outside the coverage countries (pilot: BE polygon). The formula cell is stored as text (FR-036, FR-054). *(Ticket 52: shown as text, never run, and the row refused, so no formula-led value is stored; 57 never stages it.)*
 - Approve → each created shop has a `source_id` with licence and attribution.
-- Rollback → untouched rows are suppressed; claimed or edited rows are flagged, not touched (A-14).
+- Rollback → untouched rows are suppressed; claimed or edited rows are flagged, not touched (A-14). *(Ticket 57, ADR-0010, D-063: an untouched draft that was never public is deleted instead; the touched ones are named under the batch.)*
 
 ### S11 Mail
 - Contract suite runs against `LocalInbox` and `FakeTransport`.

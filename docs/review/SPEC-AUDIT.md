@@ -64,7 +64,7 @@ Minor wording conflicts are folded into amendments:
 | A-11 | 042 | What are "localized geography assumptions"? | Interpreted as: `LocalBusiness` with `addressCountry=BE` and real fields only; no `aggregateRating`; English pages with `lang="en"` and no hreflang until translations exist; Belgian address formatting. |
 | A-12 | 031 | Who verifies the PREPTA URL and product claims, and where? | `NEXT_PUBLIC_PREPTA_URL` plus `content/prepta-resource.md`, whose frontmatter carries `approved_by`, `approved_on` and `claims_source`. The panel renders only if both exist. No runtime fetch of PREPTA's site. |
 | A-13 | 026 | Which "harmless updates" may auto-publish? | **None in the MVP.** The flag `OWNER_AUTOPUBLISH_FIELDS` exists but is empty until policy signoff. |
-| A-14 | 036 | What does rollback mean after records were edited or claimed? | Rollback **suppresses** batch records unchanged since import. Edited or claimed records are flagged for review, never deleted. The audit keeps the batch ID. |
+| A-14 | 036 | What does rollback mean after records were edited or claimed? | Rollback **suppresses** batch records unchanged since import. Edited or claimed records are flagged for review, never deleted. The audit keeps the batch ID. *(Ticket 57: a never-public draft is deleted instead, ADR-0010, D-063.)* |
 | A-15 | 009 | Co-located shops never split at max zoom. | At max zoom a cluster opens a list popover, so every shop is reachable. |
 | A-16 | 047 | "PREPTA website unavailable"? | There is no runtime dependency, so it is a plain outbound link. Nothing to degrade. |
 | A-17 | 007 | What is the region facet? | Belgian regions (Flanders/Brussels/Wallonia) and provinces from the gazetteer. NL/LU added later without a schema change. |

@@ -3,6 +3,8 @@ import "server-only"
 import { createHash } from "node:crypto"
 
 import type { Account } from "@/lib/claims"
+import pg from "pg"
+
 import type { Db } from "@/lib/db/pool"
 
 import type { Mapping } from "./fields"
@@ -17,7 +19,8 @@ import { autoMapping, readFile, readRows, type ImportSource } from "./rows"
  */
 export type SkipReason = "place" | "postal" | "point" | "refused" | "duplicate"
 export type Applied = {
-  batch: string
+  /** Null when no row was ready, so nothing was sent and no batch made. */
+  batch: string | null
   created: number
   skipped: { n: number; reason: SkipReason }[]
   /** Rows with a problem in the file itself, never sent. */
@@ -41,6 +44,32 @@ export type ImportBatch = {
 }
 
 const code = (error: unknown) => (error as { code?: string }).code
+
+/**
+ * One batch call with up to 30 seconds (lib/db/pool.ts gives every query 2): a staff action on up to 5,000 rows, which
+ * takes about 0.8 s on an idle machine and was measured at 2.4 s under load (docs/review/evidence/57-import/batch-scale.md).
+ */
+async function batchQuery<T extends pg.QueryResultRow>(db: Db, text: string, values: unknown[]) {
+  const client = db instanceof pg.Pool ? await db.connect() : db
+  try {
+    await client.query("begin")
+    await client.query("set local statement_timeout = '30s'")
+    // node-pg reads a query's own query_timeout over the pool's (lib/client.js); its types do not list it.
+    const config: pg.QueryConfig & { query_timeout: number } = {
+      text,
+      values,
+      query_timeout: 30_000,
+    }
+    const result = await client.query<T>(config)
+    await client.query("commit")
+    return result
+  } catch (error) {
+    await client.query("rollback").catch(() => {})
+    throw error
+  } finally {
+    if (client !== db) (client as pg.PoolClient).release()
+  }
+}
 
 /**
  * Imports the ready rows of the checked file as draft listings. "changed": the file is not the one checked, or no
@@ -67,13 +96,13 @@ export async function applyImport(
   if (mapping.name === null || mapping.place === null) return "changed"
   const rows = readRows(file.records, mapping, places, terms)
   const ready = rows.filter((r) => !r.problems.length)
-  if (!ready.length) return { batch: "", created: 0, skipped: [], unread: rows.length }
+  if (!ready.length) return { batch: null, created: 0, skipped: [], unread: rows.length }
   try {
-    const { rows: answer } = await db.query<{
+    const { rows: answer } = await batchQuery<{
       batch: string
       created: number
       skipped: Applied["skipped"]
-    }>("select batch, created, skipped from public.import_apply($1, $2, $3, $4, $5, $6)", [
+    }>(db, "select batch, created, skipped from public.import_apply($1, $2, $3, $4, $5, $6)", [
       staff.userId,
       staff.sessionToken,
       JSON.stringify(input.source),
@@ -96,7 +125,8 @@ export async function rollbackImport(
   reason: string,
 ): Promise<RolledBack | "gone" | null> {
   try {
-    const { rows } = await db.query<RolledBack>(
+    const { rows } = await batchQuery<RolledBack>(
+      db,
       "select deleted, suppressed, kept from public.import_rollback($1, $2, $3, $4)",
       [staff.userId, staff.sessionToken, batch, reason],
     )

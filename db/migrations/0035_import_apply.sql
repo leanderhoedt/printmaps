@@ -3,18 +3,21 @@
 -- - Approving creates one private draft listing per ready row; publishing stays ticket 25's, one listing at a time.
 --   The batch's source is kept (licence, attribution, acquisition method, allowed-use assessment, date obtained), and
 --   each row's capabilities become `imported` evidence of that source, dated when the data was obtained.
--- - Every row is checked again here (0034 `import_check`) and skipped, with its reason, when its postal code or point
+-- - The file is the one the editor checked as far as its SHA-256 shows (the preview's hash and the file both come from
+--   the editor's browser, so it guards against a mix-up, not a forgery); either way every row is checked again here
+--   (0034 `import_check`) and skipped, with its reason, when its postal code or point
 --   would be refused, when it would bring back a value erased from a candidate listing or a point for a "town only"
 --   one, or when it may duplicate a listing and the editor has not marked it "not a duplicate" (FR-022: a person
 --   decides). An import never changes an existing listing, so it can never restore what a privacy decision removed.
 -- - Contact details are kept but not shown: a listing shows an email or phone only with a recorded permission (D-042),
 --   which an import does not give (`contact_permission_on` stays empty).
 -- - Rolling back a batch: each of its listings nobody has touched since (no owner, claim, report, proposal, revision,
---   merge, other capability or later edit) is deleted if it is still a draft and suppressed if it was published; any
---   other is left as it is and named for an editor. Once only.
+--   rename, merge, other evidence or edit after its last status change) is deleted if it is still a draft (never
+--   public, so it can be imported again from a corrected file without matching itself; ADR-0010) and suppressed if it
+--   was published; any other is left as it is and named for an editor. Once only.
 -- Both are audited without row values. Staff only, as catalogue_importer (0034).
 -- Rollback, in a new migration: drop the two functions and staff_import_batches, shops.import_batch_id, import_batches,
--- the sources columns, and the policies and grants below.
+-- the sources columns, the four foreign-key indexes, and the policies and grants below.
 
 alter table public.sources add column acquisition_method text, add column allowed_use text;
 
@@ -35,6 +38,12 @@ create table public.import_batches (
 alter table public.import_batches enable row level security;
 alter table public.shops add column import_batch_id uuid references public.import_batches (id);
 create index shops_import_batch on public.shops (import_batch_id) where import_batch_id is not null;
+-- A rollback deletes up to 5,000 drafts: each deletion checks the keys that point at a listing, and these four had no
+-- index (every listing deletion gains from them).
+create index shops_merged_into on public.shops (merged_into) where merged_into is not null;
+create index submissions_shop on public.submissions (shop_id) where shop_id is not null;
+create index submissions_hinted_shop on public.submissions (hinted_shop_id) where hinted_shop_id is not null;
+create index shop_revisions_shop on public.shop_revisions (shop_id);
 
 create policy "importer keeps batches" on public.import_batches for all to catalogue_importer
   using (true) with check (true);
@@ -48,7 +57,8 @@ grant select on public.places to catalogue_importer;
 create policy "importer adds drafts" on public.shops for insert to catalogue_importer
   with check (listing_status = 'draft' and import_batch_id is not null);
 create policy "importer rolls back its listings" on public.shops for update to catalogue_importer
-  using (import_batch_id is not null) with check (import_batch_id is not null);
+  using (import_batch_id is not null and listing_status = 'published')
+  with check (import_batch_id is not null and listing_status = 'suppressed');
 create policy "importer deletes its drafts" on public.shops for delete to catalogue_importer
   using (import_batch_id is not null and listing_status = 'draft');
 grant select (claim_status, created_at, updated_at, import_batch_id, merged_into) on public.shops to catalogue_importer;
@@ -77,6 +87,10 @@ create policy "importer reads proposals" on public.capability_proposals for sele
 grant select (shop_id) on public.capability_proposals to catalogue_importer;
 create policy "importer reads revisions" on public.shop_revisions for select to catalogue_importer using (true);
 grant select (shop_id) on public.shop_revisions to catalogue_importer;
+create policy "importer reads past slugs" on public.shop_slugs for select to catalogue_importer using (true);
+grant select (shop_id, slug) on public.shop_slugs to catalogue_importer;
+grant execute on function public.listing_reason(text) to catalogue_importer;
+grant select (slug, status_changed_at) on public.shops to catalogue_importer;
 
 -- `source`: { name, type, url, licence, acquisition, captured (YYYY-MM-DD), attribution, allowedUse }, as
 -- lib/imports/rows.ts reads it, checked again here. `rows`: the rows the app found ready, as import_check takes them,
@@ -95,7 +109,10 @@ declare
   k integer;
   shop uuid;
   done integer := 0;
-  passed jsonb := '[]';
+  -- The rows skipped and why, gathered as arrays (appending to one jsonb value copies it each time).
+  skipped_n integer[] := '{}';
+  skipped_why text[] := '{}';
+  passed jsonb;
   captured date;
 begin
   perform public.check_listing_staff(actor, session_token);
@@ -136,7 +153,8 @@ begin
                 when jsonb_array_length(r.candidates) > 0 and not (r.n = any (confirmed)) then 'duplicate'
            end;
     if why is not null then
-      passed := passed || jsonb_build_object('n', r.n, 'reason', why);
+      skipped_n := skipped_n || r.n;
+      skipped_why := skipped_why || why;
       continue;
     end if;
     -- The slug as a nomination's (0012): the folded name, a number on when taken, now or before (0030's triggers).
@@ -145,6 +163,9 @@ begin
     candidate := base;
     k := 1;
     loop
+      -- Taken now or before (0030's past slugs): try the next number without opening a subtransaction.
+      if not exists (select from public.shops l where l.slug = candidate)
+         and not exists (select from public.shop_slugs h where h.slug = candidate) then
       begin
         insert into public.shops (slug, name, place_id, postal_code, location, location_precision, website,
                                   public_email, public_phone, contact_source, description, listing_status,
@@ -159,9 +180,11 @@ begin
         returning id into shop;
         exit;
       exception when unique_violation then
-        k := k + 1;
-        candidate := base || '-' || k;
+        null; -- taken by an import or approval committing at the same moment
       end;
+      end if;
+      k := k + 1;
+      candidate := base || '-' || k;
     end loop;
     insert into public.shop_capabilities (shop_id, term_id, provision, evidence_level, source_id, confirmed_at)
     select shop, t.id, (c ->> 'provision')::public.provision, 'imported', src, captured
@@ -169,6 +192,8 @@ begin
     join public.taxonomy_terms t on t.id = c ->> 'term' and t.active;
     done := done + 1;
   end loop;
+  select coalesce(jsonb_agg(jsonb_build_object('n', x.n, 'reason', x.why) order by x.n), '[]') into passed
+  from unnest(skipped_n, skipped_why) as x(n, why);
   update public.import_batches set created = done, skipped = passed where id = made;
   insert into public.audit_events (actor, action, details)
   values (actor::text, 'import.applied', jsonb_build_object('batch', made, 'source', src, 'created', done,
@@ -182,15 +207,13 @@ create function public.import_rollback(actor uuid, session_token text, target uu
 returns table (deleted integer, suppressed uuid[], kept jsonb)
 language plpgsql security definer set search_path = '' as $$
 declare
-  why text := trim(coalesce(reason, ''));
+  why text;
   gone integer;
   hidden uuid[];
   left_alone jsonb;
 begin
   perform public.check_listing_staff(actor, session_token);
-  if char_length(why) not between 3 and 500 then
-    raise exception 'reason' using errcode = '22023';
-  end if;
+  why := public.listing_reason(reason); -- 3 to 500 characters, as every listing change
   perform from public.import_batches b where b.id = target and b.rolled_back_at is null for update;
   if not found then
     raise exception 'batch' using errcode = 'P0002';
@@ -198,7 +221,11 @@ begin
   -- One statement: the deletions and suppressions see the same listings, and no temporary table is needed.
   with touched as (
     select s.id, s.name, s.slug, s.listing_status,
-           s.updated_at > s.created_at + interval '1 second'
+           -- Edited since: the insert sets created_at and updated_at to one now(), and a publish or another status
+           -- change (ticket 25) sets updated_at and status_changed_at to one; a later edit is after both. A rename
+           -- leaves a past slug (0030).
+           s.updated_at > coalesce(s.status_changed_at, s.created_at)
+           or exists (select from public.shop_slugs h where h.shop_id = s.id)
            or s.claim_status <> 'unclaimed'
            or s.merged_into is not null
            or s.listing_status not in ('draft', 'published')
@@ -233,10 +260,17 @@ begin
   set rolled_back_at = now(), rolled_back_by = actor,
       rollback = jsonb_build_object('deleted', gone, 'suppressed', cardinality(hidden), 'kept', left_alone)
   where id = target;
+  -- Each suppression as ticket 25 records one, then the rollback with the ids it touched (never values).
+  insert into public.audit_events (actor, action, details)
+  select actor::text, 'listing.suppressed',
+         jsonb_build_object('shop', s.id, 'slug', s.slug, 'from', 'published', 'to', 'suppressed', 'reason', why,
+                            'batch', target)
+  from public.shops s where s.id = any (hidden);
   insert into public.audit_events (actor, action, details)
   values (actor::text, 'import.rolled_back',
-          jsonb_build_object('batch', target, 'deleted', gone, 'suppressed', cardinality(hidden),
-                             'kept', jsonb_array_length(left_alone), 'reason', why));
+          jsonb_build_object('batch', target, 'deleted', gone, 'suppressed', hidden,
+                             'kept', (select coalesce(jsonb_agg(k -> 'id'), '[]') from jsonb_array_elements(left_alone) k),
+                             'reason', why));
   return query select gone, hidden, left_alone;
 end
 $$;

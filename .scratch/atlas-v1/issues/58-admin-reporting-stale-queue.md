@@ -29,3 +29,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from ticket 57 (Claude, 2026-11-10):** list the listings an import rollback left for an editor (`import_batches.rollback -> 'kept'`, ids); imported drafts have no `last_checked_at`, so the stale rule needs a date for them (the source's `captured_at`, when the data was obtained); provenance coverage reads `shops.import_batch_id` → `import_batches.source_id` → `sources` (licence, attribution, acquisition method, allowed use).

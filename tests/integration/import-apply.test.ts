@@ -45,7 +45,7 @@ const apply = (file: string, confirmed: number[] = [], bytes = fixture(file)) =>
     { bytes, fileSha256: sha(fixture(file)), chosen: () => null, source: SOURCE, confirmed },
     context,
   )
-const listings = (batch: string) =>
+const listings = (batch: string | null) =>
   db.asAdmin<{
     id: string
     name: string
@@ -205,10 +205,16 @@ describe("CSV import: approve and roll back (S10)", () => {
     const done = (await apply("valid.csv", [5])) as Applied
     const made = await listings(done.batch)
     const [published, owned] = [made[0]!, made[1]!]
-    await db.asAdmin(
-      "update public.shops set listing_status = 'published', updated_at = created_at where id = $1",
-      [published.id],
-    )
+    // Published the way an editor publishes (ticket 25), which bumps updated_at with status_changed_at.
+    await new Promise((done) => setTimeout(done, 1100))
+    expect(
+      (
+        await app.query(
+          "select public.change_listing_status($1, $2, $3, 'draft', 'published', $4) as r",
+          [editor.userId, editor.sessionToken, published.id, "Checked against the shop's website"],
+        )
+      ).rows[0].r,
+    ).toBe("done")
     await db.asAdmin(
       "insert into public.shop_memberships (shop_id, user_id, granted_by) values ($1, $2, 'test')",
       [owned.id, EDITOR],
@@ -217,7 +223,7 @@ describe("CSV import: approve and roll back (S10)", () => {
       "select name, listing_status, updated_at from public.shops where id = $1",
       [D(1)],
     )
-    const back = await rollbackImport(app, editor, done.batch, "Wrong source file")
+    const back = await rollbackImport(app, editor, done.batch!, "Wrong source file")
     expect(back).toEqual({
       deleted: 4,
       suppressed: [published.id],
@@ -234,23 +240,73 @@ describe("CSV import: approve and roll back (S10)", () => {
         D(1),
       ]),
     ).toEqual(d01)
-    expect(await rollbackImport(app, editor, done.batch, "Again")).toBe("gone")
+    expect(await rollbackImport(app, editor, done.batch!, "Again")).toBe("gone")
     const [audit] = await db.asAdmin<{ details: Record<string, unknown> }>(
       "select details from public.audit_events where action = 'import.rolled_back' and details ->> 'batch' = $1",
       [done.batch],
     )
     expect(audit!.details).toMatchObject({
       deleted: 4,
-      suppressed: 1,
-      kept: 1,
+      suppressed: [published.id],
+      kept: [owned.id],
       reason: "Wrong source file",
     })
+    // The suppression as ticket 25 records one, with its batch.
+    expect(
+      await db.asAdmin(
+        "select details ->> 'to' as to from public.audit_events where action = 'listing.suppressed' and details ->> 'batch' = $1",
+        [done.batch],
+      ),
+    ).toEqual([{ to: "suppressed" }])
     const batches = (await staffImportBatches(app, editor))!
     expect(batches.find((b) => b.id === done.batch)).toMatchObject({
       source: SOURCE.name,
       created: 6,
       rollback: { deleted: 4, suppressed: 1 },
     })
+  })
+
+  it("approving never brings back an erased value or a point for a town-only listing, even when marked (D-052, D-059)", async () => {
+    const ERASED = "owner@demo-print-house-01.example"
+    await db.asAdmin(
+      `insert into public.erased_details (shop_id, field, value_hash, words)
+       select $1, 'public_email', public.erased_hash(w), cardinality(string_to_array(w, ' '))
+       from public.erased_words($2, 'BE') w on conflict do nothing`,
+      [D(1), ERASED],
+    )
+    await db.asAdmin("update public.shops set location_withheld_at = now() where id = $1", [D(21)])
+    try {
+      const file = new TextEncoder().encode(
+        "name,place,postal_code,website,email,lat,lng\n" +
+          `Demo Print House 01,Ghent,9000,https://demo-print-house-01.example/,${ERASED},,\n` +
+          "Demo Proximity 21,Ghent,9000,https://demo-proximity-21.example/,,51.05622,3.731\n",
+      )
+      const done = (await applyImport(
+        app,
+        editor,
+        {
+          bytes: file,
+          fileSha256: sha(file),
+          chosen: () => null,
+          source: SOURCE,
+          confirmed: [2, 3],
+        },
+        context,
+      )) as Applied
+      expect(done).toMatchObject({
+        created: 0,
+        skipped: [
+          { n: 2, reason: "refused" },
+          { n: 3, reason: "refused" },
+        ],
+      })
+    } finally {
+      await db.asAdmin(
+        "delete from public.erased_details where shop_id = $1 and value_hash = public.erased_hash(public.erased_words($2, 'BE'))",
+        [D(1), ERASED],
+      )
+      await db.asAdmin("update public.shops set location_withheld_at = null where id = $1", [D(21)])
+    }
   })
 
   it("only staff with a stepped-up session", async () => {

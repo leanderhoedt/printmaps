@@ -119,7 +119,7 @@ export async function checkImport(_: PreviewState, data: FormData): Promise<Prev
       )
       if (!applied) return null
       if (applied === "changed")
-        return { status: "checked", invalidSource: [], applyProblem: "changed" }
+        return { status: "checked", invalidSource: source.invalid, applyProblem: "changed" }
       revalidatePath("/admin/imports")
       return { status: "applied", invalidSource: [], applied }
     }

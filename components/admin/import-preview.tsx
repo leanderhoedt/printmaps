@@ -121,11 +121,11 @@ function Result({ row }: { row: PreviewRow }) {
 
 /** What an approval did (ticket 57): the drafts made, the rows skipped and why. */
 function AppliedNotice({ applied }: { applied: Applied }) {
-  const reasons = Object.entries(
-    Object.groupBy(applied.skipped, (s) => s.reason) as Record<string, unknown[]>,
-  ).map(([reason, rows]) =>
+  const counts = new Map<string, number>()
+  for (const s of applied.skipped) counts.set(s.reason, (counts.get(s.reason) ?? 0) + 1)
+  const reasons = [...counts].map(([reason, n]) =>
     format(m.skippedReason, {
-      n: rows.length,
+      n,
       reason: m.skippedReasons[reason as keyof typeof m.skippedReasons],
     }),
   )
@@ -253,9 +253,6 @@ export function ImportPreview() {
           <div className={cn(panel, "grid gap-3 p-6")}>
             <input type="hidden" name="fileSha256" value={preview.fileSha256} />
             <p className="max-w-reading">{m.applyHelp}</p>
-            {state.applyProblem ? (
-              <AlertBanner>{m.applyProblems[state.applyProblem]}</AlertBanner>
-            ) : null}
             <Button
               type="submit"
               name="intent"
@@ -267,6 +264,10 @@ export function ImportPreview() {
               {m.applySubmit}
             </Button>
           </div>
+        ) : null}
+        {/* An approval that did not run says why, with or without a preview on screen. */}
+        {state.applyProblem ? (
+          <AlertBanner>{m.applyProblems[state.applyProblem]}</AlertBanner>
         ) : null}
         {state.applied ? <AppliedNotice applied={state.applied} /> : null}
       </form>
