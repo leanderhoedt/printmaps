@@ -114,6 +114,7 @@ test(
     await choose(page, /^Ghent/)
     await box(page).press("Enter")
     await expect(page).toHaveURL(/\/explore\?place=ghent$/)
+    await expect(page.getByText(/shops? within \d+ km of Ghent/).first()).toBeVisible()
     // A shop opens its profile.
     await box(page).fill("Demo Riso")
     await expect(page.getByRole("option", { name: /^Demo Riso Studio 02/ })).toBeVisible()
@@ -126,9 +127,9 @@ test(
     await expect(page.getByRole("option").first()).toBeVisible()
     await box(page).press("Enter")
     await expect(page).toHaveURL(/\/explore\?q=Demo\+Riso$/)
-    // The search's page has rendered (its box is a new one, so typing earlier would go to the old box): the
-    // introduction has given way (ticket 90).
-    await expect(page.getByText("Search a shop name, a city, a municipality")).toBeHidden()
+    // The search's page has rendered (its box is a new one, so typing earlier would go to the old box): its count
+    // names the text.
+    await expect(page.getByText(/shops? matche?s? “Demo Riso”/).first()).toBeVisible()
     await box(page).fill("Demo Riso")
     await expect(page.getByRole("option", { name: /^Demo Riso Studio 02/ })).toBeVisible()
     await choose(page, /^Demo Riso Studio 02/)
