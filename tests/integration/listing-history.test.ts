@@ -166,9 +166,11 @@ describe("renaming (FR-019)", () => {
       "update public.shops set listing_status = 'archived', archived_at = now() where id = $1",
       [shop.id],
     )
-    expect(await renameListing(app, editor, shop.id, shop.slug, "New Name", REASON)).toEqual({
-      outcome: "invalid",
-    })
+    expect(await renameListing(app, editor, shop.id, shop.slug, `${run} New Name`, REASON)).toEqual(
+      {
+        outcome: "invalid",
+      },
+    )
   })
 })
 
