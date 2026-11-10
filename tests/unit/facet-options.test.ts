@@ -36,23 +36,20 @@ describe("facet options", () => {
     expect(options.product).toEqual([])
   })
 
-  it("gives search a term's NL and FR aliases only once they are reviewed (Q6, ticket 19)", () => {
-    const term = (aliases_reviewed: boolean) => ({
+  it("gives search only the aliases a reviewer checked, one by one (Q6, D-062)", () => {
+    const term = (reviewed_aliases: string[]) => ({
       id: "screen_print",
       kind: "process" as const,
       label: "Screen printing",
       group_id: null,
-      aliases_nl: ["zeefdruk"],
-      aliases_fr: ["sérigraphie"],
-      aliases_reviewed,
+      reviewed_aliases,
     })
-    expect(facetOptionsOf([term(false)], []).process[0]!.members[0]).toEqual({
+    expect(facetOptionsOf([term([])], []).process[0]!.members[0]).toEqual({
       id: "screen_print",
       label: "Screen printing",
     })
-    expect(facetOptionsOf([term(true)], []).process[0]!.members[0]!.aliases).toEqual([
+    expect(facetOptionsOf([term(["zeefdruk"])], []).process[0]!.members[0]!.aliases).toEqual([
       "zeefdruk",
-      "sérigraphie",
     ])
   })
 

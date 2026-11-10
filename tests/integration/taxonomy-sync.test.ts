@@ -189,19 +189,44 @@ describe("content:sync", () => {
 describe("content:sync target", () => {
   const env = { DEMO_MODE: "true" }
   const hosted = "postgres://neondb_owner:x@ep-cool-name.eu-central-1.aws.neon.tech/atlas"
-  it("stores NL and FR aliases with their review (Q6), and checks every alias against places and other terms", async () => {
+  it("stores NL and FR aliases with their review (Q6), one by one, and checks every alias against places and other terms", async () => {
     const stored = () =>
-      db.asAdmin<{ nl: string[]; fr: string[]; reviewed: boolean }>(
-        `select aliases_nl as nl, aliases_fr as fr, aliases_reviewed as reviewed
+      db.asAdmin<{ nl: string[]; fr: string[]; reviewed: boolean; searched: string[] }>(
+        `select aliases_nl as nl, aliases_fr as fr, aliases_reviewed as reviewed, reviewed_aliases as searched
          from public.taxonomy_terms where id = 'screen_print'`,
       )
     // Stored either way (ticket 92's business-word guard reads them, D-059); search reads only reviewed ones.
     await sync()
-    expect((await stored())[0]).toEqual({ nl: ["zeefdruk"], fr: ["sérigraphie"], reviewed: false })
+    expect((await stored())[0]).toEqual({
+      nl: ["zeefdruk"],
+      fr: ["sérigraphie"],
+      reviewed: false,
+      searched: [],
+    })
+    // One alias reviewed on its own (D-062): only it reaches search.
+    await sync(
+      withTerms((t) =>
+        t.id === "screen_print"
+          ? { ...t, aliases_reviewed: [{ ...APPROVAL, nl: ["zeefdruk"] }] }
+          : t,
+      ),
+    )
+    expect((await stored())[0]).toMatchObject({ reviewed: true, searched: ["zeefdruk"] })
+    // A sign-off without lists covers every alias of the entry.
     await sync(
       withTerms((t) => (t.id === "screen_print" ? { ...t, aliases_reviewed: APPROVAL } : t)),
     )
-    expect((await stored())[0]).toEqual({ nl: ["zeefdruk"], fr: ["sérigraphie"], reviewed: true })
+    expect((await stored())[0]).toMatchObject({ searched: ["zeefdruk", "sérigraphie"] })
+    // A reviewed alias must be one of the entry's.
+    await expect(
+      sync(
+        withTerms((t) =>
+          t.id === "screen_print"
+            ? { ...t, aliases_reviewed: { ...APPROVAL, fr: ["sérigraphe"] } }
+            : t,
+        ),
+      ),
+    ).rejects.toThrow(/"sérigraphe" is reviewed but is not one of its FR aliases/)
     // An unreviewed alias that is also a place's name, or another term's name, is refused.
     const clash = withTerms((t) =>
       t.id === "screen_print" ? { ...t, aliases: { nl: ["Liège"], fr: [] } } : t,

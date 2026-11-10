@@ -23,13 +23,14 @@ let facets: FacetOptions
 beforeAll(async () => {
   await fromFiles()
   await db.asAdmin(
-    "update public.taxonomy_terms set active = true, aliases_reviewed = true where id = any($1)",
+    `update public.taxonomy_terms set active = true, aliases_reviewed = true,
+       reviewed_aliases = aliases_nl || aliases_fr where id = any($1)`,
     [TERMS],
   )
   places = (await readGazetteer(db.pools.public))!
   const [terms, groups] = await Promise.all([
     db.asPublic<Parameters<typeof facetOptionsOf>[0][number]>(
-      `select id, kind, label, group_id, aliases_nl, aliases_fr, aliases_reviewed from public.taxonomy_terms
+      `select id, kind, label, group_id, reviewed_aliases from public.taxonomy_terms
        where active order by kind, sort, id`,
     ),
     db.asPublic<{ id: string; label: string }>("select id, label from public.taxonomy_groups"),
