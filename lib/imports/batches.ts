@@ -1,0 +1,125 @@
+import "server-only"
+
+import { createHash } from "node:crypto"
+
+import type { Account } from "@/lib/claims"
+import type { Db } from "@/lib/db/pool"
+
+import type { Mapping } from "./fields"
+import { checkInput, type ImportContext } from "./preview"
+import { autoMapping, readFile, readRows, type ImportSource } from "./rows"
+
+/*
+ * Ticket 57 (FR-036, TEST-SEAMS S10 `approveImport`, `rollbackImport`): a checked batch becomes private draft listings
+ * with its source on record, and a batch can be rolled back once (migration 0035). The file must be the one the editor
+ * checked (its SHA-256); its rows are read again here and checked again by the database, which skips any it would
+ * refuse, with the reason.
+ */
+export type SkipReason = "place" | "postal" | "point" | "refused" | "duplicate"
+export type Applied = {
+  batch: string
+  created: number
+  skipped: { n: number; reason: SkipReason }[]
+  /** Rows with a problem in the file itself, never sent. */
+  unread: number
+}
+export type RolledBack = {
+  deleted: number
+  suppressed: string[]
+  kept: { id: string; name: string; slug: string }[]
+}
+export type ImportBatch = {
+  id: string
+  source: string
+  licence: string
+  captured: string
+  created: number
+  skipped: number
+  createdAt: string
+  rolledBackAt: string | null
+  rollback: { deleted: number; suppressed: number; kept: RolledBack["kept"] } | null
+}
+
+const code = (error: unknown) => (error as { code?: string }).code
+
+/**
+ * Imports the ready rows of the checked file as draft listings. "changed": the file is not the one checked, or no
+ * longer reads (the editor checks it again); null: the session is refused.
+ */
+export async function applyImport(
+  db: Db,
+  staff: Account,
+  input: {
+    bytes: Uint8Array
+    fileSha256: string
+    chosen: (headers: string[]) => Mapping | null
+    source: ImportSource
+    /** The row numbers the editor marked "not a duplicate". */
+    confirmed: number[]
+  },
+  { places, terms }: ImportContext,
+): Promise<Applied | "changed" | null> {
+  if (createHash("sha256").update(input.bytes).digest("hex") !== input.fileSha256) return "changed"
+  const file = readFile(input.bytes)
+  if ("problem" in file) return "changed"
+  const headers = file.records[0]!
+  const mapping = input.chosen(headers) ?? autoMapping(headers)
+  if (mapping.name === null || mapping.place === null) return "changed"
+  const rows = readRows(file.records, mapping, places, terms)
+  const ready = rows.filter((r) => !r.problems.length)
+  if (!ready.length) return { batch: "", created: 0, skipped: [], unread: rows.length }
+  try {
+    const { rows: answer } = await db.query<{
+      batch: string
+      created: number
+      skipped: Applied["skipped"]
+    }>("select batch, created, skipped from public.import_apply($1, $2, $3, $4, $5, $6)", [
+      staff.userId,
+      staff.sessionToken,
+      JSON.stringify(input.source),
+      input.fileSha256,
+      JSON.stringify(ready.map(checkInput)),
+      input.confirmed,
+    ])
+    return { ...answer[0]!, unread: rows.length - ready.length }
+  } catch (error) {
+    if (code(error) === "42501") return null
+    throw error
+  }
+}
+
+/** Rolls a batch back. "gone": no such batch, or it was rolled back already; null: the session is refused. */
+export async function rollbackImport(
+  db: Db,
+  staff: Account,
+  batch: string,
+  reason: string,
+): Promise<RolledBack | "gone" | null> {
+  try {
+    const { rows } = await db.query<RolledBack>(
+      "select deleted, suppressed, kept from public.import_rollback($1, $2, $3, $4)",
+      [staff.userId, staff.sessionToken, batch, reason],
+    )
+    return rows[0]!
+  } catch (error) {
+    if (code(error) === "42501") return null
+    if (code(error) === "P0002") return "gone"
+    throw error
+  }
+}
+
+/** The batches, newest first (100). Null when the session is refused. */
+export async function staffImportBatches(db: Db, staff: Account): Promise<ImportBatch[] | null> {
+  try {
+    const { rows } = await db.query<ImportBatch>(
+      `select id, source, licence, captured::text, created, skipped, created_at::text as "createdAt",
+              rolled_back_at::text as "rolledBackAt", rollback
+       from public.staff_import_batches($1, $2)`,
+      [staff.userId, staff.sessionToken],
+    )
+    return rows
+  } catch (error) {
+    if (code(error) === "42501") return null
+    throw error
+  }
+}

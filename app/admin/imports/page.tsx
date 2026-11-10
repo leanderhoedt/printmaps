@@ -1,20 +1,33 @@
 import Link from "next/link"
+import { redirect } from "next/navigation"
 
+import { rollBackImport } from "@/app/admin/imports/actions"
 import { ImportPreview } from "@/components/admin/import-preview"
+import { AlertBanner } from "@/components/brand/alert-banner"
+import { ConfirmSubmit } from "@/components/forms/confirm-submit"
+import { FormField } from "@/components/forms/form-field"
+import { Textarea } from "@/components/ui/textarea"
 import { staffPage } from "@/lib/auth/staff"
-import { messages } from "@/lib/messages"
-import { backLink } from "@/lib/surface"
+import { appDb } from "@/lib/db/pool"
+import { staffImportBatches } from "@/lib/imports/batches"
+import { format, messages } from "@/lib/messages"
+import { formatDate } from "@/lib/shops/capability-labels"
+import { backLink, band, cardTitle, panel, underlineLink } from "@/lib/surface"
+import { cn } from "@/lib/utils"
 
 // Ticket 52 (FR-036, TEST-SEAMS S10): the import's dry run, for editors and admins with a stepped-up session (the
-// admin shell). Approving a checked batch is ticket 57.
+// admin shell). Ticket 57: approving a checked file's ready rows as drafts, and the batches with their rollback.
 export const instant = false
 
 const m = messages.admin.imports
 
 export const metadata = { title: m.title }
 
-export default async function ImportsPage() {
-  await staffPage()
+export default async function ImportsPage({ searchParams }: PageProps<"/admin/imports">) {
+  const { actor } = await staffPage()
+  const batches = await staffImportBatches(appDb(), actor)
+  if (!batches) redirect("/admin/mfa")
+  const { done, error } = await searchParams
   return (
     <main id="main" className="page-container flex-1 py-10 md:py-14">
       <Link href="/admin" className={backLink}>
@@ -22,7 +35,96 @@ export default async function ImportsPage() {
       </Link>
       <h1 className="t-h1 mt-4">{m.title}</h1>
       <p className="mt-4 max-w-reading">{m.lede}</p>
+      {done === "rolled_back" ? (
+        <p role="status" className={cn(band, "mt-6 max-w-reading")}>
+          {m.rolledBack}
+        </p>
+      ) : null}
+      {error === "gone" || error === "invalid" ? (
+        <div className="mt-6 max-w-reading">
+          <AlertBanner>{error === "gone" ? m.rollbackGone : m.rollbackInvalid}</AlertBanner>
+        </div>
+      ) : null}
       <ImportPreview />
+
+      <section aria-labelledby="batches-title" className="mt-14 section-head">
+        <h2 id="batches-title" className="t-h2">
+          {m.batchesTitle}
+        </h2>
+        {batches.length ? (
+          <ul className="mt-6 grid gap-4">
+            {batches.map((b) => (
+              <li key={b.id} className={cn(panel, "grid gap-3 p-6")}>
+                <p className={cn(cardTitle, "break-words")}>
+                  {format(m.batchLine, {
+                    date: formatDate(b.createdAt.slice(0, 10)),
+                    source: b.source,
+                    licence: b.licence,
+                    captured: formatDate(b.captured),
+                    created: b.created,
+                    skipped: b.skipped,
+                  })}
+                </p>
+                {b.rollback && b.rolledBackAt ? (
+                  <>
+                    <p>
+                      {format(m.rolledBackLine, {
+                        date: formatDate(b.rolledBackAt.slice(0, 10)),
+                        deleted: b.rollback.deleted,
+                        suppressed: b.rollback.suppressed,
+                      })}
+                    </p>
+                    {b.rollback.kept.length ? (
+                      <div>
+                        <p className="text-(length:--fs-small)">{m.keptTitle}</p>
+                        <ul className="mt-1 grid gap-1">
+                          {b.rollback.kept.map((k) => (
+                            <li key={k.id}>
+                              <Link href={`/admin/listings/${k.id}`} className={underlineLink}>
+                                {k.name}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
+                  </>
+                ) : b.created ? (
+                  <form
+                    id={`rollback-${b.id}`}
+                    action={rollBackImport}
+                    className="grid max-w-reading gap-3"
+                  >
+                    <input type="hidden" name="batch" value={b.id} />
+                    <FormField id={`rollback-${b.id}-reason`} label={m.rollbackReason}>
+                      {(aria) => (
+                        <Textarea
+                          {...aria}
+                          name="reason"
+                          required
+                          minLength={3}
+                          maxLength={500}
+                          rows={2}
+                        />
+                      )}
+                    </FormField>
+                    <ConfirmSubmit
+                      form={`rollback-${b.id}`}
+                      label={m.rollbackSubmit}
+                      title={m.rollbackTitle}
+                      body={m.rollbackBody}
+                      confirm={m.rollbackConfirm}
+                      cancel={m.cancel}
+                    />
+                  </form>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 text-muted-foreground">{m.batchesEmpty}</p>
+        )}
+      </section>
     </main>
   )
 }

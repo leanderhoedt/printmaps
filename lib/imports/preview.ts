@@ -42,6 +42,21 @@ type Check = {
 
 const countryName = new Intl.DisplayNames(["en"], { type: "region" })
 
+/** A row as the database checks it (0034 `import_check`) and creates its listing (0035 `import_apply`). */
+export const checkInput = (r: ImportRow) => ({
+  n: r.n,
+  name: r.values.name ?? null,
+  website: r.website,
+  place: r.place,
+  postal_code: r.values.postal_code ?? null,
+  lng: r.point?.[0] ?? null,
+  lat: r.point?.[1] ?? null,
+  email: r.values.email ?? null,
+  phone: r.values.phone ?? null,
+  description: r.values.description ?? null,
+  capabilities: r.capabilities,
+})
+
 /** What a row is read against: the gazetteer (public data) and the active terms an import may list, by id. */
 export type ImportContext = { places: GazetteerPlace[]; terms: Map<string, string> }
 
@@ -68,24 +83,7 @@ export async function previewImport(
   try {
     ;({ rows: checks } = await db.query<Check>(
       "select n, candidates, postal_ok, point_problem, refused from public.import_check($1, $2, $3)",
-      [
-        staff.userId,
-        staff.sessionToken,
-        JSON.stringify(
-          rows.map((r) => ({
-            n: r.n,
-            name: r.values.name ?? null,
-            website: r.website,
-            place: r.place,
-            postal_code: r.values.postal_code ?? null,
-            lng: r.point?.[0] ?? null,
-            lat: r.point?.[1] ?? null,
-            email: r.values.email ?? null,
-            phone: r.values.phone ?? null,
-            description: r.values.description ?? null,
-          })),
-        ),
-      ],
+      [staff.userId, staff.sessionToken, JSON.stringify(rows.map(checkInput))],
     ))
   } catch (error) {
     if ((error as { code?: string }).code === "42501") return null

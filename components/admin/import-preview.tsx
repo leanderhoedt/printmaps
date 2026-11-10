@@ -6,6 +6,7 @@ import { checkImport, type PreviewState } from "@/app/admin/imports/actions"
 import { AlertBanner } from "@/components/brand/alert-banner"
 import { FormField } from "@/components/forms/form-field"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
@@ -26,7 +27,9 @@ import {
   type FileProblem,
   type SourceField,
 } from "@/lib/imports/fields"
+import type { Applied } from "@/lib/imports/batches"
 import type { PreviewRow } from "@/lib/imports/preview"
+import { checkboxLabel } from "@/lib/field-control"
 import { format } from "@/lib/message-format"
 import { cardTitle, panel } from "@/lib/surface"
 import { cn } from "@/lib/utils"
@@ -44,6 +47,8 @@ const messages = { admin: adminMessages }
 const m = messages.admin.imports
 const LONG: SourceField[] = ["acquisition", "attribution", "allowedUse"]
 const SHOWN = IMPORT_FIELDS.filter((f) => f !== "name" && f !== "place")
+// The results table sits after the form; its "not a duplicate" boxes belong to it by this id.
+const FORM = "import-form"
 
 function SourceInput({ field, invalid }: { field: SourceField; invalid: boolean }) {
   const hint =
@@ -101,7 +106,42 @@ function Result({ row }: { row: PreviewRow }) {
           })}
         </li>
       ))}
+      {/* Ticket 57 (FR-022): a possible duplicate is imported only when an editor says it is another business. */}
+      {row.candidates.length && !row.problems.length ? (
+        <li>
+          <Label className={checkboxLabel}>
+            <Checkbox name="confirm" value={String(row.n)} form={FORM} />
+            {m.confirmDuplicate}
+          </Label>
+        </li>
+      ) : null}
     </ul>
+  )
+}
+
+/** What an approval did (ticket 57): the drafts made, the rows skipped and why. */
+function AppliedNotice({ applied }: { applied: Applied }) {
+  const reasons = Object.entries(
+    Object.groupBy(applied.skipped, (s) => s.reason) as Record<string, unknown[]>,
+  ).map(([reason, rows]) =>
+    format(m.skippedReason, {
+      n: rows.length,
+      reason: m.skippedReasons[reason as keyof typeof m.skippedReasons],
+    }),
+  )
+  return (
+    <div role="status" className={cn(panel, "grid gap-2 p-6")}>
+      <p className="font-semibold">{format(m.applied, { created: applied.created })}</p>
+      {reasons.length || applied.unread ? (
+        <ul className="grid gap-1 text-(length:--fs-small)">
+          {reasons.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+          {applied.unread ? <li>{format(m.unread, { n: applied.unread })}</li> : null}
+        </ul>
+      ) : null}
+      <p className="text-(length:--fs-small)">{m.appliedNext}</p>
+    </div>
   )
 }
 
@@ -116,7 +156,8 @@ export function ImportPreview() {
   const [tooBig, setTooBig] = useState(false)
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const form = new FormData(event.currentTarget)
+    // With the button pressed (`intent`: check, or apply for ticket 57).
+    const form = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter)
     const file = form.get("file")
     const big = file instanceof File && file.size > MAX_BYTES
     setTooBig(big)
@@ -129,7 +170,12 @@ export function ImportPreview() {
   const duplicates = rows.filter((r) => !r.problems.length && r.candidates.length).length
   return (
     <>
-      <form onSubmit={submit} className="mt-8 grid gap-8" aria-busy={pending || undefined}>
+      <form
+        id={FORM}
+        onSubmit={submit}
+        className="mt-8 grid gap-8"
+        aria-busy={pending || undefined}
+      >
         <fieldset className={cn(panel, "grid gap-4 p-6")}>
           <legend className={cardTitle}>{m.sourceTitle}</legend>
           <p className="max-w-reading text-(length:--fs-small)">{m.sourceHelp}</p>
@@ -191,11 +237,38 @@ export function ImportPreview() {
             </fieldset>
           ) : null}
 
-          <Button type="submit" disabled={pending} className="justify-self-start">
+          <Button
+            type="submit"
+            name="intent"
+            value="check"
+            disabled={pending}
+            className="justify-self-start"
+          >
             {pending ? m.pending : m.submit}
           </Button>
           {state.status === "unavailable" ? <AlertBanner>{m.unavailable}</AlertBanner> : null}
         </div>
+        {/* Ticket 57: the checked file's ready rows (and any possible duplicate marked below) become private drafts. */}
+        {preview && !preview.missingColumns && rows.length > problems ? (
+          <div className={cn(panel, "grid gap-3 p-6")}>
+            <input type="hidden" name="fileSha256" value={preview.fileSha256} />
+            <p className="max-w-reading">{m.applyHelp}</p>
+            {state.applyProblem ? (
+              <AlertBanner>{m.applyProblems[state.applyProblem]}</AlertBanner>
+            ) : null}
+            <Button
+              type="submit"
+              name="intent"
+              value="apply"
+              variant="secondary"
+              disabled={pending}
+              className="justify-self-start"
+            >
+              {m.applySubmit}
+            </Button>
+          </div>
+        ) : null}
+        {state.applied ? <AppliedNotice applied={state.applied} /> : null}
       </form>
 
       {/* The summary is announced when an answer arrives (a status); the table holds the detail. */}

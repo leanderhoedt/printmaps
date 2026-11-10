@@ -1,7 +1,7 @@
 # 57: CSV import: approve with provenance and roll back by batch
 
 **Priority:** P0 · **Milestone:** D · Shop participation · **Size:** M
-**Status:** ready-for-agent
+**Status:** in-progress
 **Blocked by:** 25 (Publish, suppress, restore), 52 (CSV import preview)
 **Sources:** FR-036 (approve, source and attribution capture, rollback) · docs/05 listing source requirements · TEST-SEAMS S10
 
@@ -45,3 +45,9 @@
   - **Contact details (D-042):** a listing shows an email or phone only with a recorded permission and its source; an import does not give one. Keep imported contacts hidden (`contact_permission_on` null), or leave them out: a decision for the owner, since docs/05 asks to keep only necessary, justified fields.
   - Reuse `import_check` (one call per batch) for the re-check; it is the catalogue_importer's.
   - Lengths: the source's limits are zod's (UTF-16 units), the rows' are code points; the SQL re-check counts with `char_length` (code points), so a source text near a limit can differ by an emoji's second unit: check in SQL with the same rule the table's constraints use.
+- **Implemented (Claude, 2026-11-10, lane `t57-import-apply`):** migration 0035 and `lib/imports/batches.ts`, on `/admin/imports`. Decisions taken with the safe defaults of the hand-off above, for the owner to change:
+  - **Duplicates:** a row with a possible duplicate is skipped unless the editor ticks "Not a duplicate: import it" on that row (FR-022). valid.csv's row 5 (D01) is ticked in the tests, so approving valid.csv creates six drafts; unticked, five and one skipped.
+  - **Contact details (D-042):** kept on the draft, never shown: `contact_permission_on` stays empty until an editor records a permission. The alternative, leaving them out, is the owner's call.
+  - **Approving:** the file must be the one checked (SHA-256), the source must pass `readSource` and is checked again in SQL (kinds, lengths, a date not after today in Belgium); the rows are read again and checked again by `import_check`; each row becomes a private draft (`exact` with a point, `city` without), its capabilities `imported` evidence of the batch's source dated when the data was obtained ("Imported from {source} · {date}" on a profile once published); every skipped row is named with its reason (place, postal code, point, a removed detail or withheld point, an unmarked duplicate). An import never changes an existing listing. Audited without values.
+  - **Rolling back** (once, with a reason, behind a confirmation): untouched drafts are deleted, untouched published listings suppressed (their public caches expire at once); a listing someone has owned, claimed, reported, proposed for, revised, merged, given other evidence or edited since is left as it is and named under the batch. Audited.
+  - Evidence: `tests/integration/import-apply.test.ts` (six drafts with source, licence, acquisition method, allowed use, `imported` evidence and its date, the label; nothing public changed; the audit without values; the duplicate skipped without the mark; invalid.csv's database-only problems skipped with reasons and the rest never sent; another file refused; an OpenStreetMap source refused by the database; a rollback deleting four drafts, suppressing a published one and keeping an owned one, D01 untouched, refused the second time, audited; the batches list; staff with step-up only), `tests/e2e/imports-publishing.spec.ts` (an editor checks valid.csv, ticks row 5, imports six drafts, sees the batch, rolls it back through the confirmation; axe and overflow at 390 and 1440), `db/tests/public_access.test.sql` (the importer's new grants). valid.csv's row 3 point moved 1 km from D12 (it was a proximity candidate by accident).

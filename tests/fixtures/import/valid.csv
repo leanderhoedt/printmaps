@@ -1,6 +1,6 @@
 name,place,postal_code,website,email,phone,description,lat,lng,capabilities
 Demo Import Press 01,Ghent,9000,https://demo-import-press-01.example/,hello@demo-import-press-01.example,+32 9 000 00 01,Labelled synthetic row for the import tests.,51.0543,3.7174,digital:in_house
-Demo Import Studio 02,Antwerp,2000,https://demo-import-studio-02.example/,,,,51.2194,4.4025,"digital:outsourced; foil:in_house"
+Demo Import Studio 02,Antwerp,2000,https://demo-import-studio-02.example/,,,,51.2120,4.4100,"digital:outsourced; foil:in_house"
 Demo Import Works 03,Bruxelles,1000,,,,,,,binding:in_house
 Demo Print House 01 BV,Ghent,9000,https://www.demo-print-house-01.example/,,,,,,
 Demo Import Copy 05,9000,,https://demo-import-copy-05.example/,,,,,,die_cutting:unknown

@@ -109,11 +109,14 @@ describe("CSV import dry run (S10)", () => {
     )
     const p = await preview(
       csv(
-        `${HEADER}Demo Print House 01,Ghent,9000,https://demo-print-house-01.example/,${ERASED},,,,,\n`,
+        `${HEADER}Demo Print House 01,Ghent,9000,https://demo-print-house-01.example/,${ERASED},,,,,\n` +
+          `Demo Print House 01,Ghent,9000,https://demo-print-house-01.example/,,,"Quotes: write to ${ERASED} today",,,\n`,
       ),
     )
-    expect(p.rows[0]!.problems).toEqual([
-      { field: "email", code: "erased", params: { listing: "Demo Print House 01" } },
+    // Every imported text field is checked, a value inside a longer text too (is_erased reads runs of words).
+    expect(p.rows.map((r) => r.problems)).toEqual([
+      [{ field: "email", code: "erased", params: { listing: "Demo Print House 01" } }],
+      [{ field: "description", code: "erased", params: { listing: "Demo Print House 01" } }],
     ])
   })
 

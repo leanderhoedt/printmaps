@@ -566,6 +566,38 @@
       "capability_repeated": "Capabilities: “{value}” is listed twice.",
       "erased": "{field}: removed from {listing} at someone's request, so it is never imported for that listing.",
       "town_only": "{listing} shows its town only: a map point is never imported for it. An editor clears the mark first."
-    }
+    },
+    "confirmDuplicate": "Not a duplicate: import it",
+    "applyHelp": "Import the ready rows as private drafts, with this source on record. Rows with a problem are not imported, and a possible duplicate only when you mark it. Each draft is published, or not, from its own page.",
+    "applySubmit": "Import as drafts",
+    "applyProblems": {
+      "source": "Complete the source first: every import keeps it on record.",
+      "changed": "The file is not the one checked. Check it again, then import."
+    },
+    "applied": "Imported {created} rows as private drafts.",
+    "skippedReason": "{n} skipped: {reason}",
+    "skippedReasons": {
+      "place": "no place or name",
+      "postal": "the postal code is not in the place",
+      "point": "the map point would be refused",
+      "refused": "it would bring back a removed detail or a withheld point",
+      "duplicate": "a possible duplicate not marked"
+    },
+    "unread": "{n} not sent: a problem in the file.",
+    "appliedNext": "The drafts are listed under Drafts in Listings; nothing is public yet.",
+    "batchesTitle": "Imported batches",
+    "batchesEmpty": "No batch imported yet.",
+    "batchLine": "{date} · {source} ({licence}, obtained {captured}) · {created} created, {skipped} skipped",
+    "rolledBackLine": "Rolled back {date}: {deleted} drafts deleted, {suppressed} published listings suppressed.",
+    "keptTitle": "Left for an editor (changed since the import):",
+    "rollbackReason": "Reason for the rollback",
+    "rollbackSubmit": "Roll back this batch",
+    "rollbackTitle": "Roll back this batch?",
+    "rollbackBody": "Its untouched drafts are deleted and its untouched published listings suppressed. Listings someone has changed, claimed or reported since stay as they are. This cannot be done twice.",
+    "rollbackConfirm": "Roll back",
+    "cancel": "Cancel",
+    "rolledBack": "Rolled back. Listings that changed since the import were left as they are; they are named under the batch.",
+    "rollbackGone": "That batch was rolled back already, or does not exist.",
+    "rollbackInvalid": "Give a reason of 3 to 500 characters."
   }
 }
