@@ -5,24 +5,23 @@ import { facetOptionsOf } from "../../lib/discovery/facets"
 import { parseQuery, searchFor, type FacetOptions } from "../../lib/discovery/query"
 import { searchShops } from "../../lib/discovery/search"
 import { readGazetteer } from "../../lib/gazetteer"
+import { readContentDir, syncTaxonomy } from "../../scripts/content-sync"
 import type { PlaceNames } from "../../lib/places"
 import { testDb } from "../support/db"
 
 // Ticket 19 (FR-006 AM-16, FR-037, TEST-SEAMS S1) with explicit activation (ticket 06's note): screen printing and
 // risograph wait for D-035 and their NL/FR aliases for review (Q6), so this file activates both, aliases reviewed, and
-// puts them back afterwards (integration files run one at a time). Nothing else reads them meanwhile.
+// puts the taxonomy back as the files say afterwards, and before, in case a run was killed (integration files run one
+// at a time).
 const db = testDb()
 const D = (n: number) => `d0000000-0000-4000-8000-${String(n).padStart(12, "0")}`
 const TERMS = ["screen_print", "risograph"]
-let saved: { id: string; active: boolean; aliases_reviewed: boolean }[] = []
+const fromFiles = () => syncTaxonomy(db.pools.admin, readContentDir(), { demo: true })
 let places: PlaceNames[]
 let facets: FacetOptions
 
 beforeAll(async () => {
-  saved = await db.asAdmin(
-    "select id, active, aliases_reviewed from public.taxonomy_terms where id = any($1)",
-    [TERMS],
-  )
+  await fromFiles()
   await db.asAdmin(
     "update public.taxonomy_terms set active = true, aliases_reviewed = true where id = any($1)",
     [TERMS],
@@ -38,11 +37,7 @@ beforeAll(async () => {
   facets = { ...facetOptionsOf(terms, groups), region: [] }
 })
 afterAll(async () => {
-  for (const t of saved)
-    await db.asAdmin(
-      "update public.taxonomy_terms set active = $2, aliases_reviewed = $3 where id = $1",
-      [t.id, t.active, t.aliases_reviewed],
-    )
+  await fromFiles()
   await db.end()
 })
 

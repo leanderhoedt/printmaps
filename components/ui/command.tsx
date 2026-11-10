@@ -13,8 +13,8 @@ import { fieldControl } from "@/lib/field-control"
  * input group of the registry version are left out: the atlas uses the combobox inline only.
  * The input is the atlas's own (ticket 19 review): cmdk's always says aria-expanded="true", takes over the id and is
  * named by a visually hidden label. This one is a plain input a visible <Label htmlFor> names, with role="combobox",
- * aria-expanded as its owner says, and aria-controls and aria-activedescendant pointing at the list and its active
- * option while the list is shown. cmdk's input stays in the page, hidden, only to carry the text into cmdk's state, so
+ * aria-expanded as its owner says, aria-controls pointing at the list, and aria-activedescendant at its active option
+ * while the list is shown. cmdk's input stays in the page, hidden, only to carry the text into cmdk's state, so
  * typing makes the first option the active one again. Home and End move the caret, and Ctrl+J/K/N/P stay the
  * browser's (no vim bindings).
  */
@@ -82,7 +82,7 @@ function CommandList({
   // cmdk sets the list's id itself: the input reads it from here.
   const listRef = React.useCallback(
     (node: HTMLDivElement | null) => {
-      set(node?.id)
+      if (node) set(node.id) // cmdk composes a new ref each render: a null in between is no unmount
       if (typeof ref === "function") ref(node)
       else if (ref) ref.current = node
     },

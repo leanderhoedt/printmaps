@@ -107,12 +107,20 @@ test(
     await choose(page, /^Demo Riso Studio 02/)
     await box(page).press("Enter")
     await expect(page).toHaveURL(/\/shops\/demo-riso-studio-02$/)
-    // Enter without a chosen suggestion searches the text as typed.
+    // Enter without a chosen suggestion searches the text as typed; so does the Search button, whatever was chosen.
     await page.goto("/explore")
     await box(page).fill("Demo Riso")
     await expect(page.getByRole("option").first()).toBeVisible()
     await box(page).press("Enter")
     await expect(page).toHaveURL(/\/explore\?q=Demo\+Riso$/)
+    await box(page).fill("Demo Riso")
+    await expect(page.getByRole("option", { name: /^Demo Riso Studio 02/ })).toBeVisible()
+    await choose(page, /^Demo Riso Studio 02/)
+    await page.getByRole("button", { name: "Search" }).focus()
+    await expect(page.getByRole("listbox")).toBeHidden()
+    await page.keyboard.press("Enter")
+    await expect(page).toHaveURL(/\/explore\?q=Demo\+Riso$/)
+    await expect(page.getByRole("button", { name: "Search" })).not.toHaveAttribute("aria-busy")
   },
 )
 

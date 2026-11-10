@@ -5,6 +5,7 @@ import { z } from "zod"
 import { findPlace, type PlaceNames } from "@/lib/places"
 
 import {
+  collapse,
   decodeCursor,
   DEFAULT_SCOPE,
   FILTER_KEYS,
@@ -80,11 +81,7 @@ const values = z.union([z.string(), z.array(z.string())]).transform((v) => [v].f
 const API_PARAMS = z
   .strictObject({
     place: z.string().trim().min(1).max(MAX_PLACE).optional(),
-    q: z
-      .string()
-      .transform((t) => t.trim().replace(/\s+/g, " "))
-      .refine(isSearchText)
-      .optional(),
+    q: z.string().transform(collapse).refine(isSearchText).optional(),
     radiusKm: z.union([z.literal("all"), wholeNumber(MAX_RADIUS_KM)]).optional(),
     sort: z.enum(SORTS).default("relevance"),
     bbox: box.optional(),

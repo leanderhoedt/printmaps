@@ -23,6 +23,8 @@ export const orderOf = (sort: Sort, text?: string) =>
 
 /** The longest text a search takes (TEST-SEAMS S1: 101 characters is a 400 on /api/shops). */
 export const MAX_TEXT = 100
+/** Text as the search reads it: trimmed, every run of spaces one space. */
+export const collapse = (text: string) => text.trim().replace(/\s+/g, " ")
 /**
  * Text a search can use (ticket 12): at most MAX_TEXT characters, with at least two letters or digits, so a run of
  * wildcards or punctuation searches nothing. The database compares it as a value, never as a pattern.
@@ -131,12 +133,13 @@ export const NO_FACETS: FacetOptions = { process: [], product: [], finishing: []
 export const FILTER_KEYS = [...FACETS, "region"] as const
 export type FilterKey = (typeof FILTER_KEYS)[number]
 
+/** Whether an option is a group (several terms, or one under another name), not a term on its own. */
+export const isGroup = (o: FacetOption) => o.members.length > 1 || o.members[0]?.id !== o.id
+
 /** The ids a link may give for a filter, in the options' order: each option, then its members when it is a group. */
 export function filterIds(facets: FacetOptions, key: FilterKey): { id: string; label: string }[] {
   if (key === "region") return facets.region
-  return facets[key].flatMap((o) =>
-    o.members.length > 1 || o.members[0]?.id !== o.id ? [o, ...o.members] : [o],
-  )
+  return facets[key].flatMap((o) => (isGroup(o) ? [o, ...o.members] : [o]))
 }
 
 /** One search, as the list, the map and /api/shops run it (tickets 13 and 15). */
@@ -219,7 +222,7 @@ export function readText(
   input: string,
   places: PlaceNames[],
 ): { place?: string; text?: string; suggestions: string[] } {
-  const text = input.trim().replace(/\s+/g, " ")
+  const text = collapse(input)
   if (!text) return { suggestions: [] }
   const resolved = text.length <= MAX_PLACE ? findPlace(text, places) : { suggestions: [] }
   return resolved.place
@@ -265,7 +268,7 @@ export function readSearch(
   text?: string
   suggestions: string[]
 } {
-  const clean = input.trim().replace(/\s+/g, " ")
+  const clean = collapse(input)
   if (clean.length > MAX_TEXT) return { text: clean, terms: {}, suggestions: [] }
   const words = clean.split(" ").filter(Boolean)
   const termNames = new Map<string, { facet: Facet; id: string }>()
@@ -278,7 +281,7 @@ export function readSearch(
     }
   let place: string | undefined
   const terms: Partial<Record<Facet, string[]>> = {}
-  const rest: string[] = []
+  const parts: { word?: string }[] = [] // in order: a read run (no word), or a word left over
   const suggestions: string[] = []
   for (let i = 0; i < words.length;) {
     let taken = 0
@@ -287,7 +290,13 @@ export function readSearch(
       const key = normalize(phrase)
       if (!key) continue
       const term = termNames.get(key)
-      const found = place ? [] : exactPlaces(phrase, places)
+      const named = exactPlaces(phrase, places)
+      // The place again, by another name or its postal code ("Ghent 9000"), says nothing new.
+      if (place && !term && named.length === 1 && named[0] === place) {
+        taken = n
+        continue
+      }
+      const found = place ? [] : named
       if (found.length > 1 || (term && found.length)) {
         suggestions.push(...found)
         continue
@@ -299,12 +308,19 @@ export function readSearch(
       else continue
       taken = n
     }
-    if (taken) i += taken
-    else rest.push(words[i++]!)
+    if (taken) {
+      parts.push({})
+      i += taken
+    } else parts.push({ word: words[i++]! })
   }
   const read = Boolean(place) || Object.keys(terms).length > 0
-  const text =
-    (read && rest.every((w) => JOINING.has(normalize(w))) ? "" : rest.join(" ")) || undefined
+  // Beside a read run, a joining word is no part of a name ("Riso in Gent" searches "Riso"); nor is a leftover of them.
+  const joining = (word: string) => read && JOINING.has(normalize(word))
+  const run = (k: number) => k >= 0 && k < parts.length && parts[k]!.word === undefined
+  const rest = parts.flatMap(({ word }, k) =>
+    word === undefined || (joining(word) && (run(k - 1) || run(k + 1))) ? [] : [word],
+  )
+  const text = (rest.every(joining) ? "" : rest.join(" ")) || undefined
   if (!read && text)
     suggestions.push(...findPlace(text.length <= MAX_PLACE ? text : "", places).suggestions)
   return {
@@ -347,10 +363,10 @@ export function parseQuery(
   else if (typed.text && !read) parsed.dropped = true
   // Name text read beside a place or specialty stays name text when the link is read again.
   if (parsed.query.q && (byName || read)) parsed.query.match = "name"
-  if (specialties || (typed.place && typed.text))
+  if (specialties || (typed.place && parsed.query.q))
     parsed.typed = {
       read: !specialties ? "place" : typed.place ? "both" : "specialties",
-      query: { q: input.trim().replace(/\s+/g, " "), match: "name" },
+      query: { q: collapse(input), match: "name" },
     }
   // A scope only means something for a place search; one the page does not offer is reported.
   const scope =

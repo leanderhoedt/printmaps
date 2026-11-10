@@ -656,10 +656,20 @@ describe("readSearch (ticket 19)", () => {
         terms: { process: ["screen_print"] },
         suggestions: [],
       })
-    // Beside other name words they stay.
-    expect(readSearch("De Drukker in Gent", MORE_PLACES, SPECIALTIES)).toMatchObject({
+    // Next to a place or specialty they go, so the name keeps its best tier; elsewhere in a name they stay.
+    expect(readSearch("Riso in Gent", MORE_PLACES, SPECIALTIES)).toMatchObject({
       place: "ghent",
-      text: "De Drukker in",
+      text: "Riso",
+    })
+    expect(readSearch("Print in de Stad Gent", MORE_PLACES, SPECIALTIES)).toMatchObject({
+      place: "ghent",
+      text: "Print in de Stad",
+    })
+    // The place again, by another name or its postal code, is no name either.
+    expect(readSearch("Ghent 9000", MORE_PLACES, SPECIALTIES)).toEqual({
+      place: "ghent",
+      terms: {},
+      suggestions: [],
     })
   })
 
@@ -755,6 +765,11 @@ describe("readSearch (ticket 19)", () => {
       typed: { read: "place", query: { q: "Studio 9000", match: "name" } },
     })
     expect(parseQuery({ q: "Gent" }, MORE_PLACES, SPECIALTIES).typed).toBeUndefined()
+    expect(parseQuery({ q: "x Gent" }, MORE_PLACES, SPECIALTIES)).toMatchObject({
+      query: { place: "ghent" },
+      dropped: false,
+    })
+    expect(parseQuery({ q: "x Gent" }, MORE_PLACES, SPECIALTIES).typed).toBeUndefined()
     // The link's own place stays in the name search; a lone short word beside a specialty is left out quietly.
     expect(
       parseQuery({ place: "antwerp", q: "risograph x" }, MORE_PLACES, SPECIALTIES),

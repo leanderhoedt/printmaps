@@ -276,8 +276,8 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
       <p className="t-lede mt-4 max-w-reading max-md:hidden">{m.lede}</p>
       <div className="max-md:flex max-md:flex-wrap max-md:items-end max-md:gap-x-2 max-md:gap-y-3">
         <SearchForm
-          // A new search starts the box again from what the link searches.
-          key={q ?? anchor?.name_en ?? parsed.placeInput ?? ""}
+          // A new search starts the box again from what the link searches, idle.
+          key={exploreHref({ ...parsed.query, cursor: undefined })}
           value={q ?? anchor?.name_en ?? parsed.placeInput ?? ""}
           className="max-md:mt-0 max-md:min-w-0 max-md:flex-1"
         />

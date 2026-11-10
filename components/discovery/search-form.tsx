@@ -60,7 +60,8 @@ export function SearchForm({ value, className }: { value: string; className?: st
     const timer = setTimeout(() => {
       fetch(`/api/search/suggest?q=${encodeURIComponent(query)}`, { signal: abort.signal })
         .then((r) => (r.ok ? (r.json() as Promise<{ suggestions: Suggestion[] }>) : null))
-        .then((body) => setAnswer({ query, suggestions: body?.suggestions ?? [] }))
+        // No answer (the server failed) is not "no match": the list keeps only the search for the text.
+        .then((body) => body && setAnswer({ query, suggestions: body.suggestions }))
         .catch(() => {}) // suggestions are a convenience: the box still submits
     }, 250)
     return () => {
@@ -84,6 +85,7 @@ export function SearchForm({ value, className }: { value: string; className?: st
   }, [value])
   const go = (href: string) => {
     setOpen(false)
+    if (href === location.pathname + location.search) return // already there: nothing loads
     setPending(true)
     router.push(href)
   }
@@ -97,88 +99,87 @@ export function SearchForm({ value, className }: { value: string; className?: st
       onSubmit={() => setPending(true)}
     >
       <Label htmlFor={id}>{m.searchLabel}</Label>
-      <Command shouldFilter={false} loop>
-        <div className="flex flex-wrap gap-3">
-          <div className="relative min-w-0 flex-1 basis-60 max-md:basis-0">
-            <CommandInput
-              ref={input}
-              id={id}
-              name="q"
-              defaultValue={value}
-              search={text}
-              expanded={shown}
-              onInput={(e) => change(e.currentTarget.value)}
-              onFocus={() => setOpen(true)}
-              onBlur={() => setOpen(false)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") setOpen(false)
-                else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !shown) {
-                  setOpen(true)
-                  e.stopPropagation() // the first press opens the list; the next ones move through it
-                } else if (e.key === "Enter" && !shown) {
-                  e.stopPropagation() // no list: the form submits the text, as without JavaScript
-                }
-              }}
-              placeholder={m.placeholder}
-              maxLength={100} // MAX_TEXT (lib/discovery/query.ts), not imported: it would bring the parser into every page
-            />
-            {/* Always in the page (the box points at it); shown only while open, and kept open on a click. */}
-            <CommandList
-              label={m.suggestionsLabel}
-              hidden={!shown}
-              onMouseDown={(e) => e.preventDefault()}
-              className="absolute inset-x-0 top-full z-(--z-popover) mt-1"
-            >
-              {/* First, and chosen again with every key typed: the search for the text as typed. */}
+      <div className="flex flex-wrap gap-3">
+        {/* The box and its list only: cmdk's keys never reach the Search button. */}
+        <Command shouldFilter={false} loop className="min-w-0 flex-1 basis-60 max-md:basis-0">
+          <CommandInput
+            ref={input}
+            id={id}
+            name="q"
+            defaultValue={value}
+            search={text}
+            expanded={shown}
+            onInput={(e) => change(e.currentTarget.value)}
+            onFocus={() => setOpen(true)}
+            onBlur={() => setOpen(false)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setOpen(false)
+              else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !shown) {
+                setOpen(true)
+                e.stopPropagation() // the first press opens the list; the next ones move through it
+              } else if (e.key === "Enter" && !shown) {
+                e.stopPropagation() // no list: the form submits the text, as without JavaScript
+              }
+            }}
+            placeholder={m.placeholder}
+            maxLength={100} // MAX_TEXT (lib/discovery/query.ts), not imported: it would bring the parser into every page
+          />
+          {/* Always in the page (the box points at it); shown only while open, and kept open on a click. */}
+          <CommandList
+            label={m.suggestionsLabel}
+            hidden={!shown}
+            onMouseDown={(e) => e.preventDefault()}
+            className="absolute inset-x-0 top-full z-(--z-popover) mt-1"
+          >
+            {/* First, and chosen again with every key typed: the search for the text as typed. */}
+            <CommandGroup>
+              <CommandItem value="?" onSelect={() => form.current?.requestSubmit()}>
+                <SearchIcon aria-hidden="true" className="size-4" />
+                <span className="min-w-0 flex-1 break-words">
+                  {m.searchFor.replace("{text}", query)}
+                </span>
+              </CommandItem>
+            </CommandGroup>
+            {suggestions.length ? (
+              KINDS.map((kind) =>
+                suggestions.some((s) => s.kind === kind) ? (
+                  <CommandGroup key={kind} heading={m.suggestionGroups[kind]}>
+                    {suggestions
+                      .filter((s) => s.kind === kind)
+                      .map((s) => (
+                        <CommandItem key={s.href} value={s.href} onSelect={() => go(s.href)}>
+                          <span className="min-w-0 flex-1 break-words">{s.label}</span>
+                          <span className="t-label text-muted-foreground">
+                            {m.suggestionKinds[kind]}
+                          </span>
+                        </CommandItem>
+                      ))}
+                  </CommandGroup>
+                ) : null,
+              )
+            ) : answer.query === query ? (
+              // An option, so the arrow keys reach it: a listbox holds options only.
               <CommandGroup>
-                <CommandItem value="?" onSelect={() => form.current?.requestSubmit()}>
-                  <SearchIcon aria-hidden="true" className="size-4" />
+                <CommandItem value={ADD_SHOP} onSelect={() => go(ADD_SHOP)}>
                   <span className="min-w-0 flex-1 break-words">
-                    {m.searchFor.replace("{text}", query)}
+                    <span className="text-muted-foreground">{m.noSuggestion}</span>{" "}
+                    <span className="font-medium">{m.noSuggestionAdd}</span>
                   </span>
                 </CommandItem>
               </CommandGroup>
-              {suggestions.length ? (
-                KINDS.map((kind) =>
-                  suggestions.some((s) => s.kind === kind) ? (
-                    <CommandGroup key={kind} heading={m.suggestionGroups[kind]}>
-                      {suggestions
-                        .filter((s) => s.kind === kind)
-                        .map((s) => (
-                          <CommandItem key={s.href} value={s.href} onSelect={() => go(s.href)}>
-                            <span className="min-w-0 flex-1 break-words">{s.label}</span>
-                            <span className="t-label text-muted-foreground">
-                              {m.suggestionKinds[kind]}
-                            </span>
-                          </CommandItem>
-                        ))}
-                    </CommandGroup>
-                  ) : null,
-                )
-              ) : answer.query === query ? (
-                // An option, so the arrow keys reach it: a listbox holds options only.
-                <CommandGroup>
-                  <CommandItem value={ADD_SHOP} onSelect={() => go(ADD_SHOP)}>
-                    <span className="min-w-0 flex-1 break-words">
-                      <span className="text-muted-foreground">{m.noSuggestion}</span>{" "}
-                      <span className="font-medium">{m.noSuggestionAdd}</span>
-                    </span>
-                  </CommandItem>
-                </CommandGroup>
-              ) : null}
-            </CommandList>
-          </div>
-          <Button type="submit" aria-busy={pending || undefined}>
-            {pending ? (
-              <span className="spinner" aria-hidden="true" />
-            ) : (
-              <SearchIcon aria-hidden="true" />
-            )}
-            {/* Phones keep the field, Search and Filters on one row: the icon, with the word for screen readers. */}
-            <span className="max-md:sr-only">{pending ? m.searching : m.submit}</span>
-          </Button>
-        </div>
-      </Command>
+            ) : null}
+          </CommandList>
+        </Command>
+        <Button type="submit" aria-busy={pending || undefined}>
+          {pending ? (
+            <span className="spinner" aria-hidden="true" />
+          ) : (
+            <SearchIcon aria-hidden="true" />
+          )}
+          {/* Phones keep the field, Search and Filters on one row: the icon, with the word for screen readers. */}
+          <span className="max-md:sr-only">{pending ? m.searching : m.submit}</span>
+        </Button>
+      </div>
       <p role="status" className="t-caption min-h-5 max-md:sr-only">
         {pending
           ? m.pending

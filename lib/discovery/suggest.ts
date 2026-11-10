@@ -4,6 +4,7 @@ import {
   exploreHref,
   FACETS,
   filterIds,
+  isGroup,
   readSearch,
   type DiscoveryQuery,
   type Facet,
@@ -70,10 +71,9 @@ export function suggestNames(
     const starts = (name: string) => normalize(name).startsWith(key)
     for (const facet of FACETS)
       for (const option of facets[facet]) {
-        const choices =
-          option.members.length > 1 || option.members[0]?.id !== option.id
-            ? [{ id: option.id, label: option.label, aliases: [] as string[] }, ...option.members]
-            : option.members
+        const choices = isGroup(option)
+          ? [{ id: option.id, label: option.label, aliases: [] as string[] }, ...option.members]
+          : option.members
         for (const choice of choices)
           if (
             [choice.label, ...(choice.aliases ?? [])].some(starts) &&

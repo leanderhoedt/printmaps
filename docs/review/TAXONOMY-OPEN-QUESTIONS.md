@@ -24,6 +24,7 @@ Facts that changed after this table was drafted (no option is chosen; the table 
 - **NL/FR aliases are read by code now, behind a review gate.** Ticket 19's search reads a term's NL and FR aliases only when its taxonomy entry carries `aliases_reviewed: { by, date }` (`scripts/content-sync.ts`, the `taxonomy_terms.aliases_reviewed` column of migration 0029, `lib/discovery/facets.ts`). No entry has it. The aliases are still stored, because ticket 92's business-word guard (D-059) reads them. Q6's "No code reads the NL/FR aliases yet" is out of date.
 - **The gate chooses no Q6 option.** Under (a) the reviewer's sign-off sets `aliases_reviewed`; under (b) the same, and the definitions wait too; under (c) it would be set together with `approved`. Until the owner rules, nothing NL or FR is searched, the most cautious reading of all three.
 - Every alias is checked against place names and against every other term's label and aliases, reviewed or not, so a later review cannot make two terms share a word.
+- One `aliases_reviewed` sign-off covers an entry's NL and FR words together: it is set only once both native reviewers (Flemish, and Brussels/Walloon) have checked that entry. Separate sign-offs per language would need a second flag; say so if wanted.
 
 **What blocks further search activation** (the search code is done; these are content and approval steps):
 
