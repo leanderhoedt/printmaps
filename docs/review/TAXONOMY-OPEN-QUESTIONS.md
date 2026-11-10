@@ -21,7 +21,7 @@
 
 Facts that changed after this table was drafted (no option is chosen; the table above stands as the owner's open decision):
 
-- **NL/FR aliases are read by code now, behind a review gate.** Ticket 19's search reads a term's NL and FR aliases only when its taxonomy entry carries `aliases_reviewed: { by, date }` (`scripts/content-sync.ts`, the `taxonomy_terms.aliases_reviewed` column of migration 0029, `lib/discovery/facets.ts`). No entry has it. The aliases are still stored, because ticket 92's business-word guard (D-059) reads them. Q6's "No code reads the NL/FR aliases yet" is out of date.
+- **NL/FR aliases are read by code now, behind a review gate.** Ticket 19's search reads a term's NL and FR aliases only once a reviewer's sign-off in its taxonomy entry names them, one by one (`aliases_reviewed: { by, date, nl: [...], fr: [...] }`; Q6 ruling, lane `alias-activation`: `scripts/content-sync.ts`, the `taxonomy_terms.reviewed_aliases` column of migration 0033, which replaced 0029's whole-entry flag, `lib/discovery/facets.ts`). No alias is named yet. The aliases are still stored, because ticket 92's business-word guard (D-059) reads them. Q6's "No code reads the NL/FR aliases yet" is out of date.
 - **The gate chooses no Q6 option.** Under (a) the reviewer's sign-off sets `aliases_reviewed`; under (b) the same, and the definitions wait too; under (c) it would be set together with `approved`. Until the owner rules, nothing NL or FR is searched, the most cautious reading of all three.
 - Every alias is checked against place names and against every other term's label and aliases, reviewed or not, so a later review cannot make two terms share a word.
 - Since 2026-11-10 (D-062) a sign-off lists the aliases it checked (`nl`, `fr`), one sign-off per reviewer, so the Flemish and the Brussels/Walloon reviewers sign off their own words, alias by alias.
@@ -30,7 +30,7 @@ Facts that changed after this table was drafted (no option is chosen; the table 
 
 | Search | Blocked by |
 |---|---|
-| "zeefdruk", "sérigraphie", "stansen", "risografie", "découpe", any NL/FR word | **Q6** (the native check, or the owner choosing (c)): until `aliases_reviewed` is set, these words search shop names only. |
+| "zeefdruk", "sérigraphie", "stansen", "risografie", "découpe", any NL/FR word | **Q6** (the native check, or the owner choosing (c)): until a sign-off names the word (`aliases_reviewed`, per alias), it searches shop names only. |
 | "zeefdruk Antwerpen" → D12 (S1) | Q6 for "zeefdruk", **and** D-035 approval and activation of `screen_print`'s definition (not one of Q1–Q6). Tested with explicit activation: `tests/integration/unified-search.test.ts`. |
 | "Gand risograph" → D02 | **Q5** (`risograph`'s label and definition), then its approval and activation. "Gand" (a place name) already works. Tested with explicit activation. |
 | "cutting" (the group), "snijden", "découpe" | **Q1** (the group label the search reads: "Cutting & finishing" today, "Cutting" under (b)); "snijden" also waits for Q6. Die, contour and kiss cutting stay three terms in every case; "stansen" gives Die cutting, never the group. |
