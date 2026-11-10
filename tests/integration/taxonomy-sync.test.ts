@@ -222,8 +222,27 @@ describe("content:sync target", () => {
       ),
     )
     expect((await stored())[0]).toMatchObject({ searched: ["zeefdruk", "sérigraphie"] })
+    // A word in both languages, reviewed in one: stored once.
+    await sync(
+      withTerms((t) =>
+        t.id === "screen_print"
+          ? {
+              ...t,
+              aliases: { nl: ["serigrafie"], fr: ["serigrafie"] },
+              aliases_reviewed: { ...APPROVAL, nl: ["serigrafie"] },
+            }
+          : t,
+      ),
+    )
+    expect((await stored())[0]).toMatchObject({ searched: ["serigrafie"] })
     // A sign-off that names no alias, a nested list or an empty one is refused: a later alias is never covered.
-    for (const review of [APPROVAL, [[{ ...APPROVAL, nl: ["zeefdruk"] }]], { ...APPROVAL, nl: [] }])
+    for (const review of [
+      APPROVAL,
+      [[{ ...APPROVAL, nl: ["zeefdruk"] }]],
+      { ...APPROVAL, nl: [] },
+      [null],
+      { ...APPROVAL, nl: "zeefdruk" },
+    ])
       await expect(
         sync(withTerms((t) => (t.id === "screen_print" ? { ...t, aliases_reviewed: review } : t))),
       ).rejects.toThrow(/"aliases_reviewed" must be null, \{ by/)
@@ -237,6 +256,12 @@ describe("content:sync target", () => {
         ),
       ),
     ).rejects.toThrow(/"sérigraphe" is reviewed but is not one of its FR aliases/)
+    // The table holds search to the entry's aliases too, whatever writes it.
+    await expect(
+      db.asAdmin(
+        "update public.taxonomy_terms set reviewed_aliases = '{sérigraphe}' where id = 'screen_print'",
+      ),
+    ).rejects.toThrow(/taxonomy_terms_reviewed_aliases/)
     // An unreviewed alias that is also a place's name, or another term's name, is refused.
     const clash = withTerms((t) =>
       t.id === "screen_print" ? { ...t, aliases: { nl: ["Liège"], fr: [] } } : t,

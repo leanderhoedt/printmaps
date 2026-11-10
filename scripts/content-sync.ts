@@ -178,7 +178,11 @@ export function readTaxonomy(sources: Record<string, string>, { demo }: { demo: 
           )
       }
       const aliases = (record.aliases ?? {}) as { nl?: string[]; fr?: string[] }
-      const reviews = [record.aliases_reviewed ?? []].flat() as AliasReview[]
+      // A malformed review is already a problem above; only a valid one is read. Per language: an NL review never
+      // covers the same word among the FR aliases.
+      const reviews = isAliasReview(record.aliases_reviewed ?? null)
+        ? ([record.aliases_reviewed ?? []].flat() as AliasReview[])
+        : []
       const reviewed = new Set<string>()
       for (const review of reviews)
         for (const lang of ["nl", "fr"] as const) {
@@ -187,9 +191,11 @@ export function readTaxonomy(sources: Record<string, string>, { demo }: { demo: 
               problems.push(
                 `${where}: "${alias}" is reviewed but is not one of its ${lang.toUpperCase()} aliases`,
               )
-            else reviewed.add(alias)
+            else reviewed.add(`${lang}:${alias}`)
           }
         }
+      const searched = (lang: "nl" | "fr") =>
+        (aliases[lang] ?? []).filter((a) => reviewed.has(`${lang}:${a}`))
       return [
         {
           id: String(record.id),
@@ -198,9 +204,7 @@ export function readTaxonomy(sources: Record<string, string>, { demo }: { demo: 
           definition: String(record.definition),
           aliases_nl: aliases.nl ?? [],
           aliases_fr: aliases.fr ?? [],
-          reviewed_aliases: [...(aliases.nl ?? []), ...(aliases.fr ?? [])].filter((a) =>
-            reviewed.has(a),
-          ),
+          reviewed_aliases: [...new Set([...searched("nl"), ...searched("fr")])],
           sort: Number(record.sort),
           active: record.active === true,
           group_id: (record.group as string | undefined) ?? null,
