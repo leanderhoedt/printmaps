@@ -5,6 +5,11 @@ import { redirect } from "next/navigation"
 import { z } from "zod"
 
 import { staffSession } from "@/lib/auth/staff"
+import {
+  checkCapability,
+  decideCapabilityProposal,
+  withdrawCapabilityCheck,
+} from "@/lib/capability-updates"
 import { changeOwnership } from "@/lib/claims"
 import { appDb } from "@/lib/db/pool"
 import { ENUMS } from "@/lib/db/types"
@@ -202,4 +207,60 @@ export async function changeOwnershipAction(form: FormData) {
   ])
   const done = result.successorEmail ? "ownershipTransferred" : "ownershipEnded"
   redirect(`/admin/listings/${shop}?done=${done}${sent.every((s) => s.ok) ? "" : "Quiet"}`)
+}
+
+/*
+ * Ticket 51 (FR-026, FR-029, FR-015; D-016): an editor checks a capability against documented evidence, withdraws a
+ * check, or decides an owner's capability update. The same checks as above; a done change expires the listing's tags.
+ */
+const capability = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("check"),
+    shop: z.uuid(),
+    term: z.string().regex(/^[a-z0-9_]{1,64}$/),
+    evidence: z.string().trim().min(1).max(2048),
+    note: z.string().trim().max(500).default(""),
+  }),
+  z.object({
+    kind: z.literal("withdraw"),
+    shop: z.uuid(),
+    term: z.string().regex(/^[a-z0-9_]{1,64}$/),
+    reason,
+  }),
+  z.object({
+    kind: z.literal("decide"),
+    shop: z.uuid(),
+    proposal: z.uuid(),
+    decision: z.enum(["approved", "rejected"]),
+    reason,
+  }),
+])
+
+export async function capabilityAction(form: FormData) {
+  const { access, user, sessionToken } = await staffSession()
+  if (access.status !== "allowed" || !user || !sessionToken) redirect("/admin")
+  const parsed = capability.safeParse(Object.fromEntries(form))
+  const shop = z.uuid().safeParse(form.get("shop")).data
+  if (!parsed.success) redirect(shop ? `/admin/listings/${shop}?error=invalid` : "/admin/listings")
+  const p = parsed.data
+  const actor = { userId: user.id, sessionToken }
+  const result =
+    p.kind === "check"
+      ? await checkCapability(appDb(), actor, p.shop, p.term, p.evidence, p.note)
+      : p.kind === "withdraw"
+        ? await withdrawCapabilityCheck(appDb(), actor, p.shop, p.term, p.reason)
+        : await decideCapabilityProposal(appDb(), actor, p.proposal, p.decision, p.reason)
+  if (result === "done") for (const tag of publicTags(p.shop)) updateTag(tag)
+  const done =
+    p.kind === "decide"
+      ? p.decision === "approved"
+        ? "capabilitiesApproved"
+        : "capabilitiesRejected"
+      : p.kind === "check"
+        ? "checked"
+        : "withdrawn"
+  // A check the database refuses names what to fix: the evidence link or the note, or one already in place.
+  const error =
+    p.kind === "check" && result !== "done" && result !== "refused" ? "evidence" : result
+  redirect(`/admin/listings/${p.shop}?${result === "done" ? `done=${done}` : `error=${error}`}`)
 }

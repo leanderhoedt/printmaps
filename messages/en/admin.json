@@ -125,7 +125,11 @@
       "archived": "Closed. The listing is gone from every public page, and its address says it is no longer listed.",
       "merged": "Merged. This listing is closed; its address leads to the listing you kept once that one is public.",
       "renamed": "Renamed. The old address leads to the new one.",
-      "restoreClosed": "Restored to closed. Its address says again that it is no longer listed."
+      "restoreClosed": "Restored to closed. Its address says again that it is no longer listed.",
+      "checked": "Checked. The capability shows “Editor checked” with today's date.",
+      "withdrawn": "Check withdrawn. The capability shows what it showed before the check.",
+      "capabilitiesApproved": "Approved. The owner's changes show as “Owner reported” with today's date.",
+      "capabilitiesRejected": "Rejected. Nothing on the profile changed."
     },
     "notice": {
       "sent": "The submitter who asked to hear back was emailed that the profile is live.",
@@ -141,7 +145,8 @@
       "owners": "Both listings have owners, and not the same ones. End or move an ownership first, then merge.",
       "mergeInvalid": "That merge isn't possible. Give the link name of a listing that exists, isn't this one and isn't closed, and a reason of 3 to 500 characters.",
       "renameInvalid": "That name isn't possible. Give a name of 2 to 120 characters and a reason of 3 to 500 characters; a closed listing can't be renamed.",
-      "reports": "A removal or privacy request about this listing is open. Decide it under Reports first."
+      "reports": "A removal or privacy request about this listing is open. Decide it under Reports first.",
+      "evidence": "Give a public web address for the evidence (https://…) and a note of at most 500 characters. A capability can be checked only once until its check is withdrawn."
     },
     "ownersTitle": "Owners",
     "ownersHelp": "End an ownership in a dispute, or give it to another account, with a reason. The former owner is emailed the reason, so write nothing for staff only.",
@@ -152,7 +157,27 @@
     "endOwnershipConfirmBody": "They stop managing the listing at once and are emailed your reason. If you named an account, it manages the listing from now on and is told; otherwise, with no owner left, the profile no longer says “Owner claimed”.",
     "endReasonHelp": "3 to 500 characters. Emailed to the former owner and kept in the audit log.",
     "successorLabel": "Give it to (optional)",
-    "successorHelp": "The email of an account that has signed in to Print Shop Atlas. Leave it empty to end the ownership only."
+    "successorHelp": "The email of an account that has signed in to Print Shop Atlas. Leave it empty to end the ownership only.",
+    "capabilitiesTitle": "Capabilities",
+    "capabilitiesHelp": "What the listing says it makes, and the evidence each label rests on. Only a check against documented evidence makes a capability “Editor checked”; withdrawing the check puts the label back as it was.",
+    "capabilitiesEmpty": "No capability is listed.",
+    "capabilityLine": "{provision} · {evidence}",
+    "capabilityInactive": "Not public: its definition is not approved yet.",
+    "checkedAgainst": "Checked against",
+    "evidenceLabel": "Evidence link",
+    "evidenceHelp": "A public page that shows it: the shop's website, a brochure, a photo of the work. Kept for editors; the profile shows “Editor checked” and the date.",
+    "noteLabel": "Note (optional)",
+    "checkCapability": "Check against evidence",
+    "withdrawCheck": "Withdraw the check",
+    "proposalTitle": "Owner update, sent {date}",
+    "proposalHelp": "Approving publishes each change as “Owner reported” with today's date, never as checked. A checked capability the owner changes loses its check.",
+    "proposalChange": "{term}: {from} → {to}",
+    "notListed": "not listed",
+    "notOffered": "not offered",
+    "approve": "Approve",
+    "reject": "Reject",
+    "capabilityUpdatesTitle": "Owner updates waiting",
+    "capabilityUpdatesEmpty": "No owner update is waiting."
   },
   "nominations": {
     "link": "Nominations",

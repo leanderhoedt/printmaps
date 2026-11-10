@@ -5,7 +5,9 @@ import { redirect } from "next/navigation"
 import { z } from "zod"
 
 import { accountSession } from "@/lib/auth/server"
+import { proposeCapabilities, type CapabilityChanges } from "@/lib/capability-updates"
 import { appDb } from "@/lib/db/pool"
+import { ENUMS } from "@/lib/db/types"
 import { publicTags } from "@/lib/listings"
 import { messages } from "@/lib/messages"
 import {
@@ -102,5 +104,37 @@ export async function requestRemovalAction(form: FormData) {
   if (outcome === "refused") redirect("/dashboard")
   redirect(
     `/dashboard/shops/${shop}?${outcome === "done" ? "done=removalRequested" : "error=removal"}`,
+  )
+}
+
+/**
+ * Ticket 51 (FR-026, D-016): the owner's capabilities, one choice per term ("term:<id>": a provision, or empty for not
+ * offered), sent for an editor's review. What differs from the listing is kept; nothing is public before approval.
+ */
+export async function proposeCapabilitiesAction(form: FormData) {
+  const shop = shopId(form)
+  const session = await accountSession()
+  if (!shop || !session) redirect("/dashboard")
+  const provision = z.union([z.literal("").transform(() => null), z.enum(ENUMS.provision)])
+  const wanted: CapabilityChanges = {}
+  for (const [key, value] of form) {
+    if (!key.startsWith("term:")) continue
+    const parsed = provision.safeParse(value)
+    if (!parsed.success) redirect(`/dashboard/shops/${shop}?error=capabilities`)
+    wanted[key.slice(5)] = parsed.data
+  }
+  const outcome = await proposeCapabilities(
+    appDb(),
+    { userId: session.id, sessionToken: session.sessionToken },
+    shop,
+    wanted,
+  )
+  if (outcome === "refused") redirect("/dashboard")
+  redirect(
+    `/dashboard/shops/${shop}?${
+      outcome === "invalid"
+        ? "error=capabilities"
+        : `done=capabilities${outcome === "sent" ? "Sent" : "Unchanged"}`
+    }`,
   )
 }

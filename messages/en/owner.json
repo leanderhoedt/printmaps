@@ -57,7 +57,8 @@
     "public_phone": "Enter a phone number with its digits, like +32 9 123 45 67.",
     "refused": "This couldn’t be sent. Sign in again with the account that manages this listing.",
     "erased": "This detail was removed from the listing at someone’s request, so it can’t be published again. Write to us from the contact page if it should be.",
-    "failed": "We couldn’t save that. Try again in a minute."
+    "failed": "We couldn’t save that. Try again in a minute.",
+    "capabilities": "That update couldn't be sent. Choose one of the options for each line and try again."
   },
   "forbiddenTitle": "This listing isn’t yours to manage.",
   "forbiddenBody": "Only a listing’s approved owner can manage it here. If it’s your shop, claim it from its profile.",
@@ -85,5 +86,19 @@
   "removalHint": "Tell an editor why, in at least 10 characters. They check it before anything changes. To stop managing it but keep it listed, step back instead.",
   "removalSend": "Send the request",
   "removalSent": "Your request was sent. An editor will check it.",
-  "removalError": "Say why in at least 10 and at most 1,000 characters."
+  "removalError": "Say why in at least 10 and at most 1,000 characters.",
+  "capabilitiesTitle": "What you make",
+  "capabilitiesHelp": "Choose, for each process and finishing, whether you do it in-house, outsource it, or don't offer it. An editor reviews your update before it is published; then it shows as “Owner reported” with the date. Only an editor's check against documented evidence shows as “Editor checked”.",
+  "capabilityChoices": {
+    "none": "Not offered",
+    "in_house": "In-house",
+    "outsourced": "Outsourced",
+    "unknown": "Not sure"
+  },
+  "capabilityNow": "Now: {provision} · {evidence}",
+  "capabilityNotListed": "Now: not listed",
+  "capabilitiesPending": "Waiting for an editor since {date}. Sending again replaces it.",
+  "capabilitiesSend": "Send for review",
+  "capabilitiesSent": "Sent. An editor reviews your update before it is published.",
+  "capabilitiesUnchanged": "That is what your listing already says, so nothing was sent."
 }

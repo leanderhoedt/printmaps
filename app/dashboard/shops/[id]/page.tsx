@@ -2,6 +2,8 @@ import { CheckIcon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 
+import { AlertBanner } from "@/components/brand/alert-banner"
+import { CapabilityForm } from "@/components/owner/capability-form"
 import { PreptaPanel } from "@/components/owner/prepta-panel"
 import { ConfirmSubmit } from "@/components/forms/confirm-submit"
 import { ProposalForm } from "@/components/owner/proposal-form"
@@ -9,6 +11,10 @@ import { ShareButtons } from "@/components/shop/share-buttons"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { accountSession } from "@/lib/auth/server"
+import { ownerCapabilities, ownerCapabilityProposal } from "@/lib/capability-updates"
+import { appDb } from "@/lib/db/pool"
+import { getFacetOptions } from "@/lib/discovery/facets"
 import { fieldError } from "@/lib/field-control"
 import { format, messages } from "@/lib/messages"
 import { CONTACT_FIELDS, requireOwnerShop, type OwnerField, type OwnerShop } from "@/lib/owners"
@@ -20,7 +26,7 @@ import { siteUrl } from "@/lib/site-url"
 import { backLink, band, cardTitle, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
-import { confirm, requestRemovalAction, unclaim } from "./actions"
+import { confirm, proposeCapabilitiesAction, requestRemovalAction, unclaim } from "./actions"
 
 // Ticket 48 (FR-026, FR-027; docs/05 owner reconfirmation; spec §8 scenarios 5 and 6): one listing an owner manages.
 // Each field shows what visitors see now and any proposal waiting for an editor, and says it is reviewed before it is
@@ -56,10 +62,20 @@ export default async function OwnerShopPage({
 }: PageProps<"/dashboard/shops/[id]">) {
   const id = (await params).id
   const shop = await requireOwnerShop(id, `/dashboard/shops/${id}`)
+  // Ticket 51: what the listing says it makes, and an update waiting for an editor.
+  const session = (await accountSession())!
+  const owner = { userId: session.id, sessionToken: session.sessionToken }
+  const [held, pending, facets] = await Promise.all([
+    ownerCapabilities(appDb(), owner, shop.id),
+    ownerCapabilityProposal(appDb(), owner, shop.id),
+    getFacetOptions(),
+  ])
   const query = await searchParams
   const confirmed = query.done === "confirmed"
   const removalSent = query.done === "removalRequested"
   const removalError = query.error === "removal"
+  const capabilitiesDone =
+    query.done === "capabilitiesSent" || query.done === "capabilitiesUnchanged" ? query.done : null
   const profile = new URL(`/shops/${shop.slug}`, siteUrl()).href
   const published = shop.listingStatus === "published"
   // Ticket 56: only with PREPTA's verified URL and the owner's approved claim (D-008, FR-031).
@@ -72,9 +88,9 @@ export default async function OwnerShopPage({
       </Link>
       <h1 className="t-h1 mt-4 break-words">{shop.name}</h1>
       <p className="t-lede mt-4 max-w-reading">{m.shopLede}</p>
-      {confirmed || removalSent ? (
+      {confirmed || removalSent || capabilitiesDone ? (
         <p role="status" className={cn(band, "mt-6 max-w-reading")}>
-          {confirmed ? m.confirmed : m.removalSent}
+          {confirmed ? m.confirmed : removalSent ? m.removalSent : m[capabilitiesDone!]}
         </p>
       ) : null}
 
@@ -107,6 +123,18 @@ export default async function OwnerShopPage({
               <ProposalForm shop={shop.id} field={field} type={type} multiline={multiline} />
             </section>
           ))}
+          {query.error === "capabilities" ? (
+            <AlertBanner>{m.errors.capabilities}</AlertBanner>
+          ) : null}
+          {held ? (
+            <CapabilityForm
+              shop={shop.id}
+              facets={facets}
+              held={held}
+              pending={pending ?? undefined}
+              action={proposeCapabilitiesAction}
+            />
+          ) : null}
         </div>
 
         <aside className="grid content-start gap-6">

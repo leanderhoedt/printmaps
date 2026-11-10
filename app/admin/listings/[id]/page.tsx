@@ -2,6 +2,7 @@ import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
 import { z } from "zod"
 
+import { CapabilityReview } from "@/components/admin/capability-review"
 import { ConfirmSubmit } from "@/components/forms/confirm-submit"
 import { StatusBadge } from "@/components/admin/status-badge"
 import { AlertBanner } from "@/components/brand/alert-banner"
@@ -13,13 +14,16 @@ import { Textarea } from "@/components/ui/textarea"
 import { staffPage } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
 import { ENUMS } from "@/lib/db/types"
+import { staffCapabilities, staffCapabilityProposals } from "@/lib/capability-updates"
 import { staffOwners } from "@/lib/claims"
+import { getFacetOptions } from "@/lib/discovery/facets"
+import { filterIds, FACETS } from "@/lib/discovery/query"
 import { isChangeable, MERGEABLE, STATUS_CHANGE, staffListings } from "@/lib/listings"
 import { format, messages } from "@/lib/messages"
 import { backLink, band, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
-import { changeListing, changeOwnershipAction, curateListing } from "../actions"
+import { capabilityAction, changeListing, changeOwnershipAction, curateListing } from "../actions"
 
 // Ticket 25 (FR-019, FR-034, FR-035, FR-048): one listing's status and map precision, and the change each allows, with
 // a required reason; suppressing asks for confirmation (COMPONENT-STATES §1 Danger). The forms post to one Server Action
@@ -57,11 +61,19 @@ export default async function ListingPage({
   const { actor } = await staffPage()
   const id = z.uuid().safeParse((await params).id).data
   if (!id) notFound()
-  const [listings, owners] = await Promise.all([
+  const [listings, owners, capabilities, proposals, facets] = await Promise.all([
     staffListings(appDb(), actor),
     staffOwners(appDb(), actor, id),
+    staffCapabilities(appDb(), actor, id),
+    staffCapabilityProposals(appDb(), actor),
+    getFacetOptions(),
   ])
-  if (!listings || !owners) redirect("/admin/mfa")
+  if (!listings || !owners || !capabilities || !proposals) redirect("/admin/mfa")
+  // Ticket 51: every term's label, for the changes an owner proposes (active ones; a listed one keeps its own).
+  const labels = new Map([
+    ...FACETS.flatMap((f) => filterIds(facets, f).map((o) => [o.id, o.label] as const)),
+    ...capabilities.map((c) => [c.termId, c.label] as const),
+  ])
   const listing = listings.find((l) => l.id === id)
   if (!listing) notFound()
   const query = await searchParams
@@ -151,6 +163,14 @@ export default async function ListingPage({
             </form>
           </section>
         ) : null}
+
+        <CapabilityReview
+          shop={listing.id}
+          capabilities={capabilities}
+          proposals={proposals.filter((p) => p.shopId === listing.id)}
+          labels={labels}
+          action={capabilityAction}
+        />
 
         {listing.status === "published" ? (
           <section aria-labelledby="archive-title" className={cn(panel, "p-6")}>

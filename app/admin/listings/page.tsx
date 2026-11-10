@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 
 import { StatusBadge } from "@/components/admin/status-badge"
 import { staffPage } from "@/lib/auth/staff"
+import { staffCapabilityProposals } from "@/lib/capability-updates"
 import { appDb } from "@/lib/db/pool"
 import { staffListings, type ListingStatus, type StaffListing } from "@/lib/listings"
 import { format, messages } from "@/lib/messages"
@@ -70,8 +71,11 @@ function Group({
 
 export default async function ListingsPage() {
   const { actor } = await staffPage()
-  const listings = await staffListings(appDb(), actor)
-  if (!listings) redirect("/admin/mfa") // the database did not find this session's code
+  const [listings, proposals] = await Promise.all([
+    staffListings(appDb(), actor),
+    staffCapabilityProposals(appDb(), actor),
+  ])
+  if (!listings || !proposals) redirect("/admin/mfa") // the database did not find this session's code
   const having = (...statuses: ListingStatus[]) =>
     listings.filter((l) => statuses.includes(l.status))
   return (
@@ -81,6 +85,12 @@ export default async function ListingsPage() {
       </Link>
       <h1 className="t-h1 mt-4">{m.title}</h1>
       <p className="mt-4 max-w-reading">{m.lede}</p>
+      <Group
+        id="capability-updates"
+        title={m.capabilityUpdatesTitle}
+        empty={m.capabilityUpdatesEmpty}
+        listings={listings.filter((l) => proposals.some((p) => p.shopId === l.id))}
+      />
       <Group
         id="suppressed"
         title={m.suppressedTitle}
