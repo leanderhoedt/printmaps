@@ -107,7 +107,7 @@ select results_eq($$
     ('listing_curator', 'public.reports', 'kind,shop_id,status'),
     ('listing_curator', 'public.shop_capabilities', 'shop_id,term_id'),
     ('listing_curator', 'public.shop_memberships', 'shop_id,user_id'),
-    ('listing_curator', 'public.shops', 'archived_at,claim_status,claimed_at,id,listing_status,merged_into,name,slug'),
+    ('listing_curator', 'public.shops', 'archived_at,catalogue_number,claim_status,claimed_at,id,listing_status,merged_into,name,slug'),
     ('listing_curator', 'public.shop_slugs', 'retired_at,shop_id,slug'),
     ('listing_publisher', 'auth.session', 'createdAt,expiresAt,id,token,userId'),
     ('listing_publisher', 'public.places', 'id,name_en'),

@@ -2,12 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { searchShops } from "../../lib/discovery/search"
 import { changeStatus, setPrecision, staffListings, type Actor } from "../../lib/listings"
-import { listingAt } from "../../lib/shops/listing-status"
 import { testDb } from "../support/db"
+import { isPublishedSlug } from "../support/listing-status"
 import { staffSession } from "../support/staff-session"
-
-/** What the profile answers: true only for a published listing's current slug (ticket 31's resolver). */
-const isPublishedSlug = async (slug: string) => (await listingAt(slug))?.outcome === "published"
 
 // Ticket 25 (FR-019, FR-034, FR-035, FR-048, FR-049, FR-053; TEST-SEAMS S2, S4): editors publish, suppress and restore
 // listings and change their precision through lib/listings and the functions of migration 0009. Only staff holding a

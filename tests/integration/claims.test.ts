@@ -1,12 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { ownClaim, requestClaim, type Account, type ClaimRequest } from "../../lib/claims"
-import { isClaimableSlug, listingAt } from "../../lib/shops/listing-status"
+import { isClaimableSlug } from "../../lib/shops/listing-status"
 import { testDb } from "../support/db"
+import { isPublishedSlug } from "../support/listing-status"
 import { staffSession, verifiedAccount } from "../support/staff-session"
-
-/** What the profile answers: true only for a published listing's current slug (ticket 31's resolver). */
-const isPublishedSlug = async (slug: string) => (await listingAt(slug))?.outcome === "published"
 
 // Ticket 33 (FR-025, FR-014; TEST-SEAMS S3, S4; scenario 6 part): an account asks to manage an unclaimed listing
 // through lib/claims and the functions of migration 0013. Shops D12, D7, D11 and D13–D21 here; the e2e claims D10 and

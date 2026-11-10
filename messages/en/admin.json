@@ -84,6 +84,7 @@
     "suppressHelp": "The listing disappears from every public page at once. Its profile answers like a page that never existed.",
     "confirmTitle": "Suppress {name}?",
     "confirmBody": "It disappears from Explore, the map, the API and its profile at once, until someone restores it. Your reason goes in the audit log.",
+    "confirmClosedBody": "It stays off every public page, and its address answers like a page that never existed instead of saying it is no longer listed. Restoring returns it to closed. Your reason goes in the audit log.",
     "confirmAction": "Suppress listing",
     "cancel": "Cancel",
     "restoreHelp": "The listing is public again at once, as it was.",

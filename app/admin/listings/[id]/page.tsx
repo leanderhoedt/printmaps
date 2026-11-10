@@ -139,7 +139,7 @@ export default async function ListingPage({
                   form="status-form"
                   label={action.label}
                   title={format(m.confirmTitle, { name: listing.name })}
-                  body={m.confirmBody}
+                  body={listing.archivedAt ? m.confirmClosedBody : m.confirmBody}
                   confirm={m.confirmAction}
                   cancel={m.cancel}
                 />

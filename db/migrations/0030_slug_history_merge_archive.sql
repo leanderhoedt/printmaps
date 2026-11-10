@@ -59,6 +59,7 @@ grant select on public.shop_slugs to slug_resolver;
 create function public.keep_slug_unique() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
+  perform pg_advisory_xact_lock(hashtext(new.slug)); -- two transactions taking one slug at once wait for each other
   if exists (select from public.shop_slugs h where h.slug = new.slug and h.shop_id <> new.id) then
     raise exception 'slug taken' using errcode = '23505';
   end if;
@@ -70,6 +71,7 @@ create trigger shops_slug_unique before insert or update of slug on public.shops
 create function public.keep_past_slug_unique() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
+  perform pg_advisory_xact_lock(hashtext(new.slug));
   if exists (select from public.shops l where l.slug = new.slug and l.id <> new.shop_id) then
     raise exception 'slug taken' using errcode = '23505';
   end if;
@@ -112,7 +114,7 @@ $$;
 -- and removal requests it waits for, and the revision a rename records. check_listing_staff runs as its own owner.
 create policy "curator reads listings" on public.shops for select to listing_curator using (true);
 create policy "curator changes listings" on public.shops for update to listing_curator using (true) with check (true);
-grant select (id, slug, name, listing_status, merged_into, archived_at, claim_status, claimed_at),
+grant select (id, slug, name, listing_status, merged_into, archived_at, catalogue_number, claim_status, claimed_at),
       update (slug, name, listing_status, merged_into, archived_at, claim_status, claimed_at, status_reason,
               status_changed_at, updated_at)
   on public.shops to listing_curator;
@@ -201,8 +203,9 @@ begin
     return query select 'conflict', null::uuid;
     return;
   end if;
-  select s.id, s.slug, s.listing_status, s.merged_into into into_shop from public.shops s where s.id = target;
-  if into_shop.listing_status = 'archived' or into_shop.merged_into is not null then
+  -- Never into a closed or merged listing (archived_at), suppressed since or not: a merged one always has archived_at.
+  select s.id, s.slug, s.listing_status, s.archived_at into into_shop from public.shops s where s.id = target;
+  if into_shop.archived_at is not null then
     raise exception 'canonical' using errcode = '22023';
   end if;
   if public.removal_open(duplicate) then
@@ -250,7 +253,9 @@ end
 $$;
 
 -- A new name (2 to 120 characters) and the slug made from it, numbered on when another listing has or had it; the old
--- slug redirects (it becomes a past slug), and a past slug of this listing comes back as current. Returns 'done' with
+-- slug redirects (it becomes a past slug) if the listing was ever published (a catalogue number), and is dropped if it
+-- never was, so an address that was never public never starts answering (D-061); a past slug of this listing comes back
+-- as current. Returns 'done' with
 -- the slug, or 'conflict' when the listing's slug is no longer the one the editor saw. Raises 22023 for a closed
 -- listing or a name out of bounds.
 create function public.rename_listing(actor uuid, session_token text, shop uuid, seen_slug text, new_name text,
@@ -269,7 +274,7 @@ begin
   if wanted is null or char_length(wanted) not between 2 and 120 then
     raise exception 'name' using errcode = '22023';
   end if;
-  select s.slug, s.name, s.archived_at into listing from public.shops s where s.id = shop for update;
+  select s.slug, s.name, s.archived_at, s.catalogue_number into listing from public.shops s where s.id = shop for update;
   if not found or listing.slug <> seen_slug then
     return query select 'conflict', null::text;
     return;
@@ -286,7 +291,9 @@ begin
     exit when candidate = listing.slug; -- the same slug: only the name changes
     begin
       delete from public.shop_slugs h where h.slug = candidate and h.shop_id = shop;
-      insert into public.shop_slugs (slug, shop_id) values (listing.slug, shop);
+      if listing.catalogue_number is not null then
+        insert into public.shop_slugs (slug, shop_id) values (listing.slug, shop);
+      end if;
       update public.shops s set slug = candidate where s.id = shop;
       exit;
     exception when unique_violation then

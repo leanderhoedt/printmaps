@@ -7,6 +7,7 @@ import {
   renameListing,
   type Actor,
 } from "../../lib/listings"
+import { decideReport } from "../../lib/reports"
 import { listingAt } from "../../lib/shops/listing-status"
 import { testDb } from "../support/db"
 import { staffSession } from "../support/staff-session"
@@ -118,6 +119,24 @@ describe("renaming (FR-019)", () => {
     })
   })
 
+  it("keeps no past slug of a listing never published: that address never starts answering (D-061)", async () => {
+    const draft = await listing("Draft Rename", "draft")
+    const renamed = await renameListing(
+      app,
+      editor,
+      draft.id,
+      draft.slug,
+      `${run} Draft Renamed`,
+      REASON,
+    )
+    expect(renamed.outcome).toBe("done")
+    await db.asAdmin("update public.shops set listing_status = 'published' where id = $1", [
+      draft.id,
+    ])
+    expect(await listingAt(draft.slug)).toBeNull()
+    expect(await listingAt(renamed.slug!)).toEqual({ outcome: "published", target: null })
+  })
+
   it("numbers on past another listing's current or past slug", async () => {
     const shop = await listing("Numbered")
     // "Demo Print House One" would be D01's past slug.
@@ -143,7 +162,10 @@ describe("renaming (FR-019)", () => {
         REASON,
       ),
     ).toEqual({ outcome: "refused" })
-    await db.asAdmin("update public.shops set listing_status = 'archived', archived_at = now() where id = $1", [shop.id])
+    await db.asAdmin(
+      "update public.shops set listing_status = 'archived', archived_at = now() where id = $1",
+      [shop.id],
+    )
     expect(await renameListing(app, editor, shop.id, shop.slug, "New Name", REASON)).toEqual({
       outcome: "invalid",
     })
@@ -252,6 +274,14 @@ describe("merging (FR-035, S2)", () => {
     ).toBe("done")
     expect(await statusOf(first.id)).toEqual({ s: "archived", into: keep.id })
     expect(await listingAt(first.slug)).toEqual({ outcome: "moved", target: keep.slug })
+    // A closed listing cannot be kept, even suppressed since (a privacy request); nor a merged one.
+    const closed = await listing("Chain Closed")
+    expect(await archiveListing(app, editor, closed.id, "The shop has closed")).toBe("done")
+    expect(await changeStatus(app, editor, closed.id, "archived", "Removal request")).toBe("done")
+    const stray = await listing("Chain Stray")
+    expect(
+      (await mergeListing(app, editor, stray.id, "published", closed.slug, REASON)).outcome,
+    ).toBe("invalid")
     // The middle one, suppressed (merged still), cannot be kept.
     expect(await changeStatus(app, editor, middle.id, "archived", "Removal request")).toBe("done")
     const other = await listing("Chain Other")
@@ -372,7 +402,10 @@ describe("closing (FR-019)", () => {
       ),
     ).toBe("refused")
     await expect(
-      app.query("update public.shops set listing_status = 'archived', archived_at = now() where id = $1", [shop.id]),
+      app.query(
+        "update public.shops set listing_status = 'archived', archived_at = now() where id = $1",
+        [shop.id],
+      ),
     ).rejects.toMatchObject({ code: "42501" })
   })
 })
@@ -412,5 +445,29 @@ describe("removal and privacy requests (ticket 47)", () => {
       .then((r) => r.rows)
     expect(hidden!.outcome).toBe("done")
     expect(await listingAt(shop.slug)).toBeNull()
+  })
+
+  it("a rejected request that hid a closed listing returns it to closed: the 410 again, never the profile", async () => {
+    const shop = await listing("Removal Rejected")
+    expect(await archiveListing(app, editor, shop.id, "The shop has closed")).toBe("done")
+    const report = await request(shop.id)
+    await app.query("select public.hide_for_removal($1, $2, $3, $4)", [
+      editor.userId,
+      editor.sessionToken,
+      report,
+      "Privacy request",
+    ])
+    expect(await listingAt(shop.slug)).toBeNull()
+    const decided = await decideReport(
+      app,
+      editor,
+      report,
+      "rejected",
+      "Not the requester's data",
+      "",
+    )
+    expect(decided.outcome).toBe("done")
+    expect(await statusOf(shop.id)).toEqual({ s: "archived", into: null })
+    expect(await listingAt(shop.slug)).toEqual({ outcome: "gone", target: null })
   })
 })
