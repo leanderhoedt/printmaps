@@ -4,9 +4,9 @@
 #   approved: { by: <editor>, date: <YYYY-MM-DD> }
 # `approved: null` marks a draft. The drafts below were written by Claude on 2026-10-31 and wait for an editor (D-035).
 # aliases_reviewed (optional): once a native print-trade reviewer has checked aliases, one by one (Q6, D-062):
-#   { by: <reviewer>, date: <YYYY-MM-DD>, nl: [<the NL aliases checked>], fr: [<the FR ones>] }, or a list of these (one
-#   per reviewer); without nl and fr lists a sign-off covers every alias of the entry. Search reads only reviewed
-#   aliases; the others stay here, out of search. A sync reaches the site within the hour, without a redeploy.
+#   { by: <reviewer>, date: <YYYY-MM-DD>, nl: [<the NL aliases checked>], fr: [<the FR ones>] } (at least one list), or a
+#   list of these, one per reviewer. Search reads only the aliases named there; the others stay here, out of search. A
+#   sync reaches the site in about an hour, without a redeploy.
 - id: digital
   label: Digital
   definition: Printing straight from digital files with toner or inkjet, without printing plates. Suited to short runs and personalised items.

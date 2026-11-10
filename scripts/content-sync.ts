@@ -22,7 +22,6 @@ type Term = Group & {
   definition: string
   aliases_nl: string[]
   aliases_fr: string[]
-  aliases_reviewed: boolean
   reviewed_aliases: string[]
   sort: number
   active: boolean
@@ -60,19 +59,30 @@ const isSignOff = (v: unknown) => {
   const a = v as Record<string, unknown>
   return typeof v === "object" && Object.keys(a).length === 2 && isText(a.by) && isDate(a.date)
 }
-/** An alias review: one sign-off or several, each for the entry's every alias or for the `nl` and `fr` ones it lists. */
+/**
+ * An alias review: one sign-off or a flat list of them (one per reviewer), each naming the `nl` and `fr` aliases it
+ * checked, so an alias added later is never covered by an earlier review. A list is non-empty and has no repeats.
+ */
 type AliasReview = { by: string; date: string; nl?: string[]; fr?: string[] }
-const isAliasReview = (v: unknown): boolean =>
-  v === null ||
-  (Array.isArray(v)
-    ? v.length > 0 && v.every((r) => r !== null && isAliasReview(r))
-    : typeof v === "object" &&
-      Object.keys(v as object).every((k) => ["by", "date", "nl", "fr"].includes(k)) &&
-      isText((v as AliasReview).by) &&
-      isDate((v as AliasReview).date) &&
-      [(v as AliasReview).nl, (v as AliasReview).fr].every(
-        (list) => list === undefined || (Array.isArray(list) && list.every(isText)),
-      ))
+const isAliasList = (list: unknown) =>
+  list === undefined ||
+  (Array.isArray(list) &&
+    list.length > 0 &&
+    list.every(isText) &&
+    new Set(list).size === list.length)
+const isOneReview = (v: unknown) => {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return false
+  const { by, date, nl, fr, ...rest } = v as AliasReview
+  return (
+    !Object.keys(rest).length &&
+    isSignOff({ by, date }) &&
+    (nl !== undefined || fr !== undefined) &&
+    isAliasList(nl) &&
+    isAliasList(fr)
+  )
+}
+const isAliasReview = (v: unknown) =>
+  v === null || (Array.isArray(v) ? v.length > 0 && v.every(isOneReview) : isOneReview(v))
 const TERM_RULES: Record<string, Rule> = {
   id: { expected: "an id (a-z, 0-9, _)", ok: isId },
   label: { expected: "text", ok: isText },
@@ -93,12 +103,12 @@ const TERM_RULES: Record<string, Rule> = {
   },
   active: { expected: "true or false", ok: (v) => typeof v === "boolean" },
   approved: { expected: "null or { by: <editor>, date: <YYYY-MM-DD> }", ok: (v) => isSignOff(v) },
-  // Q6 (D-062): an NL or FR alias reaches search once a native print-trade reviewer has checked it, one by one: a sign-off
-  // without lists covers the entry's every alias, one with `nl` or `fr` lists only those. Absent or null: the aliases are
-  // stored (ticket 92's business-word guard reads them, D-059) but search leaves them out.
+  // Q6 (D-062): an NL or FR alias reaches search once a native print-trade reviewer has checked it, one by one: each
+  // sign-off lists the aliases it checked. Absent or null: the aliases are stored (ticket 92's business-word guard reads
+  // them, D-059) but search leaves them out.
   aliases_reviewed: {
     expected:
-      "null, { by: <reviewer>, date: <YYYY-MM-DD> }, the same with nl: [...] or fr: [...], or a list of these",
+      "null, { by: <reviewer>, date: <YYYY-MM-DD>, nl: [...], fr: [...] } (at least one list), or a list of these",
     ok: isAliasReview,
     optional: true,
   },
@@ -172,9 +182,7 @@ export function readTaxonomy(sources: Record<string, string>, { demo }: { demo: 
       const reviewed = new Set<string>()
       for (const review of reviews)
         for (const lang of ["nl", "fr"] as const) {
-          const listed =
-            review.nl === undefined && review.fr === undefined ? aliases[lang] : review[lang]
-          for (const alias of listed ?? []) {
+          for (const alias of review[lang] ?? []) {
             if (!(aliases[lang] ?? []).includes(alias))
               problems.push(
                 `${where}: "${alias}" is reviewed but is not one of its ${lang.toUpperCase()} aliases`,
@@ -190,7 +198,6 @@ export function readTaxonomy(sources: Record<string, string>, { demo }: { demo: 
           definition: String(record.definition),
           aliases_nl: aliases.nl ?? [],
           aliases_fr: aliases.fr ?? [],
-          aliases_reviewed: reviewed.size > 0,
           reviewed_aliases: [...(aliases.nl ?? []), ...(aliases.fr ?? [])].filter((a) =>
             reviewed.has(a),
           ),
@@ -259,8 +266,7 @@ export async function syncTaxonomy(
   type Place = Parameters<typeof placeNames>[0] & { slug: string }
   const [storedGroups, storedTerms, places] = await Promise.all([
     db.query("select id, kind, label from public.taxonomy_groups"),
-    db.query(`select id, kind, label, definition, aliases_nl, aliases_fr, aliases_reviewed, reviewed_aliases, sort,
-                     active, group_id
+    db.query(`select id, kind, label, definition, aliases_nl, aliases_fr, reviewed_aliases, sort, active, group_id
               from public.taxonomy_terms`),
     db.query<Place>(
       "select slug, name_en, name_nl, name_fr, name_de, aliases, postal_codes from public.places",
@@ -301,13 +307,13 @@ export async function syncTaxonomy(
         )
       for (const t of termWrites)
         await db.query(
-          `insert into public.taxonomy_terms (id, kind, label, definition, aliases_nl, aliases_fr, aliases_reviewed,
-                                              reviewed_aliases, sort, active, group_id)
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+          `insert into public.taxonomy_terms (id, kind, label, definition, aliases_nl, aliases_fr, reviewed_aliases,
+                                              sort, active, group_id)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
            on conflict (id) do update set kind = excluded.kind, label = excluded.label,
              definition = excluded.definition, aliases_nl = excluded.aliases_nl, aliases_fr = excluded.aliases_fr,
-             aliases_reviewed = excluded.aliases_reviewed, reviewed_aliases = excluded.reviewed_aliases,
-             sort = excluded.sort, active = excluded.active, group_id = excluded.group_id`,
+             reviewed_aliases = excluded.reviewed_aliases, sort = excluded.sort, active = excluded.active,
+             group_id = excluded.group_id`,
           [
             t.id,
             t.kind,
@@ -315,7 +321,6 @@ export async function syncTaxonomy(
             t.definition,
             t.aliases_nl,
             t.aliases_fr,
-            t.aliases_reviewed,
             t.reviewed_aliases,
             t.sort,
             t.active,

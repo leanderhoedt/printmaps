@@ -23,8 +23,8 @@ let facets: FacetOptions
 beforeAll(async () => {
   await fromFiles()
   await db.asAdmin(
-    `update public.taxonomy_terms set active = true, aliases_reviewed = true,
-       reviewed_aliases = aliases_nl || aliases_fr where id = any($1)`,
+    `update public.taxonomy_terms set active = true, reviewed_aliases = aliases_nl || aliases_fr
+     where id = any($1)`,
     [TERMS],
   )
   places = (await readGazetteer(db.pools.public))!

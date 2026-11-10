@@ -191,18 +191,13 @@ describe("content:sync target", () => {
   const hosted = "postgres://neondb_owner:x@ep-cool-name.eu-central-1.aws.neon.tech/atlas"
   it("stores NL and FR aliases with their review (Q6), one by one, and checks every alias against places and other terms", async () => {
     const stored = () =>
-      db.asAdmin<{ nl: string[]; fr: string[]; reviewed: boolean; searched: string[] }>(
-        `select aliases_nl as nl, aliases_fr as fr, aliases_reviewed as reviewed, reviewed_aliases as searched
+      db.asAdmin<{ nl: string[]; fr: string[]; searched: string[] }>(
+        `select aliases_nl as nl, aliases_fr as fr, reviewed_aliases as searched
          from public.taxonomy_terms where id = 'screen_print'`,
       )
     // Stored either way (ticket 92's business-word guard reads them, D-059); search reads only reviewed ones.
     await sync()
-    expect((await stored())[0]).toEqual({
-      nl: ["zeefdruk"],
-      fr: ["sérigraphie"],
-      reviewed: false,
-      searched: [],
-    })
+    expect((await stored())[0]).toEqual({ nl: ["zeefdruk"], fr: ["sérigraphie"], searched: [] })
     // One alias reviewed on its own (D-062): only it reaches search.
     await sync(
       withTerms((t) =>
@@ -211,12 +206,27 @@ describe("content:sync target", () => {
           : t,
       ),
     )
-    expect((await stored())[0]).toMatchObject({ reviewed: true, searched: ["zeefdruk"] })
-    // A sign-off without lists covers every alias of the entry.
+    expect((await stored())[0]).toMatchObject({ searched: ["zeefdruk"] })
+    // Every alias, by naming each: two reviewers, one per language.
     await sync(
-      withTerms((t) => (t.id === "screen_print" ? { ...t, aliases_reviewed: APPROVAL } : t)),
+      withTerms((t) =>
+        t.id === "screen_print"
+          ? {
+              ...t,
+              aliases_reviewed: [
+                { ...APPROVAL, nl: ["zeefdruk"] },
+                { ...APPROVAL, fr: ["sérigraphie"] },
+              ],
+            }
+          : t,
+      ),
     )
     expect((await stored())[0]).toMatchObject({ searched: ["zeefdruk", "sérigraphie"] })
+    // A sign-off that names no alias, a nested list or an empty one is refused: a later alias is never covered.
+    for (const review of [APPROVAL, [[{ ...APPROVAL, nl: ["zeefdruk"] }]], { ...APPROVAL, nl: [] }])
+      await expect(
+        sync(withTerms((t) => (t.id === "screen_print" ? { ...t, aliases_reviewed: review } : t))),
+      ).rejects.toThrow(/"aliases_reviewed" must be null, \{ by/)
     // A reviewed alias must be one of the entry's.
     await expect(
       sync(

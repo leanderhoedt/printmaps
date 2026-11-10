@@ -52,8 +52,8 @@ export const regionSlug = (name: string) => normalize(name).trim().replace(/\s+/
 
 export async function getFacetOptions(): Promise<FacetOptions> {
   "use cache"
-  // Hours, not days: a taxonomy sync (an alias activated, a term approved) reaches the site within the hour, without a
-  // redeploy (D-062).
+  // Hours, not days: a taxonomy sync (an alias activated or withdrawn, a term approved) reaches the site in about an hour
+  // (Next.js serves the old list until it revalidates, then refreshes it), without a redeploy (D-062).
   cacheLife("hours")
   cacheTag("taxonomy", "places")
   const db = publicDb()
