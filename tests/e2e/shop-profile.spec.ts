@@ -43,12 +43,13 @@ test.describe("shop profile: server responses (S6)", () => {
     once(info)
     const bodies = []
     // Ticket 06: every status that is not published answers exactly like a slug that never existed (FR-019, FR-049).
+    // A closed listing once published (D16) answers 410 and a merged one (D20) 308 instead (ticket 31, FR-019):
+    // tests/e2e/listing-history.spec.ts.
     const paths = [
       "/shops/no-such-shop",
       "/shops/demo-draft-17",
       "/shops/demo-suppressed-15",
-      "/shops/demo-archived-16",
-      "/shops/demo-merged-20",
+      "/shops/demo-suppressed-old-15",
       "/shops/demo-print-house-01-nl",
     ]
     const headers: string[][] = []
