@@ -44,7 +44,7 @@ import { ActivityBeacon } from "@/components/activity/activity-beacon"
 import { PHONE, RESULTS_LIST } from "@/lib/map/shell"
 import { mapShops } from "@/lib/map/shops"
 import { around, format, messages } from "@/lib/messages"
-import { appliedPill, band, underlineLink } from "@/lib/surface"
+import { appliedPill, band, mapFrame, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
 // Ticket 08 (FR-006, FR-008, FR-010, FR-011, FR-032; TEST-SEAMS S1, J4): the Explore list. The URL is the whole state,
@@ -246,18 +246,13 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   const wider =
     view && (leftOut[0] ? zoomToInclude(view, leftOut[0].landAreaKm2) : scaleBox(view, 2))
   const widens = Boolean(view && wider && wider.some((v, i) => v !== view[i]))
-  // Ticket 90 (D-025: a compact search bar with the results at the top): once a search is active (a place, text, a filter
-  // or a map view), the introduction gives way to the search bar on every width. Phones already open on the map (D-026).
-  const searching = Boolean(
-    place ||
-    q ||
-    parsed.placeInput ||
-    view ||
-    parsed.query.inHouse ||
-    FILTER_KEYS.some((key) => parsed.query[key]?.length),
-  )
+  // Ticket 90 (D-025: a compact search bar with the results at the top): once a search is active (a place, text or a
+  // filter), the introduction gives way to the search bar on every width. Following the map alone keeps it, so the map
+  // never moves under the pointer. Phones already open on the map (D-026).
+  const searching = Boolean(place || q || parsed.placeInput || pills.length)
   // Ticket 90: an empty scope keeps its geography, the searched place marked on the static plate.
-  const anchorPoint = !shops.length && widen && anchor ? await placePoint(anchor.slug) : null
+  const anchorPoint =
+    !shops.length && !parsed.query.cursor && widen && anchor ? await placePoint(anchor.slug) : null
   const sortNote = !anchor
     ? view && parsed.query.sort !== "name"
       ? m.sortNote.replace("{anchor}", m.viewCentre)
@@ -492,7 +487,10 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                     <div
                       role="region"
                       aria-label={m.map.label}
-                      className="relative h-80 overflow-hidden rounded-lg border border-line bg-(--map-water) [grid-area:map] max-md:absolute max-md:inset-0 max-md:h-auto max-md:rounded-none max-md:border-0 md:h-96 lg:sticky lg:top-24 lg:h-[calc(100dvh-8rem)] lg:self-start"
+                      className={cn(
+                        mapFrame,
+                        "h-80 [grid-area:map] max-md:absolute max-md:inset-0 max-md:h-auto max-md:rounded-none max-md:border-0 md:h-96 lg:sticky lg:top-24 lg:h-[calc(100dvh-8rem)] lg:self-start",
+                      )}
                     >
                       {/* The static plate: shown at once, kept if the live map never loads. */}
                       <AtlasPlate />
@@ -536,7 +534,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
             </EmptyPanel>
             <div
               data-testid="scope-plate"
-              className="relative h-56 overflow-hidden rounded-lg border border-line bg-(--map-water) max-md:order-first md:h-80"
+              className={cn(mapFrame, "h-56 max-md:order-first md:h-80")}
             >
               <AtlasPlate mark={anchorPoint} />
             </div>

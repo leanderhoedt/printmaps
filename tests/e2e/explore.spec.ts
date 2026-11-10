@@ -132,6 +132,14 @@ test("an empty scope says so and offers to widen; accessible and without overflo
     "href",
     "/explore?place=rotterdam&within=all",
   )
+  // Ticket 90: beside the static plate, Rotterdam marked inside its frame.
+  const plate = page.getByTestId("scope-plate")
+  const mark = plate.locator('[data-mark="place"] circle').first()
+  const [frame, dot] = [await plate.boundingBox(), await mark.boundingBox()]
+  expect(dot!.x).toBeGreaterThanOrEqual(frame!.x)
+  expect(dot!.y).toBeGreaterThanOrEqual(frame!.y)
+  expect(dot!.x + dot!.width).toBeLessThanOrEqual(frame!.x + frame!.width)
+  expect(dot!.y + dot!.height).toBeLessThanOrEqual(frame!.y + frame!.height)
   await expectAccessible(page)
   await expectNoOverflow(page)
 })

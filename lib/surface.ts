@@ -1,5 +1,7 @@
 /** The brand's card panel (COMPONENT-STATES directory card: panel, 1px line, --r-card), shared by every card surface. */
 export const panel = "rounded-lg border border-border bg-card"
+/** The frame of the live map and the static plate: water under the land. */
+export const mapFrame = "relative overflow-hidden rounded-lg border border-line bg-(--map-water)"
 /** The sage note band (atlas.css .rights-note): the moderation notice, hints and link notices. */
 export const band = "rounded-md bg-sage px-4 py-3"
 /** The title of a card panel (signal cards, contact, photos): display 700 at the small title size. */

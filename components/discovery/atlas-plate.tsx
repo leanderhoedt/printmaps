@@ -54,9 +54,13 @@ let cached: ReturnType<typeof paths> | undefined
 
 export function AtlasPlate({ mark }: { mark?: { lng: number; lat: number } | null }) {
   cached ??= paths()
+  // A marked plate is centred on the mark, so cropping to its frame ("slice") never cuts the mark off.
+  const box = mark
+    ? `${Number(x(mark.lng)) - WIDTH / 2} ${Number(y(mark.lat)) - HEIGHT / 2} ${WIDTH} ${HEIGHT}`
+    : `0 0 ${WIDTH} ${HEIGHT}`
   return (
     <svg
-      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      viewBox={box}
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
       focusable="false"
