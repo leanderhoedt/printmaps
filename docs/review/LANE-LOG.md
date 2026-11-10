@@ -2280,3 +2280,14 @@ Content: ticket 51 (FR-026, FR-029, FR-015; spec §8 scenario 6; D-016): migrati
 | Checks (2026-11-10, Claude, Node 24.14.1) | `pnpm check` 0 (423 unit, contrast); `pnpm test:integration` 311 passed; `pnpm test:db` PASS; 0031 applied from the file in a rolled-back transaction; `pnpm secrets:scan` no leaks (before landing); e2e capability journey, owner journey, dashboard, admin and profile at 1440 light and 390 dark plus the publishing project: 22 passed, 3 skipped (once-per-run tests), 0 failed. Earlier runs failed on two test bugs (the journey did not sign the owner out; the dashboard counted four review notes, now five), fixed. Not run for this lane: the other widths (the wave's full regression) |
 | Review | Two axes, twice. Round 1: one high fixed (an ex-owner's pending update could be approved), mediums fixed (a replaced update kept its id; a check did not name the provision seen; checks stayed behind on a merged duplicate; the personal-data export missed the updates). Round 2: no critical or high; its medium fixed (an ended ownership left the update pending) and its lows. |
 | Landed | By `but land t51-owner-capabilities --yes` after `but pull --check`; main `fb50e01` |
+
+## t31-profile-404-test
+
+Content: two ticket 31 follow-ups the wave's full regression found: `tests/e2e/shop-profile.spec.ts` still expected the unknown slug's 404 for the closed D16 and the merged D20, which now answer 410 and 308 as FR-019 requires (covered in `tests/e2e/listing-history.spec.ts`); a suppressed listing's past slug joins the identical-404 list. And the JS budget had no baseline for the new `/no-longer-listed` route (recorded with `pnpm budget --update`, other baselines kept).
+
+| Field | Value |
+|---|---|
+| Commits | `c56c9d5` (test), `8f32e3b` (budget baseline) |
+| Checks (2026-11-10, Claude, Node 24.14.1) | The full e2e suite on main `dc3bbab` plus this lane: 1200 passed, 0 failed, 833 skipped (once-per-run and journey-only guards); `pnpm budget` 0 after the baseline (41 routes); `pnpm secrets:scan` no leaks (272 commits) |
+| Review | One reviewer: correct, no weakening (FR-019's identical-404 rule covers suppressed and unknown slugs, which stay; D16 and D20 keep their own tests). Two lows noted: never-published closed or merged listings are tested at resolver level only; the comment's first line is qualified by its second. |
+| Landed | By `but land t31-profile-404-test --yes` after `but pull --check`; main `8f32e3b` |

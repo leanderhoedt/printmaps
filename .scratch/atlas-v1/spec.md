@@ -388,7 +388,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 16 | Editor and admin MFA with the admin shell | A | L | done | 10 |
 | 17 | About and methodology pages | B | S | done | 04 |
 | 18 | Map completeness and accessible selection | B | L | done | 11 |
-| 19 | Unified specialty search (AM-16) | B | L | ready-for-agent | 12, 13 |
+| 19 | Unified specialty search (AM-16) | B | L | done | 12, 13 |
 | 20 | Results follow the map, camera in the URL, back and forward | B | L | done | 11, 14 |
 | 21 | Profile mini-map that respects location precision | B | S | ready-for-agent | 09, 11 |
 | 22 | Production basemap and the Printed Atlas map style | B | M | done | 11 |
@@ -400,13 +400,13 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 28 | Phone map-first layout with the results sheet (D-026) | B | L | done | 20 |
 | 29 | Link-preview images for home and shop profiles | C | M | done | 09, 25 |
 | 30 | Sitemap, robots and index eligibility | C | S | done | 25 |
-| 31 | Renames, merges and archived listings (308/410) | D | M | ready-for-agent | 25 |
+| 31 | Renames, merges and archived listings (308/410) | D | M | done | 25 |
 | 32 | Editor review of nominations | D | M | done | 16, 25, 26 |
 | 33 | Request a claim | D | M | done | 09, 10 |
 | 34 | Landscape side panel (D-031) in the app | B | M | ready-for-agent | 28 |
 | 35 | Landing opens map-first on phones | B | S | ready-for-agent | 23, 28 |
 | 36 | Add a shop: entry points on explore and the landing page | D | S | ready-for-agent | 08, 23, 26 |
-| 37 | Duplicate detection | D | M | ready-for-agent | 32 |
+| 37 | Duplicate detection | D | M | done | 32 |
 | 38 | Suggest a correction and report a problem | D | M | done | 25, 32 |
 | 39 | Editor claim decisions | D | M | done | 16, 33 |
 | 40 | City pages | C | M | ready-for-human | 08, 30 |
@@ -420,7 +420,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 48 | Owner dashboard and reviewed profile edits | D | M | done | 38, 39, 44 |
 | 49 | Unclaim, delete requests and ownership disputes | D | S | done | 39 |
 | 50 | Shop media uploads with rights checks and moderation | D | L | ready-for-agent | 25, 48 |
-| 51 | Owner capability edits with truthful evidence labels | D | M | ready-for-agent | 48 |
+| 51 | Owner capability edits with truthful evidence labels | D | M | done | 48 |
 | 52 | CSV import: preview and validation (dry run) | D | M | ready-for-agent | 16, 37 |
 | 53 | Private claim evidence documents | D | M | ready-for-agent | 33 |
 | 54 | Approved media on profiles with credit and allowed-use checks | D | M | ready-for-agent | 09, 50 |

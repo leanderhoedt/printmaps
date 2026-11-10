@@ -26,7 +26,7 @@
 
 ## Definition of done
 - [x] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
-- [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
+- [x] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
 - **Note from ticket 06 (Claude, 2026-10-31):** D22 has D01's exact name ("Demo Print House 01") and differs only by country (NL, Rotterdam), so the country signal is what keeps it from being a duplicate.
@@ -37,3 +37,4 @@
   - Limits: a nomination carries a city only (the form asks for no address), so on the editor's page the signals are the website and the name; proximity applies to shops added with a point or postal code (the importer). Each call scans every shop (`ponytail:` note in 0028): fine one shop at a time; store the keys in indexed columns when ticket 52 checks a batch. An earlier pending suggestion is still linked by its plain normalised name (ticket 26), legal forms kept.
   - The ticket-26 SSRF hand-off is not this ticket's: nothing fetches a shop's website yet. It now points at ticket 64 (`lib/external-link.ts`).
   - Review: two-axis, no critical or high; the medium and low findings were fixed (dotted legal forms, the nomination test, the editor's row in e2e, the hint's place, shared hosts at any subdomain, user parts, the step-up redirect) or written down above (proximity for nominations, the scan).
+- **Wave regression (Claude, 2026-11-10, main `8f32e3b`):** the full e2e suite (every width 360/390/768/1280/1440 in light and dark, axe and overflow, WebKit and Firefox journeys, the publishing project) 1200 passed, 0 failed, 833 skipped (once-per-run and journey-only guards); `pnpm check`, integration, pgTAP, budget, `auth:verify` (local), secret scan and dependency audit as in STATUS. The ADR-0006 criterion is checked on that run.

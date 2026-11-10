@@ -1,7 +1,7 @@
 # 19: Unified specialty search (AM-16)
 
 **Priority:** P0 · **Milestone:** B · Discoverable atlas · **Size:** L
-**Status:** ready-for-agent
+**Status:** done
 **Blocked by:** 12 (Text search), 13 (Capability filters)
 **Sources:** FR-006 (AM-16), FR-037 (aliases) · D-023 · COPY §3, §5 · COMPONENT-STATES §2 (search combobox, chips, suggestions) · TEST-SEAMS S1 ("zeefdruk", "Antwerpen")
 
@@ -20,7 +20,7 @@
 - [x] A match never changes evidence labels or implies verification (test compares labels).
 - [x] The combobox meets the COMPONENT-STATES §2 accessibility rules; axe is clean.
 - [x] Suggestion requests are debounced (250 ms, COMPONENT-STATES §2); the server stays the source of results (FR-006).
-- [ ] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
+- [x] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
 - [x] Migrations are reversible or carry a documented rollback; new tables have RLS; `pnpm test:integration` covers the seam.
 
 ## Verification
@@ -28,8 +28,8 @@
 - Standard gates (spec.md §6): `pnpm check`; `pnpm test:integration`; `pnpm test:e2e` with axe at 360/390/768/1280/1440 in light and dark and the keyboard path; once 02 has landed, also the WebKit and Firefox journey projects and the first-load JS budget; two-axis `/code-review` with no unresolved critical or high finding.
 
 ## Definition of done
-- [ ] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
-- [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
+- [x] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
+- [x] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
 - **Note from ticket 06 (Claude, 2026-10-31):** "zeefdruk antwerpen" (D12), "riso" (D02) and the other facet queries use inactive terms until D-035 approves them; test with explicit activation.
@@ -42,3 +42,4 @@
   - Rate limiting: like `/api/shops`, the suggest endpoint has no application limit; handed to ticket 64's platform rule.
   - Review: two-axis, three high findings (unbounded reading of long text; a long `q` naming a place answered 200 instead of 400; `aria-expanded` always true) and the medium ones fixed in the second commit set; the low ones fixed, except old suggestions staying until the next answer (on purpose: no flicker while typing). Re-review (2026-11-10): the three highs confirmed fixed against cmdk 1.1.1's source; no critical or high. Its mediums fixed before landing: the Search button sat inside cmdk's key handling (Enter on it opened a chosen suggestion); a joining word beside a read part stayed in the name ("Riso in Gent" found nothing); the box's key left "Searching…" on after a suggestion to the same place; the chips departure now has a decision row (D-060, pending the owner). Its lows fixed: `aria-controls` stays on (the docs said only while shown), one ref per render, `collapse` and `isGroup` shared, the explicit-activation test restores the taxonomy from the files before and after, a failed suggestion request is a 503 and never "No match", the notice follows the name text kept, "Ghent 9000" reads as Ghent; one `aliases_reviewed` sign-off covers NL and FR (written down in the Q6 update).
   - Not yet run for this ticket: e2e at 768 and 1280 wide and the 360/390 light-dark pairs not listed above; they run in the wave's full regression.
+- **Wave regression (Claude, 2026-11-10, main `8f32e3b`):** the full e2e suite (every width 360/390/768/1280/1440 in light and dark, axe and overflow, WebKit and Firefox journeys, the publishing project) 1200 passed, 0 failed, 833 skipped (once-per-run and journey-only guards); `pnpm check`, integration, pgTAP, budget, `auth:verify` (local), secret scan and dependency audit as in STATUS. The ADR-0006 criterion is checked on that run.
