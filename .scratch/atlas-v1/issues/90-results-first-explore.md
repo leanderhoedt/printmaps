@@ -1,7 +1,7 @@
 # 90: Results first on Explore after a search (desktop and tablet)
 
 **Priority:** P0 · **Milestone:** B · Discoverable atlas · **Size:** S
-**Status:** in-progress
+**Status:** done
 **Blocked by:** none (11, 15 and 89 have landed)
 **Sources:** FR-005 · D-025 (approved Explore design: compact search bar, results at the top) · milestone B review, `docs/review/evidence/milestone-b-discovery/REVIEW.md` issues 2 (desktop), 3 (layout) and 9 · COMPONENT-STATES §2 and §3 · COPY §5
 
@@ -17,16 +17,16 @@
 - **Out:** Phones: the map-first shell, ticket 28, owns the phone layout. Copy decisions: owner.
 
 ## Acceptance criteria
-- [ ] At 1280 and 1440, the first result card starts above the fold after a search (e2e measures it).
-- [ ] The empty scope shows the plate with the searched place.
-- [ ] Meets ADR-0006 "Ticket requirements", with axe and overflow at 360/390/768/1280/1440 in light and dark.
+- [x] At 1280 and 1440, the first result card starts above the fold after a search (e2e measures it).
+- [x] The empty scope shows the plate with the searched place.
+- [x] Meets ADR-0006 "Ticket requirements", with axe and overflow at 360/390/768/1280/1440 in light and dark.
 
 ## Verification
 - e2e: the first card's top at 1280×800 and 1440×900 after a place, a text and a filter search; the empty-scope plate; axe and overflow at every width in light and dark.
 - Standard gates (spec.md §6).
 
 ## Definition of done
-- [ ] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
+- [x] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
 - [ ] spec.md §6 definition of done met.
 
 ## Comments
@@ -39,3 +39,4 @@
   - The sort note stays in the results header on tablet and desktop, with "How sorting works" (COPY §5, approved; it carries "never by payment", which the hidden lede also said), above the first card (tested). Phones keep main's placement after the cards. Round 2 of the review found that moving it after the cards on every width, as the first version did, departs from COPY §5; COPY §5 puts the phone note behind an ⓘ button in the sheet header, which ticket 28's shell does not have yet (noted there for the owner, no change here).
   - The empty scope: `EmptyPanel` beside the static plate (`components/discovery/atlas-plate.tsx`), centred on the searched place's reference point (`place_point`, migration 0032, owner ranking_reader) so the plate's crop never cuts the mark off. On phones the plate comes first, above the panel (`max-md:order-first`), as the map does in the phone shell (§3a); ticket 28 owns the phone layout and nothing else of it changed.
   - Evidence: `tests/e2e/results-first.spec.ts` (the first card's top and its heading wholly in the viewport at 1280×800 and 1440×900 after a place, a text and a filter search; the lede hidden and the h1 screen-reader-only; without a search, and with a map view alone, the lede shows; phones keep the map first) and `tests/e2e/explore.spec.ts` (the empty scope: Rotterdam's mark inside the plate's frame; axe and overflow). Run 2026-11-10: `pnpm test:e2e tests/e2e/results-first.spec.ts` 22 passed, 28 skipped (width guards), exit 0; with explore.spec 127 passed before the class-pattern fix of the intro test (6 failures, all that test's pattern matching `max-md:sr-only`; fixed and rerun).
+- **Landed (Claude, 2026-11-10):** lane `t90-results-first`, main `311eaac`, after three review rounds (LANE-LOG). The ADR-0006 criterion: axe and overflow at 360/390/768/1280/1440 in light and dark (`explore.spec.ts`, `results-first.spec.ts`), keyboard through the unchanged search form; no new component; `mapFrame` is the shared variant.

@@ -112,6 +112,25 @@ scoped API token for it:
 7. Watch: an uptime check of `/<archive>/health` (a live read from the bucket, never cached); the Worker's 5xx and
    CPU time in its metrics; R2 operations against the free allowance.
 
+**What the account must grant (no secret is needed in this repository or in chat).** The CLI login (`cf auth login`)
+on the Print Shop Atlas account is enough for steps 1–7. If the owner prefers an API token instead, it is a custom
+token scoped to that one account (and, for steps 4–5, to the one atlas zone), with only these permissions; names as
+Cloudflare's token editor shows them, to be checked there when it is made:
+
+| Step | Scope | Permission | Why |
+|---|---|---|---|
+| 1 | Account | Account Settings: Read | `cf auth whoami` and the account check |
+| 1, 3 | Account | Workers R2 Storage: Edit | list buckets, create `print-shop-atlas-tiles` |
+| 1, 4 | Account | Workers Scripts: Edit | list Workers, deploy `print-shop-atlas-tiles` |
+| 3 | The bucket only | R2 API token, Object Read & Write | the multipart upload through R2's S3 API (separate R2 credentials; the CLI's 300 MB limit) |
+| 4 | The atlas zone only | Workers Routes: Edit, DNS: Edit | the custom domain `tiles.<domain>`; only once the domain is decided and the owner approves production DNS |
+| 5 | The atlas zone only | Zone WAF: Edit | the rate-limiting rule |
+| 7 | Account | Account Analytics: Read | the Worker's metrics and R2 operations |
+
+Step 2 (Workers Paid, billing notifications) is the owner's, in the dashboard: no token gets billing rights. Resources
+created: one R2 bucket, one Worker, later one custom domain and one rate-limiting rule; nothing else. The token or
+login stays on the owner's machine or in the deployment platform's secret store, never in the repository.
+
 Pointing the site's map at it (`NEXT_PUBLIC_MAP_TILES_URL=https://tiles.<domain>/belgium-<YYYYMMDD>.json`) is a
 production configuration change and needs the owner's approval.
 

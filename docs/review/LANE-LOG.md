@@ -2291,3 +2291,38 @@ Content: two ticket 31 follow-ups the wave's full regression found: `tests/e2e/s
 | Checks (2026-11-10, Claude, Node 24.14.1) | The full e2e suite on main `dc3bbab` plus this lane: 1200 passed, 0 failed, 833 skipped (once-per-run and journey-only guards); `pnpm budget` 0 after the baseline (41 routes); `pnpm secrets:scan` no leaks (272 commits) |
 | Review | One reviewer: correct, no weakening (FR-019's identical-404 rule covers suppressed and unknown slugs, which stay; D16 and D20 keep their own tests). Two lows noted: never-published closed or merged listings are tested at resolver level only; the comment's first line is qualified by its second. |
 | Landed | By `but land t31-profile-404-test --yes` after `but pull --check`; main `8f32e3b` |
+
+## alias-activation
+
+Content: ticket 03's Q6 follow-up (owner ruling 2026-11-10, D-062): NL and FR aliases are activated one by one. A reviewer's sign-off in the taxonomy file lists the aliases it checked (`aliases_reviewed: { by, date, nl: [...], fr: [...] }`, or a list of these, one per reviewer); only those reach search, without a redeploy (the facet cache follows a sync in about an hour). Migration 0033 replaces 0029's whole-entry flag with `reviewed_aliases` (a check constraint keeps it within the entry's aliases; the dropped column held no reviewed alias, and its rollback is written). No alias is reviewed yet.
+
+| Field | Value |
+|---|---|
+| Commits | `4d9746f` (build), `48be6bc` (review fixes), `6c178ca` (re-review lows) |
+| Checks (2026-11-10, Claude, Node 25.9: the shell's default, outside the supported ^22.12 or ^24) | `pnpm check` 0; `tests/integration/taxonomy-sync.test.ts` and `unified-search.test.ts` 22 passed; unit facet and query tests 47 passed; `pnpm test:db` PASS (67); 0033 applied from the file in a rolled-back transaction; `pnpm secrets:scan` no leaks (286 commits), run after landing |
+| Review | Two axes, twice. Round 1: two highs fixed (nested lists were accepted; a sign-off without lists covered aliases added later), mediums and lows fixed (rollback note, the subset constraint, empty and repeated lists, the duplicated check). Round 2: no critical, high or medium; its lows fixed (a malformed review no longer throws; reviews count per language; a direct write outside the aliases is refused, tested). |
+| Landed | By `but land alias-activation --yes` after `but pull --check`; main `6c178ca` |
+
+## taxonomy-rulings-1110
+
+Content: the owner's rulings of 2026-11-10 (D-062, Q1–Q6; D-060 and D-061 approved). Content stays draft: nothing approved or activated. The Cutting group's label; laser, contour and kiss cutting worded per Q3; folding as finishing; mailing services; the Q5 proposals (foil, digital, large format, risograph and the rest); the approval document `docs/review/TAXONOMY-APPROVAL-2026-11-10.md` with every term's exact English wording; a group label after an unread word stays name text, so Cutting never stands in for a method; "stansen" is die cutting. COMPONENT-STATES records D-060's conditions, tested in e2e (chips below the box, keyboard removal, the notice).
+
+| Field | Value |
+|---|---|
+| Commits | `b6a0142` (build), `41c0205` (review fixes), `9cd0684`, `8a84e6d` (re-review fixes), `921fdc7` (docs follow the per-alias activation) |
+| Checks (2026-11-10, Claude, Node 25.9: the shell's default, outside the supported ^22.12 or ^24) | `pnpm check` 0; unit query tests; `tests/integration/taxonomy-sync.test.ts` passed; e2e `unified-search.spec.ts` and `capabilities.spec.ts` at every width, light and dark, plus WebKit and Firefox journeys: one run failed only on the suggestions journey's race (typing before the `?q=` page's new box), fixed in lane t90-results-first and rerun green (28 passed); `pnpm secrets:scan` no leaks, run after landing |
+| Review | Two axes, twice; the approval document checked by script against the files (one wording per term). Round 2's fixes are in `8a84e6d`. |
+| Landed | By `but land taxonomy-rulings-1110 --yes` after `but pull --check`; main `921fdc7` |
+| Open | Every definition waits for the owner's approval (the approval document); NL/FR aliases wait for a native reviewer; ticket 03 stays open |
+
+## t90-results-first
+
+Content: ticket 90 (FR-005, D-025): once a place, text or filter search is active, Explore leads with the results on tablet and desktop: the eyebrow and lede give way (the h1 stays for screen readers); the results header keeps the count, the scope, the sort and the approved sort note (COPY §5). Following the map alone keeps the introduction, so the map never moves under the pointer. An empty scope sits beside the static plate, centred on the searched place's reference point (migration 0032 `place_point`, as ranking_reader; gazetteer data only). Phones keep the map-first shell (D-026).
+
+| Field | Value |
+|---|---|
+| Commits | `4dbcba8` (build), `86f5a29` (review fixes), `700d57f` (re-review fix), `311eaac` (journey wait) |
+| Checks (2026-11-10, Claude, Node 25.9: the shell's default, outside the supported ^22.12 or ^24) | `pnpm check` 0; e2e `results-first`, `explore`, `unified-search`, `capabilities` at 360/390/768/1280/1440 light and dark plus WebKit and Firefox journeys: 173 passed with 2 failures (the suggestions race, then fixed), then `unified-search` + `results-first` 50 passed, then `unified-search` 28 passed, exit 0; `pnpm test:db` PASS (67, with 0032's row); `pnpm secrets:scan` no leaks, run after landing |
+| Review | Two axes, three rounds. Round 1: one high fixed (the plate's crop could cut the mark off) and the lows (vacuous assertions, `mapFrame`, a view in "search active", the Firefox skip, a cursor page's lookup). Round 2: one high fixed (the sort note had moved after the cards, against COPY §5; it is back in the header). Round 3: no critical or high; its low fixed (the journey waits for each page by its count on every engine). |
+| Landed | By `but land t90-results-first --yes` after `but pull --check`; main `311eaac` |
+| Open | Claude read "a map view" out of "search active" (recorded in the ticket, for the owner); COPY §5's phone ⓘ "How results are sorted" is not in ticket 28's shell yet |
