@@ -69,13 +69,16 @@
   sort: 100
   active: false
   approved: null
+# Owner ruling 2026-11-10 (Q4, D-062): a separate service capability, not a print finish; inactive pending review.
 - id: mailing
-  label: Mailing
-  definition: Addressing, enveloping and posting printed mail on a client's behalf.
+  label: Mailing services
+  definition: Addressing, enveloping and posting printed mail on a client's behalf. Not e-mail campaigns.
   aliases: { nl: [mailing], fr: [publipostage] }
   sort: 110
   active: false
   approved: null
+# Owner ruling 2026-11-10 (Q4, D-062): a business and service model, not a printing technology; never a capability.
+# "Serves the trade (as reported)" (ticket 62) covers it. Inactive.
 - id: trade_print
   label: Trade print
   definition: Printing for other printers, agencies and resellers, who sell it on under their own name.

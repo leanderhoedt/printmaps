@@ -70,12 +70,25 @@ test("the API reads the box's text the same way (S1)", async ({ page, request },
   await page.goto("/explore") // keeps the fixture's page open for the shared afterEach
 })
 
+// D-060 (approved 2026-11-10): the chips sit below the box. The box keeps its name and role, the notice says what was
+// read, each chip is removable from the keyboard, and nothing overflows or overlaps at any width.
 test("the read search is accessible and fits at every width", async ({ page }) => {
   await page.goto("/explore")
   await search(page, "Gent digital")
-  await expect(page.getByRole("list", { name: "Applied filters" })).toBeVisible()
+  const pills = page.getByRole("list", { name: "Applied filters" })
+  await expect(pills).toBeVisible()
+  await expect(box(page)).toBeVisible()
+  await expect(page.getByRole("main")).toContainText(
+    "Your search was read as a place and specialties",
+  )
   await expectAccessible(page)
   await expectNoOverflow(page)
+  const field = await box(page).boundingBox()
+  const chips = await pills.boundingBox()
+  expect(chips!.y).toBeGreaterThanOrEqual(field!.y + field!.height) // below the box, never over it
+  await pills.getByRole("link", { name: "Remove Digital filter" }).focus()
+  await page.keyboard.press("Enter")
+  await expect(page).toHaveURL(/\/explore\?place=ghent$/)
 })
 
 // The combobox (COMPONENT-STATES §2): suggestions from the server, chosen with the keyboard.

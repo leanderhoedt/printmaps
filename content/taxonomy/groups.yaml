@@ -4,7 +4,8 @@
   label: Offset
   kind: process
 # Owner ruling 2026-10-31 (D-035): a broad discovery category over separate cutting capabilities. Selecting it finds
-# shops with any member term; a shop shows only the terms it reported, never a sibling.
+# shops with any member term; a shop shows only the terms it reported, never a sibling. Owner ruling 2026-11-10 (Q1,
+# D-062): labelled "Cutting"; the label never implies that the cutting methods are interchangeable.
 - id: cutting
-  label: Cutting & finishing
+  label: Cutting
   kind: finishing

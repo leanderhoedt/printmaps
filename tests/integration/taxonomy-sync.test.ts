@@ -78,7 +78,7 @@ describe("content:sync", () => {
     expect(
       await db.asPublic("select id, kind, label from public.taxonomy_groups order by id"),
     ).toEqual([
-      { id: "cutting", kind: "finishing", label: "Cutting & finishing" },
+      { id: "cutting", kind: "finishing", label: "Cutting" },
       { id: "offset", kind: "process", label: "Offset" },
     ])
     await sync(nothingActive())

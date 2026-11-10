@@ -21,11 +21,13 @@
   sort: 30
   active: true
   approved: null
-# Owner ruling 2026-10-31 (D-035): separate from die cutting; drafts, inactive until their wording is approved.
+# Owner ruling 2026-10-31 (D-035): separate from die cutting; drafts, inactive until their wording is approved. Owner
+# ruling 2026-11-10 (Q3, D-062): contour cutting is a digitally controlled blade, knife or plotter; laser cutting is a
+# separate term in the group; kiss cutting is a cutting depth, not a machine. The wording below is still a draft.
 - id: digital_contour_cutting
   label: Digital contour cutting
   group: cutting
-  definition: Digitally controlled cutting of printed material into custom shapes without a physical die, for example on a cutting table or plotter.
+  definition: Cutting printed material into custom shapes with a digitally controlled blade or knife, without a physical die, for example on a flatbed cutting table or a plotter.
   aliases: { nl: [contoursnijden], fr: [découpe numérique] }
   sort: 31
   active: false
@@ -33,7 +35,7 @@
 - id: kiss_cutting
   label: Kiss cutting
   group: cutting
-  definition: Cutting through the top layer of self-adhesive material but not its backing, so shapes peel off a sheet or roll. A cutting depth, done with a die or a digital cutter; it says nothing about which machine a shop uses.
+  definition: Cutting through the top layer of self-adhesive material but not its backing, so shapes peel off a sheet or roll. A cutting depth, done with a die, a digitally controlled blade or a laser; it says nothing about which tool a shop uses.
   aliases: { nl: [], fr: [] }
   sort: 32
   active: false
@@ -59,20 +61,25 @@
   sort: 60
   active: true
   approved: null
+# Owner ruling 2026-11-10 (Q4, D-062): folding is print finishing, prepared for activation once this definition and its
+# inclusion and exclusion rules are approved. Draft.
 - id: folding
   label: Folding
-  definition: Machine folding of printed sheets, for example letter, Z or gate folds.
+  definition: Machine folding of printed sheets, for example letter, Z or gate folds. Creasing or scoring alone, hand folding of a few sheets, and folded items bought in ready-made do not count.
   aliases: { nl: [vouwen, falsen], fr: [pliage] }
   sort: 70
   active: false
   approved: null
 - id: laser_cutting
   label: Laser cutting
-  definition: Cutting or engraving shapes with a laser, in paper, board, wood or acrylic.
+  group: cutting
+  definition: Cutting shapes with a laser in paper, board, wood or acrylic, printed or not. Engraving alone does not qualify.
   aliases: { nl: [lasersnijden], fr: [découpe laser] }
   sort: 80
   active: false
   approved: null
+# Owner ruling 2026-11-10 (Q4, D-062): a production capability that may apply across several processes; inactive pending
+# review.
 - id: white_ink
   label: White ink
   definition: An extra opaque white layer under or beside the colours, so the print works on coloured, dark or transparent materials.

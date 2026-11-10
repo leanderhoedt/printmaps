@@ -93,6 +93,7 @@
   sort: 120
   active: false
   approved: null
+# Owner ruling 2026-11-10 (Q4, D-062): a possible future specialisation; inactive pending review.
 - id: 3d_print
   label: 3D printing
   definition: Objects built up layer by layer from a digital model.
