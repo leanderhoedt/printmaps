@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Command as CommandPrimitive } from "cmdk"
+import { Command as CommandPrimitive, useCommandState } from "cmdk"
 import { cn } from "cn"
 
 import { fieldControl } from "@/lib/field-control"
@@ -11,33 +11,87 @@ import { fieldControl } from "@/lib/field-control"
  * field box (lib/field-control.ts), the list a popover panel (1px ink border, card radius, --e-1), options at least 44px
  * tall on touch screens, the active one marked by the accent fill and a left rule, never colour alone. The dialog and the
  * input group of the registry version are left out: the atlas uses the combobox inline only.
+ * The input is the atlas's own (ticket 19 review): cmdk's always says aria-expanded="true", takes over the id and is
+ * named by a visually hidden label. This one is a plain input a visible <Label htmlFor> names, with role="combobox",
+ * aria-expanded as its owner says, and aria-controls and aria-activedescendant pointing at the list and its active
+ * option while the list is shown. cmdk's input stays in the page, hidden, only to carry the text into cmdk's state, so
+ * typing makes the first option the active one again. Home and End move the caret, and Ctrl+J/K/N/P stay the
+ * browser's (no vim bindings).
  */
-function Command({ className, ...props }: React.ComponentProps<typeof CommandPrimitive>) {
+const ListId = React.createContext<{ id?: string; set: (id?: string) => void }>({ set: () => {} })
+
+function Command({
+  className,
+  children,
+  vimBindings = false,
+  ...props
+}: React.ComponentProps<typeof CommandPrimitive>) {
+  const [id, set] = React.useState<string>()
+  const list = React.useMemo(() => ({ id, set }), [id])
   return (
     <CommandPrimitive
       data-slot="command"
+      vimBindings={vimBindings}
       className={cn("relative flex flex-col text-foreground", className)}
       {...props}
-    />
+    >
+      <ListId value={list}>{children}</ListId>
+    </CommandPrimitive>
   )
 }
 
+/** The combobox's text box; `expanded`: whether its list is shown. */
 function CommandInput({
   className,
+  expanded,
+  onKeyDown,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Input>) {
+}: React.ComponentProps<"input"> & { expanded: boolean }) {
+  const list = React.use(ListId)
+  const active = useCommandState((state) => state.selectedItemId)
   return (
-    <CommandPrimitive.Input
-      data-slot="command-input"
-      className={cn(fieldControl(), "py-3 placeholder:text-muted-foreground", className)}
-      {...props}
-    />
+    <>
+      <input
+        data-slot="command-input"
+        type="text"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={expanded}
+        aria-controls={list.id}
+        aria-activedescendant={expanded ? active : undefined}
+        autoComplete="off"
+        className={cn(fieldControl(), "py-3 placeholder:text-muted-foreground", className)}
+        onKeyDown={(event) => {
+          if (event.key === "Home" || event.key === "End") event.stopPropagation()
+          onKeyDown?.(event)
+        }}
+        {...props}
+      />
+      {typeof props.value === "string" ? (
+        <CommandPrimitive.Input value={props.value} hidden readOnly tabIndex={-1} />
+      ) : null}
+    </>
   )
 }
 
-function CommandList({ className, ...props }: React.ComponentProps<typeof CommandPrimitive.List>) {
+function CommandList({
+  className,
+  ref,
+  ...props
+}: React.ComponentProps<typeof CommandPrimitive.List>) {
+  const { set } = React.use(ListId)
+  // cmdk sets the list's id itself: the input reads it from here.
+  const listRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      set(node?.id)
+      if (typeof ref === "function") ref(node)
+      else if (ref) ref.current = node
+    },
+    [set, ref],
+  )
   return (
     <CommandPrimitive.List
+      ref={listRef}
       data-slot="command-list"
       className={cn(
         "max-h-80 scroll-py-1 overflow-x-hidden overflow-y-auto rounded-lg border border-ink bg-popover p-1 text-(length:--fs-small) text-popover-foreground shadow-e1 outline-none",

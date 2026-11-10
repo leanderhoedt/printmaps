@@ -118,8 +118,8 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   const anchor = places.find((p) => p.slug === parsed.query.place)
   const search = searchFor(parsed.query, facets)
   // Ticket 13: the filters as applied pills, each with a link that removes it; the rest of the search stays.
-  const { place, q, within, sort, pageSize, bbox } = parsed.query
-  const unfiltered = { place, q, within, sort, pageSize, bbox } // the text and the view stay (tickets 12, 20)
+  const { place, q, match, within, sort, pageSize, bbox } = parsed.query
+  const unfiltered = { place, q, match, within, sort, pageSize, bbox } // the text and the view stay (tickets 12, 20)
   const pills = [
     ...FILTER_KEYS.flatMap((key) =>
       (parsed.query[key] ?? []).map((id) => ({
@@ -276,6 +276,8 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
       <p className="t-lede mt-4 max-w-reading max-md:hidden">{m.lede}</p>
       <div className="max-md:flex max-md:flex-wrap max-md:items-end max-md:gap-x-2 max-md:gap-y-3">
         <SearchForm
+          // A new search starts the box again from what the link searches.
+          key={q ?? anchor?.name_en ?? parsed.placeInput ?? ""}
           value={q ?? anchor?.name_en ?? parsed.placeInput ?? ""}
           className="max-md:mt-0 max-md:min-w-0 max-md:flex-1"
         />
@@ -332,11 +334,11 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
             <PlaceSuggestions lead={m.textPlaces} slugs={parsed.suggestions} places={places} />
           ) : null}
           {parsed.typed ? (
-            // Ticket 19: specialties were read from the text; the same words as a shop name are one link away.
+            // Ticket 19: a place or specialties were read from the text; the same words as a shop name are one link away.
             <p>
-              {m.typedSpecialties}{" "}
-              <Link href={exploreHref({ q: parsed.typed, match: "name" })} className="font-medium">
-                {format(m.searchAsName, { text: parsed.typed })}
+              {m.typedRead[parsed.typed.read]}{" "}
+              <Link href={exploreHref(parsed.typed.query)} className="font-medium">
+                {format(m.searchAsName, { text: parsed.typed.query.q! })}
               </Link>
             </p>
           ) : null}

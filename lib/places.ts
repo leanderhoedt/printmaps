@@ -63,3 +63,30 @@ export function findPlace(
     ? { place: input, suggestions: [] }
     : resolvePlace(input, places)
 }
+
+const exactIndexes = new WeakMap<PlaceNames[], Map<string, string[]>>()
+
+/**
+ * The places a slug, name, alias or postal code names exactly, as findPlace reads it (one: that place; several: an
+ * ambiguous name), from an index built once per gazetteer list, for reading every phrase of a search (ticket 19).
+ */
+export function exactPlaces(input: string, places: PlaceNames[]): string[] {
+  let index = exactIndexes.get(places)
+  if (!index) {
+    const built = new Map<string, string[]>()
+    const add = (key: string, slug: string) => {
+      const list = built.get(key) ?? []
+      if (!list.includes(slug)) built.set(key, [...list, slug].sort())
+    }
+    for (const p of places) {
+      add(`=${p.slug}`, p.slug)
+      for (const name of placeNames(p)) add(name, p.slug)
+      for (const code of p.postal_codes) add(`#${code}`, p.slug)
+    }
+    exactIndexes.set(places, (index = built))
+  }
+  if (index.has(`=${input}`)) return [input]
+  const query = normalize(input)
+  const postal = /^(\d{4})(?: ?[a-z]{2})?$/.exec(query)?.[1]
+  return (query && index.get(postal ? `#${postal}` : query)) || []
+}

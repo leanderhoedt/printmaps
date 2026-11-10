@@ -36,6 +36,26 @@ describe("facet options", () => {
     expect(options.product).toEqual([])
   })
 
+  it("gives search a term's NL and FR aliases only once they are reviewed (Q6, ticket 19)", () => {
+    const term = (aliases_reviewed: boolean) => ({
+      id: "screen_print",
+      kind: "process" as const,
+      label: "Screen printing",
+      group_id: null,
+      aliases_nl: ["zeefdruk"],
+      aliases_fr: ["sérigraphie"],
+      aliases_reviewed,
+    })
+    expect(facetOptionsOf([term(false)], []).process[0]!.members[0]).toEqual({
+      id: "screen_print",
+      label: "Screen printing",
+    })
+    expect(facetOptionsOf([term(true)], []).process[0]!.members[0]!.aliases).toEqual([
+      "zeefdruk",
+      "sérigraphie",
+    ])
+  })
+
   it("makes link slugs of region names", () => {
     expect(regionSlug("Flemish Region")).toBe("flemish-region")
     expect(regionSlug("Brussels-Capital Region")).toBe("brussels-capital-region")

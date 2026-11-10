@@ -16,9 +16,10 @@ type Term = {
   kind: Facet | "client_type"
   label: string
   group_id: string | null
-  /** The reviewed NL and FR aliases (content-sync stores none before review, Q6): search reads them (ticket 19). */
+  /** The NL and FR aliases: search reads them only once a reviewer has checked them (Q6, ticket 19). */
   aliases_nl?: string[]
   aliases_fr?: string[]
+  aliases_reviewed?: boolean
 }
 
 /** Turns active terms into facet options: an ungrouped term stands alone; a group appears once, where its first term does. */
@@ -30,7 +31,9 @@ export function facetOptionsOf(terms: Term[], groups: { id: string; label: strin
   for (const term of terms) {
     if (term.kind === "client_type") continue // "Serves the trade" is ticket 62's
     const list = options[term.kind]
-    const aliases = [...(term.aliases_nl ?? []), ...(term.aliases_fr ?? [])]
+    const aliases = term.aliases_reviewed
+      ? [...(term.aliases_nl ?? []), ...(term.aliases_fr ?? [])]
+      : []
     const member = { id: term.id, label: term.label, ...(aliases.length && { aliases }) }
     if (!term.group_id) {
       list.push({ id: member.id, label: member.label, members: [member] })
@@ -59,7 +62,7 @@ export async function getFacetOptions(): Promise<FacetOptions> {
   try {
     const [terms, groups, regions] = await Promise.all([
       db.query<Term>(
-        "select id, kind, label, group_id, aliases_nl, aliases_fr from public.taxonomy_terms where active order by kind, sort, id",
+        "select id, kind, label, group_id, aliases_nl, aliases_fr, aliases_reviewed from public.taxonomy_terms where active order by kind, sort, id",
       ),
       db.query<{ id: string; label: string }>("select id, label from public.taxonomy_groups"),
       db.query<{ region: string }>(

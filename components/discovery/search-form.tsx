@@ -1,9 +1,8 @@
 "use client"
 
 import { SearchIcon } from "lucide-react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -25,22 +24,28 @@ const messages = { explore: exploreMessages }
  * The Explore search (tickets 08, 12, 19): a native GET form, so it works without JavaScript and every search is a link
  * (FR-008); the server reads the text as a place, specialties and a shop name. With JavaScript it is a combobox
  * (COMPONENT-STATES §2): 250 ms after typing stops it asks the server for suggestions (places, specialties, shops, each
- * with its kind), after a first option that searches the text as typed. That option is chosen until the arrow keys
- * move, so Enter searches the text; on a suggestion, Enter opens it; Esc closes the list. Without the list, Enter
- * submits the form as without JavaScript. While the next page loads the button says so (COPY §5); a page restored
- * from the back-forward cache starts idle again.
+ * with its kind), after a first option that searches the text as typed. That option is chosen again with every key
+ * typed, so Enter searches the text; on a suggestion, Enter opens it; Esc closes the list. With no suggestion for the
+ * text, an option offers to add a shop. Without the list, Enter submits the form as without JavaScript. While the next
+ * page loads the button says so (COPY §5); a page restored from the back-forward cache starts idle again.
  */
 const m = messages.explore
 const KINDS = ["place", "specialty", "shop"] as const
+const ADD_SHOP = "/add-shop"
 
 /** `value`: what the box shows, the searched place's name or the text (ticket 12: one box for places and shop names). */
 export function SearchForm({ value, className }: { value: string; className?: string }) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
   const [text, setText] = useState(value)
-  const [suggestions, setSuggestions] = useState<Suggestion[]>([])
+  // The last answer, with the text it answers: "no suggestion" shows only for the text typed, never before its answer.
+  const [answer, setAnswer] = useState<{ query: string; suggestions: Suggestion[] }>({
+    query: "",
+    suggestions: [],
+  })
   const [open, setOpen] = useState(false)
   const form = useRef<HTMLFormElement>(null)
+  const id = useId()
   useEffect(() => {
     const reset = () => setPending(false)
     window.addEventListener("pageshow", reset)
@@ -54,7 +59,7 @@ export function SearchForm({ value, className }: { value: string; className?: st
     const timer = setTimeout(() => {
       fetch(`/api/search/suggest?q=${encodeURIComponent(query)}`, { signal: abort.signal })
         .then((r) => (r.ok ? (r.json() as Promise<{ suggestions: Suggestion[] }>) : null))
-        .then((answer) => setSuggestions(answer?.suggestions ?? []))
+        .then((body) => setAnswer({ query, suggestions: body?.suggestions ?? [] }))
         .catch(() => {}) // suggestions are a convenience: the box still submits
     }, 250)
     return () => {
@@ -62,7 +67,13 @@ export function SearchForm({ value, className }: { value: string; className?: st
       abort.abort()
     }
   }, [text])
-  const shown = open && text.trim().length >= 2
+  const query = text.trim()
+  const shown = open && query.length >= 2
+  const suggestions = query.length >= 2 ? answer.suggestions : []
+  const change = (next: string) => {
+    setText(next)
+    setOpen(true)
+  }
   const go = (href: string) => {
     setOpen(false)
     setPending(true)
@@ -77,21 +88,18 @@ export function SearchForm({ value, className }: { value: string; className?: st
       className={cn("mt-8 grid max-w-reading gap-2", className)}
       onSubmit={() => setPending(true)}
     >
-      {/* Visible; cmdk gives the box its accessible name through its own label (it owns the input's id). */}
-      <Label aria-hidden="true">{m.searchLabel}</Label>
-      <Command shouldFilter={false} loop label={m.searchLabel}>
+      <Label htmlFor={id}>{m.searchLabel}</Label>
+      <Command shouldFilter={false} loop>
         <div className="flex flex-wrap gap-3">
           <div className="relative min-w-0 flex-1 basis-60 max-md:basis-0">
             <CommandInput
+              id={id}
               name="q"
               value={text}
+              expanded={shown}
+              onChange={(e) => change(e.currentTarget.value)}
               // A value set without typing (autofill, a test driver) skips React's change tracking: follow it too.
-              onInput={(e) => setText(e.currentTarget.value)}
-              onValueChange={(next) => {
-                setText(next)
-                setOpen(true)
-                if (next.trim().length < 2) setSuggestions([])
-              }}
+              onInput={(e) => change(e.currentTarget.value)}
               onFocus={() => setOpen(true)}
               onBlur={() => setOpen(false)}
               onKeyDown={(e) => {
@@ -104,24 +112,21 @@ export function SearchForm({ value, className }: { value: string; className?: st
                 }
               }}
               placeholder={m.placeholder}
-              autoComplete="off"
               maxLength={100} // MAX_TEXT (lib/discovery/query.ts), not imported: it would bring the parser into every page
             />
             {/* Always in the page (the box points at it); shown only while open, and kept open on a click. */}
             <CommandList
+              label={m.suggestionsLabel}
               hidden={!shown}
               onMouseDown={(e) => e.preventDefault()}
               className="absolute inset-x-0 top-full z-(--z-popover) mt-1"
             >
-              {/* First, and chosen until the arrows move: the search for the text as typed. */}
+              {/* First, and chosen again with every key typed: the search for the text as typed. */}
               <CommandGroup>
-                <CommandItem
-                  value={`?${text.trim()}`}
-                  onSelect={() => form.current?.requestSubmit()}
-                >
+                <CommandItem value="?" onSelect={() => form.current?.requestSubmit()}>
                   <SearchIcon aria-hidden="true" className="size-4" />
                   <span className="min-w-0 flex-1 break-words">
-                    {m.searchFor.replace("{text}", text.trim())}
+                    {m.searchFor.replace("{text}", query)}
                   </span>
                 </CommandItem>
               </CommandGroup>
@@ -142,14 +147,17 @@ export function SearchForm({ value, className }: { value: string; className?: st
                     </CommandGroup>
                   ) : null,
                 )
-              ) : (
-                <p className="px-3 py-4 text-muted-foreground">
-                  {m.noSuggestion}{" "}
-                  <Link href="/add-shop" className="font-medium text-foreground">
-                    {m.noSuggestionAdd}
-                  </Link>
-                </p>
-              )}
+              ) : answer.query === query ? (
+                // An option, so the arrow keys reach it: a listbox holds options only.
+                <CommandGroup>
+                  <CommandItem value={ADD_SHOP} onSelect={() => go(ADD_SHOP)}>
+                    <span className="min-w-0 flex-1 break-words">
+                      <span className="text-muted-foreground">{m.noSuggestion}</span>{" "}
+                      <span className="font-medium">{m.noSuggestionAdd}</span>
+                    </span>
+                  </CommandItem>
+                </CommandGroup>
+              ) : null}
             </CommandList>
           </div>
           <Button type="submit" aria-busy={pending || undefined}>

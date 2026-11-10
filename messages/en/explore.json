@@ -11,12 +11,17 @@
   "textCountOne": "1 shop matches “{q}”",
   "textCountMany": "{n} shops match “{q}”",
   "textPlaces": "Looking for a place? Did you mean",
-  "typedSpecialties": "Your search was read as a place and specialties, shown as filters you can remove. Looking for a shop by that name?",
+  "typedRead": {
+    "both": "Your search was read as a place and specialties, shown as filters you can remove. Looking for a shop by that name?",
+    "specialties": "Your search was read as specialties, shown as filters you can remove. Looking for a shop by that name?",
+    "place": "Your search was read as a place and a shop name. Looking for a shop by all those words?"
+  },
   "searchAsName": "Search shop names for “{text}”",
   "suggestionGroups": { "place": "Places", "specialty": "Specialties", "shop": "Shops" },
   "suggestionKinds": { "place": "Place", "specialty": "Specialty", "shop": "Shop" },
   "suggestionsShown": "{n} suggestions. Enter searches your text; the arrow keys choose a suggestion.",
   "searchFor": "Search for “{text}”",
+  "suggestionsLabel": "Suggestions",
   "noSuggestion": "No match.",
   "noSuggestionAdd": "Add a shop?",
   "scopeCountOne": "1 shop within {km} km of {place}",

@@ -18,8 +18,8 @@ export function CommandDemo() {
     <div className="grid max-w-reading gap-2">
       <Label htmlFor="ds-command">Shop name, city or postal code</Label>
       <Command shouldFilter={false} loop value={chosen} onValueChange={setChosen}>
-        <CommandInput id="ds-command" defaultValue="Gen" />
-        <CommandList className="mt-1">
+        <CommandInput id="ds-command" value="Gen" readOnly expanded />
+        <CommandList label="Suggestions" className="mt-1">
           <CommandGroup heading="Places">
             <CommandItem value="ghent">
               <span className="flex-1">Ghent</span>

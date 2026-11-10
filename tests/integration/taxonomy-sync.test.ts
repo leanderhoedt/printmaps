@@ -189,24 +189,28 @@ describe("content:sync", () => {
 describe("content:sync target", () => {
   const env = { DEMO_MODE: "true" }
   const hosted = "postgres://neondb_owner:x@ep-cool-name.eu-central-1.aws.neon.tech/atlas"
-  it("stores NL and FR aliases only once they are reviewed (Q6), and checks every alias against place names", async () => {
+  it("stores NL and FR aliases with their review (Q6), and checks every alias against places and other terms", async () => {
+    const stored = () =>
+      db.asAdmin<{ nl: string[]; fr: string[]; reviewed: boolean }>(
+        `select aliases_nl as nl, aliases_fr as fr, aliases_reviewed as reviewed
+         from public.taxonomy_terms where id = 'screen_print'`,
+      )
+    // Stored either way (ticket 92's business-word guard reads them, D-059); search reads only reviewed ones.
     await sync()
-    const unreviewed = await db.asAdmin<{ nl: string[]; fr: string[] }>(
-      "select aliases_nl as nl, aliases_fr as fr from public.taxonomy_terms where id = 'screen_print'",
-    )
-    expect(unreviewed[0]).toEqual({ nl: [], fr: [] })
+    expect((await stored())[0]).toEqual({ nl: ["zeefdruk"], fr: ["sérigraphie"], reviewed: false })
     await sync(
       withTerms((t) => (t.id === "screen_print" ? { ...t, aliases_reviewed: APPROVAL } : t)),
     )
-    const reviewed = await db.asAdmin<{ nl: string[]; fr: string[] }>(
-      "select aliases_nl as nl, aliases_fr as fr from public.taxonomy_terms where id = 'screen_print'",
-    )
-    expect(reviewed[0]).toEqual({ nl: ["zeefdruk"], fr: ["sérigraphie"] })
-    // An unreviewed alias that is also a place's name is still refused.
+    expect((await stored())[0]).toEqual({ nl: ["zeefdruk"], fr: ["sérigraphie"], reviewed: true })
+    // An unreviewed alias that is also a place's name, or another term's name, is refused.
     const clash = withTerms((t) =>
       t.id === "screen_print" ? { ...t, aliases: { nl: ["Liège"], fr: [] } } : t,
     )
     await expect(sync(clash)).rejects.toThrow(/also a name of the place "liege"/)
+    const shared = withTerms((t) =>
+      t.id === "screen_print" ? { ...t, aliases: { nl: ["Digital"], fr: [] } } : t,
+    )
+    await expect(sync(shared)).rejects.toThrow(/"Digital" is also a name of the term "digital"/)
     await sync()
   })
 

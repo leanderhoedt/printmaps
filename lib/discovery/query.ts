@@ -1,4 +1,4 @@
-import { findPlace, normalize, type PlaceNames } from "@/lib/places"
+import { exactPlaces, findPlace, normalize, type PlaceNames } from "@/lib/places"
 
 // The Explore query as a URL (ticket 08, FR-008, TEST-SEAMS S1), with its filters (13) and pages (15). Every search
 // surface parses and serialises through here, so a link reproduces its results; /api/shops reads the same search
@@ -184,8 +184,11 @@ export type ParsedQuery = {
   suggestions: string[]
   /** Some parameters were malformed or unknown and were skipped (COPY §5 "Malformed link"). */
   dropped: boolean
-  /** Ticket 19: the search box's text when specialties were read from it, for the plain name search beside them. */
-  typed?: string
+  /**
+   * Ticket 19: when the box's text was read as a place beside other words, or as specialties, what it was read as and
+   * the plain name search for the same words (in the link's own place, if it gave one).
+   */
+  typed?: { read: "place" | "specialties" | "both"; query: DiscoveryQuery }
 }
 
 type SearchParams = Record<string, string | string[] | undefined>
@@ -226,14 +229,31 @@ export function readText(
 
 /** The longest run of words read as one place or specialty: "screen printing", "Sint-Martens-Latem". */
 const LONGEST_NAME = 4
+/** Words that only join a search's parts ("screen printing in Ghent", "riso à Gand"), normalised. */
+const JOINING = new Set([
+  "in",
+  "at",
+  "near",
+  "around",
+  "te",
+  "bij",
+  "nabij",
+  "rond",
+  "a",
+  "en",
+  "pres",
+  "de",
+  "dans",
+])
 
 /**
  * Ticket 19 (FR-006 AM-16, FR-037, D-035): the search box's text as a place, specialties and name text, read left to
  * right, the longest run of words first (precedence: place, then specialty, then name). A specialty is an active term's
  * or group's label, or a term's reviewed NL or FR alias (Q6): exactly, after accents and case, never fuzzily, so a
  * keyword never stands for a capability it does not name. A run that is both a place and a specialty stays name text,
- * with the place as a suggestion: never an automatic choice. The rest is name text, as typed; without any place or
- * specialty, the places the whole text could mean are suggested (ticket 12). Spaces collapse.
+ * with the place as a suggestion: never an automatic choice; so does a run several places are named. The rest is name
+ * text, as typed, unless it only joins the parts ("in", "à"); without any place or specialty, the places the whole text
+ * could mean are suggested (ticket 12). Spaces collapse. Text over MAX_TEXT is not read (it is refused anyway).
  */
 export function readSearch(
   input: string,
@@ -245,14 +265,16 @@ export function readSearch(
   text?: string
   suggestions: string[]
 } {
-  const words = input.trim().split(/\s+/).filter(Boolean)
-  const named = new Map<string, { facet: Facet; id: string }>()
+  const clean = input.trim().replace(/\s+/g, " ")
+  if (clean.length > MAX_TEXT) return { text: clean, terms: {}, suggestions: [] }
+  const words = clean.split(" ").filter(Boolean)
+  const termNames = new Map<string, { facet: Facet; id: string }>()
   for (const facet of FACETS)
     for (const option of facets[facet]) {
       for (const member of option.members)
         for (const name of [member.label, ...(member.aliases ?? [])])
-          named.set(normalize(name), { facet, id: member.id })
-      named.set(normalize(option.label), { facet, id: option.id })
+          termNames.set(normalize(name), { facet, id: member.id })
+      termNames.set(normalize(option.label), { facet, id: option.id })
     }
   let place: string | undefined
   const terms: Partial<Record<Facet, string[]>> = {}
@@ -264,24 +286,26 @@ export function readSearch(
       const phrase = words.slice(i, i + n).join(" ")
       const key = normalize(phrase)
       if (!key) continue
-      const term = named.get(key)
-      const found = place || phrase.length > MAX_PLACE ? undefined : findPlace(phrase, places).place
-      if (term && found) {
-        suggestions.push(found)
+      const term = termNames.get(key)
+      const found = place ? [] : exactPlaces(phrase, places)
+      if (found.length > 1 || (term && found.length)) {
+        suggestions.push(...found)
         continue
       }
       if (term) {
         const chosen = (terms[term.facet] ??= [])
         if (!chosen.includes(term.id)) chosen.push(term.id)
-      } else if (found) place = found
+      } else if (found[0]) place = found[0]
       else continue
       taken = n
     }
     if (taken) i += taken
     else rest.push(words[i++]!)
   }
-  const text = rest.join(" ") || undefined
-  if (!place && !Object.keys(terms).length && text)
+  const read = Boolean(place) || Object.keys(terms).length > 0
+  const text =
+    (read && rest.every((w) => JOINING.has(normalize(w))) ? "" : rest.join(" ")) || undefined
+  if (!read && text)
     suggestions.push(...findPlace(text.length <= MAX_PLACE ? text : "", places).suggestions)
   return {
     ...(place && { place }),
@@ -304,7 +328,8 @@ export function parseQuery(
     if (!KNOWN.has(key) || (!MULTI.has(key) && Array.isArray(value) && value.length > 1))
       parsed.dropped = true
   }
-  let raw = [params.place].flat()[0]?.trim()
+  const linked = [params.place].flat()[0]?.trim()
+  let raw = linked
   // Tickets 12 and 19: the search box. With a place in the link, it searches names and specialties there; with
   // `match=name`, names only, as typed.
   const input = [params.q].flat()[0] ?? ""
@@ -315,10 +340,18 @@ export function parseQuery(
     : readSearch(input, raw ? [] : places, facets)
   if (typed.place) raw = typed.place
   parsed.suggestions = typed.suggestions
+  const specialties = Object.keys(typed.terms).length > 0
+  const read = Boolean(typed.place) || specialties
   if (typed.text && isSearchText(typed.text)) parsed.query.q = typed.text
-  else if (typed.text) parsed.dropped = true
-  if (byName && parsed.query.q) parsed.query.match = "name"
-  if (Object.keys(typed.terms).length) parsed.typed = input.trim().replace(/\s+/g, " ")
+  // Beside a place or specialty a lone short word is left out, as on /api/shops; alone, unusable text is reported.
+  else if (typed.text && !read) parsed.dropped = true
+  // Name text read beside a place or specialty stays name text when the link is read again.
+  if (parsed.query.q && (byName || read)) parsed.query.match = "name"
+  if (specialties || (typed.place && typed.text))
+    parsed.typed = {
+      read: !specialties ? "place" : typed.place ? "both" : "specialties",
+      query: { q: input.trim().replace(/\s+/g, " "), match: "name" },
+    }
   // A scope only means something for a place search; one the page does not offer is reported.
   const scope =
     params.within === undefined ? undefined : SCOPES.find((s) => String(s) === params.within)
@@ -329,6 +362,8 @@ export function parseQuery(
     if (resolved.place) {
       parsed.query.place = resolved.place
       if (scope && scope !== DEFAULT_SCOPE) parsed.query.within = scope
+      if (parsed.typed && linked)
+        Object.assign(parsed.typed.query, { place: resolved.place, within: parsed.query.within })
     } else {
       parsed.placeInput = raw
       parsed.suggestions = resolved.suggestions

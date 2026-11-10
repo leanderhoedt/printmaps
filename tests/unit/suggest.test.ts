@@ -4,8 +4,8 @@ import type { FacetOptions } from "../../lib/discovery/query"
 import { suggestNames } from "../../lib/discovery/suggest"
 import type { PlaceNames } from "../../lib/places"
 
-// Ticket 19 (COMPONENT-STATES §2): places and specialties the box suggests, by the start of a name or of the last word,
-// each a link to the search it stands for. Shops come from the server's name search (e2e).
+// Ticket 19 (COMPONENT-STATES §2): places and specialties the box suggests, by the start of a name, or of the last word after a
+// place or specialty, each a link to the search it stands for. Shops come from the server's name search (e2e).
 const place = (slug: string, name_en: string, more: Partial<PlaceNames> = {}): PlaceNames => ({
   slug,
   name_en,
@@ -42,9 +42,24 @@ describe("suggestNames (ticket 19)", () => {
       { kind: "place", label: "Genk", href: "/explore?place=genk" },
       { kind: "place", label: "Ghent", href: "/explore?place=ghent" },
     ])
+  })
+
+  it("keeps a place or specialty read before the last word, and only then suggests for the last word", () => {
     expect(suggestNames("Gent dig", PLACES, FACETS)).toEqual([
-      { kind: "specialty", label: "Digital", href: "/explore?process=digital" },
+      { kind: "specialty", label: "Digital, Ghent", href: "/explore?place=ghent&process=digital" },
     ])
+    expect(suggestNames("digital stan", PLACES, FACETS)).toEqual([
+      {
+        kind: "specialty",
+        label: "Die cutting, Digital",
+        href: "/explore?process=digital&finishing=die_cutting",
+      },
+    ])
+    expect(suggestNames("digital Gen", PLACES, FACETS).map((s) => s.href)).toEqual([
+      "/explore?place=genk&process=digital",
+      "/explore?place=ghent&process=digital",
+    ])
+    expect(suggestNames("Demo dig", PLACES, FACETS)).toEqual([])
   })
 
   it("offers a group and its members apart, and a reviewed alias leads to its term", () => {

@@ -9,6 +9,8 @@ import {
   decodeCursor,
   encodeCursor,
   exploreHref,
+  MAX_TEXT,
+  NO_FACETS,
   parseQuery,
   readBox,
   readSearch,
@@ -536,7 +538,8 @@ describe("text", () => {
       parseQuery(Object.fromEntries(new URLSearchParams(serializeQuery(query))), PLACES).query,
     ).toEqual(query)
     expect(searchFor({ q: "riso" })).toMatchObject({ text: "riso", radiusKm: 15 })
-    // D-056: text never becomes a capability filter, even when it names one.
+    // D-056: the name text of a search (what the box did not read as a place or specialty, ticket 19) is never a
+    // capability filter, even when it names one.
     expect(searchFor({ q: "digital" }).terms ?? {}).toEqual({})
   })
 
@@ -646,10 +649,45 @@ describe("readSearch (ticket 19)", () => {
       terms: { process: ["risograph"] },
       suggestions: [],
     })
-    expect(readSearch("SÉRIGRAPHIE à Gand", MORE_PLACES, SPECIALTIES)).toMatchObject({
+    // Words that only join the parts are no shop name.
+    for (const input of ["SÉRIGRAPHIE à Gand", "screen printing in Antwerp", "zeefdruk te Gent"])
+      expect(readSearch(input, MORE_PLACES, SPECIALTIES), input).toEqual({
+        place: expect.any(String),
+        terms: { process: ["screen_print"] },
+        suggestions: [],
+      })
+    // Beside other name words they stay.
+    expect(readSearch("De Drukker in Gent", MORE_PLACES, SPECIALTIES)).toMatchObject({
       place: "ghent",
-      terms: { process: ["screen_print"] },
-      text: "à",
+      text: "De Drukker in",
+    })
+  })
+
+  it("reads no more than MAX_TEXT characters, so a long text costs nothing and is refused", () => {
+    const long = `Gent ${"x".repeat(MAX_TEXT)}`
+    expect(readSearch(long, MORE_PLACES, SPECIALTIES)).toEqual({
+      terms: {},
+      text: long,
+      suggestions: [],
+    })
+    // On /api/shops more than MAX_TEXT is a 400 (S1), even when it names a place and a specialty.
+    const q = `Gent zeefdruk ${"x ".repeat(45)}`
+    expect(q.trim().length).toBeGreaterThan(MAX_TEXT)
+    expect(parseApiQuery(new URLSearchParams({ q }), MORE_PLACES, SPECIALTIES)).toMatchObject({
+      issues: [{ param: "q" }],
+    })
+    expect(parseQuery({ q: long }, MORE_PLACES, SPECIALTIES)).toMatchObject({
+      query: {},
+      dropped: true,
+    })
+  })
+
+  it("suggests the places a word names when several share it, even beside a specialty", () => {
+    const twins = [...MORE_PLACES, place("bree", "Bree", []), place("bree-nl", "Bree", [])]
+    expect(readSearch("Bree risograph", twins, SPECIALTIES)).toEqual({
+      terms: { process: ["risograph"] },
+      text: "Bree",
+      suggestions: ["bree", "bree-nl"],
     })
   })
 
@@ -708,9 +746,41 @@ describe("readSearch (ticket 19)", () => {
     const parsed = parseQuery({ q: "zeefdruk Antwerpen" }, MORE_PLACES, SPECIALTIES)
     expect(parsed).toMatchObject({
       query: { place: "antwerp", process: ["screen_print"] },
-      typed: "zeefdruk Antwerpen",
+      typed: { read: "both", query: { q: "zeefdruk Antwerpen", match: "name" } },
       dropped: false,
     })
+    // A place beside name words offers the name search too; a place alone does not.
+    expect(parseQuery({ q: "Studio 9000" }, MORE_PLACES, SPECIALTIES)).toMatchObject({
+      query: { place: "ghent", q: "Studio", match: "name" },
+      typed: { read: "place", query: { q: "Studio 9000", match: "name" } },
+    })
+    expect(parseQuery({ q: "Gent" }, MORE_PLACES, SPECIALTIES).typed).toBeUndefined()
+    // The link's own place stays in the name search; a lone short word beside a specialty is left out quietly.
+    expect(
+      parseQuery({ place: "antwerp", q: "risograph x" }, MORE_PLACES, SPECIALTIES),
+    ).toMatchObject({
+      query: { place: "antwerp", process: ["risograph"] },
+      typed: { read: "specialties", query: { q: "risograph x", place: "antwerp" } },
+      dropped: false,
+    })
+    // Name text read beside a specialty stays name text when its link is read again: "kiss cutting" is not re-read.
+    const kiss: FacetOptions = {
+      ...NO_FACETS,
+      process: [
+        { id: "digital", label: "Digital", members: [{ id: "digital", label: "Digital" }] },
+      ],
+      finishing: [
+        {
+          id: "kiss_cutting",
+          label: "Kiss cutting",
+          members: [{ id: "kiss_cutting", label: "Kiss cutting" }],
+        },
+      ],
+    }
+    const once = parseQuery({ q: "kiss digital cutting" }, MORE_PLACES, kiss)
+    expect(once.query).toEqual({ q: "kiss cutting", match: "name", process: ["digital"] })
+    const again = new URLSearchParams(serializeQuery(once.query))
+    expect(parseQuery(Object.fromEntries(again), MORE_PLACES, kiss).query).toEqual(once.query)
     expect(exploreHref(parsed.query)).toBe("/explore?place=antwerp&process=screen_print")
     // match=name: the text is a shop name only, as typed, and round-trips.
     const byName = parseQuery({ q: "zeefdruk Antwerpen", match: "name" }, MORE_PLACES, SPECIALTIES)

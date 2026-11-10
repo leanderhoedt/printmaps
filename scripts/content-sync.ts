@@ -22,6 +22,7 @@ type Term = Group & {
   definition: string
   aliases_nl: string[]
   aliases_fr: string[]
+  aliases_reviewed: boolean
   sort: number
   active: boolean
   group_id: string | null
@@ -79,7 +80,8 @@ const TERM_RULES: Record<string, Rule> = {
   active: { expected: "true or false", ok: (v) => typeof v === "boolean" },
   approved: { expected: "null or { by: <editor>, date: <YYYY-MM-DD> }", ok: (v) => isSignOff(v) },
   // Q6 (docs/review/TAXONOMY-OPEN-QUESTIONS.md): the NL and FR aliases reach search once a native print-trade reviewer
-  // has checked them. Absent or null: they stay in this file, out of the database.
+  // has checked them. Absent or null: they are stored (ticket 92's business-word guard reads them, D-059) but search
+  // leaves them out.
   aliases_reviewed: {
     expected: "null or { by: <reviewer>, date: <YYYY-MM-DD> }",
     ok: (v) => isSignOff(v),
@@ -131,7 +133,6 @@ export function readTaxonomy(sources: Record<string, string>, { demo }: { demo: 
       : []
   })
   const draftsActivated: string[] = []
-  const proposed = new Map<string, string[]>() // every alias in the files, reviewed or not
   const terms: Term[] = Object.entries(TERM_FILES).flatMap(([file, kind]) =>
     entries(file).flatMap((t, i) => {
       const record = check(`${file}, entry ${i + 1}`, t, TERM_RULES, problems)
@@ -152,16 +153,16 @@ export function readTaxonomy(sources: Record<string, string>, { demo }: { demo: 
           )
       }
       const aliases = (record.aliases ?? {}) as { nl?: string[]; fr?: string[] }
-      proposed.set(String(record.id), [...(aliases.nl ?? []), ...(aliases.fr ?? [])])
-      const reviewed = record.aliases_reviewed !== undefined && record.aliases_reviewed !== null
       return [
         {
           id: String(record.id),
           kind,
           label: String(record.label),
           definition: String(record.definition),
-          aliases_nl: reviewed ? (aliases.nl ?? []) : [],
-          aliases_fr: reviewed ? (aliases.fr ?? []) : [],
+          aliases_nl: aliases.nl ?? [],
+          aliases_fr: aliases.fr ?? [],
+          aliases_reviewed:
+            record.aliases_reviewed !== undefined && record.aliases_reviewed !== null,
           sort: Number(record.sort),
           active: record.active === true,
           group_id: (record.group as string | undefined) ?? null,
@@ -175,9 +176,18 @@ export function readTaxonomy(sources: Record<string, string>, { demo }: { demo: 
   ] as const)
     for (const id of new Set(ids.filter((id, i) => ids.indexOf(id) !== i)))
       problems.push(`duplicate ${what} id "${id}"`)
+  // Search reads a label or alias as one term (ticket 19), so two terms never share one.
+  const named = new Map<string, string>()
+  for (const t of terms)
+    for (const name of [t.label, ...t.aliases_nl, ...t.aliases_fr]) {
+      const other = named.get(normalize(name))
+      if (other && other !== t.id)
+        problems.push(`term "${t.id}": "${name}" is also a name of the term "${other}"`)
+      else named.set(normalize(name), t.id)
+    }
 
   if (problems.length) throw new Error(`content/taxonomy is not valid:\n- ${problems.join("\n- ")}`)
-  return { groups, terms, draftsActivated, proposed }
+  return { groups, terms, draftsActivated }
 }
 
 export type SyncReport = {
@@ -214,11 +224,11 @@ export async function syncTaxonomy(
   sources: Record<string, string>,
   options: { demo: boolean },
 ): Promise<SyncReport> {
-  const { groups, terms, draftsActivated, proposed } = readTaxonomy(sources, options)
+  const { groups, terms, draftsActivated } = readTaxonomy(sources, options)
   type Place = Parameters<typeof placeNames>[0] & { slug: string }
   const [storedGroups, storedTerms, places] = await Promise.all([
     db.query("select id, kind, label from public.taxonomy_groups"),
-    db.query(`select id, kind, label, definition, aliases_nl, aliases_fr, sort, active, group_id
+    db.query(`select id, kind, label, definition, aliases_nl, aliases_fr, aliases_reviewed, sort, active, group_id
               from public.taxonomy_terms`),
     db.query<Place>(
       "select slug, name_en, name_nl, name_fr, name_de, aliases, postal_codes from public.places",
@@ -234,8 +244,8 @@ export async function syncTaxonomy(
   )
   for (const [what, id, names] of [
     ...groups.map((g) => ["group", g.id, [g.label]] as const),
-    // Every alias in the files, reviewed or not: one that reaches search later must not collide either.
-    ...terms.map((t) => ["term", t.id, [t.label, ...(proposed.get(t.id) ?? [])]] as const),
+    // Every alias, reviewed or not: one that reaches search later must not collide either.
+    ...terms.map((t) => ["term", t.id, [t.label, ...t.aliases_nl, ...t.aliases_fr]] as const),
   ])
     for (const name of names)
       if (placeOf.has(normalize(name)))
@@ -259,11 +269,13 @@ export async function syncTaxonomy(
         )
       for (const t of termWrites)
         await db.query(
-          `insert into public.taxonomy_terms (id, kind, label, definition, aliases_nl, aliases_fr, sort, active, group_id)
-           values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+          `insert into public.taxonomy_terms (id, kind, label, definition, aliases_nl, aliases_fr, aliases_reviewed,
+                                              sort, active, group_id)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
            on conflict (id) do update set kind = excluded.kind, label = excluded.label,
              definition = excluded.definition, aliases_nl = excluded.aliases_nl, aliases_fr = excluded.aliases_fr,
-             sort = excluded.sort, active = excluded.active, group_id = excluded.group_id`,
+             aliases_reviewed = excluded.aliases_reviewed, sort = excluded.sort, active = excluded.active,
+             group_id = excluded.group_id`,
           [
             t.id,
             t.kind,
@@ -271,6 +283,7 @@ export async function syncTaxonomy(
             t.definition,
             t.aliases_nl,
             t.aliases_fr,
+            t.aliases_reviewed,
             t.sort,
             t.active,
             t.group_id,
