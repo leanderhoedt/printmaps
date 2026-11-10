@@ -2,14 +2,20 @@
 -- merged automatically (a human decides; merging is ticket 31):
 -- - website_domain: the same website host (without "www."), unless the host is shared by many businesses (social
 --   networks, link pages, map links);
--- - normalized_name: the same name once accents, case, punctuation and legal forms ("BV", "SRL", "VZW" …) are set
---   aside ("Demo Print House 01 BV" is "demo print house 01");
+-- - normalized_name: the same name once accents, case, punctuation and a closing legal form ("BV", "B.V.", "SRL",
+--   "VZW" …) are set aside ("Demo Print House 01 B.V." is "demo print house 01");
 -- - proximity: within 150 m when both have a point; the same postal code when the one added has only a place;
 -- - and always the same country: a namesake abroad is not a duplicate.
 -- duplicate_candidates is for staff (editors reviewing a nomination; the importer, ticket 52): every listing whatever
 -- its status, with its reasons; it reads private points to measure distance and never returns them. duplicate_hint is
 -- the public form's hint: published listings only, by name or website only (never proximity, which would reveal where
--- a listing's private point is), so a pending or suppressed record is never named (FR-049).
+-- a listing's private point is), so a pending or suppressed record is never named (FR-049): a name in the same place,
+-- a website anywhere in the country.
+-- Nominations carry a city only (no point, no postal code: the form asks for neither), so for them the signals are the
+-- website and the name; proximity applies to shops added with an address (the importer, ticket 52).
+-- ponytail: each call scans every shop (unaccent and a regex per row; the 150 m test sits in a CASE, so no index
+-- helps). Fine for one shop at a time at directory scale; store the name key and host in columns, indexed, when the
+-- importer checks a batch (ticket 52).
 -- Rollback, in a new migration: drop the three functions, the helpers, and the role's policies, grants and the role.
 
 do $$
@@ -26,32 +32,34 @@ create policy "duplicate finder reads listings" on public.shops for select to du
 grant select (id, name, slug, listing_status, website, postal_code, location, place_id) on public.shops
   to duplicate_finder;
 create policy "duplicate finder reads places" on public.places for select to duplicate_finder using (true);
-grant select (id, country) on public.places to duplicate_finder;
+grant select (id, country, slug) on public.places to duplicate_finder;
 create policy "duplicate finder reads nominations" on public.submissions for select to duplicate_finder using (true);
 grant select (id, shop_name, website, place_id, shop_id) on public.submissions to duplicate_finder;
 
--- A name without accents, case, punctuation or legal forms, for comparing businesses.
+-- A name without accents, case, punctuation or the legal forms that close it ("B.V." as "BV"; "BV BVBA" both), for
+-- comparing businesses. Stable, not immutable: fold_text uses unaccent's dictionary.
 create function public.business_name_key(name text) returns text
-language sql immutable set search_path = '' as $$
-  select trim(regexp_replace(
-    regexp_replace(' ' || public.fold_text(name) || ' ',
-                   ' (bv|bvba|nv|cv|cvba|vof|commv|comm v|gcv|srl|sprl|sa|sc|scrl|scs|snc|asbl|vzw|ivzw|ltd|gmbh|sarl|sas|eurl) ',
-                   ' ', 'g'),
-    -- a second pass for two legal forms in a row ("bv bvba")
-    ' (bv|bvba|nv|cv|cvba|vof|commv|gcv|srl|sprl|sa|sc|scrl|scs|snc|asbl|vzw|ivzw|ltd|gmbh|sarl|sas|eurl) ', ' ', 'g'))
+language sql stable set search_path = '' as $$
+  select trim(regexp_replace(' ' || public.fold_text(replace(name, '.', '')),
+    '( (bv|bvba|nv|cv|cvba|vof|commv|comm v|gcv|srl|sprl|sa|sc|scrl|scs|snc|asbl|vzw|ivzw|ltd|gmbh|sarl|sas|eurl))+$',
+    ''))
 $$;
 
--- A website's host without "www.", or null for none or a host many businesses share.
+-- A website's host without "www." (and without any user part), or null for none or a host many businesses share:
+-- social networks, link and site builders' pages, map and chat links, marketplaces, at any subdomain.
 create function public.business_host(url text) returns text
 language sql immutable set search_path = '' as $$
-  select case when host in ('facebook.com', 'm.facebook.com', 'instagram.com', 'linkedin.com', 'google.com', 'goo.gl',
-                            'maps.app.goo.gl', 'linktr.ee', 'x.com', 'twitter.com', 'tiktok.com', 'youtube.com')
+  select case when host ~ ('(^|\.)(facebook\.com|fb\.me|fb\.com|instagram\.com|linkedin\.com|google\.com|goo\.gl|'
+                           || 'g\.page|business\.site|linktr\.ee|x\.com|twitter\.com|tiktok\.com|youtube\.com|'
+                           || 'wa\.me|whatsapp\.com|etsy\.com|wixsite\.com|wordpress\.com|blogspot\.com)$')
               then null else nullif(host, '') end
-  from (select regexp_replace(lower(substring(url from '^[A-Za-z][A-Za-z0-9+.-]*://([^/?#:@]+)')), '^www\.', '')
+  from (select regexp_replace(
+                 lower(substring(url from '^[A-Za-z][A-Za-z0-9+.-]*://(?:[^/?#@]*@)?([^/?#:@]+)')), '^www\.', '')
                as host) h
 $$;
 
--- Staff only: every listing that may be the shop described, with why.
+-- Staff only: every listing that may be the shop described, with why. A point is the caller's: staff could probe 150 m
+-- around any point and learn that a listing is near, never where; acceptable for editors (ROLES.md), never public.
 create function public.duplicate_candidates(actor uuid, session_token text, shop_name text, website text,
                                             place uuid, postal_code text default null,
                                             lng double precision default null, lat double precision default null)
@@ -104,18 +112,18 @@ begin
 end
 $$;
 
--- The public form's hint: published listings by name or website, in the same country.
+-- The public form's hint: published listings by name in the same place, or by website in the same country.
 create function public.duplicate_hint(shop_name text, website text, place uuid)
 returns table (id uuid, name text, slug text)
 language sql stable security definer set search_path = '' as $$
   select s.id, s.name, s.slug
   from public.public_shops s
+  join public.places p on p.id = duplicate_hint.place and p.country = s.country
   -- Parameters by their function's name: a bare `website` would be the view's column.
-  where s.country = (select p.country from public.places p where p.id = duplicate_hint.place)
-    and ((public.business_name_key(duplicate_hint.shop_name) <> ''
-          and public.business_name_key(s.name) = public.business_name_key(duplicate_hint.shop_name))
-         or (public.business_host(duplicate_hint.website) is not null
-             and public.business_host(s.website) = public.business_host(duplicate_hint.website)))
+  where (s.place_slug = p.slug and public.business_name_key(duplicate_hint.shop_name) <> ''
+         and public.business_name_key(s.name) = public.business_name_key(duplicate_hint.shop_name))
+     or (public.business_host(duplicate_hint.website) is not null
+         and public.business_host(s.website) = public.business_host(duplicate_hint.website))
   order by s.name, s.id
   limit 1
 $$;
@@ -129,7 +137,7 @@ revoke create on schema public from duplicate_finder;
 -- The name helpers fold text as search does (0022's fold_text, a pure function).
 grant execute on function public.fold_text(text) to duplicate_finder;
 -- The hint reads the public projection only (published listings, public columns).
-grant select (id, name, slug, website, country) on public.public_shops to duplicate_finder;
+grant select (id, name, slug, website, country, place_slug) on public.public_shops to duplicate_finder;
 grant execute on function public.business_name_key(text), public.business_host(text) to duplicate_finder;
 grant execute on function public.duplicate_candidates(uuid, text, text, text, uuid, text, double precision,
                                                       double precision),

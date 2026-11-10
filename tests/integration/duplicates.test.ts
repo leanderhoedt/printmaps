@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
-import { duplicateCandidates } from "../../lib/duplicates"
+import { duplicateCandidates, nominationDuplicates } from "../../lib/duplicates"
 import { testDb } from "../support/db"
 import { staffSession } from "../support/staff-session"
 
@@ -11,6 +11,7 @@ const app = db.pools.app
 const run = `t37-${Date.now()}`
 const EDITOR = "c0000000-0000-4000-8000-000000000002"
 const GHENT = "a0000000-0000-4000-8000-000000000001"
+const ANTWERP = "a0000000-0000-4000-8000-000000000002"
 const ROTTERDAM = "a0000000-0000-4000-8000-000000000005"
 const D = (n: number) => `d0000000-0000-4000-8000-${String(n).padStart(12, "0")}`
 let editor: Awaited<ReturnType<typeof staffSession>>
@@ -19,6 +20,7 @@ beforeAll(async () => {
   editor = await staffSession(db, run, EDITOR)
 })
 afterAll(async () => {
+  await db.asAdmin("delete from public.submissions where context = $1", [run])
   await db.asAdmin("delete from auth.session where token like $1", [`${run}-%`])
   await db.asAdmin("delete from public.staff_factors where user_id = $1", [EDITOR])
   await db.end()
@@ -77,6 +79,32 @@ describe("duplicate candidates (S2)", () => {
     expect(found[0]).toMatchObject({ status: expect.not.stringMatching(/^published$/) })
   })
 
+  it("a dotted legal form is set aside too: B.V., S.A.", async () => {
+    for (const name of ["Demo Print House 01 B.V.", "Demo Print House 01 S.A."])
+      expect((await candidates({ name, website: null, place: GHENT }))[0]).toMatchObject({
+        id: D(1),
+        reasons: ["normalized_name"],
+      })
+  })
+
+  it("a nomination's candidates, with the listing made from it left out", async () => {
+    const [waiting, approved] = await db.asAdmin<{ id: string }>(
+      `insert into public.submissions (shop_name, name_key, place_id, website, context, status, decided_at,
+                                       decided_by, decision_reason, shop_id)
+       values ($1, 'x', $2, $3, $4, 'pending', null, null, null, null),
+              ($1, 'x', $2, $3, $4, 'approved', now(), $5, 'Checked', $6)
+       returning id`,
+      ["Demo Print House 01 BV", GHENT, "https://demo-print-house-01.example/", run, EDITOR, D(1)],
+    )
+    expect(await nominationDuplicates(app, editor, waiting!.id)).toEqual([
+      expect.objectContaining({ id: D(1), reasons: ["website_domain", "normalized_name"] }),
+    ])
+    expect(await nominationDuplicates(app, editor, approved!.id)).toEqual([])
+    expect(
+      await nominationDuplicates(app, { ...editor, sessionToken: "forged" }, waiting!.id),
+    ).toBeNull()
+  })
+
   it("is for staff only; the public role cannot ask", async () => {
     expect(
       await duplicateCandidates(
@@ -105,11 +133,12 @@ describe("the public hint (FR-020, FR-049)", () => {
       place,
     ])
 
-  it("names a published listing by name or website, in the same country", async () => {
+  it("names a published listing by name in the same place, or by website in the same country", async () => {
     expect(await hint("Demo Print House 01 BVBA", null)).toEqual([{ id: D(1) }])
-    expect(await hint("Another name", "http://demo-print-house-01.example/contact")).toEqual([
-      { id: D(1) },
-    ])
+    expect(await hint("Demo Print House 01 BVBA", null, ANTWERP)).toEqual([])
+    expect(
+      await hint("Another name", "http://demo-print-house-01.example/contact", ANTWERP),
+    ).toEqual([{ id: D(1) }])
     expect(await hint("Demo Print House 01", null, ROTTERDAM)).toEqual([])
   })
 
@@ -119,7 +148,11 @@ describe("the public hint (FR-020, FR-049)", () => {
       [D(15)],
     )
     expect(await hint(d15!.name, d15!.website)).toEqual([])
-    // A shared host says nothing.
+    // A shared host says nothing, at any subdomain; a user part is not the host.
     expect(await hint("Unrelated", "https://www.facebook.com/demo-print-house-01")).toEqual([])
+    expect(await hint("Unrelated", "https://web.facebook.com/demo-print-house-01")).toEqual([])
+    expect(await hint("Unrelated", "https://demo-print-house-01.example@other.example/")).toEqual(
+      [],
+    )
   })
 })

@@ -132,9 +132,12 @@ test("the admin pages are accessible and fit at every width, light and dark", as
   const WAITING = `Demo Widths Drukkerij en Grafisch Atelier Vandenbroucke ${Date.now()}`
   const DECIDED = `Demo Widths Declined ${Date.now()}`
   const filed = await admin.query<{ id: string; shop_name: string }>(
-    `insert into public.submissions (shop_name, name_key, place_id, identification, context, status, decided_at,
-       decided_by, decision_reason, internal_note)
-     select n.name, lower(n.name), p.id, repeat('Corner of the market square, next to the bakery. ', 8),
+    `insert into public.submissions (shop_name, name_key, place_id, website, identification, context, status,
+       decided_at, decided_by, decision_reason, internal_note)
+     select n.name, lower(n.name), p.id,
+            -- D01's website, so ticket 37's candidates list has a row
+            case n.status when 'pending' then 'https://www.demo-print-house-01.example/' end,
+            repeat('Corner of the market square, next to the bakery. ', 8),
             'https://example.test/' || repeat('very-long-path-segment-', 6), n.status::public.submission_status,
             n.decided, n.by, n.reason, n.note
      from public.places p, (values
@@ -217,7 +220,10 @@ test("the admin pages are accessible and fit at every width, light and dark", as
     await page.goto("/admin/nominations")
     await sweep("Nominations")
     await page.goto(`/admin/nominations/${waiting}?error=invalid`)
-    await expect(page.getByRole("heading", { name: "Possible duplicates" })).toBeVisible() // ticket 37
+    // Ticket 37: the candidates, each with its status and reasons.
+    await expect(
+      page.getByRole("region", { name: "Possible duplicates" }).getByRole("listitem"),
+    ).toHaveText(["Demo Print House 01 · Published listing · same website"])
     await sweep(WAITING)
     await page.goto(`/admin/nominations/${decided}?done=rejectedSent`)
     await sweep(DECIDED)

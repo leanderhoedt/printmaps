@@ -54,7 +54,8 @@ export default async function NominationPage({
     typeof query.error === "string" && Object.hasOwn(m.errors, query.error) ? query.error : null
   const website = safeExternalUrl(nomination.website)
   // Ticket 37: every listing that may be this shop, whatever its status, with its reasons.
-  const candidates = (await nominationDuplicates(appDb(), actor, nomination.id)) ?? []
+  const candidates = await nominationDuplicates(appDb(), actor, nomination.id)
+  if (!candidates) redirect("/admin/mfa")
 
   return (
     <main id="main" className="page-container flex-1 py-10 md:py-14">

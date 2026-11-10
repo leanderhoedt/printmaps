@@ -168,7 +168,7 @@ export async function submitNomination(
   if (slot > 0) return { status: "rate_limited", minutes: Math.ceil(slot / 60), input }
 
   // An earlier pending suggestion with the same name in the same place is linked, never merged: an editor decides
-  // whether they are the same shop (FR-022; ticket 37 adds fuzzy signals). The visitor sees the same thank-you.
+  // whether they are the same shop (FR-022). Published and other listings are the editor's candidates (ticket 37). The visitor sees the same thank-you.
   let createdId: string
   try {
     const earlier = await deps.db.query<{ id: string }>(

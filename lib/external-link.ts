@@ -18,8 +18,9 @@ export function safeExternalUrl(raw: string | null | undefined): string | null {
 
 /**
  * A plain public http(s) address on a named host: the last label is letters or punycode, so no IP literal (in any
- * notation the URL parser accepts) and no single-label name, and it is not a local or internal name. A name that
- * resolves to a private address is caught where the website is fetched (ticket 37), not here. The submissions and
+ * notation the URL parser accepts) and no single-label name, and it is not a local or internal name. Nothing fetches
+ * a shop's website yet; whatever first does must resolve the host and refuse private, loopback and link-local addresses
+ * at connect time (docs/05 "SSRF via website URL", ticket 64), not here. The submissions and
  * reports tables check the same rule (migrations 0001 and 0016).
  */
 export const isPublicWebsite = (raw: string) => {
