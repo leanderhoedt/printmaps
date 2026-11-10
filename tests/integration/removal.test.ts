@@ -11,9 +11,12 @@ import {
   type ReportDeps,
   type ReportInput,
 } from "../../lib/reports"
-import { isPublishedSlug } from "../../lib/shops/listing-status"
+import { listingAt } from "../../lib/shops/listing-status"
 import { testDb } from "../support/db"
 import { staffSession } from "../support/staff-session"
+
+/** What the profile answers: true only for a published listing's current slug (ticket 31's resolver). */
+const isPublishedSlug = async (slug: string) => (await listingAt(slug))?.outcome === "published"
 
 // Ticket 47 (FR-052, FR-019; spec §8 scenario 15; TEST-SEAMS S2, S6): a removal or privacy request through lib/reports
 // and migrations 0020–0021. It needs an address and a reason, gets a due date one month out (the database's, never the

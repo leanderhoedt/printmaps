@@ -2,9 +2,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { searchShops } from "../../lib/discovery/search"
 import { changeStatus, setPrecision, staffListings, type Actor } from "../../lib/listings"
-import { isPublishedSlug } from "../../lib/shops/listing-status"
+import { listingAt } from "../../lib/shops/listing-status"
 import { testDb } from "../support/db"
 import { staffSession } from "../support/staff-session"
+
+/** What the profile answers: true only for a published listing's current slug (ticket 31's resolver). */
+const isPublishedSlug = async (slug: string) => (await listingAt(slug))?.outcome === "published"
 
 // Ticket 25 (FR-019, FR-034, FR-035, FR-048, FR-049, FR-053; TEST-SEAMS S2, S4): editors publish, suppress and restore
 // listings and change their precision through lib/listings and the functions of migration 0009. Only staff holding a
@@ -252,7 +255,10 @@ describe("publishing (S2)", () => {
   it("lists every listing for staff with its status reason and date, never a point", async () => {
     const listings = (await staffListings(app, editor))!
     expect(listings.map((l) => l.id)).toEqual(expect.arrayContaining([D(1), D(15), D(17)]))
+    // Closed and merged ones too, with when they closed (ticket 31).
+    expect(listings.map((l) => l.id)).toEqual(expect.arrayContaining([D(16), D(20)]))
     expect(Object.keys(listings[0]!).sort()).toEqual([
+      "archivedAt",
       "changedAt",
       "hasPoint",
       "id",

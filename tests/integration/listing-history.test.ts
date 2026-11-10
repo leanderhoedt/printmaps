@@ -143,7 +143,7 @@ describe("renaming (FR-019)", () => {
         REASON,
       ),
     ).toEqual({ outcome: "refused" })
-    await db.asAdmin("update public.shops set listing_status = 'archived' where id = $1", [shop.id])
+    await db.asAdmin("update public.shops set listing_status = 'archived', archived_at = now() where id = $1", [shop.id])
     expect(await renameListing(app, editor, shop.id, shop.slug, "New Name", REASON)).toEqual({
       outcome: "invalid",
     })
@@ -215,14 +215,52 @@ describe("merging (FR-035, S2)", () => {
       actor: EDITOR,
       details: { into: keep.id, capabilities_moved: 1, owners_moved: 1, reason: REASON },
     })
-    // A merged duplicate is never published again.
-    await db.asAdmin("update public.shops set listing_status = 'suppressed' where id = $1", [
-      dup.id,
-    ])
-    expect(await changeStatus(app, editor, dup.id, "suppressed", REASON)).toBe("invalid")
+    // A merged duplicate is never published again: suppressed (a privacy request), then restored, it is merged again.
+    expect(await changeStatus(app, editor, dup.id, "archived", "Removal request")).toBe("done")
+    expect(await listingAt(dup.slug)).toBeNull()
+    expect(await changeStatus(app, editor, dup.id, "suppressed", REASON)).toBe("done")
+    expect(await statusOf(dup.id)).toEqual({ s: "archived", into: keep.id })
+    expect(await listingAt(dup.slug)).toEqual({ outcome: "moved", target: keep.slug })
   })
 
-  it("a duplicate never published stays the 404; one merged into an unpublished listing answers 410", async () => {
+  it("answers as its canonical listing: the 404 while that one is suppressed, the 410 once it closes", async () => {
+    const keep = await listing("Canon")
+    const dup = await listing("Canon Dup")
+    expect((await mergeListing(app, editor, dup.id, "published", keep.slug, REASON)).outcome).toBe(
+      "done",
+    )
+    await db.asAdmin("update public.shops set listing_status = 'suppressed' where id = $1", [
+      keep.id,
+    ])
+    expect(await listingAt(dup.slug)).toBeNull() // never a 410 that tells a suppressed listing apart
+    await db.asAdmin("update public.shops set listing_status = 'published' where id = $1", [
+      keep.id,
+    ])
+    expect(await archiveListing(app, editor, keep.id, "The shop has closed")).toBe("done")
+    expect(await listingAt(dup.slug)).toEqual({ outcome: "gone", target: null })
+  })
+
+  it("never chains: what was merged into the duplicate follows it, and a merged listing is never the one kept", async () => {
+    const keep = await listing("Chain Keep")
+    const middle = await listing("Chain Middle")
+    const first = await listing("Chain First")
+    expect(
+      (await mergeListing(app, editor, first.id, "published", middle.slug, REASON)).outcome,
+    ).toBe("done")
+    expect(
+      (await mergeListing(app, editor, middle.id, "published", keep.slug, REASON)).outcome,
+    ).toBe("done")
+    expect(await statusOf(first.id)).toEqual({ s: "archived", into: keep.id })
+    expect(await listingAt(first.slug)).toEqual({ outcome: "moved", target: keep.slug })
+    // The middle one, suppressed (merged still), cannot be kept.
+    expect(await changeStatus(app, editor, middle.id, "archived", "Removal request")).toBe("done")
+    const other = await listing("Chain Other")
+    expect(
+      (await mergeListing(app, editor, other.id, "published", middle.slug, REASON)).outcome,
+    ).toBe("invalid")
+  })
+
+  it("a duplicate never published stays the 404, as does one merged into a listing not public yet (D-061)", async () => {
     const keep = await listing("Keep Draft", "draft")
     const draft = await listing("Never Public", "draft")
     expect((await mergeListing(app, editor, draft.id, "draft", keep.slug, REASON)).outcome).toBe(
@@ -233,7 +271,7 @@ describe("merging (FR-035, S2)", () => {
     expect(
       (await mergeListing(app, editor, published.id, "published", keep.slug, REASON)).outcome,
     ).toBe("done")
-    expect(await listingAt(published.slug)).toEqual({ outcome: "gone", target: null })
+    expect(await listingAt(published.slug)).toBeNull()
   })
 
   it("waits for an editor when claims are pending or both listings have different owners", async () => {
@@ -334,7 +372,45 @@ describe("closing (FR-019)", () => {
       ),
     ).toBe("refused")
     await expect(
-      app.query("update public.shops set listing_status = 'archived' where id = $1", [shop.id]),
+      app.query("update public.shops set listing_status = 'archived', archived_at = now() where id = $1", [shop.id]),
     ).rejects.toMatchObject({ code: "42501" })
+  })
+})
+
+describe("removal and privacy requests (ticket 47)", () => {
+  const request = async (shop: string) =>
+    (
+      await db.asAdmin<{ id: string }>(
+        `insert into public.reports (shop_id, kind, requester_email, details)
+         values ($1, 'removal_privacy', 'requester@example.test', 'Please take this listing down') returning id`,
+        [shop],
+      )
+    )[0]!.id
+
+  it("closing and merging wait while one is open", async () => {
+    const shop = await listing("Removal Wait")
+    const keep = await listing("Removal Keep")
+    await request(shop.id)
+    expect(await archiveListing(app, editor, shop.id, "The shop has closed")).toBe("reports")
+    expect((await mergeListing(app, editor, shop.id, "published", keep.slug, REASON)).outcome).toBe(
+      "reports",
+    )
+    expect(await statusOf(shop.id)).toEqual({ s: "published", into: null })
+  })
+
+  it("hides a closed listing as a public one: the 404, never the 410", async () => {
+    const shop = await listing("Removal Closed")
+    expect(await archiveListing(app, editor, shop.id, "The shop has closed")).toBe("done")
+    const report = await request(shop.id)
+    const [hidden] = await app
+      .query<{ outcome: string }>("select public.hide_for_removal($1, $2, $3, $4) as outcome", [
+        editor.userId,
+        editor.sessionToken,
+        report,
+        "Privacy request",
+      ])
+      .then((r) => r.rows)
+    expect(hidden!.outcome).toBe("done")
+    expect(await listingAt(shop.slug)).toBeNull()
   })
 })

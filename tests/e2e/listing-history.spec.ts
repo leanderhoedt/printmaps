@@ -22,6 +22,8 @@ test("a renamed or merged listing's old address answers 308 to the profile, its 
   const image = await request.get("/shops/demo-print-house-one/opengraph-image", {
     maxRedirects: 0,
   })
+  // Not cached: a past slug can come back as a listing's current one.
+  expect(image.headers()["cache-control"]).toBe("no-store")
   expect(image.status()).toBe(308)
   expect(at(image.headers().location)).toBe("/shops/demo-print-house-01/opengraph-image")
   await page.goto("/shops/demo-merged-20")
@@ -38,7 +40,7 @@ test("an archived listing answers 410 with a page that names no shop; its previe
     expect(gone.status(), slug).toBe(410)
     expect(gone.headers()["cache-control"]).toBe("no-store")
     const html = await gone.text()
-    expect(html).toContain("This shop is no longer listed.")
+    expect(html).toContain("This listing is no longer listed.")
     expect(html).not.toContain("Demo Archived 16")
   }
   expect((await request.get("/shops/demo-archived-16/opengraph-image")).status()).toBe(404)
@@ -60,7 +62,9 @@ test("a suppressed listing's past slug answers exactly like an unknown slug", as
 test("the no-longer-listed page is accessible and fits at every width", async ({ page }) => {
   const response = await page.goto("/shops/demo-archived-16")
   expect(response?.status()).toBe(410)
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This shop is no longer listed.")
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "This listing is no longer listed.",
+  )
   await expect(page).toHaveURL(/\/shops\/demo-archived-16$/)
   await expectAccessible(page)
   await expectNoOverflow(page)

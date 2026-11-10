@@ -149,7 +149,7 @@ insert into public.shop_memberships (shop_id, user_id, granted_by) values
 begin;
 update public.shops set listing_status = 'published'
 where id in ('d0000000-0000-4000-8000-000000000016', 'd0000000-0000-4000-8000-000000000020');
-update public.shops set listing_status = 'archived'
+update public.shops set listing_status = 'archived', archived_at = now()
 where id in ('d0000000-0000-4000-8000-000000000016', 'd0000000-0000-4000-8000-000000000020');
 update public.shops set merged_into = 'd0000000-0000-4000-8000-000000000001'
 where id = 'd0000000-0000-4000-8000-000000000020';

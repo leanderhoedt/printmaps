@@ -87,6 +87,7 @@
     "confirmAction": "Suppress listing",
     "cancel": "Cancel",
     "restoreHelp": "The listing is public again at once, as it was.",
+    "restoreClosedHelp": "It was closed before it was suppressed, so restoring returns it to closed: its address says it is no longer listed, without its name. It is never public again.",
     "archiveTitle": "Close the listing",
     "archiveHelp": "For a shop that has closed or asked to leave. The listing disappears from every public page, and its address says it is no longer listed, without its name. For a privacy request, suppress instead: the address then answers like a page that never existed.",
     "archive": "Close listing",
@@ -122,7 +123,8 @@
       "ownershipTransferredQuiet": "Ownership transferred. An email could not be sent.",
       "archived": "Closed. The listing is gone from every public page, and its address says it is no longer listed.",
       "merged": "Merged. This listing is closed; its address leads to the listing you kept once that one is public.",
-      "renamed": "Renamed. The old address leads to the new one."
+      "renamed": "Renamed. The old address leads to the new one.",
+      "restoreClosed": "Restored to closed. Its address says again that it is no longer listed."
     },
     "notice": {
       "sent": "The submitter who asked to hear back was emailed that the profile is live.",
@@ -137,7 +139,8 @@
       "claims": "This listing has claims waiting. Decide them under Claims first, then merge.",
       "owners": "Both listings have owners, and not the same ones. End or move an ownership first, then merge.",
       "mergeInvalid": "That merge isn't possible. Give the link name of a listing that exists, isn't this one and isn't closed, and a reason of 3 to 500 characters.",
-      "renameInvalid": "That name isn't possible. Give a name of 2 to 120 characters and a reason of 3 to 500 characters; a closed listing can't be renamed."
+      "renameInvalid": "That name isn't possible. Give a name of 2 to 120 characters and a reason of 3 to 500 characters; a closed listing can't be renamed.",
+      "reports": "A removal or privacy request about this listing is open. Decide it under Reports first."
     },
     "ownersTitle": "Owners",
     "ownersHelp": "End an ownership in a dispute, or give it to another account, with a reason. The former owner is emailed the reason, so write nothing for staff only.",

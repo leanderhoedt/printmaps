@@ -27,10 +27,6 @@ export async function listingAt(
   }
 }
 
-/** True only for a published listing's current slug. Unknown, unpublished and suppressed slugs look the same (FR-019). */
-export const isPublishedSlug = (slug: string) =>
-  exists(slug, "select 1 from public.public_shops where slug = $1 limit 1")
-
 /** True only while a published listing is unclaimed: its claim pages exist (ticket 33). */
 export const isClaimableSlug = (slug: string) =>
   exists(

@@ -51,46 +51,26 @@ async function routeShop(request: NextRequest, slug: string, sub: string | undef
         request.url,
       )
       moved.search = request.nextUrl.search
-      return NextResponse.redirect(moved, 308)
+      // Not cached: a past slug can come back as a listing's current one (a rename back).
+      const response = NextResponse.redirect(moved, 308)
+      response.headers.set("cache-control", "no-store")
+      return response
     }
-    if (at?.outcome === "gone" && sub === undefined) return gone(request)
+    if (at?.outcome === "gone" && sub === undefined) {
+      const response = await pageWithStatus(
+        request,
+        "/no-longer-listed",
+        messages.system.goneTitle,
+        410,
+      )
+      response.headers.set("cache-control", "no-store")
+      return response
+    }
   } catch (error) {
     console.error("Listing status check failed", error instanceof Error ? error.message : error)
     return unavailable()
   }
   return NextResponse.rewrite(new URL("/_listing-not-found", request.url))
-}
-
-const LOOPBACK = /^(localhost|127\.0\.0\.1|\[::1\])$/
-/**
- * The 410 of an archived listing. A rewrite cannot change a page's status, so the "no longer listed" page is read from
- * this site (only when the request came to this site's own host or a loopback one, never a host a client named) and
- * sent with the 410; when it cannot be read, its words as plain text.
- */
-async function gone(request: NextRequest) {
-  const headers = { "cache-control": "no-store" }
-  try {
-    const own = LOOPBACK.test(request.nextUrl.hostname) || request.nextUrl.host === siteUrl().host
-    if (own) {
-      const page = await fetch(new URL("/no-longer-listed", request.nextUrl.origin), {
-        signal: AbortSignal.timeout(2000),
-      })
-      if (page.ok)
-        return new NextResponse(page.body, {
-          status: 410,
-          headers: { ...headers, "content-type": "text/html; charset=utf-8" },
-        })
-    }
-  } catch (error) {
-    console.error(
-      "The no-longer-listed page failed",
-      error instanceof Error ? error.message : error,
-    )
-  }
-  return new NextResponse(`${messages.system.goneTitle} ${messages.system.goneLede}`, {
-    status: 410,
-    headers: { ...headers, "content-type": "text/plain; charset=utf-8" },
-  })
 }
 
 /** The answer when a status cannot be checked: an outage, never a page that might be wrong. */
@@ -180,7 +160,7 @@ async function guardAdmin(request: NextRequest) {
     for (const cookie of headers.getSetCookie()) response.headers.append("set-cookie", cookie)
   } else if (access.status === "allowed" || path === "/admin/mfa" || path === REFUSAL)
     response = NextResponse.next()
-  else response = await refusal(request, REFUSAL, messages.admin.mfaRequiredTitle)
+  else response = await pageWithStatus(request, REFUSAL, messages.admin.mfaRequiredTitle, 403)
   response.headers.set("cache-control", "private, no-store")
   response.headers.set("x-robots-tag", "noindex, nofollow")
   return response
@@ -204,21 +184,33 @@ async function guardOwner(request: NextRequest) {
     login.searchParams.set("next", path)
     response = NextResponse.redirect(login)
   } else if (access === "owner") response = NextResponse.next()
-  else response = await refusal(request, "/dashboard/forbidden", messages.owner.forbiddenTitle)
+  else
+    response = await pageWithStatus(
+      request,
+      "/dashboard/forbidden",
+      messages.owner.forbiddenTitle,
+      403,
+    )
   response.headers.set("cache-control", "private, no-store")
   response.headers.set("x-robots-tag", "noindex, nofollow")
   return response
 }
 
 /**
- * The 403 answer. Next.js streams the page shell before a page could set a status, and ignores a status on a rewrite,
- * so Proxy fetches the refusal page itself, from the configured site origin only (never one a Host header names), and
- * answers with its HTML and 403. If that fails, a plain 403 with the page's title.
+ * A page answered with another status: the 403 refusals, and the 410 of a closed listing (ticket 31). Next.js streams
+ * the page shell before a page could set a status, and ignores a status on a rewrite, so Proxy fetches the page itself,
+ * from the configured site origin only (never one a Host header names), and answers with its HTML and the status. If
+ * that fails, the status in plain text with the page's title.
  */
-async function refusal(request: NextRequest, page: string, title: string) {
+async function pageWithStatus(
+  request: NextRequest,
+  page: string,
+  title: string,
+  status: 403 | 410,
+) {
   const plain = () =>
     new NextResponse(title, {
-      status: 403,
+      status,
       headers: { "content-type": "text/plain; charset=utf-8" },
     })
   try {
@@ -230,7 +222,7 @@ async function refusal(request: NextRequest, page: string, title: string) {
     })
     if (answer.status !== 200) return plain()
     return new NextResponse(answer.body, {
-      status: 403,
+      status,
       headers: { "content-type": answer.headers.get("content-type") ?? "text/html; charset=utf-8" },
     })
   } catch {

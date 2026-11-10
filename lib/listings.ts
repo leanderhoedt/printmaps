@@ -45,6 +45,8 @@ export type StaffListing = {
   hasPoint: boolean
   reason: string | null
   changedAt: string | null
+  /** When it was closed or merged (ticket 31): it is never published again. */
+  archivedAt: string | null
 }
 
 /** A database refusal as an outcome: not staff, or no such change; anything else is a failure. */
@@ -97,21 +99,31 @@ export const setPrecision = (
 // Ticket 31 (FR-019, FR-035; TEST-SEAMS S6, S2): through the functions of migration 0030, which run as listing_curator
 // and check the actor's role and stepped-up session as those above do.
 
-/** A published listing closed or withdrawn: its slugs answer 410, naming no shop. */
-export const archiveListing = (db: Db, actor: Actor, shop: string, reason: string) =>
-  outcome(
-    db.query<{ outcome: string }>("select public.archive_listing($1, $2, $3, $4) as outcome", [
-      actor.userId,
-      actor.sessionToken,
-      shop,
-      reason,
-    ]),
-  )
+/** A published listing closed or withdrawn: its slugs answer 410, naming no shop. `reports`: a removal request waits. */
+export async function archiveListing(
+  db: Db,
+  actor: Actor,
+  shop: string,
+  reason: string,
+): Promise<Outcome | "reports"> {
+  try {
+    const { rows } = await db.query<{ outcome: "done" | "conflict" | "reports" }>(
+      "select public.archive_listing($1, $2, $3, $4) as outcome",
+      [actor.userId, actor.sessionToken, shop, reason],
+    )
+    return rows[0]!.outcome
+  } catch (error) {
+    return refusal(error)
+  }
+}
 
 /** The statuses a duplicate may be merged from (a suppressed one keeps its 404; an archived one is closed). */
 export const MERGEABLE = ["draft", "pending", "published"] as const satisfies ListingStatus[]
-/** As Outcome, plus claims: the duplicate has pending claims; owners: both listings have different owners. */
-export type MergeOutcome = Outcome | "claims" | "owners"
+/**
+ * As Outcome, plus claims: the duplicate has pending claims; owners: both listings have different owners; reports: a
+ * removal or privacy request about the duplicate is open.
+ */
+export type MergeOutcome = Outcome | "claims" | "owners" | "reports"
 
 /**
  * Merges a duplicate into the listing with that slug: the duplicate is archived and its slugs redirect there once that
@@ -161,7 +173,8 @@ export async function staffListings(db: Db, actor: Actor): Promise<StaffListing[
   try {
     const { rows } = await db.query<StaffListing>(
       `select id, slug, name, place, listing_status as status, location_precision as precision,
-              has_point as "hasPoint", status_reason as reason, status_changed_at as "changedAt"
+              has_point as "hasPoint", status_reason as reason, status_changed_at as "changedAt",
+              archived_at as "archivedAt"
        from public.staff_listings($1, $2)`,
       [actor.userId, actor.sessionToken],
     )

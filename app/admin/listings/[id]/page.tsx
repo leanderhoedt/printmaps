@@ -65,14 +65,19 @@ export default async function ListingPage({
   const listing = listings.find((l) => l.id === id)
   if (!listing) notFound()
   const query = await searchParams
-  const done =
+  const asked =
     typeof query.done === "string" && Object.hasOwn(m.done, query.done) ? query.done : null
+  // Ticket 31: a closed listing restored from a suppression is closed again, never public.
+  const done = asked === "restore" && listing.status === "archived" ? "restoreClosed" : asked
   const error =
     typeof query.error === "string" && Object.hasOwn(m.errors, query.error) ? query.error : null
   const notice =
     typeof query.notice === "string" && Object.hasOwn(m.notice, query.notice) ? query.notice : null
   const change = isChangeable(listing.status) ? STATUS_CHANGE[listing.status] : null
-  const action = change && { label: m[change], help: m[`${change}Help`] }
+  const action = change && {
+    label: m[change],
+    help: change === "restore" && listing.archivedAt ? m.restoreClosedHelp : m[`${change}Help`],
+  }
 
   return (
     <main id="main" className="page-container flex-1 py-10 md:py-14">
@@ -206,7 +211,7 @@ export default async function ListingPage({
           </section>
         ) : null}
 
-        {listing.status !== "archived" ? (
+        {!listing.archivedAt ? (
           <section aria-labelledby="rename-title" className={cn(panel, "p-6")}>
             <h2 id="rename-title" className="t-h3">
               {m.renameTitle}
