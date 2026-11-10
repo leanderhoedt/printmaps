@@ -1,19 +1,14 @@
 import "server-only"
 
+import { createHash } from "node:crypto"
+
 import type { Account } from "@/lib/claims"
 import type { Db } from "@/lib/db/pool"
 import type { DuplicateCandidate } from "@/lib/duplicates"
 import type { GazetteerPlace } from "@/lib/gazetteer"
 
-import {
-  autoMapping,
-  readFile,
-  readRows,
-  type FileProblem,
-  type ImportRow,
-  type Mapping,
-  type Problem,
-} from "./rows"
+import type { FileProblem, Mapping, Problem } from "./fields"
+import { autoMapping, readFile, readRows, type ImportRow } from "./rows"
 
 /*
  * Ticket 52 (FR-036, FR-054.3, FR-022, D-052, D-059; TEST-SEAMS S10 `previewImport`): the dry run. The file is read by
@@ -27,9 +22,11 @@ export type PreviewRow = Pick<ImportRow, "n" | "values" | "problems"> & {
 export type Preview = {
   headers: string[]
   mapping: Mapping
-  /** Why no row was read: the file names no column for the name or the place. */
-  problem?: "columns"
+  /** No row was read: the mapping names no column for the name or the place. */
+  missingColumns: boolean
   rows: PreviewRow[]
+  /** The file's SHA-256, so an approval (ticket 57) applies only the file that was checked. */
+  fileSha256: string
 }
 
 type Check = {
@@ -37,32 +34,37 @@ type Check = {
   candidates: DuplicateCandidate[]
   postal_ok: boolean | null
   point_problem: "uncovered" | "swapped" | "outside" | null
-  refused: { field: string; listing: string; reason: "erased" | "town_only" }[]
+  refused: (
+    | { field: "website" | "email" | "phone" | "description" | "postal_code"; reason: "erased" }
+    | { field: "point"; reason: "town_only" }
+  )[] &
+    { listing: string }[]
 }
 
-const country = new Intl.DisplayNames(["en"], { type: "region" })
+const countryName = new Intl.DisplayNames(["en"], { type: "region" })
 
 /** What a row is read against: the gazetteer (public data) and the active terms an import may list, by id. */
 export type ImportContext = { places: GazetteerPlace[]; terms: Map<string, string> }
 
 /**
- * Reads a CSV file and checks every row against the atlas. `mapping`: the editor's columns, or null to read them from
- * the header names. Null when the session is refused.
+ * Reads a CSV file and checks every row against the atlas. `chosen`: the editor's columns for this header row, or null
+ * to read them from the header names. Null when the session is refused.
  */
 export async function previewImport(
   db: Db,
   staff: Account,
   bytes: Uint8Array,
-  mapping: Mapping | null,
+  chosen: (headers: string[]) => Mapping | null,
   { places, terms }: ImportContext,
 ): Promise<Preview | { problem: FileProblem } | null> {
   const file = readFile(bytes)
   if ("problem" in file) return file
-  const [headers, ...data] = file.records
-  const columns = mapping ?? autoMapping(headers!)
-  if (columns.name === null || columns.place === null)
-    return { headers: headers!, mapping: columns, problem: "columns", rows: [] }
-  const rows = readRows([headers!, ...data], columns, places, terms)
+  const headers = file.records[0]!
+  const mapping = chosen(headers) ?? autoMapping(headers)
+  const fileSha256 = createHash("sha256").update(bytes).digest("hex")
+  if (mapping.name === null || mapping.place === null)
+    return { headers, mapping, missingColumns: true, rows: [], fileSha256 }
+  const rows = readRows(file.records, mapping, places, terms)
   let checks: Check[]
   try {
     ;({ rows: checks } = await db.query<Check>(
@@ -93,14 +95,19 @@ export async function previewImport(
   const byRow = new Map(checks.map((c) => [c.n, c]))
   const named = new Map(places.map((p) => [p.slug, p]))
   return {
-    headers: headers!,
-    mapping: columns,
+    headers,
+    mapping,
+    missingColumns: false,
+    fileSha256,
     rows: rows.map((row) => {
       const check = byRow.get(row.n)
       const place = row.place ? named.get(row.place) : undefined
       const problems: Problem[] = [...row.problems]
       if (check && place) {
-        const where = { place: place.name_en, country: country.of(place.country) ?? place.country }
+        const where = {
+          place: place.name_en,
+          country: countryName.of(place.country) ?? place.country,
+        }
         if (check.postal_ok === false)
           problems.push({
             field: "postal_code",
@@ -113,7 +120,7 @@ export async function previewImport(
           const listing = check.candidates.find((c) => c.id === r.listing)?.name ?? ""
           problems.push(
             r.reason === "erased"
-              ? { field: r.field as Problem["field"], code: "erased", params: { listing } }
+              ? { field: r.field, code: "erased", params: { listing } }
               : { field: "lat", code: "town_only", params: { listing } },
           )
         }

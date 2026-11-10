@@ -1,22 +1,24 @@
 "use server"
 
 import { redirect } from "next/navigation"
+import { z } from "zod"
 
 import { staffSession } from "@/lib/auth/staff"
 import { appDb, publicDb } from "@/lib/db/pool"
 import { getFacetOptions } from "@/lib/discovery/facets"
 import { FACETS } from "@/lib/discovery/query"
 import { readGazetteer } from "@/lib/gazetteer"
-import { previewImport, type Preview } from "@/lib/imports/preview"
 import {
   IMPORT_FIELDS,
-  readFile,
-  readSource,
+  MAX_COLUMNS,
   SOURCE_FIELDS,
   type FileProblem,
+  type ImportField,
   type Mapping,
   type SourceField,
-} from "@/lib/imports/rows"
+} from "@/lib/imports/fields"
+import { previewImport, type Preview } from "@/lib/imports/preview"
+import { readSource } from "@/lib/imports/rows"
 
 // Ticket 52 (FR-036): the import's dry run. It reads the staff decision itself (Proxy and the page are not trusted
 // here); the database checks the editor's role and stepped-up session again. Nothing is written, so nothing is audited.
@@ -24,55 +26,78 @@ import {
 export type PreviewState = {
   status: "idle" | "checked" | "unavailable"
   /** The source fields that break their rule. */
-  source: SourceField[]
+  invalidSource: SourceField[]
   file?: FileProblem
   preview?: Preview
 }
 
-/**
- * The editor's columns, when they belong to this file: the form sends the header row its mapping was chosen for, so a
- * mapping is never applied to another file's columns.
- */
-function chosenMapping(form: FormData, headers: string[]): Mapping | null {
-  if (form.get("headers") !== JSON.stringify(headers)) return null
-  return Object.fromEntries(
-    IMPORT_FIELDS.map((field) => {
-      const value = form.get(`map.${field}`)
-      const column = typeof value === "string" && /^\d{1,4}$/.test(value) ? Number(value) : null
-      return [field, column !== null && column < headers.length ? column : null]
-    }),
-  ) as Mapping
-}
+const form = z.object({
+  file: z.instanceof(File).optional(),
+  /** The header row the mapping was chosen for, so it is never applied to another file's columns. */
+  headers: z.string().max(20_000).optional(),
+})
+const column = z
+  .union([
+    z.literal(""),
+    z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(MAX_COLUMNS - 1),
+  ])
+  .optional()
+const columns = z.object(
+  Object.fromEntries(IMPORT_FIELDS.map((f) => [f, column])) as Record<ImportField, typeof column>,
+)
 
-export async function checkImport(_: PreviewState, form: FormData): Promise<PreviewState> {
+/** Today in Belgium, YYYY-MM-DD: data obtained today is never "later". */
+const today = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Brussels" }).format(new Date())
+
+export async function checkImport(_: PreviewState, data: FormData): Promise<PreviewState> {
   const { access, user, sessionToken } = await staffSession()
   if (access.status !== "allowed" || !user || !sessionToken) redirect("/admin")
-  const source = readSource(
-    Object.fromEntries(
-      SOURCE_FIELDS.map((f) => [f, typeof form.get(f) === "string" ? (form.get(f) as string) : ""]),
-    ),
-    new Date().toISOString().slice(0, 10),
+  const { invalid } = readSource(
+    Object.fromEntries(SOURCE_FIELDS.map((f) => [f, data.get(f) ?? undefined])),
+    today(),
   )
-  const file = form.get("file")
-  const bytes = file instanceof File ? new Uint8Array(await file.arrayBuffer()) : new Uint8Array()
-  const [facets, places] = await Promise.all([getFacetOptions(), readGazetteer(publicDb())])
-  const terms = new Map(
-    FACETS.flatMap((f) => facets[f].flatMap((o) => o.members.map((t) => [t.id, t.label] as const))),
-  )
-  const actor = { userId: user.id, sessionToken }
-  // The editor's mapping is read against this file's header row.
-  const read = readFile(bytes)
-  const mapping = "records" in read ? chosenMapping(form, read.records[0]!) : null
+  const input = form.safeParse({
+    file: data.get("file") ?? undefined,
+    headers: data.get("headers") ?? undefined,
+  }).data
+  const picked = columns.safeParse(
+    Object.fromEntries(IMPORT_FIELDS.map((f) => [f, data.get(`map.${f}`) ?? undefined])),
+  ).data
+  const bytes = input?.file ? new Uint8Array(await input.file.arrayBuffer()) : new Uint8Array()
+  const chosen = (headers: string[]): Mapping | null =>
+    picked && input?.headers === JSON.stringify(headers)
+      ? (Object.fromEntries(
+          IMPORT_FIELDS.map((f) => {
+            const value = picked[f]
+            return [f, typeof value === "number" && value < headers.length ? value : null]
+          }),
+        ) as Mapping)
+      : null
   let preview: Awaited<ReturnType<typeof previewImport>>
   try {
-    if (!places) throw new Error("The gazetteer could not be read")
-    preview = await previewImport(appDb(), actor, bytes, mapping, { places, terms })
+    const [facets, places] = await Promise.all([getFacetOptions(), readGazetteer(publicDb())])
+    if (!places) return { status: "unavailable", invalidSource: invalid }
+    const terms = new Map(
+      FACETS.flatMap((f) =>
+        facets[f].flatMap((o) => o.members.map((t) => [t.id, t.label] as const)),
+      ),
+    )
+    preview = await previewImport(appDb(), { userId: user.id, sessionToken }, bytes, chosen, {
+      places,
+      terms,
+    })
   } catch (error) {
-    console.error("Import check failed:", error instanceof Error ? error.message : error)
-    return { status: "unavailable", source: source.problems }
+    // The error's code only: a database message can echo a row's value.
+    console.error("Import check failed:", (error as { code?: string }).code ?? "no code")
+    return { status: "unavailable", invalidSource: invalid }
   }
   if (!preview) redirect("/admin/mfa")
   if (!("headers" in preview))
-    return { status: "checked", source: source.problems, file: preview.problem }
-  return { status: "checked", source: source.problems, preview }
+    return { status: "checked", invalidSource: invalid, file: preview.problem }
+  return { status: "checked", invalidSource: invalid, preview }
 }

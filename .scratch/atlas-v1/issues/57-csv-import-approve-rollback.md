@@ -37,3 +37,10 @@
 
 ## Comments
 - **Hand-off from ticket 92 (Claude, 2026-11-09, D-052, FR-052.7):** a value erased from a listing on request must not come back through an import. Before a row's email, phone or description is staged or applied to an existing listing, call `public.is_erased(listing, value)` (migration 0026; true when any run of the value's words is a value erased from that listing) and refuse the row's value with a clear reason ("removed from this listing at someone's request"). Owned by `report_reviewer`; grant execute to the import role. Test: an erased email in a CSV row is refused (ticket 92's acceptance criterion "refused … by an import").
+- **Hand-off from ticket 52 (Claude, 2026-11-10):**
+  - **Bind approval to the checked file:** the preview returns `fileSha256`; approving must recompute it from the file sent with the approval, read the rows with the same mapping, and refuse when it differs.
+  - **The source must be valid to approve:** the preview runs with an invalid source (a dry run writes nothing) and lists the fields; approval refuses until `readSource` passes, and checks the same rules again in SQL.
+  - **Duplicates are a human decision (FR-022):** a row with candidates is skipped unless the editor marks that row "not a duplicate" for approval. valid.csv's row 5 is a deliberate candidate of D01, so "approving valid.csv creates six draft listings" needs that mark (or five drafts and one skipped row). Record which in the ticket before building.
+  - **Formula cells:** such a row is refused, never staged; nothing to store.
+  - **Contact details (D-042):** a listing shows an email or phone only with a recorded permission and its source; an import does not give one. Keep imported contacts hidden (`contact_permission_on` null), or leave them out: a decision for the owner, since docs/05 asks to keep only necessary, justified fields.
+  - Reuse `import_check` (one call per batch) for the re-check; it is the catalogue_importer's.

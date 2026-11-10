@@ -2,8 +2,10 @@ import { readFileSync } from "node:fs"
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
+import { duplicateCandidates } from "../../lib/duplicates"
 import { readGazetteer } from "../../lib/gazetteer"
 import { previewImport, type ImportContext, type Preview } from "../../lib/imports/preview"
+import { autoMapping, parseCsv, readRows } from "../../lib/imports/rows"
 import { testDb } from "../support/db"
 import { staffSession, verifiedAccount } from "../support/staff-session"
 
@@ -22,7 +24,7 @@ let editor: Awaited<ReturnType<typeof staffSession>>
 let context: ImportContext
 
 const preview = async (bytes: Uint8Array) => {
-  const answer = await previewImport(app, editor, bytes, null, context)
+  const answer = await previewImport(app, editor, bytes, () => null, context)
   if (!answer || !("rows" in answer)) throw new Error(`no preview: ${JSON.stringify(answer)}`)
   return answer as Preview
 }
@@ -74,6 +76,7 @@ describe("CSV import dry run (S10)", () => {
     expect(
       p.rows.filter((r) => r.n !== 5).every((r) => !r.candidates.some((c) => c.id === D(1))),
     ).toBe(true)
+    expect(p.fileSha256).toMatch(/^[0-9a-f]{64}$/)
     expect(await count()).toEqual(before)
   })
 
@@ -129,11 +132,63 @@ describe("CSV import dry run (S10)", () => {
     expect(p.rows[1]!.candidates.map((c) => c.id)).toContain(D(21))
   })
 
+  it("the batch's answers are ticket 37's and a shop write's: candidates, postal codes and points agree", async () => {
+    for (const file of ["valid.csv", "invalid.csv"]) {
+      const records = parseCsv(fixture(file).toString())!
+      const read = readRows(records, autoMapping(records[0]!), context.places, context.terms)
+      const p = await preview(fixture(file))
+      for (const row of read.filter((r) => r.place && r.values.name)) {
+        const place = context.places.find((pl) => pl.slug === row.place)!
+        const one = await duplicateCandidates(app, editor, {
+          name: row.values.name!,
+          website: row.website,
+          place: place.id,
+          point: row.point,
+        })
+        const batch = p.rows.find((r) => r.n === row.n)!.candidates
+        expect(batch.map((c) => [c.id, c.reasons]).sort(), `${file} row ${row.n}`).toEqual(
+          one!.map((c) => [c.id, c.reasons]).sort(),
+        )
+        // The shop write (check_shop_place) refuses exactly the rows the preview flags for their postal code or point.
+        const client = await db.pools.admin.connect()
+        try {
+          await client.query("begin")
+          const write = await client
+            .query(
+              `insert into public.shops (slug, name, place_id, postal_code, location, location_precision)
+               values ($1, 'Parity', $2, $3, case when $4::float8 is not null
+                 then extensions.st_point($4, $5, 4326)::extensions.geography end, 'exact')`,
+              [
+                `${run}-parity`,
+                place.id,
+                row.values.postal_code ?? null,
+                row.point?.[0] ?? null,
+                row.point?.[1] ?? null,
+              ],
+            )
+            .then(
+              () => "ok",
+              (e: Error) => e.message,
+            )
+          const flagged = p.rows
+            .find((r) => r.n === row.n)!
+            .problems.some((x) => ["postal", "swapped", "outside", "uncovered"].includes(x.code))
+          expect(write === "ok", `${file} row ${row.n}: ${write}`).toBe(!flagged)
+        } finally {
+          await client.query("rollback")
+          client.release()
+        }
+      }
+    }
+  })
+
   it("only staff with a stepped-up session: anyone else is refused (null)", async () => {
     const stranger = await verifiedAccount(db, run, `${run}@example.test`)
-    expect(await previewImport(app, stranger, fixture("valid.csv"), null, context)).toBeNull()
+    expect(await previewImport(app, stranger, fixture("valid.csv"), () => null, context)).toBeNull()
     const unstepped = await staffSession(db, `${run}-x`, EDITOR, { stepUp: false })
-    expect(await previewImport(app, unstepped, fixture("valid.csv"), null, context)).toBeNull()
+    expect(
+      await previewImport(app, unstepped, fixture("valid.csv"), () => null, context),
+    ).toBeNull()
     await db.asAdmin("delete from auth.session where token like $1", [`${run}-x-%`])
   })
 

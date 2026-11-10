@@ -499,14 +499,15 @@
       "allowedUse": "Explain why this use is allowed (10 to 2,000 characters)."
     },
     "fileLabel": "CSV file",
-    "fileHelp": "UTF-8, comma or semicolon separated, with a header row. Up to 900 KB and 5,000 rows.",
+    "fileHelp": "UTF-8, comma or semicolon separated, with a header row. Up to 900 KB, 5,000 rows and 50 columns.",
     "fileErrors": {
       "missing": "Choose a CSV file.",
       "size": "The file is larger than 900 KB. Split it into smaller batches.",
       "encoding": "The file is not UTF-8 text. Save it as CSV UTF-8 and try again.",
       "quotes": "A quoted cell is never closed. Check the file's quotation marks.",
       "empty": "The file has a header row but no data rows.",
-      "rows": "The file has more than 5,000 rows. Split it into smaller batches."
+      "rows": "The file has more than 5,000 rows. Split it into smaller batches.",
+      "wide": "The file has more than 50 columns. Keep only the columns to import."
     },
     "mappingTitle": "Columns",
     "mappingHelp": "Each field reads the column chosen here. The name and the place are required.",
@@ -535,9 +536,11 @@
       "row": "Row",
       "name": "Name",
       "place": "Place",
+      "values": "Other columns",
       "result": "Result"
     },
     "ready": "Ready",
+    "notGiven": "Not given",
     "duplicate": "May be the same business as {listing} ({status}): {reasons}.",
     "problems": {
       "cell_length": "{field}: longer than 2,048 characters.",

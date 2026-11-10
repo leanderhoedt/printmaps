@@ -1,9 +1,10 @@
 "use client"
 
-import { startTransition, useActionState, type FormEvent } from "react"
+import { startTransition, useActionState, useState, type FormEvent } from "react"
 
 import { checkImport, type PreviewState } from "@/app/admin/imports/actions"
 import { AlertBanner } from "@/components/brand/alert-banner"
+import { FormField } from "@/components/forms/form-field"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -17,8 +18,15 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
+import {
+  IMPORT_FIELDS,
+  MAX_BYTES,
+  SOURCE_FIELDS,
+  SOURCE_TYPES,
+  type FileProblem,
+  type SourceField,
+} from "@/lib/imports/fields"
 import type { PreviewRow } from "@/lib/imports/preview"
-import { IMPORT_FIELDS, SOURCE_FIELDS, SOURCE_TYPES, type SourceField } from "@/lib/imports/rows"
 import { format } from "@/lib/message-format"
 import { cardTitle, panel } from "@/lib/surface"
 import { cn } from "@/lib/utils"
@@ -29,62 +37,51 @@ const messages = { admin: adminMessages }
 
 /*
  * Ticket 52 (FR-036): the import's dry run. The editor names the source, chooses a file and checks it; the server reads
- * every row (app/admin/imports/actions.ts) and this shows what it found: the columns it read, then each row ready, with
- * its problems, or with the listings it may duplicate. Values are shown as text, never run. The form is sent by hand,
- * not reset after an answer, so the file and the source stay for a check with other columns.
+ * every row (app/admin/imports/actions.ts) and this shows what it found: the columns it read, then each row with the
+ * values it read (as text, never run) and its result: ready, its problems, or the listings it may duplicate. The form
+ * is sent by hand, not reset after an answer, so the file and the source stay for a check with other columns.
  */
 const m = messages.admin.imports
 const LONG: SourceField[] = ["acquisition", "attribution", "allowedUse"]
+const SHOWN = IMPORT_FIELDS.filter((f) => f !== "name" && f !== "place")
 
 function SourceInput({ field, invalid }: { field: SourceField; invalid: boolean }) {
-  const id = `source-${field}`
-  const hint = field in m.sourceHints ? m.sourceHints[field as keyof typeof m.sourceHints] : null
-  const described = [hint ? `${id}-hint` : null, invalid ? `${id}-error` : null].filter(Boolean)
-  const shared = {
-    id,
-    name: field,
-    "aria-invalid": invalid || undefined,
-    "aria-describedby": described.length ? described.join(" ") : undefined,
-  }
+  const hint =
+    field in m.sourceHints ? m.sourceHints[field as keyof typeof m.sourceHints] : undefined
   return (
-    <div className="grid gap-2">
-      <Label htmlFor={id}>{m.source[field]}</Label>
-      {field === "type" ? (
-        <NativeSelect {...shared} required defaultValue="" className="w-full">
-          <NativeSelectOption value="" disabled>
-            {m.source.type}
-          </NativeSelectOption>
-          {SOURCE_TYPES.map((t) => (
-            <NativeSelectOption key={t} value={t}>
-              {m.types[t]}
+    <FormField
+      id={`source-${field}`}
+      label={m.source[field]}
+      hint={hint}
+      error={invalid ? m.sourceErrors[field] : undefined}
+    >
+      {(aria) =>
+        field === "type" ? (
+          <NativeSelect {...aria} name={field} required defaultValue="" className="w-full">
+            <NativeSelectOption value="" disabled>
+              {m.source.type}
             </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      ) : LONG.includes(field) ? (
-        <Textarea {...shared} required rows={2} maxLength={2000} />
-      ) : (
-        <Input
-          {...shared}
-          type={field === "captured" ? "date" : field === "url" ? "url" : "text"}
-          required={field !== "url"}
-          maxLength={field === "url" ? 2048 : 200}
-        />
-      )}
-      {hint ? (
-        <p id={`${id}-hint`} className="t-caption text-muted-foreground">
-          {hint}
-        </p>
-      ) : null}
-      {invalid ? (
-        <p id={`${id}-error`} className="t-caption text-destructive">
-          {m.sourceErrors[field]}
-        </p>
-      ) : null}
-    </div>
+            {SOURCE_TYPES.map((t) => (
+              <NativeSelectOption key={t} value={t}>
+                {m.types[t]}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        ) : LONG.includes(field) ? (
+          <Textarea {...aria} name={field} required rows={2} maxLength={2000} />
+        ) : (
+          <Input
+            {...aria}
+            name={field}
+            type={field === "captured" ? "date" : field === "url" ? "url" : "text"}
+            required={field !== "url"}
+            maxLength={field === "url" ? 2048 : 200}
+          />
+        )
+      }
+    </FormField>
   )
 }
-
-const fieldName = (field: string) => m.fields[field as keyof typeof m.fields] ?? field
 
 function Result({ row }: { row: PreviewRow }) {
   if (!row.problems.length && !row.candidates.length) return <span>{m.ready}</span>
@@ -92,10 +89,7 @@ function Result({ row }: { row: PreviewRow }) {
     <ul className="grid gap-1">
       {row.problems.map((p, i) => (
         <li key={i} className="text-destructive">
-          {format(m.problems[p.code as keyof typeof m.problems] ?? p.code, {
-            field: fieldName(p.field),
-            ...p.params,
-          })}
+          {format(m.problems[p.code], { field: m.fields[p.field], ...p.params })}
         </li>
       ))}
       {row.candidates.map((c) => (
@@ -111,17 +105,25 @@ function Result({ row }: { row: PreviewRow }) {
   )
 }
 
+const NotGiven = () => <span className="text-muted-foreground">{m.notGiven}</span>
+
 export function ImportPreview() {
   const [state, action, pending] = useActionState(checkImport, {
     status: "idle",
-    source: [],
+    invalidSource: [],
   } as PreviewState)
+  // A file over the limit never reaches the server, which would refuse its size before reading it (1 MB).
+  const [tooBig, setTooBig] = useState(false)
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    startTransition(() => action(form))
+    const file = form.get("file")
+    const big = file instanceof File && file.size > MAX_BYTES
+    setTooBig(big)
+    if (!big) startTransition(() => action(form))
   }
-  const preview = state.preview
+  const fileProblem: FileProblem | undefined = tooBig ? "size" : state.file
+  const preview = tooBig ? undefined : state.preview
   const rows = preview?.rows ?? []
   const problems = rows.filter((r) => r.problems.length).length
   const duplicates = rows.filter((r) => !r.problems.length && r.candidates.length).length
@@ -133,39 +135,39 @@ export function ImportPreview() {
           <p className="max-w-reading text-(length:--fs-small)">{m.sourceHelp}</p>
           <div className="grid gap-4 md:grid-cols-2">
             {SOURCE_FIELDS.map((field) => (
-              <SourceInput key={field} field={field} invalid={state.source.includes(field)} />
+              <SourceInput
+                key={field}
+                field={field}
+                invalid={state.invalidSource.includes(field)}
+              />
             ))}
           </div>
         </fieldset>
 
         <div className={cn(panel, "grid gap-4 p-6")}>
-          <div className="grid max-w-reading gap-2">
-            <Label htmlFor="import-file">{m.fileLabel}</Label>
-            <Input
+          <div className="max-w-reading">
+            <FormField
               id="import-file"
-              name="file"
-              type="file"
-              accept=".csv,text/csv"
-              required
-              aria-describedby="import-file-hint"
-              aria-invalid={state.file ? true : undefined}
-            />
-            <p id="import-file-hint" className="t-caption text-muted-foreground">
-              {m.fileHelp}
-            </p>
+              label={m.fileLabel}
+              hint={m.fileHelp}
+              error={fileProblem ? m.fileErrors[fileProblem] : undefined}
+            >
+              {(aria) => (
+                <Input {...aria} name="file" type="file" accept=".csv,text/csv" required />
+              )}
+            </FormField>
           </div>
-          {state.file ? <AlertBanner>{m.fileErrors[state.file]}</AlertBanner> : null}
 
           {preview ? (
             <fieldset className="grid gap-4 border-t border-line pt-4">
               <legend className="font-semibold">{m.mappingTitle}</legend>
               <p className="max-w-reading text-(length:--fs-small)">{m.mappingHelp}</p>
-              {preview.problem ? <AlertBanner>{m.columnsMissing}</AlertBanner> : null}
+              {preview.missingColumns ? <AlertBanner>{m.columnsMissing}</AlertBanner> : null}
               <input type="hidden" name="headers" value={JSON.stringify(preview.headers)} />
               {/* A new answer is a new set of choices: keyed by its columns, each select starts from them. */}
               <div
                 key={JSON.stringify([preview.headers, preview.mapping])}
-                className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                className="grid gap-4 md:grid-cols-2 lg:grid-cols-3"
               >
                 {IMPORT_FIELDS.map((field) => (
                   <div key={field} className="grid gap-2">
@@ -198,7 +200,7 @@ export function ImportPreview() {
 
       {/* The summary is announced when an answer arrives (a status); the table holds the detail. */}
       <section aria-labelledby="results-title" className="mt-10">
-        {preview && !preview.problem ? (
+        {preview && !preview.missingColumns ? (
           <>
             <h2 id="results-title" className="t-h3">
               {m.resultsTitle}
@@ -219,6 +221,7 @@ export function ImportPreview() {
                   <TableHead scope="col">{m.table.row}</TableHead>
                   <TableHead scope="col">{m.table.name}</TableHead>
                   <TableHead scope="col">{m.table.place}</TableHead>
+                  <TableHead scope="col">{m.table.values}</TableHead>
                   <TableHead scope="col">{m.table.result}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -227,12 +230,27 @@ export function ImportPreview() {
                   <TableRow key={row.n}>
                     <TableCell>{row.n}</TableCell>
                     <TableCell className="max-w-60 break-words whitespace-normal">
-                      {row.values.name}
+                      {row.values.name ?? <NotGiven />}
                     </TableCell>
                     <TableCell className="max-w-40 break-words whitespace-normal">
-                      {row.values.place}
+                      {row.values.place ?? <NotGiven />}
                     </TableCell>
-                    <TableCell className="min-w-64 break-words whitespace-normal">
+                    <TableCell className="min-w-48 break-words whitespace-normal">
+                      {/* What each other mapped column gave, so a wrong mapping shows. */}
+                      {SHOWN.some((f) => row.values[f]) ? (
+                        <dl className="grid gap-1">
+                          {SHOWN.filter((f) => row.values[f]).map((f) => (
+                            <div key={f}>
+                              <dt className="inline font-semibold">{m.fields[f]}: </dt>
+                              <dd className="inline">{row.values[f]}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      ) : (
+                        <NotGiven />
+                      )}
+                    </TableCell>
+                    <TableCell className="min-w-48 break-words whitespace-normal">
                       <Result row={row} />
                     </TableCell>
                   </TableRow>

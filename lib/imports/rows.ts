@@ -1,6 +1,23 @@
+import { z } from "zod"
+
 import { isPublicWebsite, safeExternalUrl } from "@/lib/external-link"
-import { findPlace, normalize, type PlaceNames } from "@/lib/places"
+import { exactPlaces, normalize, resolvePlace, type PlaceNames } from "@/lib/places"
 import { EMAIL, PHONE } from "@/lib/shops/contact-rules"
+
+import {
+  IMPORT_FIELDS,
+  MAX_BYTES,
+  MAX_COLUMNS,
+  MAX_ROWS,
+  SOURCE_FIELDS,
+  SOURCE_TYPES,
+  type FileProblem,
+  type ImportField,
+  type Mapping,
+  type Problem,
+  type ProblemCode,
+  type SourceField,
+} from "./fields"
 
 /*
  * Ticket 52 (FR-036, FR-054.3; TEST-SEAMS S10): reading a CSV file for the import's dry run. Pure: the file's text, the
@@ -9,33 +26,8 @@ import { EMAIL, PHONE } from "@/lib/shops/contact-rules"
  * lib/imports/preview.ts. Nothing here or there writes.
  */
 
-/** The fields a row can fill, in the preview's order. */
-export const IMPORT_FIELDS = [
-  "name",
-  "place",
-  "postal_code",
-  "website",
-  "email",
-  "phone",
-  "description",
-  "lat",
-  "lng",
-  "capabilities",
-] as const
-export type ImportField = (typeof IMPORT_FIELDS)[number]
-/** Each field's column: an index into the header row, or null when the file has none. */
-export type Mapping = Record<ImportField, number | null>
-
-// A Server Action takes 1 MB (Next.js's default, kept for every action): the file, its multipart framing and the
-// source fields fit under it. ponytail: a larger dataset goes in several batches; raise the action's limit if that hurts.
-export const MAX_BYTES = 900_000
-export const MAX_ROWS = 5000
 const MAX_CELL = 2048
 const PROVISIONS = ["in_house", "outsourced", "unknown"] as const
-
-/** What is wrong with a value, as a message key of admin.imports.problems and its parameters. */
-export type Problem = { field: ImportField; code: string; params?: Record<string, string> }
-export type FileProblem = "missing" | "size" | "encoding" | "quotes" | "empty" | "rows"
 
 /** A row as the dry run reads it: the cells it mapped, as text (never evaluated), and what the database is asked. */
 export type ImportRow = {
@@ -83,15 +75,17 @@ const HEADERS: Record<ImportField, string[]> = {
   capabilities: ["capabilities", "specialties", "specialities", "processes"],
 }
 
+const HEADER_NAMES = Object.fromEntries(
+  IMPORT_FIELDS.map((field) => [field, HEADERS[field].map(normalize)]),
+) as Record<ImportField, string[]>
+
 /** Each field's column by its header name; a column is used once, by the first field that names it. */
 export function autoMapping(headers: string[]): Mapping {
   const names = headers.map(normalize)
   const taken = new Set<number>()
   return Object.fromEntries(
     IMPORT_FIELDS.map((field) => {
-      const i = names.findIndex(
-        (name, i) => !taken.has(i) && HEADERS[field].map(normalize).includes(name),
-      )
+      const i = names.findIndex((name, i) => !taken.has(i) && HEADER_NAMES[field].includes(name))
       if (i >= 0) taken.add(i)
       return [field, i >= 0 ? i : null]
     }),
@@ -157,17 +151,19 @@ export function readFile(bytes: Uint8Array): { records: string[][] } | { problem
   }
   const records = parseCsv(text)
   if (!records) return { problem: "quotes" }
+  if (records[0]!.length > MAX_COLUMNS) return { problem: "wide" }
   if (records.length < 2) return { problem: "empty" }
   if (records.length - 1 > MAX_ROWS) return { problem: "rows" }
   return { records }
 }
 
 /**
- * A cell a spreadsheet would run as a formula (OWASP's CSV injection: `=` or `@` first, or `+` or `-` before anything
- * but a digit, a decimal point or a space; a leading tab or line break is trimmed away). Refused, never evaluated: the
- * preview shows it as text and the row is not imported.
+ * A cell a spreadsheet would run as a formula (OWASP's CSV injection: `=`, `+`, `-` or `@` first; a leading tab or line
+ * break is trimmed away). Refused, never evaluated: the preview shows it as text and the row is not imported. The phone
+ * and the coordinates are exempt (`+32 …`, `-3.7`): their own rules accept digits and punctuation only.
  */
-const FORMULA = /^(?:[=@]|[+-](?![\d. ]))/
+const FORMULA = /^[=+\-@]/
+const NUMERIC: ImportField[] = ["phone", "lat", "lng"]
 
 /** A coordinate as a number, a decimal comma read as a point. */
 const coordinate = (text: string) => {
@@ -185,7 +181,7 @@ export function readRows(
   return records.slice(1).map((record, index) => {
     const values: ImportRow["values"] = {}
     const problems: Problem[] = []
-    const problem = (field: ImportField, code: string, params?: Record<string, string>) =>
+    const problem = (field: ImportField, code: ProblemCode, params?: Record<string, string>) =>
       problems.push({ field, code, ...(params ? { params } : {}) })
     for (const field of IMPORT_FIELDS) {
       const column = mapping[field]
@@ -193,7 +189,8 @@ export function readRows(
       if (!value) continue
       values[field] = value
       if ([...value].length > MAX_CELL) problem(field, "cell_length")
-      else if (FORMULA.test(value)) problem(field, "formula", { sign: value[0]! })
+      else if (!NUMERIC.includes(field) && FORMULA.test(value))
+        problem(field, "formula", { sign: value[0]! })
     }
     const v = values
     const flagged = (field: ImportField) => problems.some((p) => p.field === field)
@@ -205,13 +202,12 @@ export function readRows(
     let place: string | null = null
     if (!v.place) problem("place", "place_missing")
     else if (!flagged("place")) {
-      const found = findPlace(v.place, places)
-      if (found.place) place = found.place
-      else if (found.suggestions.length)
-        problem("place", "place_ambiguous", {
-          value: v.place,
-          places: found.suggestions.join(", "),
-        })
+      // The gazetteer's cached index for exact names; the slower prefix scan only for a name it does not know.
+      const exact = exactPlaces(v.place, places)
+      const near = exact.length ? exact : resolvePlace(v.place, places).suggestions
+      if (exact.length === 1) place = exact[0]!
+      else if (near.length)
+        problem("place", "place_ambiguous", { value: v.place, places: near.join(", ") })
       else problem("place", "place_unknown", { value: v.place })
     }
 
@@ -257,34 +253,6 @@ export function readRows(
   })
 }
 
-/**
- * The batch's source (docs/05 "Listing source requirements": source, URL or licence, acquisition method, date,
- * attribution, allowed-use assessment), kept with every listing it creates (ticket 57). OpenStreetMap is not offered:
- * an OSM import waits for legal review and its own provenance (D-009, DP-25).
- */
-export const SOURCE_TYPES = ["manual", "shop_website", "self_report", "other"] as const
-export type ImportSource = {
-  name: string
-  type: (typeof SOURCE_TYPES)[number]
-  url: string | null
-  licence: string
-  acquisition: string
-  captured: string
-  attribution: string
-  allowedUse: string
-}
-export type SourceField = keyof ImportSource
-export const SOURCE_FIELDS = [
-  "name",
-  "type",
-  "url",
-  "licence",
-  "acquisition",
-  "captured",
-  "attribution",
-  "allowedUse",
-] as const satisfies readonly SourceField[]
-
 /** A real calendar day as YYYY-MM-DD (JavaScript rolls 30 February over to March, so the date must read back the same). */
 const isDay = (value: string) => {
   const day = new Date(`${value}T00:00:00Z`)
@@ -295,38 +263,38 @@ const isDay = (value: string) => {
   )
 }
 
-const LIMITS: Record<Exclude<SourceField, "type" | "url" | "captured">, [number, number]> = {
-  name: [2, 200],
-  licence: [2, 200],
-  acquisition: [3, 500],
-  attribution: [2, 500],
-  allowedUse: [10, 2000],
+const text = (min: number, max: number) => z.string().trim().min(min).max(max)
+/** The batch's source (lib/imports/fields.ts); `today` is YYYY-MM-DD, and the data cannot be obtained later. */
+const sourceSchema = (today: string) =>
+  z.object({
+    name: text(2, 200),
+    type: z.enum(SOURCE_TYPES),
+    url: z.union([z.literal(""), z.string().trim().refine(isPublicWebsite)]).optional(),
+    licence: text(2, 200),
+    acquisition: text(3, 500),
+    captured: z
+      .string()
+      .trim()
+      .refine((v) => isDay(v) && v <= today),
+    attribution: text(2, 500),
+    allowedUse: text(10, 2000),
+  })
+export type ImportSource = Omit<z.infer<ReturnType<typeof sourceSchema>>, "url"> & {
+  url: string | null
 }
 
-/** The source as typed, or each field that breaks its rule. `today`: YYYY-MM-DD; a capture date is not later. */
+/** The source as typed, or each field that breaks its rule, in the form's order. */
 export function readSource(
-  input: Partial<Record<SourceField, string>>,
+  input: Partial<Record<SourceField, unknown>>,
   today: string,
-): { source: ImportSource; problems: [] } | { problems: SourceField[] } {
-  const v = Object.fromEntries(SOURCE_FIELDS.map((f) => [f, (input[f] ?? "").trim()])) as Record<
-    SourceField,
-    string
-  >
-  const problems = SOURCE_FIELDS.filter((field) => {
-    const value = v[field]
-    if (field === "type") return !(SOURCE_TYPES as readonly string[]).includes(value)
-    if (field === "url") return value !== "" && !isPublicWebsite(value)
-    if (field === "captured") return !(isDay(value) && value <= today)
-    const [min, max] = LIMITS[field]
-    return [...value].length < min || [...value].length > max
-  })
-  if (problems.length) return { problems }
+): { source: ImportSource; invalid: [] } | { invalid: SourceField[] } {
+  const parsed = sourceSchema(today).safeParse(input)
+  if (!parsed.success) {
+    const fields = new Set(parsed.error.issues.map((issue) => issue.path[0]))
+    return { invalid: SOURCE_FIELDS.filter((f) => fields.has(f)) }
+  }
   return {
-    source: {
-      ...v,
-      type: v.type as ImportSource["type"],
-      url: v.url ? safeExternalUrl(v.url) : null,
-    },
-    problems: [],
+    source: { ...parsed.data, url: parsed.data.url ? safeExternalUrl(parsed.data.url) : null },
+    invalid: [],
   }
 }

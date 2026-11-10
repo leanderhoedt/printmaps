@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import {
-  autoMapping,
-  MAX_BYTES,
-  parseCsv,
-  readFile,
-  readRows,
-  readSource,
-} from "../../lib/imports/rows"
+import { MAX_BYTES } from "../../lib/imports/fields"
+import { autoMapping, parseCsv, readFile, readRows, readSource } from "../../lib/imports/rows"
 import type { PlaceNames } from "../../lib/places"
 
 // Ticket 52 (FR-036, FR-054.3): reading a CSV file for the dry run, before the database's checks (integration:
@@ -69,6 +63,9 @@ describe("readFile", () => {
     expect(readFile(new Uint8Array([0x6e, 0xff, 0x0a]))).toEqual({ problem: "encoding" })
     expect(readFile(enc("name\n"))).toEqual({ problem: "empty" })
     expect(readFile(enc(`name\n${"A\n".repeat(5001)}`))).toEqual({ problem: "rows" })
+    expect(
+      readFile(enc(`${Array.from({ length: 51 }, (_, i) => `c${i}`).join(",")}\nA\n`)),
+    ).toEqual({ problem: "wide" })
   })
 })
 
@@ -123,6 +120,12 @@ describe("readRows", () => {
       ["formula"],
       ["formula"],
     ])
+    // A sign before a digit is still a formula in text (`-2+3+cmd|…`, `+1+HYPERLINK(…)`).
+    expect(
+      codes(
+        `${head}Shop E,Ghent,,,,,,-2+3+cmd|' /C calc'!A0\n"+1+HYPERLINK(""https://x"",""y"")",Ghent,,,,,,\n`,
+      ),
+    ).toEqual([["formula"], ["formula"]])
   })
   it("a point needs both coordinates, as numbers in range; a decimal comma is read", () => {
     expect(
@@ -173,24 +176,24 @@ describe("readSource", () => {
   it("takes a complete source", () => {
     expect(readSource(source, "2026-11-10")).toEqual({
       source: { ...source, url: null },
-      problems: [],
+      invalid: [],
     })
   })
   it("names each field that breaks its rule: OpenStreetMap, a day that does not exist, a later day, a private URL", () => {
-    expect(readSource({ ...source, type: "osm" }, "2026-11-10").problems).toEqual(["type"])
-    expect(readSource({ ...source, captured: "2026-02-30" }, "2026-11-10").problems).toEqual([
+    expect(readSource({ ...source, type: "osm" }, "2026-11-10").invalid).toEqual(["type"])
+    expect(readSource({ ...source, captured: "2026-02-30" }, "2026-11-10").invalid).toEqual([
       "captured",
     ])
-    expect(readSource({ ...source, captured: "2026-13-01" }, "2026-11-10").problems).toEqual([
+    expect(readSource({ ...source, captured: "2026-13-01" }, "2026-11-10").invalid).toEqual([
       "captured",
     ])
-    expect(readSource({ ...source, captured: "2026-11-11" }, "2026-11-10").problems).toEqual([
+    expect(readSource({ ...source, captured: "2026-11-11" }, "2026-11-10").invalid).toEqual([
       "captured",
     ])
-    expect(readSource({ ...source, url: "http://10.0.0.1/data" }, "2026-11-10").problems).toEqual([
+    expect(readSource({ ...source, url: "http://10.0.0.1/data" }, "2026-11-10").invalid).toEqual([
       "url",
     ])
-    expect(readSource({}, "2026-11-10").problems).toEqual([
+    expect(readSource({}, "2026-11-10").invalid).toEqual([
       "name",
       "type",
       "licence",

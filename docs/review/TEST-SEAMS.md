@@ -130,7 +130,7 @@ Ghent coordinates are placed so the exact-shop distance order from the Ghent ref
 ### S2 Listing workflow
 - `submitNomination(valid)` → `status=pending`, an audit event `submission.created`, and it is absent from S1 and S6 (scenario 3).
 - `N-DUP` → `duplicateCandidates=[D01]` with reasons `website_domain` and `normalized_name`. Still `pending` (human decides).
-- A nomination at D21's point with a new name → `duplicateCandidates` includes D01 with reason `proximity` (≤ 150 m when coordinates exist; same postal code when only a city is given).
+- A nomination at D21's point with a new name → `duplicateCandidates` includes D01 with reason `proximity` (≤ 150 m when coordinates exist; same postal code when only a city is given; a CSV batch uses the website, the name and 150 m, not the postal code: ticket 52, migration 0034).
 - A nomination named like D01 but `country=NL` → D22 is a candidate, **D01 is not** (the country signal filters).
 - The 6th nomination from the same IP-hash within an hour → `429` with a human-readable cooldown.
 - AM-17:
@@ -255,7 +255,7 @@ The layout is validated in browser renders at 844×390, 667×375 and 740×360. T
 
 ### S10 Import
 - Dry run → a preview with row-level results and **zero writes** (row counts unchanged).
-- `invalid.csv` → per-row errors: missing name, bad URL, postal code not matching the place, swapped coordinates detected, point outside the coverage countries (pilot: BE polygon). The formula cell is stored as text (FR-036, FR-054).
+- `invalid.csv` → per-row errors: missing name, bad URL, postal code not matching the place, swapped coordinates detected, point outside the coverage countries (pilot: BE polygon). The formula cell is stored as text (FR-036, FR-054). *(Ticket 52: shown as text, never run, and the row refused, so no formula-led value is stored; 57 never stages it.)*
 - Approve → each created shop has a `source_id` with licence and attribution.
 - Rollback → untouched rows are suppressed; claimed or edited rows are flagged, not touched (A-14).
 
