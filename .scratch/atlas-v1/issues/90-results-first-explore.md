@@ -27,7 +27,7 @@
 
 ## Definition of done
 - [x] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
-- [ ] spec.md §6 definition of done met.
+- [x] spec.md §6 definition of done met.
 
 ## Comments
 - **Created by the milestone B review (Claude, 2026-11-07):** at 1440×900 the count line sits at about 525 px and the first card at about 680 px under the full hero. Ticket 69 covers numbering, plates and the placeholder only, so this is its own ticket; priority waits for the owner.

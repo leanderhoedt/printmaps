@@ -421,7 +421,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 49 | Unclaim, delete requests and ownership disputes | D | S | done | 39 |
 | 50 | Shop media uploads with rights checks and moderation | D | L | ready-for-agent | 25, 48 |
 | 51 | Owner capability edits with truthful evidence labels | D | M | done | 48 |
-| 52 | CSV import: preview and validation (dry run) | D | M | ready-for-agent | 16, 37 |
+| 52 | CSV import: preview and validation (dry run) | D | M | done | 16, 37 |
 | 53 | Private claim evidence documents | D | M | ready-for-agent | 33 |
 | 54 | Approved media on profiles with credit and allowed-use checks | D | M | ready-for-agent | 09, 50 |
 | 55 | Owner share kit in the dashboard | D | S | done | 45, 48 |
@@ -449,7 +449,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 87 | Remove Supabase from the codebase | A | S | done | 10, 31, 85, 86 |
 | 88 | Neon development project, cutover and rollback runbook | A | M | done | 87 |
 | 89 | Place search with a city/nearby scope and an option to widen | B | M | done | 82 |
-| 90 | Results first on Explore after a search (desktop and tablet) | B | S | ready-for-agent | 11, 15, 89 |
+| 90 | Results first on Explore after a search (desktop and tablet) | B | S | done | 11, 15, 89 |
 | 91 | "Show more" pagination on Explore | B | M | done | 12, 15 |
 | 92 | Remove or redact one personal detail without removing the listing | E | M | done | 38, 47 |
 | 93 | An approved owner edit dates the profile's "last owner update" | D | S | done | 48 |
