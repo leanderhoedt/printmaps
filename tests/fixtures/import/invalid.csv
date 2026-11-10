@@ -1,0 +1,7 @@
+name,place,postal_code,website,email,phone,description,lat,lng,capabilities
+,Ghent,9000,https://demo-invalid-02.example/,,,,,,
+Demo Invalid 03,Ghent,9000,not a website,,,,,,
+Demo Invalid 04,Ghent,9000,,,,,3.7174,51.0543,
+Demo Invalid 05,Ghent,9000,,,,,48.8566,2.3522,
+Demo Invalid 06,Ghent,9000,,,,"=HYPERLINK(""https://phishing.example"",""Click"")",,,
+Demo Invalid 07,Ghent,2000,,,,,,,

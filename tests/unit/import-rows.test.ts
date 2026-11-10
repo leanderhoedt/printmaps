@@ -1,0 +1,203 @@
+import { describe, expect, it } from "vitest"
+
+import {
+  autoMapping,
+  MAX_BYTES,
+  parseCsv,
+  readFile,
+  readRows,
+  readSource,
+} from "../../lib/imports/rows"
+import type { PlaceNames } from "../../lib/places"
+
+// Ticket 52 (FR-036, FR-054.3): reading a CSV file for the dry run, before the database's checks (integration:
+// tests/integration/import-preview.test.ts).
+const PLACES: PlaceNames[] = [
+  {
+    slug: "ghent",
+    name_en: "Ghent",
+    name_nl: "Gent",
+    name_fr: null,
+    name_de: null,
+    aliases: ["Gand"],
+    postal_codes: ["9000"],
+  },
+  {
+    slug: "genk",
+    name_en: "Genk",
+    name_nl: "Genk",
+    name_fr: null,
+    name_de: null,
+    aliases: [],
+    postal_codes: ["3600"],
+  },
+]
+const TERMS = new Map([
+  ["digital", "Digital"],
+  ["foil", "Foil"],
+])
+const rows = (text: string) => {
+  const records = parseCsv(text)!
+  return readRows(records, autoMapping(records[0]!), PLACES, TERMS)
+}
+const codes = (text: string) => rows(text).map((r) => r.problems.map((p) => p.code))
+
+describe("parseCsv", () => {
+  it("reads quoted cells, doubled quotes, CRLF and a BOM, and skips blank lines", () => {
+    expect(parseCsv('﻿name,description\r\n"A, B","say ""hi""\nthere"\r\n\r\nC,\n')).toEqual([
+      ["name", "description"],
+      ["A, B", 'say "hi"\nthere'],
+      ["C", ""],
+    ])
+  })
+  it("takes semicolons when the header has more of them (Excel where the decimal sign is a comma)", () => {
+    expect(parseCsv("name;lat\nA;51,05\n")).toEqual([
+      ["name", "lat"],
+      ["A", "51,05"],
+    ])
+  })
+  it("refuses a quote that is never closed", () => {
+    expect(parseCsv('name\n"open')).toBeNull()
+  })
+})
+
+describe("readFile", () => {
+  it("names why a file cannot be read", () => {
+    const enc = (t: string) => new TextEncoder().encode(t)
+    expect(readFile(new Uint8Array())).toEqual({ problem: "missing" })
+    expect(readFile(new Uint8Array(MAX_BYTES + 1).fill(65))).toEqual({ problem: "size" })
+    expect(readFile(new Uint8Array([0x6e, 0xff, 0x0a]))).toEqual({ problem: "encoding" })
+    expect(readFile(enc("name\n"))).toEqual({ problem: "empty" })
+    expect(readFile(enc(`name\n${"A\n".repeat(5001)}`))).toEqual({ problem: "rows" })
+  })
+})
+
+describe("autoMapping", () => {
+  it("reads English, Dutch and French header names, each column once", () => {
+    expect(
+      autoMapping([
+        "Naam",
+        "Gemeente",
+        "Code postal",
+        "Site web",
+        "E-mail",
+        "Téléphone",
+        "Lat",
+        "Longitude",
+      ]),
+    ).toMatchObject({
+      name: 0,
+      place: 1,
+      postal_code: 2,
+      website: 3,
+      email: 4,
+      phone: 5,
+      lat: 6,
+      lng: 7,
+    })
+    expect(autoMapping(["name", "name"])).toMatchObject({ name: 0, place: null })
+  })
+})
+
+describe("readRows", () => {
+  const head = "name,place,website,phone,lat,lng,capabilities,description\n"
+  it("a place by name, alias or postal code; a name that fits several, or none, is a problem", () => {
+    const read = rows(
+      `${head}Shop A,Gand,,,,,,\nShop B,9000,,,,,,\nShop C,Ge,,,,,,\nShop D,Paris,,,,,,\n`,
+    )
+    expect(read.map((r) => r.place)).toEqual(["ghent", "ghent", null, null])
+    expect(read[2]!.problems).toEqual([
+      { field: "place", code: "place_ambiguous", params: { value: "Ge", places: "genk, ghent" } },
+    ])
+    expect(read[3]!.problems[0]!.code).toBe("place_unknown")
+  })
+  it("a formula cell is refused and kept as text; a phone or a negative coordinate is not a formula", () => {
+    const read = rows(
+      `${head}=1+1,Ghent,,,,,,\nShop A,Ghent,,+32 9 000 00 00,51.05,-3.7,,\nShop B,Ghent,,,,,,-cmd|calc\nShop C,Ghent,,,,,,@SUM(A1)\n`,
+    )
+    expect(read[0]!.problems).toEqual([{ field: "name", code: "formula", params: { sign: "=" } }])
+    expect(read[0]!.values.name).toBe("=1+1")
+    expect(read[1]!.problems).toEqual([])
+    expect(read[1]!.point).toEqual([-3.7, 51.05])
+    expect(read.slice(2).map((r) => r.problems.map((p) => p.code))).toEqual([
+      ["formula"],
+      ["formula"],
+    ])
+  })
+  it("a point needs both coordinates, as numbers in range; a decimal comma is read", () => {
+    expect(
+      codes(
+        `${head}Shop A,Ghent,,,51.05,,,\nShop B,Ghent,,,north,3.7,,\nShop C,Ghent,,,51.05,190,,\n`,
+      ),
+    ).toEqual([["point_half"], ["point_number"], ["point_number"]])
+    expect(rows(`${head}Shop A,Ghent,,,"51,05","3,7",,\n`)[0]!.point).toEqual([3.7, 51.05])
+  })
+  it("capabilities are term:provision, active terms only, each once", () => {
+    const read = rows(
+      `${head}Shop A,Ghent,,,,,"digital:in_house; foil:outsourced",\nShop B,Ghent,,,,,digital,\nShop C,Ghent,,,,,laser:in_house,\nShop D,Ghent,,,,,digital:maybe,\nShop E,Ghent,,,,,"digital:in_house;digital:unknown",\n`,
+    )
+    expect(read[0]!.capabilities).toEqual([
+      { term: "digital", provision: "in_house" },
+      { term: "foil", provision: "outsourced" },
+    ])
+    expect(read.slice(1).map((r) => r.problems.map((p) => p.code))).toEqual([
+      ["capability_format"],
+      ["capability_term"],
+      ["capability_provision"],
+      ["capability_repeated"],
+    ])
+  })
+  it("a website must be a public http(s) address, and is kept as a browser follows it", () => {
+    const read = rows(
+      `${head}Shop A,Ghent,https://Example.be,,,,,\nShop B,Ghent,javascript:alert(1),,,,,\nShop C,Ghent,http://localhost,,,,,\n`,
+    )
+    expect(read[0]!.website).toBe("https://example.be/")
+    expect(read.slice(1).map((r) => r.problems.map((p) => p.code))).toEqual([
+      ["website"],
+      ["website"],
+    ])
+  })
+})
+
+describe("readSource", () => {
+  const source = {
+    name: "Demo dataset",
+    type: "other",
+    url: "",
+    licence: "CC BY 4.0",
+    acquisition: "Licensed download",
+    captured: "2026-11-01",
+    attribution: "Demo dataset contributors",
+    allowedUse: "The licence allows republishing with attribution.",
+  }
+  it("takes a complete source", () => {
+    expect(readSource(source, "2026-11-10")).toEqual({
+      source: { ...source, url: null },
+      problems: [],
+    })
+  })
+  it("names each field that breaks its rule: OpenStreetMap, a day that does not exist, a later day, a private URL", () => {
+    expect(readSource({ ...source, type: "osm" }, "2026-11-10").problems).toEqual(["type"])
+    expect(readSource({ ...source, captured: "2026-02-30" }, "2026-11-10").problems).toEqual([
+      "captured",
+    ])
+    expect(readSource({ ...source, captured: "2026-13-01" }, "2026-11-10").problems).toEqual([
+      "captured",
+    ])
+    expect(readSource({ ...source, captured: "2026-11-11" }, "2026-11-10").problems).toEqual([
+      "captured",
+    ])
+    expect(readSource({ ...source, url: "http://10.0.0.1/data" }, "2026-11-10").problems).toEqual([
+      "url",
+    ])
+    expect(readSource({}, "2026-11-10").problems).toEqual([
+      "name",
+      "type",
+      "licence",
+      "acquisition",
+      "captured",
+      "attribution",
+      "allowedUse",
+    ])
+  })
+})

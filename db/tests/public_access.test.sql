@@ -29,10 +29,10 @@ select is_empty($$
 select results_eq($$
   select rolname::text collate "default", row(rolcanlogin, rolsuper, rolbypassrls, rolcreaterole, rolcreatedb, rolinherit,
                              has_schema_privilege(rolname, 'public', 'CREATE'))::text
-  from pg_roles where rolname in ('atlas_public', 'atlas_app', 'atlas_auth', 'atlas_operator', 'projection_reader', 'ranking_reader', 'staff_registrar')
+  from pg_roles where rolname in ('atlas_public', 'atlas_app', 'atlas_auth', 'atlas_operator', 'projection_reader', 'ranking_reader', 'staff_registrar', 'catalogue_importer')
   order by 1 $$,
   $$ values ('atlas_app', '(t,f,f,f,f,f,f)'), ('atlas_auth', '(t,f,f,f,f,f,f)'), ('atlas_operator', '(t,f,f,f,f,f,f)'),
-            ('atlas_public', '(t,f,f,f,f,f,f)'), ('projection_reader', '(f,f,f,f,f,f,f)'), ('ranking_reader', '(f,f,f,f,f,f,f)'),
+            ('atlas_public', '(t,f,f,f,f,f,f)'), ('catalogue_importer', '(f,f,f,f,f,f,f)'), ('projection_reader', '(f,f,f,f,f,f,f)'), ('ranking_reader', '(f,f,f,f,f,f,f)'),
             ('staff_registrar', '(f,f,f,f,f,f,f)') $$,
   'the login roles and owner roles have no superuser, BYPASSRLS, CREATEROLE, CREATEDB, inheritance or CREATE in public; owners cannot log in');
 
@@ -44,7 +44,7 @@ select results_eq($$
   select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(a.attname::text, ',' order by a.attname) collate "default"
   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
   join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
-  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('data_exporter'), ('duplicate_finder'), ('listing_curator'), ('slug_resolver'), ('capability_keeper'), ('staff_registrar')) r(role)
+  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('data_exporter'), ('duplicate_finder'), ('listing_curator'), ('slug_resolver'), ('capability_keeper'), ('staff_registrar'), ('catalogue_importer')) r(role)
   where c.relkind in ('r', 'p', 'v', 'm', 'f') and has_column_privilege(r.role, c.oid, a.attnum, 'SELECT')
   group by 1, 2 order by 1, 2 $$,
   $$ values
@@ -79,6 +79,9 @@ select results_eq($$
     ('capability_keeper', 'public.shop_memberships', 'shop_id,user_id'),
     ('capability_keeper', 'public.shops', 'id,last_owner_update_at,name,slug'),
     ('capability_keeper', 'public.taxonomy_terms', 'active,id,kind,label,sort'),
+    ('catalogue_importer', 'public.coverage_areas', 'boundary,country'),
+    ('catalogue_importer', 'public.places', 'country,id,postal_codes,slug'),
+    ('catalogue_importer', 'public.shops', 'id,location_withheld_at'),
     ('claim_requester', 'auth.user', 'email,id'),
     ('claim_requester', 'public.claims', 'callback,created_at,decided_at,decision_reason,domain_email,ended_at,id,notes,other_evidence,role,shop_id,status,user_id'),
     ('claim_requester', 'public.shops', 'claim_status,contact_permission_on,contact_source,id,listing_status,name,public_phone,slug,website'),
@@ -178,7 +181,7 @@ select results_eq($$
 select results_eq($$
   select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(p.priv, ',' order by p.priv)
   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
-  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('data_exporter'), ('duplicate_finder'), ('listing_curator'), ('slug_resolver'), ('capability_keeper'), ('staff_registrar')) r(role)
+  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('data_exporter'), ('duplicate_finder'), ('listing_curator'), ('slug_resolver'), ('capability_keeper'), ('staff_registrar'), ('catalogue_importer')) r(role)
   cross join (values ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) p(priv)
   where c.relkind in ('r', 'p', 'v') and pg_get_userbyid(c.relowner) <> r.role
     and case when p.priv in ('INSERT', 'UPDATE', 'REFERENCES') then has_any_column_privilege(r.role, c.oid, p.priv)
@@ -274,6 +277,7 @@ select results_eq($$
     ('atlas_app', 'duplicate_candidates(uuid,text,text,text,uuid,text,double precision,double precision)'),
     ('atlas_app', 'end_ownership(uuid,text,uuid,uuid,text)'),
     ('atlas_app', 'hide_for_removal(uuid,text,uuid,text)'),
+    ('atlas_app', 'import_check(uuid,text,jsonb)'),
     ('atlas_app', 'merge_listing(uuid,text,uuid,listing_status,text,text)'),
     ('atlas_app', 'nomination_duplicates(uuid,text,uuid)'),
     ('atlas_app', 'nomination_live_notices(uuid,text,uuid)'),

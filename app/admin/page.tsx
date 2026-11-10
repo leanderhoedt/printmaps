@@ -13,7 +13,7 @@ import { panel, queueCard, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
 // Ticket 16 (FR-053.3): the admin shell. Queues are listed here as their tickets add them: listings (25), nominations
-// (32), claims (39), corrections and reports (38), then others.
+// (32), claims (39), corrections and reports (38), imports (52), then others.
 export const instant = false
 
 const m = messages.admin
@@ -91,6 +91,10 @@ export default async function AdminPage() {
               n: reports.filter((r) => r.status === "pending").length,
             })}
           </span>
+        </Link>
+        <Link href="/admin/imports" className={cn(queueCard, "mt-4")}>
+          <span className="t-h3">{m.imports.link}</span>
+          <span>{m.imports.linkBody}</span>
         </Link>
         <Link href="/admin/activity" className={cn(queueCard, "mt-4")}>
           <span className="t-h3">{m.activity.link}</span>

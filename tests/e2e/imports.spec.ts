@@ -1,0 +1,102 @@
+import { expect, test } from "./fixtures"
+import { expectAccessible, expectNoOverflow, once } from "./helpers"
+import { signInByMail } from "./mail"
+import { enrol, staffAccounts } from "./staff"
+
+// Ticket 52 (FR-036; TEST-SEAMS S10; demo: "Upload invalid.csv and valid.csv in /admin and read the dry-run
+// preview"): an editor names the source, checks each fixture file and reads every row's problems or possible
+// duplicates; the atlas does not change. Accessible and without overflow at every width, light and dark.
+const DOMAIN = "imports-e2e.example.test"
+const { admin, account, end } = staffAccounts(DOMAIN)
+test.afterAll(end)
+
+test("an editor checks a CSV file: one problem per bad row, duplicates named, nothing imported", async ({
+  page,
+}, info) => {
+  once(info)
+  test.setTimeout(240_000)
+  const editor = await account("importer")
+  const count = async () =>
+    (
+      await admin.query<{ n: string }>(
+        "select (select count(*) from public.shops) + (select count(*) from public.sources) as n",
+      )
+    ).rows[0]!.n
+  const before = await count()
+  try {
+    await signInByMail(page, editor.email)
+    await page.goto("/admin/mfa")
+    await enrol(page)
+    await page.getByRole("link", { name: "Import a dataset" }).click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Import a dataset")
+
+    const source = page.getByRole("group", { name: "Where the data comes from" })
+    await source.getByLabel("Source name").fill("Demo import fixtures")
+    await source.getByLabel("Kind of source").selectOption("other")
+    await source.getByLabel("Licence").fill("Test fixtures, no licence needed")
+    await source.getByLabel("How it was obtained").fill("Written for the tests")
+    await source.getByLabel("Date obtained").fill("2099-01-01")
+    await source.getByLabel("Attribution").fill("Print Shop Atlas tests")
+    await source.getByLabel("Allowed use").fill("Labelled synthetic rows, written for these tests.")
+    await page.getByLabel("CSV file").setInputFiles("tests/fixtures/import/invalid.csv")
+    await page.getByRole("button", { name: "Check the file" }).click()
+
+    // A capture date after today is refused; the file is still checked.
+    await expect(
+      source.getByText("Give the date the data was obtained, today or earlier."),
+    ).toBeVisible()
+    await expect(source.getByLabel("Date obtained")).toHaveAttribute("aria-invalid", "true")
+    const status = page.getByRole("status").filter({ hasText: "rows:" })
+    await expect(status).toHaveText(
+      "6 rows: 0 ready, 6 with problems, 0 possible duplicates. Nothing has been imported or changed.",
+    )
+    const rows = page.getByRole("table").getByRole("row")
+    for (const [n, text] of [
+      [2, "No name."],
+      [3, "Website: “not a website” is not a public http or https address."],
+      [4, "Latitude and longitude look swapped: the other way round, the point is in Belgium."],
+      [5, "The map point is outside Belgium, the country of Ghent."],
+      [6, "Description: starts with =, like a spreadsheet formula. Shown as text and never run"],
+      [7, "Postal code 2000 is not in Ghent."],
+    ] as const)
+      await expect(
+        rows.filter({ has: page.getByRole("cell", { name: String(n), exact: true }) }),
+      ).toContainText(text)
+
+    // valid.csv: six rows, the one that may be D01 says so; the columns were read from its header.
+    await source.getByLabel("Date obtained").fill("2026-11-01")
+    await page.getByLabel("CSV file").setInputFiles("tests/fixtures/import/valid.csv")
+    await page.getByRole("button", { name: "Check the file" }).click()
+    await expect(status).toContainText("6 rows:")
+    await expect(status).toContainText("0 with problems")
+    await expect(
+      source.getByText("Give the date the data was obtained, today or earlier."),
+    ).toBeHidden()
+    await expect(
+      rows.filter({ has: page.getByRole("cell", { name: "5", exact: true }) }),
+    ).toContainText(
+      "May be the same business as Demo Print House 01 (Published): same website, same name, legal form aside.",
+    )
+    const columns = page.getByRole("group", { name: "Columns" })
+    await expect(columns.getByLabel("Name")).toHaveValue("0")
+    await expect(columns.getByLabel("Capabilities")).toHaveValue("9")
+    // Without the name's column the file is not read; choosing it again reads it.
+    await columns.getByLabel("Name").selectOption("")
+    await page.getByRole("button", { name: "Check the file" }).click()
+    await expect(columns.getByText("Choose the columns for the name and the place.")).toBeVisible()
+    await columns.getByLabel("Name").selectOption("0")
+    await page.getByRole("button", { name: "Check the file" }).click()
+    await expect(status).toContainText("6 rows:")
+
+    for (const colorScheme of ["light", "dark"] as const)
+      for (const width of [360, 390, 768, 1280, 1440]) {
+        await page.emulateMedia({ colorScheme })
+        await page.setViewportSize({ width, height: 900 })
+        await expectNoOverflow(page)
+        await expectAccessible(page)
+      }
+    expect(await count()).toBe(before)
+  } finally {
+    await editor.remove()
+  }
+})

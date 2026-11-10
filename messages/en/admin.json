@@ -460,5 +460,109 @@
     "target": "Due {date} · internal target {target}",
     "overdue": "Past the internal target",
     "resend": "Send the decision email again"
+  },
+  "imports": {
+    "link": "Import a dataset",
+    "linkBody": "Check a licensed CSV file row by row before anything reaches the atlas.",
+    "title": "Import a dataset",
+    "lede": "Check a CSV file first: each row's problems and possible duplicates. This step changes nothing in the atlas.",
+    "sourceTitle": "Where the data comes from",
+    "sourceHelp": "Every import needs its source on record (docs/05): it stays with each listing it creates. Scraping is not allowed.",
+    "source": {
+      "name": "Source name",
+      "type": "Kind of source",
+      "url": "Source address (optional)",
+      "licence": "Licence",
+      "acquisition": "How it was obtained",
+      "captured": "Date obtained",
+      "attribution": "Attribution",
+      "allowedUse": "Allowed use"
+    },
+    "sourceHints": {
+      "acquisition": "For example a licensed download or a data agreement.",
+      "allowedUse": "Why this licence allows publishing these fields in the atlas."
+    },
+    "types": {
+      "manual": "Manual research",
+      "shop_website": "Shops' own websites",
+      "self_report": "Shops' own reports",
+      "other": "Other"
+    },
+    "sourceErrors": {
+      "name": "Name the source (2 to 200 characters).",
+      "type": "Choose a kind of source. OpenStreetMap imports wait for legal review (D-009).",
+      "url": "Give a public http or https address, or leave it empty.",
+      "licence": "Name the licence (2 to 200 characters).",
+      "acquisition": "Say how the data was obtained (3 to 500 characters).",
+      "captured": "Give the date the data was obtained, today or earlier.",
+      "attribution": "Give the attribution the licence asks for (2 to 500 characters).",
+      "allowedUse": "Explain why this use is allowed (10 to 2,000 characters)."
+    },
+    "fileLabel": "CSV file",
+    "fileHelp": "UTF-8, comma or semicolon separated, with a header row. Up to 900 KB and 5,000 rows.",
+    "fileErrors": {
+      "missing": "Choose a CSV file.",
+      "size": "The file is larger than 900 KB. Split it into smaller batches.",
+      "encoding": "The file is not UTF-8 text. Save it as CSV UTF-8 and try again.",
+      "quotes": "A quoted cell is never closed. Check the file's quotation marks.",
+      "empty": "The file has a header row but no data rows.",
+      "rows": "The file has more than 5,000 rows. Split it into smaller batches."
+    },
+    "mappingTitle": "Columns",
+    "mappingHelp": "Each field reads the column chosen here. The name and the place are required.",
+    "columnsMissing": "Choose the columns for the name and the place.",
+    "notMapped": "Not in this file",
+    "fields": {
+      "name": "Name",
+      "place": "Place",
+      "postal_code": "Postal code",
+      "website": "Website",
+      "email": "Email",
+      "phone": "Phone",
+      "description": "Description",
+      "lat": "Latitude",
+      "lng": "Longitude",
+      "capabilities": "Capabilities"
+    },
+    "submit": "Check the file",
+    "pending": "Checking…",
+    "unavailable": "The check could not run. Nothing was imported. Try again.",
+    "resultsTitle": "Dry run",
+    "summary": "{rows} rows: {ready} ready, {problems} with problems, {duplicates} possible duplicates.",
+    "nothingWritten": "Nothing has been imported or changed.",
+    "tableLabel": "Dry run, row by row",
+    "table": {
+      "row": "Row",
+      "name": "Name",
+      "place": "Place",
+      "result": "Result"
+    },
+    "ready": "Ready",
+    "duplicate": "May be the same business as {listing} ({status}): {reasons}.",
+    "problems": {
+      "cell_length": "{field}: longer than 2,048 characters.",
+      "formula": "{field}: starts with {sign}, like a spreadsheet formula. Shown as text and never run: correct the cell.",
+      "name_missing": "No name.",
+      "name_length": "Name: 2 to 120 characters.",
+      "place_missing": "No place.",
+      "place_unknown": "Place: “{value}” is not in the gazetteer.",
+      "place_ambiguous": "Place: “{value}” does not name one place. It could be: {places}.",
+      "postal": "Postal code {value} is not in {place}.",
+      "website": "Website: “{value}” is not a public http or https address.",
+      "email": "Email: “{value}” is not an email address.",
+      "phone": "Phone: “{value}” is not a phone number.",
+      "description_length": "Description: up to 500 characters.",
+      "point_half": "Latitude and longitude come together: one is missing.",
+      "point_number": "{field}: not a coordinate (latitude −90 to 90, longitude −180 to 180).",
+      "swapped": "Latitude and longitude look swapped: the other way round, the point is in {country}.",
+      "outside": "The map point is outside {country}, the country of {place}.",
+      "uncovered": "{place} is outside the coverage countries, so a shop there cannot have a map point yet.",
+      "capability_format": "Capabilities: write each as term:provision, separated by semicolons (“{value}”).",
+      "capability_term": "Capabilities: “{value}” is not an active taxonomy term.",
+      "capability_provision": "Capabilities: “{value}” is not in_house, outsourced or unknown.",
+      "capability_repeated": "Capabilities: “{value}” is listed twice.",
+      "erased": "{field}: removed from {listing} at someone's request, so it is never imported for that listing.",
+      "town_only": "{listing} shows its town only: a map point is never imported for it. An editor clears the mark first."
+    }
   }
 }
