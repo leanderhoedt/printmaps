@@ -9,7 +9,7 @@
 #   sync reaches the site in about an hour, without a redeploy.
 - id: digital
   label: Digital
-  definition: "Professional digital printing offered to clients: printing from digital files on production toner or inkjet presses, without printing plates. Suited to short runs and personalised items. Owning an office printer does not by itself count."
+  definition: "Professional digital printing offered to clients: printing from digital files on production toner or inkjet presses, without printing plates, mostly on sheets of paper and card. Suited to short runs and personalised items. Owning an office printer does not by itself count."
   aliases: { nl: [digitaal drukken, digitaaldruk], fr: [impression numérique] }
   sort: 10
   active: true
@@ -32,7 +32,7 @@
   approved: null
 - id: large_format
   label: Large format
-  definition: "Printing on roll-fed or flatbed wide-format presses, usually inkjet with any ink type, for posters, banners, signs and displays. Defined by the press, not by a sheet width. An umbrella term: it overlaps UV inkjet and dye sublimation."
+  definition: "Printing from rolls or onto rigid boards, rather than on cut sheets, usually on inkjet presses with any ink type, for posters, banners, signs and displays. Defined by how the press takes the material, not by a width. An umbrella term: it overlaps UV inkjet and dye sublimation."
   aliases: { nl: [grootformaat, breedformaat], fr: [grand format] }
   sort: 40
   active: false

@@ -254,7 +254,8 @@ const JOINING = new Set([
  * right, the longest run of words first (precedence: place, then specialty, then name). A specialty is an active term's
  * or group's label, or a term's reviewed NL or FR alias (Q6): exactly, after accents and case, never fuzzily, so a
  * keyword never stands for a capability it does not name. A run that is both a place and a specialty stays name text,
- * with the place as a suggestion: never an automatic choice; so does a run several places are named. The rest is name
+ * with the place as a suggestion: never an automatic choice; so does a run several places are named, and a group's label
+ * right after a word not read ("kiss cutting" while only die cutting is offered: the group never stands in for a method). The rest is name
  * text, as typed, unless it only joins the parts ("in", "à"); without any place or specialty, the places the whole text
  * could mean are suggested (ticket 12). Spaces collapse. Text over MAX_TEXT is not read (it is refused anyway).
  */
