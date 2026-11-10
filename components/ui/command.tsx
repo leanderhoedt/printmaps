@@ -40,13 +40,14 @@ function Command({
   )
 }
 
-/** The combobox's text box; `expanded`: whether its list is shown. */
+/** The combobox's text box; `expanded`: whether its list is shown; `search`: the text typed, for cmdk. */
 function CommandInput({
   className,
   expanded,
+  search,
   onKeyDown,
   ...props
-}: React.ComponentProps<"input"> & { expanded: boolean }) {
+}: React.ComponentProps<"input"> & { expanded: boolean; search: string }) {
   const list = React.use(ListId)
   const active = useCommandState((state) => state.selectedItemId)
   return (
@@ -67,9 +68,7 @@ function CommandInput({
         }}
         {...props}
       />
-      {typeof props.value === "string" ? (
-        <CommandPrimitive.Input value={props.value} hidden readOnly tabIndex={-1} />
-      ) : null}
+      <CommandPrimitive.Input value={search} hidden readOnly tabIndex={-1} />
     </>
   )
 }

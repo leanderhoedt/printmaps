@@ -45,6 +45,7 @@ export function SearchForm({ value, className }: { value: string; className?: st
   })
   const [open, setOpen] = useState(false)
   const form = useRef<HTMLFormElement>(null)
+  const input = useRef<HTMLInputElement>(null)
   const id = useId()
   useEffect(() => {
     const reset = () => setPending(false)
@@ -74,6 +75,13 @@ export function SearchForm({ value, className }: { value: string; className?: st
     setText(next)
     setOpen(true)
   }
+  // The box is uncontrolled, so text typed before the page came alive stays (a slow phone): follow it.
+  useEffect(() => {
+    const typed = input.current?.value
+    if (typed === undefined || typed === value) return
+    setText(typed)
+    if (document.activeElement === input.current) setOpen(true)
+  }, [value])
   const go = (href: string) => {
     setOpen(false)
     setPending(true)
@@ -93,12 +101,12 @@ export function SearchForm({ value, className }: { value: string; className?: st
         <div className="flex flex-wrap gap-3">
           <div className="relative min-w-0 flex-1 basis-60 max-md:basis-0">
             <CommandInput
+              ref={input}
               id={id}
               name="q"
-              value={text}
+              defaultValue={value}
+              search={text}
               expanded={shown}
-              onChange={(e) => change(e.currentTarget.value)}
-              // A value set without typing (autofill, a test driver) skips React's change tracking: follow it too.
               onInput={(e) => change(e.currentTarget.value)}
               onFocus={() => setOpen(true)}
               onBlur={() => setOpen(false)}
