@@ -8,18 +8,18 @@
 --   only), one pending per owner and listing, replaced by a newer one; only what differs from the listing is kept.
 -- - capability_checks: an editor's check (an evidence link, an optional note), what it replaced, and its withdrawal.
 --   An owner's approved change to a checked capability ends that check: the owner's new word is not what was checked.
---   A check follows its capability row when a merge moves the row (ticket 31). Checks recorded before this migration
---   (the demo fixtures) have no record, so they cannot be withdrawn here ('unrecorded').
--- - A proposal counts only while its author manages the listing: an ended ownership (ticket 49) or a merge (ticket 31)
---   leaves it out of the queue, and deciding it answers 'stale'. A replaced proposal gets a new id, so an editor's
+--   A check follows its capability row when a merge moves the row (ticket 31).
+-- - A proposal counts only while its author manages the listing: when the ownership ends (ticket 49) or moves in a
+--   merge (ticket 31), a trigger rejects it with that reason, as ending an ownership rejects the owner's pending
+--   reports (0019); the queue and an approval check it again ('stale'). A replaced proposal gets a new id, so an editor's
 --   page showing the older one gets 'conflict'. Approved changes are dated when the owner sent them.
 -- - Functions as their own owner, capability_keeper: owner_capabilities and propose_capabilities (the owner's live
 --   session and membership, check_shop_owner), staff_capability_proposals, decide_capability_proposal,
 --   staff_capabilities, check_capability and withdraw_capability_check (check_listing_staff). Each writes its audit
 --   event; approved changes are revisions (`shop_revisions`, field `capability`) and date the last owner update.
 -- - personal_data_export (0026) includes an account's capability updates (ticket 59, FR-052.6).
--- Rollback, in a new migration: restore 0026's personal_data_export, drop the trigger, the eight functions,
--- capability_text and follow_capability_checks, the two tables, the policies and grants below and the role;
+-- Rollback, in a new migration: restore 0026's personal_data_export, drop the two triggers, the eight functions,
+-- capability_text, follow_capability_checks and reject_orphaned_proposals, the two tables, the policies and grants below and the role;
 -- capability rows changed through them stay, and their revisions and audit events record each change.
 
 do $$
@@ -41,9 +41,9 @@ create table public.capability_proposals (
   decided_at timestamptz,
   decided_by uuid,
   decision_reason text,
+  -- No decided_by: the system's rejection when the author's ownership ends.
   constraint capability_proposals_decision check (
-    (status = 'pending') = (decided_at is null)
-    and (status = 'pending' or (decided_by is not null and decision_reason is not null)))
+    (status = 'pending') = (decided_at is null) and (status = 'pending' or decision_reason is not null))
 );
 create unique index capability_proposals_pending on public.capability_proposals (shop_id, owner_id)
   where status = 'pending';
@@ -165,11 +165,16 @@ begin
     where p.shop_id = listing and p.owner_id = actor and p.status = 'pending';
     return 'unchanged';
   end if;
-  -- A newer proposal is a new one (a new id), so an editor's page showing the older one cannot approve this one.
+  -- A newer proposal is a new one (a new id), so an editor's page showing the older one cannot approve this one. Two
+  -- sends at once (a double click): the one that inserts first stands.
   delete from public.capability_proposals p
   where p.shop_id = listing and p.owner_id = actor and p.status = 'pending';
   insert into public.capability_proposals (shop_id, owner_id, changes) values (listing, actor, changed)
+  on conflict (shop_id, owner_id) where status = 'pending' do nothing
   returning id into made;
+  if made is null then
+    return 'sent';
+  end if;
   insert into public.audit_events (actor, action, details)
   values (actor::text, 'capability.proposed',
           jsonb_build_object('proposal', made, 'shop', listing, 'terms', (select count(*) from jsonb_object_keys(changed))));
@@ -194,8 +199,8 @@ $$;
 
 -- Approves (each change still differing is applied as owner_declared, dated when the owner sent it; a removal deletes
 -- the row; a checked capability the owner changes or removes loses its check) or rejects a pending proposal, with a
--- reason. Returns 'done' with the listing; 'conflict' when it is no longer pending; 'stale' when its author no longer
--- manages the listing. Raises 22023 for another decision or a reason out of bounds.
+-- reason. Returns 'done' with the listing; 'conflict' when it is no longer pending; 'stale' for an approval when its
+-- author no longer manages the listing (a rejection is still possible). Raises 22023 for another decision or a reason out of bounds.
 create function public.decide_capability_proposal(actor uuid, session_token text, proposal uuid,
                                                   decision public.report_status, reason text)
 returns table (outcome text, shop uuid)
@@ -219,7 +224,8 @@ begin
     return query select 'conflict', null::uuid;
     return;
   end if;
-  if not exists (select from public.shop_memberships m where m.shop_id = p.shop_id and m.user_id = p.owner_id) then
+  if decision = 'approved'
+     and not exists (select from public.shop_memberships m where m.shop_id = p.shop_id and m.user_id = p.owner_id) then
     return query select 'stale', p.shop_id;
     return;
   end if;
@@ -329,8 +335,8 @@ end
 $$;
 
 -- Withdraws the active check, with a reason: the capability is again exactly as it was before the check, with a
--- revision. Returns 'done'; 'conflict' when it is not checked; 'unrecorded' for a check with no record (made before this
--- migration: the demo fixtures), which cannot be undone exactly.
+-- revision. Returns 'done'; 'conflict' when it is not checked; 'unrecorded' for an editor_verified row with no check
+-- record (written outside check_capability), which cannot be undone exactly. The demo fixtures' checks have records.
 create function public.withdraw_capability_check(actor uuid, session_token text, listing uuid, term text,
                                                  reason text)
 returns text
@@ -368,6 +374,19 @@ begin
 end
 $$;
 
+-- When an ownership ends or moves (tickets 49 and 31), the owner's pending proposals for that listing are rejected.
+create function public.reject_orphaned_proposals() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.capability_proposals p
+  set status = 'rejected', decided_at = now(), decision_reason = 'The owner no longer manages the listing'
+  where p.shop_id = old.shop_id and p.owner_id = old.user_id and p.status = 'pending';
+  return null;
+end
+$$;
+create trigger shop_memberships_reject_proposals after delete or update of shop_id on public.shop_memberships
+  for each row execute function public.reject_orphaned_proposals();
+
 -- A check follows its capability row when a merge moves the row to the listing kept (ticket 31).
 create function public.follow_capability_checks() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -391,6 +410,7 @@ alter function public.staff_capabilities(uuid, text, uuid) owner to capability_k
 alter function public.check_capability(uuid, text, uuid, text, public.provision, text, text) owner to capability_keeper;
 alter function public.withdraw_capability_check(uuid, text, uuid, text, text) owner to capability_keeper;
 alter function public.follow_capability_checks() owner to capability_keeper;
+alter function public.reject_orphaned_proposals() owner to capability_keeper;
 revoke create on schema public from capability_keeper;
 grant execute on function public.capability_text(text, public.provision, public.evidence_level, date)
   to capability_keeper;

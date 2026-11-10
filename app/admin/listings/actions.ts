@@ -271,8 +271,7 @@ export async function capabilityAction(form: FormData) {
         ? "capabilitiesRejected"
         : "capabilitiesApproved",
   }[p.kind]
-  // A check the database refuses names what to fix: the evidence link or the note, or one already in place.
-  const error =
-    p.kind === "check" && outcome !== "done" && outcome !== "refused" ? "evidence" : outcome
+  // A check the database refuses as invalid names what to fix: the evidence link or the note.
+  const error = p.kind === "check" && outcome === "invalid" ? "evidence" : outcome
   redirect(`/admin/listings/${changed}?${outcome === "done" ? `done=${done}` : `error=${error}`}`)
 }

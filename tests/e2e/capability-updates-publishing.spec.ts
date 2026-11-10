@@ -6,7 +6,7 @@ import { enrol, staffAccounts } from "./staff"
 // Ticket 51 (FR-026, FR-029, FR-015; spec §8 scenario 6; demo: "As an owner, mark a capability in-house; approve it as
 // an editor and read 'Owner reported'; add an editor check"). On a published listing made for this test: its owner
 // updates what it makes, which the profile does not show before an editor approves it; after approval it reads "Owner
-// reported" with today's date, never "Editor checked"; an editor's check against evidence makes it "Editor checked" and
+// reported" with the date the owner sent it (today here), never "Editor checked"; an editor's check against evidence makes it "Editor checked" and
 // counts it as reviewed; withdrawing the check puts the label back. The claim that makes the owner (scenario 6's first
 // step) is tickets 33 and 39's (claims e2e); here the membership is given directly. It publishes changes, so it runs in
 // the `publishing` project, and deletes what it made.

@@ -362,7 +362,7 @@ describe("an editor's documented check", () => {
     ])
   })
 
-  it("a check made before evidence was kept cannot be withdrawn exactly: unrecorded", async () => {
+  it("a check without a record (written outside check_capability) cannot be withdrawn exactly: unrecorded", async () => {
     await db.asAdmin(
       `update public.shop_capabilities set evidence_level = 'editor_verified'
        where shop_id = $1 and term_id = 'die_cutting'`,
@@ -375,7 +375,7 @@ describe("an editor's documented check", () => {
 })
 
 describe("an update whose author has gone, or has been replaced", () => {
-  it("leaves the queue when the author no longer manages the listing, and answers stale", async () => {
+  it("is rejected, with the reason, when its author's ownership ends", async () => {
     expect(await proposeCapabilities(app, owner, shop, { foil: "unknown" })).toBe("sent")
     const [proposal] = (await staffCapabilityProposals(app, editor))!.filter(
       (p) => p.shopId === shop,
@@ -384,17 +384,25 @@ describe("an update whose author has gone, or has been replaced", () => {
       shop,
       OWNER1,
     ])
+    const [row] = await db.asAdmin<{ status: string; decision_reason: string }>(
+      "select status, decision_reason from public.capability_proposals where id = $1",
+      [proposal!.id],
+    )
+    expect(row).toEqual({
+      status: "rejected",
+      decision_reason: "The owner no longer manages the listing",
+    })
     expect((await staffCapabilityProposals(app, editor))!.some((p) => p.shopId === shop)).toBe(
       false,
     )
-    expect(await decideCapabilityProposal(app, editor, proposal!.id, "approved", REASON)).toEqual({
-      outcome: "stale",
-      shop,
-    })
+    expect(
+      (await decideCapabilityProposal(app, editor, proposal!.id, "approved", REASON)).outcome,
+    ).toBe("conflict")
     await db.asAdmin(
       "insert into public.shop_memberships (shop_id, user_id, granted_by) values ($1, $2, 'test')",
       [shop, OWNER1],
     )
+    expect(await ownerCapabilityProposal(app, owner, shop)).toBeUndefined() // it does not come back
   })
 
   it("a replaced update is a new one: the editor's older page gets a conflict", async () => {

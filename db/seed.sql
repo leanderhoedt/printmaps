@@ -158,3 +158,13 @@ insert into public.shop_slugs (slug, shop_id) values
   ('demo-suppressed-old-15', 'd0000000-0000-4000-8000-000000000015'),
   ('demo-archived-old-16', 'd0000000-0000-4000-8000-000000000016');
 commit;
+
+-- Ticket 51: the fixtures' editor checks, with their (fixture) evidence and what each replaced, so they can be withdrawn
+-- like any check.
+insert into public.capability_checks (shop_id, term_id, evidence_url, checked_by, checked_at, previous_level,
+                                      previous_confirmed_at)
+select c.shop_id, c.term_id, 'https://' || s.slug || '.example/evidence', 'c0000000-0000-4000-8000-000000000002',
+       c.confirmed_at, 'owner_declared', c.confirmed_at
+from public.shop_capabilities c join public.shops s on s.id = c.shop_id
+where c.evidence_level = 'editor_verified';
+

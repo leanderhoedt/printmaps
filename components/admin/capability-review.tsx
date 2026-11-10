@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils"
  * Ticket 51 (FR-026, FR-029, FR-015; docs/05 "downgrade when evidence is withdrawn"; D-016): an editor's view of a
  * listing's capabilities. Each shows its provision and the evidence its label rests on; a check against documented
  * evidence (a public link, kept for editors) makes it "Editor checked", and withdrawing the check puts it back as it
- * was. Owners' updates wait here: approving publishes each change as "Owner reported" with today's date.
+ * was. Owners' updates wait here: approving publishes each change as "Owner reported", dated when the owner sent it.
  */
 const m = messages.admin.listings
 
@@ -103,24 +103,26 @@ export function CapabilityReview({
                     evidence: `${evidenceKind({ ...c, sourceName: null })} · ${formatDate(c.confirmedAt)}`,
                   })}
                 </p>
-                {c.check ? (
+                {c.evidenceLevel === "editor_verified" ? (
                   <>
-                    <p className="text-(length:--fs-small) break-words">
-                      {m.checkedAgainst}{" "}
-                      {safeExternalUrl(c.check.url) ? (
-                        <a
-                          href={safeExternalUrl(c.check.url)!}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={cn("text-link", underlineLink)}
-                        >
-                          {c.check.url}
-                        </a>
-                      ) : (
-                        c.check.url
-                      )}
-                      {c.check.note ? ` · ${c.check.note}` : null}
-                    </p>
+                    {c.check ? (
+                      <p className="text-(length:--fs-small) break-words">
+                        {m.checkedAgainst}{" "}
+                        {safeExternalUrl(c.check.url) ? (
+                          <a
+                            href={safeExternalUrl(c.check.url)!}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={cn("text-link", underlineLink)}
+                          >
+                            {c.check.url}
+                          </a>
+                        ) : (
+                          c.check.url
+                        )}
+                        {c.check.note ? ` · ${c.check.note}` : null}
+                      </p>
+                    ) : null}
                     <form action={action} className="grid gap-4">
                       <input type="hidden" name="kind" value="withdraw" />
                       <input type="hidden" name="shop" value={shop} />

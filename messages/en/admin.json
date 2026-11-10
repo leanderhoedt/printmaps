@@ -128,7 +128,7 @@
       "restoreClosed": "Restored to closed. Its address says again that it is no longer listed.",
       "checked": "Checked. The capability shows “Editor checked” with today's date.",
       "withdrawn": "Check withdrawn. The capability shows what it showed before the check.",
-      "capabilitiesApproved": "Approved. The owner's changes show as “Owner reported” with today's date.",
+      "capabilitiesApproved": "Approved. The owner's changes show as “Owner reported”, dated when the owner sent them.",
       "capabilitiesRejected": "Rejected. Nothing on the profile changed."
     },
     "notice": {
@@ -146,9 +146,9 @@
       "mergeInvalid": "That merge isn't possible. Give the link name of a listing that exists, isn't this one and isn't closed, and a reason of 3 to 500 characters.",
       "renameInvalid": "That name isn't possible. Give a name of 2 to 120 characters and a reason of 3 to 500 characters; a closed listing can't be renamed.",
       "reports": "A removal or privacy request about this listing is open. Decide it under Reports first.",
-      "evidence": "Give a public web address for the evidence (https://…) and a note of at most 500 characters. A capability can be checked only once until its check is withdrawn.",
+      "evidence": "Give a public web address for the evidence (https://…) and a note of at most 500 characters.",
       "stale": "The owner who sent this update no longer manages the listing, so it can't be applied.",
-      "unrecorded": "This check was made before evidence links were kept, so it can't be withdrawn exactly here. Correct the capability through an owner update or a correction instead."
+      "unrecorded": "This check has no evidence record, so it can't be withdrawn here."
     },
     "ownersTitle": "Owners",
     "ownersHelp": "End an ownership in a dispute, or give it to another account, with a reason. The former owner is emailed the reason, so write nothing for staff only.",
@@ -172,7 +172,7 @@
     "checkCapability": "Check against evidence",
     "withdrawCheck": "Withdraw the check",
     "proposalTitle": "Owner update, sent {date}",
-    "proposalHelp": "Approving publishes each change as “Owner reported” with today's date, never as checked. A checked capability the owner changes loses its check.",
+    "proposalHelp": "Approving publishes each change as “Owner reported”, dated when the owner sent it, never as checked. A checked capability the owner changes loses its check.",
     "proposalChange": "{term}: {from} → {to}",
     "notListed": "not listed",
     "notOffered": "not offered",
