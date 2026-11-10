@@ -7,13 +7,14 @@ import { messages } from "@/lib/messages"
 import { activeCapability } from "@/lib/capabilities"
 import { findPlacePage, hasPublishedShop } from "@/lib/place-pages"
 import { ownerAccess } from "@/lib/owners"
-import { isClaimableSlug, isPublishedId, isPublishedSlug } from "@/lib/shops/listing-status"
+import { isClaimableSlug, isPublishedId, listingAt } from "@/lib/shops/listing-status"
 import { siteUrl } from "@/lib/site-url"
 
 // Profiles are partially prerendered: the static shell streams before the page runs, so the page itself can no longer
 // change the HTTP status. The status of /shops/:slug is decided here first (ADR-0007). Anything that is not a published
 // listing is rewritten to a path with no route, which Next.js answers with its 404 page and a real 404 status, the same
-// for unknown and unpublished slugs (FR-019). Ticket 31 adds 308 (slug history) and 410 (archived) here.
+// for unknown and unpublished slugs (FR-019). Ticket 31: a past slug, or a merged duplicate's, answers 308 to the
+// published listing's current one; an archived listing's answers 410 with a page that names no shop.
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname
   if (path === "/admin" || path.startsWith("/admin/")) return guardAdmin(request)
@@ -21,18 +22,75 @@ export async function proxy(request: NextRequest) {
   if (path.startsWith("/places/")) return routePlace(request)
   if (path.startsWith("/capabilities/")) return routeCapability(request)
   const [, top, slug = "", sub] = request.nextUrl.pathname.split("/")
-  // A claim page (ticket 33) exists only while the listing is unclaimed; a report page (ticket 38) names the listing
-  // by its id, which a slug change keeps.
-  const check =
-    top === "report" ? isPublishedId : sub === "claim" ? isClaimableSlug : isPublishedSlug
+  if (top === "shops") return routeShop(request, slug, sub)
+  // A report page (ticket 38) names the listing by its id, which a slug change keeps.
   try {
-    if (await check(slug)) return NextResponse.next()
+    if (await isPublishedId(slug)) return NextResponse.next()
   } catch (error) {
     // Fail closed: never serve a cached profile whose status could not be checked (FR-048).
     console.error("Listing status check failed", error instanceof Error ? error.message : error)
     return unavailable()
   }
   return NextResponse.rewrite(new URL("/_listing-not-found", request.url))
+}
+
+/**
+ * A profile and anything under it, by what its slug is now (ticket 31, FR-019): the published listing's pages (a claim
+ * page only while it is unclaimed, ticket 33); a 308 to the current slug, the rest of the path and the query kept; for
+ * an archived listing's profile, the 410; anything else the 404 of an unknown slug.
+ */
+async function routeShop(request: NextRequest, slug: string, sub: string | undefined) {
+  try {
+    const at = await listingAt(slug)
+    if (at?.outcome === "published" && (sub !== "claim" || (await isClaimableSlug(slug))))
+      return NextResponse.next()
+    if (at?.outcome === "moved" && at.target) {
+      const path = request.nextUrl.pathname
+      const moved = new URL(
+        `/shops/${at.target}${path.slice(`/shops/${slug}`.length)}`,
+        request.url,
+      )
+      moved.search = request.nextUrl.search
+      return NextResponse.redirect(moved, 308)
+    }
+    if (at?.outcome === "gone" && sub === undefined) return gone(request)
+  } catch (error) {
+    console.error("Listing status check failed", error instanceof Error ? error.message : error)
+    return unavailable()
+  }
+  return NextResponse.rewrite(new URL("/_listing-not-found", request.url))
+}
+
+const LOOPBACK = /^(localhost|127\.0\.0\.1|\[::1\])$/
+/**
+ * The 410 of an archived listing. A rewrite cannot change a page's status, so the "no longer listed" page is read from
+ * this site (only when the request came to this site's own host or a loopback one, never a host a client named) and
+ * sent with the 410; when it cannot be read, its words as plain text.
+ */
+async function gone(request: NextRequest) {
+  const headers = { "cache-control": "no-store" }
+  try {
+    const own = LOOPBACK.test(request.nextUrl.hostname) || request.nextUrl.host === siteUrl().host
+    if (own) {
+      const page = await fetch(new URL("/no-longer-listed", request.nextUrl.origin), {
+        signal: AbortSignal.timeout(2000),
+      })
+      if (page.ok)
+        return new NextResponse(page.body, {
+          status: 410,
+          headers: { ...headers, "content-type": "text/html; charset=utf-8" },
+        })
+    }
+  } catch (error) {
+    console.error(
+      "The no-longer-listed page failed",
+      error instanceof Error ? error.message : error,
+    )
+  }
+  return new NextResponse(`${messages.system.goneTitle} ${messages.system.goneLede}`, {
+    status: 410,
+    headers: { ...headers, "content-type": "text/plain; charset=utf-8" },
+  })
 }
 
 /** The answer when a status cannot be checked: an outage, never a page that might be wrong. */

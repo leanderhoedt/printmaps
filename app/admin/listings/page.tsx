@@ -99,6 +99,12 @@ export default async function ListingsPage() {
         empty={m.publishedEmpty}
         listings={having("published")}
       />
+      <Group
+        id="archived"
+        title={m.archivedTitle}
+        empty={m.archivedEmpty}
+        listings={having("archived")}
+      />
     </main>
   )
 }

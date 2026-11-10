@@ -19,13 +19,15 @@ export type Outcome = "done" | "conflict" | "invalid" | "refused"
 
 /**
  * The one status change each status allows (the database holds the same table and decides): a draft or pending
- * listing is published, a published one suppressed, a suppressed one restored. Archiving is ticket 31's.
+ * listing is published, a published one suppressed, a suppressed one restored, and an archived one suppressed (a
+ * privacy request about a closed shop: the 404, never the 410, FR-019). Archiving, merging and renaming are below.
  */
 export const STATUS_CHANGE = {
   draft: "publish",
   pending: "publish",
   published: "suppress",
   suppressed: "restore",
+  archived: "suppress",
 } as const satisfies Partial<Record<ListingStatus, string>>
 export type ChangeableStatus = keyof typeof STATUS_CHANGE
 export const CHANGEABLE = Object.keys(STATUS_CHANGE) as [ChangeableStatus, ...ChangeableStatus[]]
@@ -45,14 +47,19 @@ export type StaffListing = {
   changedAt: string | null
 }
 
+/** A database refusal as an outcome: not staff, or no such change; anything else is a failure. */
+function refusal(error: unknown): "refused" | "invalid" {
+  const code = (error as { code?: string }).code
+  if (code === "42501") return "refused"
+  if (code === "22023") return "invalid"
+  throw error
+}
+
 async function outcome(run: Promise<{ rows: { outcome: string }[] }>): Promise<Outcome> {
   try {
     return (await run).rows[0]!.outcome === "done" ? "done" : "conflict"
   } catch (error) {
-    const code = (error as { code?: string }).code
-    if (code === "42501") return "refused"
-    if (code === "22023") return "invalid"
-    throw error
+    return refusal(error)
   }
 }
 
@@ -87,7 +94,69 @@ export const setPrecision = (
     ),
   )
 
-/** Every listing but archived ones, for the admin pages; null when the actor is not staff with a step-up. */
+// Ticket 31 (FR-019, FR-035; TEST-SEAMS S6, S2): through the functions of migration 0030, which run as listing_curator
+// and check the actor's role and stepped-up session as those above do.
+
+/** A published listing closed or withdrawn: its slugs answer 410, naming no shop. */
+export const archiveListing = (db: Db, actor: Actor, shop: string, reason: string) =>
+  outcome(
+    db.query<{ outcome: string }>("select public.archive_listing($1, $2, $3, $4) as outcome", [
+      actor.userId,
+      actor.sessionToken,
+      shop,
+      reason,
+    ]),
+  )
+
+/** The statuses a duplicate may be merged from (a suppressed one keeps its 404; an archived one is closed). */
+export const MERGEABLE = ["draft", "pending", "published"] as const satisfies ListingStatus[]
+/** As Outcome, plus claims: the duplicate has pending claims; owners: both listings have different owners. */
+export type MergeOutcome = Outcome | "claims" | "owners"
+
+/**
+ * Merges a duplicate into the listing with that slug: the duplicate is archived and its slugs redirect there once that
+ * listing is published; the capability rows and owners it alone has move with it. `canonical` is that listing's id.
+ */
+export async function mergeListing(
+  db: Db,
+  actor: Actor,
+  duplicate: string,
+  seen: (typeof MERGEABLE)[number],
+  canonicalSlug: string,
+  reason: string,
+): Promise<{ outcome: MergeOutcome; canonical?: string }> {
+  try {
+    const { rows } = await db.query<{ outcome: MergeOutcome; canonical: string | null }>(
+      "select outcome, canonical from public.merge_listing($1, $2, $3, $4, $5, $6)",
+      [actor.userId, actor.sessionToken, duplicate, seen, canonicalSlug, reason],
+    )
+    return { outcome: rows[0]!.outcome, canonical: rows[0]!.canonical ?? undefined }
+  } catch (error) {
+    return { outcome: refusal(error) }
+  }
+}
+
+/** A new name, and the slug made from it; the old slug redirects to the new one. */
+export async function renameListing(
+  db: Db,
+  actor: Actor,
+  shop: string,
+  seenSlug: string,
+  name: string,
+  reason: string,
+): Promise<{ outcome: Outcome; slug?: string }> {
+  try {
+    const { rows } = await db.query<{ outcome: "done" | "conflict"; slug: string | null }>(
+      "select outcome, slug from public.rename_listing($1, $2, $3, $4, $5, $6)",
+      [actor.userId, actor.sessionToken, shop, seenSlug, name, reason],
+    )
+    return { outcome: rows[0]!.outcome, slug: rows[0]!.slug ?? undefined }
+  } catch (error) {
+    return { outcome: refusal(error) }
+  }
+}
+
+/** Every listing, archived ones too, for the admin pages; null when the actor is not staff with a step-up. */
 export async function staffListings(db: Db, actor: Actor): Promise<StaffListing[] | null> {
   try {
     const { rows } = await db.query<StaffListing>(

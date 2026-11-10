@@ -14,16 +14,17 @@ import { staffPage } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
 import { ENUMS } from "@/lib/db/types"
 import { staffOwners } from "@/lib/claims"
-import { isChangeable, STATUS_CHANGE, staffListings } from "@/lib/listings"
+import { isChangeable, MERGEABLE, STATUS_CHANGE, staffListings } from "@/lib/listings"
 import { format, messages } from "@/lib/messages"
 import { backLink, band, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
-import { changeListing, changeOwnershipAction } from "../actions"
+import { changeListing, changeOwnershipAction, curateListing } from "../actions"
 
 // Ticket 25 (FR-019, FR-034, FR-035, FR-048): one listing's status and map precision, and the change each allows, with
 // a required reason; suppressing asks for confirmation (COMPONENT-STATES §1 Danger). The forms post to one Server Action
-// with the state shown here, so a change made by someone else in between is reported, never overwritten.
+// with the state shown here, so a change made by someone else in between is reported, never overwritten. Ticket 31:
+// closing, merging into another listing (both confirmed) and renaming.
 export const instant = false
 
 const m = messages.admin.listings
@@ -142,6 +143,94 @@ export default async function ListingPage({
                   {action.label}
                 </Button>
               )}
+            </form>
+          </section>
+        ) : null}
+
+        {listing.status === "published" ? (
+          <section aria-labelledby="archive-title" className={cn(panel, "p-6")}>
+            <h2 id="archive-title" className="t-h3">
+              {m.archiveTitle}
+            </h2>
+            <p className="mt-2 text-(length:--fs-small)">{m.archiveHelp}</p>
+            <form id="archive-form" action={curateListing} className="mt-5 grid gap-5">
+              <input type="hidden" name="kind" value="archive" />
+              <input type="hidden" name="shop" value={listing.id} />
+              <Reason id="archive-reason" />
+              <ConfirmSubmit
+                form="archive-form"
+                label={m.archive}
+                title={format(m.archiveConfirmTitle, { name: listing.name })}
+                body={m.archiveConfirmBody}
+                confirm={m.archive}
+                cancel={m.cancel}
+              />
+            </form>
+          </section>
+        ) : null}
+
+        {MERGEABLE.some((s) => s === listing.status) ? (
+          <section aria-labelledby="merge-title" className={cn(panel, "p-6")}>
+            <h2 id="merge-title" className="t-h3">
+              {m.mergeTitle}
+            </h2>
+            <p className="mt-2 text-(length:--fs-small)">{m.mergeHelp}</p>
+            <form id="merge-form" action={curateListing} className="mt-5 grid gap-5">
+              <input type="hidden" name="kind" value="merge" />
+              <input type="hidden" name="shop" value={listing.id} />
+              <input type="hidden" name="seen" value={listing.status} />
+              <div className="grid gap-2">
+                <Label htmlFor="merge-canonical">{m.mergeLabel}</Label>
+                <Input
+                  id="merge-canonical"
+                  name="canonical"
+                  required
+                  maxLength={300}
+                  autoComplete="off"
+                  aria-describedby="merge-canonical-help"
+                />
+                <p id="merge-canonical-help" className="t-caption">
+                  {m.mergeFieldHelp}
+                </p>
+              </div>
+              <Reason id="merge-reason" />
+              <ConfirmSubmit
+                form="merge-form"
+                label={m.merge}
+                title={format(m.mergeConfirmTitle, { name: listing.name })}
+                body={m.mergeConfirmBody}
+                confirm={m.merge}
+                cancel={m.cancel}
+              />
+            </form>
+          </section>
+        ) : null}
+
+        {listing.status !== "archived" ? (
+          <section aria-labelledby="rename-title" className={cn(panel, "p-6")}>
+            <h2 id="rename-title" className="t-h3">
+              {m.renameTitle}
+            </h2>
+            <p className="mt-2 text-(length:--fs-small)">{m.renameHelp}</p>
+            <form action={curateListing} className="mt-5 grid gap-5">
+              <input type="hidden" name="kind" value="rename" />
+              <input type="hidden" name="shop" value={listing.id} />
+              <input type="hidden" name="seen" value={listing.slug} />
+              <div className="grid gap-2">
+                <Label htmlFor="rename-name">{m.renameLabel}</Label>
+                <Input
+                  id="rename-name"
+                  name="name"
+                  required
+                  minLength={2}
+                  maxLength={120}
+                  defaultValue={listing.name}
+                />
+              </div>
+              <Reason id="rename-reason" />
+              <Button type="submit" variant="secondary" className="justify-self-start">
+                {m.rename}
+              </Button>
             </form>
           </section>
         ) : null}

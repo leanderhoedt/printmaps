@@ -9,10 +9,14 @@ import { changeOwnership } from "@/lib/claims"
 import { appDb } from "@/lib/db/pool"
 import { ENUMS } from "@/lib/db/types"
 import {
+  archiveListing,
   CHANGEABLE,
   changeStatus,
   liveNotices,
+  MERGEABLE,
+  mergeListing,
   publicTags,
+  renameListing,
   setPrecision,
   STATUS_CHANGE,
 } from "@/lib/listings"
@@ -22,6 +26,7 @@ import {
   profileLiveMail,
 } from "@/lib/mail/templates"
 import { mailTransport } from "@/lib/mail/transport"
+import { SLUG } from "@/lib/shops/listing-status"
 import { siteUrl } from "@/lib/site-url"
 
 // Ticket 25 (FR-035, FR-048, D-043): one Server Action for every listing change. It reads the staff decision itself
@@ -47,6 +52,66 @@ const change = z.discriminatedUnion("kind", [
     reason,
   }),
 ])
+
+/*
+ * Ticket 31 (FR-019, FR-035): close (archive), merge into another listing, rename. The same checks as above; a merge
+ * expires both listings' tags. The canonical listing is named by its slug, or its profile's address pasted whole.
+ */
+const curation = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("archive"), shop: z.uuid(), reason }),
+  z.object({
+    kind: z.literal("merge"),
+    shop: z.uuid(),
+    seen: z.enum(MERGEABLE),
+    canonical: z
+      .string()
+      .trim()
+      .max(300)
+      .transform((v) =>
+        v
+          .replace(/^.*\/shops\//, "")
+          .replace(/[/?#].*$/, "")
+          .toLowerCase(),
+      )
+      .pipe(z.string().regex(SLUG).max(120)),
+    reason,
+  }),
+  z.object({
+    kind: z.literal("rename"),
+    shop: z.uuid(),
+    seen: z.string().regex(SLUG),
+    name: z.string().trim().min(2).max(120),
+    reason,
+  }),
+])
+
+export async function curateListing(form: FormData) {
+  const { access, user, sessionToken } = await staffSession()
+  if (access.status !== "allowed" || !user || !sessionToken) redirect("/admin")
+  const parsed = curation.safeParse(Object.fromEntries(form))
+  const shop = z.uuid().safeParse(form.get("shop")).data
+  if (!parsed.success) redirect(shop ? `/admin/listings/${shop}?error=invalid` : "/admin/listings")
+  const p = parsed.data
+  const actor = { userId: user.id, sessionToken }
+  const result =
+    p.kind === "archive"
+      ? { outcome: await archiveListing(appDb(), actor, p.shop, p.reason) }
+      : p.kind === "merge"
+        ? await mergeListing(appDb(), actor, p.shop, p.seen, p.canonical, p.reason)
+        : await renameListing(appDb(), actor, p.shop, p.seen, p.name, p.reason)
+  if (result.outcome === "done") {
+    for (const tag of publicTags(p.shop)) updateTag(tag)
+    if ("canonical" in result && result.canonical)
+      for (const tag of publicTags(result.canonical)) updateTag(tag)
+  }
+  const done = { archive: "archived", merge: "merged", rename: "renamed" }[p.kind]
+  // A merge or rename the database refuses names what to check: the listing to keep, or the name.
+  const error =
+    result.outcome === "invalid" && p.kind !== "archive" ? `${p.kind}Invalid` : result.outcome
+  redirect(
+    `/admin/listings/${p.shop}?${result.outcome === "done" ? `done=${done}` : `error=${error}`}`,
+  )
+}
 
 export async function changeListing(form: FormData) {
   const { access, user, sessionToken } = await staffSession()

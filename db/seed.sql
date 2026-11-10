@@ -141,3 +141,20 @@ insert into public.role_assignments (user_id, role, granted_by) values
 insert into public.shop_memberships (shop_id, user_id, granted_by) values
   ('d0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000003', 'seed'),
   ('d0000000-0000-4000-8000-000000000005', 'c0000000-0000-4000-8000-000000000004', 'seed');
+
+-- Ticket 31 (FR-019, TEST-SEAMS S6): D16 and D20 were published once, then archived (the first publish gives a
+-- catalogue number, which is how the slug resolver knows); D20 is a duplicate merged into D01. Past slugs: D01's
+-- before a rename (a 308 to D01), and D15's and D16's (a 404 and a 410, their listings' own answers). One transaction:
+-- D16 and D20 are never visible as published.
+begin;
+update public.shops set listing_status = 'published'
+where id in ('d0000000-0000-4000-8000-000000000016', 'd0000000-0000-4000-8000-000000000020');
+update public.shops set listing_status = 'archived'
+where id in ('d0000000-0000-4000-8000-000000000016', 'd0000000-0000-4000-8000-000000000020');
+update public.shops set merged_into = 'd0000000-0000-4000-8000-000000000001'
+where id = 'd0000000-0000-4000-8000-000000000020';
+insert into public.shop_slugs (slug, shop_id) values
+  ('demo-print-house-one', 'd0000000-0000-4000-8000-000000000001'),
+  ('demo-suppressed-old-15', 'd0000000-0000-4000-8000-000000000015'),
+  ('demo-archived-old-16', 'd0000000-0000-4000-8000-000000000016');
+commit;

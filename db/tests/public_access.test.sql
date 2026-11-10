@@ -44,7 +44,7 @@ select results_eq($$
   select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(a.attname::text, ',' order by a.attname) collate "default"
   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
   join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
-  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('data_exporter'), ('duplicate_finder'), ('staff_registrar')) r(role)
+  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('data_exporter'), ('duplicate_finder'), ('listing_curator'), ('slug_resolver'), ('staff_registrar')) r(role)
   where c.relkind in ('r', 'p', 'v', 'm', 'f') and has_column_privilege(r.role, c.oid, a.attnum, 'SELECT')
   group by 1, 2 order by 1, 2 $$,
   $$ values
@@ -103,10 +103,19 @@ select results_eq($$
     ('duplicate_finder', 'public.public_shops', 'country,id,name,place_slug,slug,website'),
     ('duplicate_finder', 'public.shops', 'id,listing_status,location,name,place_id,postal_code,slug,website'),
     ('duplicate_finder', 'public.submissions', 'id,place_id,shop_id,shop_name,website'),
+    ('listing_curator', 'auth.session', 'createdAt,expiresAt,id,token,userId'),
+    ('listing_curator', 'public.claims', 'shop_id,status'),
+    ('listing_curator', 'public.role_assignments', 'role,user_id'),
+    ('listing_curator', 'public.shop_capabilities', 'shop_id,term_id'),
+    ('listing_curator', 'public.shop_memberships', 'shop_id,user_id'),
+    ('listing_curator', 'public.shops', 'claim_status,claimed_at,id,listing_status,merged_into,name,slug'),
+    ('listing_curator', 'public.shop_slugs', 'retired_at,shop_id,slug'),
+    ('listing_curator', 'public.staff_factors', 'id,registered_at'),
+    ('listing_curator', 'public.staff_step_ups', 'factor_id,session_id,user_id'),
     ('listing_publisher', 'auth.session', 'createdAt,expiresAt,id,token,userId'),
     ('listing_publisher', 'public.places', 'id,name_en'),
     ('listing_publisher', 'public.role_assignments', 'role,user_id'),
-    ('listing_publisher', 'public.shops', 'id,listing_status,location,location_precision,name,place_id,slug,status_changed_at,status_reason'),
+    ('listing_publisher', 'public.shops', 'id,listing_status,location,location_precision,merged_into,name,place_id,slug,status_changed_at,status_reason'),
     ('listing_publisher', 'public.staff_factors', 'id,registered_at'),
     ('listing_publisher', 'public.staff_step_ups', 'factor_id,session_id,user_id'),
     ('nomination_reviewer', 'public.consents', 'email,purpose,submission_id'),
@@ -156,6 +165,8 @@ select results_eq($$
     ('retention_purger', 'public.sign_in_requests', 'requested_at'),
     ('retention_purger', 'public.staff_enrolment_codes', 'created_by,expires_at'),
     ('retention_purger', 'public.submissions', 'decided_at,id,live_notice_at,status'),
+    ('slug_resolver', 'public.shops', 'catalogue_number,id,listing_status,merged_into,slug'),
+    ('slug_resolver', 'public.shop_slugs', 'retired_at,shop_id,slug'),
     ('staff_registrar', 'public.staff_enrolment_codes', 'code_hash,expires_at,user_id'),
     ('staff_registrar', 'public.staff_factors', 'id,registered_at,user_id') $$,
   'each role reads exactly its allowlisted columns');
@@ -163,7 +174,7 @@ select results_eq($$
 select results_eq($$
   select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(p.priv, ',' order by p.priv)
   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
-  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('data_exporter'), ('duplicate_finder'), ('staff_registrar')) r(role)
+  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('data_exporter'), ('duplicate_finder'), ('listing_curator'), ('slug_resolver'), ('staff_registrar')) r(role)
   cross join (values ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) p(priv)
   where c.relkind in ('r', 'p', 'v') and pg_get_userbyid(c.relowner) <> r.role
     and case when p.priv in ('INSERT', 'UPDATE', 'REFERENCES') then has_any_column_privilege(r.role, c.oid, p.priv)
@@ -196,6 +207,12 @@ select results_eq($$
     ('claim_reviewer', 'public.shop_memberships', 'DELETE,INSERT'),
     ('claim_reviewer', 'public.shops', 'UPDATE'),
     ('data_exporter', 'public.audit_events', 'INSERT'),
+    ('listing_curator', 'public.audit_events', 'INSERT'),
+    ('listing_curator', 'public.shop_capabilities', 'UPDATE'),
+    ('listing_curator', 'public.shop_memberships', 'DELETE,UPDATE'),
+    ('listing_curator', 'public.shop_revisions', 'INSERT'),
+    ('listing_curator', 'public.shops', 'UPDATE'),
+    ('listing_curator', 'public.shop_slugs', 'DELETE,INSERT'),
     ('listing_publisher', 'public.audit_events', 'INSERT'),
     ('listing_publisher', 'public.shops', 'UPDATE'),
     ('nomination_reviewer', 'public.audit_events', 'INSERT'),
@@ -235,6 +252,7 @@ select results_eq($$
   cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('staff_registrar')) r(role)
   where n.nspname = 'public' and has_function_privilege(r.role, p.oid, 'EXECUTE') order by 1, 2 $$,
   $$ values
+    ('atlas_app', 'archive_listing(uuid,text,uuid,text)'),
     ('atlas_app', 'change_listing_precision(uuid,text,uuid,location_precision,location_precision,text)'),
     ('atlas_app', 'change_listing_status(uuid,text,uuid,listing_status,listing_status,text)'),
     ('atlas_app', 'confirm_owner_details(uuid,text,uuid)'),
@@ -244,6 +262,7 @@ select results_eq($$
     ('atlas_app', 'duplicate_candidates(uuid,text,text,text,uuid,text,double precision,double precision)'),
     ('atlas_app', 'end_ownership(uuid,text,uuid,uuid,text)'),
     ('atlas_app', 'hide_for_removal(uuid,text,uuid,text)'),
+    ('atlas_app', 'merge_listing(uuid,text,uuid,listing_status,text,text)'),
     ('atlas_app', 'nomination_duplicates(uuid,text,uuid)'),
     ('atlas_app', 'nomination_live_notices(uuid,text,uuid)'),
     ('atlas_app', 'own_claim(uuid,text,uuid)'),
@@ -255,6 +274,7 @@ select results_eq($$
     ('atlas_app', 'record_activity(text,text)'),
     ('atlas_app', 'register_staff_factor(uuid,text,uuid)'),
     ('atlas_app', 'removal_notice(uuid,text,uuid)'),
+    ('atlas_app', 'rename_listing(uuid,text,uuid,text,text,text)'),
     ('atlas_app', 'request_claim(uuid,text,uuid,claim_role,boolean,boolean,boolean,text,boolean,boolean)'),
     ('atlas_app', 'request_removal(uuid,text,uuid,text)'),
     ('atlas_app', 'retention_noticed(uuid,timestamp with time zone)'),
@@ -275,6 +295,7 @@ select results_eq($$
     ('atlas_operator', 'forget_actor(text)'),
     ('atlas_operator', 'setup_code_hash(text)'),
     ('atlas_public', 'duplicate_hint(text,text,uuid)'),
+    ('atlas_public', 'resolve_listing_slug(text)'),
     ('atlas_public', 'search_scope_counts(text,integer[],text[],text[],text[],text[],boolean,text)'),
     ('atlas_public', 'search_shops(text,integer,integer,boolean,double precision,text,uuid,double precision[],text[],text[],text[],text[],boolean,text,boolean,integer)'),
     ('atlas_public', 'search_view_city_level(double precision[],text[],text[],text[],text[],boolean,text)'),
