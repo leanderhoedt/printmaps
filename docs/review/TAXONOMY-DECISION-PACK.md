@@ -2,6 +2,10 @@
 
 **Date:** 2026-10-31 · **Drafted by:** Claude · **Status:** proposal for owner approval. The owner's rulings of 2026-10-31 (§0) settle the model for several decisions; no definition is approved yet, and nothing unapproved is synced to production.
 
+## 0a. Owner rulings, third round (2026-11-10, D-062)
+
+Q1–Q6 of `docs/review/TAXONOMY-OPEN-QUESTIONS.md` are ruled (its section "Owner rulings 2026-11-10"). Decision 9 is settled: `laser_cutting` joins the `cutting` group as a separate term (engraving alone does not qualify), and the group is labelled "Cutting". Folding is print finishing. No definition is approved by the rulings: the wording to approve is `docs/review/TAXONOMY-APPROVAL-2026-11-10.md`, and the order below (groups before their members) stands.
+
 ## 0. Owner rulings, second round (2026-10-31, D-035)
 
 | Ruling (owner's words, shortened) | Effect on this pack | Applied in `content/taxonomy/` (drafts, inactive unless noted) |

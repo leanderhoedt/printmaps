@@ -271,13 +271,17 @@ export function readSearch(
   const clean = collapse(input)
   if (clean.length > MAX_TEXT) return { text: clean, terms: {}, suggestions: [] }
   const words = clean.split(" ").filter(Boolean)
-  const termNames = new Map<string, { facet: Facet; id: string }>()
+  const termNames = new Map<string, { facet: Facet; id: string; group?: true }>()
   for (const facet of FACETS)
     for (const option of facets[facet]) {
       for (const member of option.members)
         for (const name of [member.label, ...(member.aliases ?? [])])
           termNames.set(normalize(name), { facet, id: member.id })
-      termNames.set(normalize(option.label), { facet, id: option.id })
+      termNames.set(normalize(option.label), {
+        facet,
+        id: option.id,
+        ...(isGroup(option) && { group: true as const }),
+      })
     }
   let place: string | undefined
   const terms: Partial<Record<Facet, string[]>> = {}
@@ -289,7 +293,10 @@ export function readSearch(
       const phrase = words.slice(i, i + n).join(" ")
       const key = normalize(phrase)
       if (!key) continue
-      const term = termNames.get(key)
+      const labelled = termNames.get(key)
+      // A group's label right after a word not read ("kiss cutting" while kiss cutting is not offered) names a method
+      // of the group, not the group: it stays name text, so the group never stands in for a specific method (D-062).
+      const term = labelled?.group && parts.at(-1)?.word !== undefined ? undefined : labelled
       const named = exactPlaces(phrase, places)
       // The place again, by another name or its postal code ("Ghent 9000"), says nothing new.
       if (place && !term && named.length === 1 && named[0] === place) {

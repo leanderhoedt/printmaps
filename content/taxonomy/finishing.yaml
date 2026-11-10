@@ -1,8 +1,8 @@
 # Finishing (never call a finishing a process) (spec §3 "Filter taxonomy", ADR-0004). Keys and approval rules: processes.yaml.
 - id: foil
   label: Foil
-  definition: Metallic or coloured foil applied with heat and pressure (hot foil) or with adhesive (cold foil).
-  aliases: { nl: [foliedruk, goudfolie], fr: [dorure à chaud, marquage à chaud] }
+  definition: Metallic or coloured foil applied to the print, by hot foil stamping (a heated die and pressure), cold foil (a printed adhesive) or digital foil (toner or a digitally printed adhesive, no die). The label does not say which technique, or which equipment, a shop uses.
+  aliases: { nl: [foliedruk, goudfolie], fr: [dorure] }
   sort: 10
   active: true
   approved: null
@@ -16,7 +16,7 @@
 - id: die_cutting
   label: Die cutting
   group: cutting
-  definition: Cutting printed sheets into custom shapes with a cutting die.
+  definition: Cutting printed sheets or rolls into custom shapes with a physical cutting die (steel-rule or rotary).
   aliases: { nl: [stansen], fr: [découpe à la forme] }
   sort: 30
   active: true
@@ -42,14 +42,14 @@
   approved: null
 - id: lamination
   label: Lamination
-  definition: A thin film applied to the print for protection or feel, for example matt, gloss or soft-touch.
+  definition: A thin plastic film bonded to one or both sides of the print for protection or feel, for example matt, gloss or soft-touch, including encapsulation.
   aliases: { nl: [lamineren, plastificeren], fr: [pelliculage] }
   sort: 40
   active: false
   approved: null
 - id: spot_uv
   label: Spot UV
-  definition: Glossy UV varnish applied to selected areas of the print only.
+  definition: Varnish, usually UV-cured and glossy, applied to selected areas of the print only, flat or raised.
   aliases: { nl: [partiële UV-lak, spot-UV], fr: [vernis sélectif] }
   sort: 50
   active: false

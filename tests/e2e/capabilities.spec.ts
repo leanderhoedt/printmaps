@@ -68,7 +68,7 @@ test("an inactive or unknown term, or a product, is a 404; a draft definition is
   const html = await (await request.get("/capabilities/digital")).text()
   expect(html.match(/<meta name="robots" content="([^"]+)"/)?.[1]).toContain("noindex")
   // A draft definition stays out of the metadata and the structured data, even in demo mode.
-  expect(html).not.toContain('content="Printing straight from digital files')
+  expect(html).not.toContain('content="Professional digital printing')
   expect(html).not.toContain('"DefinedTerm"')
   expect(await (await request.get("/sitemap.xml")).text()).not.toContain("/capabilities/")
 })

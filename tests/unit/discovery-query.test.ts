@@ -701,6 +701,37 @@ describe("readSearch (ticket 19)", () => {
     })
   })
 
+  it("reads a reviewed alias as its own term: stansen is die cutting, never the group (D-062)", () => {
+    expect(readSearch("stansen", MORE_PLACES, SPECIALTIES).terms).toEqual({
+      finishing: ["die_cutting"],
+    })
+  })
+
+  it("never lets the group stand in for a method it does not offer: kiss cutting stays a name (D-062)", () => {
+    // As at launch: die cutting is the group's only active member.
+    const dieOnly: FacetOptions = {
+      ...SPECIALTIES,
+      finishing: [
+        {
+          id: "cutting",
+          label: "Cutting",
+          members: [{ id: "die_cutting", label: "Die cutting", aliases: ["stansen"] }],
+        },
+      ],
+    }
+    for (const input of ["kiss cutting", "laser cutting", "contour cutting"])
+      expect(readSearch(input, MORE_PLACES, dieOnly), input).toEqual({
+        terms: {},
+        text: input,
+        suggestions: [],
+      })
+    expect(readSearch("cutting", MORE_PLACES, dieOnly).terms).toEqual({ finishing: ["cutting"] })
+    expect(readSearch("Gent cutting", MORE_PLACES, dieOnly)).toMatchObject({
+      place: "ghent",
+      terms: { finishing: ["cutting"] },
+    })
+  })
+
   it("keeps die, contour and kiss cutting apart, and reads the group as the group", () => {
     expect(readSearch("die cutting", MORE_PLACES, SPECIALTIES).terms).toEqual({
       finishing: ["die_cutting"],

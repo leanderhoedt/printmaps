@@ -9,7 +9,7 @@
 #   sync reaches the site in about an hour, without a redeploy.
 - id: digital
   label: Digital
-  definition: Printing straight from digital files with toner or inkjet, without printing plates. Suited to short runs and personalised items.
+  definition: "Professional digital printing offered to clients: printing from digital files on production toner or inkjet presses, without printing plates. Suited to short runs and personalised items. Owning an office printer does not by itself count."
   aliases: { nl: [digitaal drukken, digitaaldruk], fr: [impression numérique] }
   sort: 10
   active: true
@@ -32,7 +32,7 @@
   approved: null
 - id: large_format
   label: Large format
-  definition: Wide-format inkjet printing, typically from about 60 cm wide, for posters, banners, signs and displays.
+  definition: "Printing on roll-fed or flatbed wide-format presses, usually inkjet with any ink type, for posters, banners, signs and displays. Defined by the press, not by a sheet width. An umbrella term: it overlaps UV inkjet and dye sublimation."
   aliases: { nl: [grootformaat, breedformaat], fr: [grand format] }
   sort: 40
   active: false
@@ -46,14 +46,14 @@
   approved: null
 - id: letterpress
   label: Letterpress
-  definition: Relief printing from raised type or plates pressed into the paper, often leaving a visible impression.
+  definition: Printing with ink from raised type or plates pressed into the paper, often leaving a visible impression.
   aliases: { nl: [boekdruk], fr: [] }
   sort: 60
   active: false
   approved: null
 - id: risograph
   label: Risograph
-  definition: Stencil printing on a Risograph duplicator with spot-colour inks, one drum per colour. Suited to zines, posters and short runs.
+  definition: Printing on a digital stencil duplicator with spot-colour inks, one drum per colour. Suited to zines, posters and short runs. Risograph is one make of duplicator; other makes count.
   aliases: { nl: [risografie, risodruk], fr: [risographie] }
   sort: 70
   active: false
@@ -74,21 +74,21 @@
   approved: null
 - id: uv_print
   label: UV inkjet
-  definition: Inkjet printing with inks cured by ultraviolet light, often directly onto rigid boards, glass, wood or plastics. Not UV coating, spot UV or UV-cured offset varnish.
+  definition: Inkjet printing with inks cured by ultraviolet light, often directly onto rigid boards, glass, wood or plastics. Not UV or LED-UV offset, UV coating or spot UV.
   aliases: { nl: [UV-inkjet], fr: [impression jet d'encre UV] }
   sort: 100
   active: false
   approved: null
 - id: dtf
   label: DTF (direct to film)
-  definition: Designs printed onto transfer film, then heat-pressed onto textiles.
+  definition: Designs printed by inkjet onto PET transfer film coated with adhesive powder, then heat-pressed onto textiles.
   aliases: { nl: [], fr: [] }
   sort: 110
   active: false
   approved: null
 - id: sublimation
   label: Dye sublimation
-  definition: Heat turns dye into gas that bonds with polyester fabrics or coated surfaces such as mugs and panels.
+  definition: Sublimation dyes printed by inkjet, then turned into gas by heat so they bond with polyester fabrics or coated items such as mugs and panels.
   aliases: { nl: [sublimatiedruk], fr: [sublimation] }
   sort: 120
   active: false
