@@ -2269,3 +2269,14 @@ Content: ticket 31 (FR-019, FR-035; TEST-SEAMS S6 D16 and D20, S2 merge): migrat
 | Review | Two axes, twice. Round 1: one high fixed (a merged duplicate of a suppressed listing answered 410, telling it apart from an unknown slug: it now answers as its canonical listing); mediums fixed (merge chains, removal requests on closed listings, restore republishing a closed shop, the approved 410 copy, cached 308s, a loopback fetch, session grants the curator did not need). Round 2: no critical or high; its medium fixed (a closed listing suppressed since could be kept in a merge) and most lows. |
 | Landed | By `but land t31-renames-merges --yes` after `but pull --check`; main `16db23b` |
 | Open | D-061 waits for the owner |
+
+## t51-owner-capabilities
+
+Content: ticket 51 (FR-026, FR-029, FR-015; spec §8 scenario 6; D-016): migration 0031 (`capability_keeper`, `capability_proposals`, `capability_checks`); owners propose per active process, product and finishing (never an evidence level); editors approve as "Owner reported" (dated when sent) or reject; only a check against a public evidence link, naming the provision seen, makes "Editor checked", and withdrawing it restores the row exactly; an owner's approved change ends a check; a check follows its row through a merge; an ended or moved ownership rejects the owner's pending updates (trigger); the personal-data export includes them; owner form and admin sections; fixture checks with records.
+
+| Field | Value |
+|---|---|
+| Commits | `6347886` (build), `da21e9a` (review fixes), `5b78d3f` (re-review fixes), `fb50e01` (evidence) |
+| Checks (2026-11-10, Claude, Node 24.14.1) | `pnpm check` 0 (423 unit, contrast); `pnpm test:integration` 311 passed; `pnpm test:db` PASS; 0031 applied from the file in a rolled-back transaction; `pnpm secrets:scan` no leaks (before landing); e2e capability journey, owner journey, dashboard, admin and profile at 1440 light and 390 dark plus the publishing project: 22 passed, 3 skipped (once-per-run tests), 0 failed. Earlier runs failed on two test bugs (the journey did not sign the owner out; the dashboard counted four review notes, now five), fixed. Not run for this lane: the other widths (the wave's full regression) |
+| Review | Two axes, twice. Round 1: one high fixed (an ex-owner's pending update could be approved), mediums fixed (a replaced update kept its id; a check did not name the provision seen; checks stayed behind on a merged duplicate; the personal-data export missed the updates). Round 2: no critical or high; its medium fixed (an ended ownership left the update pending) and its lows. |
+| Landed | By `but land t51-owner-capabilities --yes` after `but pull --check`; main `fb50e01` |
