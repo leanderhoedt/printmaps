@@ -2338,3 +2338,37 @@ Content: ticket 52 (FR-036, FR-054.3, FR-022, D-052, D-059; TEST-SEAMS S10): `/a
 | Review | Two axes, twice. Round 1: one high fixed (one `duplicate_candidates` call per row would not fit the 2-second statement limit; now set-based, with parity tests against `duplicate_candidates` and a shop write); mediums fixed (formula payloads with a sign before a digit, a column cap, zod for the form, the shared FormField, every mapped value shown, the file's SHA-256 for 57); lows fixed. Round 2: no critical or high; its medium fixed (a file of blank lines threw) and lows. Kept: the postal-code and point rules repeat `check_shop_place`, guarded by the parity test. |
 | Landed | By `but land t52-import-preview --yes` after `but pull --check`; main `fc40249` |
 | Open | Ticket 57's decisions in its hand-off: duplicates per row, imported contact details (D-042) |
+
+## records-1110-wave2
+
+Content: LANE-LOG for alias-activation, taxonomy-rulings-1110, t90-results-first and t52-import-preview; tickets 52 and 90 done; STATUS for the wave; the Cloudflare permissions and resources for the tile Worker (MAP-TILES, no secrets); the public copy that still needs the owner (`docs/review/COPY-OWNER-APPROVAL-2026-11-10.md`, 58 rows).
+
+| Field | Value |
+|---|---|
+| Commits | `901b411`, `14cd5cb` (records), `0d50bdf` (review fixes) |
+| Checks (2026-11-10, Claude) | `python3 docs/review/tools/check-tickets.py` passes (94 tickets then; 54 MUST FRs covered by P0); `prettier --check` on the files 0 |
+| Review | One reviewer for accuracy against the repository: no high; mediums fixed (each run names the tree it ran on; the CLI login covers tile steps 1 and 4–7 only); lows fixed (next P0 split into ready now and after blockers; the copy list counted as rows; the sort note's draft variants named; an erased value inside a description tested in lane t57). SHAs, migrations, P0 counts, code claims and the copy document's approved rows checked. |
+| Landed | By `but land records-1110-wave2 --yes` after `but pull --check`; main `0d50bdf` |
+
+## e2e-suggest-refill
+
+Content: the suggestions journey (`tests/e2e/unified-search.spec.ts`) clears the box before typing the text it already holds: typing the same text changes nothing, so the list opened only when a focus event happened to (it failed once in a full run).
+
+| Field | Value |
+|---|---|
+| Commits | `252e3a4` (fix), `22a044c` (comment) |
+| Checks (2026-11-10, Claude, Node 24.14.1) | `unified-search.spec.ts` on 1440x900-light, webkit-iphone-13 and firefox-1280x800: 10 passed |
+| Review | One reviewer: sound, no weakening (Enter alone and the Search button still tested); its note on the mechanism fixed in the comment. |
+| Landed | By `but land e2e-suggest-refill --yes` after `but pull --check`; main `22a044c` |
+
+## t57-import-apply
+
+Content: ticket 57 (FR-036, FR-022, D-052, D-059, D-042): approving a checked CSV batch and rolling it back. Migration 0035: `import_batches`, `shops.import_batch_id`, the source's acquisition method and allowed-use assessment, four foreign-key indexes; `import_apply` (the checked file by its SHA-256; the source checked again; every row checked again and skipped with its reason; a possible duplicate only when the editor marks it; private drafts; capabilities as `imported` evidence of the source, dated when obtained; contact details hidden, D-042; audited without values); `import_rollback` (once, with a reason: untouched drafts deleted, ADR-0010 and D-063 for the owner; untouched published listings suppressed and audited as ticket 25 does; touched ones named); the batch calls get 30 seconds in their own transaction. `/admin/imports`: the per-row mark, Import as drafts, the result, the batches with their rollback behind a confirmation.
+
+| Field | Value |
+|---|---|
+| Commits | `cbc63d3` (build), `483ed6a` (review fixes), `1e1a3a8` (re-review fixes) |
+| Checks (2026-11-10, Claude, Node 24.14.1) | A full e2e run on the first build (main `0d50bdf` plus this lane at `cbc63d3`): 1211 passed, 1 failed (the suggestions journey, fixed in lane e2e-suggest-refill), 870 skipped, 1 not run behind it (this lane's journey). After round 1: `pnpm check` 0; `pnpm test:integration` 324 passed (34 files); the dry run and admin pages at 1440 passed. On the final tree: the import tests 13 passed; `pnpm test:db` PASS; the journey in the publishing project at every width, light and dark, passed; `pnpm check` 0; `pnpm secrets:scan` no leaks (296 commits). Batch size: `docs/review/evidence/57-import/batch-scale.md` (apply 5,000 new rows 0.8 s idle, 1.8–2.1 s under load; rollback of 5,000 drafts 2.4 s under load) |
+| Review | Two axes, twice. Round 1: two highs fixed (publishing bumps `updated_at`, so a rollback never suppressed a published listing, and the test had faked the publish; a quadratic jsonb append put 5,000 rows over the time limit); mediums fixed (the rollback policy pinned to suppression, error states without a preview, the deletion recorded as ADR-0010 and D-063, apply-side tests for erased values and town-only points, the slug loop's subtransactions, missing foreign-key indexes). Round 2: no critical or high; lows fixed; the standards medium (duplicates within one file) became ticket 95, P0, before gate 68. |
+| Landed | By `but land t57-import-apply --yes` after `but pull --check`; main `1e1a3a8` |
+| Open | D-063 (deleting never-public drafts) and the hidden imported contact details (D-042) for the owner; ticket 95 |
