@@ -113,8 +113,9 @@ scoped API token for it:
    CPU time in its metrics; R2 operations against the free allowance.
 
 **What the account must grant (no secret is needed in this repository or in chat).** The CLI login (`cf auth login`)
-on the Print Shop Atlas account is enough for steps 1–7. If the owner prefers an API token instead, it is a custom
-token scoped to that one account (and, for steps 4–5, to the one atlas zone), with only these permissions; names as
+on the Print Shop Atlas account covers steps 1 and 4–7; step 3's upload needs separate R2 credentials for the one
+bucket (the CLI stops at 300 MB), and step 2 is the owner's. If the owner prefers an API token to the login, it is a
+custom token scoped to that one account (and, for steps 4–5, to the one atlas zone), with only these permissions; names as
 Cloudflare's token editor shows them, to be checked there when it is made:
 
 | Step | Scope | Permission | Why |
