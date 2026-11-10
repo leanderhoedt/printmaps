@@ -22,3 +22,4 @@ The usual reason to roll a batch back is a wrong or broken file, and the next st
 - TEST-SEAMS S10 and A-14 read "suppressed" for published records; for never-public drafts this ADR applies. Both carry a note.
 - Ticket 58's stale-records queue should list the listings a rollback left for an editor (`import_batches.rollback.kept`); until then `/admin/imports` names them.
 - To keep never-public drafts instead (archived, never published again), change `import_rollback` and accept the duplicate marks on re-import.
+- "Touched" cannot see every edit: an edit that leaves no trace of its own (a precision change on a draft) followed by a publish looks untouched, so a rollback suppresses that listing rather than leaving it. A suppression can be restored, so the failure is a hidden listing, never a lost one. An edit to a draft that is not published afterwards is seen (`updated_at`), so no edited draft is deleted.

@@ -17,7 +17,7 @@ D-025 and D-031 are complete **as approved designs**. The app has no database, s
 <!-- generated: counts -->
 | Priority | Meaning | Tickets | Sizes |
 |---|---|---|---|
-| **P0** | Every MUST requirement of spec v1.3, plus the owner's marketing essentials (D-033). Required for launch. | 84 | 20 S · 46 M · 18 L |
+| **P0** | Every MUST requirement of spec v1.3, plus the owner's marketing essentials (D-033). Required for launch. | 85 | 21 S · 46 M · 18 L |
 | **P1** | Optional enhancements, each with a documented reason (§5) | 2 | 1 S · 1 M · 0 L |
 | **P2** | Post-launch, status `needs-triage`, each with a documented reason (§5) | 8 | 2 S · 4 M · 2 L |
 <!-- /generated -->
@@ -33,7 +33,7 @@ Checkpoints, not permission to omit requirements. A milestone is reached when al
 | A · Technical foundation | 01, 02, 03, 04, 05, 06, 07, 10, 16, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88 | — |
 | B · Discoverable atlas | 08, 09, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 25, 27, 28, 34, 35, 62, 89, 90, 91 | 69, 71, 72 |
 | C · Organic distribution | 24, 29, 30, 40, 41, 42, 43, 44, 45, 46, 63 | 70, 73 |
-| D · Shop participation | 26, 31, 32, 33, 36, 37, 38, 39, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 93, 94 | 75, 76, 78 |
+| D · Shop participation | 26, 31, 32, 33, 36, 37, 38, 39, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 93, 94, 95 | 75, 76, 78 |
 | E · Launch readiness | 47, 59, 60, 61, 64, 65, 66, 67, 68, 92 | 74, 77 |
 <!-- /generated -->
 
@@ -128,6 +128,7 @@ flowchart TD
     T58["58 Admin reporting and the…"]
     T93["93 An approved owner edit dates the…"]
     T94["94 "Confirm details are current"…"]
+    T95["95 CSV import"]
   end
   subgraph ME["E · Launch readiness"]
     T47["47 Removal and privacy requests"]
@@ -310,6 +311,7 @@ flowchart TD
   T92 --> T68
   T93 --> T68
   T94 --> T68
+  T95 --> T68
   T79 --> T80
   T80 --> T81
   T81 --> T82
@@ -332,6 +334,7 @@ flowchart TD
   T47 --> T92
   T48 --> T93
   T93 --> T94
+  T57 --> T95
 ```
 <!-- /generated -->
 
@@ -351,7 +354,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 8 | 27, 28, 36, 37, 38, 40, 43, 45, 49, 87 |
 | 9 | 34, 35, 41, 47, 48, 52, 88 |
 | 10 | 42, 50, 51, 55, 56, 57, 59, 60, 67, 92, 93 |
-| 11 | 54, 58, 61, 94 |
+| 11 | 54, 58, 61, 94, 95 |
 | 12 | 63 |
 | 13 | 64, 65 |
 | 14 | 66 |
@@ -426,7 +429,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 54 | Approved media on profiles with credit and allowed-use checks | D | M | ready-for-agent | 09, 50 |
 | 55 | Owner share kit in the dashboard | D | S | done | 45, 48 |
 | 56 | PREPTA resource panel for shop owners | D | S | done | 44, 48 |
-| 57 | CSV import: approve with provenance and roll back by batch | D | M | ready-for-agent | 25, 52 |
+| 57 | CSV import: approve with provenance and roll back by batch | D | M | done | 25, 52 |
 | 58 | Admin reporting and the stale-records queue | D | M | ready-for-agent | 32, 47, 57 |
 | 59 | Personal-data access export | E | S | done | 39, 47 |
 | 60 | Contact, privacy and terms pages | E | S | done | 04, 47 |
@@ -437,7 +440,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 65 | Accessibility, privacy and performance audit | E | M | ready-for-agent | 15, 18, 19, 21, 22, 27, 31, 34, 35, 36, 42, 46, 49, 51, 53, 56, 58, 60, 62, 63 |
 | 66 | Production readiness without deploying | E | M | ready-for-agent | 02, 64 |
 | 67 | Real-device validation on iOS and Android browsers (human) | E | M | ready-for-human | 18, 19, 34, 35, 36 |
-| 68 | Launch readiness: licensed data and Gate C sign-offs (human) | E | L | ready-for-human | 65, 66, 67, 87, 88, 89, 90, 91, 92, 93, 94 |
+| 68 | Launch readiness: licensed data and Gate C sign-offs (human) | E | L | ready-for-human | 65, 66, 67, 87, 88, 89, 90, 91, 92, 93, 94, 95 |
 | 79 | Neon migration plan, dependency inventory and ADR-0008 | A | M | done | — |
 | 80 | Local Postgres + PostGIS stack, migration runner and scripts | A | M | done | 79 |
 | 81 | Baseline schema and security model on plain Postgres | A | L | done | 80 |
@@ -454,6 +457,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 92 | Remove or redact one personal detail without removing the listing | E | M | done | 38, 47 |
 | 93 | An approved owner edit dates the profile's "last owner update" | D | S | done | 48 |
 | 94 | "Confirm details are current" records an owner-confirmed date | D | S | done | 93 |
+| 95 | CSV import: possible duplicates within one file | D | S | ready-for-agent | 57 |
 <!-- /generated -->
 
 ### P1
@@ -553,7 +557,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | FR-019 | 06, 25, 30, 31, 47, 64, 81, 82, 92 |
 | FR-020 | 26, 36, 37, 82 |
 | FR-021 | 38 |
-| FR-022 | 26, 37, 52 |
+| FR-022 | 26, 37, 52, 95 |
 | FR-023 | 26, 32 |
 | FR-024 | 07, 10, 33, 39, 64, 83, 93, 94 |
 | FR-025 | 33, 39, 49, 53 |
@@ -567,7 +571,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | FR-033 | 44, 56, 65 |
 | FR-034 | 25, 32, 50, 58 |
 | FR-035 | 25, 31, 32, 38 |
-| FR-036 | 52, 57 |
+| FR-036 | 52, 57, 95 |
 | FR-037 | 03, 05, 19, 41 |
 | FR-038 | 58 |
 | FR-039 | 40, 41 |

@@ -87,6 +87,8 @@ create policy "importer reads proposals" on public.capability_proposals for sele
 grant select (shop_id) on public.capability_proposals to catalogue_importer;
 create policy "importer reads revisions" on public.shop_revisions for select to catalogue_importer using (true);
 grant select (shop_id) on public.shop_revisions to catalogue_importer;
+create policy "importer reads checks" on public.capability_checks for select to catalogue_importer using (true);
+grant select (shop_id) on public.capability_checks to catalogue_importer;
 create policy "importer reads past slugs" on public.shop_slugs for select to catalogue_importer using (true);
 grant select (shop_id, slug) on public.shop_slugs to catalogue_importer;
 grant execute on function public.listing_reason(text) to catalogue_importer;
@@ -164,6 +166,8 @@ begin
     k := 1;
     loop
       -- Taken now or before (0030's past slugs): try the next number without opening a subtransaction.
+      -- ponytail: rows that share a name probe -2, -3 … each time (1,000 alike: about 2 s); keep a per-name counter if
+      -- such files are real.
       if not exists (select from public.shops l where l.slug = candidate)
          and not exists (select from public.shop_slugs h where h.slug = candidate) then
       begin
@@ -234,6 +238,7 @@ begin
            or exists (select from public.reports p where p.shop_id = s.id)
            or exists (select from public.capability_proposals p where p.shop_id = s.id)
            or exists (select from public.shop_revisions v where v.shop_id = s.id)
+           or exists (select from public.capability_checks k where k.shop_id = s.id) -- an editor's check, even withdrawn
            or exists (select from public.shops o where o.merged_into = s.id)
            or exists (select from public.shop_capabilities c
                       where c.shop_id = s.id and (c.evidence_level <> 'imported' or c.source_id is distinct from

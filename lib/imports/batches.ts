@@ -49,8 +49,13 @@ const code = (error: unknown) => (error as { code?: string }).code
  * One batch call with up to 30 seconds (lib/db/pool.ts gives every query 2): a staff action on up to 5,000 rows, which
  * takes about 0.8 s on an idle machine and was measured at 2.4 s under load (docs/review/evidence/57-import/batch-scale.md).
  */
-async function batchQuery<T extends pg.QueryResultRow>(db: Db, text: string, values: unknown[]) {
-  const client = db instanceof pg.Pool ? await db.connect() : db
+async function batchQuery<T extends pg.QueryResultRow>(
+  db: pg.Pool,
+  text: string,
+  values: unknown[],
+) {
+  const client = await db.connect()
+  let failed: Error | undefined
   try {
     await client.query("begin")
     await client.query("set local statement_timeout = '30s'")
@@ -64,10 +69,11 @@ async function batchQuery<T extends pg.QueryResultRow>(db: Db, text: string, val
     await client.query("commit")
     return result
   } catch (error) {
+    failed = error as Error
     await client.query("rollback").catch(() => {})
     throw error
   } finally {
-    if (client !== db) (client as pg.PoolClient).release()
+    client.release(failed) // a connection a timeout left busy is closed, not reused
   }
 }
 
@@ -76,7 +82,7 @@ async function batchQuery<T extends pg.QueryResultRow>(db: Db, text: string, val
  * longer reads (the editor checks it again); null: the session is refused.
  */
 export async function applyImport(
-  db: Db,
+  db: pg.Pool,
   staff: Account,
   input: {
     bytes: Uint8Array
@@ -119,7 +125,7 @@ export async function applyImport(
 
 /** Rolls a batch back. "gone": no such batch, or it was rolled back already; null: the session is refused. */
 export async function rollbackImport(
-  db: Db,
+  db: pg.Pool,
   staff: Account,
   batch: string,
   reason: string,

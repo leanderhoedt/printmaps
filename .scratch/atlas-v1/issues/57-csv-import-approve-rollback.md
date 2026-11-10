@@ -1,7 +1,7 @@
 # 57: CSV import: approve with provenance and roll back by batch
 
 **Priority:** P0 · **Milestone:** D · Shop participation · **Size:** M
-**Status:** in-progress
+**Status:** done
 **Blocked by:** 25 (Publish, suppress, restore), 52 (CSV import preview)
 **Sources:** FR-036 (approve, source and attribution capture, rollback) · docs/05 listing source requirements · TEST-SEAMS S10
 
@@ -17,22 +17,22 @@
 - Production only: a licensed starter dataset (D-009) for real imports; tests use fixture CSVs. Local adapters, fixtures and tests proceed without it.
 
 ## Acceptance criteria
-- [ ] Approving valid.csv (row 5, a possible duplicate of D01, marked "not a duplicate" by the editor, FR-022) creates six draft listings with provenance; their evidence reads "Imported from {source} · {date}".
-- [ ] Rollback removes or compensates the batch and leaves other data untouched (test).
-- [ ] Approve and rollback are audited.
-- [ ] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
-- [ ] Migrations are reversible or carry a documented rollback; new tables have RLS; `pnpm test:integration` covers the seam.
-- [ ] Every new input is validated on the server, authorised by role and RLS, rate-limited where public, and escaped on output.
-- [ ] A value erased from a listing on request (ticket 92, D-052) is refused for that listing, with a clear reason: `public.is_erased(listing, value)` (integration).
-- [ ] Applying or rolling back an import never restores a value erased on request, nor a point deleted with "town only": a rollback skips those fields and says so (integration).
-- [ ] Applying an import never sets a point on a listing marked "town only" (`location_withheld_at`), and a rollback never restores one deleted that way (integration).
+- [x] Approving valid.csv (row 5, a possible duplicate of D01, marked "not a duplicate" by the editor, FR-022) creates six draft listings with provenance; their evidence reads "Imported from {source} · {date}".
+- [x] Rollback removes or compensates the batch and leaves other data untouched (test).
+- [x] Approve and rollback are audited.
+- [x] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
+- [x] Migrations are reversible or carry a documented rollback; new tables have RLS; `pnpm test:integration` covers the seam.
+- [x] Every new input is validated on the server, authorised by role and RLS, rate-limited where public, and escaped on output.
+- [x] A value erased from a listing on request (ticket 92, D-052) is refused for that listing, with a clear reason: `public.is_erased(listing, value)` (integration).
+- [x] Applying or rolling back an import never restores a value erased on request, nor a point deleted with "town only": a rollback skips those fields and says so (integration).
+- [x] Applying an import never sets a point on a listing marked "town only" (`location_withheld_at`), and a rollback never restores one deleted that way (integration).
 
 ## Verification
 - S10 integration tests.
 - Standard gates (spec.md §6): `pnpm check`; `pnpm test:integration`; `pnpm test:e2e` with axe at 360/390/768/1280/1440 in light and dark and the keyboard path; once 02 has landed, also the WebKit and Firefox journey projects and the first-load JS budget; security tests for every new input and write path (S2/S4); two-axis `/code-review` with no unresolved critical or high finding.
 
 ## Definition of done
-- [ ] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
+- [x] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
@@ -53,3 +53,5 @@
   - Evidence: `tests/integration/import-apply.test.ts` (six drafts with source, licence, acquisition method, allowed use, `imported` evidence and its date, the label; nothing public changed; the audit without values; the duplicate skipped without the mark; invalid.csv's database-only problems skipped with reasons and the rest never sent; another file refused; an OpenStreetMap source refused by the database; a rollback deleting four drafts, suppressing a published one and keeping an owned one, D01 untouched, refused the second time, audited; the batches list; staff with step-up only), `tests/e2e/imports-publishing.spec.ts` (an editor checks valid.csv, ticks row 5, imports six drafts, sees the batch, rolls it back through the confirmation; axe and overflow at 390 and 1440), `db/tests/public_access.test.sql` (the importer's new grants). valid.csv's row 3 point moved 1 km from D12 (it was a proximity candidate by accident).
 - **Review round 1 (Claude, 2026-11-10), spec axis:** one high fixed: publishing (ticket 25) bumps `updated_at`, so every published imported listing counted as touched and a rollback never suppressed one; "edited" now means after the last status change, a rename (a past slug) counts, and the test publishes through `change_listing_status`. Mediums: the approval's error states now show without a preview; the deletion of never-public drafts, where S10 and A-14 say "suppressed", is recorded as ADR-0010 and D-063 for the owner (a kept draft would make each row of a corrected file a duplicate); tests for approving never bringing back an erased value or a point for a town-only listing, even when marked. The "rollback skips those fields and says so" criterion holds by construction: an import never updates an existing listing, and an erasure or a town-only change is an edit, so such a listing is kept and named. Lows: each suppression is audited as ticket 25 audits one, with the batch; the rollback's audit names the ids; the journey sweeps every width in light and dark; the six-drafts criterion names the mark. Hand-off to 58 below.
 - **Hand-off to ticket 58 (Claude, 2026-11-10):** the stale-records queue should list the listings a rollback left for an editor (`import_batches.rollback -> 'kept'`, ids); imported drafts have no `last_checked_at`, so the freshness rule needs one for them (the source's `captured_at`, the date the data was obtained, is the honest default); provenance coverage reads `shops.import_batch_id` → `import_batches.source_id` → `sources`.
+- **Review round 2 (Claude, 2026-11-10):** both axes, no critical or high. Fixed from it: a capability check (even withdrawn) counts as touched; ADR-0010 says what "touched" cannot see (an untraced edit then a publish: suppressed, never lost); the batch call takes a pool only and closes a connection a timeout left busy; a ponytail note on rows that share a name. The standards axis's medium, a file that lists a business twice, is ticket 95 (P0, before launch gate 68): drafts are private and publishing manual, so nothing wrong reaches the public meanwhile.
+- **Landed (Claude, 2026-11-10):** lane `t57-import-apply` (LANE-LOG). Checks on Node 24.14.1: `pnpm check` 0; `pnpm test:integration` 324 passed (34 files) at round 1, and the import tests 13 passed on the final tree; `pnpm test:db` PASS; e2e: the journey (publishing project, every width in light and dark) passed on the final tree; the dry run and the admin pages at 1440 passed after round 1. The batch calls at 5,000 rows: `docs/review/evidence/57-import/batch-scale.md`. ADR-0006: shadcn Checkbox, Button, Textarea, AlertDialog (ConfirmSubmit), the shared FormField and AlertBanner; tokens only; the page a Server Component with one client form.

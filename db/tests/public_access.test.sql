@@ -79,6 +79,7 @@ select results_eq($$
     ('capability_keeper', 'public.shop_memberships', 'shop_id,user_id'),
     ('capability_keeper', 'public.shops', 'id,last_owner_update_at,name,slug'),
     ('capability_keeper', 'public.taxonomy_terms', 'active,id,kind,label,sort'),
+    ('catalogue_importer', 'public.capability_checks', 'shop_id'),
     ('catalogue_importer', 'public.capability_proposals', 'shop_id'),
     ('catalogue_importer', 'public.claims', 'shop_id'),
     ('catalogue_importer', 'public.coverage_areas', 'boundary,country'),

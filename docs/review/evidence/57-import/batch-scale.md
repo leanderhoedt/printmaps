@@ -14,7 +14,7 @@ capability. Run in one transaction that is rolled back; nothing stays. Local Doc
 The first version appended to a jsonb value for every skipped row (quadratic: 2.1 s for 4,775 skips, review round 1);
 skips are now gathered in arrays. Rolling back first took over 2 s because four foreign keys that point at a listing had
 no index (`shops.merged_into`, `submissions.shop_id`, `submissions.hinted_shop_id`, `shop_revisions.shop_id`); 0035
-adds them. Under load the calls still pass the app pool's 2-second statement limit, so `lib/imports/batches.ts` runs
+adds them. Under load the calls exceed the app pool's 2-second statement limit, so `lib/imports/batches.ts` runs
 them with up to 30 seconds in their own transaction (a staff action on up to 5,000 rows); every other query keeps 2.
 
 The script (the rollback variant replaces the second apply with `import_rollback` on the first batch):
