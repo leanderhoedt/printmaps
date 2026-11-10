@@ -2234,3 +2234,14 @@ Content: ticket 92 follow-up, D-059 (owner ruling of 2026-11-09): other personal
 | Review | Three rounds, two axes. Round 1 highs fixed: a value named under "other" stayed in the public email or phone; the restore promise could not be kept. Mediums fixed over rounds 1–3: the specificity and business-word guards (any place, aliases, specialties), town only on hidden listings, a durable mark and minimal audit evidence, FR-052.7 and docs/05, claims and suggestions scrubbed, the restore procedure into a new branch, narrower policies. No critical or high open. |
 | Landed | By `but land t92-other-data --yes` after `but pull --check` |
 
+
+## t37-duplicates
+
+Content: ticket 37 (FR-022, FR-020, FR-049; TEST-SEAMS S2): migration 0028 (`duplicate_finder`); staff-only `duplicate_candidates` and `nomination_duplicates` with reasons (website host, name with a closing legal form set aside, 150 m or the same postal code, same country), never merging; the public form's `duplicate_hint` from `public_shops` only (name in the same place, website in the country, never proximity); the editor's "Possible duplicates" section; `lib/duplicates.ts` for the importer (52).
+
+| Field | Value |
+|---|---|
+| Commits | `943682e` (build), `8c2320e` (review fixes), `e16f7a9` (evidence) |
+| Checks (2026-11-10, Claude, Node 24.14.1, on the workspace with lane t19 applied) | `pnpm typecheck`, `pnpm lint`, `pnpm format:check` 0; `pnpm test` 418 passed, 1 failed in lane t19's file (fixed there, then 28/28); `pnpm test:integration` 278 passed; `tests/integration/duplicates.test.ts` 9 passed after the review fixes; `pnpm test:db` PASS; e2e add-shop and admin (with explore, filters, design-system, api, unified-search) at 1440 light, 390 light, 360 dark plus the WebKit and Firefox journeys: 131 passed, 51 skipped (projects without `@journey`), 1 failed (lane t19's WebKit journey, not this lane's); `pnpm secrets:scan` no leaks, **run right after landing, not before** (259 commits scanned) |
+| Review | Two axes, no critical or high. Mediums fixed: dotted legal forms ("B.V.") missed; the nomination's candidates untested and the editor's row checked only by its heading. Proximity on the editor's page is written down as a limit (a nomination has no point or postal code). Lows fixed: volatility, one end-anchored legal-form list, shared hosts at any subdomain, user parts in hosts, the hint's name match in the same place, the step-up redirect, stale comments, the SSRF hand-off to ticket 64; the per-call scan carries a `ponytail:` note for ticket 52. |
+| Landed | By `but land t37-duplicates --yes` after `but pull --check` (up to date); main `e16f7a9` |
