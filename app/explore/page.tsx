@@ -33,7 +33,13 @@ import {
 } from "@/lib/discovery/query"
 import { getFacetOptions } from "@/lib/discovery/facets"
 import { exploreRobots, NOT_FOR_INDEX } from "@/lib/seo"
-import { getGazetteer, scopeSteps, searchShops, viewCityLevel } from "@/lib/discovery/search"
+import {
+  getGazetteer,
+  placePoint,
+  scopeSteps,
+  searchShops,
+  viewCityLevel,
+} from "@/lib/discovery/search"
 import { ActivityBeacon } from "@/components/activity/activity-beacon"
 import { PHONE, RESULTS_LIST } from "@/lib/map/shell"
 import { mapShops } from "@/lib/map/shops"
@@ -240,6 +246,18 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   const wider =
     view && (leftOut[0] ? zoomToInclude(view, leftOut[0].landAreaKm2) : scaleBox(view, 2))
   const widens = Boolean(view && wider && wider.some((v, i) => v !== view[i]))
+  // Ticket 90 (D-025: a compact search bar with the results at the top): once a search is active (a place, text, a filter
+  // or a map view), the introduction gives way to the search bar on every width. Phones already open on the map (D-026).
+  const searching = Boolean(
+    place ||
+    q ||
+    parsed.placeInput ||
+    view ||
+    parsed.query.inHouse ||
+    FILTER_KEYS.some((key) => parsed.query[key]?.length),
+  )
+  // Ticket 90: an empty scope keeps its geography, the searched place marked on the static plate.
+  const anchorPoint = !shops.length && widen && anchor ? await placePoint(anchor.slug) : null
   const sortNote = !anchor
     ? view && parsed.query.sort !== "name"
       ? m.sortNote.replace("{anchor}", m.viewCentre)
@@ -270,16 +288,21 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
           ...(parsed.query.inHouse ? [["filter_applied", "in_house"] as const] : []),
         ]}
       />
-      {/* Ticket 28: phones open on the map, so the introduction gives way to one row of search and Filters. */}
-      <p className="t-label text-muted-foreground max-md:hidden">{m.eyebrow}</p>
-      <h1 className="t-h1 mt-4 max-md:sr-only">{m.title}</h1>
-      <p className="t-lede mt-4 max-w-reading max-md:hidden">{m.lede}</p>
+      {/* Ticket 28: phones open on the map, so the introduction gives way to one row of search and Filters; ticket 90:
+      on every width once a search is active. The heading stays for screen readers. */}
+      <p className={cn("t-label text-muted-foreground max-md:hidden", searching && "hidden")}>
+        {m.eyebrow}
+      </p>
+      <h1 className={cn("t-h1 mt-4 max-md:sr-only", searching && "sr-only")}>{m.title}</h1>
+      <p className={cn("t-lede mt-4 max-w-reading max-md:hidden", searching && "hidden")}>
+        {m.lede}
+      </p>
       <div className="max-md:flex max-md:flex-wrap max-md:items-end max-md:gap-x-2 max-md:gap-y-3">
         <SearchForm
           // A new search starts the box again from what the link searches, idle.
           key={exploreHref({ ...parsed.query, cursor: undefined })}
           value={q ?? anchor?.name_en ?? parsed.placeInput ?? ""}
-          className="max-md:mt-0 max-md:min-w-0 max-md:flex-1"
+          className={cn("max-md:mt-0 max-md:min-w-0 max-md:flex-1", searching && "mt-0")}
         />
         <div className="mt-6 grid gap-3 max-md:contents">
           <FilterForm
@@ -404,17 +427,9 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                         ]}
                       />
                     </div>
-                    {/* Phones put these after the cards, so the sheet shows the first card (COMPONENT-STATES §3a). */}
+                    {/* Ticket 90: the header is the count, the scope and the sort; the sort note follows the cards on
+                    every width, as on phones (COMPONENT-STATES §3a). */}
                     <div className="mt-2 max-md:hidden">
-                      <p className="max-w-reading t-caption">
-                        {sortNote}{" "}
-                        <Link
-                          href="/methodology#ranking"
-                          className={cn("text-link", underlineLink)}
-                        >
-                          {m.howSorting}
-                        </Link>
-                      </p>
                       <NotOnMap />
                     </div>
                   </>
@@ -456,7 +471,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                     ) : null}
                     <ShownCards className="grid content-start gap-4 md:grid-cols-2 lg:grid-cols-1" />
                     <MorePages />
-                    <div className="md:hidden">
+                    <div>
                       <p className="max-w-reading t-caption">
                         {sortNote}{" "}
                         <Link
@@ -466,7 +481,9 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                           {m.howSorting}
                         </Link>
                       </p>
-                      <NotOnMap />
+                      <div className="md:hidden">
+                        <NotOnMap />
+                      </div>
                     </div>
                   </div>
                 }
@@ -506,15 +523,24 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
             </Button>
           </EmptyPanel>
         ) : widen ? (
-          <EmptyPanel
-            seed="explore-scope"
-            title={m.scopeEmpty.replace("{km}", String(km)).replace("{place}", anchor!.name_en)}
-          >
-            <p>{widen.more}</p>
-            <Button asChild variant="secondary">
-              <Link href={widen.href}>{widen.label}</Link>
-            </Button>
-          </EmptyPanel>
+          // Ticket 90: beside the static plate with the searched place marked, so the scope keeps its geography.
+          <div className="grid gap-6 md:grid-cols-2 md:items-start">
+            <EmptyPanel
+              seed="explore-scope"
+              title={m.scopeEmpty.replace("{km}", String(km)).replace("{place}", anchor!.name_en)}
+            >
+              <p>{widen.more}</p>
+              <Button asChild variant="secondary">
+                <Link href={widen.href}>{widen.label}</Link>
+              </Button>
+            </EmptyPanel>
+            <div
+              data-testid="scope-plate"
+              className="relative h-56 overflow-hidden rounded-lg border border-line bg-(--map-water) max-md:order-first md:h-80"
+            >
+              <AtlasPlate mark={anchorPoint} />
+            </div>
+          </div>
         ) : (
           <NoResults {...clear} />
         )}

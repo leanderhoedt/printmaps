@@ -65,6 +65,18 @@ export async function getGazetteer(): Promise<PlaceNames[]> {
   return places
 }
 
+/** A place's public reference point (the gazetteer's), for marking it on the static plate (ticket 90). */
+export async function placePoint(slug: string): Promise<{ lng: number; lat: number } | null> {
+  "use cache"
+  cacheLife("days")
+  cacheTag("places")
+  const { rows } = await publicDb().query<{ lng: number; lat: number }>(
+    "select lng, lat from public.place_point($1)",
+    [slug],
+  )
+  return rows[0] ?? null
+}
+
 /**
  * What every search function narrows by: term ids per facet, region names, in-house only (ticket 13), and the text
  * (ticket 12), which keeps only the shops whose name or an alias matches.

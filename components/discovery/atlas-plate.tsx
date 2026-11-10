@@ -7,7 +7,8 @@ import { MAP_VIEW } from "@/lib/map/atlas-style"
 
 // The static atlas plate (COMPONENT-STATES §3 "Map loading"): Belgium and its neighbours from the same Natural Earth file
 // the live map draws (public/map/countries.geojson, public domain), in the map tokens. It shows at once, the live map
-// fades in over it, and it stays if the map never loads. Decorative: the list carries the results.
+// fades in over it, and it stays if the map never loads. Decorative: the list carries the results. Ticket 90: beside an
+// empty scope it marks the searched place (`mark`, its reference point); the panel beside it names the place.
 
 type Countries = {
   features: {
@@ -51,7 +52,7 @@ function paths() {
 }
 let cached: ReturnType<typeof paths> | undefined
 
-export function AtlasPlate() {
+export function AtlasPlate({ mark }: { mark?: { lng: number; lat: number } | null }) {
   cached ??= paths()
   return (
     <svg
@@ -68,6 +69,17 @@ export function AtlasPlate() {
           className={c.belgium ? "fill-(--map-land)" : "fill-(--map-land) opacity-70"}
         />
       ))}
+      {mark ? (
+        <g data-mark="place">
+          <circle
+            cx={x(mark.lng)}
+            cy={y(mark.lat)}
+            r="14"
+            className="fill-none stroke-foreground stroke-2"
+          />
+          <circle cx={x(mark.lng)} cy={y(mark.lat)} r="5" className="fill-foreground" />
+        </g>
+      ) : null}
     </svg>
   )
 }
