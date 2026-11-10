@@ -1,7 +1,7 @@
 # 31: Renames, merges and archived listings (308/410)
 
 **Priority:** P0 · **Milestone:** D · Shop participation · **Size:** M
-**Status:** ready-for-agent
+**Status:** done
 **Blocked by:** 25 (Publish, suppress, restore)
 **Sources:** FR-019 (308/410 matrix), FR-035 (merge) · TEST-SEAMS S6 (D16, D20) · docs/03 (`shop_slugs`)
 
