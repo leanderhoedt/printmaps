@@ -151,8 +151,8 @@ export function readFile(bytes: Uint8Array): { records: string[][] } | { problem
   }
   const records = parseCsv(text)
   if (!records) return { problem: "quotes" }
-  if (records[0]!.length > MAX_COLUMNS) return { problem: "wide" }
   if (records.length < 2) return { problem: "empty" }
+  if (records[0]!.length > MAX_COLUMNS) return { problem: "wide" }
   if (records.length - 1 > MAX_ROWS) return { problem: "rows" }
   return { records }
 }

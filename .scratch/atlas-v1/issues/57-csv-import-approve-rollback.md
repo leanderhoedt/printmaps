@@ -44,3 +44,4 @@
   - **Formula cells:** such a row is refused, never staged; nothing to store.
   - **Contact details (D-042):** a listing shows an email or phone only with a recorded permission and its source; an import does not give one. Keep imported contacts hidden (`contact_permission_on` null), or leave them out: a decision for the owner, since docs/05 asks to keep only necessary, justified fields.
   - Reuse `import_check` (one call per batch) for the re-check; it is the catalogue_importer's.
+  - Lengths: the source's limits are zod's (UTF-16 units), the rows' are code points; the SQL re-check counts with `char_length` (code points), so a source text near a limit can differ by an emoji's second unit: check in SQL with the same rule the table's constraints use.

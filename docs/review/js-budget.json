@@ -3,6 +3,7 @@
   "routes": {
     "/design-system": 219051,
     "/explore": 213953,
+    "/admin/imports": 219690,
     "/admin/mfa": 203772,
     "/report/[shopId]": 204810,
     "/dashboard/shops/[id]": 202593,

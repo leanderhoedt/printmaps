@@ -16,10 +16,13 @@ test("an editor checks a CSV file: one problem per bad row, duplicates named, no
   once(info)
   test.setTimeout(240_000)
   const editor = await account("importer")
+  // What an import of these files could have made: their listings and this source (other specs add and remove their own
+  // listings in parallel, so the totals would move).
   const count = async () =>
     (
       await admin.query<{ n: string }>(
-        "select (select count(*) from public.shops) + (select count(*) from public.sources) as n",
+        `select (select count(*) from public.shops where name like 'Demo Import %' or name like 'Demo Invalid %')
+              + (select count(*) from public.sources where name = 'Demo import fixtures') as n`,
       )
     ).rows[0]!.n
   const before = await count()

@@ -34,11 +34,10 @@ type Check = {
   candidates: DuplicateCandidate[]
   postal_ok: boolean | null
   point_problem: "uncovered" | "swapped" | "outside" | null
-  refused: (
+  refused: ({ listing: string } & (
     | { field: "website" | "email" | "phone" | "description" | "postal_code"; reason: "erased" }
     | { field: "point"; reason: "town_only" }
-  )[] &
-    { listing: string }[]
+  ))[]
 }
 
 const countryName = new Intl.DisplayNames(["en"], { type: "region" })

@@ -62,6 +62,8 @@ describe("readFile", () => {
     expect(readFile(new Uint8Array(MAX_BYTES + 1).fill(65))).toEqual({ problem: "size" })
     expect(readFile(new Uint8Array([0x6e, 0xff, 0x0a]))).toEqual({ problem: "encoding" })
     expect(readFile(enc("name\n"))).toEqual({ problem: "empty" })
+    for (const blank of ["\n", ",,,\n", "\uFEFF\n"])
+      expect(readFile(enc(blank))).toEqual({ problem: "empty" })
     expect(readFile(enc(`name\n${"A\n".repeat(5001)}`))).toEqual({ problem: "rows" })
     expect(
       readFile(enc(`${Array.from({ length: 51 }, (_, i) => `c${i}`).join(",")}\nA\n`)),

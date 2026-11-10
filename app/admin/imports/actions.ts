@@ -31,11 +31,9 @@ export type PreviewState = {
   preview?: Preview
 }
 
-const form = z.object({
-  file: z.instanceof(File).optional(),
-  /** The header row the mapping was chosen for, so it is never applied to another file's columns. */
-  headers: z.string().max(20_000).optional(),
-})
+const file = z.instanceof(File).optional()
+/** The header row the mapping was chosen for, so it is never applied to another file's columns. */
+const headerRow = z.string().max(110_000).optional() // 50 columns of up to 2,048 characters, as JSON
 const column = z
   .union([
     z.literal(""),
@@ -61,16 +59,17 @@ export async function checkImport(_: PreviewState, data: FormData): Promise<Prev
     Object.fromEntries(SOURCE_FIELDS.map((f) => [f, data.get(f) ?? undefined])),
     today(),
   )
-  const input = form.safeParse({
-    file: data.get("file") ?? undefined,
-    headers: data.get("headers") ?? undefined,
-  }).data
+  // Apart, so a mapping that does not parse never drops the file.
+  const input = {
+    file: file.safeParse(data.get("file") ?? undefined).data,
+    headers: headerRow.safeParse(data.get("headers") ?? undefined).data,
+  }
   const picked = columns.safeParse(
     Object.fromEntries(IMPORT_FIELDS.map((f) => [f, data.get(`map.${f}`) ?? undefined])),
   ).data
-  const bytes = input?.file ? new Uint8Array(await input.file.arrayBuffer()) : new Uint8Array()
+  const bytes = input.file ? new Uint8Array(await input.file.arrayBuffer()) : new Uint8Array()
   const chosen = (headers: string[]): Mapping | null =>
-    picked && input?.headers === JSON.stringify(headers)
+    picked && input.headers === JSON.stringify(headers)
       ? (Object.fromEntries(
           IMPORT_FIELDS.map((f) => {
             const value = picked[f]
@@ -92,8 +91,9 @@ export async function checkImport(_: PreviewState, data: FormData): Promise<Prev
       terms,
     })
   } catch (error) {
-    // The error's code only: a database message can echo a row's value.
-    console.error("Import check failed:", (error as { code?: string }).code ?? "no code")
+    // The error's kind and code only: a database message can echo a row's value.
+    const { name, code } = error as { name?: string; code?: string }
+    console.error("Import check failed:", name ?? "error", code ?? "no code")
     return { status: "unavailable", invalidSource: invalid }
   }
   if (!preview) redirect("/admin/mfa")
