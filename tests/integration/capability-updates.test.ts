@@ -10,7 +10,7 @@ import {
   staffCapabilityProposals,
   withdrawCapabilityCheck,
 } from "../../lib/capability-updates"
-import type { Actor } from "../../lib/listings"
+import { mergeListing, type Actor } from "../../lib/listings"
 import { testDb } from "../support/db"
 import { staffSession } from "../support/staff-session"
 
@@ -126,9 +126,9 @@ describe("an owner's capability update (scenario 6)", () => {
     const [proposal] = (await staffCapabilityProposals(app, editor))!.filter(
       (p) => p.shopId === shop,
     )
-    expect(await decideCapabilityProposal(app, editor, proposal!.id, "approved", REASON)).toBe(
-      "done",
-    )
+    expect(
+      (await decideCapabilityProposal(app, editor, proposal!.id, "approved", REASON)).outcome,
+    ).toBe("done")
     expect(await publicRows()).toEqual([
       {
         term_id: "digital",
@@ -165,9 +165,9 @@ describe("an owner's capability update (scenario 6)", () => {
       [shop],
     )
     expect(listing!.day).toBe(today)
-    expect(await decideCapabilityProposal(app, editor, proposal!.id, "rejected", REASON)).toBe(
-      "conflict",
-    )
+    expect(
+      (await decideCapabilityProposal(app, editor, proposal!.id, "rejected", REASON)).outcome,
+    ).toBe("conflict")
   })
 
   it("a stranger to the queue cannot decide; a rejection changes nothing", async () => {
@@ -176,13 +176,15 @@ describe("an owner's capability update (scenario 6)", () => {
       (p) => p.shopId === shop,
     )
     expect(
-      await decideCapabilityProposal(
-        app,
-        { ...editor, sessionToken: "forged" },
-        proposal!.id,
-        "approved",
-        REASON,
-      ),
+      (
+        await decideCapabilityProposal(
+          app,
+          { ...editor, sessionToken: "forged" },
+          proposal!.id,
+          "approved",
+          REASON,
+        )
+      ).outcome,
     ).toBe("refused")
     expect(await staffCapabilityProposals(app, owner)).toBeNull()
     const before = await publicRows()
@@ -194,7 +196,7 @@ describe("an owner's capability update (scenario 6)", () => {
         "rejected",
         "Not what the website says",
       ),
-    ).toBe("done")
+    ).toEqual({ outcome: "done", shop })
     expect(await publicRows()).toEqual(before)
   })
 
@@ -214,10 +216,26 @@ describe("an editor's documented check", () => {
       [shop, SOURCE],
     )
     expect(
-      await checkCapability(app, editor, shop, "binding", "http://localhost/evidence", ""),
+      await checkCapability(
+        app,
+        editor,
+        shop,
+        "binding",
+        "outsourced",
+        "http://localhost/evidence",
+        "",
+      ),
     ).toBe("invalid")
     expect(
-      await checkCapability(app, editor, shop, "die_cutting", "https://example.com/a", ""),
+      await checkCapability(
+        app,
+        editor,
+        shop,
+        "die_cutting",
+        "in_house",
+        "https://example.com/a",
+        "",
+      ),
     ).toBe(
       "invalid", // the listing has no die cutting
     )
@@ -227,6 +245,7 @@ describe("an editor's documented check", () => {
         editor,
         shop,
         "binding",
+        "outsourced",
         "https://example.com/brochure.pdf",
         "Page 4",
       ),
@@ -242,9 +261,17 @@ describe("an editor's documented check", () => {
       url: "https://example.com/brochure.pdf",
       note: "Page 4",
     })
-    expect(await checkCapability(app, editor, shop, "binding", "https://example.com/b", "")).toBe(
-      "conflict",
-    )
+    expect(
+      await checkCapability(
+        app,
+        editor,
+        shop,
+        "binding",
+        "outsourced",
+        "https://example.com/b",
+        "",
+      ),
+    ).toBe("conflict")
     expect(await staffCapabilities(app, owner, shop)).toBeNull()
     expect(
       await withdrawCapabilityCheck(app, editor, shop, "binding", "The brochure is out of date"),
@@ -266,16 +293,16 @@ describe("an editor's documented check", () => {
   })
 
   it("ends when the owner's approved change replaces what was checked", async () => {
-    expect(await checkCapability(app, editor, shop, "foil", "https://example.com/foil", "")).toBe(
-      "done",
-    )
+    expect(
+      await checkCapability(app, editor, shop, "foil", "in_house", "https://example.com/foil", ""),
+    ).toBe("done")
     expect(await proposeCapabilities(app, owner, shop, { foil: "outsourced" })).toBe("sent")
     const [proposal] = (await staffCapabilityProposals(app, editor))!.filter(
       (p) => p.shopId === shop,
     )
-    expect(await decideCapabilityProposal(app, editor, proposal!.id, "approved", REASON)).toBe(
-      "done",
-    )
+    expect(
+      (await decideCapabilityProposal(app, editor, proposal!.id, "approved", REASON)).outcome,
+    ).toBe("done")
     expect((await publicRows()).find((r) => r.term_id === "foil")).toMatchObject({
       provision: "outsourced",
       evidence_level: "owner_declared",
@@ -285,5 +312,138 @@ describe("an editor's documented check", () => {
       [shop],
     )
     expect(check!.withdrawn_reason).toBe("Superseded by an owner update")
+  })
+
+  it("checks only the provision the editor saw; check and withdrawal are revisions", async () => {
+    await db.asAdmin(
+      `insert into public.shop_capabilities (shop_id, term_id, provision, evidence_level, confirmed_at)
+       values ($1, 'die_cutting', 'outsourced', 'owner_declared', '2026-09-20')`,
+      [shop],
+    )
+    expect(
+      await checkCapability(
+        app,
+        editor,
+        shop,
+        "die_cutting",
+        "in_house",
+        "https://example.com/d",
+        "",
+      ),
+    ).toBe("conflict") // another editor's approval changed it meanwhile
+    expect(
+      await checkCapability(
+        app,
+        editor,
+        shop,
+        "die_cutting",
+        "outsourced",
+        "https://example.com/d",
+        "",
+      ),
+    ).toBe("done")
+    expect(await withdrawCapabilityCheck(app, editor, shop, "die_cutting", "Wrong page")).toBe(
+      "done",
+    )
+    const revisions = await db.asAdmin<{ before: string; after: string }>(
+      `select before, after from public.shop_revisions where shop_id = $1 and field = 'capability'
+       and before like 'die_cutting%' order by id`,
+      [shop],
+    )
+    expect(revisions).toEqual([
+      {
+        before: "die_cutting: outsourced (owner_declared, 2026-09-20)",
+        after: `die_cutting: outsourced (editor_verified, ${today})`,
+      },
+      {
+        before: `die_cutting: outsourced (editor_verified, ${today})`,
+        after: "die_cutting: outsourced (owner_declared, 2026-09-20)",
+      },
+    ])
+  })
+
+  it("a check made before evidence was kept cannot be withdrawn exactly: unrecorded", async () => {
+    await db.asAdmin(
+      `update public.shop_capabilities set evidence_level = 'editor_verified'
+       where shop_id = $1 and term_id = 'die_cutting'`,
+      [shop],
+    )
+    expect(await withdrawCapabilityCheck(app, editor, shop, "die_cutting", "Out of date")).toBe(
+      "unrecorded",
+    )
+  })
+})
+
+describe("an update whose author has gone, or has been replaced", () => {
+  it("leaves the queue when the author no longer manages the listing, and answers stale", async () => {
+    expect(await proposeCapabilities(app, owner, shop, { foil: "unknown" })).toBe("sent")
+    const [proposal] = (await staffCapabilityProposals(app, editor))!.filter(
+      (p) => p.shopId === shop,
+    )
+    await db.asAdmin("delete from public.shop_memberships where shop_id = $1 and user_id = $2", [
+      shop,
+      OWNER1,
+    ])
+    expect((await staffCapabilityProposals(app, editor))!.some((p) => p.shopId === shop)).toBe(
+      false,
+    )
+    expect(await decideCapabilityProposal(app, editor, proposal!.id, "approved", REASON)).toEqual({
+      outcome: "stale",
+      shop,
+    })
+    await db.asAdmin(
+      "insert into public.shop_memberships (shop_id, user_id, granted_by) values ($1, $2, 'test')",
+      [shop, OWNER1],
+    )
+  })
+
+  it("a replaced update is a new one: the editor's older page gets a conflict", async () => {
+    expect(await proposeCapabilities(app, owner, shop, { foil: "unknown" })).toBe("sent")
+    const [older] = (await staffCapabilityProposals(app, editor))!.filter((p) => p.shopId === shop)
+    expect(await proposeCapabilities(app, owner, shop, { foil: "in_house", binding: null })).toBe(
+      "sent",
+    )
+    expect(
+      (await decideCapabilityProposal(app, editor, older!.id, "approved", REASON)).outcome,
+    ).toBe("conflict")
+    const [newer] = (await staffCapabilityProposals(app, editor))!.filter((p) => p.shopId === shop)
+    expect(newer!.id).not.toBe(older!.id)
+    expect(newer!.changes).toEqual({ foil: "in_house", binding: null })
+  })
+
+  it("a check follows its capability when a merge moves it, and can still be withdrawn there", async () => {
+    const [dup] = await db.asAdmin<{ id: string; slug: string }>(
+      `insert into public.shops (slug, name, place_id, location_precision, listing_status)
+       values ($1, 'Capability Merge Dup', $2, 'city', 'published') returning id, slug`,
+      [`${run}-dup`, GHENT],
+    )
+    await db.asAdmin(
+      `insert into public.shop_capabilities (shop_id, term_id, provision, evidence_level, confirmed_at)
+       values ($1, 'offset_web', 'in_house', 'owner_declared', '2026-09-01')`,
+      [dup!.id],
+    )
+    expect(
+      await checkCapability(
+        app,
+        editor,
+        dup!.id,
+        "offset_web",
+        "in_house",
+        "https://example.com/w",
+        "",
+      ),
+    ).toBe("done")
+    const [kept] = await db.asAdmin<{ slug: string }>(
+      "select slug from public.shops where id = $1",
+      [shop],
+    )
+    await db.asAdmin("delete from public.capability_proposals where shop_id = $1", [shop])
+    expect(
+      (await mergeListing(app, editor, dup!.id, "published", kept!.slug, REASON)).outcome,
+    ).toBe("done")
+    expect(await withdrawCapabilityCheck(app, editor, shop, "offset_web", "Wrong shop")).toBe(
+      "done",
+    )
+    await db.asAdmin("delete from public.shops where id = $1", [dup!.id])
   })
 })

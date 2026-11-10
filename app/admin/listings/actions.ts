@@ -218,6 +218,7 @@ const capability = z.discriminatedUnion("kind", [
     kind: z.literal("check"),
     shop: z.uuid(),
     term: z.string().regex(/^[a-z0-9_]{1,64}$/),
+    seen: z.enum(ENUMS.provision),
     evidence: z.string().trim().min(1).max(2048),
     note: z.string().trim().max(500).default(""),
   }),
@@ -244,23 +245,34 @@ export async function capabilityAction(form: FormData) {
   if (!parsed.success) redirect(shop ? `/admin/listings/${shop}?error=invalid` : "/admin/listings")
   const p = parsed.data
   const actor = { userId: user.id, sessionToken }
-  const result =
+  const { outcome, shop: changed = p.shop } =
     p.kind === "check"
-      ? await checkCapability(appDb(), actor, p.shop, p.term, p.evidence, p.note)
+      ? {
+          outcome: await checkCapability(
+            appDb(),
+            actor,
+            p.shop,
+            p.term,
+            p.seen,
+            p.evidence,
+            p.note,
+          ),
+        }
       : p.kind === "withdraw"
-        ? await withdrawCapabilityCheck(appDb(), actor, p.shop, p.term, p.reason)
+        ? { outcome: await withdrawCapabilityCheck(appDb(), actor, p.shop, p.term, p.reason) }
         : await decideCapabilityProposal(appDb(), actor, p.proposal, p.decision, p.reason)
-  if (result === "done") for (const tag of publicTags(p.shop)) updateTag(tag)
-  const done =
-    p.kind === "decide"
-      ? p.decision === "approved"
-        ? "capabilitiesApproved"
-        : "capabilitiesRejected"
-      : p.kind === "check"
-        ? "checked"
-        : "withdrawn"
+  // The listing the database changed: a proposal's own, whatever the form said.
+  if (outcome === "done") for (const tag of publicTags(changed)) updateTag(tag)
+  const done = {
+    check: "checked",
+    withdraw: "withdrawn",
+    decide:
+      p.kind === "decide" && p.decision === "rejected"
+        ? "capabilitiesRejected"
+        : "capabilitiesApproved",
+  }[p.kind]
   // A check the database refuses names what to fix: the evidence link or the note, or one already in place.
   const error =
-    p.kind === "check" && result !== "done" && result !== "refused" ? "evidence" : result
-  redirect(`/admin/listings/${p.shop}?${result === "done" ? `done=${done}` : `error=${error}`}`)
+    p.kind === "check" && outcome !== "done" && outcome !== "refused" ? "evidence" : outcome
+  redirect(`/admin/listings/${changed}?${outcome === "done" ? `done=${done}` : `error=${error}`}`)
 }

@@ -62,8 +62,8 @@ test(
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(shop.name)
       // Ticket 56: the e2e build has no PREPTA URL, so no panel, though its wording is approved (TEST-SEAMS S8, D-050).
       await expect(page.getByText("Free artwork check by PREPTA")).toHaveCount(0)
-      // Every field says it is reviewed before it is published.
-      await expect(page.getByText("Reviewed before it’s published")).toHaveCount(4)
+      // Every field, and what the shop makes (ticket 51), says it is reviewed before it is published.
+      await expect(page.getByText("Reviewed before it’s published")).toHaveCount(5)
       await expectAccessible(page)
       await expectNoOverflow(page)
 

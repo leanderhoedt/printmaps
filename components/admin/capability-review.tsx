@@ -88,75 +88,79 @@ export function CapabilityReview({
       {capabilities.length ? (
         <ul className="mt-6 grid gap-6">
           {capabilities.map((c) => (
-            <li key={c.termId} className="grid gap-3 border-t border-line pt-6">
-              <p className="font-semibold break-words">
-                {c.label}
-                {c.active ? null : (
-                  <span className="t-caption ml-2 font-normal">{m.capabilityInactive}</span>
-                )}
-              </p>
-              <p className="text-(length:--fs-small)">
-                {format(m.capabilityLine, {
-                  provision: provisionLabel(c.provision),
-                  evidence: `${evidenceKind({ ...c, sourceName: null })} · ${formatDate(c.confirmedAt)}`,
-                })}
-              </p>
-              {c.check ? (
-                <>
-                  <p className="text-(length:--fs-small) break-words">
-                    {m.checkedAgainst}{" "}
-                    {safeExternalUrl(c.check.url) ? (
-                      <a
-                        href={safeExternalUrl(c.check.url)!}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={cn("text-link", underlineLink)}
-                      >
-                        {c.check.url}
-                      </a>
-                    ) : (
-                      c.check.url
-                    )}
-                    {c.check.note ? ` · ${c.check.note}` : null}
-                  </p>
+            <li key={c.termId} className="border-t border-line pt-6">
+              {/* The term names its controls: every capability has the same ones. */}
+              <fieldset className="grid gap-3">
+                <legend className="font-semibold break-words">
+                  {c.label}
+                  {c.active ? null : (
+                    <span className="t-caption ml-2 font-normal">{m.capabilityInactive}</span>
+                  )}
+                </legend>
+                <p className="text-(length:--fs-small)">
+                  {format(m.capabilityLine, {
+                    provision: provisionLabel(c.provision),
+                    evidence: `${evidenceKind({ ...c, sourceName: null })} · ${formatDate(c.confirmedAt)}`,
+                  })}
+                </p>
+                {c.check ? (
+                  <>
+                    <p className="text-(length:--fs-small) break-words">
+                      {m.checkedAgainst}{" "}
+                      {safeExternalUrl(c.check.url) ? (
+                        <a
+                          href={safeExternalUrl(c.check.url)!}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={cn("text-link", underlineLink)}
+                        >
+                          {c.check.url}
+                        </a>
+                      ) : (
+                        c.check.url
+                      )}
+                      {c.check.note ? ` · ${c.check.note}` : null}
+                    </p>
+                    <form action={action} className="grid gap-4">
+                      <input type="hidden" name="kind" value="withdraw" />
+                      <input type="hidden" name="shop" value={shop} />
+                      <input type="hidden" name="term" value={c.termId} />
+                      <Reason id={`withdraw-${c.termId}-reason`} />
+                      <Button type="submit" variant="secondary" className="justify-self-start">
+                        {m.withdrawCheck}
+                      </Button>
+                    </form>
+                  </>
+                ) : (
                   <form action={action} className="grid gap-4">
-                    <input type="hidden" name="kind" value="withdraw" />
+                    <input type="hidden" name="kind" value="check" />
+                    <input type="hidden" name="seen" value={c.provision} />
                     <input type="hidden" name="shop" value={shop} />
                     <input type="hidden" name="term" value={c.termId} />
-                    <Reason id={`withdraw-${c.termId}-reason`} />
+                    <div className="grid gap-2">
+                      <Label htmlFor={`check-${c.termId}-evidence`}>{m.evidenceLabel}</Label>
+                      <Input
+                        id={`check-${c.termId}-evidence`}
+                        name="evidence"
+                        type="url"
+                        required
+                        maxLength={2048}
+                        aria-describedby={`check-${c.termId}-help`}
+                      />
+                      <p id={`check-${c.termId}-help`} className="t-caption">
+                        {m.evidenceHelp}
+                      </p>
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor={`check-${c.termId}-note`}>{m.noteLabel}</Label>
+                      <Input id={`check-${c.termId}-note`} name="note" maxLength={500} />
+                    </div>
                     <Button type="submit" variant="secondary" className="justify-self-start">
-                      {m.withdrawCheck}
+                      {m.checkCapability}
                     </Button>
                   </form>
-                </>
-              ) : (
-                <form action={action} className="grid gap-4">
-                  <input type="hidden" name="kind" value="check" />
-                  <input type="hidden" name="shop" value={shop} />
-                  <input type="hidden" name="term" value={c.termId} />
-                  <div className="grid gap-2">
-                    <Label htmlFor={`check-${c.termId}-evidence`}>{m.evidenceLabel}</Label>
-                    <Input
-                      id={`check-${c.termId}-evidence`}
-                      name="evidence"
-                      type="url"
-                      required
-                      maxLength={2048}
-                      aria-describedby={`check-${c.termId}-help`}
-                    />
-                    <p id={`check-${c.termId}-help`} className="t-caption">
-                      {m.evidenceHelp}
-                    </p>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor={`check-${c.termId}-note`}>{m.noteLabel}</Label>
-                    <Input id={`check-${c.termId}-note`} name="note" maxLength={500} />
-                  </div>
-                  <Button type="submit" variant="secondary" className="justify-self-start">
-                    {m.checkCapability}
-                  </Button>
-                </form>
-              )}
+                )}
+              </fieldset>
             </li>
           ))}
         </ul>

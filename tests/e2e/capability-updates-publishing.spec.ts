@@ -7,8 +7,9 @@ import { enrol, staffAccounts } from "./staff"
 // an editor and read 'Owner reported'; add an editor check"). On a published listing made for this test: its owner
 // updates what it makes, which the profile does not show before an editor approves it; after approval it reads "Owner
 // reported" with today's date, never "Editor checked"; an editor's check against evidence makes it "Editor checked" and
-// counts it as reviewed; withdrawing the check puts the label back. It publishes changes, so it runs in the
-// `publishing` project, and deletes what it made.
+// counts it as reviewed; withdrawing the check puts the label back. The claim that makes the owner (scenario 6's first
+// step) is tickets 33 and 39's (claims e2e); here the membership is given directly. It publishes changes, so it runs in
+// the `publishing` project, and deletes what it made.
 const DOMAIN = "capability-e2e.example.test"
 const { admin, account, end } = staffAccounts(DOMAIN)
 const stamp = Date.now()
@@ -73,6 +74,7 @@ test("an owner's capability update reads Owner reported after approval; only an 
   // The editor approves it: Owner reported, today, never Editor checked.
   const editor = await account("checker")
   cleanups.push(editor.remove)
+  await page.context().clearCookies() // the owner signs out; the editor signs in
   await signInByMail(page, editor.email)
   await page.goto("/admin/mfa")
   await enrol(page)

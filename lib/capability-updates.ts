@@ -3,6 +3,7 @@ import "server-only"
 import type { Account } from "@/lib/claims"
 import type { Db } from "@/lib/db/pool"
 import type { Enum } from "@/lib/db/types"
+import { refusal } from "@/lib/listings"
 
 /*
  * Ticket 51 (FR-026, FR-029, FR-015; spec §8 scenario 6; D-016): owners propose what they make and whether in-house;
@@ -39,11 +40,6 @@ export type StaffCapability = HeldCapability & {
 }
 
 const code = (error: unknown) => (error as { code?: string }).code
-function refusal(error: unknown): "refused" | "invalid" {
-  if (code(error) === "42501") return "refused"
-  if (code(error) === "22023") return "invalid"
-  throw error
-}
 async function refusedAsNull<T>(run: Promise<T>): Promise<T | null> {
   try {
     return await run
@@ -107,22 +103,31 @@ export const staffCapabilityProposals = (db: Db, staff: Account) =>
       .then((r) => r.rows),
   )
 
-/** Approves (as "Owner reported", today) or rejects an owner's proposal, with a reason. */
+/**
+ * Approves (as "Owner reported", dated when the owner sent it) or rejects an owner's proposal, with a reason. stale: its
+ * author no longer manages the listing. `shop` is the proposal's listing, whose tags a done decision expires.
+ */
 export async function decideCapabilityProposal(
   db: Db,
   staff: Account,
   proposal: string,
   decision: "approved" | "rejected",
   reason: string,
-): Promise<CapabilityOutcome> {
+): Promise<{ outcome: CapabilityOutcome | "stale"; shop?: string }> {
   try {
-    const { rows } = await db.query<{ outcome: "done" | "conflict" }>(
-      "select public.decide_capability_proposal($1, $2, $3, $4, $5) as outcome",
-      [staff.userId, staff.sessionToken, proposal, decision, reason],
-    )
-    return rows[0]!.outcome
+    const { rows } = await db.query<{
+      outcome: "done" | "conflict" | "stale"
+      shop: string | null
+    }>("select outcome, shop from public.decide_capability_proposal($1, $2, $3, $4, $5)", [
+      staff.userId,
+      staff.sessionToken,
+      proposal,
+      decision,
+      reason,
+    ])
+    return { outcome: rows[0]!.outcome, shop: rows[0]!.shop ?? undefined }
   } catch (error) {
-    return refusal(error)
+    return { outcome: refusal(error) }
   }
 }
 
@@ -150,19 +155,23 @@ export const staffCapabilities = (db: Db, staff: Account, shop: string) =>
       ),
   )
 
-/** An editor's check against documented evidence (a public web address): "Editor checked", today. */
+/**
+ * An editor's check, against documented evidence (a public web address), of the provision they saw: "Editor checked",
+ * today. conflict: already checked, or the provision changed meanwhile.
+ */
 export async function checkCapability(
   db: Db,
   staff: Account,
   shop: string,
   term: string,
+  seen: Provision,
   evidence: string,
   note: string,
 ): Promise<CapabilityOutcome> {
   try {
     const { rows } = await db.query<{ outcome: "done" | "conflict" }>(
-      "select public.check_capability($1, $2, $3, $4, $5, $6) as outcome",
-      [staff.userId, staff.sessionToken, shop, term, evidence, note],
+      "select public.check_capability($1, $2, $3, $4, $5, $6, $7) as outcome",
+      [staff.userId, staff.sessionToken, shop, term, seen, evidence, note],
     )
     return rows[0]!.outcome
   } catch (error) {
@@ -170,16 +179,19 @@ export async function checkCapability(
   }
 }
 
-/** Withdraws the check, with a reason: the capability is again as it was before it. */
+/**
+ * Withdraws the check, with a reason: the capability is again as it was before it. unrecorded: a check made before
+ * evidence was kept (the demo fixtures), which cannot be undone exactly.
+ */
 export async function withdrawCapabilityCheck(
   db: Db,
   staff: Account,
   shop: string,
   term: string,
   reason: string,
-): Promise<CapabilityOutcome> {
+): Promise<CapabilityOutcome | "unrecorded"> {
   try {
-    const { rows } = await db.query<{ outcome: "done" | "conflict" }>(
+    const { rows } = await db.query<{ outcome: "done" | "conflict" | "unrecorded" }>(
       "select public.withdraw_capability_check($1, $2, $3, $4, $5) as outcome",
       [staff.userId, staff.sessionToken, shop, term, reason],
     )

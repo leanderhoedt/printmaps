@@ -50,7 +50,7 @@ export type StaffListing = {
 }
 
 /** A database refusal as an outcome: not staff, or no such change; anything else is a failure. */
-function refusal(error: unknown): "refused" | "invalid" {
+export function refusal(error: unknown): "refused" | "invalid" {
   const code = (error as { code?: string }).code
   if (code === "42501") return "refused"
   if (code === "22023") return "invalid"

@@ -88,7 +88,7 @@
   "removalSent": "Your request was sent. An editor will check it.",
   "removalError": "Say why in at least 10 and at most 1,000 characters.",
   "capabilitiesTitle": "What you make",
-  "capabilitiesHelp": "Choose, for each process and finishing, whether you do it in-house, outsource it, or don't offer it. An editor reviews your update before it is published; then it shows as “Owner reported” with the date. Only an editor's check against documented evidence shows as “Editor checked”.",
+  "capabilitiesHelp": "Choose, for each process, product and finishing, whether you do it in-house, outsource it, or don't offer it. An editor reviews your update before it is published; then it shows as “Owner reported” with the date. Only an editor's check against documented evidence shows as “Editor checked”.",
   "capabilityChoices": {
     "none": "Not offered",
     "in_house": "In-house",

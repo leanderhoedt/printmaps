@@ -131,6 +131,7 @@ describe("a personal-data export (FR-052.6)", () => {
         "account",
         "activity",
         "audit_trail",
+        "capability_updates",
         "claims",
         "email_address",
         "erased_on_request",
