@@ -28,6 +28,9 @@ for (const [what, link] of [
     const top = (await firstCard(page).boundingBox())!.y
     expect(top, `${link} at ${width}`).toBeLessThan(page.viewportSize()!.height)
     await expect(firstCard(page).getByRole("heading", { level: 3 })).toBeInViewport({ ratio: 1 })
+    // The sort note stays in the results header, above the cards (COPY §5: never by payment).
+    const note = page.getByText(/^Sorted by .*never by payment\./).filter({ visible: true })
+    expect((await note.boundingBox())!.y).toBeLessThan(top)
     // The introduction gave way to the search bar; the page keeps its heading for screen readers.
     await expect(page.getByText(LEDE)).toBeHidden()
     await expect(page.getByRole("heading", { level: 1 })).toHaveClass(SR_ONLY)
@@ -49,5 +52,8 @@ test("without a search the introduction stays (desktop and tablet)", async ({ pa
 test("phones keep the map first after a search (D-026)", async ({ page }, info) => {
   test.skip(!isPhone(info), "the phone shell")
   await page.goto("/explore?place=ghent")
-  await expect(page.getByRole("region", { name: "Map of these results" })).toBeVisible()
+  const map = page.getByRole("region", { name: "Map of these results" })
+  await expect(map).toBeInViewport()
+  // The map fills the screen behind the sheet, from the top, before any card.
+  expect((await map.boundingBox())!.y).toBeLessThan((await firstCard(page).boundingBox())!.y)
 })

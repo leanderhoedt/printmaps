@@ -422,9 +422,18 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                         ]}
                       />
                     </div>
-                    {/* Ticket 90: the header is the count, the scope and the sort; the sort note follows the cards on
-                    every width, as on phones (COMPONENT-STATES §3a). */}
+                    {/* Phones put these after the cards, so the sheet shows the first card (COMPONENT-STATES §3a). The
+                    note stays in the header elsewhere (COPY §5: never by payment, beside the results). */}
                     <div className="mt-2 max-md:hidden">
+                      <p className="max-w-reading t-caption">
+                        {sortNote}{" "}
+                        <Link
+                          href="/methodology#ranking"
+                          className={cn("text-link", underlineLink)}
+                        >
+                          {m.howSorting}
+                        </Link>
+                      </p>
                       <NotOnMap />
                     </div>
                   </>
@@ -466,7 +475,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                     ) : null}
                     <ShownCards className="grid content-start gap-4 md:grid-cols-2 lg:grid-cols-1" />
                     <MorePages />
-                    <div>
+                    <div className="md:hidden">
                       <p className="max-w-reading t-caption">
                         {sortNote}{" "}
                         <Link
@@ -476,9 +485,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                           {m.howSorting}
                         </Link>
                       </p>
-                      <div className="md:hidden">
-                        <NotOnMap />
-                      </div>
+                      <NotOnMap />
                     </div>
                   </div>
                 }
