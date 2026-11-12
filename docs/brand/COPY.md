@@ -36,7 +36,10 @@ Within 3 seconds a visitor must know: **you can find print shops here, by place 
 | Count (records exist, FR-003) | `{n} print shops mapped in {region} · last updated {date}` |
 | Count (no records) | Building the atlas, one shop at a time. |
 | Coverage honesty | We're starting in Belgium. Help us map what we're missing. **Add a shop** |
-| Editorial line (secondary, not H1) | Great print starts with the right people. |
+| Editorial line (secondary, not H1) | Great print starts with the right people. *(Not on the page, as in the approved prototype; ticket 23.)* |
+| Start with a city *(validation set, D-025)* | Start with a city · each place with its count of published shops, linking to its place page |
+| Map preview *(ticket 23)* | Panel **In this view** (§5's sheet title) with "{n} shops match in this view" and "Show all {n}"; plate caption `PLATE 01 — BELGIUM · 50.50° N 4.47° E` *(validation set)* |
+| How the atlas works *(validation set, D-025)* | **How the atlas works** "Listings are free, sorted by relevance, distance and name, and never by payment or by whether a shop uses PREPTA." · **Free to use, free to be listed.** "No account to explore. No paid placement, no sponsored badges." · **Every capability shows its source.** "Owner reported, imported or editor checked — always with a date. In-house is shown separately from outsourced." · **Know a shop we missed?** "Nominations are free and moderated." Add a shop · For shop owners |
 
 ## 4. Navigation and footer
 - Nav: **Explore** · **About** · **Add a shop** · **For shop owners** (sign in). **Stories** appears only when editorial content exists.

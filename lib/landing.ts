@@ -35,8 +35,9 @@ export async function landingFacts(facets: FacetOptions): Promise<LandingFacts> 
        from public.public_shops where country = 'BE'`,
     ),
     publicDb().query<{ id: string; shops: number }>(
-      `select term_id as id, count(distinct shop_id)::int as shops
-       from public.public_shop_capabilities where kind = 'process' group by term_id`,
+      `select c.term_id as id, count(distinct c.shop_id)::int as shops
+       from public.public_shop_capabilities c join public.public_shops s on s.id = c.shop_id
+       where c.kind = 'process' and s.country = 'BE' group by c.term_id`,
     ),
     publicDb().query<{ slug: string; name: string; country: string; shops: number }>(
       `select p.slug, p.name_en as name, p.country, count(*)::int as shops

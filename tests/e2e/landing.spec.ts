@@ -85,7 +85,7 @@ test("search, a process and a place lead into the atlas", async ({ page }, info)
   const box = page.getByRole("combobox", { name: "Search a city, print shop or specialty" })
   // The suggestions lie over the page, nothing on top of them (the map follows the hero on phones).
   await box.fill("Gen")
-  const option = page.getByRole("option").first()
+  const option = page.getByRole("option").last()
   await expect(option).toBeVisible()
   const covered = await option.evaluate((el) => {
     const r = el.getBoundingClientRect()

@@ -45,7 +45,7 @@ export function ExploreMap({ query }: { query: DiscoveryQuery }) {
     [follow, query, router],
   )
   return (
-    <MapSlot shops={shops.length} unavailableBody={t.unavailableBody}>
+    <MapSlot count={shops.length} unavailableBody={t.unavailableBody}>
       {({ onState, ready }) => (
         <>
           <AtlasMap shops={shops} view={query.bbox} onState={onState} onMove={onMove} />

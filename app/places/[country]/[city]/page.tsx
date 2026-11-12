@@ -12,6 +12,7 @@ import { findPlacePage } from "@/lib/place-pages"
 import { NOT_FOR_INDEX } from "@/lib/seo"
 import { jsonLdScript, shopListJsonLd } from "@/lib/shops/json-ld"
 import { siteUrl } from "@/lib/site-url"
+import { placePath } from "@/lib/places"
 
 // Ticket 40 (FR-039, FR-042, FR-054; docs/04 on-site SEO): a city page. The place's own published shops, read from the
 // discovery search (its place only, ranked as Explore ranks it), under its approved intro. The canonical path is the
@@ -28,7 +29,7 @@ export const instant = false
 const load = cache(async ({ country, city }: { country: string; city: string }) => {
   const place = await findPlacePage(country, city)
   if (!place) notFound()
-  if (!place.canonical) permanentRedirect(`/places/${place.country}/${place.slug}`)
+  if (!place.canonical) permanentRedirect(placePath(place.country, place.slug))
   const [results, intro] = await Promise.all([
     searchShops({ place: place.slug, radiusKm: 0, sort: "relevance", pageSize: 50 }),
     placeIntro(place.country, place.slug),
@@ -41,7 +42,7 @@ export async function generateMetadata({
   params,
 }: PageProps<"/places/[country]/[city]">): Promise<Metadata> {
   const { place, results, indexable } = await load(await params)
-  const path = `/places/${place.country}/${place.slug}`
+  const path = placePath(place.country, place.slug)
   const title = format(m.title, { place: place.name })
   return {
     title,
@@ -62,7 +63,7 @@ export async function generateMetadata({
 export default async function PlacePage({ params }: PageProps<"/places/[country]/[city]">) {
   const { place, results, intro } = await load(await params)
   const site = siteUrl()
-  const path = `/places/${place.country}/${place.slug}`
+  const path = placePath(place.country, place.slug)
   // The intro shows when approved, or as a labelled draft in demo mode (D-035).
   const shownIntro = intro && (intro.approved || isDemoMode(process.env.DEMO_MODE)) ? intro : null
   const jsonLd = shopListJsonLd(format(m.title, { place: place.name }), path, results.shops, site)

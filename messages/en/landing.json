@@ -26,15 +26,18 @@
   "how": [
     {
       "title": "Free to use, free to be listed.",
-      "body": "No account to explore. No paid placement, no sponsored badges."
+      "body": "No account to explore. No paid placement, no sponsored badges.",
+      "links": false
     },
     {
       "title": "Every capability shows its source.",
-      "body": "Owner reported, imported or editor checked — always with a date. In-house is shown separately from outsourced."
+      "body": "Owner reported, imported or editor checked — always with a date. In-house is shown separately from outsourced.",
+      "links": false
     },
     {
       "title": "Know a shop we missed?",
-      "body": "Nominations are free and moderated."
+      "body": "Nominations are free and moderated.",
+      "links": true
     }
   ],
   "owners": "For shop owners",

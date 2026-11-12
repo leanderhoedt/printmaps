@@ -5,7 +5,8 @@ import Link from "next/link"
 import { useCallback, useState } from "react"
 
 import { MapSlot } from "@/components/discovery/map-slot"
-import type { Box } from "@/lib/discovery/query"
+import { boxKm2, CITY_LEVEL_SHARE, type Box } from "@/lib/discovery/query"
+import { format } from "@/lib/message-format"
 import type { MapShop } from "@/lib/map/shops"
 import { cardTitle, panel } from "@/lib/surface"
 import { cn } from "@/lib/utils"
@@ -26,23 +27,38 @@ const AtlasMap = dynamic(() => import("./atlas-map").then((mod) => mod.AtlasMap)
 /** Belgium, as the static plate draws it (lib/map/atlas-style.ts MAP_VIEW). */
 const BELGIUM: Box = [2.45, 49.45, 6.5, 51.56]
 const LISTED = 5
+const WIDE = "(min-width: 1024px)"
 
-const within = (shop: MapShop, [west, south, east, north]: Box) =>
-  shop.lng >= west && shop.lng <= east && shop.lat >= south && shop.lat <= north
+/** In the view, as Explore counts one: a city-level shop only while a quarter of its place is in view (D-028). */
+const inView = (shop: MapShop, view: Box) => {
+  const [west, south, east, north] = view
+  return (
+    shop.lng >= west &&
+    shop.lng <= east &&
+    shop.lat >= south &&
+    shop.lat <= north &&
+    (shop.placeKm2 === null || boxKm2(view) >= CITY_LEVEL_SHARE * shop.placeKm2)
+  )
+}
 
-export function LandingMap({ shops }: { shops: MapShop[] }) {
+export function LandingMap({ shops, demo }: { shops: MapShop[]; demo: boolean }) {
   // The view the visitor moved to (null: the first framing, every marker in it).
   const [view, setView] = useState<Box | null>(null)
+  // All of Belgium from 1024 px; a phone's small map frames the shops instead. Read once: the map starts with it.
+  const [framing] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia(WIDE).matches ? BELGIUM : undefined,
+  )
   const onMove = useCallback((next: Box | null) => {
     setView(next)
     return false
   }, [])
-  const seen = view ? shops.filter((s) => within(s, view)) : shops
+  const seen = view ? shops.filter((s) => inView(s, view)) : shops
   return (
-    <MapSlot shops={shops.length} className="xl:[--map-cover-left:336px]">
+    // 336 px: the panel's w-72 and left-4, and 32 px of air (xl and up, where the panel shows).
+    <MapSlot count={shops.length} className="xl:[--map-cover-left:336px]">
       {({ onState }) => (
         <>
-          <AtlasMap shops={shops} view={BELGIUM} onState={onState} onMove={onMove} />
+          <AtlasMap shops={shops} view={framing} onState={onState} onMove={onMove} />
           <section
             aria-labelledby="in-view-title"
             className={cn(
@@ -54,10 +70,17 @@ export function LandingMap({ shops }: { shops: MapShop[] }) {
               {l.inView}
             </h2>
             <p className="mt-1 t-label text-muted-foreground">
-              {(seen.length === 1
-                ? messages.explore.inViewOne
-                : messages.explore.inViewMany
-              ).replace("{n}", String(seen.length))}
+              {[
+                format(
+                  seen.length === 1 ? messages.explore.inViewOne : messages.explore.inViewMany,
+                  {
+                    n: seen.length,
+                  },
+                ),
+                demo ? l.demo : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
             <ol className="mt-3 grid gap-2">
               {seen.slice(0, LISTED).map((shop) => (
@@ -76,6 +99,14 @@ export function LandingMap({ shops }: { shops: MapShop[] }) {
                 </li>
               ))}
             </ol>
+            {seen.length > LISTED ? (
+              <Link
+                href="/explore"
+                className="mt-3 inline-flex min-h-11 items-center font-semibold"
+              >
+                {format(messages.explore.showAll, { n: seen.length })}
+              </Link>
+            ) : null}
           </section>
         </>
       )}

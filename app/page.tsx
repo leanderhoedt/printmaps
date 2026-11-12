@@ -99,8 +99,8 @@ async function AtlasFacts() {
 
 /** The live map's shops: the first page of Explore's default search, as its markers (privacy-safe positions). */
 async function AtlasPreview() {
-  const { shops, from } = await searchShops(searchFor({}, await getFacetOptions()))
-  return <LandingMap shops={mapShops(shops, from)} />
+  const { shops, from, demo } = await searchShops(searchFor({}, await getFacetOptions()))
+  return <LandingMap shops={mapShops(shops, from)} demo={demo} />
 }
 
 export default function Home() {
@@ -141,17 +141,15 @@ export default function Home() {
       </section>
       <section aria-label={l.mapLabel} className="px-(--margin) py-6 [grid-area:plate] lg:py-10">
         <PlateFrame
-          caption={
-            <span className="flex flex-wrap items-center justify-between gap-3">
-              <span className="t-label text-muted-foreground">{l.plateCaption}</span>
-              {/* Under the plate, so it never covers a marker (COMPONENT-STATES §3). */}
-              <Button asChild variant="secondary">
-                <Link href="/explore">
-                  {l.mapCta}
-                  <ArrowRightIcon aria-hidden="true" />
-                </Link>
-              </Button>
-            </span>
+          caption={l.plateCaption}
+          action={
+            // Under the plate, so it never covers a marker (COMPONENT-STATES §3).
+            <Button asChild variant="secondary">
+              <Link href="/explore">
+                {l.mapCta}
+                <ArrowRightIcon aria-hidden="true" />
+              </Link>
+            </Button>
           }
           className="h-[min(26rem,80dvh)] md:h-[min(34rem,80dvh)] lg:sticky lg:top-24 lg:h-[calc(100dvh-12rem)] lg:min-h-[34rem]"
         >
@@ -187,12 +185,12 @@ export default function Home() {
           </h2>
           <p className="mt-3 max-w-reading">{l.howLede}</p>
           <ul className="mt-8 grid gap-8 md:grid-cols-3">
-            {l.how.map((item, i) => (
+            {l.how.map((item) => (
               <li key={item.title} className="grid content-start gap-2">
                 <h3 className="t-h3">{item.title}</h3>
                 <p>
                   {item.body}
-                  {i === l.how.length - 1 ? (
+                  {item.links ? (
                     <>
                       {" "}
                       <Link href="/add-shop" className={underlineLink}>

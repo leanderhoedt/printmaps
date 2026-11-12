@@ -11,10 +11,13 @@ const ROWS = ["1", "2", "3", "4", "5"]
 export function PlateFrame({
   children,
   caption,
+  action,
   className,
 }: {
   children: ReactNode
   caption: ReactNode
+  /** Beside the caption, outside it (so not part of the figure's name). */
+  action?: ReactNode
   className?: string
 }) {
   return (
@@ -43,7 +46,12 @@ export function PlateFrame({
         ))}
       </div>
       <div className={cn(mapFrame, "col-start-2 row-start-2 min-h-0")}>{children}</div>
-      <figcaption className="col-start-2 mt-3">{caption}</figcaption>
+      {action ? (
+        <div className="col-start-2 row-start-3 mt-3 justify-self-end">{action}</div>
+      ) : null}
+      <figcaption className="col-start-2 row-start-3 mt-3 self-center t-label text-muted-foreground">
+        {caption}
+      </figcaption>
     </figure>
   )
 }

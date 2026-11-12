@@ -3,6 +3,7 @@
 import { useCallback, useState, type ReactNode } from "react"
 
 import { MapBoundary } from "@/components/discovery/map-boundary"
+import { format } from "@/lib/message-format"
 import { panel } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 import exploreMessages from "@/messages/en/explore.json"
@@ -18,12 +19,13 @@ const t = messages.explore.map
  * own controls once given `onState`; `unavailableBody` says what still works without it.
  */
 export function MapSlot({
-  shops,
+  count,
   unavailableBody,
   className,
   children,
 }: {
-  shops: number
+  /** How many shops the map shows, for the ready announcement. */
+  count: number
   unavailableBody?: string
   className?: string
   children: (map: { onState: (state: "ready" | "failed") => void; ready: boolean }) => ReactNode
@@ -36,9 +38,9 @@ export function MapSlot({
         {state === "loading"
           ? t.loading
           : state === "ready"
-            ? shops === 1
+            ? count === 1
               ? t.readyOne
-              : t.ready.replace("{n}", String(shops))
+              : format(t.ready, { n: count })
             : [t.unavailableTitle, unavailableBody].filter(Boolean).join(" ")}
       </p>
       {/* The plate's credit while the live map loads (ticket 18: attribution in every state); then the map's own. */}
