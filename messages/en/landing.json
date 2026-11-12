@@ -20,6 +20,24 @@
   "mapCta": "Explore the map",
   "mapLabel": "Preview of the atlas",
   "plateCaption": "Plate 01 — Belgium · 50.50° N 4.47° E",
-  "shops": " shops",
-  "shop": " shop"
+  "inView": "In this view",
+  "howTitle": "How the atlas works",
+  "howLede": "Listings are free, sorted by relevance, distance and name, and never by payment or by whether a shop uses PREPTA.",
+  "how": [
+    {
+      "title": "Free to use, free to be listed.",
+      "body": "No account to explore. No paid placement, no sponsored badges."
+    },
+    {
+      "title": "Every capability shows its source.",
+      "body": "Owner reported, imported or editor checked — always with a date. In-house is shown separately from outsourced."
+    },
+    {
+      "title": "Know a shop we missed?",
+      "body": "Nominations are free and moderated."
+    }
+  ],
+  "owners": "For shop owners",
+  "shopsMany": "{n} shops",
+  "shopsOne": "1 shop"
 }

@@ -35,6 +35,7 @@ import { claimSignal, evidenceLog, reviewSignal } from "@/lib/shops/signals"
 import { siteUrl } from "@/lib/site-url"
 import { band, cardTitle, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
+import { placePath } from "@/lib/places"
 
 // Ticket 09 (FR-014, FR-015, FR-029, FR-042; spec §6; COMPONENT-STATES §4; COPY §6, §7; D-025 profile design): what a
 // visitor needs to judge a shop truthfully. Everything comes from the published projections; a missing value is said
@@ -130,9 +131,7 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
               {/* The place's own page (ticket 40), which links on to the map. */}
-              <Link href={`/places/${shop.country.toLowerCase()}/${shop.placeSlug}`}>
-                {shop.place}
-              </Link>
+              <Link href={placePath(shop.country, shop.placeSlug)}>{shop.place}</Link>
             </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />

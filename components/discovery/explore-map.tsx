@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { exploreHref, type Box, type DiscoveryQuery } from "@/lib/discovery/query"
 import { checkboxLabel } from "@/lib/field-control"
 import { PHONE } from "@/lib/map/shell"
-import { MapBoundary } from "@/components/discovery/map-boundary"
+import { MapSlot } from "@/components/discovery/map-slot"
 import { useShownMarkers } from "@/components/discovery/result-pages"
 import exploreMessages from "@/messages/en/explore.json"
 import { panel } from "@/lib/surface"
@@ -32,8 +32,6 @@ const AtlasMap = dynamic(() => import("./atlas-map").then((mod) => mod.AtlasMap)
 export function ExploreMap({ query }: { query: DiscoveryQuery }) {
   // Ticket 91: the markers of every shown card, the pages kept by Show more included.
   const shops = useShownMarkers()
-  const [state, setState] = useState<"loading" | "ready" | "failed">("loading")
-  const onState = useCallback((next: "ready" | "failed") => setState(next), [])
   const router = useRouter()
   const [follow, setFollow] = useState(true)
   const onMove = useCallback(
@@ -47,30 +45,11 @@ export function ExploreMap({ query }: { query: DiscoveryQuery }) {
     [follow, query, router],
   )
   return (
-    <div className="atlas-map absolute inset-0" data-state={state}>
-      <p role="status" className="sr-only">
-        {state === "loading"
-          ? t.loading
-          : state === "ready"
-            ? shops.length === 1
-              ? t.readyOne
-              : t.ready.replace("{n}", String(shops.length))
-            : `${t.unavailableTitle} ${t.unavailableBody}`}
-      </p>
-      {/* The plate's credit while the live map loads (ticket 18: attribution in every state); then the map's own. */}
-      {state === "loading" ? <p className="map-credit">{t.attribution}</p> : null}
-      {state === "failed" ? (
-        <div className={cn(panel, "absolute inset-x-4 top-4 z-10 p-4 text-(length:--fs-small)")}>
-          <p className="font-medium">{t.unavailableTitle}</p>
-          <p className="text-muted-foreground">{t.unavailableBody}</p>
-          <p className="mt-2 t-caption">{t.attribution}</p>
-        </div>
-      ) : (
+    <MapSlot shops={shops.length} unavailableBody={t.unavailableBody}>
+      {({ onState, ready }) => (
         <>
-          <MapBoundary onFail={() => setState("failed")}>
-            <AtlasMap shops={shops} view={query.bbox} onState={onState} onMove={onMove} />
-          </MapBoundary>
-          {state === "ready" ? (
+          <AtlasMap shops={shops} view={query.bbox} onState={onState} onMove={onMove} />
+          {ready ? (
             <Label
               className={cn(checkboxLabel, panel, "absolute top-4 left-4 z-10 px-3 max-md:hidden")}
             >
@@ -80,6 +59,6 @@ export function ExploreMap({ query }: { query: DiscoveryQuery }) {
           ) : null}
         </>
       )}
-    </div>
+    </MapSlot>
   )
 }

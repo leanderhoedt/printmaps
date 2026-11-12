@@ -5,7 +5,7 @@ import { join } from "node:path"
 
 import { publicDb } from "@/lib/db/pool"
 import { placeIndexable, placeIntro } from "@/lib/place-intros"
-import { normalize, placeNames, type PlaceNames } from "@/lib/places"
+import { normalize, placeNames, placePath, type PlaceNames } from "@/lib/places"
 
 /**
  * The place a /places/<country>/<city> path names (ticket 40, FR-039, FR-054): by its canonical slug (the English
@@ -75,7 +75,7 @@ export async function indexablePlacePaths(): Promise<string[]> {
       if (!placeIndexable(await placeIntro(country.name, slug), counts.get(slug) ?? 0)) continue
       // Only a place of that country under its canonical slug: a misfiled intro never lists a 404.
       if ((await findPlacePage(country.name, slug))?.canonical)
-        paths.push(`/places/${country.name}/${slug}`)
+        paths.push(placePath(country.name, slug))
     }
   return paths.sort()
 }

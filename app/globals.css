@@ -203,6 +203,10 @@ body:has([data-slot="dialog-content"][data-state="open"])
     font-size: 17px;
   }
 }
+/* The landing's headline (D-025 prototype): the H1 size, capped by its column's width in an @container. */
+@utility t-h1-fit {
+  font-size: min(var(--fs-h1), 10.4cqi);
+}
 @utility t-label {
   @apply font-mono font-medium uppercase;
   font-size: var(--fs-label);

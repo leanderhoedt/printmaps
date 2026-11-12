@@ -28,7 +28,10 @@ test("the promise, the place and the maker; accessible and without overflow", as
     "A project by PREPTA · Listings are never ranked by commercial affiliation",
   )
   await expect(main).toContainText("We're starting in Belgium. Help us map what we're missing.")
-  await expect(main.getByRole("link", { name: "Add a shop" })).toHaveAttribute("href", "/add-shop")
+  await expect(main.getByRole("link", { name: "Add a shop" }).first()).toHaveAttribute(
+    "href",
+    "/add-shop",
+  )
   await expect(page.getByText("Stack check")).toHaveCount(0)
   // The live preview over the static plate, and the way into the full map.
   const preview = main.getByRole("region", { name: "Preview of the atlas" })
@@ -37,8 +40,27 @@ test("the promise, the place and the maker; accessible and without overflow", as
     "href",
     "/explore",
   )
+  // How the atlas works, and the way in for shops: nominate one, or sign in to claim one.
+  const how = main.getByRole("region", { name: "How the atlas works" })
+  await expect(how.getByRole("link", { name: "For shop owners" })).toHaveAttribute("href", "/login")
+  await expect(how.getByRole("link", { name: "Add a shop" })).toHaveAttribute("href", "/add-shop")
   await expectNoOverflow(page)
   await expectAccessible(page)
+})
+
+test("from 1280 px, In this view lists the shops on the map and opens a profile", async ({
+  page,
+}, info) => {
+  test.skip((info.project.use.viewport?.width ?? 0) < 1280, "the panel shows from 1280 px")
+  await page.goto("/")
+  const panel = page.getByRole("region", { name: "In this view" })
+  await expect(page.locator(".atlas-map[data-state='ready']")).toBeAttached({ timeout: 15_000 })
+  await expect(panel).toContainText(/\d+ shops? match(es)? in this view/)
+  const first = panel.getByRole("listitem").first().getByRole("link")
+  const href = (await first.getAttribute("href"))!
+  expect(href).toMatch(/^\/shops\/[a-z0-9-]+$/)
+  await first.click()
+  await expect(page).toHaveURL(href)
 })
 
 test("the count is the published listings', with the date of the newest change", async ({
@@ -61,6 +83,16 @@ test("search, a process and a place lead into the atlas", async ({ page }, info)
   once(info)
   await page.goto("/")
   const box = page.getByRole("combobox", { name: "Search a city, print shop or specialty" })
+  // The suggestions lie over the page, nothing on top of them (the map follows the hero on phones).
+  await box.fill("Gen")
+  const option = page.getByRole("option").first()
+  await expect(option).toBeVisible()
+  const covered = await option.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+    return !(top && (el === top || el.contains(top)))
+  })
+  expect(covered).toBe(false)
   await box.fill("Ghent")
   await box.press("Escape")
   await page.getByRole("button", { name: "Search the atlas" }).click()
@@ -75,7 +107,7 @@ test("search, a process and a place lead into the atlas", async ({ page }, info)
   await page.goto("/")
   const ghent = page
     .getByRole("list", { name: "Start with a city" })
-    .getByRole("link", { name: /^Ghent\s?\d+ shops$/ })
+    .getByRole("link", { name: /^Ghent \d+ shops$/ })
   await expect(ghent).toHaveAttribute("href", "/places/be/ghent")
 })
 
@@ -90,6 +122,11 @@ test("without JavaScript the landing still searches, and shows the plate", async
   await expect(
     page.getByRole("region", { name: "Preview of the atlas" }).locator("svg").first(),
   ).toBeVisible()
+  // What the atlas holds is in the page itself, not streamed in by JavaScript.
+  await expect(
+    page.getByRole("list", { name: "Popular processes" }).getByRole("link").first(),
+  ).toBeVisible()
+  await expect(page.getByRole("main")).toContainText(/\d+ print shops mapped in Belgium/)
   await page
     .getByRole("combobox", { name: "Search a city, print shop or specialty" })
     .fill("risograph")

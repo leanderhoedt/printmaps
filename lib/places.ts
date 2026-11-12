@@ -12,6 +12,10 @@ export type PlaceNames = {
   postal_codes: string[]
 }
 
+/** A place page's address (ticket 40): `/places/be/ghent`. */
+export const placePath = (country: string, slug: string) =>
+  `/places/${country.toLowerCase()}/${slug}`
+
 /** Lower case, no accents, punctuation as single spaces: `Liège` → `liege`, `Sint-Niklaas` → `sint niklaas`. */
 export const normalize = (text: string) =>
   text

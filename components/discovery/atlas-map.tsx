@@ -29,7 +29,7 @@ import {
 } from "@/lib/map/atlas-style"
 import { boxKm2, CITY_LEVEL_SHARE, MAX_BOX_DEG2, outwardBox, type Box } from "@/lib/discovery/query"
 import { groupMarkers } from "@/lib/map/clusters"
-import { replaceParam, SELECT_EVENT, SHEET_HALF } from "@/lib/map/shell"
+import { COVER_LEFT, replaceParam, SELECT_EVENT, SHEET_HALF } from "@/lib/map/shell"
 import type { MapShop } from "@/lib/map/shops"
 import { format } from "@/lib/message-format"
 import exploreMessages from "@/messages/en/explore.json"
@@ -304,7 +304,9 @@ export function AtlasMap({
     // has the narrow layout, whatever its width, so the credit never meets the zoom in the switch row.
     const sheet = parseFloat(getComputedStyle(root).getPropertyValue(SHEET_HALF)) || 0
     const narrow = root.clientWidth < NARROW_MAP || sheet > 0
+    const cover = parseFloat(getComputedStyle(root).getPropertyValue(COVER_LEFT)) || 0
     const padding = paddingFor(narrow, sheet)
+    padding.left += cover
     sheetNow.current = () => sheet
     insets.current = () => padding
     try {

@@ -2,8 +2,7 @@ import "server-only"
 
 import { publicDb } from "@/lib/db/pool"
 import type { FacetOptions } from "@/lib/discovery/query"
-import { readGazetteer } from "@/lib/gazetteer"
-import { publishedCountsByPlace } from "@/lib/place-pages"
+import { placePath } from "@/lib/places"
 
 /*
  * Ticket 23 (FR-001, FR-003, COPY §3): what the landing says about the atlas, read from published listings only (the
@@ -11,9 +10,12 @@ import { publishedCountsByPlace } from "@/lib/place-pages"
  * Uncached, like every public list (ADR-0007): a published or suppressed listing shows at once.
  */
 export type LandingFacts = {
-  /** Published listings; the count line's {n}. */
+  /** Published listings in Belgium (the count line says "in Belgium"). */
   total: number
-  /** The newest check, owner update or confirmation of a published listing (YYYY-MM-DD), or null. */
+  /**
+   * The newest check, owner update or confirmation of a published Belgian listing (YYYY-MM-DD), or null: when its facts
+   * were last confirmed, which publishing alone does not do (the public projection keeps no publication date).
+   */
   lastUpdated: string | null
   demo: boolean
   /** Active processes with published shops, most first, counted as Explore's filter finds them (any provision). */
@@ -26,18 +28,23 @@ const SHOWN_PROCESSES = 6
 const SHOWN_CITIES = 4
 
 export async function landingFacts(facets: FacetOptions): Promise<LandingFacts> {
-  const [summary, counts, places, byPlace] = await Promise.all([
+  const [summary, counts, places] = await Promise.all([
     publicDb().query<{ total: number; demo: boolean | null; last: string | null }>(
       `select count(*)::int as total, bool_or(is_demo) as demo,
               max(greatest(last_checked_at, last_owner_update_at, owner_confirmed_at))::text as last
-       from public.public_shops`,
+       from public.public_shops where country = 'BE'`,
     ),
     publicDb().query<{ id: string; shops: number }>(
       `select term_id as id, count(distinct shop_id)::int as shops
        from public.public_shop_capabilities where kind = 'process' group by term_id`,
     ),
-    readGazetteer(publicDb()),
-    publishedCountsByPlace(),
+    publicDb().query<{ slug: string; name: string; country: string; shops: number }>(
+      `select p.slug, p.name_en as name, p.country, count(*)::int as shops
+       from public.public_shops s join public.places p on p.slug = s.place_slug
+       where s.country = 'BE' group by p.slug, p.name_en, p.country
+       order by shops desc, p.name_en limit $1`,
+      [SHOWN_CITIES],
+    ),
   ])
   const { total, demo, last } = summary.rows[0]!
   // A chip names one active term; Explore filters by a group's member on its own too (TEST-SEAMS S1).
@@ -47,14 +54,10 @@ export async function landingFacts(facets: FacetOptions): Promise<LandingFacts> 
     .sort((a, b) => b.shops - a.shops || a.id.localeCompare(b.id))
     .slice(0, SHOWN_PROCESSES)
     .map((c) => ({ ...c, label: labels.get(c.id)! }))
-  const cities = (places ?? [])
-    .map((p) => ({
-      href: `/places/${p.country.toLowerCase()}/${p.slug}`,
-      name: p.name_en,
-      shops: byPlace.get(p.slug) ?? 0,
-    }))
-    .filter((p) => p.shops > 0)
-    .sort((a, b) => b.shops - a.shops || a.name.localeCompare(b.name))
-    .slice(0, SHOWN_CITIES)
+  const cities = places.rows.map((p) => ({
+    href: placePath(p.country, p.slug),
+    name: p.name,
+    shops: p.shops,
+  }))
   return { total, lastUpdated: last, demo: Boolean(demo), processes, cities }
 }

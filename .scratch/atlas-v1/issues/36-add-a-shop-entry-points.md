@@ -29,3 +29,4 @@
 
 ## Comments
 - **Note from ticket 08 (Claude, 2026-10-31):** the empty result already offers [Add a shop] (COPY §5, COMPONENT-STATES §3); this ticket keeps the other entry points on Explore and the landing.
+- **Note from ticket 23 (Claude, 2026-11-13):** the landing's coverage line already links "Add a shop" to /add-shop, and the "How the atlas works" band links Add a shop and For shop owners.

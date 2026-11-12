@@ -43,7 +43,7 @@ export function PlateFrame({
         ))}
       </div>
       <div className={cn(mapFrame, "col-start-2 row-start-2 min-h-0")}>{children}</div>
-      <figcaption className="col-start-2 mt-3 t-label text-muted-foreground">{caption}</figcaption>
+      <figcaption className="col-start-2 mt-3">{caption}</figcaption>
     </figure>
   )
 }

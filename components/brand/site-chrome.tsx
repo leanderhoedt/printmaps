@@ -68,12 +68,7 @@ export function SiteHeader({
   )
 }
 
-/**
- * Footer (prototype grid 4/4/4 from 1024px, stacked below): sample stripe and lockup, the long maker credit (COPY §2, approved D-027), and the
- * footer links. PREPTA stays plain text until NEXT_PUBLIC_PREPTA_URL holds an https URL; then it is a labelled outbound
- * link with only the static referral parameters of lib/prepta.ts (COPY §4, FR-033, D-036).
- */
-/** "PREPTA" in a maker credit: plain text, or the labelled outbound link once a PREPTA URL is configured (below). */
+/** "PREPTA" in a maker credit: plain text, or the labelled outbound link once NEXT_PUBLIC_PREPTA_URL holds an https URL. */
 export function MakerName() {
   const prepta = preptaHref(process.env.NEXT_PUBLIC_PREPTA_URL)
   return prepta ? (
@@ -86,6 +81,12 @@ export function MakerName() {
     messages.brand.maker
   )
 }
+
+/**
+ * Footer (prototype grid 4/4/4 from 1024px, stacked below): sample stripe and lockup, the long maker credit (COPY §2, approved D-027), and the
+ * footer links. PREPTA stays plain text until NEXT_PUBLIC_PREPTA_URL holds an https URL; then it is a labelled outbound
+ * link with only the static referral parameters of lib/prepta.ts (COPY §4, FR-033, D-036).
+ */
 
 export function SiteFooter({ items }: { items: NavItem[] }) {
   const [before, after] = around(messages.brand.longAttribution, "maker")

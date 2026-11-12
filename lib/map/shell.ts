@@ -9,6 +9,8 @@ export const RESULTS_LIST = "results-list"
 export const SELECT_EVENT = "atlas:select"
 /** The sheet's height at half, in px, on the shell: the map frames above it and counts only that view. */
 export const SHEET_HALF = "--sheet-half"
+/** A panel over the map's left side, in px (the landing's "In this view", ticket 23): markers are framed beside it. */
+export const COVER_LEFT = "--map-cover-left"
 
 /**
  * Sets one parameter of the current link in place, or removes it (no new search, no history entry): the phone shell's

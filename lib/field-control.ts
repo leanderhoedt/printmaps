@@ -31,5 +31,8 @@ export const checkboxLabel =
  * checkbox, so filters work as a GET form without JavaScript (ticket 13). Off: panel and hairline capsule; on: ink fill,
  * paper label and a tick (never colour alone); the focus ring shows on the capsule. 44px on phones and coarse pointers.
  */
-export const facetChip =
-  "inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border border-line bg-card px-3.5 text-(length:--fs-small) font-medium t-fade select-none hover:border-ink has-checked:border-ink has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus pointer-coarse:min-h-11 max-md:min-h-11"
+const chipShape =
+  "inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-card px-3.5 text-(length:--fs-small) font-medium t-fade hover:border-ink pointer-coarse:min-h-11 max-md:min-h-11"
+export const facetChip = `${chipShape} cursor-pointer select-none has-checked:border-ink has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus`
+/** The same chip as a link (the landing's popular processes, ticket 23): unpressed, it leads into Explore. */
+export const chipLink = `${chipShape} text-foreground no-underline`
