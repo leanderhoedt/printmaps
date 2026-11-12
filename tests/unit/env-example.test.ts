@@ -20,6 +20,7 @@ const TEST_ONLY = new Set([
   "PROFILE09_EVIDENCE",
   "STACK_EVIDENCE",
   "CHROME_EVIDENCE",
+  "LANDING_EVIDENCE",
 ]) // Playwright evidence screenshot switches
 const sources = [
   ...["app", "components", "lib", "scripts", "tests"].flatMap((dir) =>

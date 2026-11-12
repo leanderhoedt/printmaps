@@ -1,7 +1,7 @@
 # 23: Landing page
 
 **Priority:** P0 · **Milestone:** B · Discoverable atlas · **Size:** M
-**Status:** ready-for-agent
+**Status:** in-progress
 **Blocked by:** 04 (Site chrome), 08 (Explore list), 11 (Map-to-profile tracer), 13 (Capability filters)
 **Sources:** FR-001, FR-003, FR-030 · COPY §3 (D-027 headline, 3-second test) · D-025 landing design · ADR-0003 · D-033 (landing must not wait for the phone sheet)
 
@@ -30,3 +30,6 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Implemented (Claude, 2026-11-12, lane `t23-landing`):** `app/page.tsx` replaces the stack-check page with the D-025 landing: the COPY §3 eyebrow, H1 (sized to its column, as the prototype's `min(--fs-h1, 10.4cqi)`), subhead, search (label, placeholder and "Search the atlas" from COPY §3, into Explore with the parsed query; `SearchForm`'s `landing` variant), the reassurance line; popular processes (active process terms with published shops, most first, each counted as Explore's filter finds them, linking to `/explore?process=…`); "Start with a city" (places with published shops, linking to their place pages, whose lists match the counts); the count line from published listings (`lib/landing.ts`: "{n} print shops mapped in Belgium · demo data · last updated {date}", or "Building the atlas, one shop at a time." with none); the coverage line with Add a shop; the attribution with PREPTA's link once configured (`MakerName`, shared with the footer). The live preview is the map leaf of ticket 11 (`LandingMap`, MapLibre on demand) over the static plate, in the D-025 plate frame (column letters, row numbers, the plate caption), with "Explore the map". Phones order hero, map, then where to start (the D-025 phone design); ticket 35 makes them map-first. Metadata: the approved OG title as the page title, the subhead as the description (also the site's default, replacing "Stack check"), canonical `/`, the existing home preview image. The headline is the LCP; data streams in under Suspense.
+  - Evidence: `tests/e2e/landing.spec.ts` (copy, the preview's map ready and its link, axe and overflow at every width in light and dark; the count equal to the database's; search, a process and a place lead into the atlas; without JavaScript the form searches and the plate shows; title, description, OG and canonical; the headline or plate is the largest paint), screenshots in `docs/review/evidence/23-landing/` (1440 desktop, 390 portrait, 844 landscape; light and dark). Specs that visit `/` (chrome, explore, design system, legal, press, add a shop, sign-in, removal): 484 passed with the landing spec. JS budget: `/` re-baselined from 192.0 to 216.0 kB gzip (the search box with suggestions and the map loader), the other routes unchanged.
+  - Not in the preview yet: the design's "In this view" list panel over the map. A list there would have to follow the map; Explore has it, and ticket 35 brings the shell to the landing.

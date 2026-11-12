@@ -2,13 +2,14 @@
 
 import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
-import { Component, useCallback, useState, type ReactNode } from "react"
+import { useCallback, useState } from "react"
 
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { exploreHref, type Box, type DiscoveryQuery } from "@/lib/discovery/query"
 import { checkboxLabel } from "@/lib/field-control"
 import { PHONE } from "@/lib/map/shell"
+import { MapBoundary } from "@/components/discovery/map-boundary"
 import { useShownMarkers } from "@/components/discovery/result-pages"
 import exploreMessages from "@/messages/en/explore.json"
 import { panel } from "@/lib/surface"
@@ -27,22 +28,6 @@ const m = messages.explore
 const t = m.map
 
 const AtlasMap = dynamic(() => import("./atlas-map").then((mod) => mod.AtlasMap), { ssr: false })
-
-class MapBoundary extends Component<
-  { children: ReactNode; onFail: () => void },
-  { failed: boolean }
-> {
-  state = { failed: false }
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-  componentDidCatch() {
-    this.props.onFail()
-  }
-  render() {
-    return this.state.failed ? null : this.props.children
-  }
-}
 
 export function ExploreMap({ query }: { query: DiscoveryQuery }) {
   // Ticket 91: the markers of every shown card, the pages kept by Show more included.

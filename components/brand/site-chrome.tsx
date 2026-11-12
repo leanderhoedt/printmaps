@@ -73,9 +73,22 @@ export function SiteHeader({
  * footer links. PREPTA stays plain text until NEXT_PUBLIC_PREPTA_URL holds an https URL; then it is a labelled outbound
  * link with only the static referral parameters of lib/prepta.ts (COPY §4, FR-033, D-036).
  */
+/** "PREPTA" in a maker credit: plain text, or the labelled outbound link once a PREPTA URL is configured (below). */
+export function MakerName() {
+  const prepta = preptaHref(process.env.NEXT_PUBLIC_PREPTA_URL)
+  return prepta ? (
+    <a href={prepta} target="_blank" rel="noopener noreferrer">
+      {messages.brand.maker}
+      <ArrowUpRightIcon aria-hidden="true" className="inline size-4 align-text-top" />
+      <span className="sr-only"> {messages.chrome.opensInNewTab}</span>
+    </a>
+  ) : (
+    messages.brand.maker
+  )
+}
+
 export function SiteFooter({ items }: { items: NavItem[] }) {
   const [before, after] = around(messages.brand.longAttribution, "maker")
-  const prepta = preptaHref(process.env.NEXT_PUBLIC_PREPTA_URL)
   return (
     <footer className="mt-24 border-t-2 border-ink pt-10 pb-12">
       <div className="page-container grid items-start gap-6 lg:grid-cols-12">
@@ -85,15 +98,7 @@ export function SiteFooter({ items }: { items: NavItem[] }) {
         </div>
         <p className="text-(length:--fs-small) lg:col-span-4">
           {before}
-          {prepta ? (
-            <a href={prepta} target="_blank" rel="noopener noreferrer">
-              {messages.brand.maker}
-              <ArrowUpRightIcon aria-hidden="true" className="inline size-4 align-text-top" />
-              <span className="sr-only"> {messages.chrome.opensInNewTab}</span>
-            </a>
-          ) : (
-            messages.brand.maker
-          )}
+          <MakerName />
           {after}
         </p>
         {items.length > 0 ? (

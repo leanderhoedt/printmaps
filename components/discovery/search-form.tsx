@@ -2,7 +2,7 @@
 
 import { SearchIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { useEffect, useId, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -33,8 +33,22 @@ const m = messages.explore
 const KINDS = ["place", "specialty", "shop"] as const
 const ADD_SHOP = "/add-shop"
 
-/** `value`: what the box shows, the searched place's name or the text (ticket 12: one box for places and shop names). */
-export function SearchForm({ value, className }: { value: string; className?: string }) {
+/**
+ * `value`: what the box shows, the searched place's name or the text (ticket 12: one box for places and shop names).
+ * `landing`: the landing's words (COPY §3) and layout: the box on its own row, then the button with its word on every
+ * width and `aside` beside it (ticket 23).
+ */
+export function SearchForm({
+  value,
+  className,
+  landing,
+  aside,
+}: {
+  value: string
+  className?: string
+  landing?: { label: string; placeholder: string; submit: string }
+  aside?: ReactNode
+}) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
   const [text, setText] = useState(value)
@@ -98,10 +112,17 @@ export function SearchForm({ value, className }: { value: string; className?: st
       className={cn("mt-8 grid max-w-reading gap-2", className)}
       onSubmit={() => setPending(true)}
     >
-      <Label htmlFor={id}>{m.searchLabel}</Label>
-      <div className="flex flex-wrap gap-3">
+      <Label htmlFor={id}>{landing?.label ?? m.searchLabel}</Label>
+      <div className={cn("flex flex-wrap gap-3", landing && "items-center")}>
         {/* The box and its list only: cmdk's keys never reach the Search button. */}
-        <Command shouldFilter={false} loop className="min-w-0 flex-1 basis-60 max-md:basis-0">
+        <Command
+          shouldFilter={false}
+          loop
+          className={cn(
+            "min-w-0 flex-1 basis-60 max-md:basis-0",
+            landing && "basis-full max-md:basis-full",
+          )}
+        >
           <CommandInput
             ref={input}
             id={id}
@@ -121,7 +142,7 @@ export function SearchForm({ value, className }: { value: string; className?: st
                 e.stopPropagation() // no list: the form submits the text, as without JavaScript
               }
             }}
-            placeholder={m.placeholder}
+            placeholder={landing?.placeholder ?? m.placeholder}
             maxLength={100} // MAX_TEXT (lib/discovery/query.ts), not imported: it would bring the parser into every page
           />
           {/* Always in the page (the box points at it); shown only while open, and kept open on a click. */}
@@ -170,15 +191,22 @@ export function SearchForm({ value, className }: { value: string; className?: st
             ) : null}
           </CommandList>
         </Command>
-        <Button type="submit" aria-busy={pending || undefined}>
+        <Button
+          type="submit"
+          aria-busy={pending || undefined}
+          className={cn(landing && "max-md:w-full")}
+        >
           {pending ? (
             <span className="spinner" aria-hidden="true" />
-          ) : (
+          ) : landing ? null : (
             <SearchIcon aria-hidden="true" />
           )}
           {/* Phones keep the field, Search and Filters on one row: the icon, with the word for screen readers. */}
-          <span className="max-md:sr-only">{pending ? m.searching : m.submit}</span>
+          <span className={cn(!landing && "max-md:sr-only")}>
+            {pending ? m.searching : (landing?.submit ?? m.submit)}
+          </span>
         </Button>
+        {aside}
       </div>
       <p role="status" className="t-caption min-h-5 max-md:sr-only">
         {pending

@@ -8,6 +8,7 @@ import contact from "@/messages/en/contact.json"
 import evidence from "@/messages/en/evidence.json"
 import explore from "@/messages/en/explore.json"
 import footer from "@/messages/en/footer.json"
+import landing from "@/messages/en/landing.json"
 import lists from "@/messages/en/lists.json"
 import mail from "@/messages/en/mail.json"
 import nav from "@/messages/en/nav.json"
@@ -34,6 +35,7 @@ export const messages = {
   chrome,
   nav,
   footer,
+  landing,
   system,
   auth,
   mail,

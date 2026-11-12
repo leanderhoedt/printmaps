@@ -20,7 +20,7 @@
     "/admin/claims/[id]": 198400,
     "/admin/nominations/[id]": 198400,
     "/admin/privacy": 204650,
-    "/": 191986,
+    "/": 216017,
     "/_not-found": 191986,
     "/about": 192035,
     "/admin": 197839,
