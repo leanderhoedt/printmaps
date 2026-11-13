@@ -7,17 +7,36 @@ import type { Db } from "@/lib/db/pool"
 import type { DuplicateCandidate } from "@/lib/duplicates"
 import type { GazetteerPlace } from "@/lib/gazetteer"
 
-import type { FileProblem, Mapping, Problem } from "./fields"
+import {
+  IMPORT_FIELDS,
+  type FileProblem,
+  type ImportField,
+  type Mapping,
+  type Problem,
+} from "./fields"
 import { autoMapping, readFile, readRows, type ImportRow } from "./rows"
 
 /*
  * Ticket 52 (FR-036, FR-054.3, FR-022, D-052, D-059; TEST-SEAMS S10 `previewImport`): the dry run. The file is read by
  * lib/imports/rows.ts; the database answers what only the atlas knows, for staff only (migration 0034 `import_check`):
  * each row's possible duplicates, its postal code and point as a shop write would take them, and the values a candidate
- * listing must never get back (erased on request, a point for a "town only" listing). Nothing is written.
+ * listing must never get back (erased on request, a point for a "town only" listing). Ticket 95: and the rows of the
+ * same file it may repeat (0036 `import_file_matches`). Nothing is written.
  */
+/** Why a row may repeat an earlier row of the same file (0036 `import_file_matches`), and what they disagree on. */
+export type FileMatch = {
+  n: number
+  reasons: ("website_domain" | "normalized_name" | "similar_name" | "proximity")[]
+  differs: ImportField[]
+}
 export type PreviewRow = Pick<ImportRow, "n" | "values" | "problems"> & {
   candidates: DuplicateCandidate[]
+  fileMatches: FileMatch[]
+  /**
+   * What the editor sees for a row that may be a duplicate: its candidates' ids and earlier rows ("row:<n>"), sorted
+   * and joined; a decision carries it, and the approval skips the row if the atlas or the file now shows otherwise.
+   */
+  seen: string | null
 }
 export type Preview = {
   headers: string[]
@@ -41,6 +60,18 @@ type Check = {
 }
 
 const countryName = new Intl.DisplayNames(["en"], { type: "region" })
+
+/** A decision's signature: the same in the preview and the approval (0036 sorts with the C collation, as here). */
+export const seenOf = (candidates: string[], earlier: number[]) =>
+  candidates.length || earlier.length
+    ? [...candidates, ...earlier.map((n) => `row:${n}`)].sort().join(",")
+    : null
+
+/** The fields two rows both give, with different values: what an editor weighs before calling them one business. */
+const differing = (a: ImportRow["values"], b: ImportRow["values"]) =>
+  IMPORT_FIELDS.filter(
+    (f) => a[f] && b[f] && a[f]!.trim().toLowerCase() !== b[f]!.trim().toLowerCase(),
+  )
 
 /** A row as the database checks it (0034 `import_check`) and creates its listing (0035 `import_apply`). */
 export const checkInput = (r: ImportRow) => ({
@@ -79,16 +110,27 @@ export async function previewImport(
   if (mapping.name === null || mapping.place === null)
     return { headers, mapping, missingColumns: true, rows: [], fileSha256 }
   const rows = readRows(file.records, mapping, places, terms)
+  // An approval sends the rows the file itself finds nothing wrong with; they are the ones compared with each other.
+  const sent = rows.filter((r) => !r.problems.length)
   let checks: Check[]
+  let matches: { n: number; matches: Omit<FileMatch, "differs">[] }[]
   try {
-    ;({ rows: checks } = await db.query<Check>(
-      "select n, candidates, postal_ok, point_problem, refused from public.import_check($1, $2, $3)",
-      [staff.userId, staff.sessionToken, JSON.stringify(rows.map(checkInput))],
-    ))
+    ;[{ rows: checks }, { rows: matches }] = await Promise.all([
+      db.query<Check>(
+        "select n, candidates, postal_ok, point_problem, refused from public.import_check($1, $2, $3)",
+        [staff.userId, staff.sessionToken, JSON.stringify(rows.map(checkInput))],
+      ),
+      db.query<{ n: number; matches: Omit<FileMatch, "differs">[] }>(
+        "select n, matches from public.import_file_matches($1)",
+        [JSON.stringify(sent.map(checkInput))],
+      ),
+    ])
   } catch (error) {
     if ((error as { code?: string }).code === "42501") return null
     throw error
   }
+  const matchesOf = new Map(matches.map((m) => [m.n, m.matches]))
+  const valuesOf = new Map(rows.map((r) => [r.n, r.values]))
   const byRow = new Map(checks.map((c) => [c.n, c]))
   const named = new Map(places.map((p) => [p.slug, p]))
   return {
@@ -122,7 +164,22 @@ export async function previewImport(
           )
         }
       }
-      return { n: row.n, values: row.values, problems, candidates: check?.candidates ?? [] }
+      const candidates = check?.candidates ?? []
+      const fileMatches = (matchesOf.get(row.n) ?? []).map((m) => ({
+        ...m,
+        differs: differing(valuesOf.get(m.n)!, row.values),
+      }))
+      return {
+        n: row.n,
+        values: row.values,
+        problems,
+        candidates,
+        fileMatches,
+        seen: seenOf(
+          candidates.map((c) => c.id),
+          fileMatches.map((m) => m.n),
+        ),
+      }
     }),
   }
 }

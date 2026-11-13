@@ -6,7 +6,6 @@ import { checkImport, type PreviewState } from "@/app/admin/imports/actions"
 import { AlertBanner } from "@/components/brand/alert-banner"
 import { FormField } from "@/components/forms/form-field"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
@@ -29,7 +28,6 @@ import {
 } from "@/lib/imports/fields"
 import type { Applied } from "@/lib/imports/batches"
 import type { PreviewRow } from "@/lib/imports/preview"
-import { checkboxLabel } from "@/lib/field-control"
 import { format } from "@/lib/message-format"
 import { cardTitle, panel } from "@/lib/surface"
 import { cn } from "@/lib/utils"
@@ -89,7 +87,7 @@ function SourceInput({ field, invalid }: { field: SourceField; invalid: boolean 
 }
 
 function Result({ row }: { row: PreviewRow }) {
-  if (!row.problems.length && !row.candidates.length) return <span>{m.ready}</span>
+  if (!row.problems.length && !row.seen) return <span>{m.ready}</span>
   return (
     <ul className="grid gap-1">
       {row.problems.map((p, i) => (
@@ -106,13 +104,36 @@ function Result({ row }: { row: PreviewRow }) {
           })}
         </li>
       ))}
-      {/* Ticket 57 (FR-022): a possible duplicate is imported only when an editor says it is another business. */}
-      {row.candidates.length && !row.problems.length ? (
-        <li>
-          <Label className={checkboxLabel}>
-            <Checkbox name="confirm" value={String(row.n)} form={FORM} />
-            {m.confirmDuplicate}
-          </Label>
+      {/* Ticket 95: an earlier row of the same file, why, and where the two disagree. */}
+      {row.fileMatches.map((f) => (
+        <li key={f.n}>
+          {format(m.fileMatch, {
+            row: f.n,
+            reasons: f.reasons.map((r) => m.fileReasons[r]).join(", "),
+          })}
+          {f.differs.length
+            ? ` ${format(m.differs, { fields: f.differs.map((d) => m.fields[d]).join(", ") })}`
+            : null}
+        </li>
+      ))}
+      {/* FR-022: a possible duplicate is imported only when the editor says what it is; nothing is merged. */}
+      {row.seen && !row.problems.length ? (
+        <li className="mt-2 grid gap-2">
+          <Label htmlFor={`decide-${row.n}`}>{format(m.decideLabel, { n: row.n })}</Label>
+          <NativeSelect
+            id={`decide-${row.n}`}
+            name={`decide.${row.n}`}
+            form={FORM}
+            defaultValue="skip"
+            className="w-full"
+          >
+            {(["skip", "location", "business"] as const).map((d) => (
+              <NativeSelectOption key={d} value={d}>
+                {m.decisions[d]}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+          <input type="hidden" name={`seen.${row.n}`} value={row.seen} form={FORM} />
         </li>
       ) : null}
     </ul>
@@ -131,6 +152,7 @@ function AppliedNotice({ applied }: { applied: Applied }) {
   )
   return (
     <div role="status" className={cn(panel, "grid gap-2 p-6")}>
+      {applied.repeated ? <p>{m.repeated}</p> : null}
       <p className="font-semibold">{format(m.applied, { created: applied.created })}</p>
       {reasons.length || applied.unread ? (
         <ul className="grid gap-1 text-(length:--fs-small)">
@@ -167,7 +189,7 @@ export function ImportPreview() {
   const preview = tooBig ? undefined : state.preview
   const rows = preview?.rows ?? []
   const problems = rows.filter((r) => r.problems.length).length
-  const duplicates = rows.filter((r) => !r.problems.length && r.candidates.length).length
+  const duplicates = rows.filter((r) => !r.problems.length && r.seen).length
   return (
     <>
       <form

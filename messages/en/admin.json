@@ -567,8 +567,7 @@
       "erased": "{field}: removed from {listing} at someone's request, so it is never imported for that listing.",
       "town_only": "{listing} shows its town only: a map point is never imported for it. An editor clears the mark first."
     },
-    "confirmDuplicate": "Not a duplicate: import it",
-    "applyHelp": "Import the ready rows as private drafts, with this source on record. Rows with a problem are not imported, and a possible duplicate only when you mark it. Each draft is published, or not, from its own page.",
+    "applyHelp": "Import the ready rows as private drafts, with this source on record. Rows with a problem are not imported; a possible duplicate only when you say what it is. Nothing is merged, and each draft is published, or not, from its own page.",
     "applySubmit": "Import as drafts",
     "applyProblems": {
       "source": "Complete the source first: every import keeps it on record.",
@@ -581,7 +580,8 @@
       "postal": "the postal code is not in the place",
       "point": "the map point would be refused",
       "refused": "it would bring back a removed detail or a withheld point",
-      "duplicate": "a possible duplicate not marked"
+      "duplicate": "a possible duplicate not marked",
+      "stale": "what the check showed has changed: check the file again"
     },
     "unread": "{n} not sent: a problem in the file.",
     "appliedNext": "The drafts are listed under Drafts in Listings; nothing is public yet.",
@@ -598,6 +598,22 @@
     "cancel": "Cancel",
     "rolledBack": "Rolled back. Listings that changed since the import were left as they are; they are named under the batch.",
     "rollbackGone": "That batch was rolled back already, or does not exist.",
-    "rollbackInvalid": "Give a reason of 3 to 500 characters."
+    "rollbackInvalid": "Give a reason of 3 to 500 characters.",
+    "decideLabel": "Row {n}: what is it?",
+    "decisions": {
+      "skip": "A duplicate: don't import it",
+      "location": "Another location of the same business: import it",
+      "business": "A different business: import it"
+    },
+    "fileMatch": "May repeat row {row} of this file: {reasons}.",
+    "fileReasons": {
+      "website_domain": "same website",
+      "normalized_name": "same name, legal form aside",
+      "similar_name": "a similar name in the same place",
+      "proximity": "close by"
+    },
+    "differs": "They differ on: {fields}.",
+    "repeated": "This approval was already applied, so nothing new was made. Its result:",
+    "decidedLine": "{n} decided by an editor"
   }
 }

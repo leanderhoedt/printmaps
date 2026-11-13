@@ -13,11 +13,14 @@ import { autoMapping, readFile, readRows, type ImportSource } from "./rows"
 
 /*
  * Ticket 57 (FR-036, TEST-SEAMS S10 `approveImport`, `rollbackImport`): a checked batch becomes private draft listings
- * with its source on record, and a batch can be rolled back once (migration 0035). The file must be the one the editor
- * checked (its SHA-256); its rows are read again here and checked again by the database, which skips any it would
- * refuse, with the reason.
+ * with its source on record, and a batch can be rolled back once (migrations 0035, 0036). The file must be the one the
+ * editor checked (its SHA-256); its rows are read again here and checked again by the database, which skips any it
+ * would refuse, with the reason. Ticket 95: a row that may repeat a listing or an earlier row is imported only with
+ * the editor's decision on what it is, made on what the preview showed; an approval sent twice is applied once.
  */
-export type SkipReason = "place" | "postal" | "point" | "refused" | "duplicate"
+export type SkipReason = "place" | "postal" | "point" | "refused" | "duplicate" | "stale"
+/** What an editor says a possible duplicate is, and what they saw (the preview row's `seen`). */
+export type Decision = { choice: "location" | "business"; seen: string }
 export type Applied = {
   /** Null when no row was ready, so nothing was sent and no batch made. */
   batch: string | null
@@ -25,12 +28,11 @@ export type Applied = {
   skipped: { n: number; reason: SkipReason }[]
   /** Rows with a problem in the file itself, never sent. */
   unread: number
+  /** The same approval was applied before (a retry or a second click): this is its result, nothing new was made. */
+  repeated: boolean
 }
-export type RolledBack = {
-  deleted: number
-  suppressed: string[]
-  kept: { id: string; name: string; slug: string }[]
-}
+/** A rollback's record: ids and counts, never names (D-063). */
+export type RolledBack = { deleted: number; suppressed: string[]; kept: string[] }
 export type ImportBatch = {
   id: string
   source: string
@@ -38,10 +40,35 @@ export type ImportBatch = {
   captured: string
   created: number
   skipped: number
+  decided: number
   createdAt: string
   rolledBackAt: string | null
-  rollback: { deleted: number; suppressed: number; kept: RolledBack["kept"] } | null
+  deleted: number | null
+  suppressed: number | null
+  /** The listings a rollback left for an editor, named as they are now. */
+  kept: { id: string; name: string }[]
 }
+
+/**
+ * An approval's key: the file, its columns, the decisions and the source, so a retry or a double click is recognised
+ * and applied once, while any change makes a new approval.
+ */
+const approvalKey = (parts: {
+  fileSha256: string
+  mapping: Mapping
+  decisions: Record<string, Decision>
+  source: ImportSource
+}) =>
+  createHash("sha256")
+    .update(
+      JSON.stringify([
+        parts.fileSha256,
+        parts.mapping,
+        Object.entries(parts.decisions).sort(([a], [b]) => Number(a) - Number(b)),
+        parts.source,
+      ]),
+    )
+    .digest("hex")
 
 const code = (error: unknown) => (error as { code?: string }).code
 
@@ -89,8 +116,8 @@ export async function applyImport(
     fileSha256: string
     chosen: (headers: string[]) => Mapping | null
     source: ImportSource
-    /** The row numbers the editor marked "not a duplicate". */
-    confirmed: number[]
+    /** By row number: the editor's decisions on possible duplicates. */
+    decisions: Record<string, Decision>
   },
   { places, terms }: ImportContext,
 ): Promise<Applied | "changed" | null> {
@@ -102,20 +129,22 @@ export async function applyImport(
   if (mapping.name === null || mapping.place === null) return "changed"
   const rows = readRows(file.records, mapping, places, terms)
   const ready = rows.filter((r) => !r.problems.length)
-  if (!ready.length) return { batch: null, created: 0, skipped: [], unread: rows.length }
+  if (!ready.length)
+    return { batch: null, created: 0, skipped: [], unread: rows.length, repeated: false }
   try {
-    const { rows: answer } = await batchQuery<{
-      batch: string
-      created: number
-      skipped: Applied["skipped"]
-    }>(db, "select batch, created, skipped from public.import_apply($1, $2, $3, $4, $5, $6)", [
-      staff.userId,
-      staff.sessionToken,
-      JSON.stringify(input.source),
-      input.fileSha256,
-      JSON.stringify(ready.map(checkInput)),
-      input.confirmed,
-    ])
+    const { rows: answer } = await batchQuery<Omit<Applied, "unread">>(
+      db,
+      "select batch, created, skipped, repeated from public.import_apply($1, $2, $3, $4, $5, $6, $7)",
+      [
+        staff.userId,
+        staff.sessionToken,
+        JSON.stringify(input.source),
+        input.fileSha256,
+        JSON.stringify(ready.map(checkInput)),
+        JSON.stringify(input.decisions),
+        approvalKey({ ...input, mapping }),
+      ],
+    )
     return { ...answer[0]!, unread: rows.length - ready.length }
   } catch (error) {
     if (code(error) === "42501") return null
@@ -123,7 +152,7 @@ export async function applyImport(
   }
 }
 
-/** Rolls a batch back. "gone": no such batch, or it was rolled back already; null: the session is refused. */
+/** Rolls a batch back; a batch rolled back already returns its record. "gone": no such batch; null: refused. */
 export async function rollbackImport(
   db: pg.Pool,
   staff: Account,
@@ -148,8 +177,8 @@ export async function rollbackImport(
 export async function staffImportBatches(db: Db, staff: Account): Promise<ImportBatch[] | null> {
   try {
     const { rows } = await db.query<ImportBatch>(
-      `select id, source, licence, captured::text, created, skipped, created_at::text as "createdAt",
-              rolled_back_at::text as "rolledBackAt", rollback
+      `select id, source, licence, captured::text, created, skipped, decided, created_at::text as "createdAt",
+              rolled_back_at::text as "rolledBackAt", deleted, suppressed, kept
        from public.staff_import_batches($1, $2)`,
       [staff.userId, staff.sessionToken],
     )

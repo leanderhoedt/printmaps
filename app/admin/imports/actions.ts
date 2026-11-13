@@ -19,7 +19,7 @@ import {
   type Mapping,
   type SourceField,
 } from "@/lib/imports/fields"
-import { applyImport, rollbackImport, type Applied } from "@/lib/imports/batches"
+import { applyImport, rollbackImport, type Applied, type Decision } from "@/lib/imports/batches"
 import { previewImport, type Preview } from "@/lib/imports/preview"
 import { publicTags } from "@/lib/listings"
 import { readSource } from "@/lib/imports/rows"
@@ -54,6 +54,34 @@ const column = z
 const columns = z.object(
   Object.fromEntries(IMPORT_FIELDS.map((f) => [f, column])) as Record<ImportField, typeof column>,
 )
+
+/**
+ * Ticket 95: the editor's decision on each possible duplicate, `decide.<row>` (skip, another location of the same
+ * business, a different business) with `seen.<row>`, what the preview showed for it. Skipping needs no entry.
+ */
+const decided = z.object({
+  n: z.coerce
+    .number()
+    .int()
+    .min(2)
+    .max(MAX_ROWS + 1),
+  choice: z.enum(["location", "business"]),
+  seen: z.string().min(1).max(10_000),
+})
+function readDecisions(data: FormData): Record<string, Decision> {
+  const decisions: Record<string, Decision> = {}
+  for (const [key, value] of data.entries()) {
+    if (!key.startsWith("decide.")) continue
+    const parsed = decided.safeParse({
+      n: key.slice(7),
+      choice: value,
+      seen: data.get(`seen.${key.slice(7)}`),
+    })
+    if (parsed.success)
+      decisions[parsed.data.n] = { choice: parsed.data.choice, seen: parsed.data.seen }
+  }
+  return decisions
+}
 
 /** Today in Belgium, YYYY-MM-DD: data obtained today is never "later". */
 const today = () =>
@@ -101,10 +129,7 @@ export async function checkImport(_: PreviewState, data: FormData): Promise<Prev
     if (data.get("intent") === "apply") {
       if (!("source" in source))
         return { status: "checked", invalidSource: source.invalid, applyProblem: "source" }
-      const confirmed = data
-        .getAll("confirm")
-        .map((v) => Number(v))
-        .filter((n) => Number.isInteger(n) && n > 1 && n <= MAX_ROWS + 1)
+      const decisions = readDecisions(data)
       const applied = await applyImport(
         appDb(),
         actor,
@@ -113,7 +138,7 @@ export async function checkImport(_: PreviewState, data: FormData): Promise<Prev
           fileSha256: String(data.get("fileSha256") ?? ""),
           chosen,
           source: source.source,
-          confirmed,
+          decisions,
         },
         context,
       )

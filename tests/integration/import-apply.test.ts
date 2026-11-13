@@ -9,15 +9,18 @@ import {
   rollbackImport,
   staffImportBatches,
   type Applied,
+  type Decision,
+  type RolledBack,
 } from "../../lib/imports/batches"
-import type { ImportContext } from "../../lib/imports/preview"
+import { previewImport, type ImportContext, type Preview } from "../../lib/imports/preview"
 import type { ImportSource } from "../../lib/imports/rows"
 import { evidenceLabel } from "../../lib/shops/capability-labels"
 import { testDb } from "../support/db"
 import { staffSession } from "../support/staff-session"
 
 // Ticket 57 (FR-036; TEST-SEAMS S10; D-052, D-059, D-042): approving a checked batch and rolling it back, through
-// lib/imports/batches and migration 0035, on the fixture files and the seeded listings (D01).
+// lib/imports/batches and migrations 0035 and 0036, on the fixture files and the seeded listings (D01). Ticket 95:
+// duplicates within one file, the editor's decisions, approvals applied once, and D-063's rollback conditions.
 const db = testDb()
 const app = db.pools.app
 const run = `t57-${Date.now()}`
@@ -38,13 +41,34 @@ const SOURCE: ImportSource = {
 let editor: Awaited<ReturnType<typeof staffSession>>
 let context: ImportContext
 
-const apply = (file: string, confirmed: number[] = [], bytes = fixture(file)) =>
+/** The preview of a file, as an editor sees it before deciding. */
+const check = async (bytes: Uint8Array) =>
+  (await previewImport(app, editor, bytes, () => null, context)) as Preview
+/** Decisions on the given rows, made on what the preview shows for them (ticket 95). */
+const decide = async (
+  bytes: Uint8Array,
+  rows: number[],
+  choice: Decision["choice"] = "business",
+) => {
+  const preview = await check(bytes)
+  return Object.fromEntries(
+    rows.map((n) => [n, { choice, seen: preview.rows.find((r) => r.n === n)!.seen! }]),
+  )
+}
+const applyBytes = async (
+  bytes: Uint8Array,
+  decisions: Record<string, Decision> = {},
+  source: ImportSource = SOURCE,
+) =>
   applyImport(
     app,
     editor,
-    { bytes, fileSha256: sha(fixture(file)), chosen: () => null, source: SOURCE, confirmed },
+    { bytes, fileSha256: sha(bytes), chosen: () => null, source, decisions },
     context,
   )
+const apply = async (file: string, decided: number[] = []) =>
+  applyBytes(fixture(file), await decide(fixture(file), decided))
+const csv = (text: string) => new TextEncoder().encode(text)
 const listings = (batch: string | null) =>
   db.asAdmin<{
     id: string
@@ -189,14 +213,29 @@ describe("CSV import: approve and roll back (S10)", () => {
     const other = new TextEncoder().encode(
       new TextDecoder().decode(fixture("valid.csv")) + "Demo Import Extra 08,Ghent,,,,,,,,\n",
     )
-    expect(await apply("valid.csv", [], other)).toBe("changed")
+    expect(
+      await applyImport(
+        app,
+        editor,
+        {
+          bytes: other,
+          fileSha256: sha(fixture("valid.csv")),
+          chosen: () => null,
+          source: SOURCE,
+          decisions: {},
+        },
+        context,
+      ),
+    ).toBe("changed")
     await expect(
-      app.query("select * from public.import_apply($1, $2, $3, $4, $5)", [
+      app.query("select * from public.import_apply($1, $2, $3, $4, $5, $6, $7)", [
         editor.userId,
         editor.sessionToken,
         JSON.stringify({ ...SOURCE, type: "osm" }),
         sha(fixture("valid.csv")),
-        "[]",
+        JSON.stringify([{ n: 2, name: "Demo Import Press 01", place: "ghent" }]),
+        "{}",
+        sha(new TextEncoder().encode("key")),
       ]),
     ).rejects.toMatchObject({ code: "22023" })
   })
@@ -227,7 +266,7 @@ describe("CSV import: approve and roll back (S10)", () => {
     expect(back).toEqual({
       deleted: 4,
       suppressed: [published.id],
-      kept: [{ id: owned.id, name: owned.name, slug: expect.any(String) }],
+      kept: [owned.id],
     })
     expect((await listings(done.batch)).map((l) => [l.id, l.listing_status])).toEqual(
       [
@@ -240,7 +279,9 @@ describe("CSV import: approve and roll back (S10)", () => {
         D(1),
       ]),
     ).toEqual(d01)
-    expect(await rollbackImport(app, editor, done.batch!, "Again")).toBe("gone")
+    // A second rollback changes nothing and returns the record (D-063: idempotent); an unknown batch is "gone".
+    expect(await rollbackImport(app, editor, done.batch!, "Again")).toEqual(back)
+    expect(await rollbackImport(app, editor, D(1), "Not a batch")).toBe("gone")
     const [audit] = await db.asAdmin<{ details: Record<string, unknown> }>(
       "select details from public.audit_events where action = 'import.rolled_back' and details ->> 'batch' = $1",
       [done.batch],
@@ -262,7 +303,10 @@ describe("CSV import: approve and roll back (S10)", () => {
     expect(batches.find((b) => b.id === done.batch)).toMatchObject({
       source: SOURCE.name,
       created: 6,
-      rollback: { deleted: 4, suppressed: 1 },
+      decided: 1,
+      deleted: 4,
+      suppressed: 1,
+      kept: [{ id: owned.id, name: owned.name }],
     })
   })
 
@@ -281,18 +325,7 @@ describe("CSV import: approve and roll back (S10)", () => {
           `Demo Print House 01,Ghent,9000,https://demo-print-house-01.example/,${ERASED},,\n` +
           "Demo Proximity 21,Ghent,9000,https://demo-proximity-21.example/,,51.05622,3.731\n",
       )
-      const done = (await applyImport(
-        app,
-        editor,
-        {
-          bytes: file,
-          fileSha256: sha(file),
-          chosen: () => null,
-          source: SOURCE,
-          confirmed: [2, 3],
-        },
-        context,
-      )) as Applied
+      const done = (await applyBytes(file, await decide(file, [2, 3]))) as Applied
       expect(done).toMatchObject({
         created: 0,
         skipped: [
@@ -309,6 +342,122 @@ describe("CSV import: approve and roll back (S10)", () => {
     }
   })
 
+  it("a file that lists a business twice: each later row is a possible duplicate of the earlier, decided by the editor (ticket 95)", async () => {
+    const file = csv(
+      "name,place,postal_code,website,phone\n" +
+        "Demo Twinset Press,Ghent,9000,https://demo-twinset.example/,+32 9 000 00 01\n" + // 2
+        "Demo Twinset Press,Ghent,9000,https://demo-twinset.example/,+32 9 000 00 01\n" + // 3: the same row again
+        "DEMO TWINSET PRESS BV,Ghent,9000,,\n" + // 4: case, a legal form
+        "Demo Twinsett Press,Ghent,9000,,\n" + // 5: another spelling
+        "Demo Chain Copy,Ghent,9000,https://demo-chain-copy.example/,\n" + // 6
+        "Demo Chain Copy,Antwerp,2000,https://demo-chain-copy.example/,\n" + // 7: a branch elsewhere
+        "Demo Twinset Studio,Antwerp,2000,https://demo-twinset.example/,+32 3 000 00 09\n" + // 8: same website, other values
+        "Démo Ateliér Unique,Liège,4000,,\n", // 9: nothing alike
+    )
+    const preview = await check(file)
+    const row = (n: number) => preview.rows.find((r) => r.n === n)!
+    expect(row(2).fileMatches).toEqual([])
+    expect(row(3).fileMatches).toEqual([
+      { n: 2, reasons: ["website_domain", "normalized_name"], differs: [] },
+    ])
+    expect(row(4).fileMatches.map((m) => [m.n, m.reasons])).toEqual([
+      [2, ["normalized_name"]],
+      [3, ["normalized_name"]],
+    ])
+    expect(row(5).fileMatches.map((m) => [m.n, m.reasons])).toEqual([
+      [2, ["similar_name"]],
+      [3, ["similar_name"]],
+      [4, ["similar_name"]],
+    ])
+    expect(row(7).fileMatches).toEqual([
+      { n: 6, reasons: ["website_domain", "normalized_name"], differs: ["place", "postal_code"] },
+    ])
+    expect(row(8).fileMatches.find((m) => m.n === 2)).toEqual({
+      n: 2,
+      reasons: ["website_domain"],
+      differs: ["name", "place", "postal_code", "phone"],
+    })
+    expect(row(9).fileMatches).toEqual([])
+    expect(row(9).seen).toBeNull()
+    // Undecided: only the first of each and the unique row are imported. A branch, said so, is imported too.
+    const done = (await applyBytes(file, {
+      7: { choice: "location", seen: row(7).seen! },
+    })) as Applied
+    expect(done.created).toBe(4)
+    expect(done.skipped).toEqual([3, 4, 5, 8].map((n) => ({ n, reason: "duplicate" })))
+    const [batch] = await db.asAdmin<{ decisions: Record<string, string> }>(
+      "select decisions from public.import_batches where id = $1",
+      [done.batch],
+    )
+    expect(batch!.decisions).toEqual({ 7: "location" })
+  })
+
+  it("a row like a listing and an earlier row needs a decision on both; a decision on less is stale (ticket 95)", async () => {
+    const file = csv(
+      "name,place,postal_code,website\n" +
+        "Demo Print House 01 BV,Ghent,9000,https://www.demo-print-house-01.example/\n" + // 2: like D01
+        "Demo Print House 01,Ghent,9000,https://demo-print-house-01.example/\n", // 3: like D01 and row 2
+    )
+    const preview = await check(file)
+    const seen = preview.rows.find((r) => r.n === 3)!.seen!
+    expect(seen.split(",").sort()).toEqual([D(1), "row:2"].sort())
+    // Decided on D01 alone (what an older preview showed): the row now also repeats row 2, so it is stale.
+    const done = (await applyBytes(file, {
+      2: { choice: "business", seen: preview.rows.find((r) => r.n === 2)!.seen! },
+      3: { choice: "business", seen: D(1) },
+    })) as Applied
+    expect(done).toMatchObject({ created: 1, skipped: [{ n: 3, reason: "stale" }] })
+  })
+
+  it("an approval sent twice is applied once; two approvals at once never both create a business (ticket 95)", async () => {
+    const decisions = await decide(fixture("valid.csv"), [5])
+    const first = (await applyBytes(fixture("valid.csv"), decisions)) as Applied
+    const again = (await applyBytes(fixture("valid.csv"), decisions)) as Applied
+    expect(again).toEqual({ ...first, repeated: true })
+    expect(first.repeated).toBe(false)
+    expect(await listings(first.batch)).toHaveLength(6)
+    await clearBatches()
+    // Two different approvals of one file at the same moment: one at a time, so the second finds the first's drafts.
+    const [a, b] = (await Promise.all([
+      applyBytes(fixture("valid.csv"), decisions),
+      applyBytes(fixture("valid.csv"), decisions, { ...SOURCE, licence: "Another licence" }),
+    ])) as Applied[]
+    expect(a!.created + b!.created).toBe(6)
+  })
+
+  it("imported email and phone are not stored until D-064's conditions are met", async () => {
+    const done = (await apply("valid.csv", [5])) as Applied
+    const [press] = await db.asAdmin<{ email: string | null; phone: string | null }>(
+      "select public_email as email, public_phone as phone from public.shops where import_batch_id = $1 and name = $2",
+      [done.batch, "Demo Import Press 01"],
+    )
+    expect(press).toEqual({ email: null, phone: null })
+  })
+
+  it("a rollback keeps a draft a nomination points at, or one with an erasure (D-063)", async () => {
+    const done = (await apply("valid.csv", [5])) as Applied
+    const made = await listings(done.batch)
+    const [pointed, erased] = [made[0]!, made[1]!]
+    await db.asAdmin(
+      `insert into public.submissions (shop_name, name_key, place_id, status, context, hinted_shop_id)
+       select 'Demo Pointed', 'demo pointed', p.id, 'pending', $2, $1 from public.places p where p.slug = 'ghent'`,
+      [pointed.id, run],
+    )
+    await db.asAdmin(
+      `insert into public.erased_details (shop_id, field, value_hash, words)
+       select $1, 'description', public.erased_hash(w), cardinality(string_to_array(w, ' '))
+       from public.erased_words('a removed sentence', 'BE') w`,
+      [erased.id],
+    )
+    try {
+      const back = (await rollbackImport(app, editor, done.batch!, "Wrong file")) as RolledBack
+      expect(back.deleted).toBe(4)
+      expect([...back.kept].sort()).toEqual([pointed.id, erased.id].sort())
+    } finally {
+      await db.asAdmin("delete from public.submissions where context = $1", [run])
+    }
+  })
+
   it("only staff with a stepped-up session", async () => {
     const unstepped = await staffSession(db, `${run}-x`, EDITOR, { stepUp: false })
     expect(
@@ -320,7 +469,7 @@ describe("CSV import: approve and roll back (S10)", () => {
           fileSha256: sha(fixture("valid.csv")),
           chosen: () => null,
           source: SOURCE,
-          confirmed: [],
+          decisions: {},
         },
         context,
       ),

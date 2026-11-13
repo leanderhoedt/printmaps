@@ -64,21 +64,22 @@ export default async function ImportsPage({ searchParams }: PageProps<"/admin/im
                     created: b.created,
                     skipped: b.skipped,
                   })}
+                  {b.decided ? ` · ${format(m.decidedLine, { n: b.decided })}` : null}
                 </p>
-                {b.rollback && b.rolledBackAt ? (
+                {b.rolledBackAt ? (
                   <>
                     <p>
                       {format(m.rolledBackLine, {
                         date: formatDate(b.rolledBackAt.slice(0, 10)),
-                        deleted: b.rollback.deleted,
-                        suppressed: b.rollback.suppressed,
+                        deleted: b.deleted ?? 0,
+                        suppressed: b.suppressed ?? 0,
                       })}
                     </p>
-                    {b.rollback.kept.length ? (
+                    {b.kept.length ? (
                       <div>
                         <p className="text-(length:--fs-small)">{m.keptTitle}</p>
                         <ul className="mt-1 grid gap-1">
-                          {b.rollback.kept.map((k) => (
+                          {b.kept.map((k) => (
                             <li key={k.id}>
                               <Link href={`/admin/listings/${k.id}`} className={underlineLink}>
                                 {k.name}

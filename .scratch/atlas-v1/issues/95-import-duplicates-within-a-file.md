@@ -1,7 +1,7 @@
 # 95: CSV import: possible duplicates within one file
 
 **Priority:** P0 · **Milestone:** D · Shop participation · **Size:** S
-**Status:** ready-for-agent
+**Status:** in-progress
 **Blocked by:** 57 (CSV import approve and rollback)
 **Sources:** FR-036 (dedupe), FR-022 (a person decides ambiguous cases) · ticket 57 review (round 2, standards) · TEST-SEAMS S10
 
@@ -28,3 +28,9 @@
 
 ## Comments
 - **Created from ticket 57's review (Claude, 2026-11-10):** a batch's rows are checked against the atlas, not against each other, so a file listing a business twice creates two drafts, and no staff page shows a draft's duplicate candidates (only nominations do), so FR-022's decision would not happen before publishing. Drafts are private and publishing is manual, so nothing wrong reaches the public meanwhile. P0 because FR-036's "dedupe" is a MUST.
+- **Implemented (Claude, 2026-11-13, lane `t95-import-decisions`):** migration 0036 and `lib/imports`, on `/admin/imports`, under the owner's rulings of 2026-11-12 (possible duplicates, D-063, D-064):
+  - **Within one file** (`import_file_matches`): a later row sharing an earlier row's website host or name (legal forms, case and accents aside), with a similar spelling in the same place (trigram similarity ≥ 0.6), or within 150 m; the preview shows each match's reasons and the fields the two rows disagree on. A match is never treated as proof: a chain shares a website, a branch a name.
+  - **Decisions:** each possible duplicate (of a listing, of an earlier row, or both) offers "a duplicate: don't import it" (the default), "another location of the same business" or "a different business"; the decision carries what the preview showed, and the approval skips the row as stale if the atlas or the file now shows more. Decisions are kept with the batch; nothing is merged; every imported row is a private draft.
+  - **Approving once:** a key over the file, its columns, the decisions and the source; a retry or a second click returns the first result (`repeated`); approvals and rollbacks run one at a time, so two batches never both create one business.
+  - **D-063's conditions** in the rollback (ADR-0010 lists each), and **D-064**: until its conditions are built, imports store no email or phone.
+  - Evidence: `tests/integration/import-apply.test.ts` (identical rows; another spelling; case and a legal form; a branch elsewhere, imported when said so; conflicting values listed; a row like D01 and an earlier row; a decision on less than the preview now shows is stale; an approval twice applied once; two approvals at once create one set; no email or phone stored; a rollback keeps a draft a nomination points at or one with an erasure, and returns its record a second time), `tests/e2e/imports-publishing.spec.ts` (the decision select), `docs/review/evidence/95-import/file-matches-scale.md` (5,000 rows in one city: 330 ms).

@@ -4,7 +4,7 @@ import { signInByMail } from "./mail"
 import { enrol, staffAccounts } from "./staff"
 
 // Ticket 57 (FR-036; TEST-SEAMS S10; demo: "Approve valid.csv, then roll the batch back"): an editor checks valid.csv,
-// marks the possible duplicate of D01 as another business, imports the six rows as private drafts with the source on
+// says the possible duplicate of D01 is a different business (ticket 95), imports the six rows as private drafts with the source on
 // record, then rolls the batch back. It writes listings, so it runs in the `publishing` project, and deletes what it made.
 const DOMAIN = "imports-publishing-e2e.example.test"
 const { admin, account, end } = staffAccounts(DOMAIN)
@@ -49,7 +49,10 @@ test("an editor imports valid.csv as drafts with its source, then rolls the batc
       .getByRole("table")
       .getByRole("row")
       .filter({ has: page.getByRole("cell", { name: "5", exact: true }) })
-    await row5.getByRole("checkbox", { name: "Not a duplicate: import it" }).check()
+    // Ticket 95: the editor says what it is; skipping is the default.
+    const decision = row5.getByRole("combobox", { name: "Row 5: what is it?" })
+    await expect(decision).toHaveValue("skip")
+    await decision.selectOption("business")
     await page.getByRole("button", { name: "Import as drafts" }).click()
     await expect(page.getByRole("status").filter({ hasText: "Imported" })).toContainText(
       "Imported 6 rows as private drafts.",
@@ -69,7 +72,7 @@ test("an editor imports valid.csv as drafts with its source, then rolls the batc
       .getByRole("region", { name: "Imported batches" })
       .getByRole("listitem")
       .filter({ hasText: SOURCE })
-    await expect(batch).toContainText("6 created, 0 skipped")
+    await expect(batch).toContainText("6 created, 0 skipped · 1 decided by an editor")
     await batch.getByLabel("Reason for the rollback").fill("Wrong source file")
     await batch.getByRole("button", { name: "Roll back this batch" }).click()
     const dialog = page.getByRole("alertdialog", { name: "Roll back this batch?" })
