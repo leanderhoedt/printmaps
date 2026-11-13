@@ -73,9 +73,8 @@ test("an owner claims an unclaimed profile: entry, sign-in, evidence, received; 
   const domain = page.getByRole("checkbox", { name: /Email at the shop’s website domain/ })
   await expect(domain).toBeEnabled() // the address is at demo-quick-print-10.example
   await expect(page.getByRole("checkbox", { name: /callback/ })).toBeDisabled() // no public number on record
-  await expect(
-    page.getByRole("checkbox", { name: "Occasional news from Print Shop Atlas" }),
-  ).not.toBeChecked()
+  // No news consent: no news mailing exists (owner, 2026-11-12).
+  await expect(page.getByText("Occasional news")).toHaveCount(0)
   await page.getByLabel("Your role").selectOption("owner")
   await domain.click()
   await page.getByLabel("Notes for the editor (optional)").fill("I run the shop with my partner.")

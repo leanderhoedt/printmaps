@@ -46,8 +46,6 @@
   "optional": "(optional)",
   "updates": "Email me about this claim",
   "updatesHelp": "Required, so we can tell you the decision.",
-  "news": "Occasional news from Print Shop Atlas",
-  "newsHelp": "Optional. Unticked unless you choose it. Not shared with anyone.",
   "submit": "Submit claim",
   "back": "Back",
   "reviewStep": "Step 3 of 3 · Review",

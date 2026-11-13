@@ -139,3 +139,30 @@ Claude then records each approval in `docs/brand/COPY.md` ("Approved {date}, D-0
 ## Summary
 
 This document lists 58 rows: 8 verification claims, 8 completeness claims, 6 PREPTA claims, 10 privacy and deletion promises, 6 production capabilities, 6 SEO strings and 14 legal rows. Of these, 39 are Claude's drafts (13 of them in the legal pages), 9 are unclear, 2 are placeholders that were never approved (F-1, S-1), 2 are missing or absent (P-6, L-13), and 6 are approved strings that are flagged (V-1 and C-4 have open proposals; C-5, PR-9, F-2 and F-5 depend on decisions or features that are not in place). About 58 approved strings are not listed: about 29 for verification, 7 for completeness, 8 for PREPTA, 9 for privacy and 5 for SEO. No legal text is approved (D-010). The most urgent rows are the home page and its default meta description, which still say that the site has no shops, search or map. Other drafts outside these six categories (search controls, form labels, errors, system pages) stay marked as Claude's drafts in COPY.md and are not repeated here.
+
+## Update 2026-11-13: accuracy fixes made, and what stays yours
+
+The owner asked (2026-11-12) to fix demonstrably inaccurate drafts at once, conservatively, and to present the rest
+with exact before and after. Changed (lane `copy-accuracy-1113`):
+
+| Row | Before | After | Why |
+|---|---|---|---|
+| F-1, S-1 | "Stack check · not a product page" … "There are no shops, search or map here yet." · default description "…application scaffold. Stack check only; no listings yet." | The approved landing (ticket 23); default description = the approved subhead | False since the atlas has listings |
+| F-4 | "_The correction, report and removal forms are being built; until they are live, these requests cannot yet be sent from the site._" | (deleted) | The forms are live |
+| F-3 | methodology: "Or it comes from licensed data: an editor previews each import batch, checks it for duplicates and approves it, and every imported listing records its source and date." | "Or it comes from licensed data: an editor checks each import batch for problems and duplicates and approves it as private drafts, and every imported listing records its source and date. No licensed data has been imported yet." | The workflow exists (52, 57, 95); no licensed data does |
+| F-3 | about: "Some listings start from licensed data, imported in batches that an editor previews and approves. They say so, with the source and the date." | "Listings can also start from licensed data, imported in batches that an editor checks and approves. They say so, with the source and the date. None has been imported yet." | As above |
+| F-3 | press: "The atlas grows as editors review suggestions and licensed data, …" · "Some listings start from licensed data, and they name the source and the date." | "The atlas grows as editors review suggestions, …" · "Listings imported from licensed data, once there are any, name the source and the date." | As above |
+| PR-9 | Claim form: "☐ Occasional news from Print Shop Atlas — Optional. Unticked unless you choose it. Not shared with anyone." | (removed; the claim stores no news consent) | No news mailing exists; the privacy notice names no such purpose |
+| PR-6 | "Only about this suggestion. Leave it unticked to stay anonymous." | "Only about this suggestion. Leave it unticked if you'd rather not hear back." | The form keeps a keyed fingerprint for an hour: not anonymous |
+| PR-3 | mail: "…{detail} is removed from the listing of {shop} on Print Shop Atlas, and will not be published there again." · owner: "…so it can't be published again." | "…and the listing refuses it if anyone adds it again." · "…so it can't be added to this listing again." | The block is per listing (D-059) |
+| PR-4 | mail: "…the listing of {shop} is no longer shown on Print Shop Atlas." | "…is no longer shown on Print Shop Atlas. Its record is kept, out of public view." | Approval hides the listing; it does not delete it |
+
+Still yours, with the text as it stands (no change made):
+
+| Row | Text now | Decision needed |
+|---|---|---|
+| F-2 (approved, D-025) | "The shop can add rights-cleared photos after claiming. We never use stock or invented shop photography." | Not backed until media lands (ticket 50, in progress). Keep (true once 50 and 54 land), or soften now to "…will be able to add…" |
+| PR-1 | "An editor checks every request within a month, usually much sooner, …" | A time promise; GDPR's one month allows an extension. Counsel (D-010) |
+| PR-3, PR-4 (as changed) | the corrected mails above | Whether hiding meets an erasure request, and the backup window, are counsel's (D-010) |
+| P-6 | (missing) whether PREPTA can see what buyers search | Your wording; counsel should read it |
+| Legal rows L-1 to L-14 | privacy and terms drafts | Counsel first (D-010), then you |

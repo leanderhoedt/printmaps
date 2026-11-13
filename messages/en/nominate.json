@@ -12,7 +12,7 @@
   "contextLabel": "Anything else? (optional)",
   "emailLabel": "Your email (optional)",
   "notifyLabel": "Email me about this suggestion",
-  "notifyHint": "Only about this suggestion. Leave it unticked to stay anonymous.",
+  "notifyHint": "Only about this suggestion. Leave it unticked if you'd rather not hear back.",
   "submit": "Send suggestion",
   "sending": "Sending…",
   "errorSummary": "Please check the fields marked below.",

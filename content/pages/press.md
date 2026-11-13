@@ -12,10 +12,10 @@ PREPTA helps print shops check customer artwork against production requirements 
 
 - The atlas is free to use. There is no account to create, and links go straight to each shop.
 - It starts in Belgium and is not complete. Please don't describe it as a full list of print shops.
-- This kit gives no shop count. The atlas grows as editors review suggestions and licensed data, so check the site for what is listed on the day you write.
+- This kit gives no shop count. The atlas grows as editors review suggestions, so check the site for what is listed on the day you write.
 - Listings are free, sorted by relevance, distance and name, and never by payment or by whether a shop uses PREPTA.
 - Every capability on a profile says how it is known. "Owner reported" means the shop told us. "Imported from source" means a data source recorded it, and we have not checked it. "Editor checked" means an editor reviewed documented evidence on a date. None of these is a quality guarantee, so please don't call a listing verified.
-- Anyone can suggest a shop, and an editor reviews every suggestion before it is published. Some listings start from licensed data, and they name the source and the date.
+- Anyone can suggest a shop, and an editor reviews every suggestion before it is published. Listings imported from licensed data, once there are any, name the source and the date.
 
 The [methodology](/methodology) explains how shops get in, how results are ordered and what every label means.
 

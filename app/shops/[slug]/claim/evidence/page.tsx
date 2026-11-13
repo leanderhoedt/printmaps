@@ -197,15 +197,7 @@ export default async function ClaimEvidencePage({
               {m.updatesHelp}
             </p>
           </div>
-          <div className="grid gap-1">
-            <Label className={checkboxLabel}>
-              <Checkbox id="news" name="news" aria-describedby="news-help" />
-              {m.news}
-            </Label>
-            <p id="news-help" className="text-(length:--fs-small) text-muted-foreground">
-              {m.newsHelp}
-            </p>
-          </div>
+          {/* No news consent: no news mailing exists (owner, 2026-11-12). */}
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <Button type="submit">{m.submit}</Button>

@@ -11,7 +11,7 @@ The atlas is free to use. There is no account to create, and links go straight t
 ## How shops get in
 
 - Anyone can suggest a shop. An editor reviews every suggestion before it is published.
-- Some listings start from licensed data, imported in batches that an editor previews and approves. They say so, with the source and the date.
+- Listings can also start from licensed data, imported in batches that an editor checks and approves. They say so, with the source and the date. None has been imported yet.
 - Once a shop is listed, its owner can claim the listing. An editor approves the link between the owner's account and the shop.
 - A listing never needs payment, and it never needs a PREPTA account.
 

@@ -4,7 +4,7 @@ How listings get in, how results are ordered, what every label means, and where 
 
 ## How shops get in
 
-A shop enters the atlas in one of two ways. Anyone can suggest it, and an editor reviews the suggestion before it is published. Or it comes from licensed data: an editor previews each import batch, checks it for duplicates and approves it, and every imported listing records its source and date.
+A shop enters the atlas in one of two ways. Anyone can suggest it, and an editor reviews the suggestion before it is published. Or it comes from licensed data: an editor checks each import batch for problems and duplicates and approves it as private drafts, and every imported listing records its source and date. No licensed data has been imported yet.
 
 Once a shop is listed, its owner can claim the listing: an editor approves the link between the owner's account and the shop. Listing is always free, and a shop can be listed without ever using PREPTA.
 
@@ -71,8 +71,6 @@ This model has limits:
 Anyone can suggest a correction to a listing: name the field, give the right value and, if you can, a link to evidence. Anyone can also report a problem. No account is needed. An editor reviews every change before it is published; nobody can overwrite a listing directly. Edits that owners propose for their claimed listings are reviewed the same way.
 
 A shop or a person can ask to access, correct, restrict or remove information about them. Removal and privacy requests get priority, and an editor can hide a listing at once while such a request is decided.
-
-_The correction, report and removal forms are being built; until they are live, these requests cannot yet be sent from the site._
 
 ## Who builds Print Shop Atlas {#who-builds}
 
