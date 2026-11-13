@@ -10,7 +10,7 @@ Once a shop is listed, its owner can claim the listing: an editor approves the l
 
 ## Coverage and sources {#coverage}
 
-The atlas starts in Belgium. It is not complete: many shops are not listed yet, and a shop's absence says nothing about it. Every capability says where its information comes from (see the labels below), and imported listings name their source and date. Place names, postcodes and town reference points come from a gazetteer whose source and licence are recorded with the data.
+The atlas starts in Belgium. It is not complete: many shops are not listed yet, and a shop's absence says nothing about it. Every capability says where its information comes from (see the labels below), and imported capabilities name their source and date. Place names, postcodes and town reference points come from a gazetteer whose source and licence are recorded with the data.
 
 ## How results are ordered {#ranking}
 

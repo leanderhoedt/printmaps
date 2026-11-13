@@ -24,7 +24,7 @@ import { submitClaim } from "../actions"
 // Ticket 33 (FR-025, FR-024; COPY §8; the approved D-025 claim design): the evidence step. Signed in, the claimant
 // gives their role and the signals they can offer. "Email at the shop's website domain" is offered only when the
 // account's address is at the website's host, and the callback only when a public number is on record; the database
-// checks both again. A document upload is ticket 53. The claim-updates consent is required, the news one unticked.
+// checks both again. A document upload is ticket 53. The claim-updates consent is required; there is no news consent (PR-9).
 const m = messages.claim
 
 export const instant = false
@@ -197,7 +197,7 @@ export default async function ClaimEvidencePage({
               {m.updatesHelp}
             </p>
           </div>
-          {/* No news consent: no news mailing exists (owner, 2026-11-12). */}
+          {/* No news consent: no news mailing exists (PR-9, removed under the owner's accuracy instruction of 2026-11-12; theirs to confirm). */}
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <Button type="submit">{m.submit}</Button>

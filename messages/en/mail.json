@@ -50,11 +50,11 @@
   },
   "removalApproved": {
     "subject": "Your request about {shop}",
-    "body": "An editor approved your request: the listing of {shop} is no longer shown on Print Shop Atlas. Its record is kept, out of public view. Their reason: {reason}"
+    "body": "An editor approved your request: the listing of {shop} is no longer shown on Print Shop Atlas. Its record is kept. Their reason: {reason}"
   },
   "removalDetailApproved": {
     "subject": "Your request about {shop}",
-    "body": "An editor approved your request: {detail} is removed from the listing of {shop} on Print Shop Atlas, and the listing refuses it if anyone adds it again. The rest of the listing stays. Their reason: {reason}"
+    "body": "An editor approved your request: {detail} is removed from the listing of {shop} on Print Shop Atlas, and the listing refuses it if anyone proposes it again. The rest of the listing stays. Their reason: {reason}"
   },
   "detailNames": {
     "public_email": "the public email address",

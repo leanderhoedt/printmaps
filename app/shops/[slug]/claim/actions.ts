@@ -54,7 +54,7 @@ export async function submitClaim(form: FormData) {
       other: Boolean(d.other),
       notes: d.notes,
       updates: d.updates === "on",
-      news: false, // no news mailing exists, so the form no longer asks (owner, 2026-11-12)
+      news: false, // no news mailing exists, so the form no longer asks (PR-9, for the owner to confirm)
     },
   )
   if (outcome === "exists") redirect(`/dashboard/claims/${filed}`)
