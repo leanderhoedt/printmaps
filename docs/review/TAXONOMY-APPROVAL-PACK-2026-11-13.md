@@ -7,8 +7,8 @@ active terms reach production search. The full table of all 36 terms and their e
 
 ## 1. What unblocks production (ticket 03)
 
-The production sync refuses an active term without an approved definition. These six are active in the demo and need
-your approval (or "keep inactive") before the atlas can run on real data:
+The production sync refuses an active term without an approved definition. These five terms are active in the demo
+and need your approval (or "keep inactive") before the atlas can run on real data:
 
 | Term | Label | Definition (exact) |
 |---|---|---|
@@ -17,7 +17,16 @@ your approval (or "keep inactive") before the atlas can run on real data:
 | `foil` | Foil | Metallic or coloured foil applied to the print, by hot foil stamping (a heated die and pressure), cold foil (a printed adhesive) or digital foil (toner or a digitally printed adhesive, no die). The label does not say which technique, or which equipment, a shop uses. |
 | `die_cutting` | Die cutting | Cutting printed sheets or rolls into custom shapes with a physical cutting die (steel-rule or rotary). |
 | `binding` | Binding | Joining pages into booklets or books, for example saddle stitching, perfect binding, wire binding or case binding. |
-| `offset` (group) | Offset | Offset lithography, on sheets or on reels: the inked image passes from a printing plate to a rubber blanket, then onto the paper. *(Members: `offset_sheetfed`, `offset_web`.)* |
+
+**The two groups** (filter groups, `content/taxonomy/groups.yaml`) hold an id, a label and a kind only; the sync does
+not check them, and they carry no definition or approval yet (a small schema change first, decision pack §0). An
+approved active member makes its group's label public, so their wording comes before their members
+(`docs/review/TAXONOMY-APPROVAL-2026-11-10.md` §2b, where these proposals are):
+
+| Group | Label | Proposed definition (not in the files) | Members active in the demo |
+|---|---|---|---|
+| `offset` | Offset (to approve) | "Offset lithography, on sheets or on reels: the inked image passes from a printing plate to a rubber blanket, then onto the paper." | `offset_sheetfed` |
+| `cutting` | Cutting (label approved, Q1) | "Cutting printed material into custom shapes: with a physical die, with a digitally controlled blade, by laser, or through the top layer only (kiss cutting)." | `die_cutting` |
 
 ## 2. The disputed wordings
 
@@ -37,6 +46,7 @@ your approval (or "keep inactive") before the atlas can run on real data:
 
 ## 4. How to answer
 
-Per row: **approve**, **revise** (your words) or **keep inactive**. Claude then writes `approved: { by, date }` into
-the files, runs the sync, and records each approval in `docs/DECISIONS.md`. Ticket 03 is marked done only when the
-production sync passes with the approved set.
+Per row: **approve**, **revise** (your words) or **keep inactive**. Claude then writes `approved: { by, date }` on
+the approved terms, makes the schema change that lets a group hold its definition and approval, runs the sync, and
+records each approval in `docs/DECISIONS.md`. Ticket 03 is marked done only when the production sync passes with the
+approved set.
