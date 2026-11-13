@@ -20,6 +20,9 @@ export type Mapping = Record<ImportField, number | null>
 // A Server Action takes 1 MB (Next.js's default, kept for every action): the file, its multipart framing and the
 // source fields fit under it. ponytail: a larger dataset goes in several batches; raise the action's limit if that hurts.
 export const MAX_BYTES = 900_000
+/** Ticket 95: what an editor says a possible duplicate is (D-065). */
+export const CHOICES = ["skip", "location", "business"] as const
+export type Choice = (typeof CHOICES)[number]
 export const MAX_ROWS = 5000
 export const MAX_COLUMNS = 50
 export type FileProblem = "missing" | "size" | "encoding" | "quotes" | "empty" | "rows" | "wide"

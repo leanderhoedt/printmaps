@@ -10,6 +10,7 @@ import { getFacetOptions } from "@/lib/discovery/facets"
 import { FACETS } from "@/lib/discovery/query"
 import { readGazetteer } from "@/lib/gazetteer"
 import {
+  CHOICES,
   IMPORT_FIELDS,
   MAX_COLUMNS,
   MAX_ROWS,
@@ -34,7 +35,7 @@ export type PreviewState = {
   file?: FileProblem
   preview?: Preview
   /** Ticket 57: why an approval did not run (an invalid source; a file other than the one checked). */
-  applyProblem?: "source" | "changed"
+  applyProblem?: "source" | "changed" | "rolledBack"
   applied?: Applied
 }
 
@@ -56,30 +57,31 @@ const columns = z.object(
 )
 
 /**
- * Ticket 95: the editor's decision on each possible duplicate, `decide.<row>` (skip, another location of the same
- * business, a different business) with `seen.<row>`, what the preview showed for it. Skipping needs no entry.
+ * Ticket 95: the editor's decisions on possible duplicates, as the form sends them (components/admin/
+ * import-preview.tsx): `decisions` { "<row>": [choice, seen] } for the rows to import, `seen` being what the preview
+ * showed for the row, and `skipped` the rows the editor left out ("4,9"). A row number the database was not sent is
+ * ignored there. Decisions that do not parse decide nothing, so every possible duplicate is skipped.
  */
-const decided = z.object({
-  n: z.coerce
-    .number()
-    .int()
-    .min(2)
-    .max(MAX_ROWS + 1),
-  choice: z.enum(["location", "business"]),
-  seen: z.string().min(1).max(10_000),
-})
+const decided = z.record(
+  z.string().regex(/^\d{1,4}$/),
+  z.tuple([z.enum(CHOICES).exclude(["skip"]), z.string().regex(/^[0-9a-f]{16}$/)]),
+)
+const skippedRows = z.string().regex(/^(\d{1,4}(,\d{1,4})*)?$/)
 function readDecisions(data: FormData): Record<string, Decision> {
-  const decisions: Record<string, Decision> = {}
-  for (const [key, value] of data.entries()) {
-    if (!key.startsWith("decide.")) continue
-    const parsed = decided.safeParse({
-      n: key.slice(7),
-      choice: value,
-      seen: data.get(`seen.${key.slice(7)}`),
-    })
-    if (parsed.success)
-      decisions[parsed.data.n] = { choice: parsed.data.choice, seen: parsed.data.seen }
+  let raw: unknown
+  try {
+    raw = JSON.parse(String(data.get("decisions") ?? "{}"))
+  } catch {
+    raw = null
   }
+  const parsed = decided.safeParse(raw)
+  const skipped = skippedRows.safeParse(data.get("skipped") ?? "")
+  const decisions: Record<string, Decision> = {}
+  if (parsed.success && Object.keys(parsed.data).length <= MAX_ROWS)
+    for (const [n, [choice, seen]] of Object.entries(parsed.data)) decisions[n] = { choice, seen }
+  // A skip wins over an import for the same row.
+  if (skipped.success && skipped.data)
+    for (const n of skipped.data.split(",").slice(0, MAX_ROWS)) decisions[n] = { choice: "skip" }
   return decisions
 }
 
@@ -136,6 +138,8 @@ export async function checkImport(_: PreviewState, data: FormData): Promise<Prev
         {
           bytes,
           fileSha256: String(data.get("fileSha256") ?? ""),
+          checkedAt: String(data.get("checkedAt") ?? ""),
+          checkedMapping: String(data.get("checkedMapping") ?? ""),
           chosen,
           source: source.source,
           decisions,
@@ -143,8 +147,8 @@ export async function checkImport(_: PreviewState, data: FormData): Promise<Prev
         context,
       )
       if (!applied) return null
-      if (applied === "changed")
-        return { status: "checked", invalidSource: source.invalid, applyProblem: "changed" }
+      if (applied === "changed" || applied === "rolledBack")
+        return { status: "checked", invalidSource: source.invalid, applyProblem: applied }
       revalidatePath("/admin/imports")
       return { status: "applied", invalidSource: [], applied }
     }

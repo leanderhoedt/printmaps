@@ -46,6 +46,8 @@ export type Preview = {
   rows: PreviewRow[]
   /** The file's SHA-256, so an approval (ticket 57) applies only the file that was checked. */
   fileSha256: string
+  /** When it was checked (ticket 95): part of the approval's key, so a new check is a new approval. */
+  checkedAt: string
 }
 
 type Check = {
@@ -61,16 +63,29 @@ type Check = {
 
 const countryName = new Intl.DisplayNames(["en"], { type: "region" })
 
-/** A decision's signature: the same in the preview and the approval (0036 sorts with the C collation, as here). */
+/**
+ * A decision's signature, the same in the preview and the approval (0036 sorts with the C collation, as here): 16 hex
+ * digits of a hash, so a form with many possible duplicates stays small.
+ */
 export const seenOf = (candidates: string[], earlier: number[]) =>
   candidates.length || earlier.length
-    ? [...candidates, ...earlier.map((n) => `row:${n}`)].sort().join(",")
+    ? createHash("sha256")
+        .update([...candidates, ...earlier.map((n) => `row:${n}`)].sort().join(","))
+        .digest("hex")
+        .slice(0, 16)
     : null
 
-/** The fields two rows both give, with different values: what an editor weighs before calling them one business. */
-const differing = (a: ImportRow["values"], b: ImportRow["values"]) =>
-  IMPORT_FIELDS.filter(
-    (f) => a[f] && b[f] && a[f]!.trim().toLowerCase() !== b[f]!.trim().toLowerCase(),
+/**
+ * The fields two rows both give, with different values: what an editor weighs before calling them one business. The
+ * place compares as read ("Gent" and "Ghent" are one place).
+ */
+const differing = (a: ImportRow, b: ImportRow) =>
+  IMPORT_FIELDS.filter((f) =>
+    f === "place"
+      ? a.place !== b.place
+      : a.values[f] &&
+        b.values[f] &&
+        a.values[f]!.trim().toLowerCase() !== b.values[f]!.trim().toLowerCase(),
   )
 
 /** A row as the database checks it (0034 `import_check`) and creates its listing (0035 `import_apply`). */
@@ -108,7 +123,14 @@ export async function previewImport(
   const mapping = chosen(headers) ?? autoMapping(headers)
   const fileSha256 = createHash("sha256").update(bytes).digest("hex")
   if (mapping.name === null || mapping.place === null)
-    return { headers, mapping, missingColumns: true, rows: [], fileSha256 }
+    return {
+      headers,
+      mapping,
+      missingColumns: true,
+      rows: [],
+      fileSha256,
+      checkedAt: new Date().toISOString(),
+    }
   const rows = readRows(file.records, mapping, places, terms)
   // An approval sends the rows the file itself finds nothing wrong with; they are the ones compared with each other.
   const sent = rows.filter((r) => !r.problems.length)
@@ -121,8 +143,8 @@ export async function previewImport(
         [staff.userId, staff.sessionToken, JSON.stringify(rows.map(checkInput))],
       ),
       db.query<{ n: number; matches: Omit<FileMatch, "differs">[] }>(
-        "select n, matches from public.import_file_matches($1)",
-        [JSON.stringify(sent.map(checkInput))],
+        "select n, matches from public.import_file_matches($1, $2, $3)",
+        [staff.userId, staff.sessionToken, JSON.stringify(sent.map(checkInput))],
       ),
     ])
   } catch (error) {
@@ -130,7 +152,7 @@ export async function previewImport(
     throw error
   }
   const matchesOf = new Map(matches.map((m) => [m.n, m.matches]))
-  const valuesOf = new Map(rows.map((r) => [r.n, r.values]))
+  const rowOf = new Map(rows.map((r) => [r.n, r]))
   const byRow = new Map(checks.map((c) => [c.n, c]))
   const named = new Map(places.map((p) => [p.slug, p]))
   return {
@@ -138,6 +160,7 @@ export async function previewImport(
     mapping,
     missingColumns: false,
     fileSha256,
+    checkedAt: new Date().toISOString(),
     rows: rows.map((row) => {
       const check = byRow.get(row.n)
       const place = row.place ? named.get(row.place) : undefined
@@ -167,7 +190,7 @@ export async function previewImport(
       const candidates = check?.candidates ?? []
       const fileMatches = (matchesOf.get(row.n) ?? []).map((m) => ({
         ...m,
-        differs: differing(valuesOf.get(m.n)!, row.values),
+        differs: differing(rowOf.get(m.n)!, row),
       }))
       return {
         n: row.n,

@@ -21,3 +21,23 @@ from public.import_file_matches((
   from generate_series(1, 5000) g));
 \timing off
 ```
+
+## After the standards review (2026-11-13)
+
+The function now takes the editor's session (staff only, 5,000 rows at most, as `import_check`). A shared website or
+name is found by a window over the five nearest earlier rows instead of a join, and each row lists at most its ten
+nearest earlier matches. Same machine, load average about 14; the staff check stubbed inside a rolled-back
+transaction so the function could be timed alone (`2 s` limit).
+
+| File | Before | After |
+|---|---|---|
+| 5,000 mixed rows (the query above) | 330 ms, 37,409 matches | **184 ms**, 11,786 matches (capped) |
+| 1,000 rows, one website | 686 ms, 499,500 matches | **29 ms**, 4,985 |
+| 5,000 rows, one website | cancelled at 2.0 s | **116 ms**, 24,985 |
+| 1,000 rows at one point | — | 362 ms, 9,945 |
+| 2,000 rows at one point | — | 1,335 ms, 19,945 |
+| 1,000 rows named "Copy Center <n>" in one place | — | 766 ms, 9,945 |
+
+Ceiling: nearby points and similar names are still compared pair by pair, so a file with more than about 2,000 rows at
+one point, or with thousands of near-identical names in one place, passes the dry run's 2 s limit and the check reports
+the import as unavailable. Split such a file; window those comparisons too if real files are like that.

@@ -12,7 +12,7 @@ import {
   type Decision,
   type RolledBack,
 } from "../../lib/imports/batches"
-import { previewImport, type ImportContext, type Preview } from "../../lib/imports/preview"
+import { previewImport, seenOf, type ImportContext, type Preview } from "../../lib/imports/preview"
 import type { ImportSource } from "../../lib/imports/rows"
 import { evidenceLabel } from "../../lib/shops/capability-labels"
 import { testDb } from "../support/db"
@@ -55,15 +55,30 @@ const decide = async (
     rows.map((n) => [n, { choice, seen: preview.rows.find((r) => r.n === n)!.seen! }]),
   )
 }
+/** What the approval form sends of the check it was made on: its time and its columns. */
+type Checked = { checkedAt: string; checkedMapping: string }
+const checkedOf = (preview: Preview): Checked => ({
+  checkedAt: preview.checkedAt,
+  checkedMapping: JSON.stringify(preview.mapping),
+})
+/** An approval of `bytes`, on a check made now unless one is given. */
 const applyBytes = async (
   bytes: Uint8Array,
   decisions: Record<string, Decision> = {},
   source: ImportSource = SOURCE,
+  checked?: Checked,
 ) =>
   applyImport(
     app,
     editor,
-    { bytes, fileSha256: sha(bytes), chosen: () => null, source, decisions },
+    {
+      bytes,
+      fileSha256: sha(bytes),
+      chosen: () => null,
+      source,
+      decisions,
+      ...(checked ?? checkedOf(await check(bytes))),
+    },
     context,
   )
 const apply = async (file: string, decided: number[] = []) =>
@@ -223,9 +238,19 @@ describe("CSV import: approve and roll back (S10)", () => {
           chosen: () => null,
           source: SOURCE,
           decisions: {},
+          ...checkedOf(await check(fixture("valid.csv"))),
         },
         context,
       ),
+    ).toBe("changed")
+    // Columns other than the checked ones (a mapping changed after the check) need a new check too.
+    const checked = checkedOf(await check(fixture("valid.csv")))
+    const moved = { ...JSON.parse(checked.checkedMapping), website: null }
+    expect(
+      await applyBytes(fixture("valid.csv"), {}, SOURCE, {
+        ...checked,
+        checkedMapping: JSON.stringify(moved),
+      }),
     ).toBe("changed")
     await expect(
       app.query("select * from public.import_apply($1, $2, $3, $4, $5, $6, $7)", [
@@ -389,7 +414,7 @@ describe("CSV import: approve and roll back (S10)", () => {
       "select decisions from public.import_batches where id = $1",
       [done.batch],
     )
-    expect(batch!.decisions).toEqual({ 7: "location" })
+    expect(batch!.decisions).toEqual({ 7: { choice: "location", seen: row(7).seen } })
   })
 
   it("a row like a listing and an earlier row needs a decision on both; a decision on less is stale (ticket 95)", async () => {
@@ -399,23 +424,30 @@ describe("CSV import: approve and roll back (S10)", () => {
         "Demo Print House 01,Ghent,9000,https://demo-print-house-01.example/\n", // 3: like D01 and row 2
     )
     const preview = await check(file)
-    const seen = preview.rows.find((r) => r.n === 3)!.seen!
-    expect(seen.split(",").sort()).toEqual([D(1), "row:2"].sort())
+    expect(preview.rows.find((r) => r.n === 3)!.seen).toBe(seenOf([D(1)], [2]))
     // Decided on D01 alone (what an older preview showed): the row now also repeats row 2, so it is stale.
     const done = (await applyBytes(file, {
       2: { choice: "business", seen: preview.rows.find((r) => r.n === 2)!.seen! },
-      3: { choice: "business", seen: D(1) },
+      3: { choice: "business", seen: seenOf([D(1)], [])! },
     })) as Applied
     expect(done).toMatchObject({ created: 1, skipped: [{ n: 3, reason: "stale" }] })
   })
 
   it("an approval sent twice is applied once; two approvals at once never both create a business (ticket 95)", async () => {
     const decisions = await decide(fixture("valid.csv"), [5])
-    const first = (await applyBytes(fixture("valid.csv"), decisions)) as Applied
-    const again = (await applyBytes(fixture("valid.csv"), decisions)) as Applied
-    expect(again).toEqual({ ...first, repeated: true })
-    expect(first.repeated).toBe(false)
-    expect(await listings(first.batch)).toHaveLength(6)
+    const checked = checkedOf(await check(fixture("valid.csv")))
+    // A double click: both arrive at once, and one waits for the other.
+    const [first, again] = (await Promise.all([
+      applyBytes(fixture("valid.csv"), decisions, SOURCE, checked),
+      applyBytes(fixture("valid.csv"), decisions, SOURCE, checked),
+    ])) as Applied[]
+    expect([first!.repeated, again!.repeated].sort()).toEqual([false, true])
+    expect({ ...again!, repeated: false }).toEqual({ ...first!, repeated: false })
+    expect(await listings(first!.batch)).toHaveLength(6)
+    // The same tab sent again after a rollback is refused; a new check imports the file anew.
+    await rollbackImport(app, editor, first!.batch!, "Wrong file")
+    expect(await applyBytes(fixture("valid.csv"), decisions, SOURCE, checked)).toBe("rolledBack")
+    expect(await applyBytes(fixture("valid.csv"), decisions)).toMatchObject({ created: 6 })
     await clearBatches()
     // Two different approvals of one file at the same moment: one at a time, so the second finds the first's drafts.
     const [a, b] = (await Promise.all([
@@ -423,6 +455,23 @@ describe("CSV import: approve and roll back (S10)", () => {
       applyBytes(fixture("valid.csv"), decisions, { ...SOURCE, licence: "Another licence" }),
     ])) as Applied[]
     expect(a!.created + b!.created).toBe(6)
+  })
+
+  it("a row the editor skipped stays skipped, even when nothing matches it now (ticket 95)", async () => {
+    const done = (await applyBytes(fixture("valid.csv"), {
+      ...(await decide(fixture("valid.csv"), [5])),
+      2: { choice: "skip" },
+    })) as Applied
+    expect(done).toMatchObject({ created: 5, skipped: [{ n: 2, reason: "duplicate" }] })
+  })
+
+  it("an accented spelling of an earlier row is a possible duplicate of it; one place, however named (ticket 95)", async () => {
+    const preview = await check(
+      csv("name,place\n" + "Demo Atelier Leger,Liège\n" + "Démo Ateliér Léger,Luik\n"),
+    )
+    expect(preview.rows.find((r) => r.n === 3)!.fileMatches).toEqual([
+      { n: 2, reasons: ["normalized_name"], differs: ["name"] },
+    ])
   })
 
   it("imported email and phone are not stored until D-064's conditions are met", async () => {
@@ -470,6 +519,7 @@ describe("CSV import: approve and roll back (S10)", () => {
           chosen: () => null,
           source: SOURCE,
           decisions: {},
+          ...checkedOf(await check(fixture("valid.csv"))),
         },
         context,
       ),

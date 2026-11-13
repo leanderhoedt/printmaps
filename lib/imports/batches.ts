@@ -7,7 +7,7 @@ import pg from "pg"
 
 import type { Db } from "@/lib/db/pool"
 
-import type { Mapping } from "./fields"
+import type { Choice, Mapping } from "./fields"
 import { checkInput, type ImportContext } from "./preview"
 import { autoMapping, readFile, readRows, type ImportSource } from "./rows"
 
@@ -19,8 +19,11 @@ import { autoMapping, readFile, readRows, type ImportSource } from "./rows"
  * the editor's decision on what it is, made on what the preview showed; an approval sent twice is applied once.
  */
 export type SkipReason = "place" | "postal" | "point" | "refused" | "duplicate" | "stale"
-/** What an editor says a possible duplicate is, and what they saw (the preview row's `seen`). */
-export type Decision = { choice: "location" | "business"; seen: string }
+/**
+ * What an editor says a possible duplicate is, and what they saw (the preview row's `seen`); a skipped row stays
+ * skipped even when nothing matches it any more.
+ */
+export type Decision = { choice: Exclude<Choice, "skip">; seen: string } | { choice: "skip" }
 export type Applied = {
   /** Null when no row was ready, so nothing was sent and no batch made. */
   batch: string | null
@@ -50,10 +53,11 @@ export type ImportBatch = {
 }
 
 /**
- * An approval's key: the file, its columns, the decisions and the source, so a retry or a double click is recognised
- * and applied once, while any change makes a new approval.
+ * An approval's key: the check (its time), the file, its columns, the decisions and the source, so a retry or a double
+ * click is recognised and applied once, while a new check or any change makes a new approval.
  */
 const approvalKey = (parts: {
+  checkedAt: string
   fileSha256: string
   mapping: Mapping
   decisions: Record<string, Decision>
@@ -62,6 +66,7 @@ const approvalKey = (parts: {
   createHash("sha256")
     .update(
       JSON.stringify([
+        parts.checkedAt,
         parts.fileSha256,
         parts.mapping,
         Object.entries(parts.decisions).sort(([a], [b]) => Number(a) - Number(b)),
@@ -105,8 +110,9 @@ async function batchQuery<T extends pg.QueryResultRow>(
 }
 
 /**
- * Imports the ready rows of the checked file as draft listings. "changed": the file is not the one checked, or no
- * longer reads (the editor checks it again); null: the session is refused.
+ * Imports the ready rows of the checked file as draft listings. "changed": the file or its columns are not the ones
+ * checked, or the file no longer reads (the editor checks it again); "rolledBack": this check's batch was imported and
+ * rolled back since (a new check imports it anew); null: the session is refused.
  */
 export async function applyImport(
   db: pg.Pool,
@@ -114,27 +120,33 @@ export async function applyImport(
   input: {
     bytes: Uint8Array
     fileSha256: string
+    /** The preview's `checkedAt` and its mapping as JSON: an approval applies the columns the editor saw. */
+    checkedAt: string
+    checkedMapping: string
     chosen: (headers: string[]) => Mapping | null
     source: ImportSource
     /** By row number: the editor's decisions on possible duplicates. */
     decisions: Record<string, Decision>
   },
   { places, terms }: ImportContext,
-): Promise<Applied | "changed" | null> {
+): Promise<Applied | "changed" | "rolledBack" | null> {
   if (createHash("sha256").update(input.bytes).digest("hex") !== input.fileSha256) return "changed"
   const file = readFile(input.bytes)
   if ("problem" in file) return "changed"
   const headers = file.records[0]!
   const mapping = input.chosen(headers) ?? autoMapping(headers)
   if (mapping.name === null || mapping.place === null) return "changed"
+  if (JSON.stringify(mapping) !== input.checkedMapping || Number.isNaN(Date.parse(input.checkedAt)))
+    return "changed"
   const rows = readRows(file.records, mapping, places, terms)
   const ready = rows.filter((r) => !r.problems.length)
   if (!ready.length)
     return { batch: null, created: 0, skipped: [], unread: rows.length, repeated: false }
   try {
-    const { rows: answer } = await batchQuery<Omit<Applied, "unread">>(
+    const { rows: answer } = await batchQuery<Omit<Applied, "unread"> & { rolledBack: boolean }>(
       db,
-      "select batch, created, skipped, repeated from public.import_apply($1, $2, $3, $4, $5, $6, $7)",
+      `select batch, created, skipped, repeated, rolled_back as "rolledBack"
+       from public.import_apply($1, $2, $3, $4, $5, $6, $7)`,
       [
         staff.userId,
         staff.sessionToken,
@@ -145,7 +157,9 @@ export async function applyImport(
         approvalKey({ ...input, mapping }),
       ],
     )
-    return { ...answer[0]!, unread: rows.length - ready.length }
+    const { rolledBack, ...applied } = answer[0]!
+    if (rolledBack) return "rolledBack"
+    return { ...applied, unread: rows.length - ready.length }
   } catch (error) {
     if (code(error) === "42501") return null
     throw error

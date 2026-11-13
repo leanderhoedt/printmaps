@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import {
+  CHOICES,
   IMPORT_FIELDS,
   MAX_BYTES,
   SOURCE_FIELDS,
@@ -45,8 +46,9 @@ const messages = { admin: adminMessages }
 const m = messages.admin.imports
 const LONG: SourceField[] = ["acquisition", "attribution", "allowedUse"]
 const SHOWN = IMPORT_FIELDS.filter((f) => f !== "name" && f !== "place")
-// The results table sits after the form; its "not a duplicate" boxes belong to it by this id.
+// The results table sits after the form; its decision selects belong to it by this id.
 const FORM = "import-form"
+const DECIDE = /^decide\.(\d+)$/
 
 function SourceInput({ field, invalid }: { field: SourceField; invalid: boolean }) {
   const hint =
@@ -89,7 +91,7 @@ function SourceInput({ field, invalid }: { field: SourceField; invalid: boolean 
 function Result({ row }: { row: PreviewRow }) {
   if (!row.problems.length && !row.seen) return <span>{m.ready}</span>
   return (
-    <ul className="grid gap-1">
+    <ul id={`reasons-${row.n}`} className="grid gap-1">
       {row.problems.map((p, i) => (
         <li key={i} className="text-destructive">
           {format(m.problems[p.code], { field: m.fields[p.field], ...p.params })}
@@ -116,7 +118,8 @@ function Result({ row }: { row: PreviewRow }) {
             : null}
         </li>
       ))}
-      {/* FR-022: a possible duplicate is imported only when the editor says what it is; nothing is merged. */}
+      {/* FR-022: a possible duplicate is imported only when the editor says what it is; nothing is merged. The form
+          sends each choice with what the preview showed (`data-seen`), as one field. */}
       {row.seen && !row.problems.length ? (
         <li className="mt-2 grid gap-2">
           <Label htmlFor={`decide-${row.n}`}>{format(m.decideLabel, { n: row.n })}</Label>
@@ -124,16 +127,17 @@ function Result({ row }: { row: PreviewRow }) {
             id={`decide-${row.n}`}
             name={`decide.${row.n}`}
             form={FORM}
+            data-seen={row.seen}
+            aria-describedby={`reasons-${row.n}`}
             defaultValue="skip"
             className="w-full"
           >
-            {(["skip", "location", "business"] as const).map((d) => (
+            {CHOICES.map((d) => (
               <NativeSelectOption key={d} value={d}>
                 {m.decisions[d]}
               </NativeSelectOption>
             ))}
           </NativeSelect>
-          <input type="hidden" name={`seen.${row.n}`} value={row.seen} form={FORM} />
         </li>
       ) : null}
     </ul>
@@ -180,6 +184,20 @@ export function ImportPreview() {
     event.preventDefault()
     // With the button pressed (`intent`: check, or apply for ticket 57).
     const form = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter)
+    // Ticket 95: the decisions as one compact field, so a file near the limit with many possible duplicates still
+    // fits the action's 1 MB. ponytail: thousands of rows decided by hand beside a 900 KB file can pass it; split it.
+    const decisions: Record<string, [string, string]> = {}
+    const skipped: string[] = []
+    for (const select of event.currentTarget.elements) {
+      if (!(select instanceof HTMLSelectElement)) continue
+      const n = DECIDE.exec(select.name)?.[1]
+      if (!n) continue
+      form.delete(select.name)
+      if (select.value === "skip") skipped.push(n)
+      else decisions[n] = [select.value, select.dataset.seen ?? ""]
+    }
+    form.set("decisions", JSON.stringify(decisions))
+    form.set("skipped", skipped.join(","))
     const file = form.get("file")
     const big = file instanceof File && file.size > MAX_BYTES
     setTooBig(big)
@@ -274,6 +292,9 @@ export function ImportPreview() {
         {preview && !preview.missingColumns && rows.length > problems ? (
           <div className={cn(panel, "grid gap-3 p-6")}>
             <input type="hidden" name="fileSha256" value={preview.fileSha256} />
+            {/* The columns and the check this approval is for: a mapping changed since needs a new check. */}
+            <input type="hidden" name="checkedMapping" value={JSON.stringify(preview.mapping)} />
+            <input type="hidden" name="checkedAt" value={preview.checkedAt} />
             <p className="max-w-reading">{m.applyHelp}</p>
             <Button
               type="submit"

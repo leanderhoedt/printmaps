@@ -297,7 +297,7 @@ select results_eq($$
     ('atlas_app', 'hide_for_removal(uuid,text,uuid,text)'),
     ('atlas_app', 'import_apply(uuid,text,jsonb,text,jsonb,jsonb,text)'),
     ('atlas_app', 'import_check(uuid,text,jsonb)'),
-    ('atlas_app', 'import_file_matches(jsonb)'),
+    ('atlas_app', 'import_file_matches(uuid,text,jsonb)'),
     ('atlas_app', 'import_rollback(uuid,text,uuid,text)'),
     ('atlas_app', 'merge_listing(uuid,text,uuid,listing_status,text,text)'),
     ('atlas_app', 'nomination_duplicates(uuid,text,uuid)'),

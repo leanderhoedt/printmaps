@@ -571,7 +571,8 @@
     "applySubmit": "Import as drafts",
     "applyProblems": {
       "source": "Complete the source first: every import keeps it on record.",
-      "changed": "The file is not the one checked. Check it again, then import."
+      "changed": "The file or its columns are not the ones checked. Check it again, then import.",
+      "rolledBack": "This check's import was rolled back. Check the file again to import it anew."
     },
     "applied": "Imported {created} rows as private drafts.",
     "skippedReason": "{n} skipped: {reason}",
@@ -580,7 +581,7 @@
       "postal": "the postal code is not in the place",
       "point": "the map point would be refused",
       "refused": "it would bring back a removed detail or a withheld point",
-      "duplicate": "a possible duplicate not marked",
+      "duplicate": "a possible duplicate, left out",
       "stale": "what the check showed has changed: check the file again"
     },
     "unread": "{n} not sent: a problem in the file.",
@@ -597,7 +598,7 @@
     "rollbackConfirm": "Roll back",
     "cancel": "Cancel",
     "rolledBack": "Rolled back. Listings that changed since the import were left as they are; they are named under the batch.",
-    "rollbackGone": "That batch was rolled back already, or does not exist.",
+    "rollbackGone": "That batch does not exist.",
     "rollbackInvalid": "Give a reason of 3 to 500 characters.",
     "decideLabel": "Row {n}: what is it?",
     "decisions": {
