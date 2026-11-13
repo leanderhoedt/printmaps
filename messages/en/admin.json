@@ -461,6 +461,40 @@
     "overdue": "Past the internal target",
     "resend": "Send the decision email again"
   },
+  "media": {
+    "title": "Media",
+    "link": "Media",
+    "linkBody": "Logos and photos waiting for a rights check.",
+    "queueCount": "{n} waiting",
+    "lede": "Logos and photos that owners and editors sent, oldest first. Approve one only when its description, rights and uses hold; a rejected file stays private and is deleted after 30 days.",
+    "empty": "Nothing waits for review.",
+    "shop": "Listing",
+    "kind": "Kind",
+    "file": "File",
+    "size": "{width} × {height} px, {kb} KB, {type}",
+    "altText": "Description",
+    "rightsHolder": "Rights holder",
+    "licence": "Licence",
+    "attribution": "Credit line",
+    "consent": "Consent",
+    "uses": "May appear",
+    "sent": "Sent",
+    "missing": "Not given",
+    "imageOf": "{name}, as sent",
+    "reasonLabel": "Reason (needed to reject; staff only)",
+    "approve": "Approve",
+    "reject": "Reject",
+    "errors": {
+      "rights_incomplete": "Its description or rights are incomplete, so it can’t be approved. Reject it with a reason.",
+      "reason": "Give a reason of 3 to 500 characters to reject it.",
+      "gone": "That image was decided or removed already."
+    },
+    "done": {
+      "approved": "Approved: the file is now in the public files.",
+      "rejected": "Rejected: the file stays private."
+    },
+    "uploadTitle": "Logo and photos"
+  },
   "imports": {
     "link": "Import a dataset",
     "linkBody": "Check a licensed CSV file row by row before anything reaches the atlas.",

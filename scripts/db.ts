@@ -172,6 +172,8 @@ async function env(url: string) {
     NEXT_PUBLIC_SITE_URL: keep("NEXT_PUBLIC_SITE_URL", () => "http://localhost:3000"),
     MAIL_FROM: keep("MAIL_FROM", () => "atlas@localhost"),
     DEMO_MODE: keep("DEMO_MODE", () => "true"),
+    // Ticket 50: the local media store (lib/media/store.ts), gitignored.
+    MEDIA_DIR: keep("MEDIA_DIR", () => ".data/media"),
   }
   for (const [name, role] of Object.entries(LOGIN_ROLES)) {
     const u = new URL(current[name] || url)

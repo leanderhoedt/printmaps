@@ -11,6 +11,7 @@ import footer from "@/messages/en/footer.json"
 import landing from "@/messages/en/landing.json"
 import lists from "@/messages/en/lists.json"
 import mail from "@/messages/en/mail.json"
+import media from "@/messages/en/media.json"
 import nav from "@/messages/en/nav.json"
 import nominate from "@/messages/en/nominate.json"
 import og from "@/messages/en/og.json"
@@ -53,6 +54,7 @@ export const messages = {
   social,
   report,
   owner,
+  media,
   contact,
 }
 

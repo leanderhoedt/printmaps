@@ -5,6 +5,7 @@ import { z } from "zod"
 import { CapabilityReview } from "@/components/admin/capability-review"
 import { ConfirmSubmit } from "@/components/forms/confirm-submit"
 import { StatusBadge } from "@/components/admin/status-badge"
+import { MediaUploadForm } from "@/components/media/media-upload-form"
 import { AlertBanner } from "@/components/brand/alert-banner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -19,10 +20,12 @@ import { staffOwners } from "@/lib/claims"
 import { getFacetOptions } from "@/lib/discovery/facets"
 import { filterIds, FACETS } from "@/lib/discovery/query"
 import { isChangeable, MERGEABLE, STATUS_CHANGE, staffListings } from "@/lib/listings"
+import { mediaStoreAvailable } from "@/lib/media/store"
 import { format, messages } from "@/lib/messages"
 import { backLink, band, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
+import { staffUpload } from "../../media/actions"
 import { capabilityAction, changeListing, changeOwnershipAction, curateListing } from "../actions"
 
 // Ticket 25 (FR-019, FR-034, FR-035, FR-048): one listing's status and map precision, and the change each allows, with
@@ -347,6 +350,18 @@ export default async function ListingPage({
             </ul>
           ) : (
             <p className="mt-4 text-muted-foreground">{m.ownersEmpty}</p>
+          )}
+        </section>
+        {/* Ticket 50: an editor adds a logo or photo; it waits in the media queue like an owner's. */}
+        <section aria-labelledby="media-upload-title" className="grid gap-4">
+          <h2 id="media-upload-title" className="t-h3">
+            {messages.admin.media.uploadTitle}
+          </h2>
+          <p className="max-w-reading">{messages.media.staffLede}</p>
+          {mediaStoreAvailable() ? (
+            <MediaUploadForm listing={listing.id} action={staffUpload} />
+          ) : (
+            <AlertBanner>{messages.media.unavailable}</AlertBanner>
           )}
         </section>
       </div>

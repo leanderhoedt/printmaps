@@ -1,0 +1,72 @@
+{
+  "title": "Logo and photos",
+  "lede": "Add your logo and photos of your shop or your work. An editor checks each one’s rights and description before it can be public; until then only you and the editors see it. Profiles don’t show images yet: approved ones appear once they do.",
+  "staffLede": "Add a logo or photo to this listing. It waits in the media queue like an owner’s, and another check of its rights and description comes before it can be public.",
+  "link": "Logo and photos",
+  "linkBody": "Add your logo and photos. An editor checks each before it can be public.",
+  "unavailable": "Uploads aren’t available on this site yet.",
+  "formTitle": "Add an image",
+  "fields": {
+    "kind": "What is it?",
+    "file": "Image file",
+    "altText": "Describe the image",
+    "rightsHolder": "Who holds the rights?",
+    "licence": "May the atlas use it?",
+    "attribution": "Credit line (optional)",
+    "consent": "Consent (optional)",
+    "allowedUses": "Where may it appear?"
+  },
+  "hints": {
+    "file": "JPEG, PNG, WebP or a still GIF, up to 4 MB and at least 64 pixels on each side. Location and camera details are removed from the file.",
+    "altText": "One sentence for people who can’t see it: what it shows.",
+    "rightsHolder": "Who owns the copyright: your business, or the photographer or designer.",
+    "attribution": "As it should appear beside the image, such as “Photo: Jane Doe”.",
+    "consent": "If a person can be recognised in it: how you have their consent.",
+    "allowedUses": "Choose at least one."
+  },
+  "kinds": { "logo": "Your logo", "photo": "A photo" },
+  "licences": {
+    "own_work": "We made it, or the business owns it",
+    "licensed": "We hold a licence that covers this use",
+    "permission": "The rights holder gave us permission"
+  },
+  "uses": {
+    "profile": "On the profile",
+    "share_assets": "In share images of the listing",
+    "press": "In press material about the atlas"
+  },
+  "choose": "Choose…",
+  "submit": "Send for review",
+  "pending": "Sending…",
+  "errors": {
+    "kind": "Choose a logo or a photo.",
+    "altText": "Describe the image in 3 to 300 characters.",
+    "rightsHolder": "Name the rights holder in 2 to 200 characters.",
+    "licence": "Choose how the atlas may use it.",
+    "attribution": "Keep the credit line to 2 to 200 characters, or leave it empty.",
+    "consent": "Keep it to 3 to 500 characters, or leave it empty.",
+    "allowedUses": "Choose at least one place it may appear."
+  },
+  "problems": {
+    "missing": "Choose an image file.",
+    "unsupported_type": "That file isn’t a JPEG, PNG, WebP or still GIF image.",
+    "too_large": "That file is larger than 4 MB. Save a smaller copy and try again.",
+    "animated_not_allowed": "Animated images aren’t accepted. Choose a still image.",
+    "too_small": "The image is too small: at least 64 pixels on each side.",
+    "too_wide": "The image is too large: at most 8,000 pixels on each side.",
+    "unreadable": "The image couldn’t be read. It may be damaged: export it again and retry."
+  },
+  "erased": "Part of what you wrote was removed from this listing at someone’s request, so it can’t be added again.",
+  "rate": "That’s 20 images in the last hour. Try again later.",
+  "failed": "Not sent. Try again.",
+  "added": "Sent for review. An editor checks it before it can appear anywhere.",
+  "listTitle": "Images",
+  "listEmpty": "No images yet.",
+  "status": { "pending": "Waiting for review", "approved": "Approved", "rejected": "Not approved" },
+  "sent": "Sent {date}",
+  "imageOf": "{name}, as sent",
+  "withdraw": "Remove",
+  "withdrawTitle": "Remove {name}?",
+  "withdrawBody": "The image and its details are deleted. To use it later, send it again.",
+  "withdrawn": "Removed."
+}

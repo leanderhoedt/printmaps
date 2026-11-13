@@ -176,7 +176,7 @@ Ghent coordinates are placed so the exact-shop distance order from the Ghent ref
   - `M-ANIM.gif` → `animated_not_allowed`
 - `M-OK.jpg` → the stored derivative has **no GPS EXIF tags** (parsed).
 - Pending or rejected media: no object in the public bucket; the profile renders the branded placeholder.
-- D23 media with incomplete rights fields → `decideMedia(approve)` fails with `rights_incomplete`.
+- D23 media with incomplete rights fields → `decideMedia(approve)` fails with `rights_incomplete`. *(Ticket 50: `tests/integration/media.test.ts` makes such a record on D09 rather than seeding one: a seeded record would need a file in every local store.)*
 - D23 media with `allowed_uses=[profile]` appears on the profile, but `renderShareAsset` omits it (text-only card). Its render model contains no media reference.
 - `renderShareAsset('ig_cover_4x5', D01, 'png')`:
   - Bytes start `89 50 4E 47 0D 0A 1A 0A`; IHDR = **1080×1350**; no `tEXt/iTXt/zTXt/eXIf` chunks.

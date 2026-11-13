@@ -1,8 +1,10 @@
 import "server-only"
 
-import type { Db } from "@/lib/db/pool"
+import type pg from "pg"
+
 import { inactiveAccountMail } from "@/lib/mail/templates"
 import type { MailTransport } from "@/lib/mail/transport"
+import { purgeMedia } from "@/lib/media/assets"
 import { formatDate } from "@/lib/shops/capability-labels"
 
 // Ticket 61 (FR-051, docs/operations/RETENTION.md, TEST-SEAMS S9): the retention job. It sends the inactivity notices
@@ -11,7 +13,7 @@ import { formatDate } from "@/lib/shops/capability-labels"
 // one. It logs counts only, never an address, an id or a value; the listings it released go back to the caller alone,
 // so their pages can be refreshed.
 
-export type RetentionDeps = { db: Db; transport: MailTransport; signInUrl: string }
+export type RetentionDeps = { db: pg.Pool; transport: MailTransport; signInUrl: string }
 export type RetentionCounts = Record<string, number>
 
 export async function purge(
@@ -47,6 +49,8 @@ export async function purge(
     notices_not_recorded: due.rows.length - noticed,
   }
   for (const row of rows) counts[row.data_class] = Number(row.removed)
+  // Ticket 50: media not approved 30 days after upload, with their files (migration 0037).
+  counts.media_drafts = await purgeMedia(db, clock)
   console.info("retention_purge", JSON.stringify(counts))
   return { counts, released: rows.flatMap((r) => r.listings ?? []) }
 }

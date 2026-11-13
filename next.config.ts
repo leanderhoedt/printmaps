@@ -31,6 +31,9 @@ const nextConfig: NextConfig = {
     ]
   },
   partialPrefetching: true,
+  // Ticket 50: an image upload is up to 4 MB (lib/media/process.ts), with its form fields; every other action stays
+  // far below this (the CSV import keeps under 1 MB, lib/imports/fields.ts).
+  experimental: { serverActions: { bodySizeLimit: "5mb" } },
   turbopack: {
     rules: {
       "*.css": {

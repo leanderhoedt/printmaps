@@ -180,6 +180,19 @@ export default async function OwnerShopPage({
               </Link>
             </section>
           ) : null}
+          {/* Ticket 50: the logo and photos, each checked by an editor before it can be public. */}
+          <section aria-labelledby="media-title" className={cn(panel, "grid gap-3 p-6")}>
+            <h2 id="media-title" className={cardTitle}>
+              {messages.media.title}
+            </h2>
+            <p>{messages.media.linkBody}</p>
+            <Link
+              href={`/dashboard/shops/${shop.id}/media`}
+              className={cn("text-link", underlineLink)}
+            >
+              {messages.media.link}
+            </Link>
+          </section>
           {prepta ? <PreptaPanel resource={prepta} /> : null}
           {/* Ticket 49 (FR-028): stepping back, and asking for removal as the owner, through the reports queue
               (ticket 47 adds its own removal and privacy type). */}

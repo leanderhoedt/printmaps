@@ -8,6 +8,7 @@ import { appDb } from "@/lib/db/pool"
 import { staffClaims } from "@/lib/claims"
 import { staffListings, staffNominations, type ListingStatus } from "@/lib/listings"
 import { format, messages } from "@/lib/messages"
+import { staffMediaQueue } from "@/lib/media/assets"
 import { staffReports } from "@/lib/reports"
 import { panel, queueCard, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
@@ -20,11 +21,12 @@ const m = messages.admin
 
 export default async function AdminPage() {
   const { access, user, actor } = await staffPage()
-  const [listings, nominations, claims, reports] = await Promise.all([
+  const [listings, nominations, claims, reports, media] = await Promise.all([
     staffListings(appDb(), actor).then((rows) => rows ?? []),
     staffNominations(appDb(), actor).then((rows) => rows ?? []),
     staffClaims(appDb(), actor).then((rows) => rows ?? []),
     staffReports(appDb(), actor).then((rows) => rows ?? []),
+    staffMediaQueue(appDb(), actor).then((rows) => rows ?? []),
   ])
   const count = (...statuses: ListingStatus[]) =>
     listings.filter((l) => statuses.includes(l.status)).length
@@ -91,6 +93,11 @@ export default async function AdminPage() {
               n: reports.filter((r) => r.status === "pending").length,
             })}
           </span>
+        </Link>
+        <Link href="/admin/media" className={cn(queueCard, "mt-4")}>
+          <span className="t-h3">{m.media.link}</span>
+          <span>{m.media.linkBody}</span>
+          <span className="t-caption">{format(m.media.queueCount, { n: media.length })}</span>
         </Link>
         <Link href="/admin/imports" className={cn(queueCard, "mt-4")}>
           <span className="t-h3">{m.imports.link}</span>
