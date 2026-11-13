@@ -57,7 +57,9 @@ test(
     await expect(countLine(page)).toHaveText(/within 15 km of Ghent/)
     await page.goForward()
     await expect(page).toHaveURL(/bbox=/)
-    expect(await cardNames(page)).toEqual(inView)
+    // The URL changes first, the list once its answer arrives: wait for it (Firefox was seen between the two).
+    await expect(countLine(page)).toHaveText(/match(es)? in this view/)
+    await expect.poll(() => cardNames(page)).toEqual(inView)
   },
 )
 
