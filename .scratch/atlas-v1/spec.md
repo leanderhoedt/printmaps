@@ -395,7 +395,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 20 | Results follow the map, camera in the URL, back and forward | B | L | done | 11, 14 |
 | 21 | Profile mini-map that respects location precision | B | S | ready-for-agent | 09, 11 |
 | 22 | Production basemap and the Printed Atlas map style | B | M | done | 11 |
-| 23 | Landing page | B | M | ready-for-agent | 04, 08, 11, 13 |
+| 23 | Landing page | B | M | done | 04, 08, 11, 13 |
 | 24 | Share a profile: copy link and native share | C | S | done | 09 |
 | 25 | Publish, suppress and restore: one source of public truth | B | M | done | 08, 09, 16, 82, 84 |
 | 26 | Nominate a shop | D | M | done | 04, 05 |
@@ -422,7 +422,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 47 | Removal and privacy requests | E | M | done | 38 |
 | 48 | Owner dashboard and reviewed profile edits | D | M | done | 38, 39, 44 |
 | 49 | Unclaim, delete requests and ownership disputes | D | S | done | 39 |
-| 50 | Shop media uploads with rights checks and moderation | D | L | ready-for-agent | 25, 48 |
+| 50 | Shop media uploads with rights checks and moderation | D | L | in-progress | 25, 48 |
 | 51 | Owner capability edits with truthful evidence labels | D | M | done | 48 |
 | 52 | CSV import: preview and validation (dry run) | D | M | done | 16, 37 |
 | 53 | Private claim evidence documents | D | M | ready-for-agent | 33 |
@@ -457,7 +457,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 92 | Remove or redact one personal detail without removing the listing | E | M | done | 38, 47 |
 | 93 | An approved owner edit dates the profile's "last owner update" | D | S | done | 48 |
 | 94 | "Confirm details are current" records an owner-confirmed date | D | S | done | 93 |
-| 95 | CSV import: possible duplicates within one file | D | S | ready-for-agent | 57 |
+| 95 | CSV import: possible duplicates within one file | D | S | done | 57 |
 <!-- /generated -->
 
 ### P1
