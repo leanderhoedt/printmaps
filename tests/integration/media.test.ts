@@ -84,7 +84,8 @@ afterAll(async () => {
     [SHOP],
   )
   await db.asAdmin("delete from auth.session where token like $1", [`${run}-%`])
-  await db.asAdmin("delete from public.staff_factors where user_id in ($1, $2)", [EDITOR, ADMIN])
+  // Only the editor's: the fixture admin's factor is the seed's (db/seed.sql, scripts/db.ts), never a test's to delete.
+  await db.asAdmin("delete from public.staff_factors where user_id = $1", [EDITOR])
   await db.asAdmin(
     "delete from public.audit_events where details ->> 'shop' = $1 and action like 'media.%'",
     [SHOP],

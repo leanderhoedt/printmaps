@@ -7,6 +7,7 @@ import { z } from "zod"
 
 import type { Account } from "@/lib/claims"
 import type { Db } from "@/lib/db/pool"
+import { ENUMS, type Enum } from "@/lib/db/types"
 
 import { cleanFileName, processImage, type MediaProblem } from "./process"
 import {
@@ -24,7 +25,7 @@ import {
  * area, and nothing else ever is. Each step that moves a file runs inside the database transaction that records it,
  * so a failed copy or deletion leaves the record as it was.
  */
-export const MEDIA_KINDS = ["logo", "photo"] as const
+export const MEDIA_KINDS = ENUMS.media_kind
 export const MEDIA_USES = ["profile", "share_assets", "press"] as const
 export const LICENCES = ["own_work", "licensed", "permission"] as const
 export type MediaKind = (typeof MEDIA_KINDS)[number]
@@ -141,7 +142,7 @@ export async function addMedia(
 export type ListingMedia = {
   id: string
   kind: MediaKind
-  status: "pending" | "approved" | "rejected"
+  status: Enum<"media_status">
   fileName: string
   altText: string | null
   allowedUses: MediaUse[]

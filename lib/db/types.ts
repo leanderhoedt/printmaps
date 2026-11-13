@@ -24,6 +24,8 @@ export const ENUMS = {
     "public_phone",
   ],
   report_status: ["pending", "approved", "rejected"],
+  media_kind: ["logo", "photo"],
+  media_status: ["pending", "approved", "rejected"],
 } as const
 
 export type Enum<K extends keyof typeof ENUMS> = (typeof ENUMS)[K][number]
