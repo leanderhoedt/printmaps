@@ -2394,3 +2394,26 @@ Content: the admin activity test (`tests/e2e/admin.spec.ts`, ticket 44) empties 
 | Checks (2026-11-13, Claude, Node 24.14.1) | `admin.spec.ts` and `claims.spec.ts` on 1440x900-light: 6 passed; `pnpm lint`, `pnpm typecheck`, `pnpm test` (445) 0 on the workspace |
 | Review | One reviewer: the first commit cleared only the two seeded days while the week-before total sums days 7 to 13 (high, fixed in `3dc2fda`; `/7 days before: 5$/` no longer passes for 52). The test only touches the local stack's synthetic counts |
 | Landed | By `but land e2e-activity-isolation --yes` after `but pull --check`; main `3dc2fda` |
+
+## t95-import-decisions
+
+Content: ticket 95 (FR-036, FR-022; the owner's rulings of 2026-11-12: D-063, D-064, D-065): a CSV batch checked against itself (a shared website or name, a similar spelling in the same place, 150 m), each possible duplicate decided by an editor (another location, a different business, or skipped by default) on what the preview showed, kept with the batch; an approval applied once (its key covers the check's time, the file, the columns, the decisions and the source; a tab sent again after a rollback is refused); D-063's rollback conditions (ADR-0010); no imported email or phone stored until D-064's conditions are built (the importer cannot write them).
+
+| Field | Value |
+|---|---|
+| Commits | `aecb801` (build), `e9a05ce` (review fixes), `f6f302e` (re-review fixes); migration 0036 |
+| Checks (2026-11-13, Claude, Node 24.14.1) | `tests/integration/import-*.test.ts` 20 passed; `imports.spec.ts` (1440x900-light) and `imports-publishing.spec.ts` (publishing, `--no-deps`) passed on the final tree, with `claims.spec.ts`: 5 passed; `pnpm lint`, `pnpm typecheck` 0; `pnpm test` 447 passed; `pnpm test:db` with 0036: the new contact-column check passed, and the three allowlist checks listed only migration 0037's grants (uncommitted then; lane t50-media regenerates them, PASS 68). Scale: `docs/review/evidence/95-import/file-matches-scale.md` (5,000 rows sharing one website 116 ms; the remaining one-point ceiling recorded). 0035's rollback-record rewrite checked by hand in a rolled-back transaction |
+| Review | Two axes, then a re-review. Spec: no critical or high. Standards: two highs fixed (the decisions as two fields per row could pass the 1 MB action limit, now one compact field with 16-hex `seen`; 0035's rollback records would break the batch list, now rewritten to ids); mediums fixed (the file-matches function staff only and capped, a window for shared keys; the rollback locks its listings before reading; an explicit skip honoured; `staff_import_batches` uses the key index). Re-review: no high; a decision could carry over to a new check (medium, fixed: rows keyed by the check); lows fixed (the columns kept after "changed", D-064 help text, comments, a multi-item hash test, a pgTAP check) |
+| Landed | By `but land t95-import-decisions --yes` after `but pull --check`; main `f6f302e` |
+| Open | D-064's contact storage (its own lane); D-066 was recorded on this lane (one decision row, ticket 90's) |
+
+## copy-accuracy-1113
+
+Content: the owner's 2026-11-12 instruction to fix demonstrably inaccurate copy at once, conservatively: the stale "forms are being built" sentence deleted; About, Methodology and the press kit describe the import workflow as built and say no licensed data has been imported yet (capabilities, not listings, name their source and date); the claim form's news consent removed (no news mailing exists; PR-9, for the owner to confirm); the nomination hint no longer says anonymous; the removal mails and the owner's and editor's messages say what the system does (a removed detail is refused if proposed again for that listing; an approved removal keeps the record and promises no more). `docs/review/COPY-OWNER-APPROVAL-2026-11-10.md` "Update 2026-11-13" lists each before and after and every decision left to the owner.
+
+| Field | Value |
+|---|---|
+| Commits | `fec0702` (fixes), `e45fcf5` (review fixes) |
+| Checks (2026-11-13, Claude, Node 24.14.1) | `claims.spec.ts` (1440x900-light) 3 passed, with the import specs; `pnpm test` (mail templates, content lint, chrome copy among them) passed; prettier 0 on the changed files |
+| Review | One reviewer against the code: no critical or high. Mediums fixed: the removal mail promised the listing stays out of public view while an editor can still restore it; "none imported yet" is fixed text (ticket 66's launch check removes it at the first batch); PR-9's removal was credited to the owner (now to Claude, for the owner to confirm); the "still yours" list was incomplete. Lows fixed (sources named per capability, the editor's message, the privacy notice's word "proposes", a stale comment, the approval list's attribution of F-1/S-1). Kept: the claim's `news` field in the database and `lib/claims.ts` (always false now; no migration) |
+| Landed | By `but land copy-accuracy-1113 --yes` after `but pull --check`; main `e45fcf5` |
