@@ -15,7 +15,7 @@ import { formatDate } from "@/lib/shops/capability-labels"
 import { backLink, cardTitle, panel } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
-import { ownerUpload, ownerWithdraw } from "./actions"
+import { ownerWithdraw } from "./actions"
 
 // Ticket 50 (FR-016, docs/05 "File upload"): an owner's logo and photos for one listing. Each waits for an editor's
 // check of its rights and description; the list shows what was sent, as stored (no location or camera details), and
@@ -40,7 +40,8 @@ export default async function OwnerMediaPage({
       { userId: session.id, sessionToken: session.sessionToken },
       shop.id,
     )) ?? []
-  const withdrawn = (await searchParams).done === "withdrawn"
+  const query = await searchParams
+  const withdrawn = query.done === "withdrawn"
   return (
     <main id="main" className="page-container flex-1 py-10 md:py-14">
       <Link href={`/dashboard/shops/${shop.id}`} className={backLink}>
@@ -50,7 +51,10 @@ export default async function OwnerMediaPage({
       <p className="t-lede mt-4 max-w-reading">{m.lede}</p>
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
         {mediaStoreAvailable() ? (
-          <MediaUploadForm listing={shop.id} action={ownerUpload} />
+          <MediaUploadForm
+            listing={shop.id}
+            endpoint={`/dashboard/shops/${shop.id}/media/upload`}
+          />
         ) : (
           <AlertBanner>{m.unavailable}</AlertBanner>
         )}
@@ -59,6 +63,7 @@ export default async function OwnerMediaPage({
             {m.listTitle}
           </h2>
           {withdrawn ? <p role="status">{m.withdrawn}</p> : null}
+          {query.error === "gone" ? <AlertBanner>{m.withdrawGone}</AlertBanner> : null}
           {media.length ? (
             <ul className="grid gap-4">
               {media.map((item) => (

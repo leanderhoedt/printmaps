@@ -25,7 +25,6 @@ import { format, messages } from "@/lib/messages"
 import { backLink, band, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
-import { staffUpload } from "../../media/actions"
 import { capabilityAction, changeListing, changeOwnershipAction, curateListing } from "../actions"
 
 // Ticket 25 (FR-019, FR-034, FR-035, FR-048): one listing's status and map precision, and the change each allows, with
@@ -359,7 +358,7 @@ export default async function ListingPage({
           </h2>
           <p className="max-w-reading">{messages.media.staffLede}</p>
           {mediaStoreAvailable() ? (
-            <MediaUploadForm listing={listing.id} action={staffUpload} />
+            <MediaUploadForm listing={listing.id} endpoint="/admin/media/upload" />
           ) : (
             <AlertBanner>{messages.media.unavailable}</AlertBanner>
           )}

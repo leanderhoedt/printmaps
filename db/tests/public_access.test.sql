@@ -44,7 +44,7 @@ select results_eq($$
   select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(a.attname::text, ',' order by a.attname) collate "default"
   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
   join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
-  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('data_exporter'), ('duplicate_finder'), ('listing_curator'), ('slug_resolver'), ('capability_keeper'), ('staff_registrar'), ('catalogue_importer')) r(role)
+  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('data_exporter'), ('duplicate_finder'), ('listing_curator'), ('slug_resolver'), ('capability_keeper'), ('staff_registrar'), ('catalogue_importer'), ('media_keeper')) r(role)
   where c.relkind in ('r', 'p', 'v', 'm', 'f') and has_column_privilege(r.role, c.oid, a.attnum, 'SELECT')
   group by 1, 2 order by 1, 2 $$,
   $$ values
@@ -114,6 +114,7 @@ select results_eq($$
     ('data_exporter', 'public.claims', 'callback,created_at,decided_at,decision_reason,domain_email,ended_at,news_consented_at,notes,other_evidence,role,shop_id,status,updates_consented_at,user_id'),
     ('data_exporter', 'public.consents', 'email,given_at,purpose,submission_id'),
     ('data_exporter', 'public.erased_details', 'erased_at,field,shop_id,value_hash'),
+    ('data_exporter', 'public.media_assets', 'allowed_uses,alt_text,attribution,consent,decided_at,file_name,kind,licence,rights_holder,shop_id,status,uploaded_at,uploaded_by'),
     ('data_exporter', 'public.reports', 'created_at,decided_at,decision_reason,details,due_on,evidence_url,field,kind,notice_at,owner_id,requester_email,shop_id,status,suggested_value'),
     ('data_exporter', 'public.role_assignments', 'granted_at,role,user_id'),
     ('data_exporter', 'public.shop_memberships', 'granted_at,shop_id,user_id'),
@@ -138,6 +139,10 @@ select results_eq($$
     ('listing_publisher', 'public.shops', 'archived_at,id,listing_status,location,location_precision,name,place_id,slug,status_changed_at,status_reason'),
     ('listing_publisher', 'public.staff_factors', 'id,registered_at'),
     ('listing_publisher', 'public.staff_step_ups', 'factor_id,session_id,user_id'),
+    ('media_keeper', 'public.audit_events', 'action,actor,at'),
+    ('media_keeper', 'public.media_assets', 'allowed_uses,alt_text,attribution,bytes,consent,content_type,decided_at,decided_by,file_name,height,id,kind,licence,object_key,reason,rights_holder,sha256,shop_id,status,uploaded_at,uploaded_by,width'),
+    ('media_keeper', 'public.shop_memberships', 'shop_id,user_id'),
+    ('media_keeper', 'public.shops', 'id,import_batch_id,listing_status,name,slug'),
     ('nomination_reviewer', 'public.consents', 'email,purpose,submission_id'),
     ('nomination_reviewer', 'public.places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,postal_codes,province,reference_point,region,slug,source_id'),
     ('nomination_reviewer', 'public.shops', 'id,listing_status,name,slug'),
@@ -195,7 +200,7 @@ select results_eq($$
 select results_eq($$
   select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(p.priv, ',' order by p.priv)
   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
-  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('data_exporter'), ('duplicate_finder'), ('listing_curator'), ('slug_resolver'), ('capability_keeper'), ('staff_registrar'), ('catalogue_importer')) r(role)
+  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('data_exporter'), ('duplicate_finder'), ('listing_curator'), ('slug_resolver'), ('capability_keeper'), ('staff_registrar'), ('catalogue_importer'), ('media_keeper')) r(role)
   cross join (values ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) p(priv)
   where c.relkind in ('r', 'p', 'v') and pg_get_userbyid(c.relowner) <> r.role
     and case when p.priv in ('INSERT', 'UPDATE', 'REFERENCES') then has_any_column_privilege(r.role, c.oid, p.priv)
@@ -247,6 +252,8 @@ select results_eq($$
     ('listing_curator', 'public.shop_slugs', 'DELETE,INSERT'),
     ('listing_publisher', 'public.audit_events', 'INSERT'),
     ('listing_publisher', 'public.shops', 'UPDATE'),
+    ('media_keeper', 'public.audit_events', 'INSERT'),
+    ('media_keeper', 'public.media_assets', 'DELETE,INSERT,UPDATE'),
     ('nomination_reviewer', 'public.audit_events', 'INSERT'),
     ('nomination_reviewer', 'public.shops', 'INSERT'),
     ('nomination_reviewer', 'public.submissions', 'UPDATE'),
@@ -306,6 +313,7 @@ select results_eq($$
     ('atlas_app', 'media_decide(uuid,text,uuid,media_status,text)'),
     ('atlas_app', 'media_file(uuid,text,uuid)'),
     ('atlas_app', 'media_purge(timestamp with time zone)'),
+    ('atlas_app', 'media_upload_check(uuid,text,uuid)'),
     ('atlas_app', 'media_withdraw(uuid,text,uuid)'),
     ('atlas_app', 'merge_listing(uuid,text,uuid,listing_status,text,text)'),
     ('atlas_app', 'nomination_duplicates(uuid,text,uuid)'),

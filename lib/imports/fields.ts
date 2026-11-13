@@ -17,8 +17,8 @@ export type ImportField = (typeof IMPORT_FIELDS)[number]
 /** Each field's column: an index into the header row, or null when the file has none. */
 export type Mapping = Record<ImportField, number | null>
 
-// The import's action keeps under 1 MB (Next.js's default; next.config.ts allows 5 MB for image uploads): the file,
-// its multipart framing and the source fields fit under it. ponytail: a larger dataset goes in several batches; raise the action's limit if that hurts.
+// A Server Action takes 1 MB (Next.js's default, kept for every action; image uploads go to Route Handlers): the
+// file, its multipart framing and the source fields fit under it. ponytail: a larger dataset goes in several batches; raise the action's limit if that hurts.
 export const MAX_BYTES = 900_000
 /** Ticket 95: what an editor says a possible duplicate is (D-065). */
 export const CHOICES = ["skip", "location", "business"] as const

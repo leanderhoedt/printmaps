@@ -43,7 +43,11 @@ const mediaInput = z.object({
   licence: z.enum(LICENCES),
   attribution: optional(2, 200),
   consent: optional(3, 500),
-  allowedUses: z.array(z.enum(MEDIA_USES)).min(1).max(3),
+  allowedUses: z
+    .array(z.enum(MEDIA_USES))
+    .min(1)
+    .max(3)
+    .transform((uses) => [...new Set(uses)]),
 })
 export type MediaInput = z.infer<typeof mediaInput>
 export type MediaField = keyof MediaInput
@@ -58,10 +62,19 @@ export function readMediaInput(raw: Record<keyof MediaInput, unknown>) {
 export type AddOutcome =
   | { status: "added"; id: string }
   | { status: "problem"; problem: MediaProblem }
-  | { status: "erased" | "rate" | "unavailable" | "invalid" }
+  | { status: "erased" | "rate" | "draft" | "unavailable" | "invalid" }
 
 const code = (error: unknown) => (error as { code?: string }).code
 const message = (error: unknown) => (error as { message?: string }).message
+/** media_upload_check's answers: null for a caller who may not add here; undefined for any other error. */
+const refusal = (error: unknown): AddOutcome | null | undefined =>
+  code(error) === "42501"
+    ? null
+    : code(error) === "54000"
+      ? { status: "rate" }
+      : code(error) === "22023" && message(error) === "draft"
+        ? { status: "draft" }
+        : undefined
 
 /** Adds an upload to a listing as a private record, waiting for an editor. Null when the caller may not. */
 export async function addMedia(
@@ -73,8 +86,18 @@ export async function addMedia(
 ): Promise<AddOutcome | null> {
   if (!mediaStoreAvailable()) return { status: "unavailable" }
   if (!z.uuid().safeParse(listing).success) return null
-  // May this account add to the listing? Asked before the file is decoded or stored.
-  if ((await listingMedia(db, account, listing)) === null) return null
+  // May this account add to the listing now? Asked before the file is decoded or stored.
+  try {
+    await db.query("select public.media_upload_check($1, $2, $3)", [
+      account.userId,
+      account.sessionToken,
+      listing,
+    ])
+  } catch (error) {
+    const refused = refusal(error)
+    if (refused !== undefined) return refused
+    throw error
+  }
   const made = await processImage(file.bytes)
   if ("problem" in made) return { status: "problem", problem: made.problem }
   const key = `${randomUUID()}.${made.ext}`
@@ -107,8 +130,8 @@ export async function addMedia(
     // ponytail: a crash between the file and its record leaves a private file no record names; sweep the private
     // area against the table if that ever happens.
     await removeStored(key)
-    if (code(error) === "42501") return null
-    if (code(error) === "54000") return { status: "rate" }
+    const refused = refusal(error)
+    if (refused !== undefined) return refused
     if (code(error) === "22023")
       return { status: message(error) === "erased" ? "erased" : "invalid" }
     throw error
@@ -201,7 +224,7 @@ async function inTransaction<T>(db: pg.Pool, work: (client: pg.PoolClient) => Pr
 }
 
 export type DecideOutcome =
-  { status: "done"; shop: string } | { status: "rights_incomplete" | "reason" | "gone" }
+  { status: "done"; shop: string } | { status: "rights_incomplete" | "erased" | "reason" | "gone" }
 
 /**
  * Staff only: approves (the file is copied to the public area in the same transaction) or rejects a waiting record.
@@ -215,6 +238,7 @@ export async function decideMedia(
   reason: string,
 ): Promise<DecideOutcome | null> {
   if (!z.uuid().safeParse(media).success) return { status: "gone" }
+  let published: string | undefined
   try {
     return await inTransaction(db, async (client) => {
       const { rows } = await client.query<{ object_key: string; shop_id: string }>(
@@ -222,15 +246,21 @@ export async function decideMedia(
         [staff.userId, staff.sessionToken, media, decision, reason],
       )
       const { object_key: key, shop_id: shop } = rows[0]!
-      if (decision === "approved") await publish(key)
-      else await unpublish(key)
+      if (decision === "approved") {
+        await publish(key)
+        published = key
+      } else await unpublish(key)
       return { status: "done" as const, shop }
     })
   } catch (error) {
+    // The record stays waiting (the commit failed after the copy): its file leaves the public area again.
+    if (published) await unpublish(published)
     if (code(error) === "42501") return null
     if (code(error) === "P0002") return { status: "gone" }
-    if (code(error) === "22023")
-      return { status: message(error) === "rights_incomplete" ? "rights_incomplete" : "reason" }
+    if (code(error) === "22023") {
+      const why = message(error)
+      return { status: why === "rights_incomplete" || why === "erased" ? why : "reason" }
+    }
     throw error
   }
 }

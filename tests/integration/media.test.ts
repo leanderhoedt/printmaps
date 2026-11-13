@@ -1,6 +1,7 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
+import { crc32 } from "node:zlib"
 
 import sharp from "sharp"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
@@ -10,12 +11,14 @@ import {
   decideMedia,
   listingMedia,
   mediaFile,
+  privateFileResponse,
   purgeMedia,
   staffMediaQueue,
   withdrawMedia,
   type MediaInput,
 } from "../../lib/media/assets"
 import { cleanFileName, processImage, sniff } from "../../lib/media/process"
+import { exportPersonalData } from "../../lib/privacy-export"
 import { purge } from "../../lib/retention"
 import { FakeTransport } from "../../lib/mail/transport"
 import { testDb } from "../support/db"
@@ -28,7 +31,7 @@ const db = testDb()
 const app = db.pools.app
 const run = `t50-${Date.now()}`
 const D = (n: number) => `d0000000-0000-4000-8000-${String(n).padStart(12, "0")}`
-const [OWNER, STRANGER, EDITOR] = [3, 5, 2].map(
+const [OWNER, STRANGER, EDITOR, ADMIN] = [3, 5, 2, 1].map(
   (n) => `c0000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
 )
 const SHOP = D(9)
@@ -79,7 +82,7 @@ afterAll(async () => {
     [SHOP],
   )
   await db.asAdmin("delete from auth.session where token like $1", [`${run}-%`])
-  await db.asAdmin("delete from public.staff_factors where user_id = $1", [EDITOR])
+  await db.asAdmin("delete from public.staff_factors where user_id in ($1, $2)", [EDITOR, ADMIN])
   await db.asAdmin(
     "delete from public.audit_events where details ->> 'shop' = $1 and action like 'media.%'",
     [SHOP],
@@ -118,6 +121,42 @@ describe("S5: the file", () => {
     expect(cleanFileName("C:\\photos\\shop <1>.jpg")).toBe("shop _1_.jpg")
     expect(cleanFileName(".hidden")).toBe("hidden")
     expect(cleanFileName("")).toBe("image")
+  })
+
+  it("an animated WebP or PNG is refused too", async () => {
+    const frame = (colour: string) =>
+      sharp({ create: { width: 64, height: 64, channels: 4, background: colour } })
+        .png()
+        .toBuffer()
+    const frames = [await frame("#c0392b"), await frame("#2f5d8a")]
+    const webp = await sharp(frames, { join: { animated: true } })
+      .webp()
+      .toBuffer()
+    expect(await processImage(webp)).toEqual({ problem: "animated_not_allowed" })
+    // An APNG: a PNG with its animation control chunk before the image data (libvips reads only frame one).
+    const png = frames[0]!
+    const data = Buffer.alloc(8) // two frames, played once
+    data.writeUInt32BE(2, 0)
+    data.writeUInt32BE(1, 4)
+    const type = Buffer.from("acTL")
+    const chunk = Buffer.concat([Buffer.alloc(4), type, data, Buffer.alloc(4)])
+    chunk.writeUInt32BE(8, 0)
+    chunk.writeUInt32BE(crc32(Buffer.concat([type, data])), 16)
+    const apng = Buffer.concat([png.subarray(0, 33), chunk, png.subarray(33)])
+    expect(await processImage(apng)).toEqual({ problem: "animated_not_allowed" })
+    expect(await processImage(png)).toMatchObject({ contentType: "image/png" })
+  })
+
+  it("a private file is served uncached, unsniffed and sandboxed", async () => {
+    const answer = privateFileResponse({ bytes: Buffer.from("x"), contentType: "image/png" })
+    expect(Object.fromEntries(answer.headers)).toMatchObject({
+      "content-type": "image/png",
+      "cache-control": "private, no-store",
+      "x-content-type-options": "nosniff",
+      "content-security-policy": "default-src 'none'; sandbox",
+    })
+    expect(privateFileResponse("gone").status).toBe(404)
+    expect(privateFileResponse(null).status).toBe(404)
   })
 })
 
@@ -232,16 +271,85 @@ describe("S5: who may", () => {
     ).toEqual({ status: "erased" })
   })
 
-  it("an account adds 20 images an hour at most", async () => {
+  it("an account adds 20 images an hour at most, counted from the trail and asked before decoding", async () => {
+    // Twenty additions in the last hour, as the trail records them (a withdrawal gives none back).
     await db.asAdmin(
-      `insert into public.media_assets (shop_id, kind, object_key, content_type, bytes, width, height, sha256,
-                                        file_name, uploaded_by)
-       select $1, 'photo', gen_random_uuid() || '.jpg', 'image/jpeg', 1, 64, 64, repeat('a', 64), 'filler.jpg', $2
-       from generate_series(1, 20)`,
-      [SHOP, OWNER],
+      `insert into public.audit_events (actor, action, details)
+       select $1, 'media.added', jsonb_build_object('shop', $2::text, 'filler', true) from generate_series(1, 20)`,
+      [OWNER, SHOP],
     )
-    expect(await add(owner)).toEqual({ status: "rate" })
-    await db.asAdmin("delete from public.media_assets where file_name = 'filler.jpg'")
+    const files = () =>
+      existsSync(path.join(store, "private")) ? readdirSync(path.join(store, "private")).length : 0
+    const before = files()
+    try {
+      expect(await add(owner)).toEqual({ status: "rate" })
+      expect(files()).toBe(before) // refused before the file was decoded or stored
+    } finally {
+      await db.asAdmin("delete from public.audit_events where details ->> 'filler' = 'true'")
+    }
+  })
+
+  it("an import's draft takes no images (an import rollback deletes drafts, D-063)", async () => {
+    const [draft] = await db.asAdmin<{ id: string }>(
+      `with s as (insert into public.sources (source_type, name, license, attribution, captured_at,
+                                             acquisition_method, allowed_use)
+                  values ('other', $1, 'Test', 'Test', '2026-11-01', 'Test', 'A media test, removed after.')
+                  returning id),
+            b as (insert into public.import_batches (source_id, file_sha256, created_by)
+                  select id, repeat('b', 64), $2 from s returning id)
+       insert into public.shops (slug, name, place_id, location_precision, listing_status, import_batch_id)
+       select $1, 'T50 Draft', p.id, 'city', 'draft', b.id from b, public.places p where p.slug = 'ghent'
+       returning id`,
+      [run, EDITOR],
+    )
+    try {
+      expect(
+        await addMedia(
+          app,
+          editor,
+          draft!.id,
+          { bytes: fixture("M-OK.jpg"), name: "M-OK.jpg" },
+          RIGHTS,
+        ),
+      ).toEqual({ status: "draft" })
+    } finally {
+      await db.asAdmin("delete from public.shops where id = $1", [draft!.id])
+      await db.asAdmin(
+        "delete from public.import_batches where source_id in (select id from public.sources where name = $1)",
+        [run],
+      )
+      await db.asAdmin("delete from public.sources where name = $1", [run])
+    }
+  })
+
+  it("an approval checks the erased values again: a value erased after the upload stops it", async () => {
+    const added = await add(owner, "M-OK.jpg", { attribution: "Photo: Piet Claes" })
+    if (added?.status !== "added") throw new Error(JSON.stringify(added))
+    await db.asAdmin(
+      `insert into public.erased_details (shop_id, field, value_hash, words)
+       select $1, 'description', public.erased_hash(w), cardinality(string_to_array(w, ' '))
+       from public.erased_words('Piet Claes', 'BE') w`,
+      [SHOP],
+    )
+    expect(await decideMedia(app, editor, added.id, "approved", "")).toEqual({ status: "erased" })
+    expect(stored("public", (await keyOf(added.id))!)).toBe(false)
+  })
+
+  it("the export of an account's personal data lists the images it sent (FR-052.6)", async () => {
+    const admin = await staffSession(db, run, ADMIN)
+    const [{ email }] = (await db.asAdmin<{ email: string }>(
+      'select email from auth."user" where id = $1',
+      [OWNER],
+    )) as [{ email: string }]
+    const found = await exportPersonalData(app, admin, email)
+    if (typeof found === "string") throw new Error(found)
+    const images = found.images_sent as {
+      listing: string
+      file_name: string
+      rights_holder: string
+    }[]
+    expect(images.length).toBeGreaterThan(0)
+    expect(images[0]).toMatchObject({ file_name: "M-OK.jpg", rights_holder: "Demo Print House 09" })
   })
 })
 

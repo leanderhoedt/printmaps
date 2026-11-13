@@ -136,6 +136,7 @@ describe("a personal-data export (FR-052.6)", () => {
         "email_address",
         "erased_on_request",
         "exported_at",
+        "images_sent",
         "listings_managed",
         "listings_showing_this_address",
         "nomination_update_addresses",

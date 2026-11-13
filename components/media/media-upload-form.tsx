@@ -1,6 +1,7 @@
 "use client"
 
-import { startTransition, useActionState, useState, type FormEvent } from "react"
+import { useRouter } from "next/navigation"
+import { useState, useTransition, type FormEvent } from "react"
 
 import { AlertBanner } from "@/components/brand/alert-banner"
 import { FormField } from "@/components/forms/form-field"
@@ -27,36 +28,53 @@ const USES = ["profile", "share_assets", "press"] as const
 
 /*
  * Ticket 50 (FR-016): adding a logo or photo with its rights, for an owner (the dashboard) or an editor (a listing's
- * admin page). The server checks everything again, decodes the file and strips its metadata; this form only keeps what
- * was typed through an error (the answer carries it back) and refuses a file over 4 MB before sending it.
+ * admin page), posted to `endpoint` (a Route Handler, lib/media/upload). The server checks everything again, decodes
+ * the file and strips its metadata; this form keeps what was typed through an error (the answer carries it back),
+ * empties itself after an image is sent, and refuses a file over 4 MB before sending it. Before JavaScript loads it
+ * posts natively and the page comes back.
  */
-export function MediaUploadForm({
-  listing,
-  action,
-}: {
-  listing: string
-  action: (state: UploadState, form: FormData) => Promise<UploadState>
-}) {
-  const [state, submit, pending] = useActionState(action, { status: "idle" } as UploadState)
+export function MediaUploadForm({ listing, endpoint }: { listing: string; endpoint: string }) {
+  const router = useRouter()
+  const [state, setState] = useState<UploadState>({ status: "idle" })
+  const [pending, startTransition] = useTransition()
   const [tooLarge, setTooLarge] = useState(false)
   const values = state.values ?? {}
   const text = (f: string) => (typeof values[f] === "string" ? (values[f] as string) : "")
   const uses = Array.isArray(values.allowedUses) ? values.allowedUses : ["profile"]
   const invalid = (f: keyof typeof m.errors) =>
-    state.status === "invalid" && state.invalid?.includes(f) ? m.errors[f] : undefined
+    state.invalid?.includes(f) ? m.errors[f] : undefined
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const form = new FormData(event.currentTarget)
+    const element = event.currentTarget
+    const form = new FormData(element)
     const file = form.get("file")
     const big = file instanceof File && file.size > MAX_BYTES
     setTooLarge(big)
-    if (!big) startTransition(() => submit(form))
+    if (big) return
+    startTransition(async () => {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        body: form,
+        headers: { accept: "application/json" },
+      }).catch(() => null)
+      const answer: UploadState = response?.headers.get("content-type")?.includes("json")
+        ? await response.json()
+        : { status: "failed" }
+      setState(answer)
+      if (answer.status === "added") {
+        element.reset()
+        router.refresh() // the list shows it as waiting
+      }
+    })
   }
-  const problem = tooLarge ? "too_large" : state.status === "problem" ? state.problem : undefined
-  // A new answer remounts the fields with what was sent (React resets a form after its action).
+  const problem = tooLarge ? "too_large" : state.problem
+  // A new answer remounts the fields with what was sent.
   const key = JSON.stringify(values)
   return (
     <form
+      method="post"
+      action={endpoint}
+      encType="multipart/form-data"
       onSubmit={onSubmit}
       aria-busy={pending || undefined}
       aria-labelledby="media-form-title"
@@ -205,7 +223,7 @@ export function MediaUploadForm({
         {pending ? m.pending : m.submit}
       </Button>
       {state.status === "added" ? <p role="status">{m.added}</p> : null}
-      {state.status === "erased" || state.status === "rate" ? (
+      {state.status === "erased" || state.status === "rate" || state.status === "draft" ? (
         <AlertBanner>{m[state.status]}</AlertBanner>
       ) : null}
       {state.status === "failed" || state.status === "refused" ? (

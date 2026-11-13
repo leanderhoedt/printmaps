@@ -27,8 +27,12 @@ writeFileSync(
   "<!doctype html><html><body><script>alert('not an image')</script></body></html>\n",
 )
 const frame = (colour) =>
-  sharp({ create: { width: 64, height: 64, channels: 4, background: colour } }).png().toBuffer()
-const anim = await sharp([await frame("#c0392b"), await frame("#2f5d8a")], { join: { animated: true } })
+  sharp({ create: { width: 64, height: 64, channels: 4, background: colour } })
+    .png()
+    .toBuffer()
+const anim = await sharp([await frame("#c0392b"), await frame("#2f5d8a")], {
+  join: { animated: true },
+})
   .gif({ delay: [200, 200], loop: 0 })
   .toBuffer()
 writeFileSync(join(here, "M-ANIM.gif"), anim)

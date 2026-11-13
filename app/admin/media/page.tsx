@@ -26,7 +26,7 @@ const media = messages.media
 
 export const metadata = { title: m.title }
 
-const ERRORS = ["rights_incomplete", "reason", "gone"] as const
+const ERRORS = ["rights_incomplete", "erased", "reason", "gone"] as const
 const DONE = ["approved", "rejected"] as const
 
 function Item({ item }: { item: QueuedMedia }) {

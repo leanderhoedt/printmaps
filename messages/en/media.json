@@ -1,7 +1,7 @@
 {
   "title": "Logo and photos",
   "lede": "Add your logo and photos of your shop or your work. An editor checks each one’s rights and description before it can be public; until then only you and the editors see it. Profiles don’t show images yet: approved ones appear once they do.",
-  "staffLede": "Add a logo or photo to this listing. It waits in the media queue like an owner’s, and another check of its rights and description comes before it can be public.",
+  "staffLede": "Add a logo or photo to this listing. It waits in the media queue like an owner’s: approve it there once its description, rights and uses hold.",
   "link": "Logo and photos",
   "linkBody": "Add your logo and photos. An editor checks each before it can be public.",
   "unavailable": "Uploads aren’t available on this site yet.",
@@ -58,6 +58,7 @@
   },
   "erased": "Part of what you wrote was removed from this listing at someone’s request, so it can’t be added again.",
   "rate": "That’s 20 images in the last hour. Try again later.",
+  "draft": "This listing is an imported draft: add images once an editor has published it.",
   "failed": "Not sent. Try again.",
   "added": "Sent for review. An editor checks it before it can appear anywhere.",
   "listTitle": "Images",
@@ -68,5 +69,6 @@
   "withdraw": "Remove",
   "withdrawTitle": "Remove {name}?",
   "withdrawBody": "The image and its details are deleted. To use it later, send it again.",
-  "withdrawn": "Removed."
+  "withdrawn": "Removed.",
+  "withdrawGone": "That image was not removed: it is gone already, or you no longer manage this listing."
 }

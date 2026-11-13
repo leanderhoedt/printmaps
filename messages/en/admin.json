@@ -347,7 +347,7 @@
     "emailLabel": "Email address",
     "emailHelp": "The address the person used: their account, a claim, a request or a nomination. Before sending the file, make sure the request comes from that address’s owner, for example by replying to it at that address.",
     "submit": "Download the export",
-    "contents": "The file holds the account, its sign-in methods, sessions (with internet address and browser) and pending sign-in links (dates only), roles and second-factor dates, listings managed and listings showing the address, claims with the person’s own notes, their proposals and requests, removal or privacy requests from that address, nominations with their update address and the person’s own text, the notices sent, and the audit actions naming the account. Staff notes, secrets and other people’s data are left out; so are the rate-limit fingerprints, kept for an hour and not linked to an address.",
+    "contents": "The file holds the account, its sign-in methods, sessions (with internet address and browser) and pending sign-in links (dates only), roles and second-factor dates, listings managed and listings showing the address, claims with the person’s own notes, their proposals and requests, the images they sent with their rights details, removal or privacy requests from that address, nominations with their update address and the person’s own text, the notices sent, and the audit actions naming the account. Staff notes, secrets and other people’s data are left out; so are the rate-limit fingerprints, kept for an hour and not linked to an address.",
     "invalid": "That isn’t an email address. Check it and try again."
   },
   "activity": {
@@ -466,7 +466,7 @@
     "link": "Media",
     "linkBody": "Logos and photos waiting for a rights check.",
     "queueCount": "{n} waiting",
-    "lede": "Logos and photos that owners and editors sent, oldest first. Approve one only when its description, rights and uses hold; a rejected file stays private and is deleted after 30 days.",
+    "lede": "Logos and photos that owners and editors sent, oldest first. Approve one only when its description, rights and uses hold; a rejected file stays private and is deleted 30 days after it was sent.",
     "empty": "Nothing waits for review.",
     "shop": "Listing",
     "kind": "Kind",
@@ -486,6 +486,7 @@
     "reject": "Reject",
     "errors": {
       "rights_incomplete": "Its description or rights are incomplete, so it can’t be approved. Reject it with a reason.",
+      "erased": "Its text holds a value removed from this listing at someone’s request, so it can’t be approved. Reject it with a reason.",
       "reason": "Give a reason of 3 to 500 characters to reject it.",
       "gone": "That image was decided or removed already."
     },

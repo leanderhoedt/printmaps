@@ -8,15 +8,19 @@
 --   share_assets, press); alt text. An approval refuses a record without alt text, holder, licence or a use
 --   ('rights_incomplete'). A value erased from the listing (D-052, D-059) is refused in every text field and the file
 --   name, as in owner edits.
--- - Owners add media to the listings they manage, editors (stepped up) to any; an account adds 20 an hour at most.
---   Editors decide; a rejected record keeps the editor's reason, for staff only. Withdrawing deletes the record (the
---   app deletes the files).
+-- - Owners add media to the listings they manage, editors (stepped up) to any listing but an import's draft (an import
+--   rollback deletes those, D-063); an account adds 20 an hour at most, counted from the audit trail (a withdrawal
+--   does not give one back), and the app asks before it decodes a file. Editors decide; an approval checks the
+--   erased values again; a rejected record keeps the editor's reason, for staff only. Withdrawing deletes the record
+--   (the app deletes the files).
+-- - The personal-data export (FR-052.6) lists the images an account sent, with their rights details.
 -- - Retention (FR-051, RETENTION.md): a record not approved 30 days after upload goes, with its file (media_purge, run
 --   by the retention job in the transaction that deletes the files).
 -- - The audit trail names ids, kinds and decisions, never a file name, a credit or a reason's words.
 --
--- Rollback, in a new migration: drop the functions, the table, the two types, the policies and grants below and the
--- media_keeper role; delete the media store's files. Approved files already served stay wherever a cache kept them.
+-- Rollback, in a new migration: drop the functions, the table, the two types, the index, the policies and grants
+-- below and the media_keeper role; rename personal_data_export_0031 back (after dropping this file's wrapper) and
+-- grant it to atlas_app again; delete the media store's files. Approved files already served stay wherever a cache kept them.
 
 do $$
 begin
@@ -63,11 +67,16 @@ alter table public.media_assets enable row level security;
 create policy "media keeper keeps media" on public.media_assets for all to media_keeper using (true) with check (true);
 grant select, insert, update, delete on public.media_assets to media_keeper;
 create policy "media keeper reads listings" on public.shops for select to media_keeper using (true);
-grant select (id, slug, name) on public.shops to media_keeper;
+grant select (id, slug, name, import_batch_id, listing_status) on public.shops to media_keeper;
 create policy "media keeper reads memberships" on public.shop_memberships for select to media_keeper using (true);
 grant select (shop_id, user_id) on public.shop_memberships to media_keeper;
 create policy "media keeper audits" on public.audit_events for insert to media_keeper with check (true);
 grant insert (actor, action, details) on public.audit_events to media_keeper;
+-- The hourly limit counts what an account added, from the trail.
+create policy "media keeper counts additions" on public.audit_events for select to media_keeper
+  using (action = 'media.added');
+grant select (actor, action, at) on public.audit_events to media_keeper;
+create index audit_events_media_added on public.audit_events (actor, at) where action = 'media.added';
 grant execute on function public.is_erased(uuid, text), public.check_listing_staff(uuid, text),
   public.check_account_session(uuid, text), public.listing_reason(text) to media_keeper;
 -- The purge: only what has expired, as each retention class (0023).
@@ -88,8 +97,25 @@ begin
 end
 $$;
 
--- Adds a checked file's record (see the header). Raises 22023 'erased' for an erased value, 'media' for a field the
--- table refuses, 54000 'rate' past 20 an hour; 42501 for a caller who may not.
+-- Whether the caller may add an image to `listing` now: 42501 for a caller who may not, 22023 'draft' for an import's
+-- draft, 54000 'rate' past 20 an hour. The app asks first, before it decodes a file; media_add asks again.
+create function public.media_upload_check(actor uuid, session_token text, listing uuid) returns void
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.check_media_writer(actor, session_token, listing);
+  if exists (select from public.shops s
+             where s.id = listing and s.import_batch_id is not null and s.listing_status = 'draft') then
+    raise exception 'draft' using errcode = '22023';
+  end if;
+  if (select count(*) from public.audit_events e
+      where e.actor = media_upload_check.actor::text and e.action = 'media.added' and e.at > now() - interval '1 hour') >= 20 then
+    raise exception 'rate' using errcode = '54000';
+  end if;
+end
+$$;
+
+-- Adds a checked file's record (see the header). Raises as media_upload_check, and 22023 'erased' for an erased
+-- value, 'media' for a field the table refuses.
 create function public.media_add(actor uuid, session_token text, listing uuid, kind public.media_kind, object_key text,
                                  content_type text, bytes integer, width integer, height integer, sha256 text,
                                  file_name text, alt_text text, rights_holder text, licence text, attribution text,
@@ -100,11 +126,9 @@ declare
   made uuid;
   v text;
 begin
-  perform public.check_media_writer(actor, session_token, listing);
-  if (select count(*) from public.media_assets a
-      where a.uploaded_by = actor and a.uploaded_at > now() - interval '1 hour') >= 20 then
-    raise exception 'rate' using errcode = '54000';
-  end if;
+  -- One addition at a time per account, so two at once cannot both pass the limit.
+  perform pg_advisory_xact_lock(hashtext('public.media_add'), hashtext(actor::text));
+  perform public.media_upload_check(actor, session_token, listing);
   foreach v in array array[file_name, alt_text, rights_holder, attribution, consent] loop
     if v is not null and public.is_erased(listing, v) then
       raise exception 'erased' using errcode = '22023';
@@ -176,8 +200,9 @@ end
 $$;
 
 -- Staff only: approves or rejects a pending record. Raises 22023 'rights_incomplete' for an approval without alt text,
--- holder, licence or a use; 'reason' for a rejection without a reason of 3 to 500 characters; P0002 when the record is
--- gone or decided already. Returns what the app moves: the file, its listing.
+-- holder, licence or a use; 'erased' for an approval whose text now holds a value erased from the listing (an erasure
+-- after the upload); 'reason' for a rejection without a reason of 3 to 500 characters; P0002 when the record is gone
+-- or decided already. An approval keeps no reason. Returns what the app moves: the file, its listing.
 create function public.media_decide(actor uuid, session_token text, media uuid, decision public.media_status,
                                     reason text)
 returns table (object_key text, shop_id uuid)
@@ -198,9 +223,13 @@ begin
                                 or cardinality(a.allowed_uses) = 0) then
     raise exception 'rights_incomplete' using errcode = '22023';
   end if;
-  why := nullif(trim(coalesce(reason, '')), '');
+  if decision = 'approved' and exists (
+       select from unnest(array[a.file_name, a.alt_text, a.rights_holder, a.attribution, a.consent]) v
+       where v is not null and public.is_erased(a.shop_id, v)) then
+    raise exception 'erased' using errcode = '22023';
+  end if;
   if decision = 'rejected' then
-    why := public.listing_reason(why); -- 3 to 500 characters
+    why := public.listing_reason(reason); -- 3 to 500 characters
   end if;
   update public.media_assets m
   set status = decision, decided_by = actor, decided_at = now(), reason = why
@@ -250,8 +279,35 @@ begin
 end
 $$;
 
+-- The personal-data export (FR-052.6): 0031's function, renamed, with the images the account sent added.
+alter function public.personal_data_export(uuid, text, text) rename to personal_data_export_0031;
+revoke execute on function public.personal_data_export_0031(uuid, text, text) from atlas_app;
+create policy "data exporter reads media" on public.media_assets for select to data_exporter using (true);
+grant select (shop_id, kind, status, file_name, alt_text, rights_holder, licence, attribution, consent, allowed_uses,
+              uploaded_by, uploaded_at, decided_at) on public.media_assets to data_exporter;
+create function public.personal_data_export(actor uuid, session_token text, address text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  export jsonb := public.personal_data_export_0031(actor, session_token, address); -- checks the admin first
+begin
+  return export || jsonb_build_object('images_sent', coalesce((
+    select jsonb_agg(jsonb_build_object('listing', s.name, 'kind', a.kind, 'status', a.status,
+                                        'file_name', a.file_name, 'description', a.alt_text,
+                                        'rights_holder', a.rights_holder, 'licence', a.licence,
+                                        'credit', a.attribution, 'consent', a.consent, 'uses', a.allowed_uses,
+                                        'sent_at', a.uploaded_at, 'decided_at', a.decided_at)
+                     order by a.uploaded_at)
+    from public.media_assets a join public.shops s on s.id = a.shop_id
+    join auth."user" u on u.id = a.uploaded_by
+    where lower(u.email) = lower(trim(address))), '[]'));
+end
+$$;
+alter function public.personal_data_export(uuid, text, text) owner to data_exporter;
+grant execute on function public.personal_data_export(uuid, text, text) to atlas_app;
+
 grant create on schema public to media_keeper, retention_purger;
 alter function public.check_media_writer(uuid, text, uuid) owner to media_keeper;
+alter function public.media_upload_check(uuid, text, uuid) owner to media_keeper;
 alter function public.media_add(uuid, text, uuid, public.media_kind, text, text, integer, integer, integer, text, text,
                                 text, text, text, text, text, text[]) owner to media_keeper;
 alter function public.listing_media(uuid, text, uuid) owner to media_keeper;
@@ -265,7 +321,8 @@ revoke execute on function public.check_media_writer(uuid, text, uuid) from publ
 grant execute on function
   public.media_add(uuid, text, uuid, public.media_kind, text, text, integer, integer, integer, text, text, text, text,
                    text, text, text, text[]),
-  public.listing_media(uuid, text, uuid), public.staff_media_queue(uuid, text), public.media_file(uuid, text, uuid),
+  public.media_upload_check(uuid, text, uuid), public.listing_media(uuid, text, uuid),
+  public.staff_media_queue(uuid, text), public.media_file(uuid, text, uuid),
   public.media_decide(uuid, text, uuid, public.media_status, text), public.media_withdraw(uuid, text, uuid),
   public.media_purge(timestamptz)
   to atlas_app;

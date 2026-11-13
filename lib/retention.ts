@@ -49,8 +49,18 @@ export async function purge(
     notices_not_recorded: due.rows.length - noticed,
   }
   for (const row of rows) counts[row.data_class] = Number(row.removed)
-  // Ticket 50: media not approved 30 days after upload, with their files (migration 0037).
-  counts.media_drafts = await purgeMedia(db, clock)
+  // Ticket 50: media not approved 30 days after upload, with their files (migration 0037), in its own transaction. A
+  // failure is logged and counted, never thrown: the listings released above still need their pages refreshed, and
+  // the rows stay for the next run.
+  try {
+    counts.media_drafts = await purgeMedia(db, clock)
+  } catch (error) {
+    console.error(
+      "retention_purge media_drafts failed:",
+      (error as { code?: string }).code ?? "no code",
+    )
+    counts.media_drafts_failed = 1
+  }
   console.info("retention_purge", JSON.stringify(counts))
   return { counts, released: rows.flatMap((r) => r.listings ?? []) }
 }
