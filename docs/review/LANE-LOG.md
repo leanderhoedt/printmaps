@@ -2372,3 +2372,25 @@ Content: ticket 57 (FR-036, FR-022, D-052, D-059, D-042): approving a checked CS
 | Review | Two axes, twice. Round 1: two highs fixed (publishing bumps `updated_at`, so a rollback never suppressed a published listing, and the test had faked the publish; a quadratic jsonb append put 5,000 rows over the time limit); mediums fixed (the rollback policy pinned to suppression, error states without a preview, the deletion recorded as ADR-0010 and D-063, apply-side tests for erased values and town-only points, the slug loop's subtransactions, missing foreign-key indexes). Round 2: no critical or high; lows fixed; the standards medium (duplicates within one file) became ticket 95, P0, before gate 68. |
 | Landed | By `but land t57-import-apply --yes` after `but pull --check`; main `1e1a3a8` |
 | Open | D-063 (deleting never-public drafts) and the hidden imported contact details (D-042) for the owner; ticket 95 |
+
+## t23-landing
+
+Content: ticket 23 (FR-001, FR-003, FR-030; COPY §3; D-025): the landing replaces the stack-check page. The approved eyebrow, headline ("Find the right print shop, not just the nearest one."), subhead and search; the live preview of the atlas over the static plate (Belgium framed from 1024 px, the shops on phones), with "In this view" from 1280 px (D-028's city-level rule, the demo label, Show all); process and city chips from published data only (Belgium); a count line read from the database, never a fixed number; "How the atlas works"; the plate's caption and Explore link; the brand description is the subhead. No fabricated counts, verified shops, testimonials or nationwide claims.
+
+| Field | Value |
+|---|---|
+| Commits | `e29e23b` (build), `4d64933` (review fixes), `4f0ab4e` (re-review fixes) |
+| Checks (2026-11-12/13, Claude, Node 24.14.1) | Targeted e2e on the working tree: `landing`, `chrome`, `explore`, `design-system`, legal, press, add-shop, sign-in and removal specs at every width, 484 passed, 0 failed, 118 skipped (once-per-run guards); after the review fixes `landing`, `explore`, `places`, `map-results` and `phone-shell` at every width, 260 passed, 0 failed, 276 skipped. `pnpm check` 0; `pnpm budget` 0 after recording "/" at 216,017 bytes (was 191,986: the landing now loads the map leaf, dynamically, as Explore does). The full run on the final tree: `docs/STATUS.md` |
+| Review | Two axes, twice. Round 1: the hero clipped the search's suggestions (high, fixed: the size container wraps the eyebrow and headline only, and an e2e checks nothing covers a suggestion); mediums fixed (the headline size a brand utility, `t-h1-fit`; chips, places and count rendered with the page, tested without JavaScript; one shared `MapSlot` for the map's loading and failure states; one chip base; "In this view" from 1280 px; "Explore the map" covering no marker; the "How the atlas works" band); lows fixed (`placePath`, spoken counts, the count line unit-tested). Round 2 fixes: "In this view" counts a city-level shop as Explore does (D-028) and shows the demo label and Show all; Belgium framed from 1024 px; process counts cover Belgium, as the count line; no open critical or high |
+| Landed | By `but land t23-landing --yes` after `but pull --check`; main `4f0ab4e` |
+
+## e2e-activity-isolation
+
+Content: the admin activity test (`tests/e2e/admin.spec.ts`, ticket 44) empties the days the page reads back (1 to 13 days ago, never today) in the local database before seeding its counts, and matches the week-before figure exactly. Earlier local runs had left counts on those days (392 searches on one), so the day's row showed them instead of the seeded ones.
+
+| Field | Value |
+|---|---|
+| Commits | `ebbde6f` (two days), `3dc2fda` (every day read back, exact match) |
+| Checks (2026-11-13, Claude, Node 24.14.1) | `admin.spec.ts` and `claims.spec.ts` on 1440x900-light: 6 passed; `pnpm lint`, `pnpm typecheck`, `pnpm test` (445) 0 on the workspace |
+| Review | One reviewer: the first commit cleared only the two seeded days while the week-before total sums days 7 to 13 (high, fixed in `3dc2fda`; `/7 days before: 5$/` no longer passes for 52). The test only touches the local stack's synthetic counts |
+| Landed | By `but land e2e-activity-isolation --yes` after `but pull --check`; main `3dc2fda` |
