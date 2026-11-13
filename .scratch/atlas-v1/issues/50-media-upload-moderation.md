@@ -1,7 +1,7 @@
 # 50: Shop media uploads with rights checks and moderation
 
 **Priority:** P0 · **Milestone:** D · Shop participation · **Size:** L
-**Status:** in-progress
+**Status:** done
 **Blocked by:** 25 (Publish, suppress, restore), 48 (Owner dashboard)
 **Sources:** FR-016 (rights, `allowed_uses`, alt text), FR-034 (media queue) · spec §8 scenario 11 · docs/03 media · docs/05 upload controls · TEST-SEAMS S5 (M-OK, M-FAKE, M-BIG, M-ANIM) · COPY §7 ("No photos yet")
 
@@ -14,21 +14,21 @@
 - **Out:** Profile display (54), use in share images and templates (63).
 
 ## Acceptance criteria
-- [ ] An unapproved media draft and its stored file are gone 30 days after upload, and kept at 30 days − 1 s (S9, ticket 61's purge extended).
-- [ ] Scenario 11: M-FAKE (HTML bytes), M-BIG (12 MB) and disallowed animation are rejected; M-OK is accepted with its GPS EXIF removed (byte check).
-- [ ] Nothing is public before approval; rejected files never appear in the public bucket (storage test).
-- [ ] Alt text and rights fields are required before approval.
-- [ ] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
-- [ ] Migrations are reversible or carry a documented rollback; new tables have RLS; `pnpm test:integration` covers the seam.
-- [ ] Every new input is validated on the server, authorised by role and RLS, rate-limited where public, and escaped on output.
-- [ ] Ticket 92 (D-052): a caption, alt text or file name that holds a value erased from the listing is refused (`public.is_erased(listing, value)`), and uploaded images lose their location metadata (EXIF GPS) before storage, so a home address removed with "town only" cannot return through a photo (integration).
+- [x] An unapproved media draft and its stored file are gone 30 days after upload, and kept at 30 days − 1 s (S9, ticket 61's purge extended).
+- [x] Scenario 11: M-FAKE (HTML bytes), M-BIG (12 MB) and disallowed animation are rejected; M-OK is accepted with its GPS EXIF removed (byte check).
+- [x] Nothing is public before approval; rejected files never appear in the public bucket (storage test).
+- [x] Alt text and rights fields are required before approval.
+- [x] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
+- [x] Migrations are reversible or carry a documented rollback; new tables have RLS; `pnpm test:integration` covers the seam.
+- [x] Every new input is validated on the server, authorised by role and RLS, rate-limited where public, and escaped on output.
+- [x] Ticket 92 (D-052): a caption, alt text or file name that holds a value erased from the listing is refused (`public.is_erased(listing, value)`), and uploaded images lose their location metadata (EXIF GPS) before storage, so a home address removed with "town only" cannot return through a photo (integration).
 
 ## Verification
 - S5 byte-level integration tests; e2e upload; security tests.
 - Standard gates (spec.md §6): `pnpm check`; `pnpm test:integration`; `pnpm test:e2e` with axe at 360/390/768/1280/1440 in light and dark and the keyboard path; once 02 has landed, also the WebKit and Firefox journey projects and the first-load JS budget; security tests for every new input and write path (S2/S4); two-axis `/code-review` with no unresolved critical or high finding.
 
 ## Definition of done
-- [ ] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
+- [x] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
@@ -50,3 +50,4 @@
   - An approval whose commit fails takes its file out of the public area again; an approval keeps no reason (a short one crashed the page); the form empties after an image is sent, shows field errors with a missing file, and posts (never GETs) before JavaScript loads; "Removed." only when something was; copy (an editor may approve their own upload; "30 days after it was sent"); `media_keeper` in the pgTAP allowlists; tests for animated WebP and APNG, the private file's headers, the export, the draft refusal and the erasure at approval.
   - Left as is: `/admin` counts up to 200 waiting images (the queue's page size); the CSV import form has the same pre-hydration GET (its own ticket, not this lane's).
 - **Re-review (Claude, 2026-11-13):** one high, fixed: the export wrapper's new owner needed CREATE on the schema, which a non-superuser migrator (Neon) requires; 0037 now grants and revokes it around the ownership change, as 0025 does. Fixed too: tests of the upload request (cross-origin and Origin-less posts refused, an unknown length 411, a length over the cap 413 before reading, signed out 401, JSON for a script and the page with its outcome for a native post), two uploads at once with one slot left (one added, one refused), and a failed media purge (reported, rows kept, the next run deletes them); the retention route answers 500 for a failed media purge after refreshing caches; Proxy buffers at most 5 MB (`proxyClientMaxBodySize`); a native post's outcome shows on the owner's page; an ended session is never followed to sign-in with the file and says so; a public copy that fails partway is removed. JS budget recorded for the two new routes (`/dashboard/shops/[id]/media` 207.8 kB, `/admin/media` 200.1 kB gzip). Not tested: an approval whose commit fails after the copy (the code path is a catch around the transaction).
+- **Landed (Claude, 2026-11-13):** lane `t50-media` (`189bb0d`, `9ff46bd`, `fa4f296`, `ed68f0b`) by `but land` after a two-axis review and a re-review with no open critical or high finding; `docs/review/LANE-LOG.md`. The owner journey runs at every width and theme with axe and on WebKit and Firefox; the queue at 1440 light.

@@ -28,3 +28,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Hand-off from ticket 50 (Claude, 2026-11-13):** approved images are in `media_assets` (status `approved`, `allowed_uses`, alt text, credit) with their file in the media store's public area (`lib/media/store.ts`, local only: D-067). This ticket picks the production store and its public delivery with the owner (no provider is provisioned; never the tile bucket). The render path must show only `approved` rows whose `allowed_uses` holds `profile`, with their alt text and credit, and must not show text `public.is_erased` refuses for the listing (an erasure after approval does not yet rewrite a stored image's text). A withdrawal deletes the record and both files; refresh the profile's cache tags then (`publicTags`).
