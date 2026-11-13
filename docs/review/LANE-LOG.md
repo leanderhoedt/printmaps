@@ -2429,3 +2429,25 @@ Content: ticket 50 (FR-016, FR-034, FR-051; scenario 11; TEST-SEAMS S5, S9; D-05
 | Review | Two axes, then a re-review. Round 1: no critical or high; mediums fixed (an import rollback could delete a draft with images and orphan the files: drafts now take none; the export lacked images; an erasure after upload could reach an approval: re-checked; a failed media purge hid the job's cache refresh; the hourly limit counted live rows after decoding: now the trail, asked first, locked); lows fixed (the 5 MB Server Action limit for every action replaced by Route Handlers; publish undone on a failed commit; a short approval reason crashed; the form kept a sent file; copy; pgTAP coverage; animated WebP and APNG tests). Re-review: one high fixed (the export wrapper's new owner needed CREATE on the schema for a non-superuser migrator); the request boundary, concurrency and failed-purge paths tested; Proxy buffering capped at 5 MB |
 | Landed | By `but land t50-media --yes` after `but pull --check`; main `ed68f0b` |
 | Open | Ticket 54 (profile display and the production store, the owner's approval); an erasure does not yet rewrite a stored image's text (approval re-checks; ticket 54's render must too); the CSV import form's pre-hydration GET (its own follow-up) |
+
+## e2e-forward-poll
+
+Content: the panning journey (`tests/e2e/map-results.spec.ts`) waits, after Forward, for the count line to read "in this view" and then polls the cards: the URL changes first and the list once its answer arrives, and the full run of 2026-11-13 caught Firefox between the two. The exact card list is still required.
+
+| Field | Value |
+|---|---|
+| Commits | `c50a08b` |
+| Checks (2026-11-13, Claude, Node 24.14.1) | `map-results.spec.ts` with `--repeat-each=4` on firefox-1280x800 and 1440x900-light: 60 passed |
+| Review | One reviewer: no finding above low; not weaker (the exact list is kept and the count line is checked too); it hides no product bug (a list that never follows, or follows wrongly, still fails) |
+| Landed | By `but land e2e-forward-poll --yes` after `but pull --check`; main `c50a08b` |
+
+## t50-followup
+
+Content: from the full integration run after ticket 50 landed: `lib/db/types.ts` lists `media_kind` and `media_status` (the enum check failed without them) and `lib/media` reads them from there; the media test no longer deletes the fixture admin's MFA factor (a parallel staff-MFA test lost it, and another test then wrote its placeholder in its place). The local fixture was restored as `scripts/db.ts` seeds it.
+
+| Field | Value |
+|---|---|
+| Commits | `4a1b166` |
+| Checks (2026-11-13, Claude, Node 24.14.1) | `pnpm test:integration` 351 passed (35 files); `pnpm test:db` PASS; `pnpm test` 447 passed; lint, typecheck, format 0 |
+| Review | One reviewer: no finding above low (the staff-session helper still writes a placeholder factor when the fixture admin's row is missing and moves its `registered_at`, which nothing reads; noted, unchanged) |
+| Landed | By `but land t50-followup --yes` after `but pull --check`; main `4a1b166` |

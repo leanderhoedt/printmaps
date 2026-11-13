@@ -422,7 +422,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 47 | Removal and privacy requests | E | M | done | 38 |
 | 48 | Owner dashboard and reviewed profile edits | D | M | done | 38, 39, 44 |
 | 49 | Unclaim, delete requests and ownership disputes | D | S | done | 39 |
-| 50 | Shop media uploads with rights checks and moderation | D | L | in-progress | 25, 48 |
+| 50 | Shop media uploads with rights checks and moderation | D | L | done | 25, 48 |
 | 51 | Owner capability edits with truthful evidence labels | D | M | done | 48 |
 | 52 | CSV import: preview and validation (dry run) | D | M | done | 16, 37 |
 | 53 | Private claim evidence documents | D | M | ready-for-agent | 33 |
