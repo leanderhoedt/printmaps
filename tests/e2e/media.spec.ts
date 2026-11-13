@@ -2,7 +2,7 @@ import { existsSync, rmSync } from "node:fs"
 import path from "node:path"
 
 import { expect, test } from "./fixtures"
-import { expectAccessible, expectNoOverflow, JOURNEY, once } from "./helpers"
+import { expectAccessible, expectNoOverflow, JOURNEY } from "./helpers"
 import { signInByMail } from "./mail"
 import { enrol, staffAccounts } from "./staff"
 
@@ -100,11 +100,11 @@ test(
   },
 )
 
+// At every width and theme, as the owner's journey: the queue is a COMPONENT-STATES screen too.
 test("an editor approves a waiting photo: only then is its file public", async ({ page }, info) => {
-  once(info)
   test.setTimeout(120_000)
-  const editor = await account("media-editor")
-  const alt = `${run} queue: the shop's counter`
+  const editor = await account(`media-editor-${info.project.name}`)
+  const alt = `${run} queue ${info.project.name}: the shop's counter`
   const { rows } = await admin.query<{ key: string }>(
     `insert into public.media_assets (shop_id, kind, object_key, content_type, bytes, width, height, sha256, file_name,
                                       alt_text, rights_holder, licence, allowed_uses)
