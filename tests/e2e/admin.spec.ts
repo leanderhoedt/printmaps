@@ -291,12 +291,13 @@ test("the admin pages are accessible and fit at every width, light and dark", as
       "Changed Name from “Demo Riso Studio 02” to “Demo Riso Studio Zwei”.",
     )
     await sweep("Demo Riso Studio 02")
-    // Ticket 44: the activity counts. Known counts on days no other test of this run writes (3 and 10 days ago, UTC):
-    // the day's row and the week before show exactly them, and the north-star proxy adds a profile from a search and
-    // map clicks. The local database keeps what earlier runs recorded on those days, so they are emptied first.
+    // Ticket 44: the activity counts. Known counts on days no test of this run writes (3 and 10 days ago, UTC; every
+    // event is recorded on its own day): the day's row and the week before show exactly them, and the north-star proxy
+    // adds a profile from a search and map clicks. The local database keeps what earlier runs recorded, so the days the
+    // page reads back (1 to 13 days ago, never today, which other tests write now) are emptied first.
     await admin.query(
-      `delete from public.activity_counts where day in ((now() at time zone 'utc')::date - 3,
-         (now() at time zone 'utc')::date - 10)`,
+      `delete from public.activity_counts
+       where day between (now() at time zone 'utc')::date - 13 and (now() at time zone 'utc')::date - 1`,
     )
     const seeded = await admin.query<{ day: string }>(
       `insert into public.activity_counts (day, event, dimension, count)
@@ -312,7 +313,7 @@ test("the admin pages are accessible and fit at every width, light and dark", as
       const row = page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: day }) })
       await expect(row.getByRole("cell")).toHaveText(["7", "0", "4", "2", "6"]) // searches, filters, profiles, clicks, north star
       await expect(page.getByRole("listitem").filter({ hasText: "Nominations" })).toContainText(
-        "7 days before: 5",
+        /7 days before: 5$/,
       )
       await sweep("Activity")
     } finally {
