@@ -291,8 +291,13 @@ test("the admin pages are accessible and fit at every width, light and dark", as
       "Changed Name from “Demo Riso Studio 02” to “Demo Riso Studio Zwei”.",
     )
     await sweep("Demo Riso Studio 02")
-    // Ticket 44: the activity counts. Known counts on days no other test writes (3 and 10 days ago, UTC): the day's row
-    // and the week before show exactly them, and the north-star proxy adds a profile from a search and map clicks.
+    // Ticket 44: the activity counts. Known counts on days no other test of this run writes (3 and 10 days ago, UTC):
+    // the day's row and the week before show exactly them, and the north-star proxy adds a profile from a search and
+    // map clicks. The local database keeps what earlier runs recorded on those days, so they are emptied first.
+    await admin.query(
+      `delete from public.activity_counts where day in ((now() at time zone 'utc')::date - 3,
+         (now() at time zone 'utc')::date - 10)`,
+    )
     const seeded = await admin.query<{ day: string }>(
       `insert into public.activity_counts (day, event, dimension, count)
        select (now() at time zone 'utc')::date - d, e, dim, n
