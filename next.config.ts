@@ -31,6 +31,9 @@ const nextConfig: NextConfig = {
     ]
   },
   partialPrefetching: true,
+  // Ticket 50: Proxy buffers each request body it sees; an image upload (4 MB, lib/media) is the largest the atlas
+  // takes, so nothing larger is held in memory (Next.js's default is 10 MB).
+  experimental: { proxyClientMaxBodySize: "5mb" },
   turbopack: {
     rules: {
       "*.css": {

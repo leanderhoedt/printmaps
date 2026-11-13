@@ -247,8 +247,8 @@ export async function decideMedia(
       )
       const { object_key: key, shop_id: shop } = rows[0]!
       if (decision === "approved") {
+        published = key // set first: a copy that fails partway is removed too
         await publish(key)
-        published = key
       } else await unpublish(key)
       return { status: "done" as const, shop }
     })

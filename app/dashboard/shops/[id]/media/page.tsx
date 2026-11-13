@@ -49,6 +49,16 @@ export default async function OwnerMediaPage({
       </Link>
       <h1 className="t-h1 mt-4 break-words">{m.title}</h1>
       <p className="t-lede mt-4 max-w-reading">{m.lede}</p>
+      {/* A native post's outcome (before JavaScript loaded). */}
+      {query.upload === "added" ? (
+        <p role="status" className="mt-6 font-semibold">
+          {m.sentNative.added}
+        </p>
+      ) : query.upload ? (
+        <div className="mt-6">
+          <AlertBanner>{m.sentNative.other}</AlertBanner>
+        </div>
+      ) : null}
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
         {mediaStoreAvailable() ? (
           <MediaUploadForm

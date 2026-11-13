@@ -52,14 +52,19 @@ export function MediaUploadForm({ listing, endpoint }: { listing: string; endpoi
     setTooLarge(big)
     if (big) return
     startTransition(async () => {
+      // A session that ended answers with a redirect to sign in: never followed with the file.
       const response = await fetch(endpoint, {
         method: "POST",
         body: form,
         headers: { accept: "application/json" },
+        redirect: "manual",
       }).catch(() => null)
-      const answer: UploadState = response?.headers.get("content-type")?.includes("json")
-        ? await response.json()
-        : { status: "failed" }
+      const answer: UploadState =
+        response?.type === "opaqueredirect"
+          ? { status: "refused" }
+          : response?.headers.get("content-type")?.includes("json")
+            ? await response.json()
+            : { status: "failed" }
       setState(answer)
       if (answer.status === "added") {
         element.reset()
@@ -226,9 +231,8 @@ export function MediaUploadForm({ listing, endpoint }: { listing: string; endpoi
       {state.status === "erased" || state.status === "rate" || state.status === "draft" ? (
         <AlertBanner>{m[state.status]}</AlertBanner>
       ) : null}
-      {state.status === "failed" || state.status === "refused" ? (
-        <AlertBanner>{m.failed}</AlertBanner>
-      ) : null}
+      {state.status === "failed" ? <AlertBanner>{m.failed}</AlertBanner> : null}
+      {state.status === "refused" ? <AlertBanner>{m.refused}</AlertBanner> : null}
       {state.status === "unavailable" ? <AlertBanner>{m.unavailable}</AlertBanner> : null}
     </form>
   )

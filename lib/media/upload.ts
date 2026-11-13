@@ -89,13 +89,14 @@ export async function receiveUpload(
   if (request.headers.get("origin") !== siteUrl().origin)
     return new Response(null, { status: 403, headers })
   const json = (request.headers.get("accept") ?? "").includes("application/json")
+  // A native post (before JavaScript loads) returns to its page with the outcome; the typed values are not kept.
   const answer = (state: UploadState, status = 200) =>
     json
       ? Response.json(state, { status, headers })
-      : Response.redirect(new URL(back, siteUrl()), 303)
+      : Response.redirect(new URL(`${back}?upload=${state.status}`, siteUrl()), 303)
   const length = Number(request.headers.get("content-length"))
-  if (!length || length > MAX_REQUEST)
-    return answer({ status: "problem", problem: "too_large" }, 413)
+  if (!length) return answer({ status: "failed" }, 411)
+  if (length > MAX_REQUEST) return answer({ status: "problem", problem: "too_large" }, 413)
   if (!account) return answer({ status: "refused" }, 401)
   const form = await request.formData().catch(() => null)
   const target = z.uuid().safeParse(listing ?? form?.get("listing")).data

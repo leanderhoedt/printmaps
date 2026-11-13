@@ -34,7 +34,8 @@ export async function GET(request: NextRequest) {
       signInUrl: new URL("/login", siteUrl()).href,
     })
     for (const tag of new Set(released.flatMap(publicTags))) revalidateTag(tag, { expire: 0 })
-    return answer({ counts })
+    // Ticket 50: a failed media purge is a failed run for the scheduler, once the caches above are refreshed.
+    return answer({ counts }, counts.media_drafts_failed ? 500 : 200)
   } catch (error) {
     console.error("Retention purge failed", error instanceof Error ? error.message : error)
     return answer({ error: "unavailable" }, 503)

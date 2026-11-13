@@ -302,10 +302,10 @@ begin
     where lower(u.email) = lower(trim(address))), '[]'));
 end
 $$;
-alter function public.personal_data_export(uuid, text, text) owner to data_exporter;
-grant execute on function public.personal_data_export(uuid, text, text) to atlas_app;
 
-grant create on schema public to media_keeper, retention_purger;
+-- A new owner needs CREATE on the schema when the migrator is not a superuser (Neon), as 0025 does.
+grant create on schema public to media_keeper, retention_purger, data_exporter;
+alter function public.personal_data_export(uuid, text, text) owner to data_exporter;
 alter function public.check_media_writer(uuid, text, uuid) owner to media_keeper;
 alter function public.media_upload_check(uuid, text, uuid) owner to media_keeper;
 alter function public.media_add(uuid, text, uuid, public.media_kind, text, text, integer, integer, integer, text, text,
@@ -316,7 +316,8 @@ alter function public.media_file(uuid, text, uuid) owner to media_keeper;
 alter function public.media_decide(uuid, text, uuid, public.media_status, text) owner to media_keeper;
 alter function public.media_withdraw(uuid, text, uuid) owner to media_keeper;
 alter function public.media_purge(timestamptz) owner to retention_purger;
-revoke create on schema public from media_keeper, retention_purger;
+revoke create on schema public from media_keeper, retention_purger, data_exporter;
+grant execute on function public.personal_data_export(uuid, text, text) to atlas_app;
 revoke execute on function public.check_media_writer(uuid, text, uuid) from public;
 grant execute on function
   public.media_add(uuid, text, uuid, public.media_kind, text, text, integer, integer, integer, text, text, text, text,

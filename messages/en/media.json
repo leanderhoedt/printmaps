@@ -60,6 +60,11 @@
   "rate": "That’s 20 images in the last hour. Try again later.",
   "draft": "This listing is an imported draft: add images once an editor has published it.",
   "failed": "Not sent. Try again.",
+  "refused": "Not sent: your session has ended, or it needs your second step again. Sign in, then send the image again.",
+  "sentNative": {
+    "added": "Sent for review. An editor checks it before it can appear anywhere.",
+    "other": "The image wasn’t sent. Check its details and try again."
+  },
   "added": "Sent for review. An editor checks it before it can appear anywhere.",
   "listTitle": "Images",
   "listEmpty": "No images yet.",

@@ -19,7 +19,9 @@ import {
 } from "../../lib/media/assets"
 import { cleanFileName, processImage, sniff } from "../../lib/media/process"
 import { exportPersonalData } from "../../lib/privacy-export"
+import { receiveUpload } from "../../lib/media/upload"
 import { purge } from "../../lib/retention"
+import { siteUrl } from "../../lib/site-url"
 import { FakeTransport } from "../../lib/mail/transport"
 import { testDb } from "../support/db"
 import { staffSession } from "../support/staff-session"
@@ -353,6 +355,92 @@ describe("S5: who may", () => {
   })
 })
 
+describe("S5: the upload request", () => {
+  /** A multipart post as a browser sends one: with its length, from `origin`. */
+  async function post(origin: string | null, accept = "application/json", file = "M-OK.jpg") {
+    const form = new FormData()
+    for (const [k, v] of Object.entries({
+      kind: "photo",
+      altText: `${run} sent by the request test`,
+      rightsHolder: "Demo Print Hub 09",
+      licence: "own_work",
+    }))
+      form.set(k, v)
+    form.set("allowedUses", "profile")
+    form.set("file", new Blob([fixture(file)], { type: "image/jpeg" }), file)
+    const draft = new Request("http://local/upload", { method: "POST", body: form })
+    const body = await draft.arrayBuffer()
+    const headers: Record<string, string> = {
+      "content-type": draft.headers.get("content-type")!,
+      "content-length": String(body.byteLength),
+      accept,
+    }
+    if (origin) headers.origin = origin
+    return { body, headers }
+  }
+  const send = (
+    r: { body: ArrayBuffer; headers: Record<string, string> },
+    account = owner as typeof owner | null,
+  ) =>
+    receiveUpload(
+      new Request(`${siteUrl().origin}/dashboard/shops/${SHOP}/media/upload`, {
+        method: "POST",
+        ...r,
+      }),
+      account,
+      SHOP,
+      `/dashboard/shops/${SHOP}/media`,
+    )
+
+  it("only a same-origin post of known length up to the limit, from a signed-in caller, is read", async () => {
+    expect((await send(await post("https://elsewhere.example"))).status).toBe(403)
+    expect((await send(await post(null))).status).toBe(403)
+    const unknown = await post(siteUrl().origin)
+    delete unknown.headers["content-length"]
+    expect((await send(unknown)).status).toBe(411)
+    const large = await post(siteUrl().origin)
+    large.headers["content-length"] = String(5 * 1024 * 1024)
+    const refused = await send(large)
+    expect([refused.status, await refused.json()]).toEqual([
+      413,
+      { status: "problem", problem: "too_large" },
+    ])
+    const signedOut = await send(await post(siteUrl().origin), null)
+    expect([signedOut.status, await signedOut.json()]).toEqual([401, { status: "refused" }])
+  })
+
+  it("answers a script with JSON and a native post with its page and the outcome", async () => {
+    const scripted = await send(await post(siteUrl().origin))
+    expect(await scripted.json()).toEqual({ status: "added" })
+    const native = await send(await post(siteUrl().origin, "text/html"))
+    expect(native.status).toBe(303)
+    expect(native.headers.get("location")).toBe(
+      `${siteUrl().origin}/dashboard/shops/${SHOP}/media?upload=added`,
+    )
+  })
+})
+
+describe("S5: the hourly limit under concurrent uploads", () => {
+  it("two uploads at once with one slot left: one is added, one refused", async () => {
+    const [{ n }] = (await db.asAdmin<{ n: number }>(
+      `select count(*)::integer as n from public.audit_events
+       where actor = $1 and action = 'media.added' and at > now() - interval '1 hour'`,
+      [OWNER],
+    )) as [{ n: number }]
+    await db.asAdmin(
+      `insert into public.audit_events (actor, action, details)
+       select $1, 'media.added', jsonb_build_object('shop', $2::text, 'filler', true) from generate_series(1, $3)`,
+      [OWNER, SHOP, 19 - n],
+    )
+    try {
+      const both = await Promise.all([add(owner), add(owner)])
+      expect(both.map((o) => o?.status).sort()).toEqual(["added", "rate"])
+    } finally {
+      await db.asAdmin("delete from public.audit_events where details ->> 'filler' = 'true'")
+    }
+  })
+})
+
 describe("S9: retention", () => {
   it("an unapproved upload and its file are gone 30 days after upload, kept at 30 days − 1 s; an approved one stays", async () => {
     const [waiting, approved] = [await add(owner), await add(owner)]
@@ -377,5 +465,28 @@ describe("S9: retention", () => {
     expect(await keyOf(waiting.id)).toBeUndefined()
     expect(stored("private", key)).toBe(false)
     expect(await keyOf(approved.id)).toBeDefined()
+  })
+
+  it("a media purge that fails is reported and leaves its rows for the next run", async () => {
+    const waiting = await add(editor)
+    if (waiting?.status !== "added") throw new Error(JSON.stringify(waiting))
+    const [{ ms }] = (await db.asAdmin<{ ms: number }>(
+      `update public.media_assets set uploaded_at = date_trunc('milliseconds', now()) - interval '31 days'
+       where id = $1 returning (extract(epoch from uploaded_at) * 1000)::float8 as ms`,
+      [waiting.id],
+    )) as [{ ms: number }]
+    const day30 = new Date(ms + 30 * 86_400_000)
+    delete process.env.MEDIA_DIR // the store is unreachable
+    try {
+      const job = await purge(
+        { db: app, transport: new FakeTransport(), signInUrl: "http://localhost:3100/login" },
+        day30,
+      )
+      expect(job.counts.media_drafts_failed).toBe(1)
+      expect(await keyOf(waiting.id)).toBeDefined()
+    } finally {
+      process.env.MEDIA_DIR = store
+    }
+    expect(await purgeMedia(app, day30)).toBe(1)
   })
 })
