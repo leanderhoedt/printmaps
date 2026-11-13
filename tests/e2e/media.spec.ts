@@ -13,18 +13,21 @@ const DOMAIN = "media-e2e.example.test"
 const { admin, account, end } = staffAccounts(DOMAIN)
 const D09 = "d0000000-0000-4000-8000-000000000009"
 const STORE = path.resolve(process.env.MEDIA_DIR || ".data/media")
-const run = `media-e2e-${Date.now()}`
+// Unique per worker as well: each worker loads this file.
+const run = `media-e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 test.use({ contextOptions: { reducedMotion: "reduce" } })
 
-test.afterAll(async () => {
+test.afterAll(() => end())
+
+/** Deletes this test's images (by their description) and their files. */
+async function removeImages(alt: string) {
   const { rows } = await admin.query<{ key: string }>(
-    "delete from public.media_assets where alt_text like $1 returning object_key as key",
-    [`${run}%`],
+    "delete from public.media_assets where alt_text = $1 returning object_key as key",
+    [alt],
   )
   for (const { key } of rows)
     for (const area of ["private", "public"]) rmSync(path.join(STORE, area, key), { force: true })
-  await end()
-})
+}
 
 /** Fills the form's text fields; the file is chosen by each step. */
 async function describe(page: import("@playwright/test").Page, alt: string) {
@@ -49,7 +52,6 @@ test(
       await page.goto(`/dashboard/shops/${D09}`)
       await page.getByRole("link", { name: "Logo and photos" }).click()
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Logo and photos")
-      await expect(page.getByText("No images yet.")).toBeVisible()
       await describe(page, alt)
       // M-FAKE: HTML bytes behind a .png name. The answer keeps what was typed.
       await page.getByLabel("Image file").setInputFiles("tests/fixtures/media/M-FAKE.png")
@@ -72,9 +74,11 @@ test(
       await expect(page.getByRole("status")).toHaveText(
         "Sent for review. An editor checks it before it can appear anywhere.",
       )
-      const listed = page.getByRole("listitem").filter({ hasText: "M-OK.jpg" })
+      // Other projects add to D09 at the same time: this run's image is the one described so.
+      const image = page.getByRole("img", { name: alt })
+      const listed = page.getByRole("listitem").filter({ has: image })
+      await expect(listed).toContainText("M-OK.jpg")
       await expect(listed).toContainText("A photo · Waiting for review")
-      const image = listed.getByRole("img", { name: alt })
       await expect
         .poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
         .toBe(800)
@@ -90,7 +94,8 @@ test(
       expect(row!.status).toBe("pending")
       expect(existsSync(path.join(STORE, "public", row!.key))).toBe(false)
     } finally {
-      await owner.remove() // the membership goes with the account; the image stays for afterAll
+      await owner.remove() // the membership goes with the account
+      await removeImages(alt)
     }
   },
 )
@@ -109,7 +114,7 @@ test("an editor approves a waiting photo: only then is its file public", async (
     [D09, alt],
   )
   // Its file, as an upload stores one (the test runner writes it straight to the private area).
-  const { mkdir, copyFile, rm } = await import("node:fs/promises")
+  const { mkdir, copyFile } = await import("node:fs/promises")
   const key = rows[0]!.key
   await mkdir(path.join(STORE, "private"), { recursive: true })
   await copyFile("tests/fixtures/media/M-OK.jpg", path.join(STORE, "private", key))
@@ -133,7 +138,6 @@ test("an editor approves a waiting photo: only then is its file public", async (
     expect(existsSync(path.join(STORE, "public", key))).toBe(true)
   } finally {
     await editor.remove()
-    await rm(path.join(STORE, "public", key), { force: true })
-    await rm(path.join(STORE, "private", key), { force: true })
+    await removeImages(alt)
   }
 })
