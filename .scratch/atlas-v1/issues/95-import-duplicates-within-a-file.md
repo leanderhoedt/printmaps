@@ -14,16 +14,16 @@
 - **Out:** Duplicates of existing listings (52, 57); merging (31).
 
 ## Acceptance criteria
-- [ ] A file with two rows of the same website shows the second as a possible duplicate of the first; without the mark only the first is imported, with it both are (integration).
-- [ ] Chains with one website and different places are not refused, only marked for a decision.
-- [ ] Migrations carry a documented rollback; pgTAP allowlists updated.
+- [x] A file with two rows of the same website shows the second as a possible duplicate of the first; without the mark only the first is imported, with it both are (integration).
+- [x] Chains with one website and different places are not refused, only marked for a decision.
+- [x] Migrations carry a documented rollback; pgTAP allowlists updated.
 
 ## Verification
 - S10 integration tests; the dry-run e2e.
 - Standard gates (spec.md §6).
 
 ## Definition of done
-- [ ] Every acceptance criterion checked, with evidence under `## Comments`.
+- [x] Every acceptance criterion checked, with evidence under `## Comments`.
 - [ ] spec.md §6 definition of done met.
 
 ## Comments
@@ -43,3 +43,4 @@
   - The rollback locks the batch's listings before it reads them, so a claim, report, nomination or erasure being written is seen; 0035's rollback records are rewritten to ids only; the importer can no longer write contact columns (D-064).
   - "Differs" compares the place as read ("Gent" and "Ghent" are one place).
   - Not compared, recorded in D-065: street address and business number (the import has neither column); a similar name only within one place and its first eight letters.
+- **Re-review (Claude, 2026-11-13):** no critical or high. Fixed: a decision no longer carries over to a new check (the rows are keyed by the check, so each starts again at "skip"); an approval refused as "changed" checks the file again with the editor's columns, which stay on screen; the column help says email and phone are checked and shown but not imported yet (D-064); stale comments; a test of an accepted decision on a row like a listing and an earlier row (the database's hash equals the app's); a pgTAP check that the importer cannot write contact details. Left as is: a row whose email or phone matches an erased value is still refused although neither would be stored (fails safe; the D-064 lane revisits it). The 0035 rollback-record rewrite was checked by hand in a rolled-back transaction (a 0035-shaped record became `{deleted, suppressed: [id], kept: [id]}`).

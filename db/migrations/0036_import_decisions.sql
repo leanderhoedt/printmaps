@@ -3,9 +3,10 @@
 -- - Duplicates within one file (import_file_matches): a row that shares an earlier row's website host or name (legal
 --   forms aside, in the same country), has a similar spelling of it in the same place (trigram similarity ≥ 0.6), or
 --   lies within 150 m of it. A match is a reason to decide, never proof: chains share a website, branches a name.
---   Equal keys join by hash; similar names compare only within one place and the same first eight characters (a
---   misspelling there is missed); points compare only within neighbouring cells of about 170 m; so 5,000 rows take
---   about 0.3 s. ponytail: a file whose names in one place all share their first eight characters compares them all;
+--   A shared website or name is found by a window (the five nearest earlier rows); similar names compare only within
+--   one place and the same first eight characters (a misspelling there is missed); points compare only within
+--   neighbouring cells of about 170 m; a row lists its ten nearest matches; so 5,000 rows take about 0.2 s (evidence
+--   note). ponytail: a file whose names in one place all share their first eight characters compares them all;
 --   index trigrams in a table of the rows if such files are real.
 -- - Decisions (import_apply): a row that may duplicate a listing or an earlier row is imported only when the editor
 --   says what it is: another location of the same business, or a different business. The decision names what the
@@ -21,7 +22,7 @@
 --   is left alone (its updated_at is compared at the write); the record keeps ids and counts, never names; a second
 --   rollback returns the recorded result.
 -- Rollback of this migration, in a new migration: drop import_file_matches, restore 0035's import_apply,
--- import_rollback, staff_import_batches and its update policy, drop the two import_batches columns, shops.import_row,
+-- import_rollback, staff_import_batches and the importer's update policy on shops, drop the two import_batches columns, shops.import_row,
 -- the index, the nominations policy and this migration's grants, and grant the contact columns back. The rewritten
 -- 0035 rollback records stay as they are (ids only).
 
@@ -66,7 +67,7 @@ begin
            floor((r ->> 'lng')::double precision / 0.0025)::integer as cx
     from jsonb_array_elements(rows) r join public.places p on p.slug = r ->> 'place'
   ),
-  -- Proximity by cells of 0.0015° latitude by 0.0025° longitude (about 167 m by 160 m in Belgium); a cell is narrower
+  -- Proximity by cells of 0.0015° latitude by 0.0025° longitude (about 167 m by 175 m in Belgium); a cell is narrower
   -- than 150 m above about 57° north, where a pair in cells two apart is missed.
   matched as (
     select w.n, e.earlier, w.reason

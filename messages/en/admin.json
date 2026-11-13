@@ -510,7 +510,7 @@
       "wide": "The file has more than 50 columns. Keep only the columns to import."
     },
     "mappingTitle": "Columns",
-    "mappingHelp": "Each field reads the column chosen here. The name and the place are required.",
+    "mappingHelp": "Each field reads the column chosen here. The name and the place are required. Email and phone are checked and shown, but not imported yet.",
     "columnsMissing": "Choose the columns for the name and the place.",
     "notMapped": "Not in this file",
     "fields": {

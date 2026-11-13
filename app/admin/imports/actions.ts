@@ -34,7 +34,10 @@ export type PreviewState = {
   invalidSource: SourceField[]
   file?: FileProblem
   preview?: Preview
-  /** Ticket 57: why an approval did not run (an invalid source; a file other than the one checked). */
+  /**
+   * Ticket 57: why an approval did not run: an invalid source; a file or columns other than the ones checked (the
+   * preview is checked again with the editor's columns); a batch of this check rolled back since (ticket 95).
+   */
   applyProblem?: "source" | "changed" | "rolledBack"
   applied?: Applied
 }
@@ -147,8 +150,19 @@ export async function checkImport(_: PreviewState, data: FormData): Promise<Prev
         context,
       )
       if (!applied) return null
-      if (applied === "changed" || applied === "rolledBack")
+      if (applied === "rolledBack")
         return { status: "checked", invalidSource: source.invalid, applyProblem: applied }
+      if (applied === "changed") {
+        // Checked again with the columns the editor chose, so they stay on screen with what they give now.
+        const preview = await previewImport(appDb(), actor, bytes, chosen, context)
+        if (!preview) return null
+        return {
+          status: "checked",
+          invalidSource: source.invalid,
+          applyProblem: "changed",
+          ...("headers" in preview ? { preview } : { file: preview.problem }),
+        }
+      }
       revalidatePath("/admin/imports")
       return { status: "applied", invalidSource: [], applied }
     }

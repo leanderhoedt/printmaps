@@ -33,8 +33,8 @@ export type PreviewRow = Pick<ImportRow, "n" | "values" | "problems"> & {
   candidates: DuplicateCandidate[]
   fileMatches: FileMatch[]
   /**
-   * What the editor sees for a row that may be a duplicate: its candidates' ids and earlier rows ("row:<n>"), sorted
-   * and joined; a decision carries it, and the approval skips the row if the atlas or the file now shows otherwise.
+   * What the editor sees for a row that may be a duplicate: a hash of its candidates' ids and earlier rows (`seenOf`);
+   * a decision carries it, and the approval skips the row if the atlas or the file now shows otherwise.
    */
   seen: string | null
 }

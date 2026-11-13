@@ -91,7 +91,7 @@ function SourceInput({ field, invalid }: { field: SourceField; invalid: boolean 
 function Result({ row }: { row: PreviewRow }) {
   if (!row.problems.length && !row.seen) return <span>{m.ready}</span>
   return (
-    <ul id={`reasons-${row.n}`} className="grid gap-1">
+    <ul className="grid gap-1">
       {row.problems.map((p, i) => (
         <li key={i} className="text-destructive">
           {format(m.problems[p.code], { field: m.fields[p.field], ...p.params })}
@@ -128,7 +128,6 @@ function Result({ row }: { row: PreviewRow }) {
             name={`decide.${row.n}`}
             form={FORM}
             data-seen={row.seen}
-            aria-describedby={`reasons-${row.n}`}
             defaultValue="skip"
             className="w-full"
           >
@@ -343,8 +342,9 @@ export function ImportPreview() {
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {/* Keyed by the check too: a new check starts every decision again at "skip". */}
                 {rows.map((row) => (
-                  <TableRow key={row.n}>
+                  <TableRow key={`${preview.checkedAt}:${row.n}`}>
                     <TableCell>{row.n}</TableCell>
                     <TableCell className="max-w-60 break-words whitespace-normal">
                       {row.values.name ?? <NotGiven />}

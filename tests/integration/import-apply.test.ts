@@ -431,6 +431,12 @@ describe("CSV import: approve and roll back (S10)", () => {
       3: { choice: "business", seen: seenOf([D(1)], [])! },
     })) as Applied
     expect(done).toMatchObject({ created: 1, skipped: [{ n: 3, reason: "stale" }] })
+    // Decided on everything the preview shows (a listing and an earlier row: the database's hash equals the app's).
+    await clearBatches()
+    expect(await applyBytes(file, await decide(file, [2, 3]))).toMatchObject({
+      created: 2,
+      skipped: [],
+    })
   })
 
   it("an approval sent twice is applied once; two approvals at once never both create a business (ticket 95)", async () => {

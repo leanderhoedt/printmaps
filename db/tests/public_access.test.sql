@@ -10,7 +10,7 @@ set search_path = extensions, public;
 -- pgTAP's own functions for the role-switched checks; rolled back with everything else.
 grant usage on schema extensions to atlas_public;
 grant execute on all functions in schema extensions to atlas_public;
-select plan(16);
+select plan(17);
 
 select is_empty($$
   select n.nspname || '.' || c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -414,6 +414,12 @@ select ok(
               where has_table_privilege(r.role, 'public.tap_probe', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
                  or has_function_privilege(r.role, 'public.tap_probe_fn()', 'EXECUTE')),
   'a new table or function grants nothing to the login roles');
+
+-- D-064 (ticket 95): imports store no email or phone until its conditions are built; the importer cannot write them.
+select ok(
+  not exists (select from (values ('public_email'), ('public_phone'), ('contact_source')) c(col)
+              where has_column_privilege('catalogue_importer', 'public.shops', c.col, 'INSERT')),
+  'the importer cannot write contact details');
 
 select * from finish();
 rollback;
