@@ -2451,3 +2451,14 @@ Content: from the full integration run after ticket 50 landed: `lib/db/types.ts`
 | Checks (2026-11-13, Claude, Node 24.14.1) | `pnpm test:integration` 351 passed (35 files); `pnpm test:db` PASS; `pnpm test` 447 passed; lint, typecheck, format 0 |
 | Review | One reviewer: no finding above low (the staff-session helper still writes a placeholder factor when the fixture admin's row is missing and moves its `registered_at`, which nothing reads; noted, unchanged) |
 | Landed | By `but land t50-followup --yes` after `but pull --check`; main `4a1b166` |
+
+## t50-queue-widths
+
+Content: the media queue's e2e (`tests/e2e/media.spec.ts`, an editor approves a waiting photo) runs in every Chrome width and theme project, as COMPONENT-STATES asks of every screen; it ran at 1440 light only. Each project makes its own editor and image.
+
+| Field | Value |
+|---|---|
+| Commits | `bc6011e` |
+| Checks (2026-11-13, Claude, Node 24.14.1) | `media.spec.ts`: 22 passed (the owner's journey on every project, the queue on the ten width projects) |
+| Review | One reviewer: no finding above low; no interference between projects (each finds, approves and deletes only its own image). Lows left for a follow-up: assert the file is absent from the public area before approval (the integration test does), set up inside the `try`, the comment's "(Chrome)" |
+| Landed | By `but land t50-queue-widths --yes` after `but pull --check`; main `bc6011e` |
