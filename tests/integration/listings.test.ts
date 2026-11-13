@@ -4,7 +4,12 @@ import { searchShops } from "../../lib/discovery/search"
 import { changeStatus, setPrecision, staffListings, type Actor } from "../../lib/listings"
 import { testDb } from "../support/db"
 import { isPublishedSlug } from "../support/listing-status"
-import { staffSession } from "../support/staff-session"
+import {
+  removeStaffAccounts,
+  runPrefix,
+  staffAccount,
+  staffSession,
+} from "../support/staff-session"
 
 // Ticket 25 (FR-019, FR-034, FR-035, FR-048, FR-049, FR-053; TEST-SEAMS S2, S4): editors publish, suppress and restore
 // listings and change their precision through lib/listings and the functions of migration 0009. Only staff holding a
@@ -13,23 +18,22 @@ import { staffSession } from "../support/staff-session"
 const db = testDb()
 const app = db.pools.app
 const D = (n: number) => `d0000000-0000-4000-8000-${String(n).padStart(12, "0")}`
-const EDITOR = "c0000000-0000-4000-8000-000000000002"
-const STRANGER = "c0000000-0000-4000-8000-000000000005"
+// This file's own editor and a stranger without a role (staffAccount, beforeAll), under a run of its own.
+const PREFIX = runPrefix("t25")
+let EDITOR = ""
+let STRANGER = ""
 const REASON = "Checked against the shop's own website"
 
 const session = (userId: string, options?: Parameters<typeof staffSession>[3]) =>
-  staffSession(db, "t25", userId, options)
+  staffSession(db, PREFIX, userId, options)
 let editor: Actor
 beforeAll(async () => {
-  editor = await session(EDITOR)
+  editor = await staffAccount(db, PREFIX)
+  EDITOR = editor.userId
+  STRANGER = (await staffAccount(db, PREFIX, null)).userId
 })
 afterAll(async () => {
-  await db.asAdmin('delete from auth.session where "userId" in ($1, $2) and token like $3', [
-    EDITOR,
-    STRANGER,
-    "t25-%",
-  ])
-  await db.asAdmin("delete from public.staff_factors where user_id in ($1, $2)", [EDITOR, STRANGER])
+  await removeStaffAccounts(db) // their sessions, step-ups and factors go with them
   await db.end()
 })
 

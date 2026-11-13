@@ -2,7 +2,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { decideClaim, ownClaim, requestClaim, staffClaims, type Account } from "../../lib/claims"
 import { testDb } from "../support/db"
-import { staffSession, verifiedAccount } from "../support/staff-session"
+import {
+  removeStaffAccounts,
+  runPrefix,
+  staffAccount,
+  staffSession,
+  verifiedAccount,
+} from "../support/staff-session"
 
 // Ticket 39 (FR-025, FR-029, FR-024; TEST-SEAMS S3, S4): editors decide claims through lib/claims and the functions of
 // migration 0014. An approval makes the claimant the listing's one owner and the public label says so; a second
@@ -13,11 +19,11 @@ import { staffSession, verifiedAccount } from "../support/staff-session"
 // put back unclaimed. Addresses carry this run's stamp, and audit rows are read from this run's first id on, so the
 // file passes again without a reset.
 const db = testDb()
+const PREFIX = runPrefix("t39")
 const app = db.pools.app
 const D = (n: number) => `d0000000-0000-4000-8000-${String(n).padStart(12, "0")}`
 const SHOPS = [D(4), D(6), D(19)]
-const EDITOR = "c0000000-0000-4000-8000-000000000002"
-const STRANGER = "c0000000-0000-4000-8000-000000000005"
+let EDITOR = "" // this file's own editor (staffAccount, beforeAll)
 const run = `${Date.now()}`
 const at = (name: string) => `${name}-${run}@claim-decisions.example.test`
 const REASON = "The register extract names the claimant as manager"
@@ -27,7 +33,7 @@ let editor: Account
 let firstEvent = 0
 
 async function claimant(email: string, shop: string, domainEmail = false) {
-  const account = await verifiedAccount(db, "t39", email)
+  const account = await verifiedAccount(db, PREFIX, email)
   people.push(account.userId)
   const { claim } = await requestClaim(app, account, {
     shop,
@@ -43,7 +49,7 @@ async function claimant(email: string, shop: string, domainEmail = false) {
 }
 /** A pending claim filed while the listing was still unclaimed, as a competing claim is. */
 async function competing(email: string, shop: string) {
-  const account = await verifiedAccount(db, "t39", email)
+  const account = await verifiedAccount(db, PREFIX, email)
   people.push(account.userId)
   const [row] = await db.asAdmin<{ id: string }>(
     "insert into public.claims (shop_id, user_id, role) values ($1, $2, 'owner') returning id",
@@ -69,7 +75,8 @@ const events = (sql: string, values: unknown[]) =>
   )
 
 beforeAll(async () => {
-  editor = await staffSession(db, "t39", EDITOR)
+  editor = await staffAccount(db, PREFIX)
+  EDITOR = editor.userId
   const [{ max }] = (await db.asAdmin<{ max: number }>(
     "select coalesce(max(id), 0)::int as max from public.audit_events",
   )) as [{ max: number }]
@@ -82,8 +89,8 @@ afterAll(async () => {
     [SHOPS],
   )
   await db.asAdmin('delete from auth."user" where id = any($1::uuid[])', [people])
-  await db.asAdmin("delete from auth.session where token like $1", ["t39-%"])
-  await db.asAdmin("delete from public.staff_factors where user_id in ($1, $2)", [EDITOR, STRANGER])
+  await db.asAdmin("delete from auth.session where token like $1", [PREFIX + "-%"])
+  await removeStaffAccounts(db)
   await db.end()
 })
 
@@ -196,8 +203,8 @@ describe("claim decisions (S3)", () => {
       (await decideClaim(app, editor, mine!.id, "approved", REASON, "", "x y z")).outcome,
     ).toBe("refused")
     await db.asAdmin("delete from public.claims where id = $1", [mine!.id])
-    const stranger = await staffSession(db, "t39", STRANGER)
-    const notStepped = await staffSession(db, "t39", EDITOR, { stepUp: false })
+    const stranger = await staffAccount(db, PREFIX, null)
+    const notStepped = await staffSession(db, PREFIX, EDITOR, { stepUp: false })
     for (const actor of [stranger, notStepped]) {
       expect((await decideClaim(app, actor, own.claim, "approved", REASON, "", "")).outcome).toBe(
         "refused",

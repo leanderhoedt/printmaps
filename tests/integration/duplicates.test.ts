@@ -2,14 +2,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { duplicateCandidates, nominationDuplicates } from "../../lib/duplicates"
 import { testDb } from "../support/db"
-import { staffSession } from "../support/staff-session"
+import { removeStaffAccounts, staffAccount, staffSession } from "../support/staff-session"
 
 // Ticket 37 (FR-022, FR-020, FR-049; TEST-SEAMS S2): duplicate candidates for staff, and the public form's hint, through
 // lib/duplicates and migration 0028, against the seeded fixtures (D01, D15, D21, D22).
 const db = testDb()
 const app = db.pools.app
 const run = `t37-${Date.now()}`
-const EDITOR = "c0000000-0000-4000-8000-000000000002"
+let EDITOR = "" // this file's own editor (staffAccount, beforeAll)
 const GHENT = "a0000000-0000-4000-8000-000000000001"
 const ANTWERP = "a0000000-0000-4000-8000-000000000002"
 const ROTTERDAM = "a0000000-0000-4000-8000-000000000005"
@@ -17,12 +17,13 @@ const D = (n: number) => `d0000000-0000-4000-8000-${String(n).padStart(12, "0")}
 let editor: Awaited<ReturnType<typeof staffSession>>
 
 beforeAll(async () => {
-  editor = await staffSession(db, run, EDITOR)
+  editor = await staffAccount(db, run)
+  EDITOR = editor.userId
 })
 afterAll(async () => {
   await db.asAdmin("delete from public.submissions where context = $1", [run])
   await db.asAdmin("delete from auth.session where token like $1", [`${run}-%`])
-  await db.asAdmin("delete from public.staff_factors where user_id = $1", [EDITOR])
+  await removeStaffAccounts(db)
   await db.end()
 })
 

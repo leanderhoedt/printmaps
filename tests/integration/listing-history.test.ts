@@ -10,14 +10,14 @@ import {
 import { decideReport } from "../../lib/reports"
 import { listingAt } from "../../lib/shops/listing-status"
 import { testDb } from "../support/db"
-import { staffSession } from "../support/staff-session"
+import { removeStaffAccounts, staffAccount } from "../support/staff-session"
 
 // Ticket 31 (FR-019, FR-035; TEST-SEAMS S6 D16 and D20, S2 merge): what an old or duplicate address answers, through
 // lib/shops/listing-status and the functions of migration 0030, on the fixtures and on listings this file makes (and
 // deletes) so the fixtures stay as other tests expect them.
 const db = testDb()
 const app = db.pools.app
-const EDITOR = "c0000000-0000-4000-8000-000000000002"
+let EDITOR = "" // this file's own editor (staffAccount, beforeAll)
 const OWNER1 = "c0000000-0000-4000-8000-000000000003"
 const OWNER2 = "c0000000-0000-4000-8000-000000000004"
 const GHENT = "a0000000-0000-4000-8000-000000000001"
@@ -26,12 +26,13 @@ const run = `t31-${Date.now().toString(36)}`
 let editor: Actor
 
 beforeAll(async () => {
-  editor = await staffSession(db, run, EDITOR)
+  editor = await staffAccount(db, run)
+  EDITOR = editor.userId
 })
 afterAll(async () => {
   await db.asAdmin("delete from public.shops where slug like $1", [`${run}%`])
   await db.asAdmin("delete from auth.session where token like $1", [`${run}-%`])
-  await db.asAdmin("delete from public.staff_factors where user_id = $1", [EDITOR])
+  await removeStaffAccounts(db)
   await db.end()
 })
 

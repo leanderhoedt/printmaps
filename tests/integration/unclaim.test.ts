@@ -3,7 +3,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { changeOwnership, staffOwners } from "../../lib/claims"
 import { proposeEdit, requestRemoval, unclaimShop } from "../../lib/owners"
 import { testDb } from "../support/db"
-import { staffSession, verifiedAccount } from "../support/staff-session"
+import {
+  removeStaffAccounts,
+  staffAccount,
+  staffSession,
+  verifiedAccount,
+} from "../support/staff-session"
 
 // Ticket 49 (FR-028, FR-025, FR-051; TEST-SEAMS S3 "unclaim → the membership ends; the audit keeps the actor"): an
 // owner steps back, and an editor ends an ownership with a reason, through migration 0019. With no owner left the
@@ -12,7 +17,7 @@ import { staffSession, verifiedAccount } from "../support/staff-session"
 const db = testDb()
 const app = db.pools.app
 const SHOP = "d0000000-0000-4000-8000-000000000012"
-const EDITOR = "c0000000-0000-4000-8000-000000000002"
+let EDITOR = "" // this file's own editor (staffAccount, beforeAll)
 const run = `t49-${Date.now()}`
 const REASON = "The registry shows a new manager"
 type Session = Awaited<ReturnType<typeof staffSession>>
@@ -51,7 +56,8 @@ const events = (action: string) =>
 beforeAll(async () => {
   first = await verifiedAccount(db, run, `first-${run}@unclaim.example.test`)
   second = await verifiedAccount(db, run, `second-${run}@unclaim.example.test`)
-  editor = await staffSession(db, run, EDITOR)
+  editor = await staffAccount(db, run)
+  EDITOR = editor.userId
   firstEvent = (
     await db.asAdmin<{ max: number }>(
       "select coalesce(max(id), 0)::int as max from public.audit_events",
@@ -69,7 +75,7 @@ afterAll(async () => {
     [first.userId, second.userId],
   ]) // their claims and sessions go too
   await db.asAdmin("delete from auth.session where token like $1", [`${run}-%`])
-  await db.asAdmin("delete from public.staff_factors where user_id = $1", [EDITOR])
+  await removeStaffAccounts(db)
   await db.end()
 })
 

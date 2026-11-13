@@ -16,7 +16,7 @@ import { previewImport, seenOf, type ImportContext, type Preview } from "../../l
 import type { ImportSource } from "../../lib/imports/rows"
 import { evidenceLabel } from "../../lib/shops/capability-labels"
 import { testDb } from "../support/db"
-import { staffSession } from "../support/staff-session"
+import { removeStaffAccounts, staffAccount, staffSession } from "../support/staff-session"
 
 // Ticket 57 (FR-036; TEST-SEAMS S10; D-052, D-059, D-042): approving a checked batch and rolling it back, through
 // lib/imports/batches and migrations 0035 and 0036, on the fixture files and the seeded listings (D01). Ticket 95:
@@ -24,7 +24,7 @@ import { staffSession } from "../support/staff-session"
 const db = testDb()
 const app = db.pools.app
 const run = `t57-${Date.now()}`
-const EDITOR = "c0000000-0000-4000-8000-000000000002"
+let EDITOR = "" // this file's own editor (staffAccount, beforeAll)
 const D = (n: number) => `d0000000-0000-4000-8000-${String(n).padStart(12, "0")}`
 const fixture = (name: string) => new Uint8Array(readFileSync(`tests/fixtures/import/${name}`))
 const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex")
@@ -98,7 +98,8 @@ const listings = (batch: string | null) =>
   )
 
 beforeAll(async () => {
-  editor = await staffSession(db, run, EDITOR)
+  editor = await staffAccount(db, run)
+  EDITOR = editor.userId
   const terms = new Map(
     (
       await db.asAdmin<{ id: string; label: string }>(
@@ -131,7 +132,7 @@ beforeEach(clearBatches)
 afterAll(async () => {
   await clearBatches()
   await db.asAdmin("delete from auth.session where token like $1", [`${run}-%`])
-  await db.asAdmin("delete from public.staff_factors where user_id = $1", [EDITOR])
+  await removeStaffAccounts(db)
   await db.end()
 })
 

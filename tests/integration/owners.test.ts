@@ -10,7 +10,7 @@ import {
 } from "../../lib/owners"
 import { decideReport, submitReport } from "../../lib/reports"
 import { testDb } from "../support/db"
-import { staffSession } from "../support/staff-session"
+import { removeStaffAccounts, staffAccount, staffSession } from "../support/staff-session"
 
 // Ticket 48 (FR-026, FR-027; TEST-SEAMS S3, S4; scenarios 5 and 6): owners act through lib/owners and the functions of
 // migration 0018. An owner sees only their own listings; another owner, a stranger or a dead session is refused every
@@ -21,7 +21,7 @@ import { staffSession } from "../support/staff-session"
 const db = testDb()
 const app = db.pools.app
 const D = (n: number) => `d0000000-0000-4000-8000-${String(n).padStart(12, "0")}`
-const [OWNER1, OWNER2, STRANGER, EDITOR] = [3, 4, 5, 2].map(
+const [OWNER1, OWNER2, STRANGER] = [3, 4, 5].map(
   (n) => `c0000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
 )
 const run = `t48-${Date.now()}`
@@ -56,7 +56,7 @@ beforeAll(async () => {
   ;[owner1, owner2, stranger] = await Promise.all(
     [OWNER1, OWNER2, STRANGER].map((user) => staffSession(db, run, user, { stepUp: false })),
   )
-  editor = await staffSession(db, run, EDITOR)
+  editor = await staffAccount(db, run)
   started = (await db.asAdmin<{ now: string }>("select now()::text as now"))[0]!.now
   for (const shop of [D(1), D(5), D(7)]) original[shop] = await stored(shop)
   await db.asAdmin(
@@ -88,7 +88,7 @@ afterAll(async () => {
   await db.asAdmin("delete from public.shop_revisions where created_at >= $1", [started])
   await db.asAdmin("delete from public.reports where created_at >= $1", [started])
   await db.asAdmin("delete from auth.session where token like $1", [`${run}-%`])
-  await db.asAdmin("delete from public.staff_factors where user_id = $1", [EDITOR])
+  await removeStaffAccounts(db)
   await db.end()
 })
 

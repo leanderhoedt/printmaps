@@ -13,7 +13,7 @@ import {
 } from "../../lib/reports"
 import { testDb } from "../support/db"
 import { isPublishedSlug } from "../support/listing-status"
-import { staffSession } from "../support/staff-session"
+import { removeStaffAccounts, staffAccount, staffSession } from "../support/staff-session"
 
 // Ticket 47 (FR-052, FR-019; spec §8 scenario 15; TEST-SEAMS S2, S6): a removal or privacy request through lib/reports
 // and migrations 0020–0021. It needs an address and a reason, gets a due date one month out (the database's, never the
@@ -23,7 +23,6 @@ const db = testDb()
 const app = db.pools.app
 const SHOP = "d0000000-0000-4000-8000-000000000002"
 const SLUG = "demo-riso-studio-02"
-const EDITOR = "c0000000-0000-4000-8000-000000000002"
 const run = `t47-${Date.now()}`
 const REASON = "The person asked to be removed and the listing names them"
 let editor: Awaited<ReturnType<typeof staffSession>>
@@ -58,7 +57,7 @@ const latest = () =>
     .then((rows) => rows[0]!)
 
 beforeAll(async () => {
-  editor = await staffSession(db, run, EDITOR)
+  editor = await staffAccount(db, run)
   started = (await db.asAdmin<{ now: string }>("select now()::text as now"))[0]!.now
   await db.asAdmin("delete from public.nomination_requests")
 })
@@ -70,7 +69,7 @@ afterAll(async () => {
   await db.asAdmin("delete from public.reports where created_at >= $1", [started])
   await db.asAdmin("delete from public.nomination_requests")
   await db.asAdmin("delete from auth.session where token like $1", [`${run}-%`])
-  await db.asAdmin("delete from public.staff_factors where user_id = $1", [EDITOR])
+  await removeStaffAccounts(db)
   await db.end()
 })
 

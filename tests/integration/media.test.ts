@@ -24,7 +24,7 @@ import { purge } from "../../lib/retention"
 import { siteUrl } from "../../lib/site-url"
 import { FakeTransport } from "../../lib/mail/transport"
 import { testDb } from "../support/db"
-import { staffSession } from "../support/staff-session"
+import { removeStaffAccounts, staffAccount, staffSession } from "../support/staff-session"
 
 // Ticket 50 (FR-016, FR-034, FR-051; TEST-SEAMS S5 and S9; D-052): uploads checked by their bytes and made anew without
 // metadata, private until an editor approves them with complete rights, and gone 30 days after upload unless approved.
@@ -33,7 +33,8 @@ const db = testDb()
 const app = db.pools.app
 const run = `t50-${Date.now()}`
 const D = (n: number) => `d0000000-0000-4000-8000-${String(n).padStart(12, "0")}`
-const [OWNER, STRANGER, EDITOR, ADMIN] = [3, 5, 2, 1].map(
+let EDITOR = "" // this file's own editor (staffAccount, beforeAll)
+const [OWNER, STRANGER] = [3, 5].map(
   (n) => `c0000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
 )
 const SHOP = D(9)
@@ -67,7 +68,8 @@ beforeAll(async () => {
   ;[owner, stranger] = await Promise.all(
     [OWNER, STRANGER].map((user) => staffSession(db, run, user, { stepUp: false })),
   )
-  editor = await staffSession(db, run, EDITOR)
+  editor = await staffAccount(db, run)
+  EDITOR = editor.userId
   await db.asAdmin(
     "insert into public.shop_memberships (shop_id, user_id, granted_by) values ($1, $2, 'test')",
     [SHOP, OWNER],
@@ -84,8 +86,7 @@ afterAll(async () => {
     [SHOP],
   )
   await db.asAdmin("delete from auth.session where token like $1", [`${run}-%`])
-  // Only the editor's: the fixture admin's factor is the seed's (db/seed.sql, scripts/db.ts), never a test's to delete.
-  await db.asAdmin("delete from public.staff_factors where user_id = $1", [EDITOR])
+  await removeStaffAccounts(db) // this file's editor and admin, never a seeded account's security fixtures
   await db.asAdmin(
     "delete from public.audit_events where details ->> 'shop' = $1 and action like 'media.%'",
     [SHOP],
@@ -339,7 +340,7 @@ describe("S5: who may", () => {
   })
 
   it("the export of an account's personal data lists the images it sent (FR-052.6)", async () => {
-    const admin = await staffSession(db, run, ADMIN)
+    const admin = await staffAccount(db, run, "admin")
     const [{ email }] = (await db.asAdmin<{ email: string }>(
       'select email from auth."user" where id = $1',
       [OWNER],

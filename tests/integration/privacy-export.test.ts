@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { exportPersonalData } from "../../lib/privacy-export"
 import { testDb } from "../support/db"
-import { staffSession } from "../support/staff-session"
+import { removeStaffAccounts, staffAccount, staffSession } from "../support/staff-session"
 
 // Ticket 59 (FR-052.6; TEST-SEAMS S9): an admin exports everything linked to one address, through lib/privacy-export and
 // migration 0025. U-OWNER1 manages D01 (seed); this file gives them a claim with notes, a removal request sent from
@@ -23,8 +23,10 @@ let editor: Awaited<ReturnType<typeof staffSession>>
 let started = ""
 
 beforeAll(async () => {
-  admin = await staffSession(db, run, ADMIN)
-  editor = await staffSession(db, run, EDITOR)
+  // The caller: an admin of this file's own. The seeded admin is exported below, so it has a session (no step-up).
+  admin = await staffAccount(db, run, "admin")
+  editor = await staffAccount(db, run)
+  await staffSession(db, run, ADMIN, { stepUp: false })
   started = (await db.asAdmin<{ now: string }>("select now()::text as now"))[0]!.now
   for (const [user, email, shop, note] of [
     [OWNER1, OWNER1_EMAIL, D(3), `${run} I run the shop with my partner`],
@@ -55,7 +57,7 @@ afterAll(async () => {
   await db.asAdmin("delete from public.reports where details like $1", [`${run}%`])
   await db.asAdmin("delete from public.submissions where shop_name like $1", [`${run}%`])
   await db.asAdmin("delete from auth.session where token like $1", [`${run}-%`])
-  await db.asAdmin("delete from public.staff_factors where user_id = $1", [EDITOR])
+  await removeStaffAccounts(db)
   await db.end()
 })
 
@@ -185,12 +187,12 @@ describe("a personal-data export (FR-052.6)", () => {
       [started],
     )
     expect(events).toContainEqual({
-      actor: ADMIN,
+      actor: admin.userId,
       subject_user: OWNER1,
       details: { account_found: true },
     })
     expect(events).toContainEqual({
-      actor: ADMIN,
+      actor: admin.userId,
       subject_user: null,
       details: { account_found: false },
     })

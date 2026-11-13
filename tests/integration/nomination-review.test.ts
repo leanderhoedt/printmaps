@@ -10,7 +10,12 @@ import {
 } from "../../lib/listings"
 import { nominationNotAddedMail } from "../../lib/mail/templates"
 import { testDb } from "../support/db"
-import { staffSession } from "../support/staff-session"
+import {
+  removeStaffAccounts,
+  runPrefix,
+  staffAccount,
+  staffSession,
+} from "../support/staff-session"
 
 // Ticket 32 (FR-034, FR-035, FR-023; TEST-SEAMS S2, S4, spec §8 scenario 3): editors decide nominations through
 // lib/listings and the functions of migration 0012. An approval makes a private, city-level draft listing that stays
@@ -18,9 +23,9 @@ import { staffSession } from "../support/staff-session"
 // note, goes to a submitter who asked to hear back; every decision records the actor, the time and the reason, once;
 // only staff with a live, stepped-up session decide; the "profile live" notice goes once, after publishing.
 const db = testDb()
+const PREFIX = runPrefix("t32")
 const app = db.pools.app
-const EDITOR = "c0000000-0000-4000-8000-000000000002"
-const STRANGER = "c0000000-0000-4000-8000-000000000005"
+let EDITOR = "" // this file's own editor (staffAccount, beforeAll)
 const REASON = "A real shop: its website lists risograph and binding"
 const NOTE = "Internal: the owner phoned us; do not repeat this"
 let editor: Actor
@@ -28,7 +33,8 @@ let ghent = ""
 const made: string[] = []
 
 beforeAll(async () => {
-  editor = await staffSession(db, "t32", EDITOR)
+  editor = await staffAccount(db, PREFIX)
+  EDITOR = editor.userId
   ghent = (
     await db.asAdmin<{ id: string }>("select id from public.places where slug = 'ghent'")
   )[0]!.id
@@ -42,8 +48,8 @@ afterAll(async () => {
   await db.asAdmin("delete from public.shops where id = any($1::uuid[])", [
     shops.map((s) => s.shop_id),
   ])
-  await db.asAdmin("delete from auth.session where token like $1", ["t32-%"])
-  await db.asAdmin("delete from public.staff_factors where user_id in ($1, $2)", [EDITOR, STRANGER])
+  await db.asAdmin("delete from auth.session where token like $1", [PREFIX + "-%"])
+  await removeStaffAccounts(db)
   await db.end()
 })
 
@@ -153,8 +159,8 @@ describe("nomination review (S2)", () => {
 
   it("only staff with a live, stepped-up session decide; the app role writes no nomination and reads no address", async () => {
     const id = await nominate("Refused Print")
-    const stranger = await staffSession(db, "t32", STRANGER)
-    const notStepped = await staffSession(db, "t32", EDITOR, { stepUp: false })
+    const stranger = await staffAccount(db, PREFIX, null)
+    const notStepped = await staffSession(db, PREFIX, EDITOR, { stepUp: false })
     for (const actor of [stranger, notStepped]) {
       expect((await decideSubmission(app, actor, id, "approved", REASON, "")).outcome).toBe(
         "refused",
@@ -221,7 +227,7 @@ describe("nomination review (S2)", () => {
     const id = await nominate("Live Soon Print")
     const { shop } = await decideSubmission(app, editor, id, "approved", REASON, "")
     expect(await liveNotices(app, editor, shop!)).toEqual([]) // still a draft
-    const stranger = await staffSession(db, "t32", STRANGER)
+    const stranger = await staffAccount(db, PREFIX, null)
     await expect(liveNotices(app, stranger, shop!)).rejects.toMatchObject({ code: "42501" })
     expect(await changeStatus(app, editor, shop!, "draft", REASON)).toBe("done")
     expect(await liveNotices(app, editor, shop!)).toEqual([

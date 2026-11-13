@@ -9,7 +9,12 @@ import {
   type ReportInput,
 } from "../../lib/reports"
 import { testDb } from "../support/db"
-import { staffSession, verifiedAccount } from "../support/staff-session"
+import {
+  removeStaffAccounts,
+  staffAccount,
+  staffSession,
+  verifiedAccount,
+} from "../support/staff-session"
 
 // Ticket 38 (FR-021, FR-035, FR-013; spec §8 scenario 4; TEST-SEAMS S2 C-XSS): anyone files a correction or a problem
 // report on a published listing through lib/reports and migration 0016; nothing public changes until an editor
@@ -21,7 +26,7 @@ const app = db.pools.app
 const D = (n: number) => `d0000000-0000-4000-8000-${String(n).padStart(12, "0")}`
 const SHOP = D(8)
 const OTHER = D(5)
-const EDITOR = "c0000000-0000-4000-8000-000000000002"
+let EDITOR = "" // this file's own editor (staffAccount, beforeAll)
 const XSS = `<img src=x onerror="alert('xss')"><script>alert(1)</script>`
 const REASON = "Matches the shop's own website"
 const NOTE = "Internal: checked the website footer"
@@ -74,7 +79,8 @@ let firstEvent = 0
 let original: Record<string, Awaited<ReturnType<typeof listing>>> = {}
 
 beforeAll(async () => {
-  editor = await staffSession(db, run, EDITOR)
+  editor = await staffAccount(db, run)
+  EDITOR = editor.userId
   const [row] = await db.asAdmin<{ now: string; max: number }>(
     "select now()::text as now, coalesce(max(id), 0)::int as max from public.audit_events",
   )
@@ -96,7 +102,7 @@ afterAll(async () => {
   await db.asAdmin("delete from public.reports where created_at >= $1", [started])
   await db.asAdmin("delete from public.nomination_requests")
   await db.asAdmin("delete from auth.session where token like $1", [`${run}-%`])
-  await db.asAdmin("delete from public.staff_factors where user_id = $1", [EDITOR])
+  await removeStaffAccounts(db)
   await db.end()
 })
 

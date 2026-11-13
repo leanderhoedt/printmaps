@@ -12,7 +12,7 @@ import {
 } from "../../lib/capability-updates"
 import { mergeListing, type Actor } from "../../lib/listings"
 import { testDb } from "../support/db"
-import { staffSession } from "../support/staff-session"
+import { removeStaffAccounts, staffAccount, staffSession } from "../support/staff-session"
 
 // Ticket 51 (FR-026, FR-029, FR-015; spec §8 scenario 6; TEST-SEAMS S3, S4): owners propose capabilities, editors
 // approve them as "Owner reported" and check them against evidence as "Editor checked"; a withdrawn check puts the row
@@ -21,7 +21,7 @@ import { staffSession } from "../support/staff-session"
 const db = testDb()
 const app = db.pools.app
 const user = (n: number) => `c0000000-0000-4000-8000-00000000000${n}`
-const [OWNER1, OWNER2, EDITOR] = [user(3), user(4), user(2)]
+const [OWNER1, OWNER2] = [user(3), user(4)]
 const GHENT = "a0000000-0000-4000-8000-000000000001"
 const SOURCE = "b0000000-0000-4000-8000-000000000001"
 const REASON = "Matches the shop's own website"
@@ -35,7 +35,7 @@ beforeAll(async () => {
   ;[owner, other, editor] = [
     await staffSession(db, run, OWNER1, { stepUp: false }),
     await staffSession(db, run, OWNER2, { stepUp: false }),
-    await staffSession(db, run, EDITOR),
+    await staffAccount(db, run),
   ]
   const [row] = await db.asAdmin<{ id: string }>(
     `insert into public.shops (slug, name, place_id, location_precision, listing_status)
@@ -57,7 +57,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await db.asAdmin("delete from public.shops where id = $1", [shop])
   await db.asAdmin("delete from auth.session where token like $1", [`${run}-%`])
-  await db.asAdmin("delete from public.staff_factors where user_id = $1", [EDITOR])
+  await removeStaffAccounts(db)
   await db.end()
 })
 

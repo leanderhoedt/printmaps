@@ -12,7 +12,7 @@ import {
   type ReportInput,
 } from "../../lib/reports"
 import { testDb } from "../support/db"
-import { staffSession } from "../support/staff-session"
+import { removeStaffAccounts, staffAccount, staffSession } from "../support/staff-session"
 
 // Ticket 92 (D-052, FR-052.7): a removal or privacy request about one personal detail, through lib/reports and migration
 // 0026. On a published listing made for this file (U-OWNER1 manages it): approving erases that detail only, from the
@@ -21,9 +21,8 @@ import { staffSession } from "../support/staff-session"
 const db = testDb()
 const app = db.pools.app
 const run = `t92-${Date.now()}`
-const [ADMIN, EDITOR, OWNER1] = [1, 2, 3].map(
-  (n) => `c0000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
-)
+const OWNER1 = "c0000000-0000-4000-8000-000000000003"
+let EDITOR = "" // this file's own editor (staffAccount, beforeAll)
 const EMAIL = `private.person.${Date.now()}@example.com`
 const PHONE = "+32 9 123 45 67"
 const NAME = "Jan Example"
@@ -90,8 +89,9 @@ const history = async () =>
   ).toLowerCase()
 
 beforeAll(async () => {
-  admin = await staffSession(db, run, ADMIN)
-  editor = await staffSession(db, run, EDITOR)
+  admin = await staffAccount(db, run, "admin")
+  editor = await staffAccount(db, run)
+  EDITOR = editor.userId
   owner = await staffSession(db, run, OWNER1, { stepUp: false })
   const [row] = await db.asAdmin<{ id: string }>(
     `insert into public.shops (slug, name, place_id, location_precision, listing_status, is_demo, public_phone,
@@ -110,7 +110,7 @@ afterAll(async () => {
   await db.asAdmin("delete from public.submissions where hinted_shop_id = $1", [shop])
   await db.asAdmin("delete from public.shops where id = $1", [shop])
   await db.asAdmin("delete from auth.session where token like $1", [`${run}-%`])
-  await db.asAdmin("delete from public.staff_factors where user_id = $1", [EDITOR])
+  await removeStaffAccounts(db)
   await db.end()
 })
 

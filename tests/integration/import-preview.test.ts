@@ -7,14 +7,19 @@ import { readGazetteer } from "../../lib/gazetteer"
 import { previewImport, type ImportContext, type Preview } from "../../lib/imports/preview"
 import { autoMapping, parseCsv, readRows } from "../../lib/imports/rows"
 import { testDb } from "../support/db"
-import { staffSession, verifiedAccount } from "../support/staff-session"
+import {
+  removeStaffAccounts,
+  staffAccount,
+  staffSession,
+  verifiedAccount,
+} from "../support/staff-session"
 
 // Ticket 52 (FR-036, FR-054.3, FR-022, D-052, D-059; TEST-SEAMS S10): the import's dry run through lib/imports and
 // migration 0034, on the fixture files and the seeded listings (D01, D21). It reads; nothing is written.
 const db = testDb()
 const app = db.pools.app
 const run = `t52-${Date.now()}`
-const EDITOR = "c0000000-0000-4000-8000-000000000002"
+let EDITOR = "" // this file's own editor (staffAccount, beforeAll)
 const D = (n: number) => `d0000000-0000-4000-8000-${String(n).padStart(12, "0")}`
 const fixture = (name: string) => readFileSync(`tests/fixtures/import/${name}`)
 const csv = (text: string) => new TextEncoder().encode(text)
@@ -31,7 +36,8 @@ const preview = async (bytes: Uint8Array) => {
 const codes = (p: Preview) => p.rows.map((r) => [r.n, r.problems.map((x) => x.code)])
 
 beforeAll(async () => {
-  editor = await staffSession(db, run, EDITOR)
+  editor = await staffAccount(db, run)
+  EDITOR = editor.userId
   const terms = new Map(
     (
       await db.asAdmin<{ id: string; label: string }>(
@@ -49,7 +55,7 @@ afterAll(async () => {
   await db.asAdmin(`delete from auth."user" where email = $1`, [`${run}@example.test`])
   await db.asAdmin("update public.shops set location_withheld_at = null where id = $1", [D(21)])
   await db.asAdmin("delete from auth.session where token like $1", [`${run}-%`])
-  await db.asAdmin("delete from public.staff_factors where user_id = $1", [EDITOR])
+  await removeStaffAccounts(db)
   await db.end()
 })
 

@@ -3,23 +3,22 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { isActivity, recordEvent, staffActivity } from "../../lib/activity"
 import type { Account } from "../../lib/claims"
 import { testDb } from "../support/db"
-import { staffSession } from "../support/staff-session"
+import { removeStaffAccounts, runPrefix, staffAccount } from "../support/staff-session"
 
 // Ticket 44 (FR-033, FR-012; TEST-SEAMS S9): activity is stored as daily aggregate counts and nothing else. The table
 // has no column for a person, a query, a place or a session; anything off the event list is dropped, in the app and in
 // the database; only staff with a live, stepped-up session read the counts; the app role writes and reads the table
 // only through the functions. Counts are shared with the other suites, so each test reads its own difference.
 const db = testDb()
+const PREFIX = runPrefix("t44")
 const app = db.pools.app
-const EDITOR = "c0000000-0000-4000-8000-000000000002"
-const STRANGER = "c0000000-0000-4000-8000-000000000005"
 let editor: Account
 beforeAll(async () => {
-  editor = await staffSession(db, "t44", EDITOR)
+  editor = await staffAccount(db, PREFIX)
 })
 afterAll(async () => {
-  await db.asAdmin("delete from auth.session where token like $1", ["t44-%"])
-  await db.asAdmin("delete from public.staff_factors where user_id in ($1, $2)", [EDITOR, STRANGER])
+  await db.asAdmin("delete from auth.session where token like $1", [PREFIX + "-%"])
+  await removeStaffAccounts(db)
   await db.end()
 })
 
@@ -70,7 +69,7 @@ describe("activity (S9)", () => {
     await recordEvent(app, "search_performed", "results")
     const rows = (await staffActivity(app, editor, 1))!
     expect(rows.some((r) => r.event === "search_performed" && r.dimension === "results")).toBe(true)
-    const stranger = await staffSession(db, "t44", STRANGER)
+    const stranger = await staffAccount(db, PREFIX, null)
     expect(await staffActivity(app, stranger, 7)).toBeNull()
     await expect(db.asApp("select * from public.activity_counts")).rejects.toThrow(
       /permission denied/,
