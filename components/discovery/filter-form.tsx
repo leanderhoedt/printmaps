@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react"
 import { FacetGroup, InHouseSwitch, useHydrated } from "@/components/discovery/filter-fields"
 import { FilterHint } from "@/components/discovery/filter-hint"
 import { HiddenFields } from "@/components/discovery/hidden-fields"
+import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import {
   Sheet,
@@ -116,6 +117,12 @@ function PhoneFilters({
         <Button variant="secondary" className="justify-self-start" data-filters-trigger>
           <SlidersHorizontalIcon aria-hidden="true" />
           <span data-filters-label>{applied ? format(m.openCount, { n: applied }) : m.open}</span>
+          {/* Landscape (ticket 34, §3a "Filters (icon, count badge)"): the label steps aside, the badge counts. */}
+          {applied ? (
+            <Badge data-filters-badge aria-hidden="true" className="hidden">
+              {applied}
+            </Badge>
+          ) : null}
         </Button>
       </SheetTrigger>
       <SheetContent side="bottom" className="flex h-dvh flex-col">

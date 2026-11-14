@@ -82,14 +82,17 @@ export function ShopCard({
             ))}
           </ul>
         ) : (
-          <p className="mt-3 text-(length:--fs-small)">
+          <p data-capabilities-missing className="mt-3 text-(length:--fs-small)">
             <Missing />
           </p>
         )}
-        <p className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-(length:--fs-small) font-medium">
+        <p
+          data-card-actions
+          className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-(length:--fs-small) font-medium"
+        >
           <Link
             href={`/shops/${shop.slug}`}
-            className="inline-flex min-h-11 items-center gap-1 no-underline after:absolute after:inset-0 after:rounded-lg md:min-h-8"
+            className="inline-flex min-h-11 items-center gap-1 no-underline after:absolute after:inset-0 after:rounded-lg md:min-h-8 pointer-coarse:min-h-11"
           >
             {m.viewProfile}
             <span className="sr-only"> {m.viewProfileSr.replace("{shop}", shop.name)}</span>
@@ -101,7 +104,7 @@ export function ShopCard({
               href={website}
               target="_blank"
               rel="noopener noreferrer"
-              className="relative z-10 inline-flex min-h-11 items-center gap-1 md:min-h-8"
+              className="relative z-10 inline-flex min-h-11 items-center gap-1 md:min-h-8 pointer-coarse:min-h-11"
             >
               {m.website}
               <span className="sr-only"> {m.websiteSr.replace("{shop}", shop.name)}</span>

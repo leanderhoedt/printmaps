@@ -103,18 +103,33 @@ export function SearchForm({
     setPending(true)
     router.push(href)
   }
+  const label = landing?.label ?? m.searchLabel
   return (
     <form
       ref={form}
       action="/explore"
       method="get"
       role="search"
+      data-landing={landing ? "" : undefined}
       className={cn("mt-8 grid max-w-reading gap-2 land:gap-0", className)}
       onSubmit={() => setPending(true)}
     >
-      {/* Landscape phones (D-031): one search row; the label stays for screen readers, the placeholder shows. */}
-      <Label htmlFor={id} className="land:sr-only">
-        {landing?.label ?? m.searchLabel}
+      {/* Landscape phones (D-031): one search row, with the compact bar's visible inline label "Search" at the field's
+      left (COMPONENT-STATES §2: never a visually hidden label only; globals.css places it). The full label stays in the
+      name: a label that starts with the word keeps it; another follows it, read by screen readers only. */}
+      <Label htmlFor={id} data-search-label>
+        {label.startsWith(m.searchInline) ? (
+          // One run of text: the label's flex gap never splits the word from the rest.
+          <span>
+            {m.searchInline}
+            <span data-label-rest>{label.slice(m.searchInline.length)}</span>
+          </span>
+        ) : (
+          <span>
+            <span className="hidden land:inline">{m.searchInline} </span>
+            <span data-label-rest>{label}</span>
+          </span>
+        )}
       </Label>
       <div
         className={cn(
@@ -202,12 +217,13 @@ export function SearchForm({
         <Button
           type="submit"
           aria-busy={pending || undefined}
-          className={cn(landing && "max-md:w-full")}
+          className={cn(landing && "max-md:w-full land:w-auto")}
         >
           {pending ? (
             <span className="spinner" aria-hidden="true" />
-          ) : landing ? null : (
-            <SearchIcon aria-hidden="true" />
+          ) : (
+            // The landing's button says its words, except in the landscape panel's one row (ticket 35).
+            <SearchIcon aria-hidden="true" className={cn(landing && "hidden land:inline")} />
           )}
           {/* Phones keep the field, Search and Filters on one row: the icon, with the word for screen readers. */}
           <span className={cn(!landing && "max-md:sr-only", "land:sr-only")}>

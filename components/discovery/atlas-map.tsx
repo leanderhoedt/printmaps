@@ -84,13 +84,18 @@ const CLUSTER_RADIUS = 52
  */
 const paddingFor = (narrow: boolean, sheet = 0, land = false) =>
   land
-    ? { top: 64, right: 64, bottom: 52, left: 16 } // the landscape panel (ticket 34): the switch row, zoom and credit
+    ? // The landscape panel (ticket 34), as the D-031 prototype frames it: below the switch row (54px) with a marker's
+      // body (28px) and air (8px), left of the zoom, above the credit.
+      { top: 90, right: 64, bottom: 52, left: 16 }
     : sheet
       ? { top: 100, right: 64, bottom: sheet + 48, left: 40 } // the switch row, and a marker's body above its point
       : narrow
         ? { top: 40, right: 64, bottom: 136, left: 40 }
         : { top: 104, right: 72, bottom: 48, left: 48 }
 type Padding = ReturnType<typeof paddingFor>
+/** One finger pans in the phone shell, and in the landscape panel on a touch screen (§3a); elsewhere it scrolls the page. */
+const oneFinger = ({ sheet, land }: { sheet: number; land: boolean }) =>
+  sheet > 0 || (land && window.matchMedia("(pointer: coarse)").matches)
 /** The part of the map the controls leave clear, as the link holds a view. */
 function unobstructed(map: MapLibreMap, padding: Padding): Box {
   const { clientWidth: w, clientHeight: h } = map.getContainer()
@@ -334,8 +339,8 @@ export function AtlasMap({
         maxZoom: 17, // close enough to part shops a few dozen metres apart; one shared point lists instead
         attributionControl: false,
         // The page scrolls past the map: Ctrl/⌘ + wheel or two fingers move it. Not in the phone shell, which fills the
-        // screen: there one finger pans (COMPONENT-STATES §3a).
-        cooperativeGestures: !sheet && !shell.land,
+        // screen: there one finger pans (COMPONENT-STATES §3a); in the landscape panel, for touch only (a mouse keeps it).
+        cooperativeGestures: !oneFinger(shell),
         dragRotate: false,
         pitchWithRotate: false,
         touchPitch: false,
@@ -358,17 +363,18 @@ export function AtlasMap({
     root.dataset.instance = Math.random().toString(36).slice(2)
     if (!first.current.view) widen(map, first.current.shops, padding)
     map.touchZoomRotate.disableRotation()
-    map.addControl(
-      new NavigationControl({ showCompass: false }),
-      narrow ? "bottom-right" : "top-right",
-    )
     // The credit stays readable (COMPONENT-STATES §3): bottom right on a wide map; bottom left under the scale on a
-    // narrow one, so it never crosses the map above the zoom buttons.
-    map.addControl(
-      new AttributionControl({ compact: false, customAttribution: t.attribution }),
-      narrow ? "bottom-left" : "bottom-right",
-    )
-    map.addControl(new ScaleControl({ maxWidth: 96, unit: "metric" }), "bottom-left")
+    // narrow one, so it never crosses the map above the zoom buttons. Placed again when a rotation changes the layout.
+    const zoom = new NavigationControl({ showCompass: false })
+    const credit = new AttributionControl({ compact: false, customAttribution: t.attribution })
+    const scale = new ScaleControl({ maxWidth: 96, unit: "metric" })
+    let placedNarrow = narrow
+    const place = () => {
+      map.addControl(zoom, placedNarrow ? "bottom-right" : "top-right")
+      map.addControl(credit, placedNarrow ? "bottom-left" : "bottom-right")
+      map.addControl(scale, "bottom-left") // added last, so it sits above the credit
+    }
+    place()
     let ready = false
     let failed = false
     let streetsDown = false
@@ -433,13 +439,20 @@ export function AtlasMap({
     window.addEventListener("popstate", onTraverse)
     // A rotation between the sheet and the landscape panel (ticket 34): the same map, its framing and gestures follow
     // (one finger pans in either shell; elsewhere two fingers or Ctrl/⌘ + wheel).
+    let frame = 0
     const onResize = () => {
-      requestAnimationFrame(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
         const next = shellOf()
         sheetNow.current = () => next.sheet
         insets.current = () => next.padding
-        if (next.sheet || next.land) map.cooperativeGestures.disable()
+        if (oneFinger(next)) map.cooperativeGestures.disable()
         else map.cooperativeGestures.enable()
+        if (next.narrow !== placedNarrow) {
+          for (const control of [zoom, credit, scale]) map.removeControl(control)
+          placedNarrow = next.narrow
+          place()
+        }
       })
     }
     window.addEventListener("resize", onResize)
@@ -449,6 +462,7 @@ export function AtlasMap({
       scheme.removeEventListener("change", repaint)
       window.removeEventListener("popstate", onTraverse)
       window.removeEventListener("resize", onResize)
+      cancelAnimationFrame(frame)
       live.current = null
       fitted.current = false
       setLoaded(false)

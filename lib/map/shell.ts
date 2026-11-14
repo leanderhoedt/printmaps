@@ -40,3 +40,14 @@ export function scrollListTo(list: Element, card: Element) {
     top: list.scrollTop + card.getBoundingClientRect().top - list.getBoundingClientRect().top - 8,
   })
 }
+
+/**
+ * The landing's phone shell without JavaScript (ticket 35): no shell, as Explore's <noscript> style; the static plate
+ * stays a framed picture, and the cards follow it.
+ */
+export const landingNoScript = `@media ${PHONE} {
+  .results-shell { height: auto; overflow: visible; margin-inline: 0; }
+  .results-shell [data-shell-map] { position: relative; inset: auto; height: 26rem; }
+  .results-shell [data-sheet] { position: static; height: auto; border: 0; box-shadow: none; }
+  .results-shell #${"results-list"} { overflow: visible; }
+}`

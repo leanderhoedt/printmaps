@@ -3,6 +3,7 @@
   "title": "Find a print shop",
   "lede": "Search a shop name, a city, a municipality or a Belgian postal code. Shops are listed by match and distance, then name, never by payment.",
   "searchLabel": "Shop name, city or postal code",
+  "searchInline": "Search",
   "placeholder": "Ghent, 9000 or a shop name",
   "submit": "Search",
   "pending": "Finding shops…",

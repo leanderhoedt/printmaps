@@ -79,8 +79,6 @@ const onPhone = watchMedia(PHONE)
 const onLand = watchMedia(LANDSCAPE)
 /** The landscape views: both sides (the split), the full map or the full list. */
 type LandView = "both" | "map" | "list"
-/** What the split needs, measured there and remembered for the full views (D-031 refinement 10). */
-const landDims = { head: 46, card: 100 }
 const noSubscription = () => () => {}
 const readKept = () => {
   try {
@@ -110,6 +108,7 @@ export function ResultsShell({
   map,
   view,
   query,
+  layout = "explore",
 }: {
   head: ReactNode
   list: ReactNode
@@ -119,12 +118,19 @@ export function ResultsShell({
   view?: View
   /** The search: a new one is a navigation, after which the link gets the view on screen again. */
   query: DiscoveryQuery
+  /**
+   * "landing" (ticket 35): the shells only, on phones in either orientation; from md (not landscape) the page shows
+   * the map as it lays it out, and the head and the list stay hidden.
+   */
+  layout?: "explore" | "landing"
 }) {
   const stage = useRef<HTMLDivElement>(null)
   const listEl = useRef<HTMLDivElement>(null)
   const sizes = useRef<Record<Snap, number> | null>(null)
   const drag = useRef<Drag | null>(null)
   const dragged = useRef(false) // the click that ends a drag is not a tap
+  /** What the landscape split needs, measured there and remembered for the full views (D-031 refinement 10). */
+  const landDims = useRef({ head: 46, card: 100 })
   const phone = useSyncExternalStore(
     onPhone,
     () => window.matchMedia(PHONE).matches,
@@ -168,6 +174,7 @@ export function ResultsShell({
   useEffect(() => {
     if (split) {
       replaceParam("view", landView === "list" ? "list" : null)
+      remember(landView === "list" ? "list" : "map")
       return
     }
     if (!shell) return
@@ -186,26 +193,44 @@ export function ResultsShell({
         window.innerHeight - (el.getBoundingClientRect().top + window.scrollY),
       )
       el.style.setProperty("--shell-h", `${height}px`)
-      const search = el.closest("main")?.querySelector<HTMLElement>("[data-explore-search]")
-      const searchH = search?.offsetHeight ?? 64
-      el.style.setProperty("--search-h", `${searchH}px`)
+      // The panel starts below what heads it: the search row (on the landing with the H1), then a notice (globals.css).
+      const main = el.closest("main")
+      const searchH = main?.querySelector<HTMLElement>("[data-shell-search]")?.offsetHeight ?? 64
+      const panelTop =
+        searchH + (main?.querySelector<HTMLElement>("[data-notice-band]")?.offsetHeight ?? 0)
+      main?.style.setProperty("--band-top", `${searchH}px`)
+      main?.style.setProperty("--panel-top", `${panelTop}px`)
       const box = listEl.current!
       const insetB = Math.max(0, parseFloat(getComputedStyle(box).paddingBottom) - 8)
+      const dims = landDims.current
       // Measured in the split panel (compact cards), kept for the full views.
       if (el.dataset.view === "both") {
         const head = el.querySelector<HTMLElement>("[data-shell-head]")
-        if (head) landDims.head = head.offsetHeight - searchH
+        if (head) dims.head = head.offsetHeight - panelTop
         const card = box.querySelector<HTMLElement>("[data-shop-card]")
-        const line = card?.querySelector("[data-capabilities] > li > :first-child")
+        // Down to the first capability and its provision, or the line saying none is known.
+        const line = card?.querySelector(
+          "[data-capabilities] > li > :first-child, [data-capabilities-missing]",
+        )
         if (card)
-          landDims.card = Math.round(
+          dims.card = Math.round(
             (line ?? card).getBoundingClientRect().bottom - card.getBoundingClientRect().top + 8,
           )
       }
-      // The map's clear height: what it frames markers into (atlas-map.tsx, the landscape padding): below the switch row
-      // (64px), above the credit (52px).
-      const mapBox = height - 64 - 52 - insetB
-      setCramped(height - searchH - landDims.head - 16 - insetB < landDims.card || mapBox < 150)
+      // The map's clear height, measured as the D-031 prototype does: below the switch with a marker's body (28px),
+      // above the credit (as tall as it wraps) with 4px of air; atlas-map.tsx frames markers there.
+      const views = el.querySelector<HTMLElement>("[data-view-switch]")
+      const credit = el.querySelector<HTMLElement>(".maplibregl-ctrl-attrib")
+      const mapBox =
+        height -
+        (views?.offsetHeight ? views.offsetTop + views.offsetHeight : 54) -
+        28 -
+        (credit?.offsetHeight || 20) -
+        insetB -
+        4
+      // A notice is left out, as the prototype's: it shows only beside the panel's list, so counting it would flip the
+      // view each time the full map hides it.
+      setCramped(height - searchH - dims.head - 16 - insetB < dims.card || mapBox < 150)
     }
     const fit = () => {
       if (landMedia.matches && hasMap) {
@@ -214,7 +239,8 @@ export function ResultsShell({
         fitLand()
         return
       }
-      el.style.removeProperty("--search-h")
+      const main = el.closest("main")
+      for (const name of ["--band-top", "--panel-top"]) main?.style.removeProperty(name)
       if (!media.matches || !hasMap) {
         sizes.current = null
         for (const name of ["--shell-h", "--sheet-h", SHEET_HALF]) el.style.removeProperty(name)
@@ -359,8 +385,11 @@ export function ResultsShell({
       data-snap={shell ? snap : undefined}
       data-land={split ? "" : undefined}
       data-view={split ? landView : undefined}
+      data-cramped={split && cramped ? "" : undefined}
       className={cn(
-        "results-shell grid gap-6 [grid-template-areas:'head'_'map'_'list'] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:[grid-template-areas:'head_map'_'list_map']",
+        "results-shell",
+        layout === "explore" &&
+          "grid gap-6 [grid-template-areas:'head'_'map'_'list'] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:[grid-template-areas:'head_map'_'list_map']",
         map &&
           "sheet:relative sheet:-mx-(--margin) sheet:block sheet:h-[var(--shell-h,calc(100dvh-12rem))] sheet:overflow-hidden",
         split && "relative",
@@ -443,6 +472,7 @@ export function ResultsShell({
           data-shell-head
           className={cn(
             "[grid-area:head]",
+            layout === "landing" && "hidden sheet:block land:block",
             map && "sheet:px-4 sheet:pt-6 sheet:pb-2",
             shell && "touch-none",
           )}
@@ -456,6 +486,7 @@ export function ResultsShell({
           data-shell-list
           className={cn(
             "[grid-area:list]",
+            layout === "landing" && "hidden sheet:block land:block",
             map &&
               "sheet:min-h-0 sheet:flex-1 sheet:overflow-y-auto sheet:overscroll-contain sheet:px-4 sheet:pt-2 sheet:pb-6",
           )}

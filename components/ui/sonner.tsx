@@ -10,6 +10,7 @@ import {
   Loader2Icon,
 } from "lucide-react"
 
+import { LANDSCAPE } from "@/lib/map/shell"
 import { TOAST_DURATION_MS } from "@/lib/toast"
 
 /*
@@ -19,7 +20,8 @@ import { TOAST_DURATION_MS } from "@/lib/toast"
  * Sonner ships its own specificity, so overrides use Tailwind's important modifier (trailing "!").
  * Colour scheme: the tokens follow the system preference, so the Sonner theme is "system" too.
  */
-const PHONE = "(max-width: 767px)"
+// Landscape phones too (ticket 34): there bottom-left would cover the results panel.
+const PHONE = `(max-width: 767px), ${LANDSCAPE}`
 
 function useIsPhone() {
   return React.useSyncExternalStore(

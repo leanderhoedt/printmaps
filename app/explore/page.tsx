@@ -329,7 +329,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
       </p>
       {/* Ticket 34: in landscape this row heads the results panel (globals.css). */}
       <div
-        data-explore-search
+        data-shell-search
         className="max-md:flex max-md:flex-wrap max-md:items-end max-md:gap-x-2 max-md:gap-y-3 land:flex land:items-end land:gap-x-2"
       >
         <SearchForm
@@ -379,7 +379,10 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
       </div>
 
       {parsed.dropped || parsed.placeInput || parsed.typed || (q && parsed.suggestions.length) ? (
-        <div className={cn(band, "mt-2 grid max-w-reading gap-2 text-(length:--fs-small)")}>
+        <div
+          data-notice-band
+          className={cn(band, "mt-2 grid max-w-reading gap-2 text-(length:--fs-small)")}
+        >
           {parsed.dropped ? <p>{m.malformed}</p> : null}
           {parsed.placeInput && parsed.suggestions.length ? (
             <PlaceSuggestions

@@ -11,9 +11,9 @@ const SPLIT = [
   [844, 390],
   [667, 375],
   [740, 360],
+  [844, 340], // browser chrome, still room for both: the prototype splits too (map box 157px, interaction-results.txt)
 ] as const
 const CHROME = [
-  [844, 340],
   [667, 325],
   [740, 304],
   [568, 270],
@@ -57,7 +57,7 @@ test.describe("landscape side panel", () => {
         expect(map.width / w).toBeGreaterThanOrEqual(0.6)
         // The search row heads the panel; Filters and the switch sit on the map beside it, clear of the zoom.
         const search = await box(
-          page.locator("[data-explore-search] input:not([type=hidden])").first(),
+          page.locator("[data-shell-search] input:not([type=hidden])").first(),
         )
         const filters = await box(page.locator("[data-filters-trigger]"))
         const views = await box(page.locator("[data-view-switch]"))
@@ -77,6 +77,15 @@ test.describe("landscape side panel", () => {
         await expect(
           card.locator("[data-capabilities] > li").first().locator(".t-label"),
         ).toBeVisible()
+        // The compact bar keeps its visible inline label (COMPONENT-STATES §2), inside the field's left edge.
+        const label = await box(page.locator("[data-shell-search] [data-search-label]"))
+        expect(label.width).toBeGreaterThan(0)
+        expect(label.x).toBeGreaterThanOrEqual(search.x)
+        expect(label.y).toBeGreaterThanOrEqual(search.y)
+        // Touch screens keep 44px targets in the compact cards.
+        if (info.project.name === "webkit-iphone-13")
+          for (const link of await card.locator("a").all())
+            expect((await box(link)).height).toBeGreaterThanOrEqual(44)
         // Scrolling the panel never pans the map.
         const before = page.url()
         if (info.project.name === "webkit-iphone-13")
@@ -88,6 +97,11 @@ test.describe("landscape side panel", () => {
         }
         await page.waitForTimeout(600)
         expect(page.url()).toBe(before)
+        // …nor the page: the panel's list took it.
+        expect(await page.evaluate(() => window.scrollY)).toBe(0)
+        expect(
+          await page.locator("[data-shell-list]").evaluate((el) => el.scrollTop),
+        ).toBeGreaterThan(0)
         await expectNoOverflow(page)
         if (info.project.name !== "webkit-iphone-13") await expectAccessible(page)
         if (process.env.LANDSCAPE_EVIDENCE && info.project.name.startsWith("1440"))
@@ -104,6 +118,14 @@ test.describe("landscape side panel", () => {
       await open(page, w, h)
       await expect(shell(page)).toHaveAttribute("data-view", "map")
       await expect(page.locator("[data-shell-head] [role=status]").first()).not.toContainText(/^0 /)
+      // The hidden panel leaves the keyboard order: from the switch, Tab goes on to the map, never to a hidden card.
+      await page.getByRole("button", { name: "List", exact: true }).focus()
+      await page.keyboard.press("Tab")
+      expect(
+        await page.evaluate(
+          () => !!document.activeElement?.closest("[data-shell-list], [data-shell-head]"),
+        ),
+      ).toBe(false)
       await page.getByRole("button", { name: "List", exact: true }).click()
       await expect(shell(page)).toHaveAttribute("data-view", "list")
       await expect(page.locator("[data-shop-card]").first()).toBeVisible()
@@ -129,7 +151,8 @@ test.describe("landscape side panel", () => {
     await expect(page).not.toHaveURL(/view=list/)
     await views.getByRole("button", { name: "Map", exact: true }).click()
     await expect(shell(page)).toHaveAttribute("data-view", "map")
-    await expect(page.locator("[data-shell-list]")).toHaveCSS("clip-path", "inset(50%)")
+    await expect(page.locator("[data-shell-list]")).toBeHidden()
+    await expect(page.locator("[data-shell-head] [role=status]").first()).toBeAttached()
   })
 
   test("with 47/47/21 safe-area insets the controls, the logo and the Filters sheet stay clear", async ({
@@ -146,7 +169,7 @@ test.describe("landscape side panel", () => {
     const w = 844
     for (const selector of [
       ".site-header a[href='/']",
-      "[data-explore-search] input:not([type=hidden])",
+      "[data-shell-search] input:not([type=hidden])",
       "[data-shell-list] [data-shop-card]",
     ]) {
       const b = await box(page.locator(selector).first())
@@ -174,15 +197,67 @@ test.describe("landscape side panel", () => {
       await page.setViewportSize({ width: 844, height: 390 })
       await expect(shell(page)).toHaveAttribute("data-land", "")
       await expect(page.locator("[data-instance]")).toHaveAttribute("data-instance", instance!)
+      // The controls follow the layout: zoom top right, the credit bottom right.
+      await expect(page.locator(".maplibregl-ctrl-top-right .maplibregl-ctrl-zoom-in")).toHaveCount(
+        1,
+      )
+      await expect(
+        page.locator(".maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib"),
+      ).toHaveCount(1)
       const url = new URL(page.url())
       expect(url.searchParams.get("place")).toBe("ghent")
       expect(url.searchParams.get("process")).toBe("offset")
       expect(url.searchParams.get("select")).toBe(selected)
-      await page.setViewportSize({ width: 390, height: 844 })
+      // Back to a compact portrait phone: the zoom joins the switch row, the credit goes under the scale, clear of it.
+      await page.setViewportSize({ width: 375, height: 667 })
       await expect(shell(page)).toHaveAttribute("data-snap", /half|peek|full/)
       await expect(page.locator("[data-instance]")).toHaveAttribute("data-instance", instance!)
+      await expect(
+        page.locator(".maplibregl-ctrl-bottom-right .maplibregl-ctrl-zoom-in"),
+      ).toHaveCount(1)
+      await expect(
+        page.locator(".maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib"),
+      ).toHaveCount(1)
+      const views = await box(page.locator("[data-view-switch]"))
+      const credit = await box(page.locator(".maplibregl-ctrl-attrib"))
+      expect(overlaps(views, credit)).toBe(false)
     },
   )
+
+  test("a notice heads the panel below the search row, and Filters counts its filters", async ({
+    page,
+  }) => {
+    await open(page, 844, 390, "/explore?q=digital+ghent")
+    const notice = page.locator("[data-notice-band]")
+    await expect(notice).toBeVisible()
+    const row = await box(page.locator("[data-shell-search]"))
+    const band = await box(notice)
+    const count = await box(page.locator("[data-shell-head] [role=status]").first())
+    expect(band.y).toBeGreaterThanOrEqual(row.y + row.height - 1)
+    expect(count.y).toBeGreaterThanOrEqual(band.y + band.height - 1)
+    // Filters and the switch share the row over the map.
+    const filters = await box(page.locator("[data-filters-trigger]"))
+    const views = await box(page.locator("[data-view-switch]"))
+    expect(Math.abs(filters.y - views.y)).toBeLessThanOrEqual(1)
+    await expect(page.locator("[data-filters-badge]")).toBeVisible()
+    await expect(page.locator("[data-filters-badge]")).toHaveText("1")
+    await expectAccessible(page)
+  })
+
+  test("a window wider than tall but over 500px tall gets the sheet, as a phone in portrait (700×600)", async ({
+    page,
+  }) => {
+    await open(page, 700, 600)
+    await expect(shell(page)).toHaveAttribute("data-snap", "half")
+    await expect(page.locator("[data-sheet]")).toHaveCSS("position", "absolute")
+    await expectNoOverflow(page)
+  })
+
+  test("a wide short window keeps the map filling its side (1280×480)", async ({ page }) => {
+    await open(page, 1280, 480)
+    await expect(shell(page)).toHaveAttribute("data-land", "")
+    expect((await box(page.locator("[data-shell-map]"))).height).toBeGreaterThan(300)
+  })
 
   test("tablets keep the tablet layout, without overlaps, in portrait and landscape", async ({
     page,
