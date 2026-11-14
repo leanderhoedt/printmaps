@@ -134,7 +134,7 @@ export function SearchForm({
       <div
         className={cn(
           "flex flex-wrap gap-3 land:flex-nowrap land:gap-2",
-          landing && "items-center",
+          landing && "items-center sheet:flex-nowrap sheet:gap-2",
         )}
       >
         {/* The box and its list only: cmdk's keys never reach the Search button. */}
@@ -143,7 +143,7 @@ export function SearchForm({
           loop
           className={cn(
             "min-w-0 flex-1 basis-60 max-md:basis-0 land:basis-0",
-            landing && "basis-full max-md:basis-full",
+            landing && "basis-full max-md:basis-full sheet:basis-0",
           )}
         >
           <CommandInput
@@ -217,16 +217,19 @@ export function SearchForm({
         <Button
           type="submit"
           aria-busy={pending || undefined}
-          className={cn(landing && "max-md:w-full land:w-auto")}
+          className={cn(landing && "max-md:w-full sheet:w-auto land:w-auto")}
         >
           {pending ? (
             <span className="spinner" aria-hidden="true" />
           ) : (
-            // The landing's button says its words, except in the landscape panel's one row (ticket 35).
-            <SearchIcon aria-hidden="true" className={cn(landing && "hidden land:inline")} />
+            // The landing's button says its words, except in the phone shells' one row with Filters (ticket 35, §3a).
+            <SearchIcon
+              aria-hidden="true"
+              className={cn(landing && "hidden sheet:inline land:inline")}
+            />
           )}
           {/* Phones keep the field, Search and Filters on one row: the icon, with the word for screen readers. */}
-          <span className={cn(!landing && "max-md:sr-only", "land:sr-only")}>
+          <span className={cn(landing ? "sheet:sr-only" : "max-md:sr-only", "land:sr-only")}>
             {pending ? m.searching : (landing?.submit ?? m.submit)}
           </span>
         </Button>

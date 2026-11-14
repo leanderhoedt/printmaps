@@ -15,22 +15,23 @@ import { TOAST_DURATION_MS } from "@/lib/toast"
 
 /*
  * shadcn/ui Sonner, restyled to the brand toast (COMPONENT-STATES §6, atlas.css §15): ink fill, paper text, control radius,
- * --e-1 shadow; bottom-left on desktop, bottom-centre on phones (up to 767px); auto-dismiss after 5s. Errors are a panel with an
+ * --e-1 shadow; bottom-left on desktop, bottom-centre on phones (up to 767px, and in landscape up to 500px tall);
+ * auto-dismiss after 5s. Errors are a panel with an
  * --error border and icon, so they differ by more than colour, and they persist (see lib/toast.tsx, the only way to raise one).
  * Sonner ships its own specificity, so overrides use Tailwind's important modifier (trailing "!").
  * Colour scheme: the tokens follow the system preference, so the Sonner theme is "system" too.
  */
-// Landscape phones too (ticket 34): there bottom-left would cover the results panel.
-const PHONE = `(max-width: 767px), ${LANDSCAPE}`
+// Phones, and landscape phones (ticket 34), where bottom-left would cover the results panel.
+const CENTRED = `(max-width: 767px), ${LANDSCAPE}`
 
 function useIsPhone() {
   return React.useSyncExternalStore(
     (notify) => {
-      const query = window.matchMedia(PHONE)
+      const query = window.matchMedia(CENTRED)
       query.addEventListener("change", notify)
       return () => query.removeEventListener("change", notify)
     },
-    () => window.matchMedia(PHONE).matches,
+    () => window.matchMedia(CENTRED).matches,
     () => false,
   )
 }

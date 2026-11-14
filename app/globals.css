@@ -674,6 +674,7 @@ body:has([data-slot="dialog-content"][data-state="open"])
     width: 76px;
     padding: 0 10px 0 12px;
     border-right: var(--bw-hair) solid var(--line);
+    overflow: hidden;
     white-space: nowrap;
   }
   form[role="search"] [data-label-rest] {
@@ -703,6 +704,7 @@ body:has([data-slot="dialog-content"][data-state="open"])
     width: 76px;
     padding: 0 10px 0 12px;
     border-right: var(--bw-hair) solid var(--line);
+    overflow: hidden;
     white-space: nowrap;
   }
   form[role="search"][data-landing] [data-label-rest] {
@@ -715,6 +717,31 @@ body:has([data-slot="dialog-content"][data-state="open"])
   }
   form[role="search"][data-landing] [data-slot="command-input"] {
     padding-left: 88px;
+  }
+}
+
+/* Phones narrower than 375px (the prototype): Filters shows its icon and the count as a badge, so the search field keeps
+   room beside it; the label stays the button's name. */
+@media (max-width: 374px) {
+  [data-filters-trigger] {
+    position: relative;
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+  }
+  [data-filters-trigger] [data-filters-label] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  [data-filters-trigger] [data-filters-badge] {
+    display: inline-flex;
+    position: absolute;
+    top: -6px;
+    right: -6px;
   }
 }
 
@@ -795,7 +822,9 @@ body:has([data-slot="dialog-content"][data-state="open"])
     position: absolute;
     top: var(--band-top, 64px);
     left: 0;
-    z-index: calc(var(--z-map-controls) + 2);
+    z-index: calc(
+      var(--z-map-controls) + 1
+    ); /* under the search row, so its suggestions open over the band */
     width: var(--panel-col);
     max-width: none;
     margin: 0;
@@ -913,18 +942,18 @@ body:has([data-slot="dialog-content"][data-state="open"])
     margin-top: 6px;
     column-gap: 16px;
   }
-  /* Map: the panel goes, its live count stays for screen readers and the rest leaves the keyboard order; List: the panel
-     covers the map, cards in columns. */
+  /* Map: the panel goes, its live count stays for screen readers and the rest leaves the keyboard order (hidden, not
+     removed, so the list keeps its scroll for the way back); List: the panel covers the map, cards in columns. */
   .results-shell[data-land][data-view="map"] {
     grid-template-columns: 0 minmax(0, 1fr);
   }
-  .results-shell[data-land][data-view="map"] [data-shell-head] {
+  .results-shell[data-land][data-view="map"] :is([data-shell-head], [data-shell-list]) {
     overflow: hidden;
     clip-path: inset(50%);
+    visibility: hidden;
   }
-  .results-shell[data-land][data-view="map"]
-    :is([data-shell-list], [data-shell-head] > :not([role="status"])) {
-    display: none;
+  .results-shell[data-land][data-view="map"] [data-shell-head] [role="status"] {
+    visibility: visible;
   }
   .results-shell[data-land][data-view="list"] {
     grid-template-columns: minmax(0, 1fr) 0;
@@ -969,7 +998,13 @@ body:has([data-slot="dialog-content"][data-state="open"])
   .landing-main .results-shell[data-land] [data-shell-head] {
     padding-top: calc(
       var(--panel-top, 112px) + 4px
-    ); /* before the page runs: the search row and a two-line H1 */
+    ); /* until the shell measures it: the search row and a two-line H1 */
+  }
+  /* The hero and the map's section give their padding and place to the panel; the hero's contour steps aside (it would
+     spread over the content below the shell, and the prototype hides it in both shells). */
+  .landing-main:has(.results-shell[data-land]) > :is([data-landing-hero], [data-landing-map]) {
+    position: static;
+    padding: 0;
   }
   .results-shell[data-land] .plate-frame {
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);

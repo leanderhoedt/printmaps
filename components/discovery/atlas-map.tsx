@@ -359,8 +359,6 @@ export function AtlasMap({
       onState("failed")
       return
     }
-    // Which map this is, for the rotation test (ticket 34: the same instance across portrait and landscape).
-    root.dataset.instance = Math.random().toString(36).slice(2)
     if (!first.current.view) widen(map, first.current.shops, padding)
     map.touchZoomRotate.disableRotation()
     // The credit stays readable (COMPONENT-STATES §3): bottom right on a wide map; bottom left under the scale on a

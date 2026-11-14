@@ -238,3 +238,17 @@ export function FilterForm({
     </>
   )
 }
+
+/**
+ * Ticket 35 (COMPONENT-STATES §3a "Default"): the landing's Filters button in the phone shells, beside its search: the
+ * same sheet, counted live, which shows the results in Explore. Only once the page runs (without JavaScript the landing
+ * keeps its process links), and only in the shells.
+ */
+export function ShellFilters({ facets, total }: { facets: FacetOptions; total: number }) {
+  const hydrated = useHydrated()
+  return hydrated ? (
+    <div className="hidden sheet:grid land:grid">
+      <PhoneFilters facets={facets} query={{}} keep={[]} applied={0} total={total} />
+    </div>
+  ) : null
+}

@@ -78,6 +78,9 @@ test.describe("landscape side panel", () => {
           card.locator("[data-capabilities] > li").first().locator(".t-label"),
         ).toBeVisible()
         // The compact bar keeps its visible inline label (COMPONENT-STATES §2), inside the field's left edge.
+        await expect(
+          page.locator("[data-shell-search]").getByRole("combobox"),
+        ).toHaveAccessibleName("Search Shop name, city or postal code")
         const label = await box(page.locator("[data-shell-search] [data-search-label]"))
         expect(label.width).toBeGreaterThan(0)
         expect(label.x).toBeGreaterThanOrEqual(search.x)
@@ -152,7 +155,8 @@ test.describe("landscape side panel", () => {
     await views.getByRole("button", { name: "Map", exact: true }).click()
     await expect(shell(page)).toHaveAttribute("data-view", "map")
     await expect(page.locator("[data-shell-list]")).toBeHidden()
-    await expect(page.locator("[data-shell-head] [role=status]").first()).toBeAttached()
+    // The live count stays exposed to screen readers (getByRole skips what is hidden from them).
+    await expect(page.locator("[data-shell-head]").getByRole("status")).toHaveCount(1)
   })
 
   test("with 47/47/21 safe-area insets the controls, the logo and the Filters sheet stay clear", async ({
@@ -189,14 +193,24 @@ test.describe("landscape side panel", () => {
     JOURNEY,
     async ({ page }) => {
       await open(page, 390, 844, `${EXPLORE}&process=offset`)
-      const instance = await page.locator("[data-instance]").getAttribute("data-instance")
+      // The same map: its canvas stays the very element (a new map would make a new one).
+      await page.evaluate(() => {
+        ;(window as unknown as { canvas: Element }).canvas =
+          document.querySelector(".maplibregl-canvas")!
+      })
+      const same = () =>
+        page.evaluate(
+          () =>
+            document.querySelector(".maplibregl-canvas") ===
+            (window as unknown as { canvas: Element }).canvas,
+        )
       const marker = page.locator(".map-marker:visible").first()
       await marker.click()
       await expect(page).toHaveURL(/select=/)
       const selected = new URL(page.url()).searchParams.get("select")
       await page.setViewportSize({ width: 844, height: 390 })
       await expect(shell(page)).toHaveAttribute("data-land", "")
-      await expect(page.locator("[data-instance]")).toHaveAttribute("data-instance", instance!)
+      expect(await same()).toBe(true)
       // The controls follow the layout: zoom top right, the credit bottom right.
       await expect(page.locator(".maplibregl-ctrl-top-right .maplibregl-ctrl-zoom-in")).toHaveCount(
         1,
@@ -211,7 +225,7 @@ test.describe("landscape side panel", () => {
       // Back to a compact portrait phone: the zoom joins the switch row, the credit goes under the scale, clear of it.
       await page.setViewportSize({ width: 375, height: 667 })
       await expect(shell(page)).toHaveAttribute("data-snap", /half|peek|full/)
-      await expect(page.locator("[data-instance]")).toHaveAttribute("data-instance", instance!)
+      expect(await same()).toBe(true)
       await expect(
         page.locator(".maplibregl-ctrl-bottom-right .maplibregl-ctrl-zoom-in"),
       ).toHaveCount(1)

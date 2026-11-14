@@ -141,10 +141,18 @@ export function ResultsShell({
     () => window.matchMedia(LANDSCAPE).matches,
     () => false,
   )
-  // The view: the visitor's choice, else the link's, else the session's last (COMPONENT-STATES §3a).
+  // The view: the visitor's choice, else the link's, else the session's last (COMPONENT-STATES §3a). The landing always
+  // opens at half (ticket 35): its view stays on the page, never in its link or the session Explore reads.
+  const persist = layout === "explore"
   const kept = useSyncExternalStore(noSubscription, readKept, () => null)
   const [chosen, setChosen] = useState<Snap | null>(null)
-  const listed = view === "list" || (!view && kept === "list")
+  const listed = persist && (view === "list" || (!view && kept === "list"))
+  /** Puts the view in the link and the session (Explore only). */
+  const keep = (asList: boolean) => {
+    if (!persist) return
+    remember(asList ? "list" : "map")
+    replaceParam("view", asList ? "list" : null)
+  }
   const snap: Snap = chosen ?? (listed ? "full" : "half")
   const hasMap = Boolean(map)
   const shell = phone && hasMap
@@ -157,30 +165,24 @@ export function ResultsShell({
   const chooseLand = (next: "map" | "list") => {
     const target: LandView = landView === next && !cramped ? "both" : next
     setLandChosen(target)
-    remember(target === "list" ? "list" : "map")
-    replaceParam("view", target === "list" ? "list" : null)
+    keep(target === "list")
   }
 
   /** Moves the sheet; at near-full the view is the list, in the link and the session. */
   const settle = (next: Snap) => {
     setChosen(next)
-    remember(next === "full" ? "list" : "map")
-    replaceParam("view", next === "full" ? "list" : null)
+    keep(next === "full")
   }
 
   // The page builds its links without the view (so none brings back an old one); after each navigation (a pan, a sort,
   // a page) and a view restored from the session, the link gets the view on screen. The session keeps it too, a view a
   // link named included, so Show more and the next search keep it (ticket 91).
   useEffect(() => {
-    if (split) {
-      replaceParam("view", landView === "list" ? "list" : null)
-      remember(landView === "list" ? "list" : "map")
-      return
-    }
-    if (!shell) return
-    replaceParam("view", snap === "full" ? "list" : null)
-    remember(snap === "full" ? "list" : "map")
-  }, [query, shell, snap, split, landView])
+    if (!persist || !(split || shell)) return
+    const asList = split ? landView === "list" : snap === "full"
+    replaceParam("view", asList ? "list" : null)
+    remember(asList ? "list" : "map")
+  }, [persist, query, shell, snap, split, landView])
 
   // Phones: the shell fills the screen below where it starts; the snaps follow its height and the first card.
   useLayoutEffect(() => {
@@ -274,11 +276,25 @@ export function ResultsShell({
     // Again on resize and rotation, and when what sits above the shell changes (the filters once the page runs, a
     // notice): those are watched rather than the page, which the shell's own height would change.
     const watch = new ResizeObserver(fit)
-    for (let n = el.closest("section")?.previousElementSibling; n; n = n.previousElementSibling)
-      watch.observe(n)
+    const observeAbove = () => {
+      for (let n = el.closest("section")?.previousElementSibling; n; n = n.previousElementSibling)
+        watch.observe(n)
+      // The search row itself, which the landscape landing lays out over a section of no height.
+      const search = el.closest("main")?.querySelector("[data-shell-search]")
+      if (search) watch.observe(search)
+    }
+    observeAbove()
+    // A notice a client navigation adds or removes above the shell (the shell outlives searches): watched too.
+    const added = new MutationObserver(() => {
+      observeAbove()
+      fit()
+    })
+    const main = el.closest("main")
+    if (main) added.observe(main, { childList: true })
     window.addEventListener("resize", fit)
     return () => {
       watch.disconnect()
+      added.disconnect()
       window.removeEventListener("resize", fit)
     }
     // Once per screen, not per search: the map frames each view with the same sheet (atlas-map.tsx). Again when the
@@ -390,6 +406,8 @@ export function ResultsShell({
         "results-shell",
         layout === "explore" &&
           "grid gap-6 [grid-template-areas:'head'_'map'_'list'] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:[grid-template-areas:'head_map'_'list_map']",
+        // From lg the landing's plate sticks within its section (ticket 23), so the shell steps out of the way.
+        layout === "landing" && "lg:contents",
         map &&
           "sheet:relative sheet:-mx-(--margin) sheet:block sheet:h-[var(--shell-h,calc(100dvh-12rem))] sheet:overflow-hidden",
         split && "relative",

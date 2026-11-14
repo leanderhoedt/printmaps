@@ -46,8 +46,8 @@ export function scrollListTo(list: Element, card: Element) {
  * stays a framed picture, and the cards follow it.
  */
 export const landingNoScript = `@media ${PHONE} {
-  .results-shell { height: auto; overflow: visible; margin-inline: 0; }
-  .results-shell [data-shell-map] { position: relative; inset: auto; height: 26rem; }
+  .results-shell { display: flex; flex-direction: column; height: auto; overflow: visible; margin-inline: 0; }
+  .results-shell [data-shell-map] { order: -1; position: relative; inset: auto; height: 26rem; }
   .results-shell [data-sheet] { position: static; height: auto; border: 0; box-shadow: none; }
-  .results-shell #${"results-list"} { overflow: visible; }
+  .results-shell #${RESULTS_LIST} { overflow: visible; }
 }`
