@@ -16,11 +16,9 @@ const db = testDb()
 const { auth, end } = testAuth()
 const operator = postgres(process.env.DATABASE_URL_OPERATOR!, { max: 1, onnotice: () => {} })
 
-const USERS = {
-  admin: "c0000000-0000-4000-8000-000000000001",
-  editor: "c0000000-0000-4000-8000-000000000002",
-  stranger: "c0000000-0000-4000-8000-000000000005",
-} as const
+// The refused writes aim at an account that does not exist: had a grant regressed, they still would not touch a seeded
+// account (a forged session for the fixture admin, its deletion with its factor).
+const NOBODY = "c0ffee00-0000-4000-8000-000000000000"
 const D01 = "d0000000-0000-4000-8000-000000000001"
 
 // FR-053's role changes use an account of this file's own (no role), never a seeded one: a run's grant or rename
@@ -80,7 +78,7 @@ describe("S4: no app role writes a listing, reference or authorisation table", (
 })
 
 describe("S4: only Better Auth's own role writes sign-in state (owner §5, ADR-0008)", () => {
-  const session = `insert into auth.session ("expiresAt", token, "userId") values (now() + interval '1 day', 'forged', '${USERS.admin}')`
+  const session = `insert into auth.session ("expiresAt", token, "userId") values (now() + interval '1 day', 'forged', '${NOBODY}')`
   const token = `insert into auth.verification (identifier, value, "expiresAt") values ('forged', '{}', now() + interval '1 hour')`
   const account = `insert into auth."user" (email) values ('forged@fixtures.example.test')`
 
@@ -112,7 +110,7 @@ describe("S4: only Better Auth's own role writes sign-in state (owner §5, ADR-0
         },
       )
     await expect(
-      db.asAuth(`delete from auth."user" where id = $1`, [USERS.admin]),
+      db.asAuth(`delete from auth."user" where id = $1`, [NOBODY]),
     ).rejects.toMatchObject({
       code: "42501",
     })

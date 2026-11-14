@@ -94,25 +94,28 @@ describe("proxy status check", () => {
     const db = testDb()
     const prefix = runPrefix("d046")
     const [own, none] = [await staffUser(db, prefix, "admin"), await staffUser(db, prefix, null)]
-    const { auth, end } = testAuth()
-    const admin = (await signIn(auth, own.email)).get("cookie")!
-    const stranger = (await signIn(auth, none.email)).get("cookie")!
-    await end()
-    const admitted = (cookie?: string) =>
-      proxy(new NextRequest("http://localhost/admin", cookie ? { headers: { cookie } } : {}))
-    // The staff tables are down, the session store is up: neither session counts as staff, both get the outage answer.
-    process.env.DATABASE_URL_APP = closedDatabase.replace("atlas_public", "atlas_app")
-    await endPools()
-    for (const cookie of [admin, stranger]) {
-      const res = await admitted(cookie)
-      expect(res.status).toBe(503)
-      expect(res.headers.get("retry-after")).toBe("60")
+    try {
+      const { auth, end } = testAuth()
+      const admin = (await signIn(auth, own.email)).get("cookie")!
+      const stranger = (await signIn(auth, none.email)).get("cookie")!
+      await end()
+      const admitted = (cookie?: string) =>
+        proxy(new NextRequest("http://localhost/admin", cookie ? { headers: { cookie } } : {}))
+      // The staff tables are down, the session store is up: neither session counts as staff, both get the outage answer.
+      process.env.DATABASE_URL_APP = closedDatabase.replace("atlas_public", "atlas_app")
+      await endPools()
+      for (const cookie of [admin, stranger]) {
+        const res = await admitted(cookie)
+        expect(res.status).toBe(503)
+        expect(res.headers.get("retry-after")).toBe("60")
+      }
+      // Everything is down (endPools also ends the session store's pool): still 503 with a session, 404 without.
+      await endPools()
+      expect((await admitted(admin)).status).toBe(503)
+      expect((await admitted()).headers.get("x-middleware-rewrite")).toContain("/_admin-not-found")
+    } finally {
+      await removeStaffAccounts(db) // their sessions go with them
+      await db.end()
     }
-    // Everything is down (endPools also ends the session store's pool): still 503 with a session, 404 without.
-    await endPools()
-    expect((await admitted(admin)).status).toBe(503)
-    expect((await admitted()).headers.get("x-middleware-rewrite")).toContain("/_admin-not-found")
-    await removeStaffAccounts(db) // their sessions go with them
-    await db.end()
   })
 })
