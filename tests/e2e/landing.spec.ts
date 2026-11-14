@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test"
 import pg from "pg"
 
 import { expect, test } from "./fixtures"
@@ -9,7 +10,9 @@ import { expectAccessible, expectNoOverflow, isPhone, once } from "./helpers"
 const admin = new pg.Pool({ connectionString: process.env.DATABASE_URL_ADMIN, max: 1 })
 test.afterAll(() => admin.end())
 
-test("the promise, the place and the maker; accessible and without overflow", async ({ page }) => {
+test("the promise, the place and the maker; accessible and without overflow", async ({
+  page,
+}, info) => {
   await page.goto("/")
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Find the right print shop, not just the nearest one.",
@@ -36,10 +39,12 @@ test("the promise, the place and the maker; accessible and without overflow", as
   // The live preview over the static plate, and the way into the full map.
   const preview = main.getByRole("region", { name: "Preview of the atlas" })
   await expect(preview.locator(".atlas-map[data-state='ready']")).toBeAttached({ timeout: 15_000 })
-  await expect(preview.getByRole("link", { name: "Explore the map" })).toHaveAttribute(
-    "href",
-    "/explore",
-  )
+  // Phones open on the map itself (ticket 35): the plate's way in shows from 768 px.
+  if (!isPhone(info))
+    await expect(preview.getByRole("link", { name: "Explore the map" })).toHaveAttribute(
+      "href",
+      "/explore",
+    )
   // How the atlas works, and the way in for shops: nominate one, or sign in to claim one.
   const how = main.getByRole("region", { name: "How the atlas works" })
   await expect(how.getByRole("link", { name: "For shop owners" })).toHaveAttribute("href", "/login")
@@ -160,7 +165,10 @@ test("the landing's title, description, canonical and link preview", async ({ pa
 test("the headline or the plate is the largest paint; the map comes after", async ({
   page,
 }, info) => {
-  test.skip(isPhone(info), "measured on desktop and tablet; phones stack the hero over the plate")
+  test.skip(
+    isPhone(info),
+    "measured on desktop and tablet; phones open on the live map (ticket 35)",
+  )
   once(info)
   await page.goto("/")
   const largest = await page.evaluate(
@@ -198,6 +206,102 @@ test("screenshots at desktop, portrait and landscape phone, light and dark", asy
       await page.goto("/")
       await expect(page.locator(".atlas-map[data-state='ready']")).toBeAttached({ timeout: 15_000 })
       await page.screenshot({ path: `${SHOTS}/landing-${name}-${colorScheme}.png`, fullPage: true })
+      await context.close()
+    }
+})
+
+// Ticket 35 (FR-005, D-026, D-031; COMPONENT-STATES §3a): phones open the landing map-first in Explore's shells; the
+// rest of the landing follows below; desktop is ticket 23's (the tests above).
+const searchBox = (page: Page) =>
+  page.getByRole("combobox", { name: "Search a city, print shop or specialty" })
+const howTitle = (page: Page) => page.getByRole("heading", { name: "How the atlas works" })
+
+test("portrait phones: the live map with the sheet at half, the compact headline and the search above it", async ({
+  page,
+}, info) => {
+  test.skip(!isPhone(info), "the portrait shell is for phones")
+  await page.goto("/")
+  await expect(page.locator(".atlas-map[data-state='ready']")).toBeAttached({ timeout: 15_000 })
+  const shell = page.locator(".results-shell")
+  await expect(shell).toHaveAttribute("data-snap", "half")
+  const h1 = (await page.getByRole("heading", { level: 1 }).boundingBox())!
+  const search = (await searchBox(page).boundingBox())!
+  const map = (await page.locator("[data-shell-map]").boundingBox())!
+  const sheet = (await page.locator("[data-sheet]").boundingBox())!
+  expect(h1.y).toBeLessThan(search.y)
+  expect(search.y + search.height).toBeLessThanOrEqual(map.y + 1)
+  // The map band at half: at least 45% of a screen 812px tall or more, 40% below (§3a).
+  const screen = page.viewportSize()!.height
+  expect((sheet.y - map.y) / screen).toBeGreaterThanOrEqual(screen >= 812 ? 0.45 : 0.4)
+  await expect(page.locator("[data-shell-head] [role=status]")).toContainText(/shops? listed/)
+  await expect(page.locator("[data-shell-list] [data-shop-card]").first()).toBeAttached()
+  // The rest of the landing follows the shell, and a scroll over the headline moves the page (never trapped).
+  await page.mouse.move(h1.x + 20, h1.y + 10)
+  await page.mouse.wheel(0, 900)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  await howTitle(page).scrollIntoViewIfNeeded()
+  await expect(howTitle(page)).toBeInViewport()
+  await expectAccessible(page)
+  await expectNoOverflow(page)
+})
+
+test("landscape phones: the side panel, the search row first, then the compact headline and the results", async ({
+  page,
+}, info) => {
+  test.skip(
+    !["1440x900-light", "1440x900-dark", "webkit-iphone-13"].includes(info.project.name),
+    "the landscape viewports are set here: once per engine and theme",
+  )
+  for (const [w, h] of [
+    [844, 390],
+    [667, 375],
+    [740, 360],
+  ] as const) {
+    await page.setViewportSize({ width: w, height: h })
+    await page.goto("/")
+    await expect(page.locator(".atlas-map[data-state='ready']")).toBeAttached({ timeout: 15_000 })
+    const shell = page.locator(".results-shell")
+    await expect(shell).toHaveAttribute("data-land", "")
+    await expect(shell).toHaveAttribute("data-view", "both")
+    const search = (await searchBox(page).boundingBox())!
+    const h1 = (await page.getByRole("heading", { level: 1 }).boundingBox())!
+    const count = (await page.locator("[data-shell-head] [role=status]").boundingBox())!
+    const list = (await page.locator("[data-shell-list]").boundingBox())!
+    const map = (await page.locator("[data-shell-map]").boundingBox())!
+    expect(search.y + search.height).toBeLessThanOrEqual(h1.y + 1)
+    expect(h1.y + h1.height).toBeLessThanOrEqual(count.y + 1)
+    expect(h1.x + h1.width).toBeLessThanOrEqual(list.x + list.width + 1)
+    expect(map.width / w).toBeGreaterThanOrEqual(0.6)
+    await expectNoOverflow(page)
+    await howTitle(page).scrollIntoViewIfNeeded()
+    await expect(howTitle(page)).toBeInViewport()
+  }
+  if (info.project.name !== "webkit-iphone-13") await expectAccessible(page)
+})
+
+// Visual evidence (ticket 35): portrait and landscape phones, light and dark, with the live map loaded. Tracked only
+// with LANDING_EVIDENCE=1.
+const PHONE_SHOTS =
+  process.env.LANDING_EVIDENCE === "1"
+    ? "docs/review/evidence/35-landing-phone"
+    : "test-results/35-landing-phone"
+test("screenshots of the phone shells, portrait and landscape, light and dark", async ({
+  browser,
+}, info) => {
+  once(info)
+  test.setTimeout(120_000)
+  for (const [name, viewport] of [
+    ["portrait-390x844", { width: 390, height: 844 }],
+    ["portrait-360x780", { width: 360, height: 780 }],
+    ["landscape-844x390", { width: 844, height: 390 }],
+    ["landscape-667x375", { width: 667, height: 375 }],
+  ] as const)
+    for (const colorScheme of ["light", "dark"] as const) {
+      const context = await browser.newContext({ viewport, colorScheme, reducedMotion: "reduce" })
+      const page = await context.newPage()
+      await page.goto("/")
+      await expect(page.locator(".atlas-map[data-state='ready']")).toBeAttached({ timeout: 15_000 })
+      await page.screenshot({ path: `${PHONE_SHOTS}/landing-${name}-${colorScheme}.png` })
       await context.close()
     }
 })

@@ -22,8 +22,9 @@ export function PlateFrame({
 }) {
   return (
     <figure
+      data-shell-map
       className={cn(
-        "grid grid-cols-[1.5rem_minmax(0,1fr)] grid-rows-[1.5rem_minmax(0,1fr)_auto]",
+        "plate-frame grid grid-cols-[1.5rem_minmax(0,1fr)] grid-rows-[1.5rem_minmax(0,1fr)_auto]",
         className,
       )}
     >
@@ -45,7 +46,7 @@ export function PlateFrame({
           <span key={r}>{r}</span>
         ))}
       </div>
-      <div className={cn(mapFrame, "col-start-2 row-start-2 min-h-0")}>{children}</div>
+      <div className={cn(mapFrame, "plate-map col-start-2 row-start-2 min-h-0")}>{children}</div>
       {action ? (
         <div className="col-start-2 row-start-3 mt-3 justify-self-end">{action}</div>
       ) : null}

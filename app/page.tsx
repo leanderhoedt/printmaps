@@ -1,13 +1,15 @@
 import { ArrowRightIcon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Suspense } from "react"
+import { cache, Suspense } from "react"
 
 import { ContourField } from "@/components/brand/contour-field"
 import { MakerName } from "@/components/brand/site-chrome"
 import { AtlasPlate } from "@/components/discovery/atlas-plate"
 import { LandingMap } from "@/components/discovery/landing-map"
 import { PlateFrame } from "@/components/discovery/plate-frame"
+import { ResultsShell } from "@/components/discovery/results-shell"
+import { ShopCard } from "@/components/discovery/shop-card"
 import { SearchForm } from "@/components/discovery/search-form"
 import { Button } from "@/components/ui/button"
 import { getFacetOptions } from "@/lib/discovery/facets"
@@ -15,6 +17,7 @@ import { searchFor } from "@/lib/discovery/query"
 import { searchShops } from "@/lib/discovery/search"
 import { landingFacts } from "@/lib/landing"
 import { countLine } from "@/lib/landing-count"
+import { landingNoScript } from "@/lib/map/shell"
 import { mapShops } from "@/lib/map/shops"
 import { around, format, messages } from "@/lib/messages"
 import { chipLink } from "@/lib/field-control"
@@ -24,7 +27,9 @@ import { cn } from "@/lib/utils"
 // Ticket 23 (FR-001, FR-003, FR-030; COPY §3; the D-025 landing): the promise, the place and the maker within three
 // seconds; a search into Explore; processes and places to start with; the count of published listings, or the line
 // for none; and a live preview of the atlas over its static plate. The hero is static (the headline is the LCP); what
-// the atlas holds streams in. Ticket 35 turns phones map-first; until then they stack the hero over the plate.
+// the atlas holds streams in. Ticket 35 (D-026, D-031): phones open map-first in Explore's shells, the compact headline
+// and the search above the live map and its results sheet (portrait), or heading the side panel (landscape); the rest
+// of the landing follows below; from md (not landscape) the layout is ticket 23's.
 
 const l = messages.landing
 
@@ -97,10 +102,41 @@ async function AtlasFacts() {
   )
 }
 
-/** The live map's shops: the first page of Explore's default search, as its markers (privacy-safe positions). */
+/** The first page of Explore's default search, read once per request for the map, the count and the cards. */
+const firstPage = cache(async () => searchShops(searchFor({}, await getFacetOptions())))
+
+/** The live map's shops, as its markers (privacy-safe positions). */
 async function AtlasPreview() {
-  const { shops, from, demo } = await searchShops(searchFor({}, await getFacetOptions()))
+  const { shops, from, demo } = await firstPage()
   return <LandingMap shops={mapShops(shops, from)} demo={demo} />
+}
+
+/** Ticket 35: the phone shells' head, the count (a status, as on Explore). */
+async function ShellCount() {
+  const { total, demo } = await firstPage()
+  const e = messages.explore
+  return (
+    <>
+      {/* The heading the cards' h3s follow (as Explore's results). */}
+      <h2 className="sr-only">{e.resultsLabel}</h2>
+      <p role="status" className="t-label">
+        {total === 1 ? e.countOne : format(e.countMany, { n: total })}
+        {demo ? ` · ${e.demo}` : null}
+      </p>
+    </>
+  )
+}
+
+/** Ticket 35: the phone shells' list, the same shops as the map's markers. */
+async function ShellCards() {
+  const { shops, from } = await firstPage()
+  return (
+    <ol data-results start={from} className="grid content-start gap-4 land:gap-2">
+      {shops.map((shop, i) => (
+        <ShopCard key={shop.id} shop={shop} position={from + i} />
+      ))}
+    </ol>
+  )
 }
 
 export default function Home() {
@@ -111,54 +147,87 @@ export default function Home() {
   return (
     <main
       id="main"
-      className="grid flex-1 [grid-template-areas:'top'_'plate'_'bottom'_'how'] lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr_auto] lg:[grid-template-areas:'top_plate'_'bottom_plate'_'how_how']"
+      className="landing-main grid flex-1 [grid-template-areas:'top'_'plate'_'bottom'_'how'] lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr_auto] lg:[grid-template-areas:'top_plate'_'bottom_plate'_'how_how']"
     >
       <section
         aria-labelledby="landing-title"
-        className={cn(column, "relative pt-8 [grid-area:top] md:pt-12 lg:pt-10")}
+        className={cn(
+          column,
+          "relative pt-8 [grid-area:top] md:pt-12 lg:pt-10 sheet:pt-2 sheet:pb-2 land:static land:p-0",
+        )}
       >
         <ContourField seed="landing" />
-        <div className="relative max-w-reading">
+        {/* Landscape phones: the search row heads the side panel, the compact headline under it (globals.css). */}
+        <div data-shell-search className="relative max-w-reading land:flex land:flex-col">
           {/* A container for the headline only: its width caps the size (t-h1-fit), and nothing else is contained, so
           the search's suggestions overlay what follows. */}
           <div className="@container">
-            <p className="flex items-start gap-2 t-label">
+            <p className="flex items-start gap-2 t-label sheet:hidden land:hidden">
               <span aria-hidden="true" className="mt-0.5 size-2.5 shrink-0 bg-primary" />
               {l.eyebrow}
             </p>
-            <h1 id="landing-title" className="t-h1 t-h1-fit mt-4">
+            <h1
+              id="landing-title"
+              className="t-h1 t-h1-fit mt-4 sheet:mt-0 sheet:t-h3 land:mt-1 land:t-h1-land"
+            >
               {l.title}
             </h1>
           </div>
-          <p className="t-lede mt-5">{l.subhead}</p>
+          <p className="t-lede mt-5 sheet:hidden land:hidden">{l.subhead}</p>
           <SearchForm
             value=""
-            className="mt-6"
+            className="mt-6 sheet:mt-2 land:order-first land:mt-0"
             landing={{ label: l.searchLabel, placeholder: l.placeholder, submit: l.submit }}
-            aside={<p className="t-caption max-w-60 text-muted-foreground">{l.reassurance}</p>}
+            aside={
+              <p className="t-caption max-w-60 text-muted-foreground sheet:hidden land:hidden">
+                {l.reassurance}
+              </p>
+            }
           />
         </div>
       </section>
-      <section aria-label={l.mapLabel} className="px-(--margin) py-6 [grid-area:plate] lg:py-10">
-        <PlateFrame
-          caption={l.plateCaption}
-          action={
-            // Under the plate, so it never covers a marker (COMPONENT-STATES §3).
-            <Button asChild variant="secondary">
-              <Link href="/explore">
-                {l.mapCta}
-                <ArrowRightIcon aria-hidden="true" />
-              </Link>
-            </Button>
+      <section
+        aria-label={l.mapLabel}
+        className="px-(--margin) py-6 [grid-area:plate] lg:py-10 sheet:py-0 land:p-0"
+      >
+        <noscript>
+          <style>{landingNoScript}</style>
+        </noscript>
+        <ResultsShell
+          layout="landing"
+          query={{}}
+          head={
+            <Suspense fallback={null}>
+              <ShellCount />
+            </Suspense>
           }
-          className="h-[min(26rem,80dvh)] md:h-[min(34rem,80dvh)] lg:sticky lg:top-24 lg:h-[calc(100dvh-12rem)] lg:min-h-[34rem]"
-        >
-          {/* The static plate: shown at once, kept if the live map never loads. */}
-          <AtlasPlate />
-          <Suspense fallback={null}>
-            <AtlasPreview />
-          </Suspense>
-        </PlateFrame>
+          list={
+            <Suspense fallback={null}>
+              <ShellCards />
+            </Suspense>
+          }
+          map={
+            <PlateFrame
+              caption={l.plateCaption}
+              action={
+                // Under the plate, so it never covers a marker (COMPONENT-STATES §3).
+                <Button asChild variant="secondary">
+                  <Link href="/explore">
+                    {l.mapCta}
+                    <ArrowRightIcon aria-hidden="true" />
+                  </Link>
+                </Button>
+              }
+              className="h-[min(26rem,80dvh)] md:h-[min(34rem,80dvh)] lg:sticky lg:top-24 lg:h-[calc(100dvh-12rem)] lg:min-h-[34rem] sheet:absolute sheet:inset-0 sheet:h-auto"
+            >
+              {/* The static plate: shown at once, kept if the live map never loads. */}
+              <AtlasPlate />
+              <Suspense fallback={null}>
+                <AtlasPreview />
+              </Suspense>
+            </PlateFrame>
+          }
+        />
       </section>
       <div className={cn(column, "pb-10 [grid-area:bottom]")}>
         <div className="max-w-reading">

@@ -1,7 +1,7 @@
 # 35: Landing opens map-first on phones
 
 **Priority:** P0 · **Milestone:** B · Discoverable atlas · **Size:** S
-**Status:** ready-for-agent
+**Status:** in-progress
 **Blocked by:** 23 (Landing page), 28 (Phone map-first shell)
 **Sources:** FR-005 (D-026: phones open /explore and the landing map map-first) · COMPONENT-STATES §3a (the landing adds a compact H1) · D-025 landing phone design
 
@@ -28,3 +28,10 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Implemented (Claude, 2026-11-14, lane `t35-landing-phone`, stacked on `t34-landscape`), reusing Explore's shells (28, 34):**
+  - **Shell:** the landing's map section is a `ResultsShell` with `layout="landing"`: from md (not landscape) the page keeps ticket 23's framed plate and hides the shell's head and list; on phones the live map fills the first screen. The head is the count (a status, as Explore, with a visually hidden "Search results" heading the cards follow) and the list is the first page of Explore's default search, the same shops as the markers (one read per request, `cache`).
+  - **Portrait:** the compact H1 (`t-h3` size) and the search sit above the map; the eyebrow, subhead and aside give way on phones (the prototype hides them in the shells); the sheet opens at half; the plate's rulers, caption and "Explore the map" step aside in the shells, as the prototype. Phones narrower than 375px or shorter than 700px get the compact inline "Search" label (COMPONENT-STATES §2).
+  - **Landscape:** the side panel of 34: the search row first, then the compact H1 (`min(--fs-h3, 2.3vw)`), then the count and the cards; the map on the right.
+  - **Below the shell:** how the atlas works, the cities and the facts follow; the page scrolls past the shell (never trapped).
+  - **Without JavaScript:** phones keep the framed static plate with the cards following (`landingNoScript`, as Explore's no-JS style).
+  - **Evidence:** `tests/e2e/landing.spec.ts`: portrait at 390×844 and 360×780 light and dark (sheet at half, map band ≥ 45%/40%, H1 above the search above the map, count and cards, a wheel over the headline scrolls the page to "How the atlas works", axe, no overflow); landscape at 844×390, 667×375 and 740×360 on Chromium light and dark and WebKit (search row, then H1, then count; map ≥ 60%; no overflow; below-shell content reachable; axe); ticket 23's tests at every width (the plate's "Explore the map" checked from 768). Screenshots: `docs/review/evidence/35-landing-phone/` (portrait 390 and 360, landscape 844 and 667, light and dark); ticket 23's landing screenshots regenerated.
