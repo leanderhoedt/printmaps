@@ -154,3 +154,63 @@ test("over the limit, the form says when to try again, and keeps what was typed"
   await expect(page.getByLabel("Shop name")).toHaveValue("Demo E2E Limited")
   await admin.query("delete from public.nomination_requests where key_hash = $1", [key])
 })
+
+// Ticket 36 (FR-006, FR-020; COPY §3, §5): where the atlas comes up short, it invites a nomination. Explore's zero
+// results offer Clear filters and Add a shop; the landing's coverage line links to the form. By keyboard, and without
+// JavaScript.
+const NOTHING = "/explore?process=digital&region=walloon-region" // no published shop matches both
+
+test(
+  "zero results on Explore offer Clear filters and Add a shop, which opens the form by keyboard",
+  JOURNEY,
+  async ({ page }) => {
+    await page.goto(NOTHING)
+    const main = page.getByRole("main")
+    await expect(main).toContainText("No perfect match.")
+    await expect(main).toContainText("Try fewer filters, or suggest a printer we've missed.")
+    await expect(main.getByRole("link", { name: "Clear filters" })).toHaveAttribute(
+      "href",
+      "/explore",
+    )
+    const add = main.getByRole("link", { name: "Add a shop" })
+    await expect(add).toHaveAttribute("href", "/add-shop")
+    await expectAccessible(page)
+    await add.focus()
+    await page.keyboard.press("Enter")
+    await expect(page).toHaveURL(/\/add-shop$/)
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Suggest a print shop")
+  },
+)
+
+test("the landing's coverage line leads to the form by keyboard", JOURNEY, async ({ page }) => {
+  await page.goto("/")
+  const line = page
+    .getByRole("main")
+    .locator("p")
+    .filter({ hasText: "We're starting in Belgium. Help us map what we're missing." })
+  const add = line.getByRole("link", { name: "Add a shop" })
+  await expect(add).toHaveAttribute("href", "/add-shop")
+  await add.focus()
+  await page.keyboard.press("Enter")
+  await expect(page).toHaveURL(/\/add-shop$/)
+})
+
+test("without JavaScript both invitations are plain links to the form", async ({
+  browser,
+}, info) => {
+  test.skip(info.project.name !== "1440x900-light", "server-rendered links: once")
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  const page = await context.newPage()
+  await page.goto(NOTHING)
+  await page.getByRole("main").getByRole("link", { name: "Add a shop" }).click()
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Suggest a print shop")
+  await page.goto("/")
+  await page
+    .getByRole("main")
+    .locator("p")
+    .filter({ hasText: "Help us map what we're missing." })
+    .getByRole("link", { name: "Add a shop" })
+    .click()
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Suggest a print shop")
+  await context.close()
+})

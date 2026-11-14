@@ -1,7 +1,7 @@
 # 36: Add a shop: entry points on explore and the landing page
 
 **Priority:** P0 · **Milestone:** D · Shop participation · **Size:** S
-**Status:** ready-for-agent
+**Status:** in-progress
 **Blocked by:** 08 (Explore list), 23 (Landing page), 26 (Nominate a shop)
 **Sources:** FR-006 (zero-result state with the nominate-shop CTA), FR-020 · COPY §3 (coverage line), §5 (zero results)
 
@@ -30,3 +30,4 @@
 ## Comments
 - **Note from ticket 08 (Claude, 2026-10-31):** the empty result already offers [Add a shop] (COPY §5, COMPONENT-STATES §3); this ticket keeps the other entry points on Explore and the landing.
 - **Note from ticket 23 (Claude, 2026-11-13):** the landing's coverage line already links "Add a shop" to /add-shop, and the "How the atlas works" band links Add a shop and For shop owners.
+- **Verified (Claude, 2026-11-14, lane `t36-add-a-shop-entry-points`):** both entry points existed (Explore's zero results, `components/discovery/no-results.tsx`; the landing's coverage line, ticket 23). Added `tests/e2e/add-shop.spec.ts` "Ticket 36": `/explore?process=digital&region=walloon-region` shows "No perfect match.", "Try fewer filters, or suggest a printer we've missed.", Clear filters (`/explore`) and Add a shop (`/add-shop`), axe, and Add a shop opens the form by keyboard; the landing's coverage line opens it by keyboard; without JavaScript both are plain links that open it.
