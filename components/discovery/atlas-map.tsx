@@ -14,7 +14,9 @@ import {
   type LngLatLike,
   type Offset,
 } from "maplibre-gl"
+import { LocateFixedIcon } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 
 import {
   atlasStyle,
@@ -34,6 +36,7 @@ import type { MapShop } from "@/lib/map/shops"
 import { format } from "@/lib/message-format"
 import exploreMessages from "@/messages/en/explore.json"
 import { cardTitle, underlineLink } from "@/lib/surface"
+import { toast } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 
 // Only the namespaces this module shows, so a client bundle carries no other strings (lib/messages.ts).
@@ -256,6 +259,7 @@ export function AtlasMap({
   view,
   onState,
   onMove,
+  onLocate,
 }: {
   shops: MapShop[]
   /** The view the link holds, when results follow the map (ticket 20). */
@@ -266,8 +270,18 @@ export function AtlasMap({
    * page follows it, so the results that come back keep the camera where the visitor put it.
    */
   onMove?: (view: Box | null) => boolean
+  /**
+   * Ticket 27 (FR-012): with it, the controls offer "Use my location". The browser asks only when it is pressed; the
+   * position is rounded to 2 decimals (about 1 km) here, and only the view around it, in 2 decimals, is passed on:
+   * nothing more precise leaves the browser, and nothing is stored.
+   */
+  onLocate?: (view: Box) => void
 }) {
   const container = useRef<HTMLDivElement>(null)
+  // The locate button's place among the map's controls (rendered into it below).
+  const [locateEl] = useState(() => (onLocate ? document.createElement("div") : null))
+  const located = useRef(onLocate)
+  const [locating, setLocating] = useState(false)
   const live = useRef<MapLibreMap | null>(null)
   const [loaded, setLoaded] = useState(false)
   // The first camera comes from the first render; later views and shops reach the live map through the effects below.
@@ -300,6 +314,7 @@ export function AtlasMap({
   useEffect(() => {
     moved.current = onMove
     viewNow.current = view
+    located.current = onLocate
   })
 
   // The map itself: made once for this search, kept while the visitor pans, pages, sorts or follows the map.
@@ -366,9 +381,18 @@ export function AtlasMap({
     const zoom = new NavigationControl({ showCompass: false })
     const credit = new AttributionControl({ compact: false, customAttribution: t.attribution })
     const scale = new ScaleControl({ maxWidth: 96, unit: "metric" })
+    // "Use my location" stacks with the zoom (COMPONENT-STATES §3a "Controls").
+    const locateControl = locateEl && {
+      onAdd: () => {
+        locateEl.className = "maplibregl-ctrl maplibregl-ctrl-group"
+        return locateEl
+      },
+      onRemove: () => locateEl.remove(),
+    }
     let placedNarrow = narrow
     const place = () => {
       map.addControl(zoom, placedNarrow ? "bottom-right" : "top-right")
+      if (locateControl) map.addControl(locateControl, placedNarrow ? "bottom-right" : "top-right")
       map.addControl(credit, placedNarrow ? "bottom-left" : "bottom-right")
       map.addControl(scale, "bottom-left") // added last, so it sits above the credit
     }
@@ -447,7 +471,8 @@ export function AtlasMap({
         if (oneFinger(next)) map.cooperativeGestures.disable()
         else map.cooperativeGestures.enable()
         if (next.narrow !== placedNarrow) {
-          for (const control of [zoom, credit, scale]) map.removeControl(control)
+          for (const control of [zoom, credit, scale, ...(locateControl ? [locateControl] : [])])
+            map.removeControl(control)
           placedNarrow = next.narrow
           place()
         }
@@ -466,7 +491,7 @@ export function AtlasMap({
       setLoaded(false)
       map.remove()
     }
-  }, [onState])
+  }, [onState, locateEl])
 
   // The markers of these results on the live map: rebuilt when the results change, the map stays.
   useEffect(() => {
@@ -893,11 +918,49 @@ export function AtlasMap({
     map.fitBounds(view, { padding: insets.current(), animate: false })
   }, [view, loaded])
 
+  /** Asks the browser once, on a press; a refusal or no position hands over to the search box (ticket 27). */
+  const locate = () => {
+    const unavailable = () => {
+      setLocating(false)
+      toast.info(t.locateUnavailable)
+      document.querySelector<HTMLInputElement>('form[role="search"] [role="combobox"]')?.focus()
+    }
+    if (!("geolocation" in navigator)) return unavailable()
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setLocating(false)
+        const round = (v: number) => Math.round(v * 100) / 100
+        const [x, y] = [round(coords.longitude), round(coords.latitude)]
+        // About 7 km a side around the rounded point, every edge in 2 decimals too.
+        located.current?.([round(x - 0.05), round(y - 0.03), round(x + 0.05), round(y + 0.03)])
+      },
+      unavailable,
+      { enableHighAccuracy: false, maximumAge: 600_000, timeout: 10_000 },
+    )
+  }
+
   // MapLibre makes this element `position: relative`, so it takes its size from the slot, not from inset.
   return (
     <>
       <div ref={container} className="size-full" />
       <p ref={announcer} aria-live="polite" className="sr-only" />
+      {locateEl
+        ? createPortal(
+            <button
+              type="button"
+              data-locate
+              aria-label={t.locate}
+              title={t.locateHint}
+              aria-busy={locating || undefined}
+              disabled={locating}
+              onClick={locate}
+            >
+              <LocateFixedIcon aria-hidden="true" className="mx-auto size-5" />
+            </button>,
+            locateEl,
+          )
+        : null}
     </>
   )
 }

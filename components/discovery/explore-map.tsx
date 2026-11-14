@@ -48,7 +48,21 @@ export function ExploreMap({ query }: { query: DiscoveryQuery }) {
     <MapSlot count={shops.length} unavailableBody={t.unavailableBody}>
       {({ onState, ready }) => (
         <>
-          <AtlasMap shops={shops} view={query.bbox} onState={onState} onMove={onMove} />
+          <AtlasMap
+            shops={shops}
+            view={query.bbox}
+            onState={onState}
+            onMove={onMove}
+            // Ticket 27: results around the visitor (a rounded view; the searched place gives way to it).
+            onLocate={(box) =>
+              router.push(
+                exploreHref({ ...query, place: undefined, cursor: undefined, bbox: box }),
+                {
+                  scroll: false,
+                },
+              )
+            }
+          />
           {ready ? (
             <Label
               className={cn(

@@ -1,7 +1,7 @@
 # 27: "Use my location"
 
 **Priority:** P0 · **Milestone:** B · Discoverable atlas · **Size:** S
-**Status:** ready-for-agent
+**Status:** in-progress
 **Blocked by:** 20 (Map-driven results)
 **Sources:** FR-012 · COPY §5 (Locate button) · COMPONENT-STATES §3a (map controls) · docs/05 consent
 
@@ -30,3 +30,8 @@
 
 ## Comments
 - **Hand-off from ticket 20 (Claude, 2026-11-07):** a located visitor's view can go straight into the link as `bbox` (`exploreHref({ ...query, bbox })`); the page and the map then follow it like any view.
+- **Implemented (Claude, 2026-11-14, lane `t27-use-my-location`):**
+  - **Control:** "Use my location" (title "Use my location (asks permission; nothing is stored)", COPY §5) stacks with the zoom in the shared map leaf, on Explore and the landing (not the profile's mini-map). The browser is asked only on a press (`getCurrentPosition`, low accuracy, cached up to 10 minutes).
+  - **Precision:** the position is rounded to 2 decimals (about 1 km) in the page, and only a view of about 7 km a side around it, every edge in 2 decimals, is passed on: Explore keeps its filters and text and drops the searched place; the landing goes into Explore. Nothing more precise leaves the browser; nothing is stored or logged.
+  - **Refused or unavailable:** an info toast "Your location isn’t available. Type a city or postal code instead." (Claude's draft, COPY §5) and focus moves to the search box.
+  - **Evidence:** `tests/e2e/locate.spec.ts` (journeys, Chromium and WebKit): no Geolocation call on loading Explore or the landing; allowed: the link holds `bbox=3.68,51.02,3.78,51.08` for a position of 51.05432, 3.72578, filters kept, no request carries a coordinate with more than 2 decimals; refused: the message and the focused search box. `tests/integration/locate-logs.test.ts`: a failing search around a location logs the failure without its coordinates.

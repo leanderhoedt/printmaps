@@ -2,10 +2,11 @@
 
 import dynamic from "next/dynamic"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { useCallback, useState } from "react"
 
 import { MapSlot } from "@/components/discovery/map-slot"
-import { boxKm2, CITY_LEVEL_SHARE, type Box } from "@/lib/discovery/query"
+import { boxKm2, CITY_LEVEL_SHARE, exploreHref, type Box } from "@/lib/discovery/query"
 import { format } from "@/lib/message-format"
 import type { MapShop } from "@/lib/map/shops"
 import { cardTitle, panel } from "@/lib/surface"
@@ -42,6 +43,7 @@ const inView = (shop: MapShop, view: Box) => {
 }
 
 export function LandingMap({ shops, demo }: { shops: MapShop[]; demo: boolean }) {
+  const router = useRouter()
   // The view the visitor moved to (null: the first framing, every marker in it).
   const [view, setView] = useState<Box | null>(null)
   // All of Belgium from 1024 px; a phone's small map frames the shops instead. Read once: the map starts with it.
@@ -62,7 +64,14 @@ export function LandingMap({ shops, demo }: { shops: MapShop[]; demo: boolean })
     >
       {({ onState }) => (
         <>
-          <AtlasMap shops={shops} view={framing} onState={onState} onMove={onMove} />
+          <AtlasMap
+            shops={shops}
+            view={framing}
+            onState={onState}
+            onMove={onMove}
+            // Ticket 27: into Explore, around the visitor (a rounded view).
+            onLocate={(box) => router.push(exploreHref({ bbox: box }))}
+          />
           <section
             aria-labelledby="in-view-title"
             className={cn(
