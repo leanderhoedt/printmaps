@@ -89,13 +89,19 @@ test.describe("landscape side panel", () => {
         if (info.project.name === "webkit-iphone-13")
           for (const link of await card.locator("a").all())
             expect((await box(link)).height).toBeGreaterThanOrEqual(44)
-        // Scrolling the panel never pans the map.
+        // Scrolling the panel never pans the map. Measured again once the panel is a scroll box (under load the layout
+        // may still be settling when the first measures were taken).
         const before = page.url()
+        const panel = page.locator("[data-shell-list]")
+        await expect
+          .poll(() => panel.evaluate((el) => el.scrollHeight > el.clientHeight + 50))
+          .toBe(true)
         if (info.project.name === "webkit-iphone-13")
           // Mobile WebKit has no wheel: the panel scrolls as a touch would move it.
-          await page.locator("[data-shell-list]").evaluate((el) => el.scrollBy(0, 400))
+          await panel.evaluate((el) => el.scrollBy(0, 400))
         else {
-          await page.mouse.move(list.x + list.width / 2, list.y + list.height / 2)
+          const now = await box(panel)
+          await page.mouse.move(now.x + now.width / 2, now.y + now.height / 2)
           await page.mouse.wheel(0, 400)
         }
         await page.waitForTimeout(600)
