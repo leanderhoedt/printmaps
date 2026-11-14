@@ -1,10 +1,11 @@
 import postgres from "postgres"
-import { afterAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { readStaffSession } from "../../lib/auth/staff"
 import { changeRole, listRoles } from "../../scripts/roles"
 import { signIn, testAuth } from "../support/auth"
 import { testDb } from "../support/db"
+import { removeStaffAccounts, runPrefix, staffUser } from "../support/staff-session"
 
 // Ticket 10 on the Neon schema and Better Auth (tickets 81, 83; TEST-SEAMS S4, FR-053.1–2, scenario 5, D-037,
 // ADR-0008). There is no database API for browsers: a signed-in account has no database identity of its own, so the
@@ -22,9 +23,15 @@ const USERS = {
 } as const
 const D01 = "d0000000-0000-4000-8000-000000000001"
 
+// FR-053's role changes use an account of this file's own (no role), never a seeded one: a run's grant or rename
+// would show in another run's checks of the seeded stranger.
+let stranger = { userId: "", email: "" }
+beforeAll(async () => {
+  stranger = await staffUser(db, runPrefix("t10"), null)
+})
+
 afterAll(async () => {
-  await db.asAdmin("delete from public.role_assignments where granted_by = 'test'")
-  await db.asAdmin(`update auth."user" set name = '' where id = $1`, [USERS.stranger])
+  await removeStaffAccounts(db) // its role assignments and name go with it
   await operator.end()
   await end()
   await db.end()
@@ -114,8 +121,13 @@ describe("S4: only Better Auth's own role writes sign-in state (owner §5, ADR-0
 
 describe("S4: roles are read for the verified account only; the audit log is closed to the app", () => {
   it("each signed-in account's staff decision comes from its own role assignments", async () => {
-    const read = async (email: string) =>
-      (await readStaffSession(auth, db.pools.app, await signIn(auth, email))).access.status
+    // Read only: each session is signed out again, so the seeded accounts keep no session of this run.
+    const read = async (email: string) => {
+      const headers = await signIn(auth, email)
+      const { status } = (await readStaffSession(auth, db.pools.app, headers)).access
+      await auth.api.signOut({ headers })
+      return status
+    }
     expect(await read("u-stranger@fixtures.example.test")).toBe("no_role")
     expect(await read("u-editor@fixtures.example.test")).toBe("needs_mfa")
     expect(await read("u-admin@fixtures.example.test")).toBe("needs_mfa")
@@ -139,8 +151,8 @@ describe("S4: roles are read for the verified account only; the audit log is clo
 
 describe("FR-053: roles come only from role_assignments, changed only by the operator", () => {
   it("an account's own profile fields saying admin confer nothing", async () => {
-    await db.asAdmin(`update auth."user" set name = 'admin' where id = $1`, [USERS.stranger])
-    const headers = await signIn(auth, "u-stranger@fixtures.example.test")
+    await db.asAdmin(`update auth."user" set name = 'admin' where id = $1`, [stranger.userId])
+    const headers = await signIn(auth, stranger.email)
     expect((await auth.api.getSession({ headers }))?.user.name).toBe("admin")
     expect((await readStaffSession(auth, db.pools.app, headers)).access.status).toBe("no_role")
   })
@@ -149,7 +161,7 @@ describe("FR-053: roles come only from role_assignments, changed only by the ope
     await expect(
       db.asApp(
         "insert into public.role_assignments (user_id, role, granted_by) values ($1, 'admin', 'x')",
-        [USERS.stranger],
+        [stranger.userId],
       ),
     ).rejects.toMatchObject({ code: "42501" })
   })
@@ -158,13 +170,11 @@ describe("FR-053: roles come only from role_assignments, changed only by the ope
     const [{ max: since }] = await db.asAdmin<{ max: number }>(
       "select coalesce(max(id), 0)::int as max from public.audit_events",
     )
-    await changeRole(operator, "grant", "U-Stranger@fixtures.example.test", "editor", "test")
+    await changeRole(operator, "grant", stranger.email.toUpperCase(), "editor", "test")
     expect(
-      (await listRoles(operator)).some(
-        (r) => r.email === "u-stranger@fixtures.example.test" && r.role === "editor",
-      ),
+      (await listRoles(operator)).some((r) => r.email === stranger.email && r.role === "editor"),
     ).toBe(true)
-    await changeRole(operator, "revoke", "u-stranger@fixtures.example.test", "editor", "test")
+    await changeRole(operator, "revoke", stranger.email, "editor", "test")
     const events = await db.asAdmin<{
       actor: string
       action: string
@@ -173,20 +183,20 @@ describe("FR-053: roles come only from role_assignments, changed only by the ope
       db_role: string
     }>(
       `select actor, action, subject_user, details, db_role from public.audit_events
-       where id > $1 order by id`,
-      [since],
+       where id > $1 and subject_user = $2 order by id`,
+      [since, stranger.userId],
     )
     expect(
       events.map((e) => [e.actor, e.action, e.subject_user, e.details.role, e.db_role]),
     ).toEqual([
-      ["test", "role.granted", USERS.stranger, "editor", "atlas_operator"],
-      ["test", "role.revoked", USERS.stranger, "editor", "atlas_operator"],
+      ["test", "role.granted", stranger.userId, "editor", "atlas_operator"],
+      ["test", "role.revoked", stranger.userId, "editor", "atlas_operator"],
     ])
     await expect(
       changeRole(operator, "grant", "nobody@fixtures.example.test", "editor", "test"),
     ).rejects.toThrow(/No account uses/)
     await expect(
-      changeRole(operator, "grant", "u-stranger@fixtures.example.test", "owner" as never, "test"),
+      changeRole(operator, "grant", stranger.email, "owner" as never, "test"),
     ).rejects.toThrow(/Unknown role/)
   })
 })

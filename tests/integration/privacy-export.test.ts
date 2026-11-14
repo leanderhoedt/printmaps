@@ -8,7 +8,7 @@ import { removeStaffAccounts, staffAccount, staffSession } from "../support/staf
 // migration 0025. U-OWNER1 manages D01 (seed); this file gives them a claim with notes, a removal request sent from
 // their address and a nomination update address, and gives U-OWNER2 the same, so the export can be checked for what it
 // holds and for what it must not: the other owner's data, staff notes, secrets. Rows made here are removed afterwards;
-// the admin's seeded factor is left as it was (the helper only re-dates it).
+// the caller is an admin of this file's own, and the seeded admin's factor is only read.
 const db = testDb()
 const app = db.pools.app
 const run = `t59-${Date.now()}`
@@ -116,7 +116,8 @@ describe("a personal-data export (FR-052.6)", () => {
         OWNER2,
       ])
     }
-    // The admin's own export: their sessions are listed, their tokens and their factor's secret are not.
+    // The seeded admin's export (asked by this file's admin): their sessions are listed, their tokens and their
+    // factor's secret are not.
     const own = await exportPersonalData(app, admin, "u-admin@fixtures.example.test")
     if (typeof own === "string") throw new Error(own)
     const ownText = JSON.stringify(own)

@@ -32,13 +32,12 @@ afterAll(async () => {
 
 describe("test fixtures", () => {
   it("a seeded account gets a session without a step-up only; its factor is never created or changed", async () => {
-    const before = await factorOf(ADMIN)
-    expect(before?.secret.startsWith("v1.")).toBe(true) // the sealed fixture secret (scripts/db.ts)
+    const [admin, editor] = [await factorOf(ADMIN), await factorOf(EDITOR)]
+    expect(admin?.secret.startsWith("v1.")).toBe(true) // the sealed fixture secret (scripts/db.ts)
     await expect(staffSession(db, PREFIX, ADMIN)).rejects.toThrow(/own account/)
     await expect(staffSession(db, PREFIX, EDITOR)).rejects.toThrow(/own account/)
     await staffSession(db, PREFIX, ADMIN, { stepUp: false })
-    expect(await factorOf(ADMIN)).toEqual(before)
-    expect(await factorOf(EDITOR)).toBeUndefined()
+    expect([await factorOf(ADMIN), await factorOf(EDITOR)]).toEqual([admin, editor])
   })
 
   it("a step-up never takes over a factor no test made", async () => {
@@ -51,9 +50,16 @@ describe("test fixtures", () => {
     expect((await factorOf(someone.userId))?.secret).toBe("v1.real")
   })
 
-  it("two runs' accounts are their own: one run's cleanup leaves the other's step-up working", async () => {
+  it("two runs never share an account or a factor: one run's cleanup leaves the other's step-up working", async () => {
     const mine = await staffAccount(db, PREFIX)
     const theirs = await staffAccount(db, runPrefix("fixtures-other"))
+    // Before, both took the seeded editor and its one factor row; one run's cleanup then removed the other's.
+    expect(mine.userId).not.toBe(theirs.userId)
+    const factors = await db.asAdmin<{ id: string }>(
+      "select id from public.staff_factors where user_id = any ($1)",
+      [[mine.userId, theirs.userId]],
+    )
+    expect(new Set(factors.map((f) => f.id)).size).toBe(2)
     // The other run ends and deletes its account, as removeStaffAccounts does.
     await db.asAdmin('delete from auth."user" where id = $1', [theirs.userId])
     expect(await staffMediaQueue(db.pools.app, mine)).not.toBeNull()

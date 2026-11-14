@@ -67,25 +67,29 @@ export async function verifiedAccount(
 /** The accounts this test file made (each file is its own module instance). */
 const made: string[] = []
 
-/** Deletes every account this file made with `staffAccount`: roles, factors, sessions and step-ups go with them. */
+/**
+ * Deletes every account this file made (`staffUser`, `staffAccount`): roles, factors, enrolment codes, sessions and
+ * step-ups go with them. Also sweeps test accounts a run left more than a day ago (a run killed before its afterAll):
+ * only `@staff.tests.example.test` addresses, never a seeded or real account.
+ */
 export async function removeStaffAccounts(db: Db) {
-  if (made.length) await db.asAdmin('delete from auth."user" where id = any ($1)', [made.splice(0)])
+  await db.asAdmin(
+    `delete from auth."user" where id = any ($1)
+        or (email like '%@staff.tests.example.test' and "createdAt" < now() - interval '1 day')`,
+    [made],
+  )
+  made.length = 0
 }
 
 /** A prefix of this run's own: two runs at once never clean up each other's sessions. */
 export const runPrefix = (name: string) =>
   `${name}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
-/**
- * A staff account of the test's own: a fresh verified account with `role` (none for a stranger), its own factor and a
- * stepped-up session. Concurrent runs never share one. `removeStaffAccounts` deletes the file's accounts, and with them
- * their roles, factors, sessions and step-ups (every key to an account cascades); call it in afterAll.
- */
-export async function staffAccount(
+/** An account of the test's own with `role` (none for a stranger), and nothing else: no factor, no session. */
+export async function staffUser(
   db: Db,
   prefix: string,
   role: "editor" | "admin" | null = "editor",
-  options: Parameters<typeof staffSession>[3] = {},
 ) {
   const email = `${prefix}-${role ?? "stranger"}-${Math.random().toString(36).slice(2)}@staff.tests.example.test`
   const [user] = await db.asAdmin<{ id: string }>(
@@ -98,6 +102,21 @@ export async function staffAccount(
       "insert into public.role_assignments (user_id, role, granted_by) values ($1, $2, 'tests')",
       [user!.id, role],
     )
-  const session = await staffSession(db, prefix, user!.id, options)
+  return { userId: user!.id, email }
+}
+
+/**
+ * A staff account of the test's own: a fresh verified account with `role` (none for a stranger), its own factor and a
+ * stepped-up session. Concurrent runs never share one. `removeStaffAccounts` deletes the file's accounts, and with them
+ * their roles, factors, sessions and step-ups (every key to an account cascades); call it in afterAll.
+ */
+export async function staffAccount(
+  db: Db,
+  prefix: string,
+  role: "editor" | "admin" | null = "editor",
+  options: Parameters<typeof staffSession>[3] = {},
+) {
+  const { userId, email } = await staffUser(db, prefix, role)
+  const session = await staffSession(db, prefix, userId, options)
   return { ...session, email }
 }

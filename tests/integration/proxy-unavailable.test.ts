@@ -6,6 +6,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { endPools } from "../../lib/db/pool"
 import { config, proxy } from "../../proxy"
 import { signIn, testAuth } from "../support/auth"
+import { testDb } from "../support/db"
+import { removeStaffAccounts, runPrefix, staffUser } from "../support/staff-session"
 
 // ADR-0007 §4 and its amendment: the status check covers every path under a listing, and fails closed with a generic,
 // uncacheable 503 when the database refuses connections (at once) or never answers (after the 2-second timeout), so
@@ -88,9 +90,13 @@ describe("proxy status check", () => {
   )
 
   it("D-046 (accepted limitation): /admin answers 503 to any session whose roles cannot be read, 404 without one", async () => {
+    // Accounts of this test's own (an admin and an account without a role), never the seeded ones' sessions.
+    const db = testDb()
+    const prefix = runPrefix("d046")
+    const [own, none] = [await staffUser(db, prefix, "admin"), await staffUser(db, prefix, null)]
     const { auth, end } = testAuth()
-    const admin = (await signIn(auth, "u-admin@fixtures.example.test")).get("cookie")!
-    const stranger = (await signIn(auth, "u-stranger@fixtures.example.test")).get("cookie")!
+    const admin = (await signIn(auth, own.email)).get("cookie")!
+    const stranger = (await signIn(auth, none.email)).get("cookie")!
     await end()
     const admitted = (cookie?: string) =>
       proxy(new NextRequest("http://localhost/admin", cookie ? { headers: { cookie } } : {}))
@@ -106,5 +112,7 @@ describe("proxy status check", () => {
     await endPools()
     expect((await admitted(admin)).status).toBe(503)
     expect((await admitted()).headers.get("x-middleware-rewrite")).toContain("/_admin-not-found")
+    await removeStaffAccounts(db) // their sessions go with them
+    await db.end()
   })
 })

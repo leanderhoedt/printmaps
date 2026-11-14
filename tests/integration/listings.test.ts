@@ -172,7 +172,7 @@ describe("publishing (S2)", () => {
       expect(await setPrecision(app, actor, D(1), "exact", "city", REASON), who).toBe("refused")
       expect(await staffListings(app, actor), who).toBeNull()
     }
-    // A factor not registered with a set-up code does not count either (it replaces the editor's own factor).
+    // A factor not registered with a set-up code does not count either (the file's editor's factor, unregistered).
     const unregistered = await session(EDITOR, { registered: false })
     expect(await changeStatus(app, unregistered, D(1), "published", REASON)).toBe("refused")
     editor = await session(EDITOR) // registered again for the tests below

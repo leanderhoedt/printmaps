@@ -1,6 +1,6 @@
 import pg from "pg"
 import postgres from "postgres"
-import { afterAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { createAuth } from "../../lib/auth/auth"
 import { open, seal } from "../../lib/auth/secret-box"
@@ -8,18 +8,25 @@ import { readStaffSession, spendCode } from "../../lib/auth/staff"
 import { issueSetupCode, listRoles, resetMfa } from "../../scripts/roles"
 import { signIn, testAuth } from "../support/auth"
 import { testDb } from "../support/db"
+import { removeStaffAccounts, runPrefix, staffUser } from "../support/staff-session"
 import { FIXTURE_TOTP_SECRET, totp } from "../support/totp"
 
-// Tickets 16 and 84 on Better Auth (FR-053.3–7, D-043, D-046, TEST-SEAMS S4, scenario 16): real sessions for the fixture
-// accounts (db/seed.sql). U-ADMIN has a registered factor with the fixture secret; U-EDITOR has none. The enrolment and
-// challenge Server Actions are exercised end to end in tests/e2e/admin.spec.ts; here, the rules they rely on.
+// Tickets 16 and 84 on Better Auth (FR-053.3–7, D-043, D-046, TEST-SEAMS S4, scenario 16): real sessions for accounts of
+// this file's own (an editor and a stranger without a factor, an admin with its own sealed factor), never the seeded
+// ones' security fixtures; the seeded admin's sealed factor (db/seed.sql, scripts/db.ts) is only read. The enrolment
+// and challenge Server Actions are exercised end to end in tests/e2e/admin.spec.ts; here, the rules they rely on.
 const db = testDb()
 const { auth, end } = testAuth()
 const operator = postgres(process.env.DATABASE_URL_OPERATOR!, { max: 1, onnotice: () => {} })
 const KEY = process.env.MFA_ENCRYPTION_KEY!
-const ADMIN = "c0000000-0000-4000-8000-000000000001"
-const EDITOR = "c0000000-0000-4000-8000-000000000002"
-const STRANGER = "c0000000-0000-4000-8000-000000000005"
+const SEEDED_ADMIN = "c0000000-0000-4000-8000-000000000001"
+const PREFIX = runPrefix("t16")
+let EDITOR = "",
+  EDITOR_EMAIL = ""
+let STRANGER = "",
+  STRANGER_EMAIL = ""
+let ADMIN = "",
+  ADMIN_EMAIL = ""
 const read = (headers: Headers, now?: number) => readStaffSession(auth, db.pools.app, headers, now)
 const sessionIdOf = async (headers: Headers) => (await auth.api.getSession({ headers }))!.session.id
 
@@ -41,12 +48,19 @@ const stepUp = (sessionId: string, userId: string, factorId: string) =>
     [sessionId, userId, factorId],
   )
 
+beforeAll(async () => {
+  ;({ userId: EDITOR, email: EDITOR_EMAIL } = await staffUser(db, PREFIX, "editor"))
+  ;({ userId: STRANGER, email: STRANGER_EMAIL } = await staffUser(db, PREFIX, null))
+  ;({ userId: ADMIN, email: ADMIN_EMAIL } = await staffUser(db, PREFIX, "admin"))
+  // The admin's own registered factor, sealed with this environment's key, as the seeded admin's.
+  await db.asAdmin(
+    "insert into public.staff_factors (user_id, secret_ciphertext, registered_at) values ($1, $2, now())",
+    [ADMIN, seal(FIXTURE_TOTP_SECRET, KEY)],
+  )
+})
+
 afterAll(async () => {
-  await db.asAdmin("delete from public.staff_factors where user_id in ($1, $2)", [EDITOR, STRANGER])
-  await db.asAdmin("delete from public.staff_enrolment_codes where user_id in ($1, $2)", [
-    EDITOR,
-    STRANGER,
-  ])
+  await removeStaffAccounts(db) // their factors, codes, sessions and step-ups go with them
   await operator.end()
   await end()
   await db.end()
@@ -55,8 +69,8 @@ afterAll(async () => {
 describe("staff sessions and MFA (S4)", () => {
   it("an editor's factor counts once registered with the set-up code, and only the stepped-up session is let in", async () => {
     await db.asAdmin("delete from public.staff_factors where user_id = $1", [EDITOR])
-    const code = await issueSetupCode(operator, "u-editor@fixtures.example.test", "test")
-    const editor = await signIn(auth, "u-editor@fixtures.example.test")
+    const code = await issueSetupCode(operator, EDITOR_EMAIL, "test")
+    const editor = await signIn(auth, EDITOR_EMAIL)
     expect((await read(editor)).access).toEqual({ status: "needs_mfa", enrolled: false })
     expect((await enrolAndRegister(EDITOR, "WRNG-WRNG-WRNG")).registered).toBe(false)
     await db.asApp(
@@ -70,7 +84,7 @@ describe("staff sessions and MFA (S4)", () => {
     await stepUp(await sessionIdOf(editor), EDITOR, factorId)
     expect((await read(editor)).access).toMatchObject({ status: "allowed", roles: ["editor"] })
     // A second session of the same account (another browser, a stolen cookie) is not stepped up.
-    const other = await signIn(auth, "u-editor@fixtures.example.test")
+    const other = await signIn(auth, EDITOR_EMAIL)
     expect((await read(other)).access).toEqual({ status: "needs_mfa", enrolled: true })
     // Signing out ends the session and its step-up.
     await auth.api.signOut({ headers: editor })
@@ -81,7 +95,7 @@ describe("staff sessions and MFA (S4)", () => {
     await db.asAdmin("delete from public.staff_factors where user_id = $1", [EDITOR])
     const { factorId } = await enrolAndRegister(
       EDITOR,
-      await issueSetupCode(operator, "u-editor@fixtures.example.test", "test"),
+      await issueSetupCode(operator, EDITOR_EMAIL, "test"),
     )
     const factor = { id: factorId, lastUsedStep: null }
     const code = totp("JBSWY3DPEHPK3PXP")
@@ -97,7 +111,7 @@ describe("staff sessions and MFA (S4)", () => {
   it("the fixture admin's factor is sealed with this environment's key and holds the fixture secret", async () => {
     const [factor] = await db.asAdmin<{ secret_ciphertext: string; registered_at: string }>(
       "select secret_ciphertext, registered_at from public.staff_factors where user_id = $1",
-      [ADMIN],
+      [SEEDED_ADMIN],
     )
     expect(factor!.secret_ciphertext).not.toContain(FIXTURE_TOTP_SECRET)
     expect(open(factor!.secret_ciphertext, KEY)).toBe(FIXTURE_TOTP_SECRET)
@@ -105,7 +119,7 @@ describe("staff sessions and MFA (S4)", () => {
   })
 
   it("the admin session ends 12 hours after sign-in (FR-053.5)", async () => {
-    const admin = await signIn(auth, "u-admin@fixtures.example.test")
+    const admin = await signIn(auth, ADMIN_EMAIL)
     const [factor] = await db.asAdmin<{ id: string }>(
       "select id from public.staff_factors where user_id = $1",
       [ADMIN],
@@ -119,8 +133,8 @@ describe("staff sessions and MFA (S4)", () => {
   })
 
   it("a factor confers nothing without a role, and no app role can grant one", async () => {
-    const stranger = await signIn(auth, "u-stranger@fixtures.example.test")
-    const code = await issueSetupCode(operator, "u-stranger@fixtures.example.test", "test")
+    const stranger = await signIn(auth, STRANGER_EMAIL)
+    const code = await issueSetupCode(operator, STRANGER_EMAIL, "test")
     const { factorId } = await enrolAndRegister(STRANGER, code)
     await stepUp(await sessionIdOf(stranger), STRANGER, factorId)
     expect((await read(stranger)).access).toEqual({ status: "no_role" })
@@ -134,22 +148,21 @@ describe("staff sessions and MFA (S4)", () => {
 
   it("lost factor: `pnpm roles reset-mfa` removes the factor, ends every session at once, audits and issues a new code", async () => {
     await db.asAdmin("delete from public.staff_factors where user_id = $1", [EDITOR])
-    const editor = await signIn(auth, "u-editor@fixtures.example.test")
+    const editor = await signIn(auth, EDITOR_EMAIL)
     const { factorId } = await enrolAndRegister(
       EDITOR,
-      await issueSetupCode(operator, "u-editor@fixtures.example.test", "test"),
+      await issueSetupCode(operator, EDITOR_EMAIL, "test"),
     )
     await stepUp(await sessionIdOf(editor), EDITOR, factorId)
-    expect(
-      (await listRoles(operator)).find((r) => r.email === "u-editor@fixtures.example.test"),
-    ).toMatchObject({ role: "editor", mfa: true })
-    const reset = await resetMfa(operator, "U-Editor@fixtures.example.test", "operator")
+    expect((await listRoles(operator)).find((r) => r.email === EDITOR_EMAIL)).toMatchObject({
+      role: "editor",
+      mfa: true,
+    })
+    const reset = await resetMfa(operator, EDITOR_EMAIL.toUpperCase(), "operator")
     expect(reset.factors).toBe(1)
     expect(reset.code).toMatch(/^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/)
     expect((await read(editor)).access).toEqual({ status: "signed_out" })
-    expect(
-      (await listRoles(operator)).find((r) => r.email === "u-editor@fixtures.example.test")?.mfa,
-    ).toBe(false)
+    expect((await listRoles(operator)).find((r) => r.email === EDITOR_EMAIL)?.mfa).toBe(false)
     const events = await db.asAdmin<{ action: string }>(
       `select action from public.audit_events where subject_user = $1 and actor = 'operator' order by id`,
       [EDITOR],
@@ -163,7 +176,7 @@ describe("staff sessions and MFA (S4)", () => {
   })
 
   it("D-046: when the staff tables cannot be read, a verified session is 'unavailable', never a missing page", async () => {
-    const admin = await signIn(auth, "u-admin@fixtures.example.test")
+    const admin = await signIn(auth, ADMIN_EMAIL)
     const broken = new pg.Pool({ connectionString: "postgres://nobody:x@127.0.0.1:9/atlas" })
     try {
       expect((await readStaffSession(auth, broken, admin)).access).toEqual({
@@ -187,7 +200,7 @@ describe("staff sessions and MFA (S4)", () => {
       expect((await readStaffSession(down, broken, new Headers())).access).toEqual({
         status: "signed_out",
       })
-      const admin = await signIn(auth, "u-admin@fixtures.example.test")
+      const admin = await signIn(auth, ADMIN_EMAIL)
       expect((await readStaffSession(down, broken, admin)).access).toEqual({
         status: "unavailable",
       })
