@@ -1,7 +1,7 @@
 # 54: Approved media on profiles with credit and allowed-use checks
 
 **Priority:** P0 · **Milestone:** D · Shop participation · **Size:** M
-**Status:** ready-for-agent
+**Status:** in-progress
 **Blocked by:** 09 (Shop profile), 50 (Media upload and moderation)
 **Sources:** FR-016 (credit, `allowed_uses` checked on every render path, alt text) · docs/03 (expired rights disabled quickly, caches invalidated) · docs/05 (copyright takedown) · D-025 profile design
 
@@ -29,3 +29,9 @@
 
 ## Comments
 - **Hand-off from ticket 50 (Claude, 2026-11-13):** approved images are in `media_assets` (status `approved`, `allowed_uses`, alt text, credit) with their file in the media store's public area (`lib/media/store.ts`, local only: D-067). This ticket picks the production store and its public delivery with the owner (no provider is provisioned; never the tile bucket). The render path must show only `approved` rows whose `allowed_uses` holds `profile`, with their alt text and credit, and must not show text `public.is_erased` refuses for the listing (an erasure after approval does not yet rewrite a stored image's text). A withdrawal deletes the record and both files; refresh the profile's cache tags then (`publicTags`).
+- **Implemented (Claude, 2026-11-14, lane `t54-profile-media`); store and delivery in ADR-0011 (proposed):**
+  - **Rights on every render path:** migration 0039's `public_shop_media` (the profile) and `public_media_file` (the file route): an image shows only when approved, allowed on the profile, its alt text, rights holder and licence recorded, its listing published, and none of its shown text (alt, credit, holder) erased since the approval. Security definer, owned by `media_keeper`; the public role executes the two functions only (no table, no `is_erased` oracle); pgTAP allowlist updated. Share images and press use stay ticket 63's (their render paths read nothing of this).
+  - **Optimised images:** an approval writes WebP derivatives at 480 and 960 px (never wider than the original); the profile's Photos card uses them with `srcset`, `sizes`, width and height, alt text and the credit (the credit line, or "© {rights holder}", Claude's draft copy); otherwise the branded placeholder.
+  - **Takedown:** "Take down" on the listing's admin page (a confirmation; media_withdraw checks the stepped-up session) deletes the record, the original and the derivatives in one transaction and expires the listing's cache tags; `/media/[file]` asks the database on each request, so delivery stops at once, shared caches within five minutes (`s-maxage=300`).
+  - **Evidence:** `tests/integration/media.test.ts` "S6" (D23: incomplete rights, other uses, a waiting image, a draft listing never show; a credit line and an erased credit; derivatives without metadata; the route's names and headers; takedown deletes everything and the route answers 404): 24 passed. `tests/e2e/media-publishing.spec.ts` (D23 demo: two approvals through the queue, only the profile-allowed image on the profile with its credit, axe, the editor's takedown, the profile and the route drop it). `pnpm test:db` PASS.
+  - **Blocked (credentials):** the R2 driver behind `lib/media/store.ts` and production uploads wait for the authorised Cloudflare account (D-067); nothing is provisioned.
