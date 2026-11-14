@@ -24,6 +24,7 @@ import {
   renameListing,
   setPrecision,
   STATUS_CHANGE,
+  reviewRepublication,
 } from "@/lib/listings"
 import {
   ownershipEndedByEditorMail,
@@ -274,4 +275,27 @@ export async function capabilityAction(form: FormData) {
   // A check the database refuses as invalid names what to fix: the evidence link or the note.
   const error = p.kind === "check" && outcome === "invalid" ? "evidence" : outcome
   redirect(`/admin/listings/${changed}?${outcome === "done" ? `done=${done}` : `error=${error}`}`)
+}
+
+/**
+ * D-068 (owner, 2026-11-13): an admin's documented review that republishing a listing removed at someone's request is
+ * permissible. It publishes nothing; the database checks the admin role and the stepped-up session, and records the
+ * review with its reason (staff only).
+ */
+export async function reviewRepublicationAction(form: FormData) {
+  const { access, user, sessionToken } = await staffSession()
+  if (access.status !== "allowed" || !user || !sessionToken) redirect("/admin")
+  const shop = z.uuid().safeParse(form.get("shop")).data
+  if (!shop) redirect("/admin/listings")
+  const why = z.string().trim().min(20).max(1000).safeParse(form.get("reason"))
+  if (!why.success) redirect(`/admin/listings/${shop}?error=reviewInvalid`)
+  const result = await reviewRepublication(
+    appDb(),
+    { userId: user.id, sessionToken },
+    shop,
+    why.data,
+  )
+  if (result === "refused") redirect(`/admin/listings/${shop}?error=refused`)
+  if (result === "invalid") redirect(`/admin/listings/${shop}?error=reviewInvalid`)
+  redirect(`/admin/listings/${shop}?${result === "done" ? "done=reviewed" : "error=reviewNone"}`)
 }

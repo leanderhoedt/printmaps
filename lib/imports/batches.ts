@@ -18,7 +18,8 @@ import { autoMapping, readFile, readRows, type ImportSource } from "./rows"
  * would refuse, with the reason. Ticket 95: a row that may repeat a listing or an earlier row is imported only with
  * the editor's decision on what it is, made on what the preview showed; an approval sent twice is applied once.
  */
-export type SkipReason = "place" | "postal" | "point" | "refused" | "duplicate" | "stale"
+export type SkipReason =
+  "place" | "postal" | "point" | "refused" | "duplicate" | "stale" | "privacy_removed" // D-068: it may be a listing removed at someone's request
 /**
  * What an editor says a possible duplicate is, and what they saw (the preview row's `seen`); a skipped row stays
  * skipped even when nothing matches it any more.

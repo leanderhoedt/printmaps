@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures"
+import { expectAccessible } from "./helpers"
 import { mailedText, ownClientIp, signInByMail } from "./mail"
 import { enrol, staffAccounts } from "./staff"
 
@@ -76,4 +77,28 @@ test("scenario 15: a request without an account, temporary suppression, the neve
   expect(notice).toContain(REASON)
   expect(notice).not.toContain("registry") // never the internal note (FR-052.4)
   expect((await request.get(`/shops/${SLUG}`)).status()).toBe(404)
+
+  // D-068: the listing's page offers no restore; only an admin's documented review lets an editor restore it.
+  await page.goto(`/admin/listings/${shop}`)
+  await expect(page.getByRole("heading", { name: "Removed at someone’s request" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Restore", exact: true })).toHaveCount(0)
+  await expect(page.getByText("Only an admin can record the review")).toBeVisible()
+  await expectAccessible(page)
+  await admin.query(
+    "insert into public.role_assignments (user_id, role, granted_by) values ($1, 'admin', 'e2e')",
+    [editor.id],
+  )
+  await page.reload()
+  await page
+    .getByLabel("Why republishing is permissible (admins only)")
+    .fill("The requester withdrew the request in writing")
+  await page.getByRole("button", { name: "Record the review" }).click()
+  await expect(page.getByRole("status")).toHaveText(
+    "Review recorded. An editor may now restore the listing; erased details stay off it.",
+  )
+  expect((await request.get(`/shops/${SLUG}`)).status()).toBe(404) // a review publishes nothing
+  await page.locator("#status-reason").fill("Republished after the admin's review")
+  await page.getByRole("button", { name: "Restore", exact: true }).click()
+  await expect(page.getByRole("status")).toHaveText("Restored. The listing is public again.")
+  expect((await request.get(`/shops/${SLUG}`)).status()).toBe(200) // the cached 404 is gone at once
 })

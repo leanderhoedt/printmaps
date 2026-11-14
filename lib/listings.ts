@@ -14,8 +14,13 @@ export type ListingStatus = Enum<"listing_status">
 export type Precision = Enum<"location_precision">
 /** The staff member acting, and their Better Auth session's token, which the database checks (never sent anywhere). */
 export type Actor = { userId: string; sessionToken: string }
-/** done; conflict: someone changed it first; invalid: no such change, or a reason out of bounds; refused: not staff. */
-export type Outcome = "done" | "conflict" | "invalid" | "refused"
+/**
+ * done; conflict: someone changed it first; invalid: no such change, or a reason out of bounds; refused: not staff;
+ * privacy_removed: an approved privacy removal locks it until an admin's review (D-068); removal_open: a removal or
+ * privacy request about it waits for its decision.
+ */
+export type Outcome =
+  "done" | "conflict" | "invalid" | "refused" | "privacy_removed" | "removal_open"
 
 /**
  * The one status change each status allows (the database holds the same table and decides): a draft or pending
@@ -59,7 +64,10 @@ export function refusal(error: unknown): "refused" | "invalid" {
 
 async function outcome(run: Promise<{ rows: { outcome: string }[] }>): Promise<Outcome> {
   try {
-    return (await run).rows[0]!.outcome === "done" ? "done" : "conflict"
+    const answer = (await run).rows[0]!.outcome
+    return answer === "done" || answer === "privacy_removed" || answer === "removal_open"
+      ? answer
+      : "conflict"
   } catch (error) {
     return refusal(error)
   }
@@ -280,3 +288,36 @@ export async function liveNotices(
 
 /** The cache tags a change to this listing expires: its profile, and every slug lookup and list (ADR-0007 §3). */
 export const publicTags = (shop: string) => [shopTag(shop), SHOPS_LIST_TAG, SITEMAP_TAG]
+
+/**
+ * D-068: a listing's privacy lock for its admin page: "removed" (an approved privacy removal, until an admin's review),
+ * "open" (a removal or privacy request waits), or null. Null as well when the session is refused.
+ */
+export async function privacyState(db: Db, actor: Actor, shop: string) {
+  try {
+    const { rows } = await db.query<{ lock: "removed" | "open" | null }>(
+      "select public.listing_privacy_state($1, $2, $3) as lock",
+      [actor.userId, actor.sessionToken, shop],
+    )
+    return rows[0]!.lock
+  } catch (error) {
+    refusal(error)
+    return null
+  }
+}
+
+/**
+ * D-068: an admin's documented review that republishing a privacy-removed listing is permissible (a reason of 20 to
+ * 1,000 characters). It publishes nothing; an editor restores the listing afterwards. "none": nothing locked it.
+ */
+export async function reviewRepublication(db: Db, actor: Actor, shop: string, reason: string) {
+  try {
+    const { rows } = await db.query<{ n: number }>(
+      "select public.review_republication($1, $2, $3, $4) as n",
+      [actor.userId, actor.sessionToken, shop, reason],
+    )
+    return rows[0]!.n > 0 ? ("done" as const) : ("none" as const)
+  } catch (error) {
+    return refusal(error)
+  }
+}

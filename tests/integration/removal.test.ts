@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
-import { changeStatus } from "../../lib/listings"
+import { changeStatus, reviewRepublication } from "../../lib/listings"
 import { FakeTransport } from "../../lib/mail/transport"
 import {
   decideReport,
@@ -174,7 +174,20 @@ describe("a removal or privacy request", () => {
       changed: true,
     })
     expect(await isPublishedSlug(SLUG)).toBe(false)
-    await changeStatus(app, editor, SHOP, "suppressed", "Test: published again") // for the next case
+    // D-068: an approved removal is not restored by the ordinary action; an admin's documented review comes first.
+    expect(await changeStatus(app, editor, SHOP, "suppressed", "Test: published again")).toBe(
+      "privacy_removed",
+    )
+    const admin = await staffAccount(db, run, "admin")
+    expect(await reviewRepublication(app, editor, SHOP, "An editor may not review this")).toBe(
+      "refused",
+    )
+    expect(
+      await reviewRepublication(app, admin, SHOP, "Test: the requester withdrew in writing"),
+    ).toBe("done")
+    expect(await changeStatus(app, editor, SHOP, "suppressed", "Test: published again")).toBe(
+      "done",
+    )
   })
 
   it("never restores a listing that something else hid", async () => {

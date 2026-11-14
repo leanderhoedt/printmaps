@@ -19,13 +19,19 @@ import { staffCapabilities, staffCapabilityProposals } from "@/lib/capability-up
 import { staffOwners } from "@/lib/claims"
 import { getFacetOptions } from "@/lib/discovery/facets"
 import { filterIds, FACETS } from "@/lib/discovery/query"
-import { isChangeable, MERGEABLE, STATUS_CHANGE, staffListings } from "@/lib/listings"
+import { isChangeable, MERGEABLE, privacyState, STATUS_CHANGE, staffListings } from "@/lib/listings"
 import { mediaStoreAvailable } from "@/lib/media/store"
 import { format, messages } from "@/lib/messages"
 import { backLink, band, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
-import { capabilityAction, changeListing, changeOwnershipAction, curateListing } from "../actions"
+import {
+  capabilityAction,
+  changeListing,
+  changeOwnershipAction,
+  curateListing,
+  reviewRepublicationAction,
+} from "../actions"
 
 // Ticket 25 (FR-019, FR-034, FR-035, FR-048): one listing's status and map precision, and the change each allows, with
 // a required reason; suppressing asks for confirmation (COMPONENT-STATES §1 Danger). The forms post to one Server Action
@@ -60,15 +66,16 @@ export default async function ListingPage({
   params,
   searchParams,
 }: PageProps<"/admin/listings/[id]">) {
-  const { actor } = await staffPage()
+  const { actor, access } = await staffPage()
   const id = z.uuid().safeParse((await params).id).data
   if (!id) notFound()
-  const [listings, owners, capabilities, proposals, facets] = await Promise.all([
+  const [listings, owners, capabilities, proposals, facets, lock] = await Promise.all([
     staffListings(appDb(), actor),
     staffOwners(appDb(), actor, id),
     staffCapabilities(appDb(), actor, id),
     staffCapabilityProposals(appDb(), actor),
     getFacetOptions(),
+    privacyState(appDb(), actor, id), // D-068
   ])
   if (!listings || !owners || !capabilities || !proposals) redirect("/admin/mfa")
   // Ticket 51: every term's label, for the changes an owner proposes (active ones; a listed one keeps its own).
@@ -87,7 +94,9 @@ export default async function ListingPage({
     typeof query.error === "string" && Object.hasOwn(m.errors, query.error) ? query.error : null
   const notice =
     typeof query.notice === "string" && Object.hasOwn(m.notice, query.notice) ? query.notice : null
-  const change = isChangeable(listing.status) ? STATUS_CHANGE[listing.status] : null
+  // D-068: a listing removed at someone's request, or with a request waiting, is not restored by the ordinary action.
+  const locked = lock !== null && listing.status === "suppressed"
+  const change = isChangeable(listing.status) && !locked ? STATUS_CHANGE[listing.status] : null
   const action = change && {
     label: m[change],
     help: change === "restore" && listing.archivedAt ? m.restoreClosedHelp : m[`${change}Help`],
@@ -137,6 +146,39 @@ export default async function ListingPage({
       ) : null}
 
       <div className="mt-10 grid max-w-reading gap-8">
+        {locked ? (
+          <section aria-labelledby="privacy-title" className={cn(panel, "p-6")}>
+            <h2 id="privacy-title" className="t-h3">
+              {lock === "removed" ? m.privacyTitle : m.statusTitle}
+            </h2>
+            <p className="mt-2">{lock === "removed" ? m.privacyRemovedBody : m.privacyOpenBody}</p>
+            {lock === "removed" && access.roles.includes("admin") ? (
+              <form action={reviewRepublicationAction} className="mt-5 grid gap-3">
+                <input type="hidden" name="shop" value={listing.id} />
+                <Label htmlFor="review-reason">{m.reviewLabel}</Label>
+                <p id="review-hint" className="text-(length:--fs-small) text-muted-foreground">
+                  {m.reviewHint}
+                </p>
+                <Textarea
+                  id="review-reason"
+                  name="reason"
+                  required
+                  minLength={20}
+                  maxLength={1000}
+                  rows={3}
+                  aria-describedby="review-hint"
+                />
+                <Button type="submit" variant="secondary" className="justify-self-start">
+                  {m.reviewSubmit}
+                </Button>
+              </form>
+            ) : lock === "removed" ? (
+              <p className="mt-2 text-(length:--fs-small) text-muted-foreground">
+                {m.reviewAdminsOnly}
+              </p>
+            ) : null}
+          </section>
+        ) : null}
         {action ? (
           <section aria-labelledby="status-title" className={cn(panel, "p-6")}>
             <h2 id="status-title" className="t-h3">
