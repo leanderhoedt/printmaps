@@ -67,7 +67,7 @@ export function ShopCard({
           </p>
         ) : null}
         {shop.capabilities.length ? (
-          <ul className="mt-3 grid gap-1.5 text-(length:--fs-small)">
+          <ul data-capabilities className="mt-3 grid gap-1.5 text-(length:--fs-small)">
             {shop.capabilities.map((c) => (
               <li key={c.id}>
                 <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">

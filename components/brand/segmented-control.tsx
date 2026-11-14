@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils"
 
 /*
  * Segmented control (COMPONENT-STATES §2, e.g. "Show results as": Map | List): a group of aria-pressed buttons built from the
- * shadcn Toggle. Exactly one option is pressed; pressing the pressed one keeps it. No tablist semantics.
+ * shadcn Toggle. One option is pressed, or none (the landscape split view shows both, COMPONENT-STATES §2); what pressing the
+ * pressed one does is the caller's. No tablist semantics.
  * Name the group with aria-label or aria-labelledby.
  */
 type Option<T extends string> = { value: T; label: React.ReactNode }
@@ -20,7 +21,8 @@ export function SegmentedControl<T extends string>({
   ...props
 }: Omit<React.ComponentProps<"div">, "onChange"> & {
   options: readonly Option<T>[]
-  value: T
+  /** Null: none is pressed. */
+  value: T | null
   onValueChange: (value: T) => void
 }) {
   return (

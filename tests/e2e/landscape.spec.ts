@@ -1,0 +1,199 @@
+import type { Locator, Page } from "@playwright/test"
+
+import { expect, test } from "./fixtures"
+import { expectAccessible, expectNoOverflow, JOURNEY } from "./helpers"
+
+// Ticket 34 (FR-005, D-031; COMPONENT-STATES §3a; TEST-SEAMS J10 landscape): landscape phones get the side panel on the
+// left and the live map on the right, as the validated prototype. One project per engine runs it (the viewports are set
+// here); screenshots go to docs/review/evidence/34-landscape/ in the evidence run.
+const EXPLORE = "/explore?place=ghent"
+const SPLIT = [
+  [844, 390],
+  [667, 375],
+  [740, 360],
+] as const
+const CHROME = [
+  [844, 340],
+  [667, 325],
+  [740, 304],
+  [568, 270],
+] as const
+
+const shell = (page: Page) => page.locator(".results-shell")
+const box = async (l: Locator) => (await l.boundingBox())!
+const overlaps = (
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number },
+) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+
+async function open(page: Page, width: number, height: number, url = EXPLORE) {
+  await page.setViewportSize({ width, height })
+  await page.goto(url)
+  await expect(page.locator(".atlas-map")).toHaveAttribute("data-state", "ready", {
+    timeout: 15_000,
+  })
+}
+
+test.describe("landscape side panel", () => {
+  test.beforeEach(({}, info) => {
+    test.skip(
+      !["1440x900-light", "1440x900-dark", "webkit-iphone-13"].includes(info.project.name),
+      "the landscape viewports are set here: once per engine and theme",
+    )
+  })
+
+  for (const [w, h] of SPLIT)
+    test(
+      `${w}×${h}: the panel and the map side by side, the map at least 60%, nothing overlapping`,
+      JOURNEY,
+      async ({ page }, info) => {
+        await open(page, w, h)
+        await expect(shell(page)).toHaveAttribute("data-land", "")
+        await expect(shell(page)).toHaveAttribute("data-view", "both")
+        const list = await box(page.locator("[data-shell-list]"))
+        const map = await box(page.locator("[data-shell-map]"))
+        expect(list.width).toBeGreaterThanOrEqual(247)
+        expect(list.width).toBeLessThanOrEqual(321)
+        expect(map.width / w).toBeGreaterThanOrEqual(0.6)
+        // The search row heads the panel; Filters and the switch sit on the map beside it, clear of the zoom.
+        const search = await box(
+          page.locator("[data-explore-search] input:not([type=hidden])").first(),
+        )
+        const filters = await box(page.locator("[data-filters-trigger]"))
+        const views = await box(page.locator("[data-view-switch]"))
+        const zoom = await box(page.locator(".maplibregl-ctrl-group").first())
+        expect(search.x + search.width).toBeLessThanOrEqual(list.x + list.width + 1)
+        for (const [a, b] of [
+          [search, filters],
+          [filters, views],
+          [views, zoom],
+          [filters, zoom],
+        ] as const)
+          expect(overlaps(a, b)).toBe(false)
+        expect(filters.x).toBeGreaterThanOrEqual(map.x)
+        // The first card shows its first capability with its evidence label.
+        const card = page.locator("[data-shop-card]").first()
+        await expect(card.locator("[data-capabilities] > li").first()).toBeVisible()
+        await expect(
+          card.locator("[data-capabilities] > li").first().locator(".t-label"),
+        ).toBeVisible()
+        // Scrolling the panel never pans the map.
+        const before = page.url()
+        if (info.project.name === "webkit-iphone-13")
+          // Mobile WebKit has no wheel: the panel scrolls as a touch would move it.
+          await page.locator("[data-shell-list]").evaluate((el) => el.scrollBy(0, 400))
+        else {
+          await page.mouse.move(list.x + list.width / 2, list.y + list.height / 2)
+          await page.mouse.wheel(0, 400)
+        }
+        await page.waitForTimeout(600)
+        expect(page.url()).toBe(before)
+        await expectNoOverflow(page)
+        if (info.project.name !== "webkit-iphone-13") await expectAccessible(page)
+        if (process.env.LANDSCAPE_EVIDENCE && info.project.name.startsWith("1440"))
+          await page.screenshot({
+            path: `docs/review/evidence/34-landscape/explore-${w}x${h}-${info.project.name.endsWith("dark") ? "dark" : "light"}.png`,
+          })
+      },
+    )
+
+  for (const [w, h] of CHROME)
+    test(`${w}×${h} (browser chrome): the full map, Map | List between full views, never "0 shops"`, async ({
+      page,
+    }) => {
+      await open(page, w, h)
+      await expect(shell(page)).toHaveAttribute("data-view", "map")
+      await expect(page.locator("[data-shell-head] [role=status]").first()).not.toContainText(/^0 /)
+      await page.getByRole("button", { name: "List", exact: true }).click()
+      await expect(shell(page)).toHaveAttribute("data-view", "list")
+      await expect(page.locator("[data-shop-card]").first()).toBeVisible()
+      await page.getByRole("button", { name: "Map", exact: true }).click()
+      await expect(shell(page)).toHaveAttribute("data-view", "map")
+    })
+
+  test("Map | List expands either side and returns to both; the list view is in the link", async ({
+    page,
+  }, info) => {
+    await open(page, 844, 390)
+    const views = page.locator("[data-view-switch]")
+    await expect(views.getByRole("button", { pressed: true })).toHaveCount(0) // both show
+    await views.getByRole("button", { name: "List", exact: true }).click()
+    await expect(shell(page)).toHaveAttribute("data-view", "list")
+    await expect(page).toHaveURL(/view=list/)
+    await expect(page.locator("[data-shell-map]")).toBeHidden()
+    if (info.project.name !== "webkit-iphone-13") await expectAccessible(page)
+    if (process.env.LANDSCAPE_EVIDENCE && info.project.name === "1440x900-light")
+      await page.screenshot({ path: "docs/review/evidence/34-landscape/explore-844x390-list.png" })
+    await views.getByRole("button", { name: "List", exact: true }).click()
+    await expect(shell(page)).toHaveAttribute("data-view", "both")
+    await expect(page).not.toHaveURL(/view=list/)
+    await views.getByRole("button", { name: "Map", exact: true }).click()
+    await expect(shell(page)).toHaveAttribute("data-view", "map")
+    await expect(page.locator("[data-shell-list]")).toHaveCSS("clip-path", "inset(50%)")
+  })
+
+  test("with 47/47/21 safe-area insets the controls, the logo and the Filters sheet stay clear", async ({
+    page,
+  }) => {
+    await open(page, 844, 390)
+    await page.evaluate(() => {
+      const root = document.documentElement.style
+      root.setProperty("--inset-l", "47px")
+      root.setProperty("--inset-r", "47px")
+      root.setProperty("--inset-b", "21px")
+    })
+    await page.waitForTimeout(300)
+    const w = 844
+    for (const selector of [
+      ".site-header a[href='/']",
+      "[data-explore-search] input:not([type=hidden])",
+      "[data-shell-list] [data-shop-card]",
+    ]) {
+      const b = await box(page.locator(selector).first())
+      expect(b.x, selector).toBeGreaterThanOrEqual(47)
+    }
+    for (const selector of [".maplibregl-ctrl-group", ".maplibregl-ctrl-attrib"]) {
+      const b = await box(page.locator(selector).first())
+      expect(b.x + b.width, selector).toBeLessThanOrEqual(w - 47 + 1)
+    }
+    await page.locator("[data-filters-trigger]").click()
+    const sheet = await box(page.locator('[data-slot="sheet-content"] h2').first())
+    expect(sheet.x).toBeGreaterThanOrEqual(47)
+  })
+
+  test(
+    "rotating keeps the same map, the search, the filters and the selection",
+    JOURNEY,
+    async ({ page }) => {
+      await open(page, 390, 844, `${EXPLORE}&process=offset`)
+      const instance = await page.locator("[data-instance]").getAttribute("data-instance")
+      const marker = page.locator(".map-marker:visible").first()
+      await marker.click()
+      await expect(page).toHaveURL(/select=/)
+      const selected = new URL(page.url()).searchParams.get("select")
+      await page.setViewportSize({ width: 844, height: 390 })
+      await expect(shell(page)).toHaveAttribute("data-land", "")
+      await expect(page.locator("[data-instance]")).toHaveAttribute("data-instance", instance!)
+      const url = new URL(page.url())
+      expect(url.searchParams.get("place")).toBe("ghent")
+      expect(url.searchParams.get("process")).toBe("offset")
+      expect(url.searchParams.get("select")).toBe(selected)
+      await page.setViewportSize({ width: 390, height: 844 })
+      await expect(shell(page)).toHaveAttribute("data-snap", /half|peek|full/)
+      await expect(page.locator("[data-instance]")).toHaveAttribute("data-instance", instance!)
+    },
+  )
+
+  test("tablets keep the tablet layout, without overlaps, in portrait and landscape", async ({
+    page,
+  }) => {
+    for (const [w, h] of [
+      [768, 1024],
+      [1024, 768],
+    ] as const) {
+      await open(page, w, h)
+      await expect(shell(page)).not.toHaveAttribute("data-land", "")
+      await expectNoOverflow(page)
+    }
+  })
+})

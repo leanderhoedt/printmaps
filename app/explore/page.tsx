@@ -266,8 +266,34 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
           : m.sortNote
       ).replace("{anchor}", m.anchor.replace("{place}", anchor.name_en))
 
+  /** The widened-scope note and the sort: in the results' head, or after the cards in the landscape panel. */
+  const widenAndSort = (sortId: string) => (
+    <>
+      {widen ? (
+        <p className="mt-1 t-caption">
+          {widen.more}{" "}
+          <Link href={widen.href} className={cn("text-link", underlineLink)}>
+            {widen.label}
+          </Link>
+        </p>
+      ) : null}
+      <div className="mt-3">
+        <SortForm
+          id={sortId}
+          sort={search.sort}
+          hasPlace={Boolean(parsed.query.place)}
+          keep={[
+            ...new URLSearchParams(
+              serializeQuery({ ...parsed.query, sort: undefined, cursor: undefined }),
+            ),
+          ]}
+        />
+      </div>
+    </>
+  )
+
   return (
-    <main id="main" className="page-container flex-1 pt-3 pb-12 md:py-16">
+    <main id="main" className="explore-main page-container flex-1 pt-3 pb-12 md:py-16">
       {/* Ticket 44: a search (its place, never sent, scopes the count; text is never sent either) and each facet it
       filters by. */}
       <ActivityBeacon
@@ -285,21 +311,37 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
       />
       {/* Ticket 28: phones open on the map, so the introduction gives way to one row of search and Filters; ticket 90:
       on every width once a search is active. The heading stays for screen readers. */}
-      <p className={cn("t-label text-muted-foreground max-md:hidden", searching && "hidden")}>
+      <p
+        className={cn(
+          "t-label text-muted-foreground max-md:hidden land:hidden",
+          searching && "hidden",
+        )}
+      >
         {m.eyebrow}
       </p>
-      <h1 className={cn("t-h1 mt-4 max-md:sr-only", searching && "sr-only")}>{m.title}</h1>
-      <p className={cn("t-lede mt-4 max-w-reading max-md:hidden", searching && "hidden")}>
+      <h1 className={cn("t-h1 mt-4 max-md:sr-only land:sr-only", searching && "sr-only")}>
+        {m.title}
+      </h1>
+      <p
+        className={cn("t-lede mt-4 max-w-reading max-md:hidden land:hidden", searching && "hidden")}
+      >
         {m.lede}
       </p>
-      <div className="max-md:flex max-md:flex-wrap max-md:items-end max-md:gap-x-2 max-md:gap-y-3">
+      {/* Ticket 34: in landscape this row heads the results panel (globals.css). */}
+      <div
+        data-explore-search
+        className="max-md:flex max-md:flex-wrap max-md:items-end max-md:gap-x-2 max-md:gap-y-3 land:flex land:items-end land:gap-x-2"
+      >
         <SearchForm
           // A new search starts the box again from what the link searches, idle.
           key={exploreHref({ ...parsed.query, cursor: undefined })}
           value={q ?? anchor?.name_en ?? parsed.placeInput ?? ""}
-          className={cn("max-md:mt-0 max-md:min-w-0 max-md:flex-1", searching && "mt-0")}
+          className={cn(
+            "max-md:mt-0 max-md:min-w-0 max-md:flex-1 land:mt-0 land:min-w-0 land:flex-1",
+            searching && "mt-0",
+          )}
         />
-        <div className="mt-6 grid gap-3 max-md:contents">
+        <div className="mt-6 grid gap-3 max-md:contents land:contents">
           <FilterForm
             // A new search is a new form: removing a pill, Clear all, Back or a wider scope always shows the link's
             // filters and its count.
@@ -311,7 +353,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
             total={total}
           />
           {pills.length ? (
-            <div className="grid gap-2 max-md:basis-full">
+            <div data-filters-pills className="grid gap-2 max-md:basis-full">
               <ul aria-label={m.filters.applied} className="flex flex-wrap items-center gap-2">
                 {pills.map((pill) => (
                   <li key={pill.href} className={appliedPill}>
@@ -403,28 +445,11 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                         {note.after}
                       </p>
                     ))}
-                    {widen ? (
-                      <p className="mt-1 t-caption">
-                        {widen.more}{" "}
-                        <Link href={widen.href} className={cn("text-link", underlineLink)}>
-                          {widen.label}
-                        </Link>
-                      </p>
-                    ) : null}
-                    <div className="mt-3">
-                      <SortForm
-                        sort={search.sort}
-                        hasPlace={Boolean(parsed.query.place)}
-                        keep={[
-                          ...new URLSearchParams(
-                            serializeQuery({ ...parsed.query, sort: undefined, cursor: undefined }),
-                          ),
-                        ]}
-                      />
-                    </div>
+                    {/* Landscape phones (ticket 34): the panel's head is the count; these follow the cards. */}
+                    <div className="land:hidden">{widenAndSort("sort")}</div>
                     {/* Phones put these after the cards, so the sheet shows the first card (COMPONENT-STATES §3a). The
                     note stays in the header elsewhere (COPY §5: never by payment, beside the results). */}
-                    <div className="mt-2 max-md:hidden">
+                    <div className="mt-2 max-md:hidden land:hidden">
                       <p className="max-w-reading t-caption">
                         {sortNote}{" "}
                         <Link
@@ -473,9 +498,10 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                         <NoResults {...clear} />
                       )
                     ) : null}
-                    <ShownCards className="grid content-start gap-4 md:grid-cols-2 lg:grid-cols-1" />
+                    <ShownCards className="grid content-start gap-4 md:grid-cols-2 lg:grid-cols-1 land:grid-cols-1 land:gap-2" />
                     <MorePages />
-                    <div className="md:hidden">
+                    <div className="hidden land:block">{widenAndSort("sort-landscape")}</div>
+                    <div className="md:hidden land:block">
                       <p className="max-w-reading t-caption">
                         {sortNote}{" "}
                         <Link
@@ -494,9 +520,10 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                     <div
                       role="region"
                       aria-label={m.map.label}
+                      data-shell-map
                       className={cn(
                         mapFrame,
-                        "h-80 [grid-area:map] max-md:absolute max-md:inset-0 max-md:h-auto max-md:rounded-none max-md:border-0 md:h-96 lg:sticky lg:top-24 lg:h-[calc(100dvh-8rem)] lg:self-start",
+                        "h-80 [grid-area:map] sheet:absolute sheet:inset-0 sheet:h-auto sheet:rounded-none sheet:border-0 md:h-96 lg:sticky lg:top-24 lg:h-[calc(100dvh-8rem)] lg:self-start",
                       )}
                     >
                       {/* The static plate: shown at once, kept if the live map never loads. */}

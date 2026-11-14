@@ -55,7 +55,7 @@ export function SiteHeader({
 }) {
   const nav = { items, cta, label }
   return (
-    <header className="sticky top-0 z-(--z-header) border-b border-line bg-background/95 backdrop-blur-[10px]">
+    <header className="site-header sticky top-0 z-(--z-header) border-b border-line bg-background/95 backdrop-blur-[10px]">
       <div className="page-container flex min-h-[60px] items-center gap-6 md:min-h-[72px]">
         <Lockup />
         {items.length > 0 || cta ? (

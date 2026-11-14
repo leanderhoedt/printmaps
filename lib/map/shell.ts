@@ -1,8 +1,19 @@
 // The phone shell's contract between the results sheet (components/discovery/results-shell.tsx) and the live map
 // (components/discovery/atlas-map.tsx) and its slot (explore-map.tsx), ticket 28.
 
-/** Phones: the map-first shell with the results sheet (the md breakpoint, COMPONENT-STATES §3a). */
-export const PHONE = "(max-width: 767px)"
+/**
+ * Phones in portrait (below md, and not a short landscape screen): the map-first shell with the results sheet
+ * (COMPONENT-STATES §3a). The CSS variant `sheet:` is the same query (app/globals.css).
+ */
+export const PHONE =
+  "(max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 501px)"
+/**
+ * Landscape phones (D-031, ticket 34): landscape and at most 500px tall, whatever the width: the side panel beside the
+ * live map. The CSS variant `land:` is the same query.
+ */
+export const LANDSCAPE = "(orientation: landscape) and (max-height: 500px)"
+/** Either map-first shell: there the map fills the screen and the results always follow it. */
+export const MAP_FIRST = `${PHONE}, ${LANDSCAPE}`
 /** The results list's id: the handle controls it. */
 export const RESULTS_LIST = "results-list"
 /** Sent by the map when a marker is tapped, with the shop's id: the sheet rises to its card. */

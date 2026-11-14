@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { exploreHref, type Box, type DiscoveryQuery } from "@/lib/discovery/query"
 import { checkboxLabel } from "@/lib/field-control"
-import { PHONE } from "@/lib/map/shell"
+import { MAP_FIRST } from "@/lib/map/shell"
 import { MapSlot } from "@/components/discovery/map-slot"
 import { useShownMarkers } from "@/components/discovery/result-pages"
 import exploreMessages from "@/messages/en/explore.json"
@@ -36,7 +36,7 @@ export function ExploreMap({ query }: { query: DiscoveryQuery }) {
   const [follow, setFollow] = useState(true)
   const onMove = useCallback(
     (next: Box | null) => {
-      if (!follow && !window.matchMedia(PHONE).matches) return false
+      if (!follow && !window.matchMedia(MAP_FIRST).matches) return false
       const href = exploreHref({ ...query, cursor: undefined, bbox: next ?? undefined })
       if (href === exploreHref({ ...query, cursor: undefined })) return false
       router.push(href, { scroll: false })
@@ -51,7 +51,11 @@ export function ExploreMap({ query }: { query: DiscoveryQuery }) {
           <AtlasMap shops={shops} view={query.bbox} onState={onState} onMove={onMove} />
           {ready ? (
             <Label
-              className={cn(checkboxLabel, panel, "absolute top-4 left-4 z-10 px-3 max-md:hidden")}
+              className={cn(
+                checkboxLabel,
+                panel,
+                "absolute top-4 left-4 z-10 px-3 max-md:hidden land:hidden",
+              )}
             >
               <Checkbox checked={follow} onCheckedChange={(on) => setFollow(on === true)} />
               {m.followMap}

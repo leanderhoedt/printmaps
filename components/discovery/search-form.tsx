@@ -109,17 +109,25 @@ export function SearchForm({
       action="/explore"
       method="get"
       role="search"
-      className={cn("mt-8 grid max-w-reading gap-2", className)}
+      className={cn("mt-8 grid max-w-reading gap-2 land:gap-0", className)}
       onSubmit={() => setPending(true)}
     >
-      <Label htmlFor={id}>{landing?.label ?? m.searchLabel}</Label>
-      <div className={cn("flex flex-wrap gap-3", landing && "items-center")}>
+      {/* Landscape phones (D-031): one search row; the label stays for screen readers, the placeholder shows. */}
+      <Label htmlFor={id} className="land:sr-only">
+        {landing?.label ?? m.searchLabel}
+      </Label>
+      <div
+        className={cn(
+          "flex flex-wrap gap-3 land:flex-nowrap land:gap-2",
+          landing && "items-center",
+        )}
+      >
         {/* The box and its list only: cmdk's keys never reach the Search button. */}
         <Command
           shouldFilter={false}
           loop
           className={cn(
-            "min-w-0 flex-1 basis-60 max-md:basis-0",
+            "min-w-0 flex-1 basis-60 max-md:basis-0 land:basis-0",
             landing && "basis-full max-md:basis-full",
           )}
         >
@@ -202,13 +210,13 @@ export function SearchForm({
             <SearchIcon aria-hidden="true" />
           )}
           {/* Phones keep the field, Search and Filters on one row: the icon, with the word for screen readers. */}
-          <span className={cn(!landing && "max-md:sr-only")}>
+          <span className={cn(!landing && "max-md:sr-only", "land:sr-only")}>
             {pending ? m.searching : (landing?.submit ?? m.submit)}
           </span>
         </Button>
         {aside}
       </div>
-      <p role="status" className="t-caption min-h-5 max-md:sr-only">
+      <p role="status" className="t-caption min-h-5 max-md:sr-only land:sr-only">
         {pending
           ? m.pending
           : shown && suggestions.length

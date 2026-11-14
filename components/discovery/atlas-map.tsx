@@ -82,12 +82,14 @@ const CLUSTER_RADIUS = 52
  * In the phone shell (ticket 28) the results sheet covers the bottom at half (`sheet` px), the controls ride its edge and
  * the Map | List switch sits top left: the view is the map above the sheet at half, whatever its snap.
  */
-const paddingFor = (narrow: boolean, sheet = 0) =>
-  sheet
-    ? { top: 100, right: 64, bottom: sheet + 48, left: 40 } // the switch row, and a marker's body above its point
-    : narrow
-      ? { top: 40, right: 64, bottom: 136, left: 40 }
-      : { top: 104, right: 72, bottom: 48, left: 48 }
+const paddingFor = (narrow: boolean, sheet = 0, land = false) =>
+  land
+    ? { top: 64, right: 64, bottom: 52, left: 16 } // the landscape panel (ticket 34): the switch row, zoom and credit
+    : sheet
+      ? { top: 100, right: 64, bottom: sheet + 48, left: 40 } // the switch row, and a marker's body above its point
+      : narrow
+        ? { top: 40, right: 64, bottom: 136, left: 40 }
+        : { top: 104, right: 72, bottom: 48, left: 48 }
 type Padding = ReturnType<typeof paddingFor>
 /** The part of the map the controls leave clear, as the link holds a view. */
 function unobstructed(map: MapLibreMap, padding: Padding): Box {
@@ -301,12 +303,19 @@ export function AtlasMap({
     if (!root) return
     let map: MapLibreMap
     // The phone shell's sheet at half (results-shell.tsx sets it before the map loads); 0 elsewhere. The shell always
-    // has the narrow layout, whatever its width, so the credit never meets the zoom in the switch row.
-    const sheet = parseFloat(getComputedStyle(root).getPropertyValue(SHEET_HALF)) || 0
-    const narrow = root.clientWidth < NARROW_MAP || sheet > 0
-    const cover = parseFloat(getComputedStyle(root).getPropertyValue(COVER_LEFT)) || 0
-    const padding = paddingFor(narrow, sheet)
-    padding.left += cover
+    // has the narrow layout, whatever its width, so the credit never meets the zoom in the switch row. The landscape
+    // panel (ticket 34) sits beside the map, never over it. Measured again on a rotation, the map kept (§3a).
+    const shellOf = () => {
+      const sheet = parseFloat(getComputedStyle(root).getPropertyValue(SHEET_HALF)) || 0
+      const land = root.closest("[data-land]") !== null
+      // Landscape keeps the wide placements: zoom top right, the credit bottom right (as the D-031 prototype).
+      const narrow = !land && (root.clientWidth < NARROW_MAP || sheet > 0)
+      const padding = paddingFor(narrow, sheet, land)
+      padding.left += parseFloat(getComputedStyle(root).getPropertyValue(COVER_LEFT)) || 0
+      return { sheet, land, narrow, padding }
+    }
+    const shell = shellOf()
+    const { sheet, narrow, padding } = shell
     sheetNow.current = () => sheet
     insets.current = () => padding
     try {
@@ -326,7 +335,7 @@ export function AtlasMap({
         attributionControl: false,
         // The page scrolls past the map: Ctrl/⌘ + wheel or two fingers move it. Not in the phone shell, which fills the
         // screen: there one finger pans (COMPONENT-STATES §3a).
-        cooperativeGestures: !sheet,
+        cooperativeGestures: !sheet && !shell.land,
         dragRotate: false,
         pitchWithRotate: false,
         touchPitch: false,
@@ -345,6 +354,8 @@ export function AtlasMap({
       onState("failed")
       return
     }
+    // Which map this is, for the rotation test (ticket 34: the same instance across portrait and landscape).
+    root.dataset.instance = Math.random().toString(36).slice(2)
     if (!first.current.view) widen(map, first.current.shops, padding)
     map.touchZoomRotate.disableRotation()
     map.addControl(
@@ -420,11 +431,24 @@ export function AtlasMap({
     // Back and Forward bring the entry's own selection, not the one on screen.
     const onTraverse = () => (traversed.current = true)
     window.addEventListener("popstate", onTraverse)
+    // A rotation between the sheet and the landscape panel (ticket 34): the same map, its framing and gestures follow
+    // (one finger pans in either shell; elsewhere two fingers or Ctrl/⌘ + wheel).
+    const onResize = () => {
+      requestAnimationFrame(() => {
+        const next = shellOf()
+        sheetNow.current = () => next.sheet
+        insets.current = () => next.padding
+        if (next.sheet || next.land) map.cooperativeGestures.disable()
+        else map.cooperativeGestures.enable()
+      })
+    }
+    window.addEventListener("resize", onResize)
 
     return () => {
       abort.abort()
       scheme.removeEventListener("change", repaint)
       window.removeEventListener("popstate", onTraverse)
+      window.removeEventListener("resize", onResize)
       live.current = null
       fitted.current = false
       setLoaded(false)

@@ -29,6 +29,12 @@
   --breakpoint-2xl: 90rem; /* 1440px: DESIGN-TOKENS §4 */
 }
 
+/* The two map-first shells (COMPONENT-STATES §3a): `sheet:` portrait phones, with the results sheet (ticket 28);
+   `land:` landscape screens at most 500px tall, with the side panel (D-031, ticket 34). The same queries as
+   lib/map/shell.ts PHONE and LANDSCAPE: a short landscape phone below md is `land`, never `sheet`. */
+@custom-variant sheet (@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 501px));
+@custom-variant land (@media (orientation: landscape) and (max-height: 500px));
+
 /* ---------- Tailwind theme from brand tokens ---------- */
 @theme inline {
   /* Families: loaded by next/font in app/layout.tsx. sans = IBM Plex Sans (text), display = Space Grotesk. */
@@ -589,7 +595,7 @@ body:has([data-slot="dialog-content"][data-state="open"])
    and move with its snaps, never under it; at near-full, and at every snap on narrow or short screens (`data-compact`),
    the zoom joins the Map | List row over the map and the scale steps aside, so the credit stays readable. When the map
    cannot load, the sheet stands near-full under the "Map unavailable" note and the switch and handle step aside. */
-@media (max-width: 767px) {
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 501px) {
   .results-shell
     .atlas-map
     :is(.maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left, .map-credit) {
@@ -637,4 +643,159 @@ body:has([data-slot="dialog-content"][data-state="open"])
 }
 .atlas-map[data-state="loading"] .maplibregl-canvas {
   opacity: 0;
+}
+
+/* ---------- Landscape phones (D-031, ticket 34; COMPONENT-STATES §3a): the side panel ----------
+   As the validated prototype (docs/brand/validation/landing/landing.css): a compact results panel on the left,
+   clamp(248px, 34vw, 320px) plus the left safe-area inset, the live map on the right (at least 60% of the width at
+   667–844px); the search row heads the panel, Filters and the Map | List switch sit on the map beside it. Map | List
+   expands either view and the other press returns to both; when the panel cannot show the count and the first card down
+   to its capability, or the map would keep less than 150px, the shell opens the full map and the switch moves between
+   full views (results-shell.tsx sets `data-view`). The safe-area insets are variables so a test can emulate them. */
+:root {
+  --inset-l: env(safe-area-inset-left, 0px);
+  --inset-r: env(safe-area-inset-right, 0px);
+  --inset-b: env(safe-area-inset-bottom, 0px);
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --panel-w: clamp(248px, 34vw, 320px);
+    --panel-col: calc(var(--panel-w) + var(--inset-l));
+  }
+  [data-slot="sheet-content"] {
+    padding-inline: var(--inset-l) var(--inset-r); /* the Filters sheet clears the notch */
+  }
+  .site-header > .page-container {
+    min-height: 48px;
+    padding-inline: calc(16px + var(--inset-l)) calc(16px + var(--inset-r));
+  }
+  .explore-main:has(.results-shell[data-land]) {
+    position: relative;
+    padding-block: 0;
+  }
+  /* The search row heads the panel; Filters (its icon, named "Filters") rides the map beside it. */
+  .explore-main:has(.results-shell[data-land]) [data-explore-search] {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: calc(var(--z-map-controls) + 2);
+    width: var(--panel-col);
+    flex-wrap: nowrap;
+    margin: 0;
+    padding: 8px 8px 8px calc(8px + var(--inset-l));
+    background: var(--background);
+  }
+  .explore-main:has(.results-shell[data-land]) [data-explore-search] [data-filters-trigger] {
+    position: absolute;
+    top: 10px;
+    left: calc(100% + 12px);
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+    box-shadow: var(--e-1);
+  }
+  .explore-main:has(.results-shell[data-land]) [data-explore-search] [data-filters-label] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .explore-main:has(.results-shell[data-land]) [data-explore-search] [data-filters-pills] {
+    display: none; /* the Filters badge counts them; the sheet lists them */
+  }
+  .explore-main:has(.results-shell[data-land]) > section {
+    margin-top: 0;
+  }
+  .results-shell[data-land] {
+    display: grid;
+    grid-template-columns: var(--panel-col) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "head map"
+      "list map";
+    gap: 0;
+    height: var(--shell-h, calc(100dvh - 3rem));
+    margin-inline: calc(-1 * var(--margin));
+    overflow: hidden;
+  }
+  .results-shell[data-land] [data-sheet] {
+    display: contents;
+  }
+  .results-shell[data-land] [data-shell-head] {
+    grid-area: head;
+    padding: calc(var(--search-h, 64px) + 4px) 8px 4px calc(12px + var(--inset-l));
+    border-right: var(--bw-hair) solid var(--line);
+  }
+  .results-shell[data-land] [data-shell-list] {
+    grid-area: list;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px 8px calc(8px + var(--inset-b)) calc(8px + var(--inset-l));
+    border-right: var(--bw-hair) solid var(--line);
+  }
+  .results-shell[data-land] [data-shell-map] {
+    grid-area: map;
+    position: relative;
+    top: auto;
+    height: auto;
+    border-width: 0;
+    border-radius: 0;
+  }
+  .results-shell[data-land] [data-view-switch] {
+    position: absolute;
+    top: 10px;
+    left: calc(var(--panel-col) + 64px);
+    z-index: calc(var(--z-map-controls) + 1);
+  }
+  .results-shell[data-land] .atlas-map .maplibregl-ctrl-top-right {
+    right: var(--inset-r);
+  }
+  .results-shell[data-land] .atlas-map :is(.maplibregl-ctrl-bottom-right, .map-credit) {
+    right: var(--inset-r);
+    bottom: var(--inset-b);
+  }
+  .results-shell[data-land] .atlas-map .maplibregl-ctrl-scale {
+    display: none; /* the scale steps aside; the credit stays wherever the map placed it */
+  }
+  /* Compact cards in the split view: name and place one line each; the first capability keeps its evidence label
+     (FR-006) and a city-level shop its note (D-028). The full list shows whole cards. */
+  .results-shell[data-land][data-view="both"] [data-shop-card] {
+    padding: 10px;
+  }
+  .results-shell[data-land][data-view="both"] [data-shop-card] h3,
+  .results-shell[data-land][data-view="both"] [data-shop-card] h3 + p {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .results-shell[data-land][data-view="both"]
+    [data-shop-card]
+    [data-capabilities]
+    > li:nth-child(n + 2) {
+    display: none;
+  }
+  /* Map: the panel goes, its live count stays for screen readers; List: the panel covers the map, cards in columns. */
+  .results-shell[data-land][data-view="map"] {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+  .results-shell[data-land][data-view="map"] :is([data-shell-head], [data-shell-list]) {
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .results-shell[data-land][data-view="list"] {
+    grid-template-columns: minmax(0, 1fr) 0;
+  }
+  .results-shell[data-land][data-view="list"] [data-shell-map] {
+    visibility: hidden; /* kept, never made again (§3a) */
+  }
+  .results-shell[data-land][data-view="list"] [data-shell-list] [data-results] {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+  .results-shell[data-land][data-view="list"] [data-view-switch] {
+    left: auto;
+    right: calc(12px + var(--inset-r));
+  }
 }

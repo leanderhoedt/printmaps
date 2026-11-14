@@ -113,9 +113,9 @@ function PhoneFilters({
   return (
     <Sheet open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
       <SheetTrigger asChild>
-        <Button variant="secondary" className="justify-self-start">
+        <Button variant="secondary" className="justify-self-start" data-filters-trigger>
           <SlidersHorizontalIcon aria-hidden="true" />
-          {applied ? format(m.openCount, { n: applied }) : m.open}
+          <span data-filters-label>{applied ? format(m.openCount, { n: applied }) : m.open}</span>
         </Button>
       </SheetTrigger>
       <SheetContent side="bottom" className="flex h-dvh flex-col">
@@ -194,7 +194,7 @@ export function FilterForm({
         aria-label={m.title}
         className={cn(
           "flex flex-wrap items-start gap-3 max-md:basis-full",
-          hydrated && "max-md:hidden",
+          hydrated && "max-md:hidden land:hidden",
         )}
       >
         <HiddenFields fields={keep} />
@@ -224,7 +224,7 @@ export function FilterForm({
         <FilterHint className="basis-full t-caption" />
       </Form>
       {hydrated ? (
-        <div className="grid md:hidden">
+        <div className="grid md:hidden land:grid">
           <PhoneFilters facets={facets} query={query} keep={keep} applied={applied} total={total} />
         </div>
       ) : null}

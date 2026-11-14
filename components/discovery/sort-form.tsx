@@ -25,10 +25,13 @@ export function SortForm({
   sort,
   hasPlace,
   keep,
+  id = "sort",
 }: {
   sort: Sort
   hasPlace: boolean
   keep: [string, string][]
+  /** The select's id: a second copy on one page (the landscape panel's, ticket 34) needs its own. */
+  id?: string
 }) {
   // The visitor's choice shows while its page loads; whenever the link changes (to theirs, or by Back), the link decides.
   const [choice, setChoice] = useState({ link: sort, value: sort })
@@ -42,9 +45,9 @@ export function SortForm({
       className="flex flex-wrap items-center gap-2"
     >
       <HiddenFields fields={keep} />
-      <Label htmlFor="sort">{m.sortLabel}</Label>
+      <Label htmlFor={id}>{m.sortLabel}</Label>
       <NativeSelect
-        id="sort"
+        id={id}
         name="sort"
         size="sm"
         value={choice.value}

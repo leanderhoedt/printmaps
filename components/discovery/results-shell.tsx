@@ -13,6 +13,7 @@ import {
 import { SegmentedControl } from "@/components/brand/segmented-control"
 import type { DiscoveryQuery, View } from "@/lib/discovery/query"
 import {
+  LANDSCAPE,
   PHONE,
   replaceParam,
   RESULTS_LIST,
@@ -37,6 +38,12 @@ const messages = { explore: exploreMessages }
  * is never made again. The list scrolls without moving the map or the page. A marker tapped on the map raises the sheet
  * to at least half and brings its card to the top of the list. Without JavaScript phones get the plain list (the page's
  * <noscript> style), and when the map fails the sheet stands near-full under the "Map unavailable" note (globals.css).
+ *
+ * Landscape phones (D-031, ticket 34): the side panel instead, laid out by globals.css (`data-land`): the results on the
+ * left, the live map on the right, the same map instance as in portrait, so a rotation keeps the camera, the selection,
+ * the filters and the search. The Map | List switch expands either side, and pressing it again returns to both. When
+ * the panel cannot show the count and the first card down to its capability and provision, or the map would keep less
+ * than 150px clear, it opens the full map and the switch moves between full views (D-031 refinement 10).
  */
 const m = messages.explore
 const SNAPS = ["peek", "half", "full"] as const
@@ -63,11 +70,17 @@ export function sheetSnaps(stage: number, screen: number, first: FirstItem): Rec
   return { peek, half, full: Math.max(half, stage - STRIP) }
 }
 
-const onPhone = (change: () => void) => {
-  const media = window.matchMedia(PHONE)
+const watchMedia = (query: string) => (change: () => void) => {
+  const media = window.matchMedia(query)
   media.addEventListener("change", change)
   return () => media.removeEventListener("change", change)
 }
+const onPhone = watchMedia(PHONE)
+const onLand = watchMedia(LANDSCAPE)
+/** The landscape views: both sides (the split), the full map or the full list. */
+type LandView = "both" | "map" | "list"
+/** What the split needs, measured there and remembered for the full views (D-031 refinement 10). */
+const landDims = { head: 46, card: 100 }
 const noSubscription = () => () => {}
 const readKept = () => {
   try {
@@ -117,12 +130,30 @@ export function ResultsShell({
     () => window.matchMedia(PHONE).matches,
     () => false,
   )
+  const land = useSyncExternalStore(
+    onLand,
+    () => window.matchMedia(LANDSCAPE).matches,
+    () => false,
+  )
   // The view: the visitor's choice, else the link's, else the session's last (COMPONENT-STATES §3a).
   const kept = useSyncExternalStore(noSubscription, readKept, () => null)
   const [chosen, setChosen] = useState<Snap | null>(null)
-  const snap: Snap = chosen ?? (view === "list" || (!view && kept === "list") ? "full" : "half")
+  const listed = view === "list" || (!view && kept === "list")
+  const snap: Snap = chosen ?? (listed ? "full" : "half")
   const hasMap = Boolean(map)
   const shell = phone && hasMap
+  const split = land && hasMap
+  const [landChosen, setLandChosen] = useState<LandView | null>(null)
+  const [cramped, setCramped] = useState(false)
+  const wanted: LandView = landChosen ?? (listed ? "list" : "both")
+  const landView: LandView = cramped && wanted === "both" ? "map" : wanted
+  /** In landscape: pressing the side on show alone returns to both (unless there is no room for both). */
+  const chooseLand = (next: "map" | "list") => {
+    const target: LandView = landView === next && !cramped ? "both" : next
+    setLandChosen(target)
+    remember(target === "list" ? "list" : "map")
+    replaceParam("view", target === "list" ? "list" : null)
+  }
 
   /** Moves the sheet; at near-full the view is the list, in the link and the session. */
   const settle = (next: Snap) => {
@@ -135,16 +166,55 @@ export function ResultsShell({
   // a page) and a view restored from the session, the link gets the view on screen. The session keeps it too, a view a
   // link named included, so Show more and the next search keep it (ticket 91).
   useEffect(() => {
+    if (split) {
+      replaceParam("view", landView === "list" ? "list" : null)
+      return
+    }
     if (!shell) return
     replaceParam("view", snap === "full" ? "list" : null)
     remember(snap === "full" ? "list" : "map")
-  }, [query, shell, snap])
+  }, [query, shell, snap, split, landView])
 
   // Phones: the shell fills the screen below where it starts; the snaps follow its height and the first card.
   useLayoutEffect(() => {
     const el = stage.current!
     const media = window.matchMedia(PHONE)
+    const landMedia = window.matchMedia(LANDSCAPE)
+    const fitLand = () => {
+      const height = Math.max(
+        200,
+        window.innerHeight - (el.getBoundingClientRect().top + window.scrollY),
+      )
+      el.style.setProperty("--shell-h", `${height}px`)
+      const search = el.closest("main")?.querySelector<HTMLElement>("[data-explore-search]")
+      const searchH = search?.offsetHeight ?? 64
+      el.style.setProperty("--search-h", `${searchH}px`)
+      const box = listEl.current!
+      const insetB = Math.max(0, parseFloat(getComputedStyle(box).paddingBottom) - 8)
+      // Measured in the split panel (compact cards), kept for the full views.
+      if (el.dataset.view === "both") {
+        const head = el.querySelector<HTMLElement>("[data-shell-head]")
+        if (head) landDims.head = head.offsetHeight - searchH
+        const card = box.querySelector<HTMLElement>("[data-shop-card]")
+        const line = card?.querySelector("[data-capabilities] > li > :first-child")
+        if (card)
+          landDims.card = Math.round(
+            (line ?? card).getBoundingClientRect().bottom - card.getBoundingClientRect().top + 8,
+          )
+      }
+      // The map's clear height: what it frames markers into (atlas-map.tsx, the landscape padding): below the switch row
+      // (64px), above the credit (52px).
+      const mapBox = height - 64 - 52 - insetB
+      setCramped(height - searchH - landDims.head - 16 - insetB < landDims.card || mapBox < 150)
+    }
     const fit = () => {
+      if (landMedia.matches && hasMap) {
+        sizes.current = null
+        for (const name of ["--sheet-h", SHEET_HALF]) el.style.removeProperty(name)
+        fitLand()
+        return
+      }
+      el.style.removeProperty("--search-h")
       if (!media.matches || !hasMap) {
         sizes.current = null
         for (const name of ["--shell-h", "--sheet-h", SHEET_HALF]) el.style.removeProperty(name)
@@ -185,20 +255,22 @@ export function ResultsShell({
       watch.disconnect()
       window.removeEventListener("resize", fit)
     }
-    // Once per screen, not per search: the map frames each view with the same sheet (atlas-map.tsx).
-  }, [hasMap])
+    // Once per screen, not per search: the map frames each view with the same sheet (atlas-map.tsx). Again when the
+    // landscape panel arrives, which is measured in its split view.
+  }, [hasMap, split])
 
   useLayoutEffect(() => {
     const el = stage.current!
     if (shell && sizes.current) el.style.setProperty("--sheet-h", `${sizes.current[snap]}px`)
   }, [shell, snap])
 
-  // A marker tapped on the map (atlas-map.tsx): at least half, its card at the top of the list.
+  // A marker tapped on the map (atlas-map.tsx): at least half, its card at the top of the list (in landscape, the
+  // panel's list when it shows).
   useEffect(() => {
     const el = stage.current!
     const onSelect = (e: Event) => {
-      if (!el.dataset.snap) return
-      setChosen((c) => (c === "peek" ? "half" : c))
+      if (!el.dataset.snap && el.dataset.view !== "both") return
+      if (el.dataset.snap) setChosen((c) => (c === "peek" ? "half" : c))
       const box = listEl.current!
       const card = box.querySelector(
         `[data-shop-card="${CSS.escape(String((e as CustomEvent).detail))}"]`,
@@ -285,10 +357,13 @@ export function ResultsShell({
     <div
       ref={stage}
       data-snap={shell ? snap : undefined}
+      data-land={split ? "" : undefined}
+      data-view={split ? landView : undefined}
       className={cn(
         "results-shell grid gap-6 [grid-template-areas:'head'_'map'_'list'] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:[grid-template-areas:'head_map'_'list_map']",
         map &&
-          "max-md:relative max-md:-mx-(--margin) max-md:block max-md:h-[var(--shell-h,calc(100dvh-12rem))] max-md:overflow-hidden",
+          "sheet:relative sheet:-mx-(--margin) sheet:block sheet:h-[var(--shell-h,calc(100dvh-12rem))] sheet:overflow-hidden",
+        split && "relative",
       )}
     >
       {shell ? (
@@ -304,12 +379,26 @@ export function ResultsShell({
           className="absolute top-3 left-3 z-(--z-map-controls) shadow-e1"
         />
       ) : null}
+      {split ? (
+        // Positioned on the map beside the search row by globals.css; neither pressed while both show.
+        <SegmentedControl
+          data-view-switch
+          aria-label={m.viewLabel}
+          options={[
+            { value: "map", label: m.viewMap },
+            { value: "list", label: m.viewList },
+          ]}
+          value={landView === "both" ? null : landView}
+          onValueChange={chooseLand}
+          className="shadow-e1"
+        />
+      ) : null}
       <div
         data-sheet
         className={cn(
           "md:contents",
           map &&
-            "max-md:absolute max-md:inset-x-0 max-md:bottom-0 max-md:z-(--z-sheet) max-md:flex max-md:h-[var(--sheet-h,50%)] max-md:flex-col max-md:rounded-t-xl max-md:border-t max-md:border-line max-md:bg-background max-md:pb-[env(safe-area-inset-bottom)] max-md:shadow-e1 max-md:transition-[height] max-md:duration-(--t-base) max-md:ease-atlas in-data-dragging:transition-none",
+            "sheet:absolute sheet:inset-x-0 sheet:bottom-0 sheet:z-(--z-sheet) sheet:flex sheet:h-[var(--sheet-h,50%)] sheet:flex-col sheet:rounded-t-xl sheet:border-t sheet:border-line sheet:bg-background sheet:pb-[env(safe-area-inset-bottom)] sheet:shadow-e1 sheet:transition-[height] sheet:duration-(--t-base) sheet:ease-atlas in-data-dragging:transition-none",
         )}
       >
         {shell ? (
@@ -351,9 +440,10 @@ export function ResultsShell({
           </>
         ) : null}
         <div
+          data-shell-head
           className={cn(
             "[grid-area:head]",
-            map && "max-md:px-4 max-md:pt-6 max-md:pb-2",
+            map && "sheet:px-4 sheet:pt-6 sheet:pb-2",
             shell && "touch-none",
           )}
           {...(shell ? dragZone : {})}
@@ -363,10 +453,11 @@ export function ResultsShell({
         <div
           ref={listEl}
           id={RESULTS_LIST}
+          data-shell-list
           className={cn(
             "[grid-area:list]",
             map &&
-              "max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto max-md:overscroll-contain max-md:px-4 max-md:pt-2 max-md:pb-6",
+              "sheet:min-h-0 sheet:flex-1 sheet:overflow-y-auto sheet:overscroll-contain sheet:px-4 sheet:pt-2 sheet:pb-6",
           )}
         >
           {list}
