@@ -1,7 +1,9 @@
 import "server-only"
 
-import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises"
+import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
+
+import { derivativeKey } from "./names"
 
 /*
  * Ticket 50: the media store. Two areas: `private` holds every upload, `public` only approved files (an approval
@@ -12,6 +14,8 @@ import path from "node:path"
  * fresh ids with an extension, never a name from the upload.
  */
 const KEY = /^[0-9a-f-]{36}\.(jpg|png|webp)$/
+/** An approved image's derivative (ticket 54): its record's id part, then its width; public only. */
+const DERIVATIVE = /^[0-9a-f-]{36}-\d{2,4}\.webp$/
 type Area = "private" | "public"
 
 export const mediaStoreAvailable = () => Boolean(process.env.MEDIA_DIR)
@@ -21,7 +25,8 @@ const root = () => {
   return path.resolve(process.env.MEDIA_DIR)
 }
 const where = (area: Area, key: string) => {
-  if (!KEY.test(key)) throw new Error("Not a media key")
+  if (!KEY.test(key) && !(area === "public" && DERIVATIVE.test(key)))
+    throw new Error("Not a media key")
   return path.join(root(), area, key)
 }
 
@@ -39,8 +44,27 @@ export async function publish(key: string) {
   await copyFile(where("private", key), where("public", key))
 }
 
-/** Takes a file out of the public area (it stays private). */
-export const unpublish = (key: string) => rm(where("public", key), { force: true })
+/** Writes an approved image's derivatives to the public area (ticket 54). */
+export async function publishDerivatives(
+  key: string,
+  files: { width: number; bytes: Uint8Array }[],
+) {
+  await mkdir(path.join(root(), "public"), { recursive: true })
+  await Promise.all(
+    files.map((f) => writeFile(where("public", derivativeKey(key, f.width)), f.bytes)),
+  )
+}
+
+/** Takes a file and its derivatives out of the public area (it stays private). */
+export async function unpublish(key: string) {
+  const id = path.basename(key, path.extname(key))
+  const derived = await readdir(path.join(root(), "public")).catch(() => [] as string[])
+  await Promise.all(
+    [key, ...derived.filter((name) => name.startsWith(`${id}-`) && DERIVATIVE.test(name))].map(
+      (name) => rm(where("public", name), { force: true }),
+    ),
+  )
+}
 
 /** Deletes a file from both areas. */
 export const removeStored = (key: string) =>

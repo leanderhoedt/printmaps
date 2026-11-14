@@ -17,7 +17,9 @@ import {
   withdrawMedia,
   type MediaInput,
 } from "../../lib/media/assets"
+import { derivativeWidths } from "../../lib/media/names"
 import { cleanFileName, processImage, sniff } from "../../lib/media/process"
+import { GET } from "../../app/media/[file]/route"
 import { exportPersonalData } from "../../lib/privacy-export"
 import { receiveUpload } from "../../lib/media/upload"
 import { purge } from "../../lib/retention"
@@ -229,6 +231,122 @@ describe("S5: moderation", () => {
     expect(await withdrawMedia(app, owner, added.id)).toEqual({ shop: SHOP, wasPublic: true })
     expect([stored("private", key), stored("public", key)]).toEqual([false, false])
     expect(await withdrawMedia(app, owner, added.id)).toBe("gone")
+  })
+})
+
+// Ticket 54 (FR-016; TEST-SEAMS D23, S6): what a public profile shows, through migration 0039 as the public role reads
+// it, and the route that serves the derivatives (app/media/[file]/route.ts).
+describe("S6: approved media on the profile", () => {
+  const shown = async (listing = SHOP) =>
+    (
+      await db.asPublic<{
+        id: string
+        alt_text: string
+        credit: string | null
+        holder: string | null
+      }>("select id, alt_text, credit, holder from public.public_shop_media($1)", [listing])
+    ).map((row) => row.id)
+  const served = (file: string) =>
+    GET(new Request(`http://test/media/${file}`), { params: Promise.resolve({ file }) })
+  const approve = async (input: Partial<MediaInput> = {}) => {
+    const added = await add(owner, "M-OK.jpg", input)
+    if (added?.status !== "added") throw new Error(JSON.stringify(added))
+    expect(await decideMedia(app, editor, added.id, "approved", "")).toMatchObject({
+      status: "done",
+    })
+    return { id: added.id, key: (await keyOf(added.id))! }
+  }
+  const id = (key: string) => key.slice(0, key.lastIndexOf("."))
+
+  it("an approved image allowed on the profile shows with its alt text and credit, as WebP derivatives", async () => {
+    const { id: media, key } = await approve()
+    const [row] = await db.asPublic<{
+      alt_text: string
+      credit: string | null
+      holder: string | null
+    }>("select alt_text, credit, holder from public.public_shop_media($1) where id = $2", [
+      SHOP,
+      media,
+    ])
+    // No credit line given: the rights holder is the credit.
+    expect(row).toEqual({ alt_text: RIGHTS.altText, credit: null, holder: RIGHTS.rightsHolder })
+    // M-OK is 800 px wide: derivatives at 480 and 800, WebP, without metadata.
+    expect(derivativeWidths(800)).toEqual([480, 800])
+    for (const width of [480, 800]) {
+      const file = path.join(store, "public", `${id(key)}-${width}.webp`)
+      const meta = await sharp(readFileSync(file)).metadata()
+      expect([meta.format, meta.width, meta.exif]).toEqual(["webp", width, undefined])
+      const answer = await served(`${id(key)}-${width}.webp`)
+      expect(answer.status).toBe(200)
+      expect(answer.headers.get("content-type")).toBe("image/webp")
+      expect(answer.headers.get("cache-control")).toBe("public, max-age=300, s-maxage=300")
+      expect(answer.headers.get("x-content-type-options")).toBe("nosniff")
+    }
+    // Only the derivative names the approval wrote: not the original, not another width, not another name.
+    for (const file of [key, `${id(key)}-960.webp`, `${id(key)}-480.jpg`, `../private/${key}`])
+      expect((await served(file)).status).toBe(404)
+  })
+
+  it("D23: incomplete rights, other uses only, a waiting image and an unpublished listing never show", async () => {
+    const elsewhere = await approve({ allowedUses: ["share_assets", "press"] })
+    const incomplete = await approve()
+    // Changed by hand after the approval (media_decide refuses an approval without them).
+    await db.asAdmin("update public.media_assets set alt_text = null where id = $1", [
+      incomplete.id,
+    ])
+    const waiting = await add(owner)
+    if (waiting?.status !== "added") throw new Error(JSON.stringify(waiting))
+    const list = await shown()
+    for (const hidden of [elsewhere.id, incomplete.id, waiting.id])
+      expect(list).not.toContain(hidden)
+    for (const { key } of [elsewhere, incomplete])
+      expect((await served(`${id(key)}-480.webp`)).status).toBe(404)
+    // A draft listing (D22): an approved record on it shows nowhere.
+    const [draft] = await db.asAdmin<{ id: string; key: string }>(
+      `insert into public.media_assets (shop_id, kind, status, object_key, content_type, bytes, width, height, sha256,
+                                        file_name, alt_text, rights_holder, licence, allowed_uses)
+       values ($1, 'photo', 'approved', gen_random_uuid() || '.jpg', 'image/jpeg', 1, 800, 600, repeat('a', 64),
+               'draft.jpg', 'A draft listing''s photo', 'Demo', 'own_work', '{profile}')
+       returning id, object_key as key`,
+      [D(22)],
+    )
+    try {
+      expect(await shown(D(22))).toEqual([])
+      const [file] = await db.asPublic<{ width: number | null }>(
+        "select public.public_media_file($1) as width",
+        [id(draft!.key)],
+      )
+      expect(file!.width).toBeNull()
+    } finally {
+      await db.asAdmin("delete from public.media_assets where id = $1", [draft!.id])
+    }
+  })
+
+  it("a credit line is the credit; a value erased from the listing after the approval hides the image (D-052)", async () => {
+    const { id: media, key } = await approve({ attribution: "Photo: Mieke Wouters" })
+    const [row] = await db.asPublic<{ credit: string | null; holder: string | null }>(
+      "select credit, holder from public.public_shop_media($1) where id = $2",
+      [SHOP, media],
+    )
+    expect(row).toEqual({ credit: "Photo: Mieke Wouters", holder: null })
+    await db.asAdmin(
+      `insert into public.erased_details (shop_id, field, value_hash, words)
+       select $1, 'description', public.erased_hash(w), cardinality(string_to_array(w, ' '))
+       from public.erased_words('Mieke Wouters', 'BE') w`,
+      [SHOP],
+    )
+    expect(await shown()).not.toContain(media)
+    expect((await served(`${id(key)}-480.webp`)).status).toBe(404)
+  })
+
+  it("a takedown deletes the record, the original and its derivatives, and delivery stops at once", async () => {
+    const { id: media, key } = await approve()
+    expect((await served(`${id(key)}-480.webp`)).status).toBe(200)
+    expect(await withdrawMedia(app, editor, media)).toEqual({ shop: SHOP, wasPublic: true })
+    expect(await shown()).not.toContain(media)
+    expect(readdirSync(path.join(store, "public")).filter((f) => f.startsWith(id(key)))).toEqual([])
+    expect(stored("private", key)).toBe(false)
+    expect((await served(`${id(key)}-480.webp`)).status).toBe(404)
   })
 })
 

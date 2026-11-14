@@ -47,6 +47,7 @@
   "photosTitle": "Photos",
   "noPhotosTitle": "No photos yet.",
   "noPhotosBody": "The shop can add rights-cleared photos after claiming. We never use stock or invented shop photography.",
+  "mediaHolder": "© {holder}",
   "freshness": "Last checked {checked} · last owner update {updated}.",
   "freshnessConfirmed": "Last checked {checked} · last owner update {updated} · details confirmed by the owner {confirmed}.",
   "notYet": "not yet",

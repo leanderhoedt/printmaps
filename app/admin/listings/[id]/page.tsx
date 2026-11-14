@@ -20,6 +20,7 @@ import { staffOwners } from "@/lib/claims"
 import { getFacetOptions } from "@/lib/discovery/facets"
 import { filterIds, FACETS } from "@/lib/discovery/query"
 import { isChangeable, MERGEABLE, privacyState, STATUS_CHANGE, staffListings } from "@/lib/listings"
+import { listingMedia } from "@/lib/media/assets"
 import { mediaStoreAvailable } from "@/lib/media/store"
 import { format, messages } from "@/lib/messages"
 import { backLink, band, panel, underlineLink } from "@/lib/surface"
@@ -31,6 +32,7 @@ import {
   changeOwnershipAction,
   curateListing,
   reviewRepublicationAction,
+  takeDownMediaAction,
 } from "../actions"
 
 // Ticket 25 (FR-019, FR-034, FR-035, FR-048): one listing's status and map precision, and the change each allows, with
@@ -40,6 +42,7 @@ import {
 export const instant = false
 
 const m = messages.admin.listings
+const mm = messages.admin.media
 
 /** The reason field; `help` says who reads it (the audit log, or also the former owner's email). */
 function Reason({ id, help = m.reasonHelp }: { id: string; help?: string }) {
@@ -69,15 +72,17 @@ export default async function ListingPage({
   const { actor, access } = await staffPage()
   const id = z.uuid().safeParse((await params).id).data
   if (!id) notFound()
-  const [listings, owners, capabilities, proposals, facets, lock] = await Promise.all([
+  const [listings, owners, capabilities, proposals, facets, lock, media] = await Promise.all([
     staffListings(appDb(), actor),
     staffOwners(appDb(), actor, id),
     staffCapabilities(appDb(), actor, id),
     staffCapabilityProposals(appDb(), actor),
     getFacetOptions(),
     privacyState(appDb(), actor, id), // D-068
+    listingMedia(appDb(), actor, id), // ticket 54
   ])
-  if (!listings || !owners || !capabilities || !proposals) redirect("/admin/mfa")
+  if (!listings || !owners || !capabilities || !proposals || !media) redirect("/admin/mfa")
+  const approved = media.filter((item) => item.status === "approved")
   // Ticket 51: every term's label, for the changes an owner proposes (active ones; a listed one keeps its own).
   const labels = new Map([
     ...FACETS.flatMap((f) => filterIds(facets, f).map((o) => [o.id, o.label] as const)),
@@ -393,10 +398,52 @@ export default async function ListingPage({
             <p className="mt-4 text-muted-foreground">{m.ownersEmpty}</p>
           )}
         </section>
+        {/* Ticket 54: the approved images, each with its takedown (rights ended or disputed). */}
+        <section aria-labelledby="media-takedown-title" className={cn(panel, "p-6")}>
+          <h2 id="media-takedown-title" className="t-h3">
+            {mm.takedownTitle}
+          </h2>
+          <p className="mt-2 text-(length:--fs-small)">{mm.takedownHelp}</p>
+          {approved.length ? (
+            <ul className="mt-5 grid gap-6">
+              {approved.map((item, i) => (
+                <li key={item.id} className="grid gap-3 md:grid-cols-[8rem_minmax(0,1fr)]">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a stored file, read with the staff session */}
+                  <img
+                    src={`/admin/media/${item.id}/file`}
+                    alt={item.altText ?? format(mm.imageOf, { name: item.fileName })}
+                    className="max-h-32 w-32 rounded-md border border-line bg-muted object-contain"
+                  />
+                  <div className="grid content-start gap-2">
+                    <p className="break-words">{item.altText}</p>
+                    <p className="t-caption">
+                      {mm.uses}:{" "}
+                      {item.allowedUses.map((use) => messages.media.uses[use]).join(", ")}
+                    </p>
+                    <form id={`media-${i}`} action={takeDownMediaAction}>
+                      <input type="hidden" name="shop" value={listing.id} />
+                      <input type="hidden" name="media" value={item.id} />
+                      <ConfirmSubmit
+                        form={`media-${i}`}
+                        label={mm.takedown}
+                        title={mm.takedownConfirmTitle}
+                        body={mm.takedownConfirmBody}
+                        confirm={mm.takedown}
+                        cancel={m.cancel}
+                      />
+                    </form>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 text-muted-foreground">{mm.takedownEmpty}</p>
+          )}
+        </section>
         {/* Ticket 50: an editor adds a logo or photo; it waits in the media queue like an owner's. */}
         <section aria-labelledby="media-upload-title" className="grid gap-4">
           <h2 id="media-upload-title" className="t-h3">
-            {messages.admin.media.uploadTitle}
+            {mm.uploadTitle}
           </h2>
           <p className="max-w-reading">{messages.media.staffLede}</p>
           {mediaStoreAvailable() ? (

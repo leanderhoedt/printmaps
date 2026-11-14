@@ -130,7 +130,8 @@
       "checked": "Checked. The capability shows “Editor checked” with today's date.",
       "withdrawn": "Check withdrawn. The capability shows what it showed before the check.",
       "capabilitiesApproved": "Approved. The owner's changes show as “Owner reported”, dated when the owner sent them.",
-      "capabilitiesRejected": "Rejected. Nothing on the profile changed."
+      "capabilitiesRejected": "Rejected. Nothing on the profile changed.",
+      "mediaTakenDown": "Taken down: the image and its files are deleted, and the profile no longer shows it."
     },
     "notice": {
       "sent": "The submitter who asked to hear back was emailed that the profile is live.",
@@ -156,7 +157,8 @@
       "mergeReports": "A removal or privacy request about the listing to keep is waiting. Decide it under Reports first, then merge.",
       "evidence": "Give a public web address for the evidence (https://…) and a note of at most 500 characters.",
       "stale": "The owner who sent this update no longer manages the listing, so it can't be applied.",
-      "unrecorded": "This check has no evidence record, so it can't be withdrawn here."
+      "unrecorded": "This check has no evidence record, so it can't be withdrawn here.",
+      "mediaGone": "That image was taken down or withdrawn already."
     },
     "privacyTitle": "Removed at someone’s request",
     "privacyRemovedBody": "An editor approved a request to remove this listing. It stays hidden: the ordinary restore is refused, and republishing needs an admin’s documented review that it is permissible. Details erased on request never return, whatever happens to the listing.",
@@ -509,7 +511,13 @@
       "approved": "Approved: the file is now in the public files.",
       "rejected": "Rejected: the file stays private."
     },
-    "uploadTitle": "Logo and photos"
+    "uploadTitle": "Logo and photos",
+    "takedownTitle": "Approved logo and photos",
+    "takedownHelp": "Take an image down when its rights end or are disputed (a copyright takedown). It is deleted with its files at once; the profile stops showing it, and other caches keep it five minutes at most. The owner can send it again for review.",
+    "takedownEmpty": "No approved images on this listing.",
+    "takedown": "Take down",
+    "takedownConfirmTitle": "Take down this image?",
+    "takedownConfirmBody": "It is deleted with its files. This can’t be undone."
   },
   "imports": {
     "link": "Import a dataset",

@@ -38,6 +38,19 @@ export type ShopCapability = CapabilityEvidence & {
   kind: Enum<"taxonomy_kind">
 }
 
+/** An approved image the profile may show (ticket 54, public_shop_media): its derivatives, alt text and credit. */
+export type ShopMedia = {
+  id: string
+  kind: Enum<"media_kind">
+  key: string
+  width: number
+  height: number
+  alt: string
+  /** The credit line as given, or else the rights holder (shown as a copyright line). */
+  credit: string | null
+  holder: string | null
+}
+
 export type ShopProfile = {
   id: string
   slug: string
@@ -60,6 +73,7 @@ export type ShopProfile = {
   ownerConfirmedAt: string | null
   isDemo: boolean
   capabilities: ShopCapability[]
+  media: ShopMedia[]
 }
 
 export type CapabilityRow = {
@@ -100,6 +114,7 @@ export async function getPublishedShop(slug: string): Promise<ShopProfile | null
   const db = publicDb()
   let shop: PublicShopRow | undefined
   let rows: CapabilityRow[]
+  let media: ShopMedia[]
   try {
     ;[shop] = (
       await db.query<PublicShopRow>("select * from public.public_shops where slug = $1", [slug])
@@ -110,6 +125,14 @@ export async function getPublishedShop(slug: string): Promise<ShopProfile | null
       await db.query<CapabilityRow>(
         `select term_id, label, kind, provision, evidence_level, confirmed_at, source_name
          from public.public_shop_capabilities where shop_id = $1 order by kind, sort`,
+        [shop.id],
+      )
+    ).rows
+    // Only what the profile may show: the database applies the rights and erasure rules (migration 0039).
+    media = (
+      await db.query<ShopMedia>(
+        `select id, kind, object_key as key, width, height, alt_text as alt, credit, holder
+         from public.public_shop_media($1)`,
         [shop.id],
       )
     ).rows
@@ -153,5 +176,6 @@ export async function getPublishedShop(slug: string): Promise<ShopProfile | null
     ownerConfirmedAt: shop.owner_confirmed_at,
     isDemo: shop.is_demo === true,
     capabilities,
+    media,
   }
 }

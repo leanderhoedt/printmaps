@@ -9,10 +9,11 @@ import type { Account } from "@/lib/claims"
 import type { Db } from "@/lib/db/pool"
 import { ENUMS, type Enum } from "@/lib/db/types"
 
-import { cleanFileName, processImage, type MediaProblem } from "./process"
+import { cleanFileName, makeDerivatives, processImage, type MediaProblem } from "./process"
 import {
   mediaStoreAvailable,
   publish,
+  publishDerivatives,
   putPrivate,
   readStored,
   removeStored,
@@ -250,6 +251,8 @@ export async function decideMedia(
       if (decision === "approved") {
         published = key // set first: a copy that fails partway is removed too
         await publish(key)
+        // Ticket 54: the sizes the profile serves, made once from the checked original (stored upright already).
+        await publishDerivatives(key, await makeDerivatives(await readStored("private", key)))
       } else await unpublish(key)
       return { status: "done" as const, shop }
     })

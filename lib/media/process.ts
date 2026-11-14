@@ -4,6 +4,8 @@ import { createHash } from "node:crypto"
 
 import sharp, { type Metadata, type OutputInfo } from "sharp"
 
+import { derivativeWidths } from "./names"
+
 /*
  * Ticket 50 (FR-016; docs/03 "Media"; docs/05 "File upload"; TEST-SEAMS S5): an uploaded image, checked and made
  * anew. The first bytes name its type (JPEG, PNG, WebP, or a still GIF, which becomes a PNG), never its name or the
@@ -104,6 +106,20 @@ export async function processImage(
     height: info.height,
     sha256: createHash("sha256").update(data).digest("hex"),
   }
+}
+
+/** The approved image's derivatives (a checked, stored original): WebP at each width, upright, no metadata. */
+export async function makeDerivatives(original: Uint8Array) {
+  const { width } = await sharp(original, { limitInputPixels: MAX_PIXELS }).metadata()
+  return Promise.all(
+    derivativeWidths(width).map(async (w) => ({
+      width: w,
+      bytes: await sharp(original, { limitInputPixels: MAX_PIXELS, failOn: "error" })
+        .resize({ width: w, withoutEnlargement: true })
+        .webp({ quality: 80 })
+        .toBuffer(),
+    })),
+  )
 }
 
 /**

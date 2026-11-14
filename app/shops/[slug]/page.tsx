@@ -10,12 +10,11 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import type { ReactNode } from "react"
 
-import { ContourField } from "@/components/brand/contour-field"
-import { LogoMark } from "@/components/brand/logo"
 import { ProfileOpened } from "@/components/activity/activity-beacon"
 import { CapabilitySheet } from "@/components/shop/capability-sheet"
 import { Missing } from "@/components/shop/missing"
 import { SharePanel } from "@/components/shop/share-panel"
+import { ShopMediaCard } from "@/components/shop/shop-media"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -391,17 +390,7 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
             <p className="mt-4 t-caption">{m.contactNote}</p>
           </section>
 
-          <section aria-labelledby="photos" className={cn(panel, "p-5")}>
-            <h2 id="photos" className={cardTitle}>
-              {m.photosTitle}
-            </h2>
-            <div className="relative mt-3 grid min-h-48 place-content-center justify-items-center gap-2 overflow-hidden rounded-md border border-border p-6 text-center">
-              <ContourField seed={shop.slug} />
-              <LogoMark className="relative" />
-              <p className="relative font-semibold">{m.noPhotosTitle}</p>
-              <p className="relative t-caption">{m.noPhotosBody}</p>
-            </div>
-          </section>
+          <ShopMediaCard media={shop.media} seed={shop.slug} />
 
           <SharePanel {...shared} slug={shop.slug} />
 

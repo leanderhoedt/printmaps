@@ -361,6 +361,8 @@ select results_eq($$
     ('atlas_operator', 'setup_code_hash(text)'),
     ('atlas_public', 'duplicate_hint(text,text,uuid)'),
     ('atlas_public', 'place_point(text)'),
+    ('atlas_public', 'public_media_file(text)'),
+    ('atlas_public', 'public_shop_media(uuid)'),
     ('atlas_public', 'resolve_listing_slug(text)'),
     ('atlas_public', 'search_scope_counts(text,integer[],text[],text[],text[],text[],boolean,text)'),
     ('atlas_public', 'search_shops(text,integer,integer,boolean,double precision,text,uuid,double precision[],text[],text[],text[],text[],boolean,text,boolean,integer)'),

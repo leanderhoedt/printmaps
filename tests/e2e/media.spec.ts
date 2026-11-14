@@ -1,4 +1,4 @@
-import { existsSync, rmSync } from "node:fs"
+import { existsSync, readdirSync, rmSync } from "node:fs"
 import path from "node:path"
 
 import { expect, test } from "./fixtures"
@@ -19,14 +19,19 @@ test.use({ contextOptions: { reducedMotion: "reduce" } })
 
 test.afterAll(() => end())
 
-/** Deletes this test's images (by their description) and their files. */
+/** Deletes this test's images (by their description) and their files, the derivatives an approval made included. */
 async function removeImages(alt: string) {
   const { rows } = await admin.query<{ key: string }>(
     "delete from public.media_assets where alt_text = $1 returning object_key as key",
     [alt],
   )
   for (const { key } of rows)
-    for (const area of ["private", "public"]) rmSync(path.join(STORE, area, key), { force: true })
+    for (const area of ["private", "public"]) {
+      const id = key.slice(0, key.lastIndexOf("."))
+      const names = existsSync(path.join(STORE, area)) ? readdirSync(path.join(STORE, area)) : []
+      for (const name of names.filter((n) => n.startsWith(id)))
+        rmSync(path.join(STORE, area, name), { force: true })
+    }
 }
 
 /** Fills the form's text fields; the file is chosen by each step. */
@@ -100,7 +105,8 @@ test(
   },
 )
 
-// At every width and theme, as the owner's journey: the queue is a COMPONENT-STATES screen too.
+// At every width and theme, as the owner's journey: the queue is a COMPONENT-STATES screen too. Its image is for press
+// material only, so the approval changes no profile while other tests read D09 (ticket 54 shows profile images).
 test("an editor approves a waiting photo: only then is its file public", async ({ page }, info) => {
   test.setTimeout(120_000)
   const editor = await account(`media-editor-${info.project.name}`)
@@ -109,7 +115,7 @@ test("an editor approves a waiting photo: only then is its file public", async (
     `insert into public.media_assets (shop_id, kind, object_key, content_type, bytes, width, height, sha256, file_name,
                                       alt_text, rights_holder, licence, allowed_uses)
      values ($1, 'photo', gen_random_uuid() || '.jpg', 'image/jpeg', 1, 800, 600, repeat('a', 64), 'counter.jpg', $2,
-             'Demo Print Hub 09', 'own_work', '{profile}')
+             'Demo Print Hub 09', 'own_work', '{press}')
      returning object_key as key`,
     [D09, alt],
   )
