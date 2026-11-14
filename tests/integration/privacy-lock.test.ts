@@ -4,7 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { changeStatus, mergeListing, privacyState, reviewRepublication } from "../../lib/listings"
 import { FakeTransport } from "../../lib/mail/transport"
-import { proposeEdit } from "../../lib/owners"
+import { seenOf } from "../../lib/imports/preview"
+import { proposeEdit, requestRemoval } from "../../lib/owners"
 import {
   decideReport,
   hideForRemoval,
@@ -18,6 +19,7 @@ import {
   runPrefix,
   staffAccount,
   staffSession,
+  verifiedAccount,
 } from "../support/staff-session"
 
 // D-068 (owner, 2026-11-13; migration 0038): an approved privacy removal is not restorable by an ordinary restore.
@@ -45,9 +47,9 @@ const deps = (): ReportDeps => ({
   transport: new FakeTransport(),
   hmacSecret: process.env.ABUSE_HMAC_SECRET,
 })
-const request = (fields: Partial<ReportInput> = {}) =>
+const request = (fields: Partial<ReportInput> = {}, target = shop) =>
   submitReport(
-    shop,
+    target,
     {
       kind: "removal_privacy",
       field: "",
@@ -62,6 +64,28 @@ const request = (fields: Partial<ReportInput> = {}) =>
     `198.51.100.${(++client % 200) + 20}`,
     deps(),
   )
+/** Another published listing of this file's own. */
+const listing = async (tag: string) => {
+  const slugOf = `${PREFIX}-${tag}`
+  const website = `https://${slugOf}.example/`
+  const name = `Demo Privacy Lock ${tag}`
+  const [row] = await db.asAdmin<{ id: string }>(
+    `insert into public.shops (slug, name, place_id, location_precision, listing_status, is_demo, website)
+     values ($1, $2, $3, 'city', 'published', true, $4) returning id`,
+    [slugOf, name, GHENT, website],
+  )
+  return { id: row!.id, slug: slugOf, name, website }
+}
+const source = {
+  name: `${PREFIX} source`,
+  type: "other",
+  url: null,
+  licence: "Test fixtures",
+  acquisition: "Written for the tests",
+  captured: "2026-11-01",
+  attribution: "Print Shop Atlas tests",
+  allowedUse: "Labelled synthetic rows, written for these tests.",
+}
 const latest = async () =>
   (
     await db.asAdmin<{ id: string }>(
@@ -99,6 +123,10 @@ beforeAll(async () => {
   await db.asAdmin("delete from public.nomination_requests")
 })
 afterAll(async () => {
+  await db.asAdmin(
+    "delete from public.shops where import_batch_id in (select b.id from public.import_batches b join public.sources o on o.id = b.source_id where o.name = $1)",
+    [`${PREFIX} source`],
+  )
   await db.asAdmin("delete from public.shops where slug like $1", [`${PREFIX}%`])
   const source = "select id from public.sources where name = $1"
   await db.asAdmin(`delete from public.import_batches where source_id in (${source})`, [
@@ -259,5 +287,84 @@ describe("D-068: privacy removals", () => {
       expect.arrayContaining(["listing.restore_refused", "listing.republication_reviewed"]),
     )
     for (const e of events) expect(JSON.stringify(e.details)).not.toContain("555 66 77")
+  })
+
+  it("the lock outlives its request: when the owner who asked is forgotten, the listing stays removed", async () => {
+    const other = await listing("owned")
+    const person = await verifiedAccount(db, PREFIX, `${PREFIX}-owner@example.test`)
+    await db.asAdmin(
+      "insert into public.shop_memberships (shop_id, user_id, granted_by) values ($1, $2, 'test')",
+      [other.id, person.userId],
+    )
+    expect(await requestRemoval(app, person, other.id, "Please remove this listing of mine.")).toBe(
+      "done",
+    )
+    const [{ id }] = (await db.asAdmin<{ id: string }>(
+      "select id from public.reports where shop_id = $1 and kind = 'removal_privacy'",
+      [other.id],
+    )) as [{ id: string }]
+    expect(await decideReport(app, editor, id, "approved", REASON, "")).toMatchObject({
+      outcome: "done",
+    })
+    // The retention job forgets the account (forget_account); the request goes with it, the removal does not.
+    await db.asAdmin('delete from auth."user" where id = $1', [person.userId])
+    expect(await db.asAdmin("select from public.reports where id = $1", [id])).toEqual([])
+    expect(await changeStatus(app, editor, other.id, "suppressed", "Publishing it again")).toBe(
+      "privacy_removed",
+    )
+    // A review's reason may not name a value erased from the listing.
+    await db.asAdmin(
+      `insert into public.erased_details (shop_id, field, value_hash, words)
+       select $1, 'description', public.erased_hash(w), cardinality(string_to_array(w, ' '))
+       from public.erased_words('Piet Example', 'BE') w`,
+      [other.id],
+    )
+    expect(
+      await reviewRepublication(app, admin, other.id, "Confirmed with Piet Example by phone today"),
+    ).toBe("names_detail")
+    // An import row the editor says is a different business is imported; one said to be the same is not.
+    const rows = [{ n: 2, name: other.name, place: "ghent", website: other.website }]
+    const [{ candidates }] = (await db.asApp<{ candidates: { id: string }[] }>(
+      "select candidates from public.import_check($1, $2, $3)",
+      [editor.userId, editor.sessionToken, JSON.stringify(rows)],
+    )) as [{ candidates: { id: string }[] }]
+    const seen = seenOf(
+      candidates.map((c) => c.id),
+      [],
+    )!
+    for (const [choice, expected] of [
+      ["location", { created: 0, skipped: [{ n: 2, reason: "privacy_removed" }] }],
+      ["business", { created: 1, skipped: [] }],
+    ] as const) {
+      const [batch] = await db.asApp<{ created: number; skipped: unknown[] }>(
+        "select created, skipped from public.import_apply($1, $2, $3, $4, $5, $6, $7)",
+        [
+          editor.userId,
+          editor.sessionToken,
+          JSON.stringify(source),
+          createHash("sha256").update(`${PREFIX}-${choice}`).digest("hex"),
+          JSON.stringify(rows),
+          JSON.stringify({ 2: { choice, seen } }),
+          createHash("sha256").update(`${PREFIX}-${choice}-key`).digest("hex"),
+        ],
+      )
+      expect(batch).toEqual(expected)
+    }
+  })
+
+  it("a merge into a listing with a request waiting about it is refused until the request is decided", async () => {
+    const kept = await listing("kept")
+    const [dup] = await db.asAdmin<{ id: string }>(
+      `insert into public.shops (slug, name, place_id, location_precision, listing_status, is_demo)
+       values ($1, 'Demo Privacy Lock Kept BV', $2, 'city', 'draft', true) returning id`,
+      [`${PREFIX}-kept-dup`, GHENT],
+    )
+    expect((await request({}, kept.id)).status).toBe("received")
+    expect(
+      await mergeListing(app, editor, dup!.id, "draft", kept.slug, "The same business"),
+    ).toEqual({
+      outcome: "target_reports",
+      canonical: undefined,
+    })
   })
 })

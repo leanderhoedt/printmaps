@@ -113,7 +113,13 @@ export async function curateListing(form: FormData) {
   const done = { archive: "archived", merge: "merged", rename: "renamed" }[p.kind]
   // A merge or rename the database refuses names what to check: the listing to keep, or the name.
   const error =
-    result.outcome === "invalid" && p.kind !== "archive" ? `${p.kind}Invalid` : result.outcome
+    result.outcome === "invalid" && p.kind !== "archive"
+      ? `${p.kind}Invalid`
+      : result.outcome === "privacy_removed" && p.kind === "merge"
+        ? "mergePrivacy"
+        : result.outcome === "target_reports"
+          ? "mergeReports"
+          : result.outcome
   redirect(
     `/admin/listings/${p.shop}?${result.outcome === "done" ? `done=${done}` : `error=${error}`}`,
   )
@@ -297,5 +303,6 @@ export async function reviewRepublicationAction(form: FormData) {
   )
   if (result === "refused") redirect(`/admin/listings/${shop}?error=refused`)
   if (result === "invalid") redirect(`/admin/listings/${shop}?error=reviewInvalid`)
+  if (result === "names_detail") redirect(`/admin/listings/${shop}?error=reviewNamesDetail`)
   redirect(`/admin/listings/${shop}?${result === "done" ? "done=reviewed" : "error=reviewNone"}`)
 }

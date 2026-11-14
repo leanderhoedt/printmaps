@@ -4,15 +4,18 @@
 -- - business closure (`archived`, ticket 31): never published again;
 -- - privacy-related removal: a removal or privacy request about the whole listing (`reports.kind = removal_privacy`,
 --   no field) that an editor approved. The listing stays suppressed, and no ordinary restore (or merge into it) brings
---   it back. Republication needs a new, documented review by an admin establishing that it is permissible
---   (`republication_reviews`, one per approved request, with its reason); only then may an editor restore it;
+--   it back. Each approval is kept in `privacy_removals`, apart from the request (a request goes with its owner's
+--   account, D-061's retention; the removal never does). Republication needs a new, documented review by an admin
+--   establishing that it is permissible (its reason, which may not name an erased value, on that record); only then may
+--   an editor restore it;
 -- - personal-data erasure (one detail, D-052/D-059): unchanged. Its keyed hashes keep refusing the value in every field
 --   and ingestion path, whatever the listing's state, so a republished listing never brings an erased value back.
 -- While a request about the whole listing, or one that hid it, is open, a manual restore waits for its decision; the
 -- decision's own restore (a rejected request that hid the listing) goes through (decide_report names the request it
 -- decides).
--- An import row that may duplicate a privacy-removed listing is skipped ('privacy_removed'): the admin's review of
--- that listing comes first. A lawful new listing of the business is not banned; the lock concerns the approved
+-- An import row that may duplicate a privacy-removed listing is skipped ('privacy_removed') unless the editor says it is a
+-- different business: the admin's review of that listing comes first. A merge into a removed listing, or into one with a
+-- request waiting, is refused. A lawful new listing of the business is not banned; the lock concerns the approved
 -- decision and the erased data.
 -- The functions of 0027 (decide_report) and 0030 (change_listing_status, merge_listing) keep their bodies, renamed with
 -- their migration's number; same-named wrappers add these checks. 0036's import_apply names itself in its body, so it
@@ -20,22 +23,30 @@
 -- reasons, never a removed value.
 --
 -- Rollback, in a new migration: drop the three wrappers, rename the three functions back and grant them to atlas_app
--- again; restore 0036's import_apply; drop republication_reviews, privacy_lock, listing_privacy_state,
--- review_republication, check_admin and the policies and grants below. Recorded reviews are lost.
+-- again; restore 0036's import_apply; drop privacy_removals, privacy_lock, listing_privacy_state,
+-- review_republication, check_admin and the policies and grants below. Recorded removals and reviews are lost.
 
-create table public.republication_reviews (
+-- One row per approved whole-listing removal: the lock, and its review once an admin records one.
+create table public.privacy_removals (
   id uuid primary key default gen_random_uuid(),
   shop_id uuid not null references public.shops (id) on delete cascade,
-  report_id uuid not null unique references public.reports (id) on delete cascade,
-  reviewed_by uuid not null,
-  reviewed_at timestamptz not null default now(),
-  reason text not null check (char_length(reason) between 20 and 1000)
+  report_id uuid unique references public.reports (id) on delete set null,
+  approved_at timestamptz not null default now(),
+  approved_by uuid,
+  reviewed_at timestamptz,
+  reviewed_by uuid,
+  review_reason text check (char_length(review_reason) between 20 and 1000),
+  check ((reviewed_at is null) = (review_reason is null))
 );
-create index republication_reviews_shop on public.republication_reviews (shop_id);
-alter table public.republication_reviews enable row level security;
-create policy "report reviewer keeps republication reviews" on public.republication_reviews for all
-  to report_reviewer using (true) with check (true);
-grant select, insert on public.republication_reviews to report_reviewer;
+create index privacy_removals_open on public.privacy_removals (shop_id) where reviewed_at is null;
+alter table public.privacy_removals enable row level security;
+create policy "report reviewer keeps privacy removals" on public.privacy_removals for all to report_reviewer
+  using (true) with check (true);
+grant select, insert, update on public.privacy_removals to report_reviewer;
+-- The removals approved before this migration.
+insert into public.privacy_removals (shop_id, report_id, approved_at, approved_by)
+select r.shop_id, r.id, coalesce(r.decided_at, now()), r.decided_by from public.reports r
+where r.kind = 'removal_privacy' and r.field is null and r.status = 'approved' and r.shop_id is not null;
 
 -- Admins only (editors may not), as staff are checked everywhere (a stepped-up session).
 create function public.check_admin(actor uuid, session_token text) returns void
@@ -48,16 +59,13 @@ begin
 end
 $$;
 
--- A listing's privacy lock: 'removed' (an approved whole-listing removal request without a republication review),
+-- A listing's privacy lock: 'removed' (an approved whole-listing removal without a republication review),
 -- 'open' (a request about the whole listing, or one that hid it while deciding, waits for a decision, other than the
 -- one being decided now; a request about one detail that left the listing shown does not hold it), or null.
 create function public.privacy_lock(listing uuid) returns text
 language sql stable security definer set search_path = '' as $$
   select case
-    when exists (select from public.reports r
-                 where r.shop_id = listing and r.kind = 'removal_privacy' and r.field is null
-                   and r.status = 'approved'
-                   and not exists (select from public.republication_reviews v where v.report_id = r.id))
+    when exists (select from public.privacy_removals p where p.shop_id = listing and p.reviewed_at is null)
       then 'removed'
     when exists (select from public.reports r
                  where r.shop_id = listing and r.kind = 'removal_privacy' and r.status = 'pending'
@@ -76,9 +84,10 @@ begin
 end
 $$;
 
--- An admin's documented review that republication is permissible: one per approved request still locking the listing.
--- Returns how many requests it reviewed (0: nothing locks the listing). It publishes nothing: an editor restores the
--- listing afterwards, through the ordinary action.
+-- An admin's documented review that republication is permissible: on every removal still locking the listing. Returns
+-- how many it reviewed (0: nothing locks the listing; a second admin at the same moment finds none). Raises 22023
+-- 'reason' for a reason out of bounds, 'names_detail' for one naming a value erased from the listing. It publishes
+-- nothing: an editor restores the listing afterwards, through the ordinary action.
 create function public.review_republication(actor uuid, session_token text, listing uuid, reason text)
 returns integer
 language plpgsql security definer set search_path = '' as $$
@@ -90,22 +99,18 @@ begin
   if char_length(why) not between 20 and 1000 then
     raise exception 'reason' using errcode = '22023';
   end if;
-  with locked as (
-    select r.id from public.reports r
-    where r.shop_id = listing and r.kind = 'removal_privacy' and r.field is null and r.status = 'approved'
-      and not exists (select from public.republication_reviews v where v.report_id = r.id)
-    for update of r
-  ),
-  made as (
-    insert into public.republication_reviews (shop_id, report_id, reviewed_by, reason)
-    select listing, l.id, actor, why from locked l
-    returning report_id
-  )
-  select count(*)::integer into n from made;
+  if public.is_erased(listing, why) then
+    raise exception 'names_detail' using errcode = '22023';
+  end if;
+  perform from public.shops s where s.id = listing for update; -- one review at a time per listing
+  update public.privacy_removals p
+  set reviewed_at = now(), reviewed_by = actor, review_reason = why
+  where p.shop_id = listing and p.reviewed_at is null;
+  get diagnostics n = row_count;
   if n > 0 then
     insert into public.audit_events (actor, action, details)
     values (actor::text, 'listing.republication_reviewed',
-            jsonb_build_object('shop', listing, 'requests', n, 'reason', why));
+            jsonb_build_object('shop', listing, 'removals', n, 'reason', why));
   end if;
   return n;
 end
@@ -118,7 +123,7 @@ alter function public.change_listing_status(uuid, text, uuid, public.listing_sta
   rename to change_listing_status_0030;
 revoke execute on function
   public.change_listing_status_0030(uuid, text, uuid, public.listing_status, public.listing_status, text)
-  from atlas_app;
+  from atlas_app, report_reviewer;
 create function public.change_listing_status(actor uuid, session_token text, shop uuid,
                                              seen public.listing_status, target public.listing_status,
                                              reason text)
@@ -142,7 +147,7 @@ end
 $$;
 
 -- The merge (0030): never into a privacy-removed listing (a merged duplicate would join, and later redirect to, a
--- listing removed at someone's request). A suppressed listing is never merged from (MERGEABLE), so the duplicate side
+-- listing removed at someone's request), nor into one with a request waiting. A suppressed listing is never merged from (MERGEABLE), so the duplicate side
 -- holds already.
 alter function public.merge_listing(uuid, text, uuid, public.listing_status, text, text) rename to merge_listing_0030;
 revoke execute on function public.merge_listing_0030(uuid, text, uuid, public.listing_status, text, text)
@@ -153,11 +158,18 @@ returns table (outcome text, canonical uuid)
 language plpgsql security definer set search_path = '' as $$
 declare
   target uuid;
+  lock text;
 begin
   perform public.check_listing_staff(actor, session_token);
   select s.id into target from public.shops s where s.slug = canonical_slug;
-  if public.privacy_lock(duplicate) = 'removed' or (target is not null and public.privacy_lock(target) = 'removed') then
+  -- Both rows, in id order, before the locks are read: an approval at the same moment is taken first or after.
+  perform from public.shops s where s.id in (duplicate, target) order by s.id for update;
+  lock := public.privacy_lock(target);
+  if public.privacy_lock(duplicate) = 'removed' or lock = 'removed' then
     return query select 'privacy_removed'::text, null::uuid;
+    return;
+  elsif lock = 'open' then -- a request about the listing kept waits for its decision
+    return query select 'target_reports'::text, null::uuid;
     return;
   end if;
   return query select * from public.merge_listing_0030(actor, session_token, duplicate, seen, canonical_slug, reason);
@@ -165,7 +177,7 @@ end
 $$;
 
 -- The report decision (0027), naming the request it decides for the transaction, so the lock lets its own restore
--- through (a rejected request that hid the listing while deciding).
+-- through (a rejected request that hid the listing while deciding), and keeping an approved removal apart from it.
 alter function public.decide_report(uuid, text, uuid, public.report_status, text, text, text, text, boolean)
   rename to decide_report_0027;
 revoke execute on function
@@ -181,11 +193,18 @@ begin
   return query select * from public.decide_report_0027(actor, session_token, report, decision, reason, note,
                                                        replacement, erase, coarsen);
   perform set_config('app.deciding_report', '', true);
+  -- An approved whole-listing removal is kept apart from its request.
+  insert into public.privacy_removals (shop_id, report_id, approved_by)
+  select r.shop_id, r.id, actor from public.reports r
+  where r.id = report and r.kind = 'removal_privacy' and r.field is null and r.status = 'approved'
+  on conflict (report_id) do nothing;
 end
 $$;
 
 -- The import (0036's body, unchanged but for one skip reason: it names itself, so it is replaced rather than wrapped):
--- a row that may duplicate a privacy-removed listing is skipped as 'privacy_removed'.
+-- a row that may duplicate a privacy-removed listing is skipped as 'privacy_removed', unless the editor said it is a
+-- different business. ponytail: import_check names at most 20 candidates per row; a removed listing ranked lower is not
+-- seen here (it is then a weaker match than twenty others).
 create or replace function public.import_apply(actor uuid, session_token text, source jsonb, file_sha256 text, rows jsonb,
                                     decisions jsonb, request_key text)
 returns table (batch uuid, created integer, skipped jsonb, repeated boolean, rolled_back boolean)
@@ -260,9 +279,11 @@ begin
                 when r.postal_ok is false then 'postal'
                 when r.point_problem is not null then 'point'
                 when jsonb_array_length(r.refused) > 0 then 'refused'
-                -- D-068: it may be a listing removed at someone's request: an admin's review of that listing comes first.
-                when exists (select from jsonb_array_elements(r.candidates) x
-                             where public.privacy_lock((x ->> 'id')::uuid) = 'removed') then 'privacy_removed'
+                -- D-068: it may be a listing removed at someone's request: an admin's review of that listing comes first,
+                -- unless the editor says it is a different business.
+                when decision ->> 'choice' is distinct from 'business'
+                     and exists (select from jsonb_array_elements(r.candidates) x
+                                 where public.privacy_lock((x ->> 'id')::uuid) = 'removed') then 'privacy_removed'
                 when decision ->> 'choice' = 'skip' then 'duplicate'
                 when seen is not null and coalesce(decision ->> 'choice', '') not in ('location', 'business')
                   then 'duplicate'
@@ -324,9 +345,6 @@ end
 $$;
 
 -- Owners and grants. Each wrapper is owned by its function's owner; the lock is read as report_reviewer.
-create policy "report reviewer checks admins" on public.role_assignments for select to report_reviewer
-  using (true);
-grant select (user_id, role) on public.role_assignments to report_reviewer;
 grant create on schema public to listing_publisher, listing_curator, report_reviewer, catalogue_importer;
 alter function public.check_admin(uuid, text) owner to listing_publisher;
 alter function public.privacy_lock(uuid) owner to report_reviewer;
@@ -338,7 +356,7 @@ alter function public.merge_listing(uuid, text, uuid, public.listing_status, tex
 alter function public.decide_report(uuid, text, uuid, public.report_status, text, text, text, text, boolean)
   owner to report_reviewer;
 revoke create on schema public from listing_publisher, listing_curator, report_reviewer, catalogue_importer;
-grant execute on function public.check_listing_staff(uuid, text) to report_reviewer;
+grant execute on function public.check_listing_staff(uuid, text), public.is_erased(uuid, text) to report_reviewer;
 grant execute on function public.check_admin(uuid, text) to report_reviewer;
 grant execute on function public.privacy_lock(uuid) to listing_publisher, listing_curator, catalogue_importer;
 -- decide_report_0027 and 0021's hiding call the status change by name, as report_reviewer (0016 granted it so).

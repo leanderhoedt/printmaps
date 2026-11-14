@@ -131,7 +131,7 @@ export const MERGEABLE = ["draft", "pending", "published"] as const satisfies Li
  * As Outcome, plus claims: the duplicate has pending claims; owners: both listings have different owners; reports: a
  * removal or privacy request about the duplicate is open.
  */
-export type MergeOutcome = Outcome | "claims" | "owners" | "reports"
+export type MergeOutcome = Outcome | "claims" | "owners" | "reports" | "target_reports"
 
 /**
  * Merges a duplicate into the listing with that slug: the duplicate is archived and its slugs redirect there once that
@@ -318,6 +318,8 @@ export async function reviewRepublication(db: Db, actor: Actor, shop: string, re
     )
     return rows[0]!.n > 0 ? ("done" as const) : ("none" as const)
   } catch (error) {
+    // The reason names a value erased from the listing (D-052): written without it, it is kept.
+    if ((error as { message?: string }).message === "names_detail") return "names_detail" as const
     return refusal(error)
   }
 }
