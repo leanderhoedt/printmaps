@@ -103,6 +103,11 @@ export default async function AdminPage() {
           <span className="t-h3">{m.imports.link}</span>
           <span>{m.imports.linkBody}</span>
         </Link>
+        {/* Ticket 58: the atlas's health and the records waiting too long. */}
+        <Link href="/admin/report" className={cn(queueCard, "mt-4")}>
+          <span className="t-h3">{m.report.link}</span>
+          <span>{m.report.linkBody}</span>
+        </Link>
         <Link href="/admin/activity" className={cn(queueCard, "mt-4")}>
           <span className="t-h3">{m.activity.link}</span>
           <span>{m.activity.linkBody}</span>

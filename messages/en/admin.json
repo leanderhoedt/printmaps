@@ -675,5 +675,60 @@
     "differs": "They differ on: {fields}.",
     "repeated": "This approval was already applied, so nothing new was made. Its result:",
     "decidedLine": "{n} decided by an editor"
+  },
+  "report": {
+    "title": "Atlas report",
+    "link": "Atlas report",
+    "linkBody": "Listings, claims, moderation speed, provenance and the records waiting too long.",
+    "lede": "Counts from what the atlas records, as of {at}. No visitor or engagement figures appear here: the atlas measures none beyond the activity counts.",
+    "listingsTitle": "Listings",
+    "status": {
+      "published": "Published",
+      "draft": "Drafts",
+      "suppressed": "Suppressed",
+      "archived": "Archived"
+    },
+    "unclaimed": "Published and not claimed",
+    "moderationTitle": "Moderation (last 90 days)",
+    "queue": "Queue",
+    "queues": {
+      "claims": "Claims",
+      "nominations": "Nominations",
+      "reports": "Corrections and reports",
+      "media": "Logos and photos"
+    },
+    "decided": "Decided",
+    "median": "Median from receipt to decision",
+    "hours": "{n} h",
+    "waiting": "Waiting",
+    "oldest": "Oldest waiting",
+    "days": "{n} days",
+    "none": "None",
+    "provenanceTitle": "Provenance",
+    "listingsWithOrigin": "Published listings with a recorded origin (an import, an editor's check or the owner)",
+    "capabilitiesWithSource": "Capabilities of published listings with a recorded source",
+    "share": "{n} of {total} ({percent}%)",
+    "privacyTitle": "Removal and privacy requests",
+    "privacyWaiting": "Waiting",
+    "pastTarget": "Past the 7-day internal target",
+    "pastDue": "Past the one-month due date",
+    "nextDue": "Next due date",
+    "decidedLate": "Decided in the last 90 days, after the due date",
+    "staleTitle": "Waiting too long",
+    "staleLede": "Records past the thresholds in docs/operations/FRESHNESS.md, oldest first. Nothing is removed automatically: an editor decides.",
+    "staleEmpty": "Nothing is past its threshold.",
+    "kind": "Kind",
+    "record": "Record",
+    "since": "Since",
+    "threshold": "Threshold",
+    "kinds": {
+      "listing": "Listing not checked",
+      "claim": "Claim",
+      "nomination": "Nomination",
+      "report": "Report",
+      "removal": "Removal or privacy request",
+      "media": "Logo or photo"
+    },
+    "open": "Open"
   }
 }

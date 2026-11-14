@@ -1,7 +1,7 @@
 # 58: Admin reporting and the stale-records queue
 
 **Priority:** P0 · **Milestone:** D · Shop participation · **Size:** M
-**Status:** ready-for-agent
+**Status:** in-progress
 **Blocked by:** 32 (Nomination review), 47 (Removal and privacy requests), 57 (CSV import approve and rollback)
 **Sources:** FR-038, FR-034 (stale records queue) · docs/06 monitoring (staleness job) · FR-052 (SLA visibility)
 
@@ -30,3 +30,8 @@
 
 ## Comments
 - **Hand-off from ticket 57 (Claude, 2026-11-10):** list the listings an import rollback left for an editor (`import_batches.rollback -> 'kept'`, ids); imported drafts have no `last_checked_at`, so the stale rule needs a date for them (the source's `captured_at`, when the data was obtained); provenance coverage reads `shops.import_batch_id` → `import_batches.source_id` → `sources` (licence, attribution, acquisition method, allowed use).
+- **Implemented (Claude, 2026-11-14, lane `t58-admin-report`):**
+  - **Thresholds:** `docs/operations/FRESHNESS.md` (Claude's defaults, the owner may change them): a published listing nobody has checked for 365 days (the latest of creation, an editor's check, the owner's update and the owner's confirmation); claims, corrections and reports, logos and photos waiting 7 days; nominations 14; removal and privacy requests past the 7-day internal target (FR-052.2). The queue only flags.
+  - **Database (migration 0041):** `staff_report` and `staff_stale_queue`, stepped-up staff only (check_listing_staff), as `atlas_reporter`, a role that reads only the columns they need (pgTAP lists them). Counts and ages only, no personal data (labels are listing or nominated-shop names).
+  - **Report:** listings by status (merged duplicates left out), published and not claimed, per queue the decisions of the last 90 days with the median hours from receipt to decision, what waits and the oldest wait, provenance coverage (published listings with a recorded origin; their capabilities with a recorded source), removal and privacy requests against the 7-day target and the one-month due date. No engagement figure (none is measured beyond ticket 44's activity counts). `/admin/report`, linked from the admin home; copy Claude's drafts (COPY.md).
+  - **Evidence:** `tests/integration/admin-report.test.ts` (S2): every number equals the tables' ground truth recomputed in the test (the medians in JavaScript); the stale queue lists a listing unchecked for 400 days and a nomination waiting 20 days, never one checked yesterday, one waiting a day or one decided; oldest first; refused to a stranger. `tests/e2e/admin-report.spec.ts`: an editor opens the report at every width and theme (axe, no overflow, no engagement wording); signed out it is a 404. pgTAP PASS.
