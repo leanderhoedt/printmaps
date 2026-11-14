@@ -83,7 +83,7 @@ Values follow `docs/brand/system/atlas.css`, which D-025 approved (02-BRAND-SYST
 | Capability table | Columns: Capability · Group · Provision (mark + word) · Evidence (label + date). On phones it becomes stacked definition rows. Legend under the table. |
 | Evidence label | Mono 12px uppercase text plus an info trigger that opens a tooltip (focusable, Esc closes) with COPY §6 wording. Built as a popover with the tooltip's look, so a tap opens it (D-042). |
 | Missing data | "Not provided" in italic muted. Never a dash or empty cell. |
-| Location block | `exact`: pin on a mini plate. `city`: dashed approximate-area circle, no pin. `hidden`: no map, text only. |
+| Location block | `exact`: pin on a mini plate. `city`: the dashed approximate marker at the town's reference point, no pin and no area circle (ADR-0005 §4 and D-028 clarification 2 decide it; the earlier wording here said "approximate-area circle", corrected 2026-11-14, ticket 21). `hidden`: no map, text only. |
 | Media | Approved photos with credit and alt text. Otherwise the branded placeholder (crop marks + location point + "No photos yet"). |
 | Sources and freshness | Dated log of evidence events, plus the freshness note with "Suggest a correction". |
 | Share panel | Copy link (toast "Link copied"), native Share where supported, "Download share image (PNG)" with a preview thumbnail and help text. |

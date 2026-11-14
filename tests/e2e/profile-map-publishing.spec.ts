@@ -30,5 +30,8 @@ test("a hidden location: no map, no marker, no stored point in the page", async 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(NAME)
   await expect(page.locator(".atlas-map")).toHaveCount(0)
   await expect(page.locator(".map-marker")).toHaveCount(0)
-  expect(pointIn(await (await request.get(`/shops/${SLUG}`)).text(), STORED)).toEqual([])
+  // Neither coordinate, in either order or alone.
+  const html = await (await request.get(`/shops/${SLUG}`)).text()
+  expect(pointIn(html, STORED)).toEqual([])
+  expect(html).not.toMatch(/3\.7181|51\.0489/)
 })

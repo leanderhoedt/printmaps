@@ -175,6 +175,8 @@ test(
     })
     const pin = plate(page).locator(".map-marker")
     await expect(pin).toHaveCount(1)
+    await expect(pin).toBeVisible()
+    await expect(plate(page).locator(".maplibregl-ctrl-attrib")).toBeVisible() // the credit
     await expect(pin).not.toHaveClass(/marker-approx/)
     expect(Number(await pin.getAttribute("data-lng"))).toBeCloseTo(3.731, 5)
     expect(Number(await pin.getAttribute("data-lat"))).toBeCloseTo(51.0555, 5)
@@ -188,6 +190,7 @@ test(
     })
     const approx = plate(page).locator(".map-marker")
     await expect(approx).toHaveCount(1)
+    await expect(approx).toBeVisible() // a quarter of Ghent in view at least (ADR-0005 §5)
     await expect(approx).toHaveClass(/marker-approx/)
     // The town's public reference point (db/seed.sql places), never the listing's stored point.
     expect(Number(await approx.getAttribute("data-lng"))).toBeCloseTo(3.725, 5)
@@ -215,5 +218,29 @@ test("when the map cannot load, the profile stays whole: the plate, its caption 
   await expect(plate(page).locator(".atlas-map")).toHaveAttribute("data-state", "failed")
   await expect(page.getByRole("region", { name: "Contact" })).toBeVisible()
   await expect(page.getByRole("link", { name: /Visit website/ })).toBeVisible()
+  await expect(plate(page).locator("svg").first()).toBeVisible() // the static plate stays
   expect(errors).toEqual([])
+  await page.unrouteAll({ behavior: "ignoreErrors" })
+})
+
+test("the mini-map is a locator: nothing on it pans, zooms or selects; at phone widths too, the marker stays", async ({
+  page,
+}, info) => {
+  test.skip(!["390x844-light", "1440x900-light"].includes(info.project.name), "two sizes")
+  await page.goto(D10)
+  await expect(plate(page).locator(".atlas-map")).toHaveAttribute("data-state", "ready", {
+    timeout: 15_000,
+  })
+  await expect(plate(page).getByRole("button", { name: "Zoom in" })).toHaveCount(0)
+  const before = page.url()
+  const box = (await plate(page).locator(".maplibregl-canvas").boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.wheel(0, -600) // over an inert map, the page takes the wheel
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  expect(page.url()).toBe(before) // no ?select=
+  // Rotated, as a phone turns: the dashed marker is still shown.
+  await page.setViewportSize({ width: 844, height: 390 })
+  await expect(plate(page).locator(".map-marker")).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(plate(page).locator(".map-marker")).toBeVisible()
 })
