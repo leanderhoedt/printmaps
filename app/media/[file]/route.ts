@@ -17,11 +17,20 @@ const notFound = () =>
 export async function GET(_: Request, { params }: RouteContext<"/media/[file]">) {
   const wanted = readDerivative((await params).file)
   if (!wanted) return notFound()
-  const { rows } = await publicDb().query<{ width: number | null }>(
-    "select public.public_media_file($1) as width",
-    [wanted.id],
-  )
-  const width = rows[0]?.width
+  let width: number | null | undefined
+  try {
+    const { rows } = await publicDb().query<{ width: number | null }>(
+      "select public.public_media_file($1) as width",
+      [wanted.id],
+    )
+    width = rows[0]?.width
+  } catch {
+    // The rights cannot be checked: nothing is served, and nothing about why (as Proxy's answer, ADR-0007).
+    return new Response(null, {
+      status: 503,
+      headers: { "cache-control": "no-store", "retry-after": "60" },
+    })
+  }
   if (!width || !derivativeWidths(width).includes(wanted.width)) return notFound()
   let bytes: Buffer
   try {

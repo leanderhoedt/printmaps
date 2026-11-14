@@ -297,6 +297,31 @@ export async function withdrawMedia(db: pg.Pool, account: Account, media: string
   }
 }
 
+/**
+ * Ticket 54: an editor takes an approved image down (its rights ended or are disputed): the record and its files are
+ * deleted together, audited as a takedown. Returns its listing, "gone" when there is no approved record, null when the
+ * session is refused.
+ */
+export async function takeDownMedia(db: pg.Pool, staff: Account, media: string) {
+  if (!z.uuid().safeParse(media).success) return "gone" as const
+  try {
+    return await inTransaction(db, async (client) => {
+      const { rows } = await client.query<{ object_key: string; shop_id: string }>(
+        "select object_key, shop_id from public.media_take_down($1, $2, $3)",
+        [staff.userId, staff.sessionToken, media],
+      )
+      // Deleted before the commit: a commit that then fails leaves the record without files (the route answers 404;
+      // the editor takes it down again).
+      await removeStored(rows[0]!.object_key)
+      return { shop: rows[0]!.shop_id }
+    })
+  } catch (error) {
+    if (code(error) === "42501") return null
+    if (code(error) === "P0002") return "gone" as const
+    throw error
+  }
+}
+
 /** The stored file of a record, for staff or an owner of its listing; "gone" or null (refused) otherwise. */
 export async function mediaFile(db: Db, account: Account, media: string) {
   if (!z.uuid().safeParse(media).success) return "gone" as const

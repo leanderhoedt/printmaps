@@ -9,7 +9,7 @@ import { derivativeKey } from "./names"
  * Ticket 50: the media store. Two areas: `private` holds every upload, `public` only approved files (an approval
  * copies one there, a withdrawal or a purge deletes it). This is the local store, on disk under MEDIA_DIR (default
  * `.data/media` from `pnpm db:env`), for development and the tests. No production store is provisioned: the owner
- * approves a provider first, and ticket 54 picks one with the profile's display (docs/03). Without MEDIA_DIR (an app
+ * approves a provider first: Cloudflare R2 is selected (D-067, ADR-0011), its driver waits for the account. Without MEDIA_DIR (an app
  * environment, where no disk lasts between requests) the store is unavailable and the upload forms say so. Keys are
  * fresh ids with an extension, never a name from the upload.
  */

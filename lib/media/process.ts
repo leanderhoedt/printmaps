@@ -14,7 +14,7 @@ import { derivativeWidths } from "./names"
  * sRGB and without EXIF, GPS, XMP or any other metadata (sharp keeps none unless asked).
  */
 
-/** 4 MiB: Vercel takes 4.5 MB per request. ponytail: upload straight to the media store (ticket 54) to raise it. */
+/** 4 MiB: Vercel takes 4.5 MB per request. ponytail: upload straight to the media store (ADR-0011's R2 driver) to raise it. */
 export const MAX_MEDIA_BYTES = 4 * 1024 * 1024
 const MIN_SIDE = 64
 const MAX_SIDE = 8000

@@ -32,14 +32,14 @@ export function ShopMediaCard({ media, seed }: { media: ShopMedia[]; seed: strin
                   <img
                     src={mediaUrl(item.key, small)}
                     srcSet={widths.map((w) => `${mediaUrl(item.key, w)} ${w}w`).join(", ")}
-                    sizes="(min-width: 1024px) 22rem, (min-width: 768px) 45vw, 100vw"
+                    sizes="(min-width: 1024px) 22rem, 100vw"
                     width={small}
                     height={Math.round((small * item.height) / item.width)}
                     alt={item.alt}
                     loading="lazy"
                     decoding="async"
                     className={cn(
-                      "h-auto w-full rounded-md border border-border bg-card",
+                      "h-auto max-h-96 w-full rounded-md border border-border bg-card object-contain",
                       item.kind === "logo" && "max-h-32 w-auto object-contain p-3",
                     )}
                   />

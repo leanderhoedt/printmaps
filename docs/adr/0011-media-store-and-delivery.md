@@ -13,8 +13,9 @@ invalidate cache"; docs/05 copyright takedown; D-067 and its requirements; ticke
    - **Private bucket**: no public access, no `r2.dev` URL, no custom domain, no listing for anyone but the app's
      credentials. The app reads and writes it through the S3-compatible API with a token scoped to that bucket alone.
    - **Two prefixes as today's two areas** (`lib/media/store.ts`): `private/` holds every upload (the checked original,
-     re-encoded without metadata); `public/` holds only the derivatives of approved images. "Public" names what the app
-     may serve, not a bucket setting.
+     re-encoded without metadata); `public/` holds what approval released: the approved original (kept for later uses,
+     such as share images in ticket 63, and never served by the media route) and its derivatives. "Public" names what
+     the app may use, not a bucket setting.
    - **Claim evidence** (ticket 53) goes in a second private bucket with its own token and a shorter retention, never
      beside shop photography.
 2. **Versioned derivatives.** An approval makes WebP derivatives (480 and 960 px wide, never wider than the original),
@@ -24,10 +25,14 @@ invalidate cache"; docs/05 copyright takedown; D-067 and its requirements; ticke
    request, asks the database whether the image may show (`public_media_file`: approved, allowed on the profile, rights
    recorded, listing published, nothing erased; migration 0039) and only then streams the object. Responses are
    `public, max-age=300, s-maxage=300`, `nosniff`, sandboxed. No other name is served, the original never.
-4. **Removal.** A takedown, a withdrawal or a purge deletes the record and every object of it in the same transaction
-   (`lib/media/assets.ts`), and expires the listing's cache tags. Delivery stops at once at the origin (the route asks
-   the database); a shared cache may keep a copy for at most five minutes, a visitor's browser as long. A copyright
-   takedown therefore takes effect within five minutes everywhere we serve.
+4. **Removal.** A takedown (audited as `media.taken_down`), a withdrawal or a purge deletes the record, and the app
+   deletes its objects inside the same database transaction before it commits (`lib/media/assets.ts`; object storage
+   is not transactional, so a commit that fails after the deletion leaves a record without files: the route then
+   answers 404 and the editor takes it down again). The listing's cache tags expire. Delivery of the bytes stops at once
+   at the origin (the route asks the database); a shared cache may keep a copy of an image for at most five minutes, a
+   visitor's browser as long. The profile page itself is cached per server instance (ADR-0007): the instance that took
+   the action refreshes it at once, others within their cache lifetime (up to an hour), during which a cached page can
+   keep the image's place and caption while the image no longer loads.
 5. **No image optimiser.** Pages use the derivatives with `srcset`, not `next/image`, whose cache of optimised copies
    would outlive a takedown.
 

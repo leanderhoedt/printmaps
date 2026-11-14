@@ -10,7 +10,10 @@
 --   functions a view calls against its caller, so a view cannot do this).
 -- - The rights holder is returned only as the credit when no credit line was given; consent and file names never.
 --
--- Rollback, in a new migration: drop the two functions and media_visible.
+-- - An editor's takedown (media_take_down) deletes an approved record as media_withdraw does, audited apart as
+--   `media.taken_down` (ids and kind only, as 0037's trail).
+--
+-- Rollback, in a new migration: drop the three functions and media_visible.
 
 -- The visibility rule above, for one record.
 create function public.media_visible(a public.media_assets) returns boolean
@@ -44,12 +47,35 @@ language sql stable security definer set search_path = '' as $$
   where a.object_key in (file_id || '.jpg', file_id || '.png', file_id || '.webp') and public.media_visible(a)
 $$;
 
+-- Staff only: takes an approved image down (its rights ended or are disputed). Returns what the app deletes; P0002 when
+-- it is gone or not approved.
+create function public.media_take_down(actor uuid, session_token text, media uuid)
+returns table (object_key text, shop_id uuid)
+language plpgsql security definer set search_path = '' as $$
+declare
+  a public.media_assets;
+begin
+  perform public.check_listing_staff(actor, session_token);
+  select * into a from public.media_assets m where m.id = media and m.status = 'approved' for update;
+  if not found then
+    raise exception 'media' using errcode = 'P0002';
+  end if;
+  delete from public.media_assets m where m.id = media;
+  insert into public.audit_events (actor, action, details)
+  values (actor::text, 'media.taken_down', jsonb_build_object('media', media, 'shop', a.shop_id, 'kind', a.kind));
+  return query select a.object_key, a.shop_id;
+end
+$$;
+
 -- A new owner needs CREATE on the schema when the migrator is not a superuser (Neon), as 0037 does.
 grant create on schema public to media_keeper;
 alter function public.media_visible(public.media_assets) owner to media_keeper;
 alter function public.public_shop_media(uuid) owner to media_keeper;
 alter function public.public_media_file(text) owner to media_keeper;
+alter function public.media_take_down(uuid, text, uuid) owner to media_keeper;
 revoke create on schema public from media_keeper;
 revoke execute on function public.media_visible(public.media_assets) from public;
 revoke execute on function public.public_shop_media(uuid), public.public_media_file(text) from public;
 grant execute on function public.public_shop_media(uuid), public.public_media_file(text) to atlas_public;
+revoke execute on function public.media_take_down(uuid, text, uuid) from public;
+grant execute on function public.media_take_down(uuid, text, uuid) to atlas_app;

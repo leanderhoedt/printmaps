@@ -1,6 +1,6 @@
 {
   "title": "Logo and photos",
-  "lede": "Add your logo and photos of your shop or your work. An editor checks each one’s rights and description before it can be public; until then only you and the editors see it. Profiles don’t show images yet: approved ones appear once they do.",
+  "lede": "Add your logo and photos of your shop or your work. An editor checks each one’s rights and description before it can be public; until then only you and the editors see it. Approved ones appear on the profile when you allow that use.",
   "staffLede": "Add a logo or photo to this listing. It waits in the media queue like an owner’s: approve it there once its description, rights and uses hold.",
   "link": "Logo and photos",
   "linkBody": "Add your logo and photos. An editor checks each before it can be public.",
@@ -20,7 +20,7 @@
     "file": "JPEG, PNG, WebP or a still GIF, up to 4 MB and at least 64 pixels on each side. Location and camera details are removed from the file.",
     "altText": "One sentence for people who can’t see it: what it shows.",
     "rightsHolder": "Who owns the copyright: your business, or the photographer or designer.",
-    "attribution": "As it should appear beside the image, such as “Photo: Jane Doe”.",
+    "attribution": "As it should appear beside the image, such as “Photo: Jane Doe”. Left empty, the profile credits the rights holder, as “© Jane Doe”.",
     "consent": "If a person can be recognised in it: how you have their consent.",
     "allowedUses": "Choose at least one."
   },

@@ -411,7 +411,8 @@ export default async function ListingPage({
                   {/* eslint-disable-next-line @next/next/no-img-element -- a stored file, read with the staff session */}
                   <img
                     src={`/admin/media/${item.id}/file`}
-                    alt={item.altText ?? format(mm.imageOf, { name: item.fileName })}
+                    alt="" // its description follows
+                    data-media={item.id}
                     className="max-h-32 w-32 rounded-md border border-line bg-muted object-contain"
                   />
                   <div className="grid content-start gap-2">

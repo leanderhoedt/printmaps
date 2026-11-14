@@ -316,6 +316,7 @@ select results_eq($$
     ('atlas_app', 'media_decide(uuid,text,uuid,media_status,text)'),
     ('atlas_app', 'media_file(uuid,text,uuid)'),
     ('atlas_app', 'media_purge(timestamp with time zone)'),
+    ('atlas_app', 'media_take_down(uuid,text,uuid)'),
     ('atlas_app', 'media_upload_check(uuid,text,uuid)'),
     ('atlas_app', 'media_withdraw(uuid,text,uuid)'),
     ('atlas_app', 'merge_listing(uuid,text,uuid,listing_status,text,text)'),

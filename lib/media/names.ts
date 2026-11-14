@@ -14,8 +14,8 @@ export const derivativeKey = (key: string, width: number) =>
 
 /** A derivative's name read back: the record's id part and the width, or null for any other name. */
 export function readDerivative(name: string) {
-  const match = /^([0-9a-f-]{36})-(\d{2,4})\.webp$/.exec(name)
-  return match ? { id: match[1]!, width: Number(match[2]) } : null
+  const match = /^([0-9a-f-]{36})-([1-9]\d{1,3})\.webp$/.exec(name)
+  return match ? { id: match[1]!, width: Number(match[2]) } : null // no leading zero: one name per file
 }
 
 /** Where the public route serves a derivative. */

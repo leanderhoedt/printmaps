@@ -32,7 +32,7 @@ import {
   profileLiveMail,
 } from "@/lib/mail/templates"
 import { mailTransport } from "@/lib/mail/transport"
-import { withdrawMedia } from "@/lib/media/assets"
+import { takeDownMedia } from "@/lib/media/assets"
 import { SLUG } from "@/lib/shops/listing-status"
 import { siteUrl } from "@/lib/site-url"
 
@@ -310,7 +310,7 @@ export async function reviewRepublicationAction(form: FormData) {
 
 /**
  * Ticket 54 (FR-016; docs/03 "Expired media rights", docs/05 takedown): an editor takes an approved image down. It is
- * deleted with its files in one transaction (media_withdraw checks the stepped-up session again), and the listing's
+ * deleted with its files (media_take_down checks the stepped-up session again and audits a takedown), and the listing's
  * public pages are refreshed at once; the media route asks the database on every request, so delivery stops too.
  */
 export async function takeDownMediaAction(form: FormData) {
@@ -318,7 +318,7 @@ export async function takeDownMediaAction(form: FormData) {
   if (access.status !== "allowed" || !user || !sessionToken) redirect("/admin")
   const shop = z.uuid().safeParse(form.get("shop")).data
   if (!shop) redirect("/admin/listings")
-  const done = await withdrawMedia(
+  const done = await takeDownMedia(
     appDb(),
     { userId: user.id, sessionToken },
     String(form.get("media") ?? ""),

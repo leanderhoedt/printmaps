@@ -14,6 +14,7 @@ import {
   privateFileResponse,
   purgeMedia,
   staffMediaQueue,
+  takeDownMedia,
   withdrawMedia,
   type MediaInput,
 } from "../../lib/media/assets"
@@ -283,7 +284,13 @@ describe("S6: approved media on the profile", () => {
       expect(answer.headers.get("x-content-type-options")).toBe("nosniff")
     }
     // Only the derivative names the approval wrote: not the original, not another width, not another name.
-    for (const file of [key, `${id(key)}-960.webp`, `${id(key)}-480.jpg`, `../private/${key}`])
+    for (const file of [
+      key,
+      `${id(key)}-960.webp`,
+      `${id(key)}-0480.webp`,
+      `${id(key)}-480.jpg`,
+      `../private/${key}`,
+    ])
       expect((await served(file)).status).toBe(404)
   })
 
@@ -342,7 +349,15 @@ describe("S6: approved media on the profile", () => {
   it("a takedown deletes the record, the original and its derivatives, and delivery stops at once", async () => {
     const { id: media, key } = await approve()
     expect((await served(`${id(key)}-480.webp`)).status).toBe(200)
-    expect(await withdrawMedia(app, editor, media)).toEqual({ shop: SHOP, wasPublic: true })
+    // Only staff take an image down; an owner withdraws (ticket 50).
+    expect(await takeDownMedia(app, owner, media)).toBeNull()
+    expect(await takeDownMedia(app, editor, media)).toEqual({ shop: SHOP })
+    const [audit] = await db.asAdmin<{ details: Record<string, string> }>(
+      "select details from public.audit_events where action = 'media.taken_down' and details ->> 'media' = $1",
+      [media],
+    )
+    expect(audit!.details).toEqual({ media, shop: SHOP, kind: "photo" }) // ids and kind only
+    expect(await takeDownMedia(app, editor, media)).toBe("gone")
     expect(await shown()).not.toContain(media)
     expect(readdirSync(path.join(store, "public")).filter((f) => f.startsWith(id(key)))).toEqual([])
     expect(stored("private", key)).toBe(false)

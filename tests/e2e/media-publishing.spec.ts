@@ -2,7 +2,7 @@ import { copyFile, mkdir, readdir, rm } from "node:fs/promises"
 import path from "node:path"
 
 import { expect, test } from "./fixtures"
-import { expectAccessible } from "./helpers"
+import { expectAccessible, expectNoOverflow } from "./helpers"
 import { signInByMail } from "./mail"
 import { enrol, staffAccounts } from "./staff"
 
@@ -102,16 +102,29 @@ test("D23: only the profile-allowed image shows, with its credit; an editor's ta
   await expect(photos).not.toContainText("No photos yet.")
   await expectAccessible(page)
   expect((await request.get(`/media/${shown}-480.webp`)).status()).toBe(200)
+  // The Photos card with an image at every width and theme (COMPONENT-STATES §3 "Media"); evidence with MEDIA_EVIDENCE.
+  for (const colorScheme of ["light", "dark"] as const)
+    for (const width of [360, 390, 768, 1280, 1440]) {
+      await page.emulateMedia({ colorScheme })
+      await page.setViewportSize({ width, height: width < 768 ? 844 : 900 })
+      await image.scrollIntoViewIfNeeded()
+      await expect(image).toBeVisible()
+      await expectAccessible(page)
+      await expectNoOverflow(page)
+      if (process.env.MEDIA_EVIDENCE)
+        await photos.screenshot({
+          path: `docs/review/evidence/54-profile-media/photos-${width}-${colorScheme}.png`,
+        })
+    }
+  await page.emulateMedia({ colorScheme: "light" })
+  await page.setViewportSize({ width: 1440, height: 900 })
 
   // The takedown, from the listing's page.
   await page.goto(`/admin/listings/${shop}`)
   const approved = page.getByRole("region", { name: "Approved logo and photos" })
-  await expect(approved.getByRole("img", { name: ALT })).toBeVisible()
-  await approved
-    .getByRole("listitem")
-    .filter({ has: page.getByRole("img", { name: ALT }) })
-    .getByRole("button", { name: "Take down" })
-    .click()
+  const item = approved.getByRole("listitem").filter({ hasText: ALT })
+  await expect(item).toBeVisible()
+  await item.getByRole("button", { name: "Take down" }).click()
   await page.getByRole("alertdialog").getByRole("button", { name: "Take down" }).click()
   await expect(page.getByRole("status")).toHaveText(
     "Taken down: the image and its files are deleted, and the profile no longer shows it.",
