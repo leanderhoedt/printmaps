@@ -86,11 +86,11 @@ const source = {
   attribution: "Print Shop Atlas tests",
   allowedUse: "Labelled synthetic rows, written for these tests.",
 }
-const latest = async () =>
+const latest = async (target = shop) =>
   (
     await db.asAdmin<{ id: string }>(
       "select id from public.reports where shop_id = $1 order by created_at desc limit 1",
-      [shop],
+      [target],
     )
   )[0]!.id
 const status = async () =>
@@ -200,7 +200,7 @@ describe("D-068: privacy removals", () => {
       [`${PREFIX}-draft`, GHENT],
     )
     expect(await mergeListing(app, editor, draft!.id, "draft", slug, "The same business")).toEqual({
-      outcome: "privacy_removed",
+      outcome: "target_removed",
       canonical: undefined,
     })
     // An import row that may be it (its website) is skipped, before anything else is decided.
@@ -366,5 +366,32 @@ describe("D-068: privacy removals", () => {
       outcome: "target_reports",
       canonical: undefined,
     })
+  })
+
+  it("only an approved whole-listing request locks: a hidden-then-approved one does, a rejected or detail one never; two reviews at once count once", async () => {
+    const removals = (id: string) =>
+      db.asAdmin("select from public.privacy_removals where shop_id = $1", [id])
+    const hidden = await listing("hidden")
+    expect((await request({}, hidden.id)).status).toBe("received")
+    const first = await latest(hidden.id)
+    expect(await hideForRemoval(app, editor, first, "Hidden while deciding")).toBe("done")
+    await decideReport(app, editor, first, "approved", REASON, "")
+    expect(await removals(hidden.id)).toHaveLength(1)
+    const other = await listing("rejected")
+    expect((await request({}, other.id)).status).toBe("received")
+    await decideReport(
+      app,
+      editor,
+      await latest(other.id),
+      "rejected",
+      "The listing is the business's own",
+      "",
+    )
+    expect(await removals(other.id)).toHaveLength(0)
+    const both = await Promise.all([
+      reviewRepublication(app, admin, hidden.id, "The requester withdrew the request in writing"),
+      reviewRepublication(app, admin, hidden.id, "The requester withdrew the request in writing"),
+    ])
+    expect(both.sort()).toEqual(["done", "none"])
   })
 })

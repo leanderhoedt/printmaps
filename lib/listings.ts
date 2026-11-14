@@ -129,9 +129,11 @@ export async function archiveListing(
 export const MERGEABLE = ["draft", "pending", "published"] as const satisfies ListingStatus[]
 /**
  * As Outcome, plus claims: the duplicate has pending claims; owners: both listings have different owners; reports: a
- * removal or privacy request about the duplicate is open.
+ * removal or privacy request about the duplicate is open; target_reports: one about the listing kept waits;
+ * target_removed: the listing kept was removed at someone's request (D-068).
  */
-export type MergeOutcome = Outcome | "claims" | "owners" | "reports" | "target_reports"
+export type MergeOutcome =
+  Outcome | "claims" | "owners" | "reports" | "target_reports" | "target_removed"
 
 /**
  * Merges a duplicate into the listing with that slug: the duplicate is archived and its slugs redirect there once that

@@ -165,8 +165,11 @@ begin
   -- Both rows, in id order, before the locks are read: an approval at the same moment is taken first or after.
   perform from public.shops s where s.id in (duplicate, target) order by s.id for update;
   lock := public.privacy_lock(target);
-  if public.privacy_lock(duplicate) = 'removed' or lock = 'removed' then
+  if public.privacy_lock(duplicate) = 'removed' then
     return query select 'privacy_removed'::text, null::uuid;
+    return;
+  elsif lock = 'removed' then
+    return query select 'target_removed'::text, null::uuid;
     return;
   elsif lock = 'open' then -- a request about the listing kept waits for its decision
     return query select 'target_reports'::text, null::uuid;
@@ -198,6 +201,11 @@ begin
   select r.shop_id, r.id, actor from public.reports r
   where r.id = report and r.kind = 'removal_privacy' and r.field is null and r.status = 'approved'
   on conflict (report_id) do nothing;
+  -- A detail erased now leaves no copy in a review's reason either (erase_detail scrubs the other stored texts).
+  update public.privacy_removals p
+  set review_reason = 'Reason removed: it named a detail erased later on request.'
+  where p.shop_id = (select r.shop_id from public.reports r where r.id = report)
+    and p.review_reason is not null and public.is_erased(p.shop_id, p.review_reason);
 end
 $$;
 
@@ -356,7 +364,7 @@ alter function public.merge_listing(uuid, text, uuid, public.listing_status, tex
 alter function public.decide_report(uuid, text, uuid, public.report_status, text, text, text, text, boolean)
   owner to report_reviewer;
 revoke create on schema public from listing_publisher, listing_curator, report_reviewer, catalogue_importer;
-grant execute on function public.check_listing_staff(uuid, text), public.is_erased(uuid, text) to report_reviewer;
+grant execute on function public.check_listing_staff(uuid, text) to report_reviewer;
 grant execute on function public.check_admin(uuid, text) to report_reviewer;
 grant execute on function public.privacy_lock(uuid) to listing_publisher, listing_curator, catalogue_importer;
 -- decide_report_0027 and 0021's hiding call the status change by name, as report_reviewer (0016 granted it so).

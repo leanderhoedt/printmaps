@@ -115,7 +115,7 @@ export async function curateListing(form: FormData) {
   const error =
     result.outcome === "invalid" && p.kind !== "archive"
       ? `${p.kind}Invalid`
-      : result.outcome === "privacy_removed" && p.kind === "merge"
+      : result.outcome === "target_removed"
         ? "mergePrivacy"
         : result.outcome === "target_reports"
           ? "mergeReports"
