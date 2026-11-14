@@ -55,7 +55,11 @@ export function LandingMap({ shops, demo }: { shops: MapShop[]; demo: boolean })
   const seen = view ? shops.filter((s) => inView(s, view)) : shops
   return (
     // 336 px: the panel's w-72 and left-4, and 32 px of air (xl and up, where the panel shows).
-    <MapSlot count={shops.length} className="xl:[--map-cover-left:336px]">
+    // Not in the landscape panel (a short screen however wide): the panel lists the shops there.
+    <MapSlot
+      count={shops.length}
+      className="xl:[--map-cover-left:336px] land:[--map-cover-left:0px]"
+    >
       {({ onState }) => (
         <>
           <AtlasMap shops={shops} view={framing} onState={onState} onMove={onMove} />
@@ -63,7 +67,7 @@ export function LandingMap({ shops, demo }: { shops: MapShop[]; demo: boolean })
             aria-labelledby="in-view-title"
             className={cn(
               panel,
-              "absolute top-4 left-4 z-10 hidden max-h-[calc(100%-4rem)] w-72 overflow-y-auto p-4 xl:block",
+              "absolute top-4 left-4 z-10 hidden max-h-[calc(100%-4rem)] w-72 overflow-y-auto p-4 xl:block land:hidden",
             )}
           >
             <h2 id="in-view-title" className={cardTitle}>

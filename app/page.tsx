@@ -1,12 +1,14 @@
 import { ArrowRightIcon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { cache, Suspense } from "react"
+import { cache } from "react"
 
 import { ContourField } from "@/components/brand/contour-field"
 import { MakerName } from "@/components/brand/site-chrome"
 import { AtlasPlate } from "@/components/discovery/atlas-plate"
+import { ShellFilters } from "@/components/discovery/filter-form"
 import { LandingMap } from "@/components/discovery/landing-map"
+import { NoResults } from "@/components/discovery/no-results"
 import { PlateFrame } from "@/components/discovery/plate-frame"
 import { ResultsShell } from "@/components/discovery/results-shell"
 import { ShopCard } from "@/components/discovery/shop-card"
@@ -26,10 +28,10 @@ import { cn } from "@/lib/utils"
 
 // Ticket 23 (FR-001, FR-003, FR-030; COPY §3; the D-025 landing): the promise, the place and the maker within three
 // seconds; a search into Explore; processes and places to start with; the count of published listings, or the line
-// for none; and a live preview of the atlas over its static plate. The hero is static (the headline is the LCP); what
-// the atlas holds streams in. Ticket 35 (D-026, D-031): phones open map-first in Explore's shells, the compact headline
-// and the search above the live map and its results sheet (portrait), or heading the side panel (landscape); the rest
-// of the landing follows below; from md (not landscape) the layout is ticket 23's.
+// for none; and a live preview of the atlas over its static plate. Everything is rendered before the page is sent, so
+// it all works without JavaScript (FR-045). Ticket 35 (D-026, D-031): phones open map-first in Explore's shells, the
+// compact headline and the search (with Filters) above the live map and its results sheet (portrait), or heading the
+// side panel (landscape); the rest of the landing follows below; from md (not landscape) the layout is ticket 23's.
 
 const l = messages.landing
 
@@ -105,15 +107,10 @@ async function AtlasFacts() {
 /** The first page of Explore's default search, read once per request for the map, the count and the cards. */
 const firstPage = cache(async () => searchShops(searchFor({}, await getFacetOptions())))
 
-/** The live map's shops, as its markers (privacy-safe positions). */
-async function AtlasPreview() {
-  const { shops, from, demo } = await firstPage()
-  return <LandingMap shops={mapShops(shops, from)} demo={demo} />
-}
+type FirstPage = Awaited<ReturnType<typeof firstPage>>
 
 /** Ticket 35: the phone shells' head, the count (a status, as on Explore). */
-async function ShellCount() {
-  const { total, demo } = await firstPage()
+function ShellCount({ total, demo }: Pick<FirstPage, "total" | "demo">) {
   const e = messages.explore
   return (
     <>
@@ -127,19 +124,34 @@ async function ShellCount() {
   )
 }
 
-/** Ticket 35: the phone shells' list, the same shops as the map's markers. */
-async function ShellCards() {
-  const { shops, from } = await firstPage()
+/**
+ * Ticket 35: the phone shells' list, the same shops as the map's markers (so a tapped marker finds its card); past the
+ * first page, the way to all of them in Explore; with none, the empty state (§3a "States").
+ */
+function ShellCards({ shops, from, total }: Pick<FirstPage, "shops" | "from" | "total">) {
+  if (!total) return <NoResults />
   return (
-    <ol data-results start={from} className="grid content-start gap-4 land:gap-2">
-      {shops.map((shop, i) => (
-        <ShopCard key={shop.id} shop={shop} position={from + i} />
-      ))}
-    </ol>
+    <div className="grid content-start gap-4">
+      <ol data-results start={from} className="grid content-start gap-4 land:gap-2">
+        {shops.map((shop, i) => (
+          <ShopCard key={shop.id} shop={shop} position={from + i} />
+        ))}
+      </ol>
+      {total > shops.length ? (
+        <Button asChild variant="secondary" className="justify-self-start">
+          <Link href="/explore">
+            {format(messages.explore.showAll, { n: total })}
+            <ArrowRightIcon aria-hidden="true" />
+          </Link>
+        </Button>
+      ) : null}
+    </div>
   )
 }
 
-export default function Home() {
+export default async function Home() {
+  // Before anything is sent, as AtlasFacts below: without JavaScript a streamed part never appears (FR-045).
+  const [page, facets] = await Promise.all([firstPage(), getFacetOptions()])
   const [before, after] = around(l.attribution, "maker")
   // One column (the hero, the map, then where to start), as the D-025 phone design orders them; two from lg, the map
   // beside both halves of the hero.
@@ -151,12 +163,16 @@ export default function Home() {
     >
       <section
         aria-labelledby="landing-title"
+        data-landing-hero
         className={cn(
           column,
-          "relative pt-8 [grid-area:top] md:pt-12 lg:pt-10 sheet:pt-2 sheet:pb-2 land:static land:p-0",
+          "relative pt-8 [grid-area:top] md:pt-12 lg:pt-10 sheet:pt-2 sheet:pb-2",
         )}
       >
-        <ContourField seed="landing" />
+        {/* The prototype hides the contour in the phone shells (it would run under the map and the content below). */}
+        <div className="sheet:hidden land:hidden">
+          <ContourField seed="landing" />
+        </div>
         {/* Landscape phones: the search row heads the side panel, the compact headline under it (globals.css). */}
         <div data-shell-search className="relative max-w-reading land:flex land:flex-col">
           {/* A container for the headline only: its width caps the size (t-h1-fit), and nothing else is contained, so
@@ -179,16 +195,21 @@ export default function Home() {
             className="mt-6 sheet:mt-2 land:order-first land:mt-0"
             landing={{ label: l.searchLabel, placeholder: l.placeholder, submit: l.submit }}
             aside={
-              <p className="t-caption max-w-60 text-muted-foreground sheet:hidden land:hidden">
-                {l.reassurance}
-              </p>
+              <>
+                <p className="t-caption max-w-60 text-muted-foreground sheet:hidden land:hidden">
+                  {l.reassurance}
+                </p>
+                {/* §3a: in the shells search and Filters share one row (the process links stay below). */}
+                <ShellFilters facets={facets} total={page.total} />
+              </>
             }
           />
         </div>
       </section>
       <section
         aria-label={l.mapLabel}
-        className="px-(--margin) py-6 [grid-area:plate] lg:py-10 sheet:py-0 land:p-0"
+        data-landing-map
+        className="px-(--margin) py-6 [grid-area:plate] lg:py-10 sheet:py-0"
       >
         <noscript>
           <style>{landingNoScript}</style>
@@ -196,16 +217,8 @@ export default function Home() {
         <ResultsShell
           layout="landing"
           query={{}}
-          head={
-            <Suspense fallback={null}>
-              <ShellCount />
-            </Suspense>
-          }
-          list={
-            <Suspense fallback={null}>
-              <ShellCards />
-            </Suspense>
-          }
+          head={<ShellCount total={page.total} demo={page.demo} />}
+          list={<ShellCards shops={page.shops} from={page.from} total={page.total} />}
           map={
             <PlateFrame
               caption={l.plateCaption}
@@ -222,9 +235,7 @@ export default function Home() {
             >
               {/* The static plate: shown at once, kept if the live map never loads. */}
               <AtlasPlate />
-              <Suspense fallback={null}>
-                <AtlasPreview />
-              </Suspense>
+              <LandingMap shops={mapShops(page.shops, page.from)} demo={page.demo} />
             </PlateFrame>
           }
         />

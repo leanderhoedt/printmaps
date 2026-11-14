@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test"
 import pg from "pg"
 
 import { expect, test } from "./fixtures"
-import { expectAccessible, expectNoOverflow, isPhone, once } from "./helpers"
+import { expectAccessible, expectNoOverflow, isPhone, JOURNEY, once } from "./helpers"
 
 // Ticket 23 (FR-001, FR-003, FR-030; COPY §3; D-025): the landing states the promise, the place and the maker; its
 // search, process chips and places lead into the atlas; its count is the published listings', never written in; the
@@ -125,7 +125,10 @@ test("without JavaScript the landing still searches, and shows the plate", async
   await page.goto("/")
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
   await expect(
-    page.getByRole("region", { name: "Preview of the atlas" }).locator("svg").first(),
+    page
+      .getByRole("region", { name: "Preview of the atlas" })
+      .locator("[data-shell-map] svg")
+      .first(),
   ).toBeVisible()
   // What the atlas holds is in the page itself, not streamed in by JavaScript.
   await expect(
@@ -245,39 +248,44 @@ test("portrait phones: the live map with the sheet at half, the compact headline
   await expectNoOverflow(page)
 })
 
-test("landscape phones: the side panel, the search row first, then the compact headline and the results", async ({
-  page,
-}, info) => {
-  test.skip(
-    !["1440x900-light", "1440x900-dark", "webkit-iphone-13"].includes(info.project.name),
-    "the landscape viewports are set here: once per engine and theme",
-  )
-  for (const [w, h] of [
-    [844, 390],
-    [667, 375],
-    [740, 360],
-  ] as const) {
-    await page.setViewportSize({ width: w, height: h })
-    await page.goto("/")
-    await expect(page.locator(".atlas-map[data-state='ready']")).toBeAttached({ timeout: 15_000 })
-    const shell = page.locator(".results-shell")
-    await expect(shell).toHaveAttribute("data-land", "")
-    await expect(shell).toHaveAttribute("data-view", "both")
-    const search = (await searchBox(page).boundingBox())!
-    const h1 = (await page.getByRole("heading", { level: 1 }).boundingBox())!
-    const count = (await page.locator("[data-shell-head] [role=status]").boundingBox())!
-    const list = (await page.locator("[data-shell-list]").boundingBox())!
-    const map = (await page.locator("[data-shell-map]").boundingBox())!
-    expect(search.y + search.height).toBeLessThanOrEqual(h1.y + 1)
-    expect(h1.y + h1.height).toBeLessThanOrEqual(count.y + 1)
-    expect(h1.x + h1.width).toBeLessThanOrEqual(list.x + list.width + 1)
-    expect(map.width / w).toBeGreaterThanOrEqual(0.6)
-    await expectNoOverflow(page)
-    await howTitle(page).scrollIntoViewIfNeeded()
-    await expect(howTitle(page)).toBeInViewport()
-  }
-  if (info.project.name !== "webkit-iphone-13") await expectAccessible(page)
-})
+test(
+  "landscape phones: the side panel, the search row first, then the compact headline and the results",
+  JOURNEY,
+  async ({ page }, info) => {
+    test.skip(
+      !["1440x900-light", "1440x900-dark", "webkit-iphone-13"].includes(info.project.name),
+      "the landscape viewports are set here: once per engine and theme",
+    )
+    for (const [w, h] of [
+      [844, 390],
+      [667, 375],
+      [740, 360],
+    ] as const) {
+      await page.setViewportSize({ width: w, height: h })
+      await page.goto("/")
+      await expect(page.locator(".atlas-map[data-state='ready']")).toBeAttached({ timeout: 15_000 })
+      const shell = page.locator(".results-shell")
+      await expect(shell).toHaveAttribute("data-land", "")
+      await expect(shell).toHaveAttribute("data-view", "both")
+      // The compact bar's visible "Search", the full label still the name (COMPONENT-STATES §2).
+      await expect(searchBox(page)).toHaveAccessibleName("Search a city, print shop or specialty")
+      await expect(page.locator("[data-search-label]")).toBeVisible()
+      const search = (await searchBox(page).boundingBox())!
+      const h1 = (await page.getByRole("heading", { level: 1 }).boundingBox())!
+      const count = (await page.locator("[data-shell-head] [role=status]").boundingBox())!
+      const list = (await page.locator("[data-shell-list]").boundingBox())!
+      const map = (await page.locator("[data-shell-map]").boundingBox())!
+      expect(search.y + search.height).toBeLessThanOrEqual(h1.y + 1)
+      expect(h1.y + h1.height).toBeLessThanOrEqual(count.y + 1)
+      expect(h1.x + h1.width).toBeLessThanOrEqual(list.x + list.width + 1)
+      expect(map.width / w).toBeGreaterThanOrEqual(0.6)
+      await expectNoOverflow(page)
+      await howTitle(page).scrollIntoViewIfNeeded()
+      await expect(howTitle(page)).toBeInViewport()
+    }
+    if (info.project.name !== "webkit-iphone-13") await expectAccessible(page)
+  },
+)
 
 // Visual evidence (ticket 35): portrait and landscape phones, light and dark, with the live map loaded. Tracked only
 // with LANDING_EVIDENCE=1.
@@ -304,4 +312,68 @@ test("screenshots of the phone shells, portrait and landscape, light and dark", 
       await page.screenshot({ path: `${PHONE_SHOTS}/landing-${name}-${colorScheme}.png` })
       await context.close()
     }
+})
+
+test("short portrait phones: at half the count and the first card's title stay visible, the map band ≥ 40% (§3a)", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "390x844-light", "one project walks the sizes itself")
+  for (const [width, height] of [
+    [375, 560],
+    [320, 568],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await page.goto("/")
+    await expect(page.locator(".atlas-map[data-state='ready']")).toBeAttached({ timeout: 15_000 })
+    await expect(page.locator(".results-shell")).toHaveAttribute("data-snap", "half")
+    // Search, Filters and the icon submit share one row (§3a "Default").
+    const search = (await searchBox(page).boundingBox())!
+    const filters = (await page.locator("[data-filters-trigger]").boundingBox())!
+    expect(Math.abs(filters.y + filters.height / 2 - (search.y + search.height / 2))).toBeLessThan(
+      4,
+    )
+    const map = (await page.locator("[data-shell-map]").boundingBox())!
+    const sheet = (await page.locator("[data-sheet]").boundingBox())!
+    expect((sheet.y - map.y) / height, `${width}×${height} map band`).toBeGreaterThanOrEqual(0.4)
+    await expect(page.locator("[data-shell-head] [role=status]")).toBeInViewport()
+    const title = (await page
+      .locator("[data-shell-list] [data-shop-card] h3")
+      .first()
+      .boundingBox())!
+    expect(title.y + title.height, `${width}×${height} first title`).toBeLessThanOrEqual(height)
+    await expectNoOverflow(page)
+  }
+})
+
+test("from lg the plate stays in view while the left column scrolls (ticket 23)", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "1280x800-light", "the sticky plate, at one desktop size")
+  await page.goto("/")
+  const plate = page.locator("[data-shell-map]")
+  const start = (await plate.boundingBox())!.y
+  expect(start).toBeGreaterThan(96 + 20)
+  // Scrolled past its sticky top (lg:top-24, 96px) it stays there; carried with the page it would be 20px above.
+  await page.evaluate((by) => window.scrollTo(0, by), start - 96 + 20)
+  await expect.poll(async () => Math.round((await plate.boundingBox())!.y)).toBe(96)
+})
+
+test("without JavaScript phones get the framed plate, then the count and the cards", async ({
+  browser,
+}, info) => {
+  test.skip(info.project.name !== "390x844-light", "once, at a phone size")
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: { width: 390, height: 844 },
+  })
+  const page = await context.newPage()
+  await page.goto("/")
+  const plate = (await page.locator("[data-shell-map]").boundingBox())!
+  const count = page.locator("[data-shell-head] [role=status]")
+  await expect(count).toContainText(/shops? listed/)
+  const card = page.locator("[data-shell-list] [data-shop-card]").first()
+  await expect(card).toBeVisible()
+  expect((await count.boundingBox())!.y).toBeGreaterThanOrEqual(plate.y + plate.height)
+  await expectNoOverflow(page)
+  await context.close()
 })
