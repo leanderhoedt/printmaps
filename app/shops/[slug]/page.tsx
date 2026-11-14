@@ -14,7 +14,10 @@ import { ProfileOpened } from "@/components/activity/activity-beacon"
 import { CapabilitySheet } from "@/components/shop/capability-sheet"
 import { Missing } from "@/components/shop/missing"
 import { SharePanel } from "@/components/shop/share-panel"
+import { ProfileMap } from "@/components/shop/profile-map"
 import { ShopMediaCard } from "@/components/shop/shop-media"
+import { AtlasPlate } from "@/components/discovery/atlas-plate"
+import { PlateFrame } from "@/components/discovery/plate-frame"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -140,42 +143,69 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
         </BreadcrumbList>
       </Breadcrumb>
 
-      <header className="mt-10 max-w-reading">
-        <p className="t-label text-muted-foreground">
-          {[
-            format(m.number, { n: String(shop.catalogueNumber).padStart(3, "0") }),
-            shop.place,
-            shop.isDemo && m.demo,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-        <h1 className="t-h1 mt-4 break-words">{shop.name}</h1>
-        <p className="mt-4 text-(length:--fs-body)">{where}</p>
-        {shop.precision !== "exact" ? (
-          <p className="mt-1 t-caption italic">
-            {shop.precision === "city" ? m.cityLevel : m.hidden}
+      <div className="mt-10 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
+        <header className="max-w-reading">
+          <p className="t-label text-muted-foreground">
+            {[
+              format(m.number, { n: String(shop.catalogueNumber).padStart(3, "0") }),
+              shop.place,
+              shop.isDemo && m.demo,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
-        ) : null}
-        {shop.description ? <p className="t-lede mt-4">{shop.description}</p> : null}
-        <div className="mt-6 flex flex-wrap gap-3">
-          {website ? (
-            <Button asChild>
-              <a data-activity="profile" href={website} target="_blank" rel="noopener noreferrer">
-                {m.visitWebsite}
-                <span className="sr-only"> {format(m.visitWebsiteSr, { shop: shop.name })}</span>
-                <ExternalLinkIcon aria-hidden="true" />
+          <h1 className="t-h1 mt-4 break-words">{shop.name}</h1>
+          <p className="mt-4 text-(length:--fs-body)">{where}</p>
+          {shop.precision !== "exact" ? (
+            <p className="mt-1 t-caption italic">
+              {shop.precision === "city" ? m.cityLevel : m.hidden}
+            </p>
+          ) : null}
+          {shop.description ? <p className="t-lede mt-4">{shop.description}</p> : null}
+          <div className="mt-6 flex flex-wrap gap-3">
+            {website ? (
+              <Button asChild>
+                <a data-activity="profile" href={website} target="_blank" rel="noopener noreferrer">
+                  {m.visitWebsite}
+                  <span className="sr-only"> {format(m.visitWebsiteSr, { shop: shop.name })}</span>
+                  <ExternalLinkIcon aria-hidden="true" />
+                </a>
+              </Button>
+            ) : null}
+            <Button asChild variant="secondary">
+              <a href="#share">
+                <Share2Icon aria-hidden="true" />
+                {messages.share.masthead}
               </a>
             </Button>
-          ) : null}
-          <Button asChild variant="secondary">
-            <a href="#share">
-              <Share2Icon aria-hidden="true" />
-              {messages.share.masthead}
-            </a>
-          </Button>
-        </div>
-      </header>
+          </div>
+        </header>
+        {/* Ticket 21 (FR-014, ADR-0005): where the shop is, only as precisely as allowed; a hidden listing has no map. */}
+        {shop.marker ? (
+          <PlateFrame
+            caption={shop.precision === "city" ? `${shop.place} · ${m.cityLevel}` : shop.place}
+            className="h-80 md:h-96"
+          >
+            {/* The static plate: shown at once, kept if the live map never loads. */}
+            <AtlasPlate />
+            <ProfileMap
+              shop={{
+                id: shop.id,
+                slug: shop.slug,
+                name: shop.name,
+                place: shop.place,
+                position: shop.catalogueNumber,
+                lng: shop.marker.lng,
+                lat: shop.marker.lat,
+                approximate: shop.precision !== "exact",
+                placeKm2: shop.precision === "exact" ? null : shop.placeKm2,
+                website,
+                capabilities: shop.capabilities.slice(0, 2).map((c) => c.label),
+              }}
+            />
+          </PlateFrame>
+        ) : null}
+      </div>
 
       {/* Two signals, never merged (spec §6): an approved claim, and the editor's review count. */}
       <div className="mt-10 grid gap-4 md:grid-cols-2">

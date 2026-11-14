@@ -368,6 +368,7 @@ select results_eq($$
     ('atlas_public', 'search_scope_counts(text,integer[],text[],text[],text[],text[],boolean,text)'),
     ('atlas_public', 'search_shops(text,integer,integer,boolean,double precision,text,uuid,double precision[],text[],text[],text[],text[],boolean,text,boolean,integer)'),
     ('atlas_public', 'search_view_city_level(double precision[],text[],text[],text[],text[],boolean,text)'),
+    ('atlas_public', 'shop_marker(uuid)'),
     ('staff_registrar', 'register_staff_factor(uuid,text,uuid)'),
     ('staff_registrar', 'setup_code_hash(text)'),
     ('staff_registrar', 'setup_code_valid(uuid,text)') $$,

@@ -74,6 +74,13 @@ export type ShopProfile = {
   isDemo: boolean
   capabilities: ShopCapability[]
   media: ShopMedia[]
+  /**
+   * Where the mini-map puts the marker (ticket 21, shop_marker): an exact listing's published point, a city-level
+   * listing's town reference point, none for a hidden one. Never a stored point.
+   */
+  marker: { lng: number; lat: number } | null
+  /** The town's area, for a city-level marker's visibility rule (ADR-0005 §5). */
+  placeKm2: number | null
 }
 
 export type CapabilityRow = {
@@ -115,6 +122,8 @@ export async function getPublishedShop(slug: string): Promise<ShopProfile | null
   let shop: PublicShopRow | undefined
   let rows: CapabilityRow[]
   let media: ShopMedia[]
+  let marker: ShopProfile["marker"]
+  let placeKm2: number | null
   try {
     ;[shop] = (
       await db.query<PublicShopRow>("select * from public.public_shops where slug = $1", [slug])
@@ -136,6 +145,18 @@ export async function getPublishedShop(slug: string): Promise<ShopProfile | null
         [shop.id],
       )
     ).rows
+    ;[marker = null] = (
+      await db.query<{ lng: number; lat: number }>("select lng, lat from public.shop_marker($1)", [
+        shop.id,
+      ])
+    ).rows
+    placeKm2 =
+      (
+        await db.query<{ km2: number | null }>(
+          "select land_area_km2 as km2 from public.places where slug = $1",
+          [shop.place_slug],
+        )
+      ).rows[0]?.km2 ?? null
   } catch (error) {
     throw new Error(`Shop profile query failed: ${error instanceof Error ? error.message : error}`)
   }
@@ -177,5 +198,7 @@ export async function getPublishedShop(slug: string): Promise<ShopProfile | null
     isDemo: shop.is_demo === true,
     capabilities,
     media,
+    marker,
+    placeKm2,
   }
 }

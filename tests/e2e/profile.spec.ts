@@ -160,3 +160,60 @@ test("masthead, breadcrumb, legend, canonical link and honest JSON-LD", async ({
       fullPage: true,
     })
 })
+
+// Ticket 21 (FR-014, ADR-0005, D-028): the profile's mini-map shows a listing only as precisely as allowed.
+const plate = (page: import("@playwright/test").Page) =>
+  page.getByRole("figure").filter({ has: page.locator(".atlas-map") })
+
+test(
+  "the mini-map: D01's pin at its point, D10's dashed marker at the Ghent reference point (no pin)",
+  JOURNEY,
+  async ({ page }) => {
+    await page.goto(D01)
+    await expect(plate(page).locator(".atlas-map")).toHaveAttribute("data-state", "ready", {
+      timeout: 15_000,
+    })
+    const pin = plate(page).locator(".map-marker")
+    await expect(pin).toHaveCount(1)
+    await expect(pin).not.toHaveClass(/marker-approx/)
+    expect(Number(await pin.getAttribute("data-lng"))).toBeCloseTo(3.731, 5)
+    expect(Number(await pin.getAttribute("data-lat"))).toBeCloseTo(51.0555, 5)
+    await expect(plate(page)).toContainText("Ghent")
+    await expectAccessible(page)
+    await expectNoOverflow(page)
+
+    await page.goto(D10)
+    await expect(plate(page).locator(".atlas-map")).toHaveAttribute("data-state", "ready", {
+      timeout: 15_000,
+    })
+    const approx = plate(page).locator(".map-marker")
+    await expect(approx).toHaveCount(1)
+    await expect(approx).toHaveClass(/marker-approx/)
+    // The town's public reference point (db/seed.sql places), never the listing's stored point.
+    expect(Number(await approx.getAttribute("data-lng"))).toBeCloseTo(3.725, 5)
+    expect(Number(await approx.getAttribute("data-lat"))).toBeCloseTo(51.054, 5)
+    await expect(plate(page)).toContainText("Shown at city level. The exact address isn't public.")
+    expect(storedPointsIn(await page.content())).toEqual([])
+    await expectAccessible(page)
+  },
+)
+
+test("when the map cannot load, the profile stays whole: the plate, its caption and every section", async ({
+  page,
+}, info) => {
+  test.skip(!["1440x900-light", "390x844-light"].includes(info.project.name), "two sizes")
+  const errors: string[] = []
+  page.on("pageerror", (e) => errors.push(e.message))
+  await page.route("**/_next/static/chunks/*.js", async (route) => {
+    const response = await route.fetch()
+    const body = await response.text()
+    if (body.includes("maplibregl-marker")) return route.abort() // the chunk that carries MapLibre
+    return route.fulfill({ response, body })
+  })
+  await page.goto(D01)
+  await expect(plate(page)).toContainText("Map unavailable right now.")
+  await expect(plate(page).locator(".atlas-map")).toHaveAttribute("data-state", "failed")
+  await expect(page.getByRole("region", { name: "Contact" })).toBeVisible()
+  await expect(page.getByRole("link", { name: /Visit website/ })).toBeVisible()
+  expect(errors).toEqual([])
+})

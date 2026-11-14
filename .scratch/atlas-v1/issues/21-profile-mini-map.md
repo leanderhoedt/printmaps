@@ -1,7 +1,7 @@
 # 21: Profile mini-map that respects location precision
 
 **Priority:** P0 · **Milestone:** B · Discoverable atlas · **Size:** S
-**Status:** ready-for-agent
+**Status:** in-progress
 **Blocked by:** 09 (Shop profile), 11 (Map-to-profile tracer)
 **Sources:** FR-014 (map location) · D-028 clarification 2 · ADR-0005 (no area circle) · COMPONENT-STATES §3, §4 · D-025 profile design
 
@@ -28,3 +28,7 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
+- **Implemented (Claude, 2026-11-14, lane `t21-profile-mini-map`, stacked on `t54-profile-media`, which changes the same profile loader):**
+  - **Position:** migration 0040's `shop_marker` (ranking_reader, the published ranking projection, the search markers' rule of 0007): an exact listing's published point, a city-level listing's town reference point, a hidden listing no row. The profile loader keeps it with the town's area (the city-level marker's visibility rule); never a stored point.
+  - **Map:** beside the masthead, the atlas plate frame with the static plate and the same dynamic map leaf as Explore and the landing (`next/dynamic`, MapSlot's loading and failure states, the credit); one marker numbered by the catalogue number, dashed at city level; no circle (ADR-0005); a hidden listing gets no map at all. The caption names the town, and the city-level line where it applies.
+  - **Evidence:** `tests/e2e/profile.spec.ts`: D01's pin at 3.731, 51.0555; D10's dashed marker at Ghent's reference point (3.725, 51.054), no stored point in the HTML, axe; with MapLibre's chunk blocked, the plate says the map is unavailable and the profile keeps its contact and website. `tests/e2e/profile-map-publishing.spec.ts`: a published hidden listing has no map, no marker and its stored point nowhere in the page. pgTAP allowlist (`shop_marker`) PASS.
