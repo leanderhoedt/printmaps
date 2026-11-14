@@ -197,7 +197,7 @@ export default async function ClaimEvidencePage({
               {m.updatesHelp}
             </p>
           </div>
-          {/* No news consent: no news mailing exists (PR-9, removed under the owner's accuracy instruction of 2026-11-12; theirs to confirm). */}
+          {/* No news consent: no news mailing exists (PR-9, approved by the owner 2026-11-13). */}
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <Button type="submit">{m.submit}</Button>

@@ -130,7 +130,7 @@ Never show a bare "Verified" or a check icon without one of these strings.
 | Evidence intro | Help an editor confirm you represent {shop name}. Pick what you can share. More signals mean a faster review. |
 | Evidence options | Your role at the business · An email address at the shop's website domain (signal only) · A document (optional, private) · A phone callback to **the shop's public number on record** (never a number the claimant supplies) |
 | Private upload note | Documents are private. Only editors see them, and we delete them 90 days after a decision. |
-| Consent | ☐ Email me about this claim (required for updates). *(The separate "Occasional news from Print Shop Atlas" box is removed, 2026-11-13, by Claude under the owner's accuracy instruction of 2026-11-12: no news mailing exists. The owner confirms the removal (PR-9); whether it returns is theirs.)* |
+| Consent | ☐ Email me about this claim (required for updates). *(The separate "Occasional news from Print Shop Atlas" box is removed, 2026-11-13, by Claude under the owner's accuracy instruction of 2026-11-12: no news mailing exists. Approved by the owner 2026-11-13 (PR-9): no marketing opt-in; transactional mails stay purpose-specific.)* |
 | Submitted | **Claim received.** An editor will review it. You'll get an email when there's a decision. Stepper: Requested → Evidence → Editor review → Decision |
 | Competing claim | Another request for this business is under review. An editor will contact both parties. Nothing changes publicly until then. |
 | Approved | **You manage {shop name}.** Your edits are reviewed before they go live. |

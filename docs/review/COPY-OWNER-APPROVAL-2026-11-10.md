@@ -165,7 +165,14 @@ Still yours, with the text as it stands (no change made). Every row of this list
 | PR-1 | "An editor checks every request within a month, usually much sooner, …" | A time promise; GDPR's one month allows an extension. Counsel (D-010) |
 | PR-3, PR-4 (as changed) | the corrected mails above | Whether hiding meets an erasure request, and the backup window, are counsel's (D-010) |
 | P-6 | (missing) whether PREPTA can see what buyers search | Your wording; counsel should read it |
-| PR-9 (as changed) | (no news consent on the claim form) | Confirm the removal, or choose another of your three options |
+| PR-9 (as changed) | (no news consent on the claim form) | **Approved by the owner 2026-11-13**: removed; no marketing opt-in to collect addresses for PREPTA; transactional mails stay purpose-specific |
 | PR-4 restore | an editor can restore a listing whose removal was approved (with a reason, audited) | Whether such a listing may ever return: if never, the restore is refused for it (a small change) |
 | F-3 "None has been imported yet" | fixed text on About and Methodology | Becomes false at the first approved batch: ticket 66's launch check removes it then |
 | Legal rows L-1 to L-14 | privacy and terms drafts | Counsel first (D-010), then you |
+
+## Update 2026-11-14
+
+PR-9 approved (above). The rows still open, with their exact text, a proposed revision and why:
+`docs/review/COPY-DECISIONS-2026-11-14.md`. The owner ruled (2026-11-13, D-068) that an approved privacy removal is not
+restorable by an ordinary restore; PR-4's "Its record is kept." stays accurate.
+
