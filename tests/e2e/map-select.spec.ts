@@ -185,6 +185,8 @@ test("attribution shows while the map loads, when it is ready, and when it fails
   await ready(page)
   await expect(map(page).locator(".maplibregl-ctrl-attrib")).toBeVisible()
   await expect(map(page).locator(".map-credit")).toHaveCount(0)
+  // The route outlives the test otherwise: a late chunk would fetch after it ended.
+  await page.unrouteAll({ behavior: "ignoreErrors" })
 })
 
 test("keyboard focus on a card brings its marker into view when the map was moved away", async ({

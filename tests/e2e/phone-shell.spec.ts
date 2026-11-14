@@ -268,6 +268,8 @@ test("when the map cannot load, the list stands near-full under the note and the
     })
     .toBeLessThanOrEqual(130)
   await expectAccessible(page)
+  // The route outlives the test otherwise: a late chunk would fetch after it ended.
+  await page.unrouteAll({ behavior: "ignoreErrors" })
 })
 
 test.describe("without JavaScript", () => {

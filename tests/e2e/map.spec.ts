@@ -177,6 +177,8 @@ test("without the map library, the list and its profile links still work, and th
   await page.getByRole("link", { name: "View profile of Demo Print House 01" }).click()
   await expect(page).toHaveURL(/\/shops\/demo-print-house-01$/)
   expect(errors).toEqual([])
+  // The route outlives the test otherwise: a late chunk would fetch after it ended.
+  await page.unrouteAll({ behavior: "ignoreErrors" })
 })
 
 test("the map and its selected state are accessible and fit at every width", async ({ page }) => {
