@@ -37,7 +37,13 @@ export function ExploreMap({ query }: { query: DiscoveryQuery }) {
   const onMove = useCallback(
     (next: Box | null) => {
       if (!follow && !window.matchMedia(MAP_FIRST).matches) return false
-      const href = exploreHref({ ...query, cursor: undefined, bbox: next ?? undefined })
+      // A view the visitor moved to is no longer around their position (ticket 27).
+      const href = exploreHref({
+        ...query,
+        cursor: undefined,
+        near: undefined,
+        bbox: next ?? undefined,
+      })
       if (href === exploreHref({ ...query, cursor: undefined })) return false
       router.push(href, { scroll: false })
       return true
@@ -63,6 +69,7 @@ export function ExploreMap({ query }: { query: DiscoveryQuery }) {
                   select: undefined, // the selected shop may be outside the new view
                   cursor: undefined,
                   bbox: box,
+                  near: true,
                 }),
                 { scroll: false },
               )

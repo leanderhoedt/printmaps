@@ -18,8 +18,16 @@
     "place": "Your search was read as a place and a shop name. Looking for a shop by all those words?"
   },
   "searchAsName": "Search shop names for “{text}”",
-  "suggestionGroups": { "place": "Places", "specialty": "Specialties", "shop": "Shops" },
-  "suggestionKinds": { "place": "Place", "specialty": "Specialty", "shop": "Shop" },
+  "suggestionGroups": {
+    "place": "Places",
+    "specialty": "Specialties",
+    "shop": "Shops"
+  },
+  "suggestionKinds": {
+    "place": "Place",
+    "specialty": "Specialty",
+    "shop": "Shop"
+  },
   "suggestionsShown": "{n} suggestions. Enter searches your text; the arrow keys choose a suggestion.",
   "searchFor": "Search for “{text}”",
   "suggestionsLabel": "Suggestions",
@@ -149,5 +157,7 @@
     "showOne": "Show 1 shop",
     "showMany": "Show {n} shops",
     "showResults": "Show results"
-  }
+  },
+  "nearYou": "Near you: a view about {km} km across, around your approximate position (rounded to about 1 km). ",
+  "nearWiden": "Widen the search"
 }

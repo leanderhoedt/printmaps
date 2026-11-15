@@ -25,6 +25,7 @@ import {
   FILTER_KEYS,
   filterIds,
   parseQuery,
+  boxWidthKm,
   scaleBox,
   SCOPES,
   searchFor,
@@ -208,28 +209,43 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   // ADR-0005 §5: city-level listings a view leaves out are never dropped silently. Each place's note links to the view
   // that counts it again; the status line reads the notes out with the count.
   const notes = view
-    ? leftOut.map((place) => {
-        const one = place.shops === 1
-        const [before, after] = around(
-          (one ? m.cityLevelOutOne : m.cityLevelOutMany)
-            .replace("{n}", String(place.shops))
-            .replace("{place}", place.place),
-          "zoom",
-        )
-        const link = one ? m.includeIt : m.includeThem
-        return {
-          key: place.slug,
-          before,
-          after,
-          link,
-          href: exploreHref({
-            ...parsed.query,
-            cursor: undefined,
-            bbox: zoomToInclude(view, place.landAreaKm2),
-          }),
-          text: `${before}${link}${after}`,
-        }
-      })
+    ? [
+        // Ticket 27 (D-071): the near-me scope, said plainly, with a way to widen it (the view doubled about its centre).
+        ...(parsed.query.near
+          ? [
+              {
+                key: "near",
+                before: format(m.nearYou, { km: Math.max(1, Math.round(boxWidthKm(view))) }),
+                after: "",
+                link: m.nearWiden,
+                href: exploreHref({ ...parsed.query, cursor: undefined, bbox: scaleBox(view, 2) }),
+                text: `${format(m.nearYou, { km: Math.max(1, Math.round(boxWidthKm(view))) })}${m.nearWiden}`,
+              },
+            ]
+          : []),
+        ...leftOut.map((place) => {
+          const one = place.shops === 1
+          const [before, after] = around(
+            (one ? m.cityLevelOutOne : m.cityLevelOutMany)
+              .replace("{n}", String(place.shops))
+              .replace("{place}", place.place),
+            "zoom",
+          )
+          const link = one ? m.includeIt : m.includeThem
+          return {
+            key: place.slug,
+            before,
+            after,
+            link,
+            href: exploreHref({
+              ...parsed.query,
+              cursor: undefined,
+              bbox: zoomToInclude(view, place.landAreaKm2),
+            }),
+            text: `${before}${link}${after}`,
+          }
+        }),
+      ]
     : []
   // The empty state clears the filters when there are some, else the text (FR-006).
   const clear = pills.length

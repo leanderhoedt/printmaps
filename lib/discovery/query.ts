@@ -70,6 +70,10 @@ export function readBox(text: string): Box | null {
 }
 
 /** About how many km² a box covers (equirectangular at its middle latitude: close enough at city scale). */
+/** A view's width in km, along its middle latitude (ticket 27: the near-me scope as people read it). */
+export const boxWidthKm = ([west, south, east, north]: Box) =>
+  (east - west) * 111.32 * Math.cos((((south + north) / 2) * Math.PI) / 180)
+
 export function boxKm2([west, south, east, north]: Box) {
   const middle = (((south + north) / 2) * Math.PI) / 180
   return (east - west) * 111.32 * Math.cos(middle) * (north - south) * 111.2
@@ -171,6 +175,7 @@ export type DiscoveryQuery = {
   region?: string[] // region slugs
   inHouse?: true
   bbox?: Box // the map's view when results follow it (ticket 20)
+  near?: true // ticket 27: the view is around the visitor's rounded position (only with a view; no coordinates)
   view?: View // phones: the Map | List switch (ticket 28); absent means the session's last view, else map
   select?: string // the shop selected on the map (ticket 18, FR-008): a listing id
 }
@@ -205,6 +210,7 @@ const KNOWN = new Set([
   "cursor",
   "inHouse",
   "bbox",
+  "near",
   "view",
   "select",
   "match",
@@ -433,6 +439,10 @@ export function parseQuery(
     if (params.inHouse === "1") parsed.query.inHouse = true
     else parsed.dropped = true
   }
+  if (params.near !== undefined) {
+    if (params.near === "1" && parsed.query.bbox) parsed.query.near = true
+    else parsed.dropped = true
+  }
   if (params.cursor !== undefined) {
     const cursor = typeof params.cursor === "string" ? decodeCursor(params.cursor) : null
     if (cursor?.by === orderOf(parsed.query.sort ?? "relevance", parsed.query.q))
@@ -453,6 +463,7 @@ export function serializeQuery(query: DiscoveryQuery): string {
   for (const key of FILTER_KEYS) for (const value of query[key] ?? []) params.append(key, value)
   if (query.inHouse) params.set("inHouse", "1")
   if (query.bbox) params.set("bbox", roundBox(query.bbox).join(","))
+  if (query.bbox && query.near) params.set("near", "1")
   if (query.sort) params.set("sort", query.sort)
   if (query.pageSize && query.pageSize !== PAGE_SIZE) params.set("pageSize", String(query.pageSize))
   if (query.cursor) params.set("cursor", encodeCursor(query.cursor))

@@ -74,6 +74,51 @@ test(
         .first(),
     ).toBeVisible()
     for (const request of requests) expect(precise(request), request).toEqual([])
+    // The scope is labelled, and widens in one step (D-071).
+    expect(url.searchParams.get("near")).toBe("1")
+    const main = page.getByRole("main")
+    await expect(main.getByText(/^Near you: a view about 7 km across/)).toBeVisible()
+    await main.getByRole("link", { name: "Widen the search" }).click()
+    await expect(page).toHaveURL(/bbox=3\.63%2C50\.99%2C3\.83%2C51\.11/)
+    await expect(main.getByText(/^Near you: a view about 14 km across/)).toBeVisible()
+  },
+)
+
+test(
+  "unavailable: the same message and focus when the browser has no position to give",
+  JOURNEY,
+  async ({ page }) => {
+    await page.addInitScript(() => {
+      navigator.geolocation.getCurrentPosition = (_ok, fail) =>
+        fail?.({ code: 2, message: "unavailable" } as GeolocationPositionError)
+    })
+    await page.goto("/explore?place=ghent")
+    await ready(page)
+    await page.getByRole("button", { name: "Use my location" }).click()
+    await expect(
+      page.getByText("Your location isn’t available. Type a city or postal code instead."),
+    ).toBeVisible()
+    await expect(
+      page.getByRole("combobox", { name: /Shop name, city or postal code/ }),
+    ).toBeFocused()
+  },
+)
+
+test(
+  "nothing nearby: the empty view says so, labelled, with ways to widen",
+  JOURNEY,
+  async ({ page, context }) => {
+    await context.grantPermissions(["geolocation"])
+    await context.setGeolocation({ latitude: 49.68321, longitude: 5.81665 }) // Arlon: no listing near
+    await page.goto("/explore?place=ghent")
+    await ready(page)
+    await page.getByRole("button", { name: "Use my location" }).click()
+    await expect(page).toHaveURL(/near=1/)
+    const main = page.getByRole("main")
+    await expect(main).toContainText("No shops in this view")
+    await expect(main.getByText(/^Near you: a view about 7 km across/)).toBeVisible()
+    await expect(main.getByRole("link", { name: "Widen the search" })).toBeVisible()
+    await expect(main.getByRole("link", { name: /^Show all/ })).toBeVisible()
   },
 )
 

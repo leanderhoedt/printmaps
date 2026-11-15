@@ -70,7 +70,7 @@ export function LandingMap({ shops, demo }: { shops: MapShop[]; demo: boolean })
             onState={onState}
             onMove={onMove}
             // Ticket 27: into Explore, around the visitor (a rounded view).
-            onLocate={(box) => router.push(exploreHref({ bbox: box }))}
+            onLocate={(box) => router.push(exploreHref({ bbox: box, near: true }))}
           />
           <section
             aria-labelledby="in-view-title"

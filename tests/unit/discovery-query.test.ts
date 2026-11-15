@@ -4,6 +4,7 @@ vi.mock("server-only", () => ({}))
 const { parseApiQuery } = await import("../../lib/discovery/api-query")
 
 import {
+  boxWidthKm,
   boxKm2,
   DEFAULT_SCOPE,
   decodeCursor,
@@ -837,5 +838,19 @@ describe("readSearch (ticket 19)", () => {
     expect(
       parseQuery({ q: "risograph", process: "risograph" }, MORE_PLACES, SPECIALTIES).query,
     ).toEqual({ process: ["risograph"] })
+  })
+})
+
+// Ticket 27 (D-071): near-me is a flag on a view, never a coordinate of its own.
+describe("near me", () => {
+  it("keeps near=1 only with a view, round-trips it, and adds no coordinate", () => {
+    const parsed = parseQuery({ bbox: "3.68,51.02,3.78,51.08", near: "1" }, PLACES)
+    expect(parsed.query).toEqual({ bbox: [3.68, 51.02, 3.78, 51.08], near: true })
+    expect(serializeQuery(parsed.query)).toBe("bbox=3.68%2C51.02%2C3.78%2C51.08&near=1")
+    expect(parseQuery({ near: "1" }, PLACES)).toMatchObject({ query: {}, dropped: true })
+    expect(parseQuery({ bbox: "3.68,51.02,3.78,51.08", near: "yes" }, PLACES).dropped).toBe(true)
+  })
+  it("the view's width in km, as the label says it", () => {
+    expect(Math.round(boxWidthKm([3.68, 51.02, 3.78, 51.08]))).toBe(7)
   })
 })
