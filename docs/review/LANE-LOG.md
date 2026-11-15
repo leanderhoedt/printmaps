@@ -2716,3 +2716,21 @@ database log four statement-timeout cancels at 19:53:17 UTC on four freshly open
 statements), with the 15-minute host load near 30. Same class as the earlier timeouts; no timeout changed. Rerun of the
 two on the same tree, `--repeat-each=5`: 10 passed, exit 0. Publishing project alone (`--no-deps`): 14 passed, exit 0.
 These reruns are not counted as passes of the full run.
+
+## t98-pdf-deploy-lock
+
+Content: the records review found that "PDFs off in production until ticket 100" (D-076) was policy only; a deployment
+with a scanner would have taken PDFs. Now any deployment build or server refuses `CLAIM_PDF_EVIDENCE=on`, scanner or
+not; local builds keep the scanner flow. Ticket 100 lifts the lock and puts back "`on` needs `CLAMD_URL`". Docs (README,
+`.env.example`, RUNBOOK, LAUNCH-CHECKLIST E, architecture, threat model) say so.
+
+| Field | Value |
+|---|---|
+| Commits | `08ea0460`, `a930cd40`, `7c361c15` |
+| Checks (2026-11-15, Claude, Node 24.14.1) | `vitest run tests/unit/deployment-env.test.ts tests/unit/env-example.test.ts` 6 passed; `pnpm check` exit 0 (466 unit); `pnpm build` exit 0; `python3 docs/review/tools/check-tickets.py` exit 0 |
+| Review | Two-axis: no critical or high. Lows fixed (README, `.env.example`, RUNBOOK wording; a local-build case in the test; ticket 100 puts back the narrower check); accepted: the `"on"` literal also in `lib/claim-documents.ts`, the lock acts at build and start only (an env change needs a redeploy) |
+| Landed | By `but land t98-pdf-deploy-lock --yes` after `but pull --check`; main `7c361c15`; `records-1115-evening`'s commit count unchanged |
+
+Pre-land checks of `t64-security-headers` and `t42-og-design` (before their land): the affected specs `og`,
+`security-headers`, `design-system`, `places`, `capabilities`, `seo`: 156 passed, 0 failed (see the 18:20 UTC paragraph
+above); their per-spec counts in the table come from the final full E2E, which ran after the land.

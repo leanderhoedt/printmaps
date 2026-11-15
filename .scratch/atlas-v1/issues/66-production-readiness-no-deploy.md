@@ -1,7 +1,7 @@
 # 66: Production readiness without deploying
 
 **Priority:** P0 · **Milestone:** E · Launch readiness · **Size:** M
-**Status:** done
+**Status:** ready-for-agent
 **Blocked by:** 02 (Offline setup, CI and quality gates), 64 (Security verification)
 **Sources:** FR-050, FR-047 · docs/06 (CI matrix, monitoring and incident response, launch sequence steps 3–5) · docs/03 config and environment · docs/05 go-live sign-offs 3–4 · IMPLEMENTATION-PATH §3 (provider blockers)
 
@@ -28,7 +28,7 @@
 
 ## Definition of done
 - [x] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
-- [x] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
+- [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
 - **Hand-off from the e2e skip inventory (Claude, 2026-10-31, `docs/review/E2E-SKIPS.md`):** on staging, run the once-only e2e checks against the production build: S6 (404 identity, `no-store`, RSC and HEAD), the service-role bundle scan, favicon and chrome-link wiring, and the press downloads.
@@ -50,3 +50,4 @@
 - **Built (Claude, 2026-11-15), main `77f8fcb0`, `df127169`:** `lib/deployment-env.ts` (a deployment build or server refuses each missing or invalid required variable; tested), `lib/monitoring.ts` and `instrumentation.ts` (every server error Next.js captures as one redacted JSON line; tested; the app's other log lines move to it when a provider is chosen), `docs/operations/RUNBOOK.md`, `docs/operations/LAUNCH-CHECKLIST.md` (no hosted check ticked). **Restore drill rehearsed locally (2026-11-15):** `pg_dump -Fc` then `pg_restore` into `atlas_restore_drill_20261115`: row counts, 214 policies, 138 functions, 17 published rows and pgTAP (68) equal; recorded in RUNBOOK and STATUS. No deployment. Review: no critical or high; 4 mediums fixed (redaction gaps, docs that said the adapter was not built, the lane's order after 98/99, the wiring stated honestly).
   - **Done (Claude, 2026-11-15)** for what can be done without production; the hosted plans A–J in LAUNCH-CHECKLIST stay the owner's (Gate C, ticket 68).
 - **Not built from the In list (Claude, 2026-11-15, records review):** monitoring of auth errors, database latency, tile errors and failed mails: the adapter exists, but 29 `console.error` sites in `lib`, `app` and `components` are not routed through it yet, and that wiring waits for a provider; rate limits are platform rules (LAUNCH-CHECKLIST J). The ticket was started before its blocker 64 was done. The acceptance criteria are met; these stay launch items in STATUS.
+- **Status back to ready-for-agent (Claude, 2026-11-15, records review):** the acceptance criteria are met, but the In list's monitoring of auth errors, database latency, tile errors and failed mails is not built (above), and blocker 64 is not done. Left for Claude: route those through `lib/monitoring.ts`. Left for the owner: the monitoring provider and the platform rate rules (LAUNCH-CHECKLIST I, J), or a scope cut that moves them to the launch checklist.
