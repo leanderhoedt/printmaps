@@ -2659,3 +2659,41 @@ Content: D-069 (the D-068 safeguards, migration 0042: one gate at publication, r
 | Checks (2026-11-15, Claude, Node 24.14.1) | `pnpm test:integration` 402 passed (privacy-reintroduction 13, claim-documents 6); pgTAP PASS; `pnpm check` exit 0; E2E: `claims.spec` at every project, `report`, `removal`, `admin`, `admin-report` 89 passed; publishing project 14 of 14 |
 | Review | D-069: a two-axis review (1 high: an editor's replacement text hid the applied value; mediums), then a verification review of the fixes (1 high: an owner's paired email or phone bypassed the erased check; 2 medium: fixes refused because of what a listing already shows, prospective matches; lows: lock order with a rejection, a stale suggested value), all fixed or recorded; the first test run exposed missing grants, fixed. Ticket 53: no critical or high; mediums fixed (the file was read before the database checked the caller; files left by cascades; duplicated helpers; the e2e) |
 | Landed | By `but land t53-claim-documents --whole-stack --yes` after `but pull --check`; main `e2b7d603` |
+
+## Wave of 2026-11-15 (evening): security hardening, R2 adapter, readiness
+
+**Reconciliation first (owner's request):** main `dd69c9d4` held every landed change of the afternoon. The abandoned
+`d068-safeguards` and `t53-claim-evidence` hold nothing unique: `d068-safeguards`' files equal main's equivalents
+(differences are later lanes' additions), and `t53-claim-evidence`'s one commit (ticket 53's comment) is on main.
+`e2e-landscape-wheel` stays unlanded, kept as evidence under ticket 97. **GitButler safeguard:** the earlier incident
+(lanes emptied by a land) followed commits with the same title as one just landed; since then every commit title is
+unique, and before and after every `but land` each lane's commit count against main is checked (it held for every land
+of this wave).
+
+**Final full E2E (Node 24.14.1, 1 worker, the tree of all lanes below before their last review fixes):** 1437 passed,
+0 failed, 1159 skipped by the projects' own guards; exit 0; publishing project 14 of 14. During it, with slow-statement
+(> 200 ms) and lock-wait logging on, no slow statement and no lock wait was logged, with host load up to about 21 (the
+earlier statement timeouts were environment stalls, not query cost: warm queries take about 1 ms). After the last review
+fixes, the affected specs only: `og`, `security-headers`, `design-system`, `places`, `capabilities`, `seo`: 156 passed,
+0 failed; `pnpm budget` exit 0. `pnpm check` exit 0 (465 unit); `pnpm test:integration` 414 passed; pgTAP PASS.
+
+## t98-pdf-evidence-safety and t99-r2-adapter (one stack)
+
+Content: ticket 98 (claim evidence PDF safety: structural check, ClamAV in its own container, fail closed, PDFs off by
+default per D-076, claim-bound audited opening, migration 0045) and ticket 99 (the R2 adapter through the S3 API,
+separate private buckets, commit-then-delete with an orphan sweep, migration 0046).
+
+| Field | Value |
+|---|---|
+| Commits | `038a9338`, `897f0c17`, `11e4de0d`, `e776fff7`, `c98e9c02` |
+| Checks (2026-11-15, Claude, Node 24.14.1) | unit `pdf-check` 9; integration `claim-documents` 8 (ClamAV), `r2-store` 8 (local MinIO), `media` and `share-media`; pgTAP PASS; the final full E2E |
+| Review | Ticket 98: 1 high (the structural check bypassed: PDFs off by default, hardened), mediums and lows fixed. Ticket 99: no critical or high; 4 mediums fixed (hidden retries, a store outage as a silent 404, revocation waiting on storage, the hosted gate), lows fixed |
+| Landed | By `but land t99-r2-adapter --whole-stack --yes` after `but pull --check`; main `c98e9c02` |
+
+## t64-security-headers, t66-readiness, t42-og-design
+
+| Lane | Commits | Checks | Review | Landed |
+|---|---|---|---|---|
+| `t64-security-headers` (ticket 64: site-wide headers; the threat-to-test matrix) | `c153207e`, `aa79e94c` | `security-headers.spec` at every project | 1 medium fixed (claim review pages lost the page policy), lows fixed | main `aa79e94c` |
+| `t66-readiness` (ticket 66: deployment env check, monitoring adapter with redaction, runbook, launch checklist, local restore drill) | `77f8fcb0`, `df127169` | unit `deployment-env` 2, `monitoring` 4; the drill (counts, policies, functions, pgTAP 68 equal) | 4 mediums fixed (redaction gaps, docs contradicting the lane, the lane's order, wiring stated honestly) | main `df127169` |
+| `t42-og-design` (ticket 42 follow-up: the approved og-city's plate, eyebrow, second figure, demo line, credit) | `afa8ffbb`, `d268c3b7`, `8a6bfb65` | integration `og` 7; `og`, `places`, `capabilities`, `seo` specs | 1 medium fixed (markers beyond the plate), lows fixed (honest comparison) | main `8a6bfb65` |

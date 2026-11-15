@@ -1,7 +1,7 @@
 # 99: The R2 storage adapter, verified locally (hosted gate apart)
 
 **Priority:** P0 · **Milestone:** C · Organic distribution · **Size:** M
-**Status:** ready-for-agent
+**Status:** ready-for-human
 **Blocked by:** 54 (Approved media on profiles)
 **Sources:** ADR-0011 (accepted 2026-11-15, D-070) · D-067 (R2 selected) · owner instruction 2026-11-15 ("implement the actual storage adapter … isolated local R2 simulation or S3-compatible testing environment … leave an explicit hosted R2 verification gate")
 
@@ -14,17 +14,19 @@
 - **Out:** provisioning buckets or tokens (the owner's Cloudflare account); the tile bucket's pipeline (ticket 22).
 
 ## Acceptance criteria
-- [ ] Upload, read, delete, existence (a missing object is ENOENT), list and copy work through the S3 API; no object is ever replaced.
-- [ ] Unapproved media stay private; approved derivatives are reachable only through the app's route, `private, no-store`; a withdrawal or takedown revokes access at once, also for URLs obtained before.
-- [ ] Claim evidence never enters the media bucket; the retention purge deletes evidence objects.
-- [ ] Bad credentials, an unreachable endpoint or a missing setting fail safely, without naming keys or secrets.
-- [ ] Concurrent operations; credentials and permissions documented; the hosted verification gate written.
+- [x] Upload, read, delete, existence (a missing object is ENOENT), list and copy work through the S3 API; no object is ever replaced.
+- [x] Unapproved media stay private; approved derivatives are reachable only through the app's route, `private, no-store`; a withdrawal or takedown revokes access at once, also for URLs obtained before.
+- [x] Claim evidence never enters the media bucket; the retention purge deletes evidence objects.
+- [x] Bad credentials, an unreachable endpoint or a missing setting fail safely, without naming keys or secrets.
+- [x] Concurrent operations; credentials and permissions documented; the hosted verification gate written.
 
 ## Verification
 - `tests/integration/r2-store.test.ts` (local S3-compatible store); the disk driver's tests (`media`, `claim-documents`, `share-media`) unchanged; two-axis `/code-review`.
 
 ## Definition of done
-- [ ] Every acceptance criterion checked, with the evidence linked under `## Comments`.
+- [x] Every acceptance criterion checked, with the evidence linked under `## Comments`.
 - [ ] spec.md §6 definition of done met; **hosted R2 verified** only through the gate in `docs/operations/R2-STORAGE.md` (ticket 66).
 
 ## Comments
+- **Built (Claude, 2026-11-15), main `897f0c17`, `e776fff7`:** `lib/media/r2.ts` and the driver seam in `lib/media/store.ts`; migration 0046 (`media_orphans`) and the retention job's sweep: a withdrawal, takedown or purge now commits its record first and deletes files after, so revocation never waits on the store. Evidence: `tests/integration/r2-store.test.ts` 8 against an isolated local S3-compatible store (MinIO, compose profile `storage`), the media tests on the disk driver, the final full E2E. Review: no critical or high; mediums fixed (hidden retries, a store outage answered as a silent 404, revocation depending on storage, a hosted gate not runnable as written).
+  - **Status ready-for-human:** every criterion holds locally; the hosted part needs the owner's authorised Cloudflare account: `docs/operations/R2-STORAGE.md` "Hosted verification gate" (dedicated test buckets, `R2_TEST_*`, R2's `If-None-Match` checked there). Local results are not proof of hosted R2.

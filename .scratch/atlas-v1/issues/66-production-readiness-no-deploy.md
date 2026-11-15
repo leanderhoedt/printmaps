@@ -1,7 +1,7 @@
 # 66: Production readiness without deploying
 
 **Priority:** P0 · **Milestone:** E · Launch readiness · **Size:** M
-**Status:** ready-for-agent
+**Status:** done
 **Blocked by:** 02 (Offline setup, CI and quality gates), 64 (Security verification)
 **Sources:** FR-050, FR-047 · docs/06 (CI matrix, monitoring and incident response, launch sequence steps 3–5) · docs/03 config and environment · docs/05 go-live sign-offs 3–4 · IMPLEMENTATION-PATH §3 (provider blockers)
 
@@ -17,18 +17,18 @@
 - Production only: hosting region (DP-28), SMTP provider (DP-29), tile provider (DP-16), Supabase and Vercel projects, domain (D-001), git remote. Local adapters, fixtures and tests proceed without it.
 
 ## Acceptance criteria
-- [ ] A production build fails for each missing or invalid required variable (tests).
-- [ ] Runbook and checklist exist; a backup restore drill is rehearsed locally and recorded.
-- [ ] The monitoring adapter redacts personal data (test).
-- [ ] No deployment happens.
+- [x] A production build fails for each missing or invalid required variable (tests).
+- [x] Runbook and checklist exist; a backup restore drill is rehearsed locally and recorded.
+- [x] The monitoring adapter redacts personal data (test).
+- [x] No deployment happens.
 
 ## Verification
 - Build-guard tests; drill record in STATUS.
 - Standard gates (spec.md §6): `pnpm check`; two-axis `/code-review` with no unresolved critical or high finding.
 
 ## Definition of done
-- [ ] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
-- [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
+- [x] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
+- [x] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
 - **Hand-off from the e2e skip inventory (Claude, 2026-10-31, `docs/review/E2E-SKIPS.md`):** on staging, run the once-only e2e checks against the production build: S6 (404 identity, `no-store`, RSC and HEAD), the service-role bundle scan, favicon and chrome-link wiring, and the press downloads.
@@ -47,3 +47,5 @@
 - **Hand-off from ticket 88 (Claude, 2026-11-06):** the Neon `dev` branch is verified (docs/review/NEON-CUTOVER.md). Left for production readiness: browser sign-in and staff MFA with real Turnstile keys and the SMTP provider on a deployment (docs/AUTH.md hosted checklist, `AUTH_VERIFY_URL=<deployment> pnpm auth:verify`), the production branch and its role passwords, the holder of the operator credentials, and NEON-CUTOVER §§4–5.
 - **Hand-off from ticket 61 (Claude, 2026-11-09):** activate the retention job on the hosting: `vercel.json` schedules `GET /api/cron/retention` hourly (`17 * * * *`; Vercel's Hobby plan allows crons at most once a day and refuses a more frequent schedule, so use a plan with hourly crons or another scheduler; a daily run would let a fingerprint live up to 25 hours instead of about 2); set `CRON_SECRET` (a long random value) in the deployment; check one run's counts in the logs; set access-log retention (sign-in links carry an address until spent).
 - **Hand-off from ticket 92 / D-059 (Claude, 2026-11-09):** the restore drill runs the privacy steps in docs/operations/RETENTION.md "Backups and branches": restore into a new branch; export the decisions, hashes, town-only marks and scrubbed text made since the restore point; write them into the branch and check the listings; only then make it live.
+- **Built (Claude, 2026-11-15), main `77f8fcb0`, `df127169`:** `lib/deployment-env.ts` (a deployment build or server refuses each missing or invalid required variable; tested), `lib/monitoring.ts` and `instrumentation.ts` (every server error Next.js captures as one redacted JSON line; tested; the app's other log lines move to it when a provider is chosen), `docs/operations/RUNBOOK.md`, `docs/operations/LAUNCH-CHECKLIST.md` (no hosted check ticked). **Restore drill rehearsed locally (2026-11-15):** `pg_dump -Fc` then `pg_restore` into `atlas_restore_drill_20261115`: row counts, 214 policies, 138 functions, 17 published rows and pgTAP (68) equal; recorded in RUNBOOK and STATUS. No deployment. Review: no critical or high; mediums fixed (redaction gaps, docs that said the adapter was not built, the lane's order after 98/99).
+  - **Done (Claude, 2026-11-15)** for what can be done without production; the hosted plans A–J in LAUNCH-CHECKLIST stay the owner's (Gate C, ticket 68).
