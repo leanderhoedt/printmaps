@@ -1,0 +1,6 @@
+{"channel":"chrome","browserVersion":"157.0.8103.52","realWindowResize":true,"after":false,"scheme":"light","n":25,"ok":25,"fail":0,"sizes":["844x340"],"details":[]}
+{"channel":"chrome","browserVersion":"157.0.8103.52","realWindowResize":true,"after":false,"scheme":"dark","n":25,"ok":25,"fail":0,"sizes":["844x340"],"details":[]}
+{"channel":"chrome","browserVersion":"157.0.8103.52","realWindowResize":true,"after":true,"scheme":"light","n":25,"ok":25,"fail":0,"sizes":["844x340"],"details":[]}
+{"channel":"chrome","browserVersion":"157.0.8103.52","realWindowResize":true,"after":true,"scheme":"dark","n":25,"ok":25,"fail":0,"sizes":["844x340"],"details":[]}
+{"channel":"chrome","browserVersion":"157.0.8103.52","realWindowResize":true,"measure":true,"route":true,"after":false,"scheme":"light","n":25,"ok":25,"fail":0,"sizes":["844x340"],"details":[]}
+{"channel":"chrome","browserVersion":"157.0.8103.52","realWindowResize":true,"measure":true,"route":true,"after":false,"scheme":"dark","n":25,"ok":25,"fail":0,"sizes":["844x340"],"details":[]}

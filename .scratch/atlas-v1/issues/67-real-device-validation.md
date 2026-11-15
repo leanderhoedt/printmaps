@@ -26,3 +26,4 @@
 - [ ] Claude records the result in STATUS and LANE-LOG in a new lane; nothing is reported as passed that was not performed. Status `done`.
 
 ## Comments
+- **From ticket 97 (Claude, 2026-11-15):** in landscape (about 844×390), check that the side panel scrolls by touch and the page does not move. The automated cause of 97 was Playwright's viewport override in Google Chrome, not the app; real phones were not tried.

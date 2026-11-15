@@ -27,7 +27,9 @@ const overlaps = (
 ) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 
 async function open(page: Page, width: number, height: number, url = EXPLORE) {
-  await page.setViewportSize({ width, height })
+  // Only when the page is not already that size: the split tests make their page at it (see below).
+  const now = page.viewportSize()
+  if (now?.width !== width || now?.height !== height) await page.setViewportSize({ width, height })
   await page.goto(url)
   await expect(page.locator(".atlas-map")).toHaveAttribute("data-state", "ready", {
     timeout: 15_000,
@@ -43,99 +45,99 @@ test.describe("landscape side panel", () => {
   })
 
   for (const [w, h] of SPLIT)
-    test(
-      `${w}×${h}: the panel and the map side by side, the map at least 60%, nothing overlapping`,
-      JOURNEY,
-      async ({ page }, info) => {
-        await open(page, w, h)
-        await expect(shell(page)).toHaveAttribute("data-land", "")
-        await expect(shell(page)).toHaveAttribute("data-view", "both")
-        const list = await box(page.locator("[data-shell-list]"))
-        const map = await box(page.locator("[data-shell-map]"))
-        expect(list.width).toBeGreaterThanOrEqual(247)
-        expect(list.width).toBeLessThanOrEqual(321)
-        expect(map.width / w).toBeGreaterThanOrEqual(0.6)
-        // The search row heads the panel; Filters and the switch sit on the map beside it, clear of the zoom.
-        const search = await box(
-          page.locator("[data-shell-search] input:not([type=hidden])").first(),
-        )
-        const filters = await box(page.locator("[data-filters-trigger]"))
-        const views = await box(page.locator("[data-view-switch]"))
-        const zoom = await box(page.locator(".maplibregl-ctrl-group").first())
-        expect(search.x + search.width).toBeLessThanOrEqual(list.x + list.width + 1)
-        for (const [a, b] of [
-          [search, filters],
-          [filters, views],
-          [views, zoom],
-          [filters, zoom],
-        ] as const)
-          expect(overlaps(a, b)).toBe(false)
-        expect(filters.x).toBeGreaterThanOrEqual(map.x)
-        // The first card shows its first capability with its evidence label.
-        const card = page.locator("[data-shop-card]").first()
-        await expect(card.locator("[data-capabilities] > li").first()).toBeVisible()
-        await expect(
-          card.locator("[data-capabilities] > li").first().locator(".t-label"),
-        ).toBeVisible()
-        // The compact bar keeps its visible inline label (COMPONENT-STATES §2), inside the field's left edge.
-        await expect(
-          page.locator("[data-shell-search]").getByRole("combobox"),
-        ).toHaveAccessibleName("Search Shop name, city or postal code")
-        const label = await box(page.locator("[data-shell-search] [data-search-label]"))
-        expect(label.width).toBeGreaterThan(0)
-        expect(label.x).toBeGreaterThanOrEqual(search.x)
-        expect(label.y).toBeGreaterThanOrEqual(search.y)
-        // Touch screens keep 44px targets in the compact cards.
-        if (info.project.name === "webkit-iphone-13")
-          for (const link of await card.locator("a").all())
-            expect((await box(link)).height).toBeGreaterThanOrEqual(44)
-        // Scrolling the panel never pans the map. Measured again once the panel is a scroll box (under load the layout
-        // may still be settling when the first measures were taken).
-        const before = page.url()
-        const panel = page.locator("[data-shell-list]")
-        await expect
-          .poll(() => panel.evaluate((el) => el.scrollHeight > el.clientHeight + 50))
-          .toBe(true)
-        // Two frames more, so the browser has painted the panel as a scroll box before the wheel arrives: Chrome sends a
-        // wheel to the scroll boxes it has painted, and under load the DOM can be one frame ahead of the paint (the
-        // 844×340 failures: the wheel over the panel scrolled the page, inList=true).
-        await page.evaluate(
-          () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-        )
-        if (info.project.name === "webkit-iphone-13")
-          // Mobile WebKit has no wheel: the panel scrolls as a touch would move it.
-          await panel.evaluate((el) => el.scrollBy(0, 400))
-        let under = ""
-        if (info.project.name !== "webkit-iphone-13") {
-          const now = await box(panel)
-          const [x, y] = [now.x + now.width / 2, now.y + now.height / 2]
-          // What takes the wheel, for the message if the page moves (an intermittent failure under load at 844×340).
-          under = await page.evaluate(
-            ([px, py]) => {
-              const el = document.elementFromPoint(px!, py!)
-              const shell = document.querySelector<HTMLElement>(".results-shell")
-              return `${el?.tagName}.${el?.className} at ${px},${py} view=${shell?.dataset.view} cramped=${shell?.dataset.cramped} inList=${!!el?.closest("[data-shell-list]")}`
-            },
-            [x, y],
+    test.describe(`${w}×${h}`, () => {
+      // Ticket 97: the page is made at this size. Google Chrome under Playwright, given a new size after its page was
+      // made at another (setViewportSize: a DevTools metrics override), sometimes sent the first wheel over the panel to
+      // the page (5 of 25 runs, light and dark alike); made at the size it never did (0 of 25), nor did Chromium (0 of 25).
+      test.use({ viewport: { width: w, height: h } })
+      test(
+        `${w}×${h}: the panel and the map side by side, the map at least 60%, nothing overlapping`,
+        JOURNEY,
+        async ({ page }, info) => {
+          await open(page, w, h)
+          await expect(shell(page)).toHaveAttribute("data-land", "")
+          await expect(shell(page)).toHaveAttribute("data-view", "both")
+          const list = await box(page.locator("[data-shell-list]"))
+          const map = await box(page.locator("[data-shell-map]"))
+          expect(list.width).toBeGreaterThanOrEqual(247)
+          expect(list.width).toBeLessThanOrEqual(321)
+          expect(map.width / w).toBeGreaterThanOrEqual(0.6)
+          // The search row heads the panel; Filters and the switch sit on the map beside it, clear of the zoom.
+          const search = await box(
+            page.locator("[data-shell-search] input:not([type=hidden])").first(),
           )
-          await page.mouse.move(x, y)
-          await page.mouse.wheel(0, 400)
-        }
-        await page.waitForTimeout(600)
-        expect(page.url()).toBe(before)
-        // …nor the page: the panel's list took it.
-        expect(await page.evaluate(() => window.scrollY), under).toBe(0)
-        expect(
-          await page.locator("[data-shell-list]").evaluate((el) => el.scrollTop),
-        ).toBeGreaterThan(0)
-        await expectNoOverflow(page)
-        if (info.project.name !== "webkit-iphone-13") await expectAccessible(page)
-        if (process.env.LANDSCAPE_EVIDENCE && info.project.name.startsWith("1440"))
-          await page.screenshot({
-            path: `docs/review/evidence/34-landscape/explore-${w}x${h}-${info.project.name.endsWith("dark") ? "dark" : "light"}.png`,
-          })
-      },
-    )
+          const filters = await box(page.locator("[data-filters-trigger]"))
+          const views = await box(page.locator("[data-view-switch]"))
+          const zoom = await box(page.locator(".maplibregl-ctrl-group").first())
+          expect(search.x + search.width).toBeLessThanOrEqual(list.x + list.width + 1)
+          for (const [a, b] of [
+            [search, filters],
+            [filters, views],
+            [views, zoom],
+            [filters, zoom],
+          ] as const)
+            expect(overlaps(a, b)).toBe(false)
+          expect(filters.x).toBeGreaterThanOrEqual(map.x)
+          // The first card shows its first capability with its evidence label.
+          const card = page.locator("[data-shop-card]").first()
+          await expect(card.locator("[data-capabilities] > li").first()).toBeVisible()
+          await expect(
+            card.locator("[data-capabilities] > li").first().locator(".t-label"),
+          ).toBeVisible()
+          // The compact bar keeps its visible inline label (COMPONENT-STATES §2), inside the field's left edge.
+          await expect(
+            page.locator("[data-shell-search]").getByRole("combobox"),
+          ).toHaveAccessibleName("Search Shop name, city or postal code")
+          const label = await box(page.locator("[data-shell-search] [data-search-label]"))
+          expect(label.width).toBeGreaterThan(0)
+          expect(label.x).toBeGreaterThanOrEqual(search.x)
+          expect(label.y).toBeGreaterThanOrEqual(search.y)
+          // Touch screens keep 44px targets in the compact cards.
+          if (info.project.name === "webkit-iphone-13")
+            for (const link of await card.locator("a").all())
+              expect((await box(link)).height).toBeGreaterThanOrEqual(44)
+          // Scrolling the panel never pans the map. Measured again once the panel is a scroll box (under load the layout
+          // may still be settling when the first measures were taken).
+          const before = page.url()
+          const panel = page.locator("[data-shell-list]")
+          await expect
+            .poll(() => panel.evaluate((el) => el.scrollHeight > el.clientHeight + 50))
+            .toBe(true)
+          if (info.project.name === "webkit-iphone-13")
+            // Mobile WebKit has no wheel: the panel scrolls as a touch would move it.
+            await panel.evaluate((el) => el.scrollBy(0, 400))
+          let under = ""
+          if (info.project.name !== "webkit-iphone-13") {
+            const now = await box(panel)
+            const [x, y] = [now.x + now.width / 2, now.y + now.height / 2]
+            // What takes the wheel, for the message if the page moves (an intermittent failure under load at 844×340).
+            under = await page.evaluate(
+              ([px, py]) => {
+                const el = document.elementFromPoint(px!, py!)
+                const shell = document.querySelector<HTMLElement>(".results-shell")
+                return `${el?.tagName}.${el?.className} at ${px},${py} view=${shell?.dataset.view} cramped=${shell?.dataset.cramped} inList=${!!el?.closest("[data-shell-list]")}`
+              },
+              [x, y],
+            )
+            await page.mouse.move(x, y)
+            await page.mouse.wheel(0, 400)
+          }
+          await page.waitForTimeout(600)
+          expect(page.url()).toBe(before)
+          // …nor the page: the panel's list took it.
+          expect(await page.evaluate(() => window.scrollY), under).toBe(0)
+          expect(
+            await page.locator("[data-shell-list]").evaluate((el) => el.scrollTop),
+          ).toBeGreaterThan(0)
+          await expectNoOverflow(page)
+          if (info.project.name !== "webkit-iphone-13") await expectAccessible(page)
+          if (process.env.LANDSCAPE_EVIDENCE && info.project.name.startsWith("1440"))
+            await page.screenshot({
+              path: `docs/review/evidence/34-landscape/explore-${w}x${h}-${info.project.name.endsWith("dark") ? "dark" : "light"}.png`,
+            })
+        },
+      )
+    })
 
   for (const [w, h] of CHROME)
     test(`${w}×${h} (browser chrome): the full map, Map | List between full views, never "0 shops"`, async ({
