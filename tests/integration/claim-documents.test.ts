@@ -25,6 +25,7 @@ import {
   staffClaimDocuments,
 } from "../../lib/claim-documents"
 import { requestClaim, type Account } from "../../lib/claims"
+import { scanBytes } from "../../lib/malware-scan"
 import { MAX_MEDIA_BYTES } from "../../lib/media/process"
 import { exportPersonalData } from "../../lib/privacy-export"
 import { testDb } from "../support/db"
@@ -38,12 +39,24 @@ import {
 // Ticket 53 (FR-025, FR-051; docs/05 private evidence; migration 0043; TEST-SEAMS S4, S5, S9): a claimant's private
 // documents, checked by their bytes, at most three on a pending claim, readable by editors only through a five-minute
 // signed link, deleted with their files 90 days after the decision. The store is a temporary folder; the claim is this
-// file's own, on D11, deleted with its account after.
+// file's own, on D11, deleted with its account after. Ticket 98: a PDF is taken only after the structural check and a
+// clean ClamAV scan; the PDF tests need the scanner (`docker compose --profile scanner up -d scanner`; CLAMD_URL, default
+// the local one) and fail, rather than skip, without it.
+process.env.CLAMD_URL ??= "tcp://127.0.0.1:55310"
 const db = testDb()
 const app = db.pools.app
 const run = runPrefix("t53")
 const SHOP = "d0000000-0000-4000-8000-000000000011"
 const PDF = new TextEncoder().encode("%PDF-1.4\n1 0 obj <<>> endobj\ntrailer <<>>\n%%EOF\n")
+const EICAR = "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*" // the industry's harmless test file
+const INFECTED = Buffer.from(
+  `%PDF-1.4\n1 0 obj << /Length ${EICAR.length} >> stream\n${EICAR}\nendstream endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`,
+  "latin1",
+)
+const ACTIVE = Buffer.from(
+  "%PDF-1.4\n1 0 obj << /OpenAction << /S /JavaScript /JS (app.alert(1)) >> >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n",
+  "latin1",
+)
 const people: string[] = []
 let claimant: Account, stranger: Account
 let editor: Awaited<ReturnType<typeof staffAccount>>,
@@ -64,6 +77,11 @@ const keys = async () =>
 const stored = (key: string) => existsSync(path.join(store, "evidence", key))
 
 beforeAll(async () => {
+  const scanner = await scanBytes(PDF)
+  if (scanner.status !== "clean")
+    throw new Error(
+      `The PDF tests need ClamAV (docker compose --profile scanner up -d scanner): ${JSON.stringify(scanner)}`,
+    )
   store = mkdtempSync(path.join(tmpdir(), "atlas-evidence-"))
   process.env.MEDIA_DIR = store
   claimant = await verifiedAccount(db, run, email)
@@ -94,7 +112,7 @@ afterAll(async () => {
 })
 
 describe("claim documents (ticket 53)", () => {
-  it("are checked by their bytes, not their names: a PDF kept as sent, an image made anew without metadata", async () => {
+  it("are checked by their bytes, not their names: a clean, scanned PDF kept as sent, an image made anew without metadata", async () => {
     expect(await add(claimant, fixture("M-FAKE.png"), "register.png")).toEqual({
       status: "problem",
       problem: "unsupported_type",
@@ -121,6 +139,41 @@ describe("claim documents (ticket 53)", () => {
     const own = await ownClaimDocuments(app, claimant, claim)
     expect(own!.map((d) => d.fileName)).toEqual(["KBO extract 2026.pdf", "invoice.jpg"])
     expect(pdfKey).toMatch(/^[0-9a-f-]{36}\.pdf$/)
+    // How each was made safe (ticket 98): the image re-encoded, the PDF scanned, with the scanner's version.
+    const checks = await db.asAdmin<{ checked: string; checked_by: string | null }>(
+      "select checked, checked_by from public.claim_documents where claim_id = $1 order by uploaded_at, id",
+      [claim],
+    )
+    expect(checks[0]!.checked).toBe("scanned")
+    expect(checks[0]!.checked_by).toMatch(/^ClamAV \d/)
+    expect(checks[1]).toEqual({ checked: "reencoded", checked_by: null })
+  })
+
+  it("PDF safety (ticket 98): malware, active content and failed scans are refused and never stored; no scanner, no PDF", async () => {
+    expect(await add(claimant, INFECTED, "invoice.pdf")).toEqual({
+      status: "problem",
+      problem: "infected",
+    })
+    expect(await add(claimant, ACTIVE, "form.pdf")).toEqual({
+      status: "problem",
+      problem: "pdf_refused",
+    })
+    const configured = process.env.CLAMD_URL
+    try {
+      process.env.CLAMD_URL = "tcp://127.0.0.1:9" // nothing listens: the scan fails, and so does the upload
+      expect(await add(claimant, PDF, "register.pdf")).toEqual({
+        status: "problem",
+        problem: "scan_failed",
+      })
+      delete process.env.CLAMD_URL // no scanner configured: no PDF is taken at all
+      expect(await add(claimant, PDF, "register.pdf")).toEqual({
+        status: "problem",
+        problem: "pdf_unavailable",
+      })
+    } finally {
+      process.env.CLAMD_URL = configured
+    }
+    expect((await keys()).length).toBe(2) // nothing refused was stored
   })
 
   it("at most three, on the claimant's own pending claim only", async () => {
@@ -135,21 +188,23 @@ describe("claim documents (ticket 53)", () => {
     const listed = await staffClaimDocuments(app, editor, claim)
     expect(listed).toHaveLength(3)
     const first = listed![0]!
-    const url = new URL(first.href, "http://test")
+    const url = new URL(first.href!, "http://test")
     const [expires, signature] = [
       url.searchParams.get("expires"),
       url.searchParams.get("signature"),
     ]
-    expect(linkValid(first.id, editor.userId, expires, signature)).toBe(true)
-    expect(linkValid(first.id, admin.userId, expires, signature)).toBe(false) // another editor's link
-    expect(linkValid(listed![1]!.id, editor.userId, expires, signature)).toBe(false) // another document
-    expect(linkValid(first.id, editor.userId, expires, `${signature}x`)).toBe(false)
+    expect(linkValid(claim, first.id, editor.userId, expires, signature)).toBe(true)
+    expect(linkValid(claim, first.id, admin.userId, expires, signature)).toBe(false) // another editor's link
+    expect(linkValid(claim, listed![1]!.id, editor.userId, expires, signature)).toBe(false) // another document
+    expect(linkValid(randomUUID(), first.id, editor.userId, expires, signature)).toBe(false) // another claim
+    expect(linkValid(claim, first.id, editor.userId, expires, `${signature}x`)).toBe(false)
     const old = new URL(
       documentLink(claim, first.id, editor.userId, Date.now() - 301_000),
       "http://test",
     )
     expect(
       linkValid(
+        claim,
         first.id,
         editor.userId,
         old.searchParams.get("expires"),
@@ -158,9 +213,11 @@ describe("claim documents (ticket 53)", () => {
     ).toBe(false)
     // The file: staff only, never cached or sniffed, a PDF downloads.
     expect(await staffClaimDocuments(app, claimant, claim)).toBeNull()
-    expect(await claimDocumentFile(app, claimant, first.id)).toBeNull()
-    expect(await claimDocumentFile(app, stranger, first.id)).toBeNull()
-    const file = await claimDocumentFile(app, editor, first.id)
+    expect(await claimDocumentFile(app, claimant, claim, first.id)).toBeNull()
+    expect(await claimDocumentFile(app, stranger, claim, first.id)).toBeNull()
+    // Only for its own claim: through another claim's page it is gone, as an unknown document is.
+    expect(await claimDocumentFile(app, editor, randomUUID(), first.id)).toBe("gone")
+    const file = await claimDocumentFile(app, editor, claim, first.id)
     const answer = documentResponse(file)
     expect(answer.status).toBe(200)
     expect(Buffer.from(await answer.arrayBuffer())).toEqual(Buffer.from(PDF))
@@ -168,9 +225,20 @@ describe("claim documents (ticket 53)", () => {
       "cache-control": "private, no-store",
       "x-content-type-options": "nosniff",
       "content-type": "application/pdf",
-      "content-disposition": "attachment",
+      "content-disposition": 'attachment; filename="claim-document.pdf"',
+      "content-security-policy": "default-src 'none'; sandbox",
+      "cross-origin-resource-policy": "same-origin",
+      "referrer-policy": "no-referrer",
     })
     expect(documentResponse(null).status).toBe(404)
+    // Each opening is audited, ids only.
+    const [opened] = await db.asAdmin<{ n: number }>(
+      `select count(*)::int as n from public.audit_events
+       where action = 'claim.document_opened' and details = jsonb_build_object('claim', $1::uuid, 'document', $2::uuid)
+         and actor = $3`,
+      [claim, first.id, editor.userId],
+    )
+    expect(opened!.n).toBe(1)
   })
 
   it("the export lists what the account sent, by name", async () => {
@@ -181,6 +249,22 @@ describe("claim documents (ticket 53)", () => {
         found as unknown as { claim_documents_sent: { file_name: string }[] }
       ).claim_documents_sent.map((d) => d.file_name),
     ).toEqual(["KBO extract 2026.pdf", "invoice.jpg", "third.pdf"])
+  })
+
+  it("a PDF kept as sent before scanning existed is listed but never opened", async () => {
+    const [old] = await db.asAdmin<{ id: string }>(
+      `insert into public.claim_documents (claim_id, object_key, content_type, bytes, sha256, file_name, checked)
+       values ($1, gen_random_uuid() || '.pdf', 'application/pdf', 10, repeat('a', 64), 'old.pdf', 'unchecked')
+       returning id`,
+      [claim],
+    )
+    try {
+      const listed = await staffClaimDocuments(app, editor, claim)
+      expect(listed!.find((d) => d.id === old!.id)).toMatchObject({ openable: false, href: null })
+      expect(await claimDocumentFile(app, editor, claim, old!.id)).toBe("gone")
+    } finally {
+      await db.asAdmin("delete from public.claim_documents where id = $1", [old!.id])
+    }
   })
 
   it("no more once decided; kept at 90 days − 1 s after the decision, gone with their files at 90 days + 1 s", async () => {

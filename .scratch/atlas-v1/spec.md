@@ -17,7 +17,7 @@ D-025 and D-031 are complete **as approved designs**. The app has no database, s
 <!-- generated: counts -->
 | Priority | Meaning | Tickets | Sizes |
 |---|---|---|---|
-| **P0** | Every MUST requirement of spec v1.3, plus the owner's marketing essentials (D-033). Required for launch. | 85 | 21 S · 46 M · 18 L |
+| **P0** | Every MUST requirement of spec v1.3, plus the owner's marketing essentials (D-033). Required for launch. | 86 | 21 S · 47 M · 18 L |
 | **P1** | Optional enhancements, each with a documented reason (§5) | 4 | 3 S · 1 M · 0 L |
 | **P2** | Post-launch, status `needs-triage`, each with a documented reason (§5) | 8 | 2 S · 4 M · 2 L |
 <!-- /generated -->
@@ -33,7 +33,7 @@ Checkpoints, not permission to omit requirements. A milestone is reached when al
 | A · Technical foundation | 01, 02, 03, 04, 05, 06, 07, 10, 16, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88 | — |
 | B · Discoverable atlas | 08, 09, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 25, 27, 28, 34, 35, 62, 89, 90, 91 | 69, 71, 72, 96, 97 |
 | C · Organic distribution | 24, 29, 30, 40, 41, 42, 43, 44, 45, 46, 63 | 70, 73 |
-| D · Shop participation | 26, 31, 32, 33, 36, 37, 38, 39, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 93, 94, 95 | 75, 76, 78 |
+| D · Shop participation | 26, 31, 32, 33, 36, 37, 38, 39, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 93, 94, 95, 98 | 75, 76, 78 |
 | E · Launch readiness | 47, 59, 60, 61, 64, 65, 66, 67, 68, 92 | 74, 77 |
 <!-- /generated -->
 
@@ -129,6 +129,7 @@ flowchart TD
     T93["93 An approved owner edit dates the…"]
     T94["94 "Confirm details are current"…"]
     T95["95 CSV import"]
+    T98["98 Claim evidence"]
   end
   subgraph ME["E · Launch readiness"]
     T47["47 Removal and privacy requests"]
@@ -312,6 +313,7 @@ flowchart TD
   T93 --> T68
   T94 --> T68
   T95 --> T68
+  T98 --> T68
   T79 --> T80
   T80 --> T81
   T81 --> T82
@@ -335,6 +337,7 @@ flowchart TD
   T48 --> T93
   T93 --> T94
   T57 --> T95
+  T53 --> T98
 ```
 <!-- /generated -->
 
@@ -351,7 +354,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 5 | 08, 09, 16, 83, 89 |
 | 6 | 11, 12, 13, 14, 15, 24, 25, 33, 84 |
 | 7 | 18, 19, 20, 21, 22, 23, 29, 30, 31, 32, 39, 44, 53, 62, 85, 86, 90, 91 |
-| 8 | 27, 28, 36, 37, 38, 40, 43, 45, 49, 87 |
+| 8 | 27, 28, 36, 37, 38, 40, 43, 45, 49, 87, 98 |
 | 9 | 34, 35, 41, 47, 48, 52, 88 |
 | 10 | 42, 50, 51, 55, 56, 57, 59, 60, 67, 92, 93 |
 | 11 | 54, 58, 61, 94, 95 |
@@ -440,7 +443,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 65 | Accessibility, privacy and performance audit | E | M | ready-for-agent | 15, 18, 19, 21, 22, 27, 31, 34, 35, 36, 42, 46, 49, 51, 53, 56, 58, 60, 62, 63 |
 | 66 | Production readiness without deploying | E | M | ready-for-agent | 02, 64 |
 | 67 | Real-device validation on iOS and Android browsers (human) | E | M | ready-for-human | 18, 19, 34, 35, 36 |
-| 68 | Launch readiness: licensed data and Gate C sign-offs (human) | E | L | ready-for-human | 65, 66, 67, 87, 88, 89, 90, 91, 92, 93, 94, 95 |
+| 68 | Launch readiness: licensed data and Gate C sign-offs (human) | E | L | ready-for-human | 65, 66, 67, 87, 88, 89, 90, 91, 92, 93, 94, 95, 98 |
 | 79 | Neon migration plan, dependency inventory and ADR-0008 | A | M | done | — |
 | 80 | Local Postgres + PostGIS stack, migration runner and scripts | A | M | done | 79 |
 | 81 | Baseline schema and security model on plain Postgres | A | L | done | 80 |
@@ -458,6 +461,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 93 | An approved owner edit dates the profile's "last owner update" | D | S | done | 48 |
 | 94 | "Confirm details are current" records an owner-confirmed date | D | S | done | 93 |
 | 95 | CSV import: possible duplicates within one file | D | S | done | 57 |
+| 98 | Claim evidence: malware scan and safe handling of PDFs (release blocker) | D | M | ready-for-agent | 53 |
 <!-- /generated -->
 
 ### P1
@@ -564,7 +568,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | FR-022 | 26, 37, 52, 95 |
 | FR-023 | 26, 32 |
 | FR-024 | 07, 10, 33, 39, 64, 83, 93, 94 |
-| FR-025 | 33, 39, 49, 53 |
+| FR-025 | 33, 39, 49, 53, 98 |
 | FR-026 | 10, 48, 51 |
 | FR-027 | 24, 48, 55 |
 | FR-028 | 49 |
@@ -590,7 +594,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | FR-048 | 25, 82 |
 | FR-049 | 06, 10, 25, 29, 30, 37, 47, 64, 68, 81 |
 | FR-050 | 02, 06, 66, 68 |
-| FR-051 | 49, 53, 61, 83, 92 |
+| FR-051 | 49, 53, 61, 83, 92, 98 |
 | FR-052 | 47, 58, 59, 60, 92 |
 | FR-053 | 10, 16, 64, 81, 84, 85 |
 | FR-054 | 05, 40, 52, 81 |

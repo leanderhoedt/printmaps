@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { accountSession } from "@/lib/auth/server"
-import { MAX_DOCUMENTS, ownClaimDocuments } from "@/lib/claim-documents"
+import { MAX_DOCUMENTS, ownClaimDocuments, pdfAccepted } from "@/lib/claim-documents"
 import { ownClaim } from "@/lib/claims"
 import { appDb } from "@/lib/db/pool"
 import { format, messages } from "@/lib/messages"
@@ -171,7 +171,8 @@ export default async function ClaimStatusPage({
           <h2 id="documents-title" className="t-h3">
             {d.title}
           </h2>
-          <p className="max-w-reading">{d.lede}</p>
+          {/* Ticket 98: PDFs only where a malware scanner is configured; otherwise photos or scans. */}
+          <p className="max-w-reading">{pdfAccepted() ? d.lede : d.ledeImages}</p>
           {upload ? (
             <p role="status" className={cn(band, "max-w-reading")}>
               {d.results[upload]}
@@ -202,7 +203,11 @@ export default async function ClaimStatusPage({
                   name="document"
                   type="file"
                   required
-                  accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                  accept={
+                    pdfAccepted()
+                      ? ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                      : ".jpg,.jpeg,.png,image/jpeg,image/png"
+                  }
                   aria-describedby="document-private"
                 />
               </div>

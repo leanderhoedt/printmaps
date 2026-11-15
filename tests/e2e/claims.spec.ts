@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs"
+
 import type { Page } from "@playwright/test"
 import pg from "pg"
 
@@ -96,15 +98,16 @@ test("an owner claims an unclaimed profile: entry, sign-in, evidence, received; 
 
   // Ticket 53: a private document, added on the claim's page, listed by name; the editors' route answers 404 to the
   // claimant and to anyone signed out, whatever link they hold.
+  // An image (the flow that never needs the malware scanner, ticket 98): made anew without metadata.
   await page.getByLabel("Document", { exact: true }).setInputFiles({
-    name: "register-extract.pdf",
-    mimeType: "application/pdf",
-    buffer: Buffer.from("%PDF-1.4\n1 0 obj <<>> endobj\ntrailer <<>>\n%%EOF\n"),
+    name: "register-extract.jpg",
+    mimeType: "image/jpeg",
+    buffer: readFileSync("tests/fixtures/media/M-OK.jpg"),
   })
   await page.getByRole("button", { name: "Add the document" }).click()
   await expect(page.getByRole("status")).toHaveText("Added. Only editors can open it.")
   await expect(page.getByRole("list", { name: "Documents you added" })).toHaveText(
-    "register-extract.pdf",
+    "register-extract.jpg",
   )
   const {
     rows: [doc],

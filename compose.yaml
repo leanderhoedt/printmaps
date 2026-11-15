@@ -19,3 +19,9 @@ services:
   mail:
     image: axllent/mailpit:v1.31.3
     ports: ["127.0.0.1:55025:8025", "127.0.0.1:55125:1025"]
+  # Ticket 98: the malware scanner for PDF claim evidence (ClamAV's daemon, signatures in the image). Opt-in:
+  # `docker compose --profile scanner up -d scanner`, then CLAMD_URL=tcp://127.0.0.1:55310. Without it no PDF is taken.
+  scanner:
+    image: clamav/clamav-debian:1.4
+    profiles: ["scanner"]
+    ports: ["127.0.0.1:55310:3310"]

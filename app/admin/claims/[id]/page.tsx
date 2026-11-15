@@ -138,9 +138,16 @@ export default async function ClaimPage({ params, searchParams }: PageProps<"/ad
               <ul className="mt-2 grid gap-1">
                 {documents.map((doc) => (
                   <li key={doc.id}>
-                    <a href={doc.href} className={underlineLink} rel="noreferrer">
-                      {format(m.documentOpen, { name: doc.fileName })}
-                    </a>
+                    {doc.href ? (
+                      <a href={doc.href} className={underlineLink} rel="noreferrer">
+                        {format(m.documentOpen, { name: doc.fileName })}
+                      </a>
+                    ) : (
+                      // Ticket 98: a PDF kept as sent before scanning existed is never opened.
+                      <span className="text-muted-foreground">
+                        {format(m.documentUnchecked, { name: doc.fileName })}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>

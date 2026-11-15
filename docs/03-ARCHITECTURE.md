@@ -156,6 +156,7 @@ Use feature ownership rather than an endlessly layered `utils` folder. Do not in
 - Optional until verified: `NEXT_PUBLIC_PREPTA_URL`, `NEXT_PUBLIC_PREPTA_DISPLAY_NAME`, the geo-provider key `GEOCODER_API_KEY`, the analytics provider key `NEXT_PUBLIC_ANALYTICS_KEY`; never use an invented PREPTA URL in production.
 - Also: `CONTACT_EMAIL` (required for production, FR-002), `CRON_SECRET` (the daily retention job, FR-051, docs/operations/RETENTION.md), `OWNER_AUTOPUBLISH_FIELDS` (empty until an ADR, FR-026), MFA settings for editor/admin (FR-053).
 - `MEDIA_DIR`: the local media store (ticket 50), local and test only; empty, uploads are unavailable until the owner approves a production media store (ticket 54).
+- `CLAMD_URL`: ClamAV's daemon as `tcp://host:port` (ticket 98), for PDF claim evidence; empty, no PDF is taken (images only, fail closed). In production a private, isolated scanner the app alone reaches; not provisioned.
 - `DEMO_MODE=true` only local/test; must fail production build or deployment if fixture data or demo watermark are mistakenly enabled.
 
 ## State and failure handling

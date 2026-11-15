@@ -44,8 +44,12 @@ jobs:
 
       - name: Disposable database (Docker stack, migrations, demo seed), as the README does
         run: pnpm bootstrap
+      - name: Malware scanner for PDF claim evidence (ticket 98; ClamAV with its signatures in the image)
+        run: docker compose --profile scanner up -d --wait scanner
       - name: Integration tests (the login roles, Better Auth sessions, staff MFA)
         run: pnpm test:integration
+        env:
+          CLAMD_URL: tcp://127.0.0.1:55310
       - name: Database tests (pgTAP grants, RLS and security properties)
         run: pnpm test:db
 

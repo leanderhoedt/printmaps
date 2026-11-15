@@ -87,6 +87,7 @@
   "documents": {
     "title": "A document (optional, private)",
     "lede": "A PDF, JPEG or PNG of at most 4 MB that shows your link to the business, such as a company register extract or an invoice in its name. Up to three. A document helps an editor decide; it never proves ownership by itself.",
+    "ledeImages": "A JPEG or PNG of at most 4 MB (a photo or scan) that shows your link to the business, such as a company register extract or an invoice in its name. Up to three. A document helps an editor decide; it never proves ownership by itself.",
     "private": "Documents are private. Only editors see them, and we delete them 90 days after a decision.",
     "label": "Document",
     "submit": "Add the document",
@@ -96,6 +97,10 @@
       "added": "Added. Only editors can open it.",
       "too_large": "That file is larger than 4 MB.",
       "unsupported_type": "That file isn’t a PDF, JPEG or PNG.",
+      "pdf_unavailable": "PDFs can’t be accepted here yet. Send a photo or scan of the document as a JPEG or PNG.",
+      "pdf_refused": "That PDF can’t be accepted: it is encrypted, or holds scripts, attachments or forms. Send a plain PDF, or a photo or scan as a JPEG or PNG.",
+      "infected": "That file was refused by the malware check.",
+      "scan_failed": "That file couldn’t be checked for malware just now, so it wasn’t added. Try again later, or send a photo or scan as a JPEG or PNG.",
       "unreadable": "That image couldn’t be read. Try another file.",
       "full": "You have added three documents already.",
       "not_pending": "This claim has been decided, so no more documents can be added.",
