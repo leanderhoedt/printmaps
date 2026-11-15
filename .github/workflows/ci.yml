@@ -44,10 +44,6 @@ jobs:
 
       - name: Disposable database (Docker stack, migrations, demo seed), as the README does
         run: pnpm bootstrap
-      - name: Malware scanner for PDF claim evidence (ticket 98; ClamAV with its signatures in the image)
-        run: docker compose --profile scanner up -d --wait scanner
-      - name: S3-compatible store standing in for R2 (ticket 99; not proof of hosted R2)
-        run: docker compose --profile storage up -d --wait storage
       - name: Integration tests (the login roles, Better Auth sessions, staff MFA)
         run: pnpm test:integration
         env:

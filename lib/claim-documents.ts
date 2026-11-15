@@ -275,7 +275,7 @@ export function documentResponse(file: Awaited<ReturnType<typeof claimDocumentFi
  * then every evidence file older than an hour that no row names (a row gone with its account or claim, or an add that
  * failed half way). The hour keeps an add in progress, whose file is written just before its row, out of reach.
  */
-export async function purgeClaimDocuments(db: pg.Pool, at: Date | null) {
+export async function purgeClaimDocuments(db: pg.Pool, at: Date | null, now = Date.now()) {
   const purged = await inTransaction(db, async (client) => {
     const { rows } = await client.query<{ object_key: string }>(
       "select object_key from public.claim_documents_purge(coalesce($1, now()))",
@@ -285,7 +285,7 @@ export async function purgeClaimDocuments(db: pg.Pool, at: Date | null) {
     return rows.length
   })
   if (!mediaStoreAvailable()) return purged
-  const old = await evidenceBefore(Date.now() - 3_600_000)
+  const old = await evidenceBefore(now - 3_600_000)
   if (!old.length) return purged
   const { rows } = await db.query<{ key: string }>(
     "select k as key from public.claim_document_orphans($1::text[]) k",

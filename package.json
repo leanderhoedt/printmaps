@@ -17,7 +17,7 @@
     "test:e2e:evidence": "STACK_EVIDENCE=1 playwright test",
     "contrast": "node docs/brand/tools/contrast.mjs",
     "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm contrast",
-    "db:start": "docker compose up -d --build --wait",
+    "db:start": "docker compose --profile scanner --profile storage up -d --build --wait",
     "db:stop": "docker compose down",
     "db:migrate": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/db.ts migrate",
     "db:reset": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/db.ts reset && pnpm content:sync",

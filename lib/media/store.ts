@@ -63,20 +63,29 @@ function diskDriver(dir: string): Driver {
       const names = (await readdir(base).catch(() => [] as string[])).filter((n) =>
         n.startsWith(start),
       )
-      return Promise.all(
-        names.map(async (name) => ({
-          key: `${area}${name}`,
-          modified: (await stat(path.join(base, name))).mtimeMs,
-        })),
+      const listed = await Promise.all(
+        names.map(async (name) => {
+          // A file deleted between the listing and its stat is simply no longer there.
+          const info = await stat(path.join(base, name)).catch(() => null)
+          return info ? { key: `${area}${name}`, modified: info.mtimeMs } : null
+        }),
       )
+      return listed.filter((entry) => entry !== null)
     },
   }
 }
 
 /** The configured driver, or null when no store is configured. */
+let warned = false
 function driver(): Driver | null {
   if (process.env.MEDIA_STORE === "r2") {
     const config = r2Config()
+    if (!config && !warned) {
+      warned = true // the names of the settings to check, never their values
+      console.error(
+        "MEDIA_STORE=r2, but R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_MEDIA_BUCKET or R2_EVIDENCE_BUCKET is missing or malformed: uploads are off",
+      )
+    }
     return config ? r2Driver(config) : null
   }
   return process.env.MEDIA_DIR ? diskDriver(path.resolve(process.env.MEDIA_DIR)) : null
@@ -128,12 +137,13 @@ export async function publishDerivatives(
 
 /** Takes a file and its derivatives out of the public area (it stays private). */
 export async function unpublish(key: string) {
+  const original = mediaKey("public", key) // checked before the driver sees anything
   const s = store()
   const id = path.basename(key, path.extname(key))
   const derived = await s.list("media", `public/${id}-`)
   await Promise.all(
     [
-      mediaKey("public", key),
+      original,
       ...derived.map((d) => d.key).filter((k) => DERIVATIVE.test(k.slice("public/".length))),
     ].map((k) => s.remove("media", k)),
   )
@@ -142,6 +152,25 @@ export async function unpublish(key: string) {
 /** Deletes a file from both areas. */
 export const removeStored = (key: string) =>
   Promise.all([store().remove("media", mediaKey("private", key)), unpublish(key)])
+
+/**
+ * The media store's files last written before `before` (ms), with the record id each belongs to (an original's or a
+ * derivative's), for the retention job's orphan sweep (ticket 99): files whose record is gone.
+ */
+export async function mediaBefore(before: number) {
+  const s = store()
+  const files = [...(await s.list("media", "private/")), ...(await s.list("media", "public/"))]
+  return files
+    .filter((f) => f.modified < before)
+    .map((f) => ({ key: f.key, id: /([0-9a-f-]{36})/.exec(f.key)?.[1] }))
+    .filter((f): f is { key: string; id: string } => Boolean(f.id))
+}
+
+/** Deletes one media store file by its full name (`private/…` or `public/…`), as the orphan sweep found it. */
+export function removeMediaFile(name: string) {
+  const [area, key] = name.split("/") as [Area, string]
+  return store().remove("media", mediaKey(area, key ?? ""))
+}
 
 /*
  * Ticket 53 (D-070): the claim-evidence store, apart from shop media (with R2 its own private bucket). Only the app

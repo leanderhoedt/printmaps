@@ -15,7 +15,12 @@ const LOCAL_DEFAULTS = {
   DEMO_MODE: "false",
 }
 const TEST_ONLY = new Set([
-  "R2_TEST_ENDPOINT", // tests/integration/r2-store.test.ts: the local S3-compatible store
+  "R2_TEST_ENDPOINT", // tests/integration/r2-store.test.ts: the local S3-compatible store, or R2 at the hosted gate
+  "R2_TEST_REGION",
+  "R2_TEST_ACCESS_KEY_ID",
+  "R2_TEST_SECRET_ACCESS_KEY",
+  "R2_TEST_MEDIA_BUCKET",
+  "R2_TEST_EVIDENCE_BUCKET",
   "MEDIA_EVIDENCE",
   "SOCIAL_EVIDENCE",
   "PROFILE_EVIDENCE",

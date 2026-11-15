@@ -5,7 +5,7 @@ import type pg from "pg"
 import { inactiveAccountMail } from "@/lib/mail/templates"
 import type { MailTransport } from "@/lib/mail/transport"
 import { purgeClaimDocuments } from "@/lib/claim-documents"
-import { purgeMedia } from "@/lib/media/assets"
+import { purgeMedia, sweepMediaOrphans } from "@/lib/media/assets"
 import { formatDate } from "@/lib/shops/capability-labels"
 
 // Ticket 61 (FR-051, docs/operations/RETENTION.md, TEST-SEAMS S9): the retention job. It sends the inactivity notices
@@ -61,6 +61,16 @@ export async function purge(
       (error as { code?: string }).code ?? "no code",
     )
     counts.media_drafts_failed = 1
+  }
+  // Ticket 99: media files whose record is gone (a deletion that failed after its record went), an hour old or more.
+  try {
+    counts.media_orphans = await sweepMediaOrphans(db)
+  } catch (error) {
+    console.error(
+      "retention_purge media_orphans failed:",
+      (error as { code?: string }).code ?? "no code",
+    )
+    counts.media_orphans_failed = 1
   }
   // Ticket 53: claim documents 90 days after their claim's decision, with their files (the same pattern).
   try {

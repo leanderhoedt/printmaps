@@ -52,8 +52,11 @@ the database first). With **versioning off** (the default; keep it off) R2 keeps
 
 1. Create the three buckets in the owner's account (EU jurisdiction if the owner chooses), public access off.
 2. Issue the scoped tokens; set the variables in a **preview** environment, not production.
-3. Run `tests/integration/r2-store.test.ts` against the preview buckets (point `R2_TEST_ENDPOINT` and credentials at
-   them; the test makes and removes its own buckets: give it a token that may, or adapt it to existing test buckets).
+3. Make two **dedicated, empty test buckets** and a token scoped to them; run `tests/integration/r2-store.test.ts` with
+   `R2_TEST_ENDPOINT`, `R2_TEST_REGION=auto`, `R2_TEST_ACCESS_KEY_ID`, `R2_TEST_SECRET_ACCESS_KEY`, `R2_TEST_MEDIA_BUCKET`
+   and `R2_TEST_EVIDENCE_BUCKET` (the test then makes no bucket and empties those two after). It must pass in full;
+   in particular **a second put of the same key is refused (412) and the bytes are unchanged**: R2's support for
+   `If-None-Match` on PutObject is checked here, not assumed from the local store.
 4. On the preview deployment: upload, approve, view, take down; check the old URL answers 404 and the objects are gone;
    check `curl` to the bucket's S3 URL without credentials is refused; check no `r2.dev` URL is enabled.
 5. Record the results in STATUS; only then may the owner switch production's `MEDIA_STORE`.

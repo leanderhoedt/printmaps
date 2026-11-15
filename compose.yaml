@@ -38,3 +38,8 @@ services:
       MINIO_ROOT_USER: atlas-local
       MINIO_ROOT_PASSWORD: atlas-local-only-not-a-secret
     ports: ["127.0.0.1:55900:9000"]
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

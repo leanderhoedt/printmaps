@@ -35,8 +35,15 @@ export async function GET(_: Request, { params }: RouteContext<"/media/[file]">)
   let bytes: Buffer
   try {
     bytes = await readStored("public", `${wanted.id}-${wanted.width}.webp`)
-  } catch {
-    return notFound() // no store here, or the file is gone with its record
+  } catch (error) {
+    // Gone with its record: the same 404 as any unknown file. The store not answering: an outage, said as such (503,
+    // as the database's), logged by its code only.
+    if ((error as { code?: string }).code === "ENOENT") return notFound()
+    console.error("Media store read failed:", (error as { code?: string }).code ?? "error")
+    return new Response(null, {
+      status: 503,
+      headers: { "cache-control": "no-store", "retry-after": "60" },
+    })
   }
   return new Response(new Uint8Array(bytes), {
     headers: {

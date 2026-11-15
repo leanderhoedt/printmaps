@@ -14,6 +14,7 @@ import {
   privateFileResponse,
   purgeMedia,
   staffMediaQueue,
+  sweepMediaOrphans,
   takeDownMedia,
   withdrawMedia,
   type MediaInput,
@@ -602,9 +603,12 @@ describe("S9: retention", () => {
     expect(await keyOf(approved.id)).toBeDefined()
   })
 
-  it("a media purge that fails is reported and leaves its rows for the next run", async () => {
+  it("a media purge removes the record even when the store does not answer; the sweep deletes the file later", async () => {
+    // Ticket 99: a record goes first and its files after, so a purge (or a takedown) never waits on the store; a file
+    // left behind is never served (no record) and the retention job's sweep deletes it.
     const waiting = await add(editor)
     if (waiting?.status !== "added") throw new Error(JSON.stringify(waiting))
+    const key = (await keyOf(waiting.id))!
     const [{ ms }] = (await db.asAdmin<{ ms: number }>(
       `update public.media_assets set uploaded_at = date_trunc('milliseconds', now()) - interval '31 days'
        where id = $1 returning (extract(epoch from uploaded_at) * 1000)::float8 as ms`,
@@ -617,11 +621,14 @@ describe("S9: retention", () => {
         { db: app, transport: new FakeTransport(), signInUrl: "http://localhost:3100/login" },
         day30,
       )
-      expect(job.counts.media_drafts_failed).toBe(1)
-      expect(await keyOf(waiting.id)).toBeDefined()
+      expect(job.counts.media_drafts).toBeGreaterThanOrEqual(1)
+      expect(job.counts.media_drafts_failed).toBeUndefined()
+      expect(await keyOf(waiting.id)).toBeUndefined() // the record is gone
     } finally {
       process.env.MEDIA_DIR = store
     }
-    expect(await purgeMedia(app, day30)).toBe(1)
+    expect(stored("private", key)).toBe(true) // its file waits for the sweep
+    expect(await sweepMediaOrphans(app, Date.now() + 2 * 3_600_000)).toBeGreaterThanOrEqual(1)
+    expect(stored("private", key)).toBe(false)
   })
 })

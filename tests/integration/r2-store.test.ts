@@ -7,7 +7,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { GET } from "../../app/media/[file]/route"
 import { addClaimDocument, purgeClaimDocuments, readDocument } from "../../lib/claim-documents"
 import { requestClaim, type Account } from "../../lib/claims"
-import { addMedia, decideMedia, takeDownMedia, withdrawMedia } from "../../lib/media/assets"
+import {
+  addMedia,
+  decideMedia,
+  sweepMediaOrphans,
+  takeDownMedia,
+  withdrawMedia,
+} from "../../lib/media/assets"
 import { derivativeWidths } from "../../lib/media/names"
 import { r2Config } from "../../lib/media/r2"
 import {
@@ -32,8 +38,16 @@ import {
 // S3-compatible store (`docker compose --profile storage up -d storage`; R2_TEST_ENDPOINT, default the local one). Each
 // run makes its own two buckets and removes them. This proves the adapter and the app's behaviour on an S3 API; it is
 // not proof of hosted R2 (ticket 66's gate). The test fails, rather than skips, without the local store.
+// The hosted gate (docs/operations/R2-STORAGE.md) runs the same file against R2 with R2_TEST_ENDPOINT, R2_TEST_REGION,
+// R2_TEST_ACCESS_KEY_ID, R2_TEST_SECRET_ACCESS_KEY and two dedicated, empty test buckets (R2_TEST_MEDIA_BUCKET,
+// R2_TEST_EVIDENCE_BUCKET): it then makes no bucket and empties those two after.
 const ENDPOINT = process.env.R2_TEST_ENDPOINT ?? "http://127.0.0.1:55900"
-const CREDENTIALS = { accessKeyId: "atlas-local", secretAccessKey: "atlas-local-only-not-a-secret" }
+const REGION = process.env.R2_TEST_REGION ?? "us-east-1"
+const CREDENTIALS = {
+  accessKeyId: process.env.R2_TEST_ACCESS_KEY_ID ?? "atlas-local",
+  secretAccessKey: process.env.R2_TEST_SECRET_ACCESS_KEY ?? "atlas-local-only-not-a-secret",
+}
+const HOSTED = Boolean(process.env.R2_TEST_MEDIA_BUCKET && process.env.R2_TEST_EVIDENCE_BUCKET)
 const db = testDb()
 const app = db.pools.app
 const run = runPrefix("t99")
@@ -41,8 +55,10 @@ const suffix = run
   .toLowerCase()
   .replace(/[^a-z0-9-]/g, "-")
   .slice(-20)
-const BUCKETS = { media: `atlas-media-${suffix}`, evidence: `atlas-evidence-${suffix}` }
-const admin = new AwsClient({ ...CREDENTIALS, service: "s3", region: "us-east-1" })
+const BUCKETS = HOSTED
+  ? { media: process.env.R2_TEST_MEDIA_BUCKET!, evidence: process.env.R2_TEST_EVIDENCE_BUCKET! }
+  : { media: `atlas-media-${suffix}`, evidence: `atlas-evidence-${suffix}` }
+const admin = new AwsClient({ ...CREDENTIALS, service: "s3", region: REGION, retries: 0 })
 const SHOP = "d0000000-0000-4000-8000-000000000009"
 const CLAIM_SHOP = "d0000000-0000-4000-8000-000000000013"
 const people: string[] = []
@@ -70,7 +86,7 @@ const env = (overrides: Record<string, string | undefined>) => {
 }
 
 beforeAll(async () => {
-  for (const bucket of Object.values(BUCKETS)) {
+  for (const bucket of HOSTED ? [] : Object.values(BUCKETS)) {
     const res = await admin.fetch(`${ENDPOINT}/${bucket}`, { method: "PUT" }).catch((error) => {
       throw new Error(
         `The R2 tests need the local S3 store (docker compose --profile storage up -d storage): ${error}`,
@@ -82,7 +98,7 @@ beforeAll(async () => {
   Object.assign(process.env, {
     MEDIA_STORE: "r2",
     R2_ENDPOINT: ENDPOINT,
-    R2_REGION: "us-east-1",
+    R2_REGION: REGION,
     R2_ACCESS_KEY_ID: CREDENTIALS.accessKeyId,
     R2_SECRET_ACCESS_KEY: CREDENTIALS.secretAccessKey,
     R2_MEDIA_BUCKET: BUCKETS.media,
@@ -103,7 +119,7 @@ afterAll(async () => {
   for (const bucket of Object.values(BUCKETS)) {
     for (const k of await objects(bucket))
       await admin.fetch(`${ENDPOINT}/${bucket}/${k}`, { method: "DELETE" })
-    await admin.fetch(`${ENDPOINT}/${bucket}`, { method: "DELETE" })
+    if (!HOSTED) await admin.fetch(`${ENDPOINT}/${bucket}`, { method: "DELETE" })
   }
   for (const k of [
     "MEDIA_STORE",
@@ -265,6 +281,54 @@ describe("the R2 driver (ticket 99)", () => {
     )
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1)
     await removeStored(same)
+  })
+
+  it("an outage of the store is a 503, said as such; a takedown never waits for it, and the sweep deletes the files later", async () => {
+    const added = await addMedia(
+      app,
+      editor,
+      SHOP,
+      { bytes: jpeg(), name: "M-OK.jpg" },
+      {
+        kind: "photo",
+        altText: "The press room",
+        rightsHolder: "Demo Print Hub 09",
+        licence: "own_work",
+        attribution: undefined,
+        consent: undefined,
+        allowedUses: ["profile"],
+      },
+    )
+    if (added?.status !== "added") throw new Error(JSON.stringify(added))
+    expect(await decideMedia(app, editor, added.id, "approved", "")).toMatchObject({
+      status: "done",
+    })
+    const [row] = await db.asAdmin<{ key: string }>(
+      "select object_key as key from public.media_assets where id = $1",
+      [added.id],
+    )
+    const id = row!.key.slice(0, row!.key.lastIndexOf("."))
+    const down = env({ R2_ENDPOINT: "http://127.0.0.1:9" }) // nothing listens
+    try {
+      const answer = await served(`${id}-480.webp`)
+      expect(answer.status).toBe(503) // approved, but the store does not answer: an outage, not a missing file
+      expect(answer.headers.get("cache-control")).toBe("no-store")
+      // The takedown goes through without the store: the record is gone, the URL answers 404 at once.
+      expect(await takeDownMedia(app, editor, added.id)).toEqual({ shop: SHOP })
+      expect((await served(`${id}-480.webp`)).status).toBe(404)
+    } finally {
+      down()
+    }
+    expect((await objects(BUCKETS.media)).some((k) => k.includes(id))).toBe(true) // left for the sweep
+    expect(await sweepMediaOrphans(app, Date.now() + 2 * 3_600_000)).toBeGreaterThanOrEqual(3)
+    expect((await objects(BUCKETS.media)).filter((k) => k.includes(id))).toEqual([])
+    // Evidence the same way: a file no row names goes once it is an hour old.
+    const stray = key("pdf")
+    await putEvidence(stray, new Uint8Array([37, 80, 68, 70]))
+    await purgeClaimDocuments(app, null)
+    expect(await objects(BUCKETS.evidence)).toContain(stray) // too new
+    await purgeClaimDocuments(app, null, Date.now() + 2 * 3_600_000)
+    expect(await objects(BUCKETS.evidence)).not.toContain(stray)
   })
 
   it("fails safe: bad credentials or no store answer errors that name no key or secret, and the route serves nothing", async () => {

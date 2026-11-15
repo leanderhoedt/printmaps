@@ -11,11 +11,13 @@ import { ENUMS, type Enum } from "@/lib/db/types"
 
 import { cleanFileName, makeDerivatives, processImage, type MediaProblem } from "./process"
 import {
+  mediaBefore,
   mediaStoreAvailable,
   publish,
   publishDerivatives,
   putPrivate,
   readStored,
+  removeMediaFile,
   removeStored,
   unpublish,
 } from "./store"
@@ -276,7 +278,7 @@ export async function decideMedia(
 export async function withdrawMedia(db: pg.Pool, account: Account, media: string) {
   if (!z.uuid().safeParse(media).success) return "gone" as const
   try {
-    return await inTransaction(db, async (client) => {
+    const row = await inTransaction(db, async (client) => {
       const { rows } = await client.query<{
         object_key: string
         shop_id: string
@@ -286,10 +288,10 @@ export async function withdrawMedia(db: pg.Pool, account: Account, media: string
         account.sessionToken,
         media,
       ])
-      const row = rows[0]!
-      await removeStored(row.object_key)
-      return { shop: row.shop_id, wasPublic: row.was_public }
+      return rows[0]!
     })
+    await removeAfter(row.object_key)
+    return { shop: row.shop_id, wasPublic: row.was_public }
   } catch (error) {
     if (code(error) === "42501") return null
     if (code(error) === "P0002") return "gone" as const
@@ -305,16 +307,15 @@ export async function withdrawMedia(db: pg.Pool, account: Account, media: string
 export async function takeDownMedia(db: pg.Pool, staff: Account, media: string) {
   if (!z.uuid().safeParse(media).success) return "gone" as const
   try {
-    return await inTransaction(db, async (client) => {
+    const row = await inTransaction(db, async (client) => {
       const { rows } = await client.query<{ object_key: string; shop_id: string }>(
         "select object_key, shop_id from public.media_take_down($1, $2, $3)",
         [staff.userId, staff.sessionToken, media],
       )
-      // Deleted before the commit: a commit that then fails leaves the record without files (the route answers 404;
-      // the editor takes it down again).
-      await removeStored(rows[0]!.object_key)
-      return { shop: rows[0]!.shop_id }
+      return rows[0]!
     })
+    await removeAfter(row.object_key)
+    return { shop: row.shop_id }
   } catch (error) {
     if (code(error) === "42501") return null
     if (code(error) === "P0002") return "gone" as const
@@ -341,16 +342,51 @@ export async function mediaFile(db: Db, account: Account, media: string) {
   }
 }
 
-/** The retention job's media class: records not approved 30 days after upload, with their files. */
+/**
+ * Ticket 99: a withdrawn, taken-down or purged record's files go after the record does, so a revocation never waits on
+ * the store (delivery checks the database first: a file without its record is never served). A deletion that fails is
+ * logged by its code and left to the retention job's orphan sweep.
+ */
+async function removeAfter(key: string) {
+  try {
+    await removeStored(key) // throws at once when no store is configured: caught the same way
+  } catch (error) {
+    console.error("Media file deletion deferred to the sweep:", code(error) ?? "error")
+  }
+}
+
+/** The retention job's media class: records not approved 30 days after upload; then their files. */
 export async function purgeMedia(db: pg.Pool, at: Date | null) {
-  return inTransaction(db, async (client) => {
+  const keys = await inTransaction(db, async (client) => {
     const { rows } = await client.query<{ object_key: string }>(
       "select object_key from public.media_purge(coalesce($1, now()))",
       [at],
     )
-    for (const { object_key } of rows) await removeStored(object_key)
-    return rows.length
+    return rows.map((r) => r.object_key)
   })
+  for (const key of keys) await removeAfter(key)
+  return keys.length
+}
+
+/**
+ * The retention job's orphan sweep (ticket 99): media store files over an hour old whose record is gone (a deletion
+ * that failed after its record went, or an upload that failed half way). Returns how many files it deleted.
+ */
+export async function sweepMediaOrphans(db: pg.Pool, now = Date.now()) {
+  if (!mediaStoreAvailable()) return 0
+  const files = await mediaBefore(now - 3_600_000)
+  if (!files.length) return 0
+  const { rows } = await db.query<{ id: string }>(
+    "select id from public.media_orphans($1::text[]) id",
+    [[...new Set(files.map((f) => f.id))]],
+  )
+  const orphans = new Set(rows.map((r) => r.id))
+  let removed = 0
+  for (const file of files.filter((f) => orphans.has(f.id))) {
+    await removeMediaFile(file.key)
+    removed++
+  }
+  return removed
 }
 
 /**

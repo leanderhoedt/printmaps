@@ -337,6 +337,7 @@ select results_eq($$
     ('atlas_app', 'media_add(uuid,text,uuid,media_kind,text,text,integer,integer,integer,text,text,text,text,text,text,text,text[])'),
     ('atlas_app', 'media_decide(uuid,text,uuid,media_status,text)'),
     ('atlas_app', 'media_file(uuid,text,uuid)'),
+    ('atlas_app', 'media_orphans(text[])'),
     ('atlas_app', 'media_purge(timestamp with time zone)'),
     ('atlas_app', 'media_take_down(uuid,text,uuid)'),
     ('atlas_app', 'media_upload_check(uuid,text,uuid)'),
