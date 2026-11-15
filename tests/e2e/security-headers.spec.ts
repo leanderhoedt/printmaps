@@ -20,6 +20,7 @@ test("every page refuses framing and sniffing, and posts forms to the atlas only
     "/shops/demo-print-house-01",
     "/login",
     "/admin",
+    "/admin/claims/00000000-0000-4000-8000-000000000000", // a claim review page keeps the page policy
     "/dashboard",
     "/no-such-page",
     "/api/shops?place=ghent",
@@ -32,9 +33,14 @@ test("every page refuses framing and sniffing, and posts forms to the atlas only
     expect(headers["permissions-policy"], path).toContain("camera=()")
     expect(headers["strict-transport-security"], path).toMatch(/^max-age=\d+/)
   }
-  // A file route keeps only its own policy (none at all on its 404), never this page policy.
-  const file = await request.get("/media/00000000-0000-4000-8000-000000000000-480.webp")
-  expect(file.status()).toBe(404)
-  expect(file.headers()["content-security-policy"]).toBeUndefined()
-  expect(file.headers()["x-frame-options"]).toBe("DENY")
+  // The file routes keep only their own policy (none at all on a 404), never this page policy.
+  for (const path of [
+    "/media/00000000-0000-4000-8000-000000000000-480.webp",
+    "/admin/claims/00000000-0000-4000-8000-000000000000/documents/00000000-0000-4000-8000-000000000001",
+  ]) {
+    const file = await request.get(path)
+    expect(file.status(), path).toBe(404)
+    expect(file.headers()["content-security-policy"], path).toBeUndefined()
+    expect(file.headers()["x-frame-options"], path).toBe("DENY")
+  }
 })

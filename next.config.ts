@@ -37,8 +37,7 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           {
             key: "Permissions-Policy",
-            value:
-              "geolocation=(self), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()",
+            value: "geolocation=(self), camera=(), microphone=(), payment=(), usb=()",
           },
           { key: "Strict-Transport-Security", value: "max-age=31536000" },
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
@@ -47,7 +46,7 @@ const nextConfig: NextConfig = {
       // The routes that serve files set their own, stricter policy (`default-src 'none'; sandbox`): this one is not
       // added there, so theirs is the only one.
       {
-        source: "/:path((?!media/|admin/claims/).*)",
+        source: "/:path((?!media/|admin/claims/[^/]+/documents/).*)",
         headers: [
           {
             key: "Content-Security-Policy",
