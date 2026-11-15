@@ -729,6 +729,8 @@
       "removal": "Removal or privacy request",
       "media": "Logo or photo"
     },
-    "open": "Open"
+    "open": "Open",
+    "moderationTable": "Moderation by queue",
+    "staleTable": "Records past their thresholds"
   }
 }

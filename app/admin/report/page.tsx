@@ -92,7 +92,7 @@ export default async function ReportPage() {
         <h2 id="moderation" className="t-h2">
           {m.moderationTitle}
         </h2>
-        <Table className="mt-5" scrollLabel={m.moderationTitle}>
+        <Table className="mt-5" scrollLabel={m.moderationTable}>
           <TableCaption className="sr-only">{m.moderationTitle}</TableCaption>
           <TableHeader>
             <TableRow>
@@ -167,7 +167,7 @@ export default async function ReportPage() {
         </h2>
         <p className="mt-3 max-w-reading">{m.staleLede}</p>
         {stale.length ? (
-          <Table className="mt-5" scrollLabel={m.staleTitle}>
+          <Table className="mt-5" scrollLabel={m.staleTable}>
             <TableCaption className="sr-only">{m.staleTitle}</TableCaption>
             <TableHeader>
               <TableRow>
