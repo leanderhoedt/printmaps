@@ -5,7 +5,7 @@ import { isDemoMode, isLocal } from "./demo-mode"
  * this at build and at `next start`; a local build (local site URL) or the labelled demo skips it, as the contact
  * check does. Each problem names a variable and what is wrong, never its value. The checks are the ones a wrong value
  * would otherwise show only in production: a plain-http site, a database without TLS, a short secret, an operator-only
- * setting on a server, a disk store on a host without a lasting disk, PDFs without a scanner.
+ * setting on a server, a disk store on a host without a lasting disk, PDF claim evidence before ticket 100.
  */
 type Env = Record<string, string | undefined>
 
@@ -72,9 +72,11 @@ export function deploymentEnvProblems(env: Env): string[] {
     problems.push(
       "MEDIA_DIR is a local disk store; a deployment uses MEDIA_STORE=r2 or no media store.",
     )
-  if (env.CLAIM_PDF_EVIDENCE === "on" && !env.CLAMD_URL)
+  // D-076: a deployment takes images only until ticket 100 (a PDF normaliser in the scanner) lifts this; the
+  // hand-written structural check alone is not trusted, scanner or not.
+  if (env.CLAIM_PDF_EVIDENCE === "on")
     problems.push(
-      "CLAIM_PDF_EVIDENCE=on needs CLAMD_URL (a malware scanner); without one PDFs stay off.",
+      "CLAIM_PDF_EVIDENCE=on is for local builds until ticket 100 (D-076); a deployment takes images only.",
     )
   for (const [name, value] of Object.entries(env))
     if (name.startsWith("NEXT_PUBLIC_") && /SECRET|PASSWORD|PRIVATE|TOKEN/.test(name) && value)

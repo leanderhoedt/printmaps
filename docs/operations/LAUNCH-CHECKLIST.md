@@ -171,7 +171,8 @@ Blocked: no scanner host chosen. How a Vercel function reaches a private scanner
 production takes images only: `CLAMD_URL` empty and `CLAIM_PDF_EVIDENCE` off.
 
 1. Provision a private ClamAV daemon that only the app can reach.
-2. Set `CLAMD_URL` and `CLAIM_PDF_EVIDENCE=on` on the preview only.
+2. Set `CLAMD_URL` and `CLAIM_PDF_EVIDENCE=on` on the preview only. Until ticket 100 lifts it, a deployment build
+   refuses `CLAIM_PDF_EVIDENCE=on` (`lib/deployment-env.ts`, D-076), so this section runs with ticket 100.
 3. Run `tests/integration/claim-documents.test.ts` with that `CLAMD_URL`.
 4. Upload a clean PDF, then the EICAR test file inside a PDF.
 5. Stop the scanner and upload a PDF.

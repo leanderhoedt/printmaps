@@ -42,7 +42,8 @@ describe("deploymentEnvProblems", () => {
       [{ DATABASE_URL_ADMIN: db("postgres") }, "DATABASE_URL_ADMIN"],
       [{ ROLES_ACTOR: "someone" }, "ROLES_ACTOR"],
       [{ MEDIA_DIR: "/tmp/media" }, "MEDIA_DIR"],
-      [{ CLAIM_PDF_EVIDENCE: "on" }, "CLAMD_URL"],
+      [{ CLAIM_PDF_EVIDENCE: "on" }, "ticket 100"],
+      [{ CLAIM_PDF_EVIDENCE: "on", CLAMD_URL: "tcp://scanner.internal:3310" }, "ticket 100"],
       [{ NEXT_PUBLIC_API_SECRET: "leaked-value-123" }, "NEXT_PUBLIC_API_SECRET"],
     ]
     for (const [change, named] of cases) {

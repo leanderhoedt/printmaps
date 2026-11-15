@@ -157,7 +157,7 @@ Use feature ownership rather than an endlessly layered `utils` folder. Do not in
 - Also: `CONTACT_EMAIL` (required for production, FR-002), `CRON_SECRET` (the daily retention job, FR-051, docs/operations/RETENTION.md), `OWNER_AUTOPUBLISH_FIELDS` (empty until an ADR, FR-026), MFA settings for editor/admin (FR-053).
 - `MEDIA_DIR`: the local media store (ticket 50), local and test only; empty, uploads are unavailable until the owner approves a production media store (ticket 54).
 - `MEDIA_STORE`: empty for the disk store under `MEDIA_DIR`; `r2` for Cloudflare R2 through its S3 API (ticket 99): `R2_ENDPOINT`, `R2_REGION`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (server-side only), `R2_MEDIA_BUCKET` and `R2_EVIDENCE_BUCKET` (separate private buckets). See `docs/operations/R2-STORAGE.md`.
-- `CLAIM_PDF_EVIDENCE`: `on` to take PDF claim evidence (with `CLAMD_URL`); off by default and in production until ticket 100 (ticket 98).
+- `CLAIM_PDF_EVIDENCE`: `on` to take PDF claim evidence (with `CLAMD_URL`); off by default; a deployment build refuses `on` until ticket 100 (ticket 98, D-076).
 - `CLAMD_URL`: ClamAV's daemon as `tcp://host:port` (ticket 98), for PDF claim evidence; empty, no PDF is taken (images only, fail closed). In production a private, isolated scanner the app alone reaches; not provisioned.
 - `DEMO_MODE=true` only local/test; must fail production build or deployment if fixture data or demo watermark are mistakenly enabled.
 

@@ -18,7 +18,7 @@ sent file can run code, phish an editor, reach another claim or the public, or s
 | SSRF | Nothing is fetched from a URL a user gives; the scanner address comes from configuration (`tcp://host:port` only) | `scannerAddress` |
 
 **Decision (2026-11-15, after review):** PDFs are **off by default** (`CLAIM_PDF_EVIDENCE` unset) and stay off in
-production until ticket 100: a review found that a hand-written structural check can be bypassed (white space, comments,
+production until ticket 100 (enforced: a deployment build refuses `CLAIM_PDF_EVIDENCE=on`, `lib/deployment-env.ts`): a review found that a hand-written structural check can be bypassed (white space, comments,
 untyped object streams, abbreviated filters, filter chains), so it is kept only as defence in depth, hardened against
 those cases and tested, not trusted alone. clamd runs with `AlertExceedsMax` and `AlertEncrypted` (`db/scanner/clamd.conf`),
 so a file over its limits or encrypted is refused, not passed. Claimants send photos or scans as JPEG or PNG, which are
