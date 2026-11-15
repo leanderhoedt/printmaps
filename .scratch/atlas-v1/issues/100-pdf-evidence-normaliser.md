@@ -17,7 +17,7 @@
 ## Acceptance criteria
 - [ ] Every bypass case from ticket 98's review is refused or neutralised by the normaliser, tested.
 - [ ] The app stores only the normalised file; a normaliser or scan failure refuses the upload (fail closed).
-- [ ] The owner turns PDFs on (`CLAIM_PDF_EVIDENCE=on`) only after the hosted scanner is verified (ticket 66's gate, LAUNCH-CHECKLIST E); this ticket lifts the deployment lock in `lib/deployment-env.ts` (any deployment refuses `CLAIM_PDF_EVIDENCE=on` until then, D-076).
+- [ ] The owner turns PDFs on (`CLAIM_PDF_EVIDENCE=on`) only after the hosted scanner is verified (ticket 66's gate, LAUNCH-CHECKLIST E); this ticket lifts the deployment lock in `lib/deployment-env.ts` (any deployment refuses `CLAIM_PDF_EVIDENCE=on` until then, D-076) and puts back its narrower check: `on` needs `CLAMD_URL`, tested.
 - [ ] Moved from ticket 98: a hosted scanner reachable only from the app, verified (LAUNCH-CHECKLIST E) before PDFs are on in any deployment.
 
 ## Verification
