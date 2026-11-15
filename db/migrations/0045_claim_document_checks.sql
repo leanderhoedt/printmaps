@@ -3,7 +3,8 @@
 -- that were.
 -- - `checked`: 'reencoded' for a JPEG or PNG the app made anew without metadata (content disarm: nothing of the sent
 --   file's structure is kept), 'scanned' for a PDF that passed the app's structural check (no scripts, actions,
---   attachments, rich media, XFA, encryption) and a clean malware scan, 'unchecked' for a document from before this
+--   attachments, rich media, XFA, encryption) and a clean malware scan (PDFs are taken only when the owner turns them on,
+--   CLAIM_PDF_EVIDENCE, with a scanner configured), 'unchecked' for a document from before this
 --   migration that was neither (a PDF kept as sent). `checked_by`: the scanner and its signature version for a scanned
 --   PDF; nothing for the others.
 -- - An unchecked document is listed for editors as not openable and is never served; it goes with the claim's
@@ -18,7 +19,12 @@ alter table public.claim_documents
   add column checked text not null default 'unchecked' check (checked in ('reencoded', 'scanned', 'unchecked')),
   add column checked_by text check (char_length(checked_by) between 1 and 200),
   add constraint claim_documents_checked_by check ((checked = 'scanned') = (checked_by is not null));
+-- How a document was made safe fits what it is: a scanned one is a PDF, a re-encoded one an image (an unchecked one is
+-- a PDF from before this migration).
 update public.claim_documents set checked = 'reencoded' where content_type in ('image/jpeg', 'image/png');
+alter table public.claim_documents add constraint claim_documents_checked_type check (
+  (checked = 'reencoded' and content_type in ('image/jpeg', 'image/png'))
+  or (checked in ('scanned', 'unchecked') and content_type = 'application/pdf'));
 alter table public.claim_documents alter column checked drop default;
 
 -- The add (0043's), with how the document was made safe: a PDF only as 'scanned', an image only as 'reencoded'.

@@ -74,4 +74,62 @@ describe("checkPdf", () => {
     const image = `8 0 obj << /Type /XObject /Subtype /Image /Length ${pixels.length} >> stream\n${pixels}\nendstream endobj`
     expect(checkPdf(pdf(image))).toBeNull()
   })
+
+  it("closes the bypasses the 2026-11-15 review found", () => {
+    const deflate = (t: string) => deflateSync(t).toString("latin1")
+    const cases: [string, Uint8Array][] = [
+      ["NUL as white space", pdf("3 0 obj << /S /JavaScript\0/JS\0(x) >> endobj")],
+      ["NUL before Encrypt", pdf("", "trailer << /Root 1 0 R /Encrypt\0 9 0 R >>")],
+      [
+        "a comment hiding an object",
+        pdf("%stream\n3 0 obj << /S /JavaScript /JS (x) >> endobj\n%endstream"),
+      ],
+      [
+        "a comment between dictionary and stream",
+        pdf(
+          `4 0 obj << /Type /ObjStm /N 1 /First 4 /Filter /FlateDecode >>%c\nstream\n${deflate("5 0 << /S /JavaScript >>")}\nendstream endobj`,
+        ),
+      ],
+      [
+        "an object stream without /Type",
+        pdf(
+          `4 0 obj << /N 1 /First 4 /Filter /FlateDecode >> stream\n${deflate("5 0 << /S /JavaScript >>")}\nendstream endobj`,
+        ),
+      ],
+      [
+        "the abbreviated Flate filter",
+        pdf(
+          `4 0 obj << /Type /ObjStm /N 1 /First 4 /Filter /Fl >> stream\n${deflate("5 0 << /S /JavaScript >>")}\nendstream endobj`,
+        ),
+      ],
+      ["another abbreviated filter", pdf(objStm("5 0 << >>", "/Filter /AHx"))],
+      [
+        "a filter chain",
+        pdf(
+          objStm("5 0 << >>", "/Filter [/FlateDecode /FlateDecode]").replace(
+            "/Filter [/FlateDecode /FlateDecode]",
+            "/Filter [/FlateDecode /FlateDecode]",
+          ),
+        ),
+      ],
+      [
+        "an attachment annotation",
+        pdf("3 0 obj << /Subtype /FileAttachment /FS << /EF << /F 6 0 R >> >> >> endobj"),
+      ],
+      ["3D, sound and movie", pdf("3 0 obj << /Subtype /3D >> endobj")],
+    ]
+    for (const [what, file] of cases) expect(checkPdf(file), what).not.toBeNull()
+  })
+
+  it("stays linear on hostile input", () => {
+    const pad = "x".repeat(3_800_000)
+    for (const hostile of [
+      bytes(`%PDF-1.7\n${"stream\n".repeat(30_000)}\n%%EOF\n`),
+      bytes(`%PDF-1.7\n${pad}${">>stream\n".repeat(20_000)}\n%%EOF\n`),
+    ]) {
+      const started = performance.now()
+      checkPdf(hostile)
+      expect(performance.now() - started).toBeLessThan(1500)
+    }
+  })
 })

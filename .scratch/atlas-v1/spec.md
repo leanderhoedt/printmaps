@@ -18,7 +18,7 @@ D-025 and D-031 are complete **as approved designs**. The app has no database, s
 | Priority | Meaning | Tickets | Sizes |
 |---|---|---|---|
 | **P0** | Every MUST requirement of spec v1.3, plus the owner's marketing essentials (D-033). Required for launch. | 87 | 21 S · 48 M · 18 L |
-| **P1** | Optional enhancements, each with a documented reason (§5) | 4 | 3 S · 1 M · 0 L |
+| **P1** | Optional enhancements, each with a documented reason (§5) | 5 | 3 S · 2 M · 0 L |
 | **P2** | Post-launch, status `needs-triage`, each with a documented reason (§5) | 8 | 2 S · 4 M · 2 L |
 <!-- /generated -->
 
@@ -33,7 +33,7 @@ Checkpoints, not permission to omit requirements. A milestone is reached when al
 | A · Technical foundation | 01, 02, 03, 04, 05, 06, 07, 10, 16, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88 | — |
 | B · Discoverable atlas | 08, 09, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 25, 27, 28, 34, 35, 62, 89, 90, 91 | 69, 71, 72, 96, 97 |
 | C · Organic distribution | 24, 29, 30, 40, 41, 42, 43, 44, 45, 46, 63, 99 | 70, 73 |
-| D · Shop participation | 26, 31, 32, 33, 36, 37, 38, 39, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 93, 94, 95, 98 | 75, 76, 78 |
+| D · Shop participation | 26, 31, 32, 33, 36, 37, 38, 39, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 93, 94, 95, 98 | 75, 76, 78, 100 |
 | E · Launch readiness | 47, 59, 60, 61, 64, 65, 66, 67, 68, 92 | 74, 77 |
 <!-- /generated -->
 
@@ -476,6 +476,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 70 | Growth funnel report | C | M | ready-for-agent | 44, 58 |
 | 96 | Landing map and "In this view" past 50 published shops | B | S | needs-triage | — |
 | 97 | At 844×340 a first wheel over the side panel can scroll the page (dark theme) | B | S | needs-triage | — |
+| 100 | PDF claim evidence through a normaliser in the isolated scanner | D | M | needs-triage | 98 |
 <!-- /generated -->
 
 ### P2
@@ -508,6 +509,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 78 | Owner reconfirmation reminder emails | Reconfirmation itself is P0 (48); reminder emails wait for real staleness data. |
 | 96 | Landing map and "In this view" past 50 published shops | nothing is wrong at pilot scale (under 50 published shops); it matters once the atlas grows, before launch at the latest. |
 | 97 | At 844×340 a first wheel over the side panel can scroll the page (dark theme) | intermittent, on landscape phones only, and the page stays usable (the panel scrolls on the next wheel); it keeps the full E2E run from being clean. |
+| 100 | PDF claim evidence through a normaliser in the isolated scanner | PDFs are off by default; claimants send photos or scans (JPEG, PNG), so launch does not wait for this. It gives claimants PDFs back safely. |
 <!-- /generated -->
 
 ## 6. Rules every ticket follows

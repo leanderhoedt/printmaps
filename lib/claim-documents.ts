@@ -49,8 +49,13 @@ export type AddDocumentOutcome =
 const code = (error: unknown) => (error as { code?: string }).code
 const message = (error: unknown) => (error as { message?: string }).message
 
-/** Whether PDFs are taken here: only with a malware scanner configured (ticket 98). */
-export const pdfAccepted = () => scannerAddress() !== null
+/**
+ * Whether PDFs are taken here (ticket 98): only when the owner turned them on (`CLAIM_PDF_EVIDENCE=on`) and a malware
+ * scanner is configured. Off by default: the structural check is defence in depth, not a parser; ticket 100 (a
+ * normaliser in the isolated scanner) comes before turning PDFs on in production.
+ */
+export const pdfAccepted = () =>
+  process.env.CLAIM_PDF_EVIDENCE === "on" && scannerAddress() !== null
 
 /**
  * What the store keeps of a sent file, judged by its bytes (never its name or declared type), with how it was made safe;

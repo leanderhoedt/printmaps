@@ -31,9 +31,9 @@ def line(text, key):
 def load():
     tickets, errors = {}, []
     for f in sorted((BACKLOG / "issues").glob("*.md")):
-        m = re.match(r"(\d\d)-[a-z0-9-]+\.md$", f.name)
+        m = re.match(r"(\d{2,3})-[a-z0-9-]+\.md$", f.name)
         if not m:
-            errors.append(f"{f.name}: name must be NN-slug.md")
+            errors.append(f"{f.name}: name must be NN-slug.md or NNN-slug.md")
             continue
         n, text = int(m.group(1)), f.read_text()
         title = re.match(rf"# {n:02d}: (.+)", text)
@@ -44,7 +44,7 @@ def load():
             "mil": (re.search(r"\*\*Milestone:\*\* ([A-E])", text) or [None, ""])[1],
             "size": (re.search(r"\*\*Size:\*\* ([SML])\b", text) or [None, ""])[1],
             "status": line(text, "Status"),
-            "blocked": sorted({int(b) for b in re.findall(r"\b(\d\d)\b", line(text, "Blocked by"))}),
+            "blocked": sorted({int(b) for b in re.findall(r"\b(\d{2,3})\b", line(text, "Blocked by"))}),
             "sources": line(text, "Sources"),
             "why": line(text, f"Why {head.split(' · ')[0]}") if head.startswith(("P1", "P2")) else "",
         }

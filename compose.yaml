@@ -25,6 +25,8 @@ services:
     image: clamav/clamav-debian:1.4
     profiles: ["scanner"]
     ports: ["127.0.0.1:55310:3310"]
+    volumes:
+      - ./db/scanner/clamd.conf:/etc/clamav/clamd.conf:ro
   # Ticket 99: an S3-compatible store standing in for Cloudflare R2 in development and tests (isolated: its own
   # container and data, nothing shared). Opt-in: `docker compose --profile storage up -d storage`. Local only: the
   # credentials below are not secrets. Passing here is not proof of hosted R2 behaviour (ticket 66's gate).

@@ -17,7 +17,14 @@ sent file can run code, phish an editor, reach another claim or the public, or s
 | Retention | Deleted with the files 90 days after the decision; rows gone with an account leave no file (orphan sweep) | `claim_documents_purge`, `claim_document_orphans` |
 | SSRF | Nothing is fetched from a URL a user gives; the scanner address comes from configuration (`tcp://host:port` only) | `scannerAddress` |
 
-**Residual risk.** A clean scan is not proof of safety: ClamAV misses new or targeted malware, and a PDF reader may have
+**Decision (2026-11-15, after review):** PDFs are **off by default** (`CLAIM_PDF_EVIDENCE` unset) and stay off in
+production until ticket 100: a review found that a hand-written structural check can be bypassed (white space, comments,
+untyped object streams, abbreviated filters, filter chains), so it is kept only as defence in depth, hardened against
+those cases and tested, not trusted alone. clamd runs with `AlertExceedsMax` and `AlertEncrypted` (`db/scanner/clamd.conf`),
+so a file over its limits or encrypted is refused, not passed. Claimants send photos or scans as JPEG or PNG, which are
+made anew.
+
+**Residual risk (when PDFs are turned on).** A clean scan is not proof of safety: ClamAV misses new or targeted malware, and a PDF reader may have
 flaws the structural check does not cover. A PDF is therefore never shown in the browser's own viewer; editors open it
 with their own PDF reader (kept up to date) or, better, ask for an image. **Production:** no scanner is provisioned, so
 production takes images only until a private ClamAV service reachable only from the app is approved and verified (ticket

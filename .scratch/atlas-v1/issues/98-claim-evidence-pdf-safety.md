@@ -5,7 +5,7 @@
 **Blocked by:** 53 (Private claim evidence documents)
 **Sources:** owner ruling 2026-11-15 ("unscanned or suspicious PDFs must not be accessible through the normal editor evidence-viewing flow"; "Fail closed") · OWASP File Upload Cheat Sheet · FR-025, FR-051 · docs/05 ("AV checks if available")
 
-**What to build:** A PDF sent as claim evidence is kept only after a structural check and a clean malware scan in an isolated scanner; without a scanner no PDF is taken; editors open only documents that were made safe, for their own claim, each opening audited.
+**What to build:** PDFs are not taken as claim evidence unless the owner turns them on (`CLAIM_PDF_EVIDENCE=on`) with an isolated malware scanner configured; then a PDF is kept only after a structural check (defence in depth) and a clean scan. Editors open only documents that were made safe, for their own claim, each opening audited. Images (re-encoded) are always taken.
 
 **Demo:** With the scanner on, a plain PDF is added and opens for an editor as a download; the EICAR test file inside a PDF, and a PDF with JavaScript, are refused; with the scanner off, the claim page asks for a JPEG or PNG and a PDF is refused.
 
@@ -15,7 +15,7 @@
 
 ## Acceptance criteria
 - [ ] A PDF is kept only when it is a whole, unencrypted PDF with no active content (scripts, launch, import or submit actions, remote go-to, embedded files, rich media, XFA), also behind `#xx` escapes and inside compressed object streams; what the check cannot read is refused.
-- [ ] A PDF is kept only after a clean scan; an infected file, a scan error or timeout, or no configured scanner refuses it (fail closed), and nothing refused is stored.
+- [ ] No PDF is taken unless turned on with a scanner (off by default, and in production until ticket 100); when on, a PDF is kept only after a clean scan; an infected file, a scan error or timeout, a scanner over its limits or no configured scanner refuses it (fail closed), with one message for every refusal (no evasion oracle), and nothing refused is stored.
 - [ ] JPEG and PNG stay re-encoded without metadata; every document records how it was made safe (`reencoded`, `scanned` with the scanner's version).
 - [ ] Editors open only made-safe documents, for the claim named in a link signed for that claim, document and editor (five minutes); every opening is audited; a PDF is always a download under a fixed name, with `no-store`, `nosniff`, a sandbox CSP, `same-origin` resource policy and no referrer.
 - [ ] A PDF kept before this ticket (unchecked) is listed for editors but never served.

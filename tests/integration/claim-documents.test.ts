@@ -43,6 +43,7 @@ import {
 // clean ClamAV scan; the PDF tests need the scanner (`docker compose --profile scanner up -d scanner`; CLAMD_URL, default
 // the local one) and fail, rather than skip, without it.
 process.env.CLAMD_URL ??= "tcp://127.0.0.1:55310"
+process.env.CLAIM_PDF_EVIDENCE = "on" // off by default (ticket 98); on here to test the PDF path
 const db = testDb()
 const app = db.pools.app
 const run = runPrefix("t53")
@@ -170,8 +171,15 @@ describe("claim documents (ticket 53)", () => {
         status: "problem",
         problem: "pdf_unavailable",
       })
+      process.env.CLAMD_URL = configured
+      process.env.CLAIM_PDF_EVIDENCE = "off" // a scanner, but PDFs not turned on: none taken either
+      expect(await add(claimant, PDF, "register.pdf")).toEqual({
+        status: "problem",
+        problem: "pdf_unavailable",
+      })
     } finally {
       process.env.CLAMD_URL = configured
+      process.env.CLAIM_PDF_EVIDENCE = "on"
     }
     expect((await keys()).length).toBe(2) // nothing refused was stored
   })
