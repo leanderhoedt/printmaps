@@ -377,3 +377,38 @@ test("without JavaScript phones get the framed plate, then the count and the car
   await expectNoOverflow(page)
   await context.close()
 })
+
+// D-072 (owner, 2026-11-15): the landing keeps the stable total; a viewport count says it is one; moving the map never
+// moves the headline.
+test("moving the map keeps the total and the headline still; only the view's own count follows it", async ({
+  page,
+}, info) => {
+  test.skip(
+    !["390x844-light", "1440x900-light"].includes(info.project.name),
+    "a phone and the desktop panel",
+  )
+  await page.goto("/")
+  await expect(page.locator(".atlas-map[data-state='ready']")).toBeAttached({ timeout: 15_000 })
+  const h1 = page.getByRole("heading", { level: 1 })
+  const before = (await h1.boundingBox())!
+  const canvas = (await page.locator(".atlas-map .maplibregl-canvas").boundingBox())!
+  const [x, y] = [canvas.x + canvas.width / 2, canvas.y + canvas.height / 3]
+  if (info.project.name.startsWith("390")) {
+    const total = await page.locator("[data-shell-head] [role=status]").textContent()
+    expect(total).toMatch(/shops? listed/) // the total, never "in this view"
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x - 120, y + 40, { steps: 8 })
+    await page.mouse.up()
+    await page.waitForTimeout(800)
+    await expect(page.locator("[data-shell-head] [role=status]")).toHaveText(total!)
+  } else {
+    const panel = page.getByRole("region", { name: "In this view" })
+    await expect(panel).toContainText(/in this view/i) // the viewport's own count, labelled as such
+    await expect(panel).not.toContainText(/shops? listed/)
+    await page.getByRole("button", { name: "Zoom in" }).click()
+    await page.waitForTimeout(800)
+    await expect(panel).toContainText(/in this view/i)
+  }
+  expect((await h1.boundingBox())!).toEqual(before)
+})
