@@ -241,7 +241,7 @@ The hosted drill on Neon is in `LAUNCH-CHECKLIST.md` (H).
      then.
 - **Irreversible migrations need the owner.** A migration that drops or destroys data, or cannot be undone by a new
   migration, waits for the owner's approval (CLAUDE.md).
-- **Rollback notes.** Every migration's header says how to undo it, as "Rollback, in a new migration: …" (all 45
+- **Rollback notes.** Every migration's header says how to undo it, as "Rollback, in a new migration: …" (every
   files, checked 2026-11-15). Undo means a new forward migration. Restoring the branch to the restore point is the
   last resort: rows written since are lost unless exported first (NEON-CUTOVER §6), and the privacy replay applies.
 - **Never against production:** `pnpm db:reset` and `pnpm db:env` (both refuse non-local hosts), and `pnpm db:seed`
@@ -262,9 +262,13 @@ The hosted drill on Neon is in `LAUNCH-CHECKLIST.md` (H).
 
 ## Monitoring and alerting
 
-**State:** no monitoring service and no alert channel are chosen **[owner]**. A monitoring and error-reporting adapter
-with PII redaction is part of ticket 66's code work (route errors, auth errors, database latency, tile errors, failed
-mails). It is not built yet. Today the server writes plain log lines (`console.error`, `console.info`).
+**State:** no monitoring service and no alert channel are chosen **[owner]**. The adapter is built (ticket 66,
+`lib/monitoring.ts`): every server error Next.js captures goes through it (`instrumentation.ts` `onRequestError`) as one
+redacted JSON line (e-mail, phone, IP, tokens, credentials, database URLs, query strings removed; names and postal
+addresses are not detected, so code must not put them in messages). The app's other operational lines (sign-in, mail,
+store, scanner, retention: about 25 `console.error` calls) still write plain lines and move to the adapter when a
+provider is chosen. Next.js also prints a captured error itself in production; the provider's log drain must apply the
+same rule.
 
 Rule for every log line and alert: no email address, IP address, token, session id, sign-in link or file content.
 

@@ -1,5 +1,6 @@
 /*
- * Ticket 66: the monitoring adapter. Every server error and every operational signal goes out as one JSON line on
+ * Ticket 66: the monitoring adapter. Every server error Next.js captures goes out through it (instrumentation.ts) as one
+ * JSON line on stderr; the app's other log lines move to it as a provider is chosen (ticket 66 note). One JSON line on
  * stderr (the hosting provider's log stream), with personal data redacted before it leaves the function: e-mail
  * addresses, phone numbers, IP addresses, tokens and secrets in text, the query string of any path (it can hold a
  * search or a rounded position), and every request header but a short allow-list. No monitoring service is chosen yet
@@ -13,19 +14,34 @@ const KEEP_HEADERS = new Set([
   "x-vercel-id",
 ])
 
-/** Text with personal data and secrets replaced by labels. */
+/**
+ * Text with personal data and secrets replaced by labels: e-mail addresses, IPv4 and IPv6 addresses, international
+ * (`+32 …`, `0032 …`) and Belgian national (`0471 12 34 56`, `09 123 45 67`) phone numbers, JWTs, bearer and basic
+ * credentials, `…token=`, `…secret=`, `…password=`, `…key=` values, database URLs, and query strings. Not attempted:
+ * people's names and postal addresses in free text (no reliable pattern); keep them out of messages at the source.
+ */
 export function redact(text: string): string {
-  return text
-    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email]")
-    .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, "[ip]")
-    .replace(/\b(?:[0-9a-f]{1,4}:){2,7}[0-9a-f]{1,4}\b/gi, "[ip]")
-    .replace(/(?:\+|00)\d[\d ()./-]{6,}\d/g, "[phone]")
-    .replace(
-      /\b(?:token|secret|password|signature|key|authorization)=([^&\s]+)/gi,
-      (m) => `${m.split("=")[0]}=[redacted]`,
-    )
-    .replace(/\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/g, "[credentials]")
-    .replace(/postgres(?:ql)?:\/\/[^\s"']+/gi, "[database url]")
+  return (
+    text
+      .replace(/postgres(?:ql)?:\/\/[^\s"']+/gi, "[database url]")
+      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email]")
+      .replace(/\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]+/g, "[jwt]")
+      .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/g, "[credentials]")
+      .replace(
+        /([A-Za-z_-]*(?:token|secret|password|signature|key|authorization)[A-Za-z_-]*)=([^&\s"']+)/gi,
+        "$1=[redacted]",
+      )
+      .replace(/(\/[^\s?"']*)\?[^\s"']+/g, "$1?[query]")
+      .replace(/(?<![\w.:])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])/g, "[ip]")
+      // IPv6: a "::" form, or eight groups; never a time (19:16:42) or an id.
+      .replace(
+        /(?<![\w:])(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?(?![\w:])/gi,
+        "[ip]",
+      )
+      .replace(/(?<![\w:])(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}(?![\w:])/gi, "[ip]")
+      .replace(/(?<![\w+-])(?:\+|00)\d[\d ()./-]{6,}\d(?![\w-])/g, "[phone]")
+      .replace(/(?<![\w-])0[1-9]\d{0,2}(?:[ ./]\d{2,3}){2,3}(?![\w-])/g, "[phone]")
+  )
 }
 
 /** A path without its query string (`/explore?q=…` → `/explore?[query]`). */

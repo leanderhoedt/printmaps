@@ -23,14 +23,17 @@ Every variable in `.env.example` (2026-11-15). "Never" means it must not be in t
 
 **Build guards today:** a build refuses demo mode with a non-local site or database (`lib/demo-mode.ts`); a
 deployment's build needs `CONTACT_EMAIL` (`lib/contact.ts`) and an https tile source (`lib/map/basemap-config.ts`).
-**Ticket 66's code work (not built yet):** a production build fails for each missing or invalid required variable.
+**Since ticket 66 (`lib/deployment-env.ts`, tested):** a deployment's build or server also refuses a non-https site,
+databases without TLS or not three different roles, short secrets (Better Auth, abuse HMAC, cron), an MFA key that is not
+32 bytes, a missing Turnstile pair, operator-only settings, a disk media store, PDFs without a scanner, and any
+secret-looking `NEXT_PUBLIC_` variable. A local site URL skips these checks (development, CI and e2e builds).
 
 | ✓ | Variable | Production app | Secret | Provided by | Check |
 |---|---|---|---|---|---|
 | [ ] | `NEXT_PUBLIC_SITE_URL` | Required | No (public) | Owner: the domain (D-001) | https on the approved domain. Each preview: its own origin (D-043). |
-| [ ] | `DATABASE_URL_PUBLIC` | Required | Yes | Operator (Neon) | User `atlas_public`, pooled host (`-pooler`), `sslmode=verify-full`. |
-| [ ] | `DATABASE_URL_APP` | Required | Yes | Operator (Neon) | User `atlas_app`, pooled host, `sslmode=verify-full`. |
-| [ ] | `DATABASE_URL_AUTH` | Required | Yes | Operator (Neon) | User `atlas_auth`, pooled host, `sslmode=verify-full`. |
+| [ ] | `DATABASE_URL_PUBLIC` | Required | Yes | Operator (Neon) | User `atlas_public`, pooled host (`-pooler`), `sslmode=verify-full` (the build check accepts `require` too; prefer `verify-full`). |
+| [ ] | `DATABASE_URL_APP` | Required | Yes | Operator (Neon) | User `atlas_app`, pooled host, `sslmode=verify-full` (the build check accepts `require` too; prefer `verify-full`). |
+| [ ] | `DATABASE_URL_AUTH` | Required | Yes | Operator (Neon) | User `atlas_auth`, pooled host, `sslmode=verify-full` (the build check accepts `require` too; prefer `verify-full`). |
 | [ ] | `DATABASE_URL_ADMIN` | **Never** (operator and CI only) | Yes | Operator (Neon `neondb_owner`) | Direct host. Not in the app's or a preview's environment. |
 | [ ] | `NEXT_PUBLIC_MAP_TILES_URL` | Required (or the style URL) | No (public) | Owner: tile host (D-057) | `https://tiles.<domain>/<archive>.json`. Setting it in production needs the owner's approval. |
 | [ ] | `NEXT_PUBLIC_MAP_STYLE_URL` | Empty | No (public) | Owner (DP-16) | Empty: D-057 chose the tiles URL. |
@@ -240,7 +243,7 @@ Pass:
 
 ### I. Monitoring alerts (RUNBOOK "Monitoring and alerting")
 
-Blocked: the adapter is ticket 66's code work; no service or channel is chosen.
+The adapter is built (`lib/monitoring.ts`, redacting); blocked: no service or alert channel is chosen.
 
 On a preview, trigger each signal:
 
@@ -260,6 +263,15 @@ Pass:
 - [ ] The missed-run alert for the retention job fires.
 - [ ] Hourly crons run on the chosen Vercel plan. One run's counts are checked in the logs.
 - [ ] Access-log retention is set at the host (sign-in links carry an address until spent).
+
+### J. Platform rate rules (ticket 64 hand-offs H2, H3, H5)
+
+The app caps each public query's cost but has no per-client rate limit on its public APIs; the host's firewall must.
+- [ ] `/api/shops`: a per-IP rate rule (for example 60 requests a minute), 429 above it.
+- [ ] `/api/search/suggest`: a per-IP rule sized for typing (the box asks once per 250 ms pause).
+- [ ] `/api/activity` (the analytics beacon): a per-IP rule; the beacon's header check is not authentication.
+- [ ] `/login` posts: as in A.
+- [ ] The rules tested from outside on the preview: the 429 appears, and normal browsing never meets it.
 
 ## 3. Staging once-only checks
 

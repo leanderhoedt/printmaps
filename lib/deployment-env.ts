@@ -38,7 +38,14 @@ export function deploymentEnvProblems(env: Env): string[] {
     const problem = databaseProblem(name, env[name])
     if (problem) problems.push(problem)
   }
-  if (new Set(DATABASES.map((name) => env[name])).size < DATABASES.length)
+  const users = DATABASES.map((name) => {
+    try {
+      return new URL(env[name] ?? "").username
+    } catch {
+      return env[name]
+    }
+  })
+  if (new Set(users).size < DATABASES.length)
     problems.push(
       "DATABASE_URL_PUBLIC, DATABASE_URL_APP and DATABASE_URL_AUTH must be three different roles.",
     )

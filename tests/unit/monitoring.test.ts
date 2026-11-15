@@ -28,6 +28,27 @@ describe("monitoring redaction", () => {
     expect(out).toContain("[database url]")
   })
 
+  it("closes the gaps the review found, and leaves times and ids alone", () => {
+    const text =
+      "session_token=s1 access_token=a2 api_key=k3 at 0471 12 34 56 or 09 123 45 67 from 2a02:a03f::9b7e " +
+      "with eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl on /explore?q=riso at 19:16:42 for d0000000-0000-4000-8000-000000000011"
+    const out = redact(text)
+    for (const leaked of [
+      "s1",
+      "a2",
+      "k3",
+      "0471 12 34 56",
+      "09 123 45 67",
+      "2a02:a03f",
+      "eyJhbGci",
+      "q=riso",
+    ])
+      expect(out, leaked).not.toContain(leaked)
+    expect(out).toContain("19:16:42")
+    expect(out).toContain("d0000000-0000-4000-8000-000000000011")
+    expect(out).toContain("/explore?[query]")
+  })
+
   it("drops query strings and keeps only allow-listed headers", () => {
     expect(redactPath("/explore?q=riso&bbox=3.68,51.02,3.78,51.08")).toBe("/explore?[query]")
     expect(
