@@ -56,7 +56,7 @@ test(
     await located(context, true)
     const requests: string[] = []
     page.on("request", (r) => requests.push(r.url()))
-    await page.goto("/explore?place=ghent&process=digital")
+    await page.goto("/explore?place=ghent&process=digital&sort=distance")
     await ready(page)
     await page.getByRole("button", { name: "Use my location" }).click()
     await expect(page).toHaveURL(/bbox=/)
@@ -64,6 +64,8 @@ test(
     expect(url.searchParams.get("bbox")).toBe("3.68,51.02,3.78,51.08")
     expect(url.searchParams.get("process")).toBe("digital") // the filters stay; the place gives way
     expect(url.searchParams.get("place")).toBeNull()
+    expect(url.searchParams.get("sort")).toBeNull() // a distance order needs the place it gave up
+    await expect(page.getByRole("main")).not.toContainText("weren't recognised")
     await expect(
       page
         .getByRole("main")

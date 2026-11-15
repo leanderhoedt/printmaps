@@ -623,7 +623,7 @@ body:has([data-slot="dialog-content"][data-state="open"])
     bottom: auto;
     /* Zoom and "Use my location" (ticket 27) join the row side by side, never stacked into the sheet (§3a). */
     display: flex;
-    flex-direction: row-reverse;
+    flex-direction: row; /* their order in the page, so Tab follows what is seen */
     align-items: flex-start;
   }
   .results-shell:is([data-snap="full"], [data-compact])

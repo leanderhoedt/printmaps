@@ -56,10 +56,15 @@ export function ExploreMap({ query }: { query: DiscoveryQuery }) {
             // Ticket 27: results around the visitor (a rounded view; the searched place gives way to it).
             onLocate={(box) =>
               router.push(
-                exploreHref({ ...query, place: undefined, cursor: undefined, bbox: box }),
-                {
-                  scroll: false,
-                },
+                exploreHref({
+                  ...query,
+                  place: undefined, // the view gives way to the visitor's place…
+                  sort: query.sort === "distance" ? undefined : query.sort, // …and a distance order needs one
+                  select: undefined, // the selected shop may be outside the new view
+                  cursor: undefined,
+                  bbox: box,
+                }),
+                { scroll: false },
               )
             }
           />

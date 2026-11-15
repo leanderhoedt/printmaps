@@ -953,10 +953,15 @@ export function AtlasMap({
               aria-label={t.locate}
               title={t.locateHint}
               aria-busy={locating || undefined}
-              disabled={locating}
-              onClick={locate}
+              aria-disabled={locating || undefined}
+              // Not `disabled`: the button keeps keyboard focus while the browser answers.
+              onClick={() => (locating ? undefined : locate())}
             >
-              <LocateFixedIcon aria-hidden="true" className="mx-auto size-5" />
+              {locating ? (
+                <span className="spinner mx-auto" aria-hidden="true" />
+              ) : (
+                <LocateFixedIcon aria-hidden="true" className="mx-auto size-5" />
+              )}
             </button>,
             locateEl,
           )
