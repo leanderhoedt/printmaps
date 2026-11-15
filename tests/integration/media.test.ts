@@ -280,7 +280,7 @@ describe("S6: approved media on the profile", () => {
       const answer = await served(`${id(key)}-${width}.webp`)
       expect(answer.status).toBe(200)
       expect(answer.headers.get("content-type")).toBe("image/webp")
-      expect(answer.headers.get("cache-control")).toBe("public, max-age=300, s-maxage=300")
+      expect(answer.headers.get("cache-control")).toBe("private, no-store")
       expect(answer.headers.get("x-content-type-options")).toBe("nosniff")
     }
     // Only the derivative names the approval wrote: not the original, not another width, not another name.

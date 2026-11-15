@@ -520,7 +520,7 @@
     },
     "uploadTitle": "Logo and photos",
     "takedownTitle": "Approved logo and photos",
-    "takedownHelp": "Take an image down when its rights end or are disputed (a copyright takedown). It is deleted with its files at once and no longer served; the profile is refreshed, though a copy of the page cached elsewhere can keep its caption for up to an hour. The owner can send it again for review.",
+    "takedownHelp": "Take an image down when its rights end or are disputed (a copyright takedown). It is deleted with its files at once, and the atlas stops showing and serving it on every page. Copies people saved, or that other sites keep, are beyond the atlas’s control. The owner can send it again for review.",
     "takedownEmpty": "No approved images on this listing.",
     "takedown": "Take down",
     "takedownConfirmTitle": "Take down this image?",

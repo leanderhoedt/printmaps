@@ -32,7 +32,7 @@ import { format, messages } from "@/lib/messages"
 import { evidenceLabel, formatDate } from "@/lib/shops/capability-labels"
 import { jsonLdScript, shopJsonLd } from "@/lib/shops/json-ld"
 import { sharePayload } from "@/lib/shops/share"
-import { getPublishedShop, type ShopCapability } from "@/lib/shops/profile"
+import { getProfileMedia, getPublishedShop, type ShopCapability } from "@/lib/shops/profile"
 import { claimSignal, evidenceLog, reviewSignal } from "@/lib/shops/signals"
 import { siteUrl } from "@/lib/site-url"
 import { band, cardTitle, panel, underlineLink } from "@/lib/surface"
@@ -105,6 +105,7 @@ function SignalIcon({ children }: { children: ReactNode }) {
 export default async function ShopProfilePage({ params }: PageProps<"/shops/[slug]">) {
   const shop = await getPublishedShop((await params).slug)
   if (!shop) notFound()
+  const media = await getProfileMedia(shop.id) // never cached: a takedown leaves the page at once
   const website = safeExternalUrl(shop.website)
   const claim = claimSignal(shop)
   const sheet = shop.capabilities.filter((c) => c.kind === "process" || c.kind === "finishing")
@@ -420,7 +421,7 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
             <p className="mt-4 t-caption">{m.contactNote}</p>
           </section>
 
-          <ShopMediaCard media={shop.media} seed={shop.slug} />
+          <ShopMediaCard media={media} seed={shop.slug} />
 
           <SharePanel {...shared} slug={shop.slug} />
 

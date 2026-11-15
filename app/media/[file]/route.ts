@@ -4,9 +4,9 @@ import { readStored } from "@/lib/media/store"
 
 // Ticket 54 (FR-016; docs/03 "Expired media rights"): an approved image's public derivative. The database is asked on
 // every request (public_media_file: approved, allowed on the profile, rights recorded, listing published, nothing
-// erased), so a takedown stops delivery at once; shared caches keep a copy five minutes at most. Only the derivative
-// names the approval wrote are served (the original stays private), never sniffed, and sandboxed when opened alone.
-const MAX_AGE = 300
+// erased), so a takedown stops delivery at once. Never stored by a browser, a CDN or a proxy (`private, no-store`, owner
+// 2026-11-15, ADR-0011): a URL obtained before a takedown answers 404 afterwards. Only the derivative names the
+// approval wrote are served (the original stays private), never sniffed, and sandboxed when opened alone.
 
 const notFound = () =>
   new Response(null, {
@@ -41,7 +41,7 @@ export async function GET(_: Request, { params }: RouteContext<"/media/[file]">)
   return new Response(new Uint8Array(bytes), {
     headers: {
       "content-type": "image/webp",
-      "cache-control": `public, max-age=${MAX_AGE}, s-maxage=${MAX_AGE}`,
+      "cache-control": "private, no-store",
       "x-content-type-options": "nosniff",
       "content-security-policy": "default-src 'none'; sandbox",
       "content-disposition": "inline",

@@ -73,7 +73,6 @@ export type ShopProfile = {
   ownerConfirmedAt: string | null
   isDemo: boolean
   capabilities: ShopCapability[]
-  media: ShopMedia[]
   /**
    * Where the mini-map puts the marker (ticket 21, shop_marker): an exact listing's published point, a city-level
    * listing's town reference point, none for a hidden one. Never a stored point.
@@ -121,7 +120,6 @@ export async function getPublishedShop(slug: string): Promise<ShopProfile | null
   const db = publicDb()
   let shop: PublicShopRow | undefined
   let rows: CapabilityRow[]
-  let media: ShopMedia[]
   let marker: ShopProfile["marker"]
   let placeKm2: number | null
   try {
@@ -134,14 +132,6 @@ export async function getPublishedShop(slug: string): Promise<ShopProfile | null
       await db.query<CapabilityRow>(
         `select term_id, label, kind, provision, evidence_level, confirmed_at, source_name
          from public.public_shop_capabilities where shop_id = $1 order by kind, sort`,
-        [shop.id],
-      )
-    ).rows
-    // Only what the profile may show: the database applies the rights and erasure rules (migration 0039).
-    media = (
-      await db.query<ShopMedia>(
-        `select id, kind, object_key as key, width, height, alt_text as alt, credit, holder
-         from public.public_shop_media($1)`,
         [shop.id],
       )
     ).rows
@@ -197,8 +187,26 @@ export async function getPublishedShop(slug: string): Promise<ShopProfile | null
     ownerConfirmedAt: shop.owner_confirmed_at,
     isDemo: shop.is_demo === true,
     capabilities,
-    media,
     marker,
     placeKm2,
+  }
+}
+
+/**
+ * Ticket 54 and ADR-0011 (owner, 2026-11-15: a takedown must take effect at once): the images a profile may show, read
+ * on every request and never from the page cache, so a withdrawn or taken-down image leaves every server's pages with
+ * its credit at once. The database applies the rights and erasure rules (migration 0039).
+ */
+export async function getProfileMedia(shopId: string): Promise<ShopMedia[]> {
+  try {
+    return (
+      await publicDb().query<ShopMedia>(
+        `select id, kind, object_key as key, width, height, alt_text as alt, credit, holder
+         from public.public_shop_media($1)`,
+        [shopId],
+      )
+    ).rows
+  } catch (error) {
+    throw new Error(`Profile media query failed: ${error instanceof Error ? error.message : error}`)
   }
 }

@@ -1,7 +1,8 @@
 # ADR-0011: Media store and public delivery (Cloudflare R2 behind the app's media route)
 
-**Status:** Proposed for the owner (Claude, 2026-11-14, ticket 54). The store provider is the owner's decision of
-2026-11-13 (D-067: Cloudflare R2); the delivery path below is Claude's proposal under it. Nothing is provisioned.
+**Status:** Accepted by the owner on 2026-11-15, with one correction (no shared or browser caching of access-controlled
+media until revocation is demonstrated; §3 and §4 below as amended). The store provider is the owner's decision of
+2026-11-13 (D-067: Cloudflare R2). Nothing is provisioned.
 **Context:** FR-016, FR-034, FR-051; docs/03 "Media" and "Expired media rights: disable public file exposure quickly and
 invalidate cache"; docs/05 copyright takedown; D-067 and its requirements; tickets 50 (upload and moderation), 53
 (claim evidence) and 54 (approved media on profiles).
@@ -23,16 +24,20 @@ invalidate cache"; docs/05 copyright takedown; D-067 and its requirements; ticke
    never points at other bytes, and caches never serve a replaced image under an old name.
 3. **Delivery through the app.** Visitors get images from `/media/{id}-{width}.webp`, a Route Handler that, on every
    request, asks the database whether the image may show (`public_media_file`: approved, allowed on the profile, rights
-   recorded, listing published, nothing erased; migration 0039) and only then streams the object. Responses are
-   `public, max-age=300, s-maxage=300`, `nosniff`, sandboxed. No other name is served, the original never.
+   recorded, listing published, nothing erased; migration 0039) and only then streams the object. **Responses are
+   `private, no-store`** (owner, 2026-11-15): no browser, CDN or proxy keeps a copy, so the access check is never
+   bypassed. A refused, withdrawn or unknown image answers the same `404` (`no-store`), which says nothing about why.
+   No other name is served, the original never. Caching may be optimised only after revocation is demonstrated
+   (for example a CDN purge by URL on takedown, tested end to end).
 4. **Removal.** A takedown (audited as `media.taken_down`), a withdrawal or a purge deletes the record, and the app
    deletes its objects inside the same database transaction before it commits (`lib/media/assets.ts`; object storage
    is not transactional, so a commit that fails after the deletion leaves a record without files: the route then
-   answers 404 and the editor takes it down again). The listing's cache tags expire. Delivery of the bytes stops at once
-   at the origin (the route asks the database); a shared cache may keep a copy of an image for at most five minutes, a
-   visitor's browser as long. The profile page itself is cached per server instance (ADR-0007): the instance that took
-   the action refreshes it at once, others within their cache lifetime (up to an hour), during which a cached page can
-   keep the image's place and caption while the image no longer loads.
+   answers 404 and the editor takes it down again). Delivery stops at once: the route asks the database on every
+   request and nothing caches the bytes. The profile reads its images on every request (`getProfileMedia`), outside
+   the per-instance page cache, so no server keeps showing a withdrawn image or its credit. Share images and Open Graph
+   cards (ticket 63) check the rights the same way when they render. **Limits:** copies people downloaded or
+   screenshotted, and copies other sites or social networks fetched while the image was public, are beyond our
+   control.
 5. **No image optimiser.** Pages use the derivatives with `srcset`, not `next/image`, whose cache of optimised copies
    would outlive a takedown.
 
@@ -47,8 +52,8 @@ invalidate cache"; docs/05 copyright takedown; D-067 and its requirements; ticke
 
 ## Consequences
 
-- Every image request runs the media route (a function invocation and its transfer) and one small database query; the
-  CDN absorbs repeats for five minutes. Revisit with traffic figures (see the trigger below).
+- Every image request runs the media route (a function invocation and its transfer) and one small database query, with
+  no CDN caching: the cost of an exact takedown. Revisit with traffic figures (see the trigger below).
 - **Costs to report before any spending (D-067):** R2 bills storage (about $0.015 per GB-month after a free 10 GB),
   writes (class A) and reads (class B) per million after monthly free allowances, and no egress. At the expected size
   (a few hundred listings, a handful of images each, under 1 GB) R2 should stay within the free tier; the app's media
@@ -69,7 +74,8 @@ caches, claim evidence apart).
 
 ## Approval / date
 
-Provider: owner, 2026-11-13 (D-067). Delivery path: proposed 2026-11-14, awaiting the owner.
+Provider: owner, 2026-11-13 (D-067). Architecture: accepted by the owner on 2026-11-15 with the caching correction in
+§3 and §4.
 
 ## Revisit trigger
 
