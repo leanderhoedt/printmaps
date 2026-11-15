@@ -1,7 +1,7 @@
 # 42: Link-preview images for city and capability pages
 
 **Priority:** P0 · **Milestone:** C · Organic distribution · **Size:** S
-**Status:** ready-for-agent
+**Status:** done
 **Blocked by:** 29 (Link previews: home and shop), 41 (Capability pages)
 **Sources:** FR-040 (city, category) · docs/04 (Open Graph)
 
@@ -14,17 +14,17 @@
 - **Out:** Instagram templates (43).
 
 ## Acceptance criteria
-- [ ] 1200×630 PNG; counts equal the page queries (test).
-- [ ] A page that answers 404 gets a 404 image response.
-- [ ] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
+- [x] 1200×630 PNG; counts equal the page queries (test).
+- [x] A page that answers 404 gets a 404 image response.
+- [x] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
 
 ## Verification
 - S5 and S6 integration tests.
 - Standard gates (spec.md §6): `pnpm check`; `pnpm test:e2e` with axe at 360/390/768/1280/1440 in light and dark and the keyboard path; once 02 has landed, also the WebKit and Firefox journey projects and the first-load JS budget; two-axis `/code-review` with no unresolved critical or high finding.
 
 ## Definition of done
-- [ ] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
-- [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
+- [x] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
+- [x] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
 - **Built (Claude, 2026-11-15), lane `t42-og-city-capability`:** `app/places/[country]/[city]/opengraph-image.tsx` and `app/capabilities/[slug]/opengraph-image.tsx`, 1200×630 PNGs drawn by `listCard` (lib/og/image.tsx) on the ink card of the approved og-city design, on the same ground and crop marks as the home and shop cards. The card says the page's own eyebrow ("Places", "Process" or "Finishing"), title and count line; the count comes from the page's own query (`placeShops`, `capabilityShops` in lib/discovery/search.ts, shared by page and image); the demo stamp shows in demo mode or when a counted listing is a demo one; the title takes the largest size at which it fits two lines (`titleFit`).
@@ -34,3 +34,4 @@
   - **Departures from the approved og-city design, for the owner:** no OpenStreetMap plate behind the card (the tile and map-data decision, ticket 22, is open; the home and shop cards have no plate either); the eyebrow is the page's ("Places") rather than "Plate 01 · Ghent · 51.05° N 3.72° E"; no second figure ("3 shops print offset or digital in-house"), only the page's count; the credit is in paper rather than grey on the ink card. Copy recorded as Claude's drafts in COPY §10.
   - **Evidence:** `tests/integration/og.test.ts` (counts equal the page queries and the public projections; the title fit); `tests/e2e/og.spec.ts` (PNG signature and 1200×630, `og:image` from the configured origin on both pages, the 404s, the alias redirect); rendered images `docs/review/evidence/42-og/place-be-ghent-1200x630.png`, `capability-digital-1200x630.png`.
   - **Review (two-axis, Claude, 2026-11-15):** 0 critical, 0 high; 2 medium fixed (a long title could show part of a third line; the demo stamp only followed demo mode); lows: the list queries moved out of the Proxy's imports; a third title-fit heuristic (recorded); the design departures above.
+- **Done (Claude, 2026-11-15):** landed on main `b4473d08`, `610fc967`, `84d830af` (LANE-LOG); every criterion above checked against the tests and evidence named here: `pnpm check` exit 0, `pnpm test:integration` 396 passed, `og.spec.ts`, `places.spec.ts`, `capabilities.spec.ts`, `seo.spec.ts` passed at every project on 2026-11-15; `pnpm budget` exit 0. No new shadcn component; tokens only.

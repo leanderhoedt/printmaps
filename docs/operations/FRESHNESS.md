@@ -35,7 +35,8 @@ These are handled under docs/05 and FR-052, apart from the alert above:
    applies, and the requester is then told within the first month). The atlas report shows, apart from the alert:
    requests past the 7-day target, requests past their due date, the next due date, and decisions made after their due
    date in the last 90 days.
-3. **Escalation before a deadline is at risk.** A request still open two weeks before its due date goes to an admin
+3. **Escalation before a deadline is at risk** *(the two weeks are Claude's proposed procedure, within the owner's
+   ruling "escalate before it is at risk"; the owner may change them)*. A request still open two weeks before its due date goes to an admin
    (the report's "Next due date"; the admin decides or records why an extension is needed). Nothing is escalated
    automatically by email yet: the report is read at each editors' review (manual procedure, docs/operations/RUNBOOK.md
    once ticket 66 writes it).

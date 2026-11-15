@@ -2561,3 +2561,99 @@ Content: ticket 27 (FR-012; COPY §5; COMPONENT-STATES §3a; docs/05): "Use my l
 | Checks (2026-11-15, Claude, Node 24.14.1) | `locate.spec.ts` (journeys: no call on load, the 2-decimal link and requests from a distance-sorted search, the refusal on Chromium and WebKit); `tests/integration/locate-logs.test.ts` (real gazetteer and facets, the search fails after receiving the 2-decimal view, nothing of it logged); map-related specs at every width 511 passed, then phone widths and WebKit 113 passed after the compact framing fix |
 | Review | Two-axis: no critical or high; 2 medium fixed (sort and selection after locating; a logger test that proved nothing); lows fixed or recorded (outside-Belgium visitors, access logs hold the 2-decimal view, "near me anchor" built as a view) |
 | Landed | By `but land t27-use-my-location --yes` after `but pull --check`; main `7f33442` |
+
+## e2e-route-cleanup
+
+Content: tests that fail the MapLibre chunk through a route remove it at their end, so a late chunk never fetches after the test ended (`map.spec` failed once in a full run with "route.fetch: Test ended").
+
+| Field | Value |
+|---|---|
+| Commits | `90dfc5a5` |
+| Checks (2026-11-15, Claude, Node 24.14.1) | the map specs at every width before landing; the full run below |
+| Review | Two-axis: no critical or high; one low (a fixture-level `unrouteAll` would cover every spec), recorded |
+| Landed | By `but land e2e-route-cleanup --yes` after `but pull --check`; main `90dfc5a5` |
+
+## Wave of 2026-11-15 (afternoon): full regression, then the lanes below
+
+**Full E2E (Node 24.14.1, 1 worker, the workspace with every lane of the wave applied):** 1413 passed, 7 failed, 1132 skipped by the projects' own guards, 14 not run (the publishing project, which depends on a clean run); exit 1. Of the 7: 6 were the database's 2-second statement timeouts in bursts ("Something went wrong on our side": map-results ×3, map-select, explore without JavaScript, add-shop), on a machine with an orphaned PREPTA ghostscript process using a core (left alone, as instructed); 1 was the 844×340 wheel check (ticket 97). The publishing project afterwards: 14 of 14. **Not a clean full regression**; after it, the changed areas were rerun (below), not the whole suite.
+
+## copy-promises-1115
+
+Content: D-073 copy: no completion time is promised to a removal or privacy requester (receipt page and mail, the removal page); the copy review with exact before/after (`docs/review/COPY-REVIEW-2026-11-15.md`); stating the GDPR Art. 12(3) limit is counsel's (L-1).
+
+| Field | Value |
+|---|---|
+| Commits | `b22811c8`, `30beefc1` |
+| Checks (2026-11-15, Claude) | `removal.spec.ts` at every project passed; `pnpm check` exit 0 |
+| Review | Two-axis: 1 high fixed ("within a month" was itself a completion-time promise); lows fixed (COPY.md notes, the PREPTA line, PR-1 superseded) |
+| Landed | By `but land copy-promises-1115 --yes` after `but pull --check`; main `30beefc1` |
+
+## t35-counts-test
+
+Content: D-072: the landing keeps its stable total and its headline and lede still when the map moves; the desktop panel's count is the view's own, labelled. Ticket 96 (needs triage) recorded: the panel counts the first 50 published shops only.
+
+| Field | Value |
+|---|---|
+| Commits | `a10612d6`, `3719066a` |
+| Checks (2026-11-15, Claude) | `landing.spec.ts` at every project passed (the new test runs at 390 and 1440) |
+| Review | Two-axis: 2 medium fixed (the test could pass without the map moving; the desktop branch checked neither the total nor that the count follows the view); 1 medium in existing code recorded as ticket 96 |
+| Landed | By `but land t35-counts-test --yes`; main `3719066a` |
+
+## t27-near-me
+
+Content: D-071: `near=1` marks a view made by Use my location; Explore labels its scope ("Near you: a view about {km} km across…") with Widen the search; filters and Clear all keep it.
+
+| Field | Value |
+|---|---|
+| Commits | `8ddc4ee2`, `6de1dc3f`, `6e1d59fc`, `57f67eb7` |
+| Checks (2026-11-15, Claude) | unit 450 passed; `locate.spec.ts` at every project passed after the Clear all step was fixed (it read the link before navigation) |
+| Review | Two-axis: 1 medium fixed (filters lost the label); lows fixed or recorded (ticket 27) |
+| Landed | By `but land t27-near-me --yes`; main `57f67eb7` |
+
+## budget-admin-report
+
+Content: the first-load JS baseline for `/admin/report` (ticket 58 landed without one); `pnpm budget --update` records only routes without a baseline.
+
+| Field | Value |
+|---|---|
+| Commits | `99c62f77` |
+| Checks (2026-11-15, Claude) | `pnpm budget` exit 0 after it, on the build of the workspace with every lane applied (every route within its limit) |
+| Review | Two-axis: clean (only the new value; three keys reordered by the script) |
+| Landed | By `but land budget-admin-report --yes`; main `99c62f77` |
+
+## t42-og-city-capability and t63-share-media (one stack)
+
+Content: ticket 42 (city and capability link previews, counts from the pages' own queries) and ticket 63 (licensed logos and photos in share images and the spotlight, migration 0044). See the tickets' Comments.
+
+| Field | Value |
+|---|---|
+| Commits | `b4473d08`, `610fc967`, `84d830af`, `8c774f8e`, `e46b9ac2`, `d9becc98` |
+| Checks (2026-11-15, Claude, Node 24.14.1) | `pnpm test:integration` 396 then 402 passed; pgTAP PASS; `pnpm check` exit 0; `og.spec`, `places`, `capabilities`, `seo`, `admin`, `share-images`, `share-kit`, `share` at every project passed; `pnpm budget` exit 0 |
+| Review | Two-axis: ticket 42 two medium fixed (long titles, the demo stamp); ticket 63 one high fixed (the credit was cut to one line) and one medium (negative tests for `public_share_media`) |
+| Landed | By `but land t63-share-media --whole-stack --yes`. **Incident:** a first attempt, right after t27 landed, left both lanes empty and off main; GitButler's reconcile appears to have taken their records commits for the one just landed, which had the same title. The commits were intact (reflog) and were picked back with `but pick`, the trees checked equal to the old tips plus main's new commits; record commits now have unique titles. Main `d9becc98` |
+
+## records-1114-rulings, records-1115-rulings and adr-0011-no-store (one stack)
+
+Content: the owner's rulings of 2026-11-13 and 2026-11-15 (D-069 to D-073), FRESHNESS, the taxonomy approval table, the records review's fixes; D-070: `/media/[file]` answers `private, no-store`, the profile reads its images on every request, ADR-0011 accepted with the correction.
+
+| Field | Value |
+|---|---|
+| Commits | `1ebd35f4` … `703dfe57`, `01e4c674`, `6ed45beb`, `ad63e377` |
+| Checks (2026-11-15, Claude) | `tests/integration/media.test.ts` (old URLs after a takedown answer 404, `private, no-store`), `media-publishing.spec.ts` in the publishing project (14 of 14) |
+| Review | Records: two reviews; 2 high fixed (docs/05's D-052 line said "at once" and "up to an hour" together; D-070 implied permission once an account exists), mediums fixed in the records of this wave. Code: no critical or high; lows fixed (ADR tense, ticket 54's superseded line) |
+| Landed | By `but land adr-0011-no-store --whole-stack --yes` after `but pull --check`; main `ad63e377` |
+
+## Not landed
+
+- `e2e-landscape-wheel`: a two-frame wait before the 844×340 wheel. Repeated 15 times per theme it still failed 2 of 15 in dark (light 15 of 15), so it is not a fix; ticket 97 (needs triage) holds the evidence.
+
+## d068-gate and t53-claim-documents (one stack)
+
+Content: D-069 (the D-068 safeguards, migration 0042: one gate at publication, restore, the rename of a published listing and the approval of a correction, owner's edit or erasure; narrow matches; an admin's documented clearance per pair and per reason; erased values never return) and ticket 53 (private claim evidence documents, migration 0043). The lanes were first `d068-safeguards` and `t53-claim-evidence`; GitButler's reconcile after another land left them unapplied and partial, and they were rebuilt with `but pick` under these names, the trees checked equal (see the t42/t63 incident).
+
+| Field | Value |
+|---|---|
+| Commits | `74ac352d`, `0a1155ad`, `e31fa4fe`, `e6ca1a89`, `50ad38e1`, `2754380a`, `dbf940f1`, `d9bec615`, `e2b7d603` |
+| Checks (2026-11-15, Claude, Node 24.14.1) | `pnpm test:integration` 402 passed (privacy-reintroduction 13, claim-documents 6); pgTAP PASS; `pnpm check` exit 0; E2E: `claims.spec` at every project, `report`, `removal`, `admin`, `admin-report` 89 passed; publishing project 14 of 14 |
+| Review | D-069: a two-axis review (1 high: an editor's replacement text hid the applied value; mediums), then a verification review of the fixes (1 high: an owner's paired email or phone bypassed the erased check; 2 medium: fixes refused because of what a listing already shows, prospective matches; lows: lock order with a rejection, a stale suggested value), all fixed or recorded; the first test run exposed missing grants, fixed. Ticket 53: no critical or high; mediums fixed (the file was read before the database checked the caller; files left by cascades; duplicated helpers; the e2e) |
+| Landed | By `but land t53-claim-documents --whole-stack --yes` after `but pull --check`; main `e2b7d603` |

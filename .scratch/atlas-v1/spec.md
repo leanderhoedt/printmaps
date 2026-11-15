@@ -18,7 +18,7 @@ D-025 and D-031 are complete **as approved designs**. The app has no database, s
 | Priority | Meaning | Tickets | Sizes |
 |---|---|---|---|
 | **P0** | Every MUST requirement of spec v1.3, plus the owner's marketing essentials (D-033). Required for launch. | 85 | 21 S · 46 M · 18 L |
-| **P1** | Optional enhancements, each with a documented reason (§5) | 2 | 1 S · 1 M · 0 L |
+| **P1** | Optional enhancements, each with a documented reason (§5) | 4 | 3 S · 1 M · 0 L |
 | **P2** | Post-launch, status `needs-triage`, each with a documented reason (§5) | 8 | 2 S · 4 M · 2 L |
 <!-- /generated -->
 
@@ -31,7 +31,7 @@ Checkpoints, not permission to omit requirements. A milestone is reached when al
 | Milestone | P0 tickets | P1 / P2 |
 |---|---|---|
 | A · Technical foundation | 01, 02, 03, 04, 05, 06, 07, 10, 16, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88 | — |
-| B · Discoverable atlas | 08, 09, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 25, 27, 28, 34, 35, 62, 89, 90, 91 | 69, 71, 72 |
+| B · Discoverable atlas | 08, 09, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 25, 27, 28, 34, 35, 62, 89, 90, 91 | 69, 71, 72, 96, 97 |
 | C · Organic distribution | 24, 29, 30, 40, 41, 42, 43, 44, 45, 46, 63 | 70, 73 |
 | D · Shop participation | 26, 31, 32, 33, 36, 37, 38, 39, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 93, 94, 95 | 75, 76, 78 |
 | E · Launch readiness | 47, 59, 60, 61, 64, 65, 66, 67, 68, 92 | 74, 77 |
@@ -393,28 +393,28 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 18 | Map completeness and accessible selection | B | L | done | 11 |
 | 19 | Unified specialty search (AM-16) | B | L | done | 12, 13 |
 | 20 | Results follow the map, camera in the URL, back and forward | B | L | done | 11, 14 |
-| 21 | Profile mini-map that respects location precision | B | S | ready-for-agent | 09, 11 |
+| 21 | Profile mini-map that respects location precision | B | S | done | 09, 11 |
 | 22 | Production basemap and the Printed Atlas map style | B | M | done | 11 |
 | 23 | Landing page | B | M | done | 04, 08, 11, 13 |
 | 24 | Share a profile: copy link and native share | C | S | done | 09 |
 | 25 | Publish, suppress and restore: one source of public truth | B | M | done | 08, 09, 16, 82, 84 |
 | 26 | Nominate a shop | D | M | done | 04, 05 |
-| 27 | "Use my location" | B | S | ready-for-agent | 20 |
+| 27 | "Use my location" | B | S | done | 20 |
 | 28 | Phone map-first layout with the results sheet (D-026) | B | L | done | 20 |
 | 29 | Link-preview images for home and shop profiles | C | M | done | 09, 25 |
 | 30 | Sitemap, robots and index eligibility | C | S | done | 25 |
 | 31 | Renames, merges and archived listings (308/410) | D | M | done | 25 |
 | 32 | Editor review of nominations | D | M | done | 16, 25, 26 |
 | 33 | Request a claim | D | M | done | 09, 10 |
-| 34 | Landscape side panel (D-031) in the app | B | M | ready-for-agent | 28 |
-| 35 | Landing opens map-first on phones | B | S | ready-for-agent | 23, 28 |
-| 36 | Add a shop: entry points on explore and the landing page | D | S | ready-for-agent | 08, 23, 26 |
+| 34 | Landscape side panel (D-031) in the app | B | M | done | 28 |
+| 35 | Landing opens map-first on phones | B | S | done | 23, 28 |
+| 36 | Add a shop: entry points on explore and the landing page | D | S | done | 08, 23, 26 |
 | 37 | Duplicate detection | D | M | done | 32 |
 | 38 | Suggest a correction and report a problem | D | M | done | 25, 32 |
 | 39 | Editor claim decisions | D | M | done | 16, 33 |
 | 40 | City pages | C | M | ready-for-human | 08, 30 |
 | 41 | Capability pages | C | S | ready-for-human | 40 |
-| 42 | Link-preview images for city and capability pages | C | S | ready-for-agent | 29, 41 |
+| 42 | Link-preview images for city and capability pages | C | S | done | 29, 41 |
 | 43 | Editor social asset generator (Instagram templates) | C | L | done | 13, 16, 29 |
 | 44 | Privacy-safe aggregate analytics | C | M | done | 09, 13, 16, 26 |
 | 45 | Shop share assets from public data (4:5, 9:16, 1200×630) | C | M | done | 24, 29, 44 |
@@ -425,17 +425,17 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 50 | Shop media uploads with rights checks and moderation | D | L | done | 25, 48 |
 | 51 | Owner capability edits with truthful evidence labels | D | M | done | 48 |
 | 52 | CSV import: preview and validation (dry run) | D | M | done | 16, 37 |
-| 53 | Private claim evidence documents | D | M | ready-for-agent | 33 |
-| 54 | Approved media on profiles with credit and allowed-use checks | D | M | ready-for-agent | 09, 50 |
+| 53 | Private claim evidence documents | D | M | done | 33 |
+| 54 | Approved media on profiles with credit and allowed-use checks | D | M | done | 09, 50 |
 | 55 | Owner share kit in the dashboard | D | S | done | 45, 48 |
 | 56 | PREPTA resource panel for shop owners | D | S | done | 44, 48 |
 | 57 | CSV import: approve with provenance and roll back by batch | D | M | done | 25, 52 |
-| 58 | Admin reporting and the stale-records queue | D | M | ready-for-agent | 32, 47, 57 |
+| 58 | Admin reporting and the stale-records queue | D | M | done | 32, 47, 57 |
 | 59 | Personal-data access export | E | S | done | 39, 47 |
 | 60 | Contact, privacy and terms pages | E | S | done | 04, 47 |
 | 61 | Retention schedule and purge job | E | M | done | 39, 47, 50, 53 |
-| 62 | "Serves the trade" filter | B | S | ready-for-agent | 13 |
-| 63 | Licensed logos and photos in share assets and social templates | C | M | ready-for-agent | 43, 54, 55 |
+| 62 | "Serves the trade" filter | B | S | needs-info | 13 |
+| 63 | Licensed logos and photos in share assets and social templates | C | M | done | 43, 54, 55 |
 | 64 | Security verification against the threat model | E | M | ready-for-agent | 02, 15, 18, 19, 21, 22, 27, 31, 34, 35, 36, 42, 46, 49, 51, 56, 58, 59, 60, 61, 62, 63 |
 | 65 | Accessibility, privacy and performance audit | E | M | ready-for-agent | 15, 18, 19, 21, 22, 27, 31, 34, 35, 36, 42, 46, 49, 51, 53, 56, 58, 60, 62, 63 |
 | 66 | Production readiness without deploying | E | M | ready-for-agent | 02, 64 |
@@ -466,6 +466,8 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 |---|---|---|---|---|---|
 | 69 | Consistency polish from the visual review | B | S | ready-for-agent | 11, 19, 23 |
 | 70 | Growth funnel report | C | M | ready-for-agent | 44, 58 |
+| 96 | Landing map and "In this view" past 50 published shops | B | S | needs-triage | — |
+| 97 | At 844×340 a first wheel over the side panel can scroll the page (dark theme) | B | S | needs-triage | — |
 <!-- /generated -->
 
 ### P2
@@ -496,6 +498,8 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 76 | Owner auto-publish allowlist | It needs an owner-approved ADR first. |
 | 77 | Netherlands and Luxembourg coverage | Expansion follows the Belgian pilot by spec. |
 | 78 | Owner reconfirmation reminder emails | Reconfirmation itself is P0 (48); reminder emails wait for real staleness data. |
+| 96 | Landing map and "In this view" past 50 published shops | nothing is wrong at pilot scale (under 50 published shops); it matters once the atlas grows, before launch at the latest. |
+| 97 | At 844×340 a first wheel over the side panel can scroll the page (dark theme) | intermittent, on landscape phones only, and the page stays usable (the panel scrolls on the next wheel); it keeps the full E2E run from being clean. |
 <!-- /generated -->
 
 ## 6. Rules every ticket follows
