@@ -1,11 +1,13 @@
 import { InfoIcon, SearchIcon, SlidersHorizontalIcon } from "lucide-react"
 import type { Metadata } from "next"
+import { notFound } from "next/navigation"
 
 import { CommandDemo } from "@/components/design-system/command-demo"
 import { SegmentedDemo } from "@/components/design-system/segmented-demo"
 import { DisabledDemo } from "@/components/design-system/disabled-demo"
 import { ToastDemo } from "@/components/design-system/toast-demo"
 import { SiteHeader } from "@/components/brand/site-chrome"
+import { designSystemServed } from "@/lib/demo-mode"
 import { messages } from "@/lib/messages"
 import {
   Breadcrumb,
@@ -182,6 +184,7 @@ function Field({ children }: { children: React.ReactNode }) {
 }
 
 export default function DesignSystemPage() {
+  if (!designSystemServed(process.env.NEXT_PUBLIC_SITE_URL)) notFound()
   return (
     <main id="main" className="page-container flex-1 py-12 md:py-20">
       <p className="t-label text-muted-foreground">Stack check · not part of the product</p>

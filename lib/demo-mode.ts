@@ -33,3 +33,9 @@ export function demoModeProblem(env: Record<string, string | undefined>): string
     ? `DEMO_MODE=true builds and runs only with a local site and database, but ${remote.join(" and ")} ${remote.length > 1 ? "are" : "is"} not local. Unset DEMO_MODE for any deployment.`
     : null
 }
+
+/**
+ * Ticket 65 (ADR-0006: "until 65 retires it"): the component catalogue at /design-system is served only by a local
+ * build (the e2e suite and development check it there); any deployment answers 404.
+ */
+export const designSystemServed = (siteUrl: string | undefined) => isLocal(siteUrl)

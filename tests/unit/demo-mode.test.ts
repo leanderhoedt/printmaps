@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { demoModeProblem, isLocal, targetHost } from "../../lib/demo-mode"
+import { demoModeProblem, isLocal, targetHost, designSystemServed } from "../../lib/demo-mode"
 
 // Ticket 06 (FR-050): next.config.ts refuses to build or start in demo mode unless the site and the database are local.
 const local = {
@@ -71,5 +71,14 @@ describe("which host a connection targets", () => {
         DEMO_MODE: "true",
       }),
     ).toMatch(/DATABASE_URL_APP is not local/)
+  })
+})
+
+describe("designSystemServed (ticket 65)", () => {
+  it("serves the component catalogue to a local build only", () => {
+    expect(designSystemServed("http://localhost:3100")).toBe(true)
+    expect(designSystemServed("http://127.0.0.1:3000")).toBe(true)
+    expect(designSystemServed("https://atlas.example.org")).toBe(false)
+    expect(designSystemServed(undefined)).toBe(false)
   })
 })
