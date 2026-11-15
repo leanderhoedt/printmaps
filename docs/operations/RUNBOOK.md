@@ -74,7 +74,7 @@ are deleted (`media_take_down`, audit event `media.taken_down`). `/media/…` as
 answers `private, no-store`, so delivery stops at once. Copies people saved, or other sites keep, are beyond the
 atlas's control (ADR-0011).
 
-**Stop PDF claim evidence.** Set `CLAIM_PDF_EVIDENCE` off (or `CLAMD_URL` empty) and redeploy. Images are still taken.
+**Stop PDF claim evidence.** Until ticket 100 no deployment takes PDFs (the deployment check refuses `CLAIM_PDF_EVIDENCE=on`, D-076). After it: set `CLAIM_PDF_EVIDENCE` off (or `CLAMD_URL` empty) and redeploy. Images are still taken.
 Editors open only documents that were made safe (migration 0045).
 
 **Stop all uploads.** Empty `MEDIA_STORE` and the `R2_*` values, then redeploy: the forms say uploads aren't

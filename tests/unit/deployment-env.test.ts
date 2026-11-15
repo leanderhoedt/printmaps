@@ -23,6 +23,13 @@ describe("deploymentEnvProblems", () => {
   it("passes a complete deployment environment, and any local one", () => {
     expect(deploymentEnvProblems(VALID)).toEqual([])
     expect(deploymentEnvProblems({ NEXT_PUBLIC_SITE_URL: "http://localhost:3000" })).toEqual([])
+    // PDF claim evidence stays possible locally (the scanner profile), never in a deployment (below).
+    expect(
+      deploymentEnvProblems({
+        NEXT_PUBLIC_SITE_URL: "http://localhost:3100",
+        CLAIM_PDF_EVIDENCE: "on",
+      }),
+    ).toEqual([])
   })
 
   it("names each missing or invalid variable, and never its value", () => {
