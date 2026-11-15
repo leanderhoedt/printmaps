@@ -8,7 +8,7 @@ import type { ShopProfile } from "@/lib/shops/profile"
 import { claimSignal, reviewSignal } from "@/lib/shops/signals"
 
 import type { FinishingFinder, Marker, PrintMap } from "./data"
-import type { ShareImage } from "./media"
+import { CREDIT, INSET, type ShareImage } from "./media"
 
 // Ticket 43 (FR-040, FR-041; COPY §10; the approved D-025 social designs, docs/brand/screenshots/social): the editor's
 // Instagram and link templates, drawn by ImageResponse (Satori: inline styles, flexbox) like the link previews (ADR-0009).
@@ -593,7 +593,16 @@ const Inset = ({ image, size, colours }: { image: ShareImage; size: number; colo
         background: colours.paper,
       }}
     />
-    <div style={{ ...mono, ...oneLine, fontSize: 20, color: colours.muted, width: size }}>
+    {/* The credit as given, whole: callers show an image only when it fits (creditFits). */}
+    <div
+      style={{
+        ...sans(CREDIT.fontSize),
+        lineHeight: 1.25,
+        color: colours.muted,
+        width: size,
+        wordBreak: "break-word",
+      }}
+    >
       {image.credit}
     </div>
   </div>
@@ -638,7 +647,7 @@ export async function spotlightCard(
               {text.name}
             </div>
           </div>
-          <Inset image={image} size={260} colours={colours} />
+          <Inset image={image} size={INSET.spotlight} colours={colours} />
         </div>
       ) : (
         <>

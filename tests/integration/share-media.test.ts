@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 
@@ -81,6 +81,10 @@ beforeAll(async () => {
 afterAll(async () => {
   await db.asAdmin("delete from public.media_assets where shop_id = $1", [SHOP])
   await db.asAdmin(
+    "delete from public.erased_details where shop_id = $1 and field = 'description'",
+    [SHOP],
+  )
+  await db.asAdmin(
     "delete from public.audit_events where details ->> 'shop' = $1 and action like 'media.%'",
     [SHOP],
   )
@@ -107,11 +111,20 @@ describe("licensed media in share outputs (ticket 63)", () => {
       expect.objectContaining({ id: shared, kind: "photo", credit: "© Demo Print Hub 09" }),
     ])
     const withImage = await render()
+    // SOCIAL_EVIDENCE=<folder> keeps the PNGs for the visual review (docs/review/evidence/63-share-media).
+    const out = process.env.SOCIAL_EVIDENCE
+    if (out) {
+      mkdirSync(out, { recursive: true })
+      writeFileSync(path.join(out, "share-post-without-image.png"), before.png)
+      writeFileSync(path.join(out, "share-post-with-photo.png"), withImage.png)
+    }
     expect(withImage.png.equals(before.png)).toBe(false)
     expect(withImage.cache).toBe("private, no-store")
     expect((await render("story")).cache).toBe("private, no-store")
     expect((await render("link")).cache).toBe("public, max-age=0, must-revalidate") // the link preview: no image
     const chosen = await bytes(await spotlight(shared))
+    if (out && Buffer.isBuffer(chosen))
+      writeFileSync(path.join(out, "spotlight-with-photo.png"), chosen)
     expect(Buffer.isBuffer(chosen) && !chosen.equals(plain as Buffer)).toBe(true)
     // A credit line given is the credit.
     const credited = await approve(["share_assets", "profile"], {
@@ -128,6 +141,50 @@ describe("licensed media in share outputs (ticket 63)", () => {
     expect(after.cache).toBe(before.cache)
     expect(await bytes(await spotlight(shared))).toBe("media")
     expect(await bytes(await spotlight())).toEqual(plain)
+  })
+
+  it("a credit too long to show whole: the share image goes without the image, the spotlight refuses it", async () => {
+    const before = await render()
+    const long = await approve(["share_assets"], {
+      attribution: `Photo: ${"Studio Janssens and partners, ".repeat(5)}CC BY 4.0`,
+    })
+    expect((await shareMedia(SHOP)).map((m) => m.id)).toContain(long)
+    expect((await render()).png.equals(before.png)).toBe(true)
+    expect(await bytes(await spotlight(long))).toBe("credit")
+    await takeDownMedia(app, editor, long)
+  })
+
+  it("public_share_media: never a draft listing's, one without a licence, or one naming an erased detail", async () => {
+    const shown = async (listing = SHOP) =>
+      (
+        await db.asPublic<{ id: string }>("select id from public.public_share_media($1)", [listing])
+      ).map((r) => r.id)
+    const [draft] = await db.asAdmin<{ id: string }>(
+      `insert into public.media_assets (shop_id, kind, status, object_key, content_type, bytes, width, height, sha256,
+                                        file_name, alt_text, rights_holder, licence, allowed_uses)
+       values ($1, 'photo', 'approved', gen_random_uuid() || '.jpg', 'image/jpeg', 1, 800, 600, repeat('a', 64),
+               'draft.jpg', 'A draft listing''s photo', 'Demo', 'own_work', '{share_assets}')
+       returning id`,
+      ["d0000000-0000-4000-8000-000000000022"],
+    )
+    try {
+      expect(await shown("d0000000-0000-4000-8000-000000000022")).toEqual([])
+    } finally {
+      await db.asAdmin("delete from public.media_assets where id = $1", [draft!.id])
+    }
+    const unlicensed = await approve(["share_assets"])
+    await db.asAdmin("update public.media_assets set licence = null where id = $1", [unlicensed])
+    const erased = await approve(["share_assets"], { attribution: "Photo: Jan Peeters" })
+    expect(await shown()).toContain(erased)
+    await db.asAdmin(
+      `insert into public.erased_details (shop_id, field, value_hash, words)
+       select $1, 'description', public.erased_hash(w), cardinality(string_to_array(w, ' '))
+       from public.erased_words('Jan Peeters', 'BE') w`,
+      [SHOP],
+    )
+    const after = await shown()
+    expect(after).not.toContain(unlicensed)
+    expect(after).not.toContain(erased)
   })
 
   it("an image is chosen only for a spotlight", () => {

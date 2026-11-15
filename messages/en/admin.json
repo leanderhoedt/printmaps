@@ -353,7 +353,8 @@
       "headline": "That headline has a figure or words the brand never says. Write it another way.",
       "empty": "No published shop matches, so there is nothing to count.",
       "agreed": "Spotlight a shop only with its permission: confirm that the shop agreed.",
-      "media": "That image is no longer one the shop allows in share images. Choose another, or none."
+      "media": "That image is no longer one the shop allows in share images. Choose another, or none.",
+      "credit": "That image’s credit line is too long to show whole on this template. Choose another, or none."
     },
     "agreedLabel": "The shop agreed to be spotlighted",
     "mediaLabel": "Logo or photo (optional)",

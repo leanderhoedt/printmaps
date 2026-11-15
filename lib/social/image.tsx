@@ -17,7 +17,7 @@ import {
   type Template,
 } from "./cards"
 import { finishingFinder, HEADLINE_MAX, headlineAllowed, printMap } from "./data"
-import { shareImage, shareMedia } from "./media"
+import { creditFits, INSET, shareImage, shareMedia } from "./media"
 
 // Ticket 43: what the editor asks for (a template, a size it comes in, and the city, finishing or shop it needs), checked
 // here for the page and the image route alike, and the PNG it makes.
@@ -41,16 +41,19 @@ export type SocialQuery = z.infer<typeof socialQuery>
 /**
  * invalid: a missing or wrong field; headline: a figure or words the brand never says; agreed: a spotlight without the
  * shop's permission (methodology); empty: nothing published to count; media: the chosen image is not (or no longer) one
- * the shop allows in share images.
+ * the shop allows in share images; credit: its credit line is too long to show whole on the template.
  */
-export type SocialError = "invalid" | "headline" | "agreed" | "empty" | "media"
+export type SocialError = "invalid" | "headline" | "agreed" | "empty" | "media" | "credit"
 
 /** Per template: the subject it needs, and its card from live data (null when nothing published matches). */
 const TEMPLATES: Record<
   Template,
   {
     subject: (q: SocialQuery) => string | undefined
-    card: (q: SocialQuery, headline: string | null) => Promise<ReactElement | "media" | null>
+    card: (
+      q: SocialQuery,
+      headline: string | null,
+    ) => Promise<ReactElement | "media" | "credit" | null>
   }
 > = {
   printMap: {
@@ -75,6 +78,7 @@ const TEMPLATES: Record<
       if (!q.media) return spotlightCard(shop, q.number, headline)
       // Asked again at each render: only an image the shop allows in share images now (ticket 63).
       const chosen = (await shareMedia(shop.id)).find((m) => m.id === q.media)
+      if (chosen && !creditFits(chosen.credit, INSET.spotlight)) return "credit"
       const image = chosen && (await shareImage(chosen))
       return image ? spotlightCard(shop, q.number, headline, image) : "media"
     },
@@ -113,9 +117,9 @@ export const socialCard = (q: SocialQuery) => TEMPLATES[q.template].card(q, q.he
 export async function socialImage(
   q: SocialQuery,
   headers: Record<string, string> = {},
-): Promise<ImageResponse | "empty" | "media"> {
+): Promise<ImageResponse | "empty" | "media" | "credit"> {
   const element = await socialCard(q)
   if (!element) return "empty"
-  if (element === "media") return "media"
+  if (element === "media" || element === "credit") return element
   return new ImageResponse(element, { ...SIZES[q.size], fonts: await ogFonts(), headers })
 }

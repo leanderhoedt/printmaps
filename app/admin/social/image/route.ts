@@ -17,5 +17,5 @@ export async function GET(request: Request) {
       "content-disposition": `attachment; filename="${socialFileName(read.query)}"`,
     }),
   })
-  return image === "empty" || image === "media" ? new Response(image, { status: 404 }) : image
+  return typeof image === "string" ? new Response(image, { status: 404 }) : image
 }

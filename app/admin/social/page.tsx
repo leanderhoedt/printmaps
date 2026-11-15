@@ -70,8 +70,8 @@ export default async function SocialPage({ searchParams }: PageProps<"/admin/soc
   const error: SocialError | null =
     read && "error" in read
       ? read.error
-      : card === "media"
-        ? "media"
+      : card === "media" || card === "credit"
+        ? card
         : query && !card
           ? "empty"
           : null
@@ -169,7 +169,7 @@ export default async function SocialPage({ searchParams }: PageProps<"/admin/soc
               name="media"
               defaultValue={value("media")}
               aria-describedby="media-help"
-              aria-invalid={error === "media" || undefined}
+              aria-invalid={error === "media" || error === "credit" || undefined}
             >
               <NativeSelectOption value="">{m.mediaNone}</NativeSelectOption>
               {images.map((i) => (
