@@ -213,6 +213,9 @@ Pass:
 6. Run `pnpm data:guard` with `DEMO_MODE=false`.
 7. Run `pnpm content:sync` without `--demo-on`.
 8. Check the app environment holds no `DATABASE_URL_ADMIN` or `DATABASE_URL_OPERATOR`.
+9. From the hosting region, time a first search (`/explore?place=<a city>`) on fresh connections, including after the
+   compute has suspended. The app's pool allows 2 s to connect and 2 s per statement (`lib/db/pool.ts`); locally, under
+   heavy host load, a fresh connection's first search once took longer (E2E of 2026-11-15, LANE-LOG).
 
 Pass:
 
@@ -223,6 +226,7 @@ Pass:
 - [ ] Step 6 exits 0: no demo shop, fixture place or fixture account.
 - [ ] Step 7 succeeds only with approved terms (section 4).
 - [ ] Step 8 confirmed. The operator credential's holder is named **[owner]**.
+- [ ] Step 9: the times are recorded, and each first search answers within the pool's limits.
 
 ### H. Backups and restore drill on Neon (RETENTION.md, RUNBOOK.md)
 

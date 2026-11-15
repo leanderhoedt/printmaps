@@ -16,7 +16,7 @@
 ## Acceptance criteria
 - [ ] J5–J9 pass on all public routes; results are recorded.
 - [ ] Lighthouse numbers are recorded with their conditions; misses are documented with follow-up tickets, never rounded up.
-- [x] `/design-system` is unreachable in production builds.
+- [x] `/design-system` is unreachable in production builds. Done as a gate, not a removal: any build whose site URL is not local answers 404 (`designSystemServed`, `tests/unit/demo-mode.test.ts`); a local production build (the e2e suite) still serves it, because ADR-0006 still asks for new shadcn components on it. Removing or replacing it (ADR-0006: "removed or replaced by the SL3 brand foundation before public release") stays open.
 - [ ] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
 
 ## Verification
@@ -28,4 +28,4 @@
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
-- **Progress (Claude, 2026-11-15):** `/design-system` answers 404 in any deployment build (lane `t65-design-system-gate`, unit test). Axe ran in every spec that calls it in the final full E2E (1437 passed, 0 failed). **Not done:** recorded J5–J9 results, Lighthouse mobile measurements (no Lighthouse run in this environment), VoiceOver and TalkBack notes; ticket 22 (the production basemap) still blocks the map's part. Status unchanged.
+- **Progress (Claude, 2026-11-15):** `/design-system` answers 404 in any build whose site URL is not local (lane `t65-design-system-gate`; `tests/unit/demo-mode.test.ts` "serves the component catalogue to a local build only"; the e2e suite still checks it on its local build). Axe ran in every spec that calls it in the final full E2E (1437 passed, 0 failed). **Not done:** recorded J5–J9 results, Lighthouse mobile measurements (no Lighthouse run in this environment), VoiceOver and TalkBack notes; ticket 22 (the production basemap) still blocks the map's part. Status unchanged.
