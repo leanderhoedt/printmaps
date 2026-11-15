@@ -84,8 +84,8 @@ test(
     // Filters come and go; the view stays a near-me view, labelled (Clear all keeps the view, as it keeps the text).
     await page.goto(`${page.url()}&inHouse=1`)
     await main.getByRole("link", { name: "Clear all" }).click()
-    await expect(page).toHaveURL(/near=1/)
-    expect(new URL(page.url()).searchParams.get("inHouse")).toBeNull()
+    await expect(page).not.toHaveURL(/inHouse=/)
+    expect(new URL(page.url()).searchParams.get("near")).toBe("1")
     await expect(main.getByText(/^Near you: a view about 14 km across/)).toBeVisible()
   },
 )
