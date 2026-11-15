@@ -7,7 +7,7 @@ removes businesses without policy").
 
 | Record | Past its threshold when | Days | Why this default |
 |---|---|---|---|
-| Published listing | nobody has checked it since: the latest of its creation, an editor's check, the owner's last update and the owner's confirmation (D-058) | 365 | Print shops change equipment and services slowly; a yearly look keeps "last checked" honest. |
+| Published listing | nobody has looked at it since: the latest of its creation, its last change of status (its publication, a suppression or a restore), an editor's check (the listing's own date or a standing capability check, ticket 51), the owner's last update and the owner's confirmation (D-058) | 365 | Print shops change equipment and services slowly; a yearly look keeps "last checked" honest. |
 | Claim | it has waited for a decision | 7 | An owner is waiting to manage the listing. |
 | Nomination | it has waited for a decision | 14 | Nominations need research; the nominator was told an editor checks it. |
 | Correction or report | it has waited for a decision | 7 | A visitor reported something wrong on a public page. |

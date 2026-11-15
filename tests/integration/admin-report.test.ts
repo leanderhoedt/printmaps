@@ -25,14 +25,16 @@ beforeAll(async () => {
   editor = await staffAccount(db, run)
   stranger = await staffAccount(db, run, null, { stepUp: false })
   // A published listing nobody has checked for 400 days, and one checked yesterday.
-  for (const [suffix, checked] of [
-    ["old", "now() - interval '400 days'"],
-    ["fresh", "now() - interval '1 day'"],
+  // A third, a draft for 500 days and published yesterday: its publication is its last look.
+  for (const [suffix, checked, changed] of [
+    ["old", "now() - interval '400 days'", "null"],
+    ["fresh", "now() - interval '1 day'", "null"],
+    ["published", "null", "now() - interval '1 day'"],
   ] as const) {
     const [shop] = await db.asAdmin<{ id: string }>(
       `insert into public.shops (slug, name, place_id, location_precision, listing_status, is_demo, created_at,
-                                 last_checked_at)
-       select $1, $2, p.id, 'city', 'published', true, now() - interval '500 days', ${checked}
+                                 last_checked_at, status_changed_at)
+       select $1, $2, p.id, 'city', 'published', true, now() - interval '500 days', ${checked}, ${changed}
        from public.places p where p.slug = 'ghent' returning id`,
       [`${run}-${suffix}`, `Demo Stale ${run} ${suffix}`],
     )
@@ -105,51 +107,62 @@ describe("S2: the admin report", () => {
       })
     }
     expect(report.moderation.nominations.decided).toBeGreaterThanOrEqual(1) // the 30-hour decision made above
-    // Provenance: published listings with a recorded origin; their capabilities with a recorded source.
-    const [origin] = await db.asAdmin<{
-      all: string
-      known: string
-      caps: string
-      sourced: string
+    // Provenance, counted here from the rows: a published listing has an origin when it was imported, checked
+    // (the column or a standing capability check) or updated or confirmed by its owner; a capability has a source.
+    const listings = await db.asAdmin<{
+      id: string
+      imported: boolean
+      checked: boolean
+      owner: boolean
     }>(
-      `select count(*) as all,
-              count(*) filter (where import_batch_id is not null or last_checked_at is not null
-                                 or last_owner_update_at is not null or owner_confirmed_at is not null) as known,
-              (select count(*) from public.shop_capabilities c join public.shops s on s.id = c.shop_id
-               where s.listing_status = 'published') as caps,
-              (select count(*) from public.shop_capabilities c join public.shops s on s.id = c.shop_id
-               where s.listing_status = 'published' and c.source_id is not null) as sourced
+      `select id, import_batch_id is not null as imported, last_checked_at is not null as checked,
+              (last_owner_update_at is not null or owner_confirmed_at is not null) as owner
        from public.shops where listing_status = 'published'`,
     )
+    const checks = new Set(
+      (
+        await db.asAdmin<{ shop: string }>(
+          "select shop_id as shop from public.capability_checks where withdrawn_at is null",
+        )
+      ).map((r) => r.shop),
+    )
+    const published = new Set(listings.map((l) => l.id))
+    const capabilities = (
+      await db.asAdmin<{ shop: string; sourced: boolean }>(
+        "select shop_id as shop, source_id is not null as sourced from public.shop_capabilities",
+      )
+    ).filter((c) => published.has(c.shop))
     expect(report.provenance).toEqual({
-      listings: Number(origin!.all),
-      listingsWithOrigin: Number(origin!.known),
-      capabilities: Number(origin!.caps),
-      capabilitiesWithSource: Number(origin!.sourced),
+      listings: listings.length,
+      listingsWithOrigin: listings.filter(
+        (l) => l.imported || l.checked || l.owner || checks.has(l.id),
+      ).length,
+      capabilities: capabilities.length,
+      capabilitiesWithSource: capabilities.filter((c) => c.sourced).length,
     })
     // Removal and privacy requests against FR-052.2's deadlines.
+    const now = Date.now()
+    const [{ today }] = await db.asAdmin<{ today: string }>("select current_date::text as today")
     const requests = await db.asAdmin<{
-      pending: boolean
-      old: boolean
-      late: boolean
+      status: string
+      created: string
       due: string
-      recent: boolean
-      lateDecision: boolean
+      decided: string | null
     }>(
-      `select status = 'pending' as pending, created_at < now() - interval '7 days' as old,
-              due_on < current_date as late, due_on::text as due,
-              coalesce(decided_at >= now() - interval '90 days', false) as recent,
-              coalesce(decided_at::date > due_on, false) as "lateDecision"
+      `select status, created_at::text as created, due_on::text as due, decided_at::text as decided
        from public.reports where kind = 'removal_privacy'`,
     )
-    const open = requests.filter((r) => r.pending)
+    const open = requests.filter((r) => r.status === "pending")
+    const recent = requests.filter(
+      (r) => r.decided !== null && Date.parse(r.decided) >= now - 90 * 86_400_000,
+    )
     expect(report.privacy).toEqual({
       waiting: open.length,
-      pastTarget: open.filter((r) => r.old).length,
-      pastDue: open.filter((r) => r.late).length,
+      pastTarget: open.filter((r) => Date.parse(r.created) < now - 7 * 86_400_000).length,
+      pastDue: open.filter((r) => r.due < today!).length,
       nextDue: open.length ? open.map((r) => r.due).sort()[0] : null,
-      decided: requests.filter((r) => r.recent).length,
-      decidedLate: requests.filter((r) => r.recent && r.lateDecision).length,
+      decided: recent.length,
+      decidedLate: recent.filter((r) => r.decided!.slice(0, 10) > r.due).length,
     })
   })
 })
@@ -158,7 +171,7 @@ describe("S2: the stale-records queue", () => {
   it("lists what is past its threshold, oldest first, and nothing fresher", async () => {
     const queue = (await staffStaleQueue(app, editor))!
     const ids = queue.map((r) => r.id)
-    const [oldShop, freshShop] = made.shops
+    const [oldShop, freshShop, publishedShop] = made.shops
     const [lateNomination, newNomination, decidedNomination] = made.submissions
     expect(queue.find((r) => r.id === oldShop)).toMatchObject({
       kind: "listing",
@@ -171,7 +184,7 @@ describe("S2: the stale-records queue", () => {
       thresholdDays: 14,
       label: `Demo Nominee ${run} late`,
     })
-    for (const fresh of [freshShop, newNomination, decidedNomination])
+    for (const fresh of [freshShop, publishedShop, newNomination, decidedNomination])
       expect(ids).not.toContain(fresh)
     const since = queue.map((r) => Date.parse(r.since))
     expect(since).toEqual([...since].sort((a, b) => a - b))

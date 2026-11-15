@@ -20,8 +20,11 @@ $$;
 grant atlas_reporter to current_user;
 
 create policy "reporter reads listings" on public.shops for select to atlas_reporter using (true);
-grant select (id, slug, name, listing_status, claim_status, created_at, last_checked_at, last_owner_update_at,
-              owner_confirmed_at, import_batch_id, merged_into) on public.shops to atlas_reporter;
+grant select (id, name, listing_status, claim_status, created_at, last_checked_at, last_owner_update_at,
+              owner_confirmed_at, status_changed_at, import_batch_id, merged_into) on public.shops to atlas_reporter;
+-- An editor's capability check (ticket 51) is the check a listing gets in practice: it counts as its last look.
+create policy "reporter reads capability checks" on public.capability_checks for select to atlas_reporter using (true);
+grant select (shop_id, checked_at, withdrawn_at) on public.capability_checks to atlas_reporter;
 create policy "reporter reads capabilities" on public.shop_capabilities for select to atlas_reporter using (true);
 grant select (shop_id, source_id) on public.shop_capabilities to atlas_reporter;
 create policy "reporter reads claims" on public.claims for select to atlas_reporter using (true);
@@ -77,7 +80,9 @@ begin
     'provenance', (select jsonb_build_object(
         'listings', count(*),
         'listingsWithOrigin', count(*) filter (where s.import_batch_id is not null or s.last_checked_at is not null
-                                                 or s.last_owner_update_at is not null or s.owner_confirmed_at is not null),
+                                                 or s.last_owner_update_at is not null or s.owner_confirmed_at is not null
+                                                 or exists (select from public.capability_checks k
+                                                            where k.shop_id = s.id and k.withdrawn_at is null)),
         'capabilities', (select count(*) from public.shop_capabilities c join public.shops p on p.id = c.shop_id
                          where p.listing_status = 'published'),
         'capabilitiesWithSource', (select count(*) from public.shop_capabilities c join public.shops p on p.id = c.shop_id
@@ -105,7 +110,11 @@ begin
   return query
   select q.kind, q.id, q.shop_id, q.label, q.since, q.threshold_days from (
     select 'listing'::text as kind, s.id, s.id as shop_id, s.name as label,
-           greatest(s.created_at, s.last_checked_at, s.last_owner_update_at, s.owner_confirmed_at) as since,
+           -- Its last look: created, published or otherwise changed in status, checked (the column or a standing
+           -- capability check), updated or confirmed by the owner.
+           greatest(s.created_at, s.status_changed_at, s.last_checked_at, s.last_owner_update_at, s.owner_confirmed_at,
+                    (select max(k.checked_at) from public.capability_checks k
+                     where k.shop_id = s.id and k.withdrawn_at is null)) as since,
            365 as threshold_days
     from public.shops s where s.listing_status = 'published'
     union all
