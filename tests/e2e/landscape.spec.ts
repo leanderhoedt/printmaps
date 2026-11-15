@@ -96,6 +96,12 @@ test.describe("landscape side panel", () => {
         await expect
           .poll(() => panel.evaluate((el) => el.scrollHeight > el.clientHeight + 50))
           .toBe(true)
+        // Two frames more, so the browser has painted the panel as a scroll box before the wheel arrives: Chrome sends a
+        // wheel to the scroll boxes it has painted, and under load the DOM can be one frame ahead of the paint (the
+        // 844×340 failures: the wheel over the panel scrolled the page, inList=true).
+        await page.evaluate(
+          () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+        )
         if (info.project.name === "webkit-iphone-13")
           // Mobile WebKit has no wheel: the panel scrolls as a touch would move it.
           await panel.evaluate((el) => el.scrollBy(0, 400))
