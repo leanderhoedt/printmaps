@@ -379,7 +379,7 @@ test("without JavaScript phones get the framed plate, then the count and the car
 })
 
 // D-072 (owner, 2026-11-15): the landing keeps the stable total; a viewport count says it is one; moving the map never
-// moves the headline.
+// moves the headline or the lede. Each branch first proves the map moved (a marker's place on screen changed).
 test("moving the map keeps the total and the headline still; only the view's own count follows it", async ({
   page,
 }, info) => {
@@ -390,25 +390,42 @@ test("moving the map keeps the total and the headline still; only the view's own
   await page.goto("/")
   await expect(page.locator(".atlas-map[data-state='ready']")).toBeAttached({ timeout: 15_000 })
   const h1 = page.getByRole("heading", { level: 1 })
-  const before = (await h1.boundingBox())!
-  const canvas = (await page.locator(".atlas-map .maplibregl-canvas").boundingBox())!
-  const [x, y] = [canvas.x + canvas.width / 2, canvas.y + canvas.height / 3]
+  const lede = page.getByRole("main").locator("p").first()
+  const [h1Before, ledeBefore] = [(await h1.boundingBox())!, (await lede.boundingBox())!]
+  const total = page.locator("[data-shell-head] [role=status]")
+  const totalText = (await total.textContent())!
+  expect(totalText).toMatch(/shops? listed/) // the stable total, never "in this view"
+  expect(totalText).not.toMatch(/in this view/)
+  const marker = page.locator(".atlas-map .map-marker").first()
+  const markerBefore = (await marker.boundingBox())!
+  const moved = async () =>
+    expect
+      .poll(async () => {
+        const now = await marker.boundingBox()
+        return !now || Math.abs(now.x - markerBefore.x) + Math.abs(now.y - markerBefore.y) > 20
+      })
+      .toBe(true)
   if (info.project.name.startsWith("390")) {
-    const total = await page.locator("[data-shell-head] [role=status]").textContent()
-    expect(total).toMatch(/shops? listed/) // the total, never "in this view"
+    const canvas = (await page.locator(".atlas-map .maplibregl-canvas").boundingBox())!
+    const [x, y] = [canvas.x + canvas.width / 2, canvas.y + canvas.height / 3]
     await page.mouse.move(x, y)
     await page.mouse.down()
     await page.mouse.move(x - 120, y + 40, { steps: 8 })
     await page.mouse.up()
-    await page.waitForTimeout(800)
-    await expect(page.locator("[data-shell-head] [role=status]")).toHaveText(total!)
+    await moved()
   } else {
     const panel = page.getByRole("region", { name: "In this view" })
-    await expect(panel).toContainText(/in this view/i) // the viewport's own count, labelled as such
+    const inView = panel.getByText(/shops? match(es)? in this view/)
+    const count = async () => Number((await inView.textContent())!.match(/\d+/)![0])
+    await expect(inView).toBeVisible() // the viewport's own count, labelled as such
     await expect(panel).not.toContainText(/shops? listed/)
-    await page.getByRole("button", { name: "Zoom in" }).click()
-    await page.waitForTimeout(800)
-    await expect(panel).toContainText(/in this view/i)
+    const before = await count()
+    for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Zoom in" }).click()
+    await moved()
+    // Belgium at first; four zooms in about its middle leave shops out: the view's count follows the view.
+    await expect.poll(count).toBeLessThan(before)
   }
-  expect((await h1.boundingBox())!).toEqual(before)
+  await expect(total).toHaveText(totalText)
+  expect((await h1.boundingBox())!).toEqual(h1Before)
+  expect((await lede.boundingBox())!).toEqual(ledeBefore)
 })
