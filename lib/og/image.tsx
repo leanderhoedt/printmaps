@@ -152,7 +152,13 @@ export type PlateMarker = { lng: number; lat: number; approximate: boolean }
  * Positions on a plate of this size: the shops' public points, framed with a margin (`fill` of the plate; above 1 the
  * outer ones fall beyond the middle, as on a map seen through a card); one place keeps a span.
  */
-export function project(markers: PlateMarker[], width: number, height: number, fill = 0.76) {
+export function project(
+  markers: PlateMarker[],
+  width: number,
+  height: number,
+  fill = 0.76,
+  byWidth = false,
+) {
   if (!markers.length) return []
   const lat0 = markers.reduce((sum, m) => sum + m.lat, 0) / markers.length
   const k = Math.cos((lat0 * Math.PI) / 180)
@@ -165,10 +171,14 @@ export function project(markers: PlateMarker[], width: number, height: number, f
     Math.max(...ys),
   ]
   const span = 0.03 // about 3 km: a single shop, or shops at one point, still sit on a city-sized plate
-  const scale = Math.min(
-    (width * fill) / Math.max(maxX - minX, span),
-    (height * fill) / Math.max(maxY - minY, span),
-  )
+  // By width only (a link preview's wide plate): the shops spread across it, the card covers the middle, and the
+  // outer ones show beside it; any beyond the top or bottom are cut, as a map's edge cuts them.
+  const scale = byWidth
+    ? (width * fill) / Math.max(maxX - minX, span)
+    : Math.min(
+        (width * fill) / Math.max(maxX - minX, span),
+        (height * fill) / Math.max(maxY - minY, span),
+      )
   return markers.map((m, i) => ({
     x: width / 2 + (xs[i]! - (minX + maxX) / 2) * scale,
     y: height / 2 - (ys[i]! - (minY + maxY) / 2) * scale,
@@ -237,8 +247,7 @@ function Frame({
                 }}
               />
             )),
-            // Spread wider than the card (1.6 of the plate): the card covers the middle, the outer shops show beside it.
-            ...project(plate, width, height, 1.6).map((m, i) => (
+            ...project(plate, width, height, 0.94, true).map((m, i) => (
               <div
                 key={`m${i}`}
                 style={{
@@ -255,13 +264,18 @@ function Frame({
                   border: m.approximate ? `2px dashed ${colours.ink}` : "none",
                 }}
               >
+                {/* As the social plate: a city-level listing's marker is a ring on a dashed tile. */}
                 <div
-                  style={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: 4,
-                    background: m.approximate ? colours.ink : colours.paper,
-                  }}
+                  style={
+                    m.approximate
+                      ? {
+                          width: 10,
+                          height: 10,
+                          borderRadius: 5,
+                          border: `2px solid ${colours.ink}`,
+                        }
+                      : { width: 8, height: 8, borderRadius: 4, background: colours.paper }
+                  }
                 />
               </div>
             )),
@@ -502,21 +516,23 @@ export function placeCardText(
   demo = false,
   extra: {
     point?: { lat: number; lng: number } | null
-    inHouse?: number
+    inHouse?: number | null
     markers?: PlateMarker[]
   } = {},
 ): ListCardText {
   const m = messages.places
   const count = format(total === 1 ? m.countOne : m.countMany, { n: total, place })
+  const inHouse =
+    extra.inHouse === undefined || extra.inHouse === null
+      ? null
+      : format(extra.inHouse === 1 ? m.ogInHouseOne : m.ogInHouseMany, { n: extra.inHouse })
   return {
     // The approved design's eyebrow: the place and its reference point (the gazetteer's, public).
     eyebrow: extra.point ? `${place} · ${coordinates(extra.point)}` : m.eyebrow,
     title: format(m.title, { place }),
     // The second figure of the approved design, from the same search: shops that report offset or digital in-house.
-    count:
-      extra.inHouse === undefined
-        ? count
-        : `${count} · ${format(extra.inHouse === 1 ? m.ogInHouseOne : m.ogInHouseMany, { n: extra.inHouse })}`,
+    // Left out when it would not fit the card's two lines whole (a long place name).
+    count: inHouse && count.length + inHouse.length <= 70 ? `${count} · ${inHouse}` : count,
     demo: demo || isDemoMode(process.env.DEMO_MODE),
     markers: extra.markers,
   }

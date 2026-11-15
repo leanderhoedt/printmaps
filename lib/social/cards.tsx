@@ -60,8 +60,6 @@ const twoLines = (size: number): CSSProperties => ({
 const today = () => formatDate(new Date().toISOString().slice(0, 10)).replaceAll(" ", " ")
 const counts = (demo: boolean) => format(demo ? s.demoCounts : s.counts, { date: today() })
 
-export { project }
-
 function Plate({
   markers,
   width,

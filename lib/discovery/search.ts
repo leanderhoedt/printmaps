@@ -295,19 +295,27 @@ export const capabilityShops = (term: Capability) =>
 
 /**
  * How many of a place's published shops report offset (sheetfed) or digital printing in-house: the approved city
- * preview's second figure (ticket 42), from the same search Explore's in-house filter runs.
+ * preview's second figure (ticket 42), from the same search Explore's in-house filter runs. null when neither term is
+ * active (the figure is then left out, never shown as 0).
  */
-export const placeInHouseCount = async (slug: string) =>
-  (
+export async function placeInHouseCount(slug: string): Promise<number | null> {
+  const PROCESSES = ["offset_sheetfed", "digital"]
+  const { rows } = await publicDb().query<{ n: number }>(
+    "select count(*)::int as n from public.taxonomy_terms where id = any($1) and active",
+    [PROCESSES],
+  )
+  if (!rows[0]?.n) return null
+  return (
     await searchShops({
       place: slug,
       radiusKm: 0,
       sort: "relevance",
       pageSize: 1,
-      terms: { process: ["offset_sheetfed", "digital"] },
+      terms: { process: PROCESSES },
       inHouse: true,
     })
   ).total
+}
 
 /** The public positions of a list's shops, for a preview's plate (an exact listing's point, a city-level one's place). */
 export const plateMarkers = (shops: ShopResult[]) =>
