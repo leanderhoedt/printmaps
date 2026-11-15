@@ -9,7 +9,12 @@ import {
 } from "../../lib/listings"
 import { decideReport } from "../../lib/reports"
 import { testDb } from "../support/db"
-import { removeStaffAccounts, runPrefix, staffAccount } from "../support/staff-session"
+import {
+  removeStaffAccounts,
+  runPrefix,
+  staffAccount,
+  verifiedAccount,
+} from "../support/staff-session"
 
 // D-068 safeguards (owner, 2026-11-15; migration 0042): no path brings back a business removed for privacy reasons
 // without an admin's documented review, and none brings back a detail erased from it. One gate at publication, restore,
@@ -23,6 +28,7 @@ type Session = Awaited<ReturnType<typeof staffAccount>>
 let editor: Session, admin: Session
 let removed = ""
 const made: string[] = []
+const owners: string[] = []
 const AT = [3.7247, 51.0538] as const // the removed shop's stored point (Ghent)
 
 /** A listing of this file in Ghent: draft unless said otherwise, at a point when given. */
@@ -90,6 +96,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await db.asAdmin("delete from public.reports where shop_id = any($1::uuid[])", [made])
+  await db.asAdmin('delete from auth."user" where id = any($1::uuid[])', [owners]) // memberships go with them
   await db.asAdmin("delete from public.shops where id = any($1::uuid[])", [made])
   await db.asAdmin("delete from public.audit_events where details ->> 'shop' = any($1::text[])", [
     made,
@@ -304,6 +311,76 @@ describe("D-068 safeguards: the gate on every way back to the public", () => {
     expect((await decideReport(app, editor, plain!.id, "approved", "Checked it", "")).outcome).toBe(
       "done",
     )
+  })
+
+  it("bypass: an owner's harmless email does not carry the removed business's erased phone along with it", async () => {
+    const shop = await listing("Kopiecentrum West", {
+      status: "published",
+      point: [AT[0] + 0.00011, AT[1]],
+    })
+    await clearPrivacyMatch(
+      app,
+      admin,
+      shop,
+      removed,
+      "A different legal entity (new company number) in the building.",
+    )
+    await db.asAdmin(
+      `insert into public.erased_details (shop_id, field, value_hash, words)
+       select $1, 'public_phone', public.erased_hash(w), cardinality(string_to_array(w, ' '))
+       from public.erased_words('+32 9 123 45 67', 'BE') w`,
+      [removed],
+    )
+    const owner = await verifiedAccount(db, run, `${run}-owner@privacy-gate.example.test`)
+    owners.push(owner.userId)
+    await db.asAdmin(
+      "insert into public.shop_memberships (shop_id, user_id, granted_by) values ($1, $2, 'test')",
+      [shop, owner.userId],
+    )
+    const [email] = await db.asAdmin<{ id: string }>(
+      `insert into public.reports (shop_id, kind, field, suggested_value, details, owner_id)
+       values ($1, 'correction', 'public_email', 'hello@kopiecentrum-west.example', 'Owner edit', $2),
+              ($1, 'correction', 'public_phone', '+32 9 123 45 67', 'Owner edit', $2)
+       returning id`,
+      [shop, owner.userId],
+    )
+    expect((await decideReport(app, editor, email!.id, "approved", "Checked it", "")).outcome).toBe(
+      "privacy_erased",
+    )
+    const [after] = await db.asAdmin<{ e: string | null; p: string | null }>(
+      "select public_email as e, public_phone as p from public.shops where id = $1",
+      [shop],
+    )
+    expect(after).toEqual({ e: null, p: null })
+  })
+
+  it("a fix to a public listing is judged by what it applies, not by what the listing already shows", async () => {
+    // Published (and cleared) while its description already holds a value erased from the removed listing.
+    const shop = await listing("Kopiecentrum Oost", {
+      status: "published",
+      point: [AT[0] + 0.00013, AT[1]],
+      description: "Formerly run by Jan Verbeke.",
+    })
+    await clearPrivacyMatch(
+      app,
+      admin,
+      shop,
+      removed,
+      "A different legal entity (new company number) in the building.",
+    )
+    const [fix] = await db.asAdmin<{ id: string }>(
+      `insert into public.reports (shop_id, kind, field, suggested_value, details)
+       values ($1, 'correction', 'description', 'Copies and posters while you wait.', 'New text') returning id`,
+      [shop],
+    )
+    expect((await decideReport(app, editor, fix!.id, "approved", "Checked it", "")).outcome).toBe(
+      "done",
+    )
+    const [after] = await db.asAdmin<{ d: string }>(
+      "select description as d from public.shops where id = $1",
+      [shop],
+    )
+    expect(after!.d).toBe("Copies and posters while you wait.")
   })
 
   it("an erased detail never comes back, cleared or not", async () => {

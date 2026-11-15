@@ -21,7 +21,12 @@
 -- - Races: every gated path and the approval of a whole-listing removal take one transaction-level advisory lock before
 --   any row lock, so a publication and a removal are decided one after the other, never in a deadlock.
 -- - Not covered: a listing already public when a removal is approved stays public until an editor acts on it (the gate
---   runs at the moments above, not over every published listing).
+--   runs at the moments above, not over every published listing). A change to a public listing is judged by what it
+--   applies (privacy_check_change), never by what the listing already shows, so fixing or erasing a detail is never
+--   refused because of another.
+-- - Clearing a prospective match: a rename or correction of a published listing refused with 'privacy_match' is cleared
+--   on the listing as it would be: suppress it, rename or correct it, have an admin clear it, then restore it (the
+--   restore passes the gate). A clearance concerns the pair of listings, not one removal request.
 -- The functions of 0038 (change_listing_status, decide_report) and 0030 (rename_listing) keep their bodies, renamed
 -- with their migration's number; same-named wrappers add the gate.
 --
@@ -96,6 +101,26 @@ language plpgsql security definer set search_path = '' as $$
 begin
   perform pg_advisory_xact_lock(hashtext('public.privacy_gate'));
   return public.privacy_check(subject, subject_name, subject_website, extra);
+end
+$$;
+
+-- The check for a change to a listing that is already public (a rename, a correction, an owner's edit, an erasure's
+-- replacement): with the name and website it will have, the values the change applies (`applied`) must hold no value
+-- erased from a matching removed listing ('privacy_erased'), and a match needs an admin's clearance for its reasons
+-- ('privacy_match'). The caller holds the gate's lock.
+create function public.privacy_check_change(subject uuid, subject_name text, subject_website text, applied text[])
+returns text
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if exists (
+    select from public.privacy_matches(subject, subject_name, subject_website) m
+    where exists (select from unnest(applied) v where v is not null and public.is_erased(m.removed, v))) then
+    return 'privacy_erased';
+  end if;
+  if exists (select from public.privacy_matches(subject, subject_name, subject_website) m where not m.cleared) then
+    return 'privacy_match';
+  end if;
+  return null;
 end
 $$;
 
@@ -209,7 +234,8 @@ begin
   select s.listing_status, s.slug, s.website into status, current_slug, subject_website
   from public.shops s where s.id = shop for update;
   if status = 'published' then
-    gate := public.privacy_gate(shop, trim(coalesce(new_name, '')), subject_website);
+    gate := public.privacy_check_change(shop, trim(coalesce(new_name, '')), subject_website,
+                                        array[trim(coalesce(new_name, ''))]);
     if gate is not null then
       return query select gate, current_slug;
       return;
@@ -240,33 +266,48 @@ declare
   r_value text;
   r_shop uuid;
   r_status public.report_status;
+  r_owner uuid;
   status public.listing_status;
   subject_name text;
   subject_website text;
   value text;
+  other_value text;
   gate text;
 begin
   perform public.check_listing_staff(actor, session_token);
-  select x.kind, x.field, x.suggested_value, x.shop_id, x.status into r_kind, r_field, r_value, r_shop, r_status
-  from public.reports x where x.id = report;
+  -- Every decision takes the gate's lock first, then the report, then the listing: a rejection that restores (0027) and
+  -- an approval of the same report never wait on each other in opposite orders.
+  -- ponytail: one lock for every report decision; per-listing locks if decisions ever queue.
+  perform pg_advisory_xact_lock(hashtext('public.privacy_gate'));
+  select x.kind, x.field, x.suggested_value, x.shop_id, x.status, x.owner_id
+    into r_kind, r_field, r_value, r_shop, r_status, r_owner
+  from public.reports x where x.id = report for update;
   if found and decision = 'approved' and r_status = 'pending'
-     and (r_kind = 'correction' or (r_kind = 'removal_privacy' and r_field is not null)) then
-    perform pg_advisory_xact_lock(hashtext('public.privacy_gate'));
+     and r_field in ('name', 'website', 'description', 'public_email', 'public_phone')
+     and (r_kind = 'correction' or r_kind = 'removal_privacy') then
+    -- The value the decision applies: a correction's (an owner's edit's) suggested value, an erasure's replacement.
     value := case when r_kind = 'correction' then r_value else nullif(trim(replacement), '') end;
+    -- An owner's email or phone is applied with their other pending contact proposal (0027): both are checked.
+    if r_kind = 'correction' and r_owner is not null and r_field in ('public_email', 'public_phone') then
+      select x.suggested_value into other_value from public.reports x
+      where x.shop_id = r_shop and x.owner_id = r_owner and x.status = 'pending'
+        and x.field = case r_field when 'public_email' then 'public_phone'::public.report_field
+                                   else 'public_email'::public.report_field end
+      limit 1;
+    end if;
     select s.listing_status, s.name, s.website into status, subject_name, subject_website
     from public.shops s where s.id = r_shop for update;
     if status = 'published' then
       gate := case r_field
-                when 'name' then public.privacy_gate(r_shop, value, subject_website)
-                when 'website' then public.privacy_gate(r_shop, subject_name, value)
-                else nullif(public.privacy_gate(r_shop, subject_name, subject_website, value), 'privacy_match') end;
+                when 'name' then public.privacy_check_change(r_shop, value, subject_website, array[value])
+                when 'website' then public.privacy_check_change(r_shop, subject_name, value, array[value])
+                else nullif(public.privacy_check_change(r_shop, subject_name, subject_website,
+                                                        array[value, other_value]), 'privacy_match') end;
       if gate is not null then
         return query select gate, r_shop, false;
         return;
       end if;
     end if;
-  elsif found and decision = 'approved' and r_kind = 'removal_privacy' then
-    perform pg_advisory_xact_lock(hashtext('public.privacy_gate'));
   end if;
   return query select * from public.decide_report_0038(actor, session_token, report, decision, reason, note,
                                                        replacement, erase, coarsen);
@@ -296,6 +337,7 @@ grant create on schema public to report_reviewer;
 alter function public.privacy_matches(uuid, text, text) owner to report_reviewer;
 alter function public.privacy_check(uuid, text, text, text) owner to report_reviewer;
 alter function public.privacy_gate(uuid, text, text, text) owner to report_reviewer;
+alter function public.privacy_check_change(uuid, text, text, text[]) owner to report_reviewer;
 alter function public.listing_privacy_flag(uuid, text, uuid) owner to report_reviewer;
 alter function public.listing_privacy_matches(uuid, text, uuid) owner to report_reviewer;
 alter function public.clear_privacy_match(uuid, text, uuid, uuid, text) owner to report_reviewer;
@@ -316,11 +358,12 @@ revoke execute on function
   public.change_listing_status_0038(uuid, text, uuid, public.listing_status, public.listing_status, text)
   from report_reviewer;
 revoke execute on function public.privacy_matches(uuid, text, text), public.privacy_check(uuid, text, text, text),
-  public.privacy_gate(uuid, text, text, text),
+  public.privacy_gate(uuid, text, text, text), public.privacy_check_change(uuid, text, text, text[]),
   public.listing_privacy_flag(uuid, text, uuid), public.listing_privacy_matches(uuid, text, uuid),
   public.clear_privacy_match(uuid, text, uuid, uuid, text) from public;
 -- The wrappers call the gate as their owner; the old functions they wrap keep their owners.
 grant execute on function public.privacy_gate(uuid, text, text, text) to listing_publisher, listing_curator;
+grant execute on function public.privacy_check_change(uuid, text, text, text[]) to listing_curator;
 grant execute on function public.listing_privacy_flag(uuid, text, uuid), public.listing_privacy_matches(uuid, text, uuid),
   public.clear_privacy_match(uuid, text, uuid, uuid, text), public.change_listing_status(uuid, text, uuid,
   public.listing_status, public.listing_status, text), public.rename_listing(uuid, text, uuid, text, text, text),
