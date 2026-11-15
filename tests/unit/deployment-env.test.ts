@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest"
+
+import { deploymentEnvProblems } from "../../lib/deployment-env"
+
+// Ticket 66 ("a production build fails for each missing or invalid required variable"): a valid deployment environment
+// passes; each variable missing or wrong yields a problem that names it and never shows its value.
+const db = (role: string) =>
+  `postgresql://${role}:pw@ep-x.eu-central-1.aws.neon.tech/atlas?sslmode=require`
+const VALID = {
+  NEXT_PUBLIC_SITE_URL: "https://atlas.example.org",
+  DATABASE_URL_PUBLIC: db("atlas_public"),
+  DATABASE_URL_APP: db("atlas_app"),
+  DATABASE_URL_AUTH: db("atlas_auth"),
+  BETTER_AUTH_SECRET: "b".repeat(40),
+  ABUSE_HMAC_SECRET: "a".repeat(40),
+  CRON_SECRET: "c".repeat(40),
+  MFA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: "0x4AAA",
+  TURNSTILE_SECRET_KEY: "0x4BBB",
+}
+
+describe("deploymentEnvProblems", () => {
+  it("passes a complete deployment environment, and any local one", () => {
+    expect(deploymentEnvProblems(VALID)).toEqual([])
+    expect(deploymentEnvProblems({ NEXT_PUBLIC_SITE_URL: "http://localhost:3000" })).toEqual([])
+  })
+
+  it("names each missing or invalid variable, and never its value", () => {
+    const cases: [Record<string, string | undefined>, string][] = [
+      [{ NEXT_PUBLIC_SITE_URL: "http://atlas.example.org" }, "NEXT_PUBLIC_SITE_URL"],
+      [{ DATABASE_URL_APP: undefined }, "DATABASE_URL_APP"],
+      [
+        { DATABASE_URL_PUBLIC: db("atlas_public").replace("?sslmode=require", "") },
+        "DATABASE_URL_PUBLIC",
+      ],
+      [{ DATABASE_URL_AUTH: db("atlas_app") }, "three different roles"],
+      [{ BETTER_AUTH_SECRET: "short-secret-value" }, "BETTER_AUTH_SECRET"],
+      [{ ABUSE_HMAC_SECRET: "" }, "ABUSE_HMAC_SECRET"],
+      [{ CRON_SECRET: undefined }, "CRON_SECRET"],
+      [{ MFA_ENCRYPTION_KEY: "not-32-bytes" }, "MFA_ENCRYPTION_KEY"],
+      [{ TURNSTILE_SECRET_KEY: undefined }, "TURNSTILE_SECRET_KEY"],
+      [{ DATABASE_URL_ADMIN: db("postgres") }, "DATABASE_URL_ADMIN"],
+      [{ ROLES_ACTOR: "someone" }, "ROLES_ACTOR"],
+      [{ MEDIA_DIR: "/tmp/media" }, "MEDIA_DIR"],
+      [{ CLAIM_PDF_EVIDENCE: "on" }, "CLAMD_URL"],
+      [{ NEXT_PUBLIC_API_SECRET: "leaked-value-123" }, "NEXT_PUBLIC_API_SECRET"],
+    ]
+    for (const [change, named] of cases) {
+      const problems = deploymentEnvProblems({ ...VALID, ...change })
+      expect(problems.join(" "), named).toContain(named)
+      for (const value of Object.values(change))
+        if (value && value.length > 8) expect(problems.join(" ")).not.toContain(value)
+    }
+  })
+})

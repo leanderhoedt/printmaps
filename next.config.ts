@@ -2,6 +2,7 @@ import type { NextConfig } from "next"
 
 import { contactEmailProblem } from "./lib/contact"
 import { demoModeProblem } from "./lib/demo-mode"
+import { deploymentEnvProblems } from "./lib/deployment-env"
 import { basemapProblem } from "./lib/map/basemap-config"
 
 // Ticket 06 (FR-050): a build or server with demo data refuses to start unless both the site and the database are
@@ -14,6 +15,12 @@ if (contactProblem) throw new Error(contactProblem)
 // Ticket 22 (FR-009, D-057): and street tiles, or its map is blank at street zoom.
 const mapProblem = basemapProblem(process.env)
 if (mapProblem) throw new Error(mapProblem)
+// Ticket 66: and everything else a deployment needs (TLS databases, long secrets, no operator settings, …).
+const deploymentProblems = deploymentEnvProblems(process.env)
+if (deploymentProblems.length)
+  throw new Error(
+    `This environment may not run as a deployment:\n- ${deploymentProblems.join("\n- ")}`,
+  )
 
 const nextConfig: NextConfig = {
   // Demo mode is a property of a build: inlined here, so every page of one build shows the demo ribbon, or none does
