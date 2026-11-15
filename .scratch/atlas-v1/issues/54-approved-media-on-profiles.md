@@ -1,7 +1,7 @@
 # 54: Approved media on profiles with credit and allowed-use checks
 
 **Priority:** P0 · **Milestone:** D · Shop participation · **Size:** M
-**Status:** in-progress
+**Status:** done
 **Blocked by:** 09 (Shop profile), 50 (Media upload and moderation)
 **Sources:** FR-016 (credit, `allowed_uses` checked on every render path, alt text) · docs/03 (expired rights disabled quickly, caches invalidated) · docs/05 (copyright takedown) · D-025 profile design
 
@@ -14,17 +14,17 @@
 - **Out:** Use in share images and templates (63).
 
 ## Acceptance criteria
-- [ ] D23: the asset with incomplete rights never shows; the asset with `allowed_uses=[profile]` shows on the profile only.
-- [ ] A takedown removes the media from the profile and caches (test).
-- [ ] Images are optimised, alt text is present and credit is visible.
-- [ ] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
+- [x] D23: the asset with incomplete rights never shows; the asset with `allowed_uses=[profile]` shows on the profile only.
+- [x] A takedown removes the media from the profile and caches (test).
+- [x] Images are optimised, alt text is present and credit is visible.
+- [x] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
 
 ## Verification
 - S5 and S6 integration tests; e2e with axe.
 - Standard gates (spec.md §6): `pnpm check`; `pnpm test:e2e` with axe at 360/390/768/1280/1440 in light and dark and the keyboard path; once 02 has landed, also the WebKit and Firefox journey projects and the first-load JS budget; two-axis `/code-review` with no unresolved critical or high finding.
 
 ## Definition of done
-- [ ] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
+- [x] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
@@ -42,3 +42,4 @@
   - M5 a takedown is its own action: `media_take_down` (staff only, approved images only) audited as `media.taken_down` with ids and kind (no reason text, as 0037's trail); integration-tested (an owner is refused, the audit row, a second takedown is "gone").
   - Low: the route answers 503 `no-store` when the database cannot check the rights (L10); a width with a leading zero is not a second name for a file (L9); `sizes` is the full width below lg (L7); photos keep within 24rem in height (L8); the admin preview's alt is empty since its description follows (L13); stale comments updated.
   - Not changed: L6 the store lists the public area to find a record's derivatives (fine on disk; the R2 driver will delete the known names, ADR-0011); L8 dark logos on the card's ground in dark mode (an owner's logo file decides its own contrast); L11 no rights expiry date: an editor takes an image down when rights end (a decision for the owner if dated rights are wanted); L12 D23 is made by the tests ("Demo Rights {stamp}"), not seeded: the TEST-SEAMS demo opens that listing.
+- **Done (Claude, 2026-11-15):** landed on main `c656a37` (LANE-LOG); every criterion above checked against the tests and evidence named in these comments. Production delivery waits for the owner: ADR-0011's path is proposed, and the R2 driver needs the authorised Cloudflare account (D-067); until then uploads work only with the local store.

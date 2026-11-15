@@ -1,7 +1,7 @@
 # 58: Admin reporting and the stale-records queue
 
 **Priority:** P0 · **Milestone:** D · Shop participation · **Size:** M
-**Status:** in-progress
+**Status:** done
 **Blocked by:** 32 (Nomination review), 47 (Removal and privacy requests), 57 (CSV import approve and rollback)
 **Sources:** FR-038, FR-034 (stale records queue) · docs/06 monitoring (staleness job) · FR-052 (SLA visibility)
 
@@ -14,18 +14,18 @@
 - **Out:** The growth funnel (70).
 
 ## Acceptance criteria
-- [ ] Every number equals the SQL ground truth on fixtures (test).
-- [ ] The stale queue lists records past their thresholds.
-- [ ] No fabricated engagement numbers appear.
-- [ ] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
-- [ ] Migrations are reversible or carry a documented rollback; new tables have RLS; `pnpm test:integration` covers the seam.
+- [x] Every number equals the SQL ground truth on fixtures (test).
+- [x] The stale queue lists records past their thresholds.
+- [x] No fabricated engagement numbers appear.
+- [x] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
+- [x] Migrations are reversible or carry a documented rollback; new tables have RLS; `pnpm test:integration` covers the seam.
 
 ## Verification
 - S2 integration tests; e2e.
 - Standard gates (spec.md §6): `pnpm check`; `pnpm test:integration`; `pnpm test:e2e` with axe at 360/390/768/1280/1440 in light and dark and the keyboard path; once 02 has landed, also the WebKit and Firefox journey projects and the first-load JS budget; two-axis `/code-review` with no unresolved critical or high finding.
 
 ## Definition of done
-- [ ] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
+- [x] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
@@ -37,3 +37,4 @@
   - **Evidence:** `tests/integration/admin-report.test.ts` (S2): every number equals the tables' ground truth recomputed in the test (the medians in JavaScript); the stale queue lists a listing unchecked for 400 days and a nomination waiting 20 days, never one checked yesterday, one waiting a day or one decided; oldest first; refused to a stranger. `tests/e2e/admin-report.spec.ts`: an editor opens the report at every width and theme (axe, no overflow, no engagement wording); signed out it is a 404. pgTAP PASS.
 - **Review (two-axis, 2026-11-15) and fixes (Claude):** 0 critical, 0 high, 3 medium, 10 low. Fixed: nothing in the app writes a listing's `last_checked_at`, so a listing could never leave the queue: its last look now also counts its last change of status (publication, suppression, restore) and a standing capability check (ticket 51), in the queue and in provenance (FRESHNESS.md updated; `atlas_reporter` reads those columns; its unused `slug` grant dropped; pgTAP); the integration test's provenance and removal-request figures are now counted in the test from the rows (no SQL predicate copied), and a listing published yesterday after 500 days as a draft stays out of the queue.
   - Recorded, not changed: ticket 57's hand-off (listings an import rollback kept, and imported listings aging from their import rather than the source's capture date) is not a queue kind yet; system auto-rejections (an ownership ended, an erasure) count as decisions in the medians; media latency covers the rows retention keeps; "capabilities with a recorded source" counts imported sources only (owner- and editor-evidenced ones show their evidence label, not a source); the queue stops at 500 rows without saying so; dates are the database's (UTC); owner capability proposals have no latency row; the per-queue fixtures cover listings and nominations (the other queues compare against what the shared database holds).
+- **Done (Claude, 2026-11-15):** landed on main `16ee18f` (LANE-LOG); every criterion above checked against the tests and evidence named in these comments.

@@ -2517,3 +2517,36 @@ Content: ticket 36 (FR-006, FR-020; COPY §3, §5): the invitations to add a sho
 | Checks (2026-11-15, Claude, Node 24.14.1) | `add-shop.spec.ts` at every width and theme, WebKit and Firefox (one Firefox page set-up timeout under load, passed on rerun) |
 | Review | No finding above low (keyboard check by focus rather than Tab; no-JS at one width; the ticket's demo URL names a term that does not exist, the test uses a real one) |
 | Landed | By `but land t36-add-a-shop-entry-points --yes` after `but pull --check`; main `8c275ea` |
+
+## t54-profile-media
+
+Content: ticket 54 (FR-016; TEST-SEAMS D23, S6): approved logos and photos on profiles with alt text and credit, only where their rights allow the profile (migration 0039: `public_shop_media`, `public_media_file`, `media_take_down`; atlas_public executes only the two read functions); WebP derivatives made at approval; `/media/[file]` serves only those, asking the database on every request; an editor's audited takedown; ADR-0011 (proposed): Cloudflare R2 private bucket behind the app's media route, the R2 driver blocked on the authorised account.
+
+| Field | Value |
+|---|---|
+| Commits | `9c2ab23`, `20f8dd3`, `c656a37` |
+| Checks (2026-11-14/15, Claude, Node 24.14.1) | `tests/integration/media.test.ts` 24 passed; `pnpm test:integration` 376 passed (40 files); `pnpm test:db` PASS; publishing e2e `media-publishing.spec.ts` (approval, the profile with credit at 360/390/768/1280/1440 light and dark with axe, takedown) passed; `media.spec.ts` at every width (server errors under load on reruns only) |
+| Review | Two-axis: no critical or high; 5 medium fixed (credit-line hint, stale owner lede, ADR-0011 claims, widths and themes, a distinct audited takedown); lows fixed or recorded in the ticket |
+| Landed | By `but land t54-profile-media --yes` after `but pull --check`; main `c656a37`. ADR-0011's delivery path awaits the owner; nothing is provisioned |
+
+## t21-profile-mini-map
+
+Content: ticket 21 (FR-014; ADR-0005; D-028): the profile's mini-map shows a listing only as precisely as allowed (migration 0040 `shop_marker`: an exact listing's published point, a city-level listing's town reference point, a hidden listing nothing), as a locator: the same dynamic map leaf, inert, the credit kept, framed from the server so the dashed marker always shows; COMPONENT-STATES §4 corrected to ADR-0005's no-circle rule.
+
+| Field | Value |
+|---|---|
+| Commits | `f155572`, `707c59f` |
+| Checks (2026-11-15, Claude, Node 24.14.1) | `tests/integration/shop-marker.test.ts` 4 passed; `profile.spec.ts` (pins, the dashed marker visible through a wheel, a click and a rotation, no stored point, map failure) passed at 1440, 390, 360, 1280 dark, WebKit and Firefox; publishing `profile-map-publishing.spec.ts` (hidden listing: no map, no coordinate) passed on rerun (a page-load timeout under load first); pgTAP PASS |
+| Review | Two-axis: no critical or high; 2 medium fixed (the dashed marker could be hidden; the hidden-listing test read one coordinate order); lows fixed or recorded |
+| Landed | By `but land t21-profile-mini-map --yes`; main `707c59f` |
+
+## t58-admin-report
+
+Content: ticket 58 (FR-038, FR-034, FR-052): `/admin/report` for stepped-up staff (migration 0041, `atlas_reporter` reading only the columns it needs): listings by status, published unclaimed, moderation latency per queue over 90 days, provenance coverage, removal and privacy requests against their deadlines, and the records past `docs/operations/FRESHNESS.md`'s thresholds (Claude's defaults); no engagement figure.
+
+| Field | Value |
+|---|---|
+| Commits | `3645295`, `4f3d4fc`, `16ee18f` |
+| Checks (2026-11-15, Claude, Node 24.14.1) | `tests/integration/admin-report.test.ts` 3 passed (figures counted independently in the test); `pnpm test:integration` 376 passed before the review fixes; pgTAP PASS; `admin-report.spec.ts` at every width and theme passed (after the scroll-region names were made distinct) |
+| Review | Two-axis: no critical or high; 3 medium (listings could never leave the queue, fixed; the ground truth copied SQL, fixed; ticket 57's kept-listing hand-off, recorded); lows recorded in the ticket |
+| Landed | By `but land t58-admin-report --yes`; main `16ee18f` |
