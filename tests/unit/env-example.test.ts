@@ -23,6 +23,7 @@ const TEST_ONLY = new Set([
   "R2_TEST_EVIDENCE_BUCKET",
   "MEDIA_EVIDENCE",
   "SOCIAL_EVIDENCE",
+  "OG_EVIDENCE", // tests/integration/og.test.ts: the previews for the visual review
   "PROFILE_EVIDENCE",
   "PROFILE09_EVIDENCE",
   "STACK_EVIDENCE",
