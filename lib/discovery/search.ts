@@ -292,3 +292,23 @@ export const capabilityShops = (term: Capability) =>
     pageSize: 50,
     terms: { [term.kind]: [term.id] },
   })
+
+/**
+ * How many of a place's published shops report offset (sheetfed) or digital printing in-house: the approved city
+ * preview's second figure (ticket 42), from the same search Explore's in-house filter runs.
+ */
+export const placeInHouseCount = async (slug: string) =>
+  (
+    await searchShops({
+      place: slug,
+      radiusKm: 0,
+      sort: "relevance",
+      pageSize: 1,
+      terms: { process: ["offset_sheetfed", "digital"] },
+      inHouse: true,
+    })
+  ).total
+
+/** The public positions of a list's shops, for a preview's plate (an exact listing's point, a city-level one's place). */
+export const plateMarkers = (shops: ShopResult[]) =>
+  shops.flatMap((s) => (s.marker ? [{ ...s.marker, approximate: s.precision !== "exact" }] : []))

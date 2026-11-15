@@ -3,7 +3,7 @@ import { ImageResponse } from "next/og"
 
 import { messages } from "@/lib/messages"
 import { listCard, OG_SIZE, ogFonts, placeCardText } from "@/lib/og/image"
-import { placeShops } from "@/lib/discovery/search"
+import { placeInHouseCount, placePoint, placeShops, plateMarkers } from "@/lib/discovery/search"
 import { findPlacePage } from "@/lib/place-pages"
 
 // Ticket 42 (FR-040): a city page's link preview, 1200×630, with the count its page shows (the same query). Where the
@@ -21,9 +21,18 @@ export default async function Image({
   const { country, city } = await params
   const place = await findPlacePage(country, city)
   if (!place?.canonical) notFound()
-  const { total, demo } = await placeShops(place.slug)
+  const { total, demo, shops } = await placeShops(place.slug)
   if (!total) notFound()
-  return new ImageResponse(await listCard(placeCardText(place.name, total, demo)), {
+  const [point, inHouse] = await Promise.all([
+    placePoint(place.slug),
+    placeInHouseCount(place.slug),
+  ])
+  const text = placeCardText(place.name, total, demo, {
+    point,
+    inHouse,
+    markers: plateMarkers(shops),
+  })
+  return new ImageResponse(await listCard(text), {
     ...OG_SIZE,
     fonts: await ogFonts(),
   })

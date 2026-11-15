@@ -23,7 +23,15 @@ const t = messages.og
 
 type Font = { name: string; data: Buffer; weight: 400 | 500 | 600 | 700; style: "normal" }
 export type Palette = Record<
-  "paper" | "panel" | "ink" | "muted" | "line" | "vermillion" | "vermillionInk" | "ground",
+  | "paper"
+  | "panel"
+  | "ink"
+  | "muted"
+  | "line"
+  | "vermillion"
+  | "vermillionInk"
+  | "ground"
+  | "mutedOnInk",
   string
 >
 
@@ -63,6 +71,7 @@ function palette(css: string): Palette {
     vermillion: token(light, "vermillion"),
     vermillionInk: token(light, "vermillion-ink"),
     ground: token(dark, "paper"),
+    mutedOnInk: token(dark, "muted"), // the approved grey for small text on the ink card
   }
 }
 
@@ -136,34 +145,128 @@ export const Stamp = ({ colour, fontSize = 18 }: { colour: string; fontSize?: nu
   </div>
 )
 
-/** The ground: dark, with crop marks at the card's corners. */
+/** A shop's public position on a plate: approximate for a city-level listing (the dashed marker). */
+export type PlateMarker = { lng: number; lat: number; approximate: boolean }
+
+/**
+ * Positions on a plate of this size: the shops' public points, framed with a margin (`fill` of the plate; above 1 the
+ * outer ones fall beyond the middle, as on a map seen through a card); one place keeps a span.
+ */
+export function project(markers: PlateMarker[], width: number, height: number, fill = 0.76) {
+  if (!markers.length) return []
+  const lat0 = markers.reduce((sum, m) => sum + m.lat, 0) / markers.length
+  const k = Math.cos((lat0 * Math.PI) / 180)
+  const xs = markers.map((m) => m.lng * k)
+  const ys = markers.map((m) => m.lat)
+  const [minX, maxX, minY, maxY] = [
+    Math.min(...xs),
+    Math.max(...xs),
+    Math.min(...ys),
+    Math.max(...ys),
+  ]
+  const span = 0.03 // about 3 km: a single shop, or shops at one point, still sit on a city-sized plate
+  const scale = Math.min(
+    (width * fill) / Math.max(maxX - minX, span),
+    (height * fill) / Math.max(maxY - minY, span),
+  )
+  return markers.map((m, i) => ({
+    x: width / 2 + (xs[i]! - (minX + maxX) / 2) * scale,
+    y: height / 2 - (ys[i]! - (minY + maxY) / 2) * scale,
+    approximate: m.approximate,
+  }))
+}
+
+/**
+ * The ground: dark, with crop marks at the card's corners; or, with `plate`, the stylised map plate of the social
+ * templates (paper, a grid and the shops' public positions) as the approved city design's map, until map data and tiles
+ * are decided (ticket 22).
+ */
 function Frame({
   colours,
   card,
+  plate,
   children,
 }: {
   colours: Palette
   card: string
+  plate?: PlateMarker[]
   children: ReactNode
 }) {
   const right = CARD.left + CARD.width
   const bottom = CARD.top + CARD.height
+  const mark = plate ? colours.ink : colours.paper
   const tick = (key: string, left: number, top: number, width: number, height: number) => (
-    <div
-      key={key}
-      style={{ position: "absolute", left, top, width, height, background: colours.paper }}
-    />
+    <div key={key} style={{ position: "absolute", left, top, width, height, background: mark }} />
   )
+  const { width, height } = OG_SIZE
   return (
     <div
       style={{
         display: "flex",
         width: "100%",
         height: "100%",
-        background: colours.ground,
+        background: plate ? colours.paper : colours.ground,
         position: "relative",
       }}
     >
+      {plate
+        ? [
+            ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
+              <div
+                key={`v${i}`}
+                style={{
+                  position: "absolute",
+                  left: (width * i) / 10,
+                  top: 0,
+                  width: 1,
+                  height,
+                  background: colours.line,
+                }}
+              />
+            )),
+            ...[1, 2, 3, 4].map((i) => (
+              <div
+                key={`h${i}`}
+                style={{
+                  position: "absolute",
+                  top: (height * i) / 5,
+                  left: 0,
+                  height: 1,
+                  width,
+                  background: colours.line,
+                }}
+              />
+            )),
+            // Spread wider than the card (1.6 of the plate): the card covers the middle, the outer shops show beside it.
+            ...project(plate, width, height, 1.6).map((m, i) => (
+              <div
+                key={`m${i}`}
+                style={{
+                  position: "absolute",
+                  left: m.x - 14,
+                  top: m.y - 14,
+                  width: 28,
+                  height: 28,
+                  borderRadius: 5,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  background: m.approximate ? colours.paper : colours.ink,
+                  border: m.approximate ? `2px dashed ${colours.ink}` : "none",
+                }}
+              >
+                <div
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: 4,
+                    background: m.approximate ? colours.ink : colours.paper,
+                  }}
+                />
+              </div>
+            )),
+          ]
+        : null}
       {tick("tl-h", CARD.left - 32, CARD.top - 1, 20, 2)}
       {tick("tl-v", CARD.left, CARD.top - 32, 2, 20)}
       {tick("tr-h", right + 12, CARD.top - 1, 20, 2)}
@@ -379,27 +482,60 @@ export async function shopCard(shop: ShopProfile) {
  * What a city or capability page's preview says (ticket 42): the page's own eyebrow, title and count line, and the demo
  * stamp when demo mode is on or a counted listing is a demo one.
  */
-export type ListCardText = { eyebrow: string; title: string; count: string; demo: boolean }
+export type ListCardText = {
+  eyebrow: string
+  title: string
+  count: string
+  demo: boolean
+  /** The shops' public positions, for the plate behind the card. */
+  markers?: PlateMarker[]
+}
+
+/** A place's reference point as the approved city design writes it: "51.05° N 3.72° E". */
+export const coordinates = ({ lat, lng }: { lat: number; lng: number }) =>
+  `${Math.abs(lat).toFixed(2)}° ${lat < 0 ? "S" : "N"} ${Math.abs(lng).toFixed(2)}° ${lng < 0 ? "W" : "E"}`
 
 /** A city page's preview text; `total` is its list's (placeShops), so the image and the page say the same number. */
-export function placeCardText(place: string, total: number, demo = false): ListCardText {
+export function placeCardText(
+  place: string,
+  total: number,
+  demo = false,
+  extra: {
+    point?: { lat: number; lng: number } | null
+    inHouse?: number
+    markers?: PlateMarker[]
+  } = {},
+): ListCardText {
   const m = messages.places
+  const count = format(total === 1 ? m.countOne : m.countMany, { n: total, place })
   return {
-    eyebrow: m.eyebrow,
+    // The approved design's eyebrow: the place and its reference point (the gazetteer's, public).
+    eyebrow: extra.point ? `${place} · ${coordinates(extra.point)}` : m.eyebrow,
     title: format(m.title, { place }),
-    count: format(total === 1 ? m.countOne : m.countMany, { n: total, place }),
+    // The second figure of the approved design, from the same search: shops that report offset or digital in-house.
+    count:
+      extra.inHouse === undefined
+        ? count
+        : `${count} · ${format(extra.inHouse === 1 ? m.ogInHouseOne : m.ogInHouseMany, { n: extra.inHouse })}`,
     demo: demo || isDemoMode(process.env.DEMO_MODE),
+    markers: extra.markers,
   }
 }
 
 /** A capability page's preview text; `total` is its list's (capabilityShops). */
-export function capabilityCardText(term: Capability, total: number, demo = false): ListCardText {
+export function capabilityCardText(
+  term: Capability,
+  total: number,
+  demo = false,
+  markers?: PlateMarker[],
+): ListCardText {
   const m = messages.capabilities
   return {
     eyebrow: term.kind === "process" ? m.process : m.finishing,
     title: format(m.title, { capability: term.label }),
     count: total ? format(total === 1 ? m.countOne : m.countMany, { n: total }) : m.none,
     demo: demo || isDemoMode(process.env.DEMO_MODE),
+    markers,
   }
 }
 
@@ -419,7 +555,7 @@ export async function listCard(text: ListCardText) {
   const { colours, marks } = await load()
   const size = titleFit(text.title)
   return (
-    <Frame colours={colours} card={colours.ink}>
+    <Frame colours={colours} card={colours.ink} plate={text.markers ?? []}>
       <div style={{ ...mono, ...oneLine, fontSize: 18, color: colours.paper, flexShrink: 0 }}>
         {text.eyebrow}
       </div>
@@ -456,11 +592,14 @@ export async function listCard(text: ListCardText) {
         {text.count}
       </div>
       {text.demo ? (
-        <div style={{ display: "flex", marginTop: 16 }}>
-          <Stamp colour={colours.paper} />
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 8 }}>
+          <div style={{ ...mono, fontSize: 16, color: colours.paper }}>{t.demoCounts}</div>
+          <div style={{ display: "flex", marginTop: 12 }}>
+            <Stamp colour={colours.paper} />
+          </div>
         </div>
       ) : null}
-      <Signature mark={marks.reversed} colour={colours.paper} credit={colours.paper} />
+      <Signature mark={marks.reversed} colour={colours.paper} credit={colours.mutedOnInk} />
     </Frame>
   )
 }

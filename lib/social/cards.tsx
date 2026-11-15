@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react"
 
 import { isDemoMode } from "@/lib/demo-mode"
 import { format, messages } from "@/lib/messages"
-import { load, mono, oneLine, shopCardText, Stamp, type Palette } from "@/lib/og/image"
+import { load, mono, oneLine, project, shopCardText, Stamp, type Palette } from "@/lib/og/image"
 import { evidenceLabel, formatDate, provisionLabel } from "@/lib/shops/capability-labels"
 import type { ShopProfile } from "@/lib/shops/profile"
 import { claimSignal, reviewSignal } from "@/lib/shops/signals"
@@ -60,30 +60,7 @@ const twoLines = (size: number): CSSProperties => ({
 const today = () => formatDate(new Date().toISOString().slice(0, 10)).replaceAll(" ", " ")
 const counts = (demo: boolean) => format(demo ? s.demoCounts : s.counts, { date: today() })
 
-/** Positions on a plate of this size: the shops' public points, framed with a margin; one place keeps a span. */
-export function project(markers: Marker[], width: number, height: number) {
-  if (!markers.length) return []
-  const lat0 = markers.reduce((sum, m) => sum + m.lat, 0) / markers.length
-  const k = Math.cos((lat0 * Math.PI) / 180)
-  const xs = markers.map((m) => m.lng * k)
-  const ys = markers.map((m) => m.lat)
-  const [minX, maxX, minY, maxY] = [
-    Math.min(...xs),
-    Math.max(...xs),
-    Math.min(...ys),
-    Math.max(...ys),
-  ]
-  const span = 0.03 // about 3 km: a single shop, or shops at one point, still sit on a city-sized plate
-  const scale = Math.min(
-    (width * 0.76) / Math.max(maxX - minX, span),
-    (height * 0.76) / Math.max(maxY - minY, span),
-  )
-  return markers.map((m, i) => ({
-    x: width / 2 + (xs[i]! - (minX + maxX) / 2) * scale,
-    y: height / 2 - (ys[i]! - (minY + maxY) / 2) * scale,
-    approximate: m.approximate,
-  }))
-}
+export { project }
 
 function Plate({
   markers,

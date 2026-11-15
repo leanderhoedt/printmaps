@@ -1,11 +1,24 @@
+import { mkdirSync, writeFileSync } from "node:fs"
+import path from "node:path"
+
+import { ImageResponse } from "next/og"
 import { afterAll, describe, expect, it, vi } from "vitest"
 
 vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }))
 
-const { capabilityCardText, placeCardText, shopCardText, titleFit } =
-  await import("../../lib/og/image")
+const {
+  capabilityCardText,
+  coordinates,
+  listCard,
+  OG_SIZE,
+  ogFonts,
+  placeCardText,
+  shopCardText,
+  titleFit,
+} = await import("../../lib/og/image")
 const { activeCapability } = await import("../../lib/capabilities")
-const { capabilityShops, placeShops } = await import("../../lib/discovery/search")
+const { capabilityShops, placeInHouseCount, placePoint, placeShops, plateMarkers } =
+  await import("../../lib/discovery/search")
 const { getPublishedShop } = await import("../../lib/shops/profile")
 const { testDb } = await import("../support/db")
 
@@ -101,4 +114,71 @@ describe("a list preview's title", () => {
     expect(titleFit("Print shops in Ghent")).toBe(74)
     expect(titleFit("Saddle stitching print shops")).toBeLessThan(74)
   })
+})
+
+describe("the city preview's approved details (ticket 42 follow-up)", () => {
+  it("names the place's reference point and the in-house figure the search counts, and plots public positions only", async () => {
+    const { total, shops } = await placeShops("ghent")
+    const [point, inHouse] = await Promise.all([placePoint("ghent"), placeInHouseCount("ghent")])
+    const [row] = await db.asPublic<{ n: number }>(
+      `select count(distinct c.shop_id)::int as n from public.public_shop_capabilities c
+       join public.public_shops s on s.id = c.shop_id
+       where s.place_slug = 'ghent' and c.term_id in ('offset_sheetfed', 'digital') and c.provision = 'in_house'`,
+    )
+    expect(inHouse).toBe(row!.n)
+    const text = placeCardText("Ghent", total, false, {
+      point,
+      inHouse,
+      markers: plateMarkers(shops),
+    })
+    expect(text.eyebrow).toBe(`Ghent · ${coordinates(point!)}`)
+    expect(text.eyebrow).toMatch(/^Ghent · \d+\.\d{2}° N \d+\.\d{2}° E$/)
+    expect(text.count).toBe(
+      `${total} print shops listed in Ghent · ${inHouse} ${inHouse === 1 ? "reports" : "report"} offset or digital in-house`,
+    )
+    // Every plotted position is a published one: an exact listing's point or a city-level listing's place.
+    expect(text.markers!.length).toBeLessThanOrEqual(total)
+    for (const m of text.markers!) {
+      const found = shops.find((s) => s.marker?.lng === m.lng && s.marker?.lat === m.lat)
+      expect(found).toBeDefined()
+    }
+  })
+})
+
+// OG_EVIDENCE=<folder> writes the city and capability previews for the visual review (docs/review/evidence/42-og).
+it("renders the previews as 1200×630 PNGs", async () => {
+  const [{ total, demo, shops }, point, inHouse, term] = await Promise.all([
+    placeShops("ghent"),
+    placePoint("ghent"),
+    placeInHouseCount("ghent"),
+    activeCapability("digital"),
+  ])
+  const capability = await capabilityShops(term!)
+  const cards = {
+    "place-be-ghent": placeCardText("Ghent", total, demo, {
+      point,
+      inHouse,
+      markers: plateMarkers(shops),
+    }),
+    "capability-digital": capabilityCardText(
+      term!,
+      capability.total,
+      capability.demo,
+      plateMarkers(capability.shops),
+    ),
+  }
+  for (const [name, text] of Object.entries(cards)) {
+    const png = Buffer.from(
+      await new ImageResponse(await listCard(text), {
+        ...OG_SIZE,
+        fonts: await ogFonts(),
+      }).arrayBuffer(),
+    )
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630])
+    const out = process.env.OG_EVIDENCE
+    if (out) {
+      mkdirSync(out, { recursive: true })
+      writeFileSync(path.join(out, `${name}-1200x630.png`), png)
+    }
+  }
 })

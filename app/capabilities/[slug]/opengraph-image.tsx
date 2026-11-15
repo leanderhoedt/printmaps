@@ -2,7 +2,7 @@ import { notFound } from "next/navigation"
 import { ImageResponse } from "next/og"
 
 import { activeCapability } from "@/lib/capabilities"
-import { capabilityShops } from "@/lib/discovery/search"
+import { capabilityShops, plateMarkers } from "@/lib/discovery/search"
 import { messages } from "@/lib/messages"
 import { capabilityCardText, listCard, OG_SIZE, ogFonts } from "@/lib/og/image"
 
@@ -15,8 +15,9 @@ export const contentType = "image/png"
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const term = await activeCapability((await params).slug)
   if (!term) notFound()
-  const { total, demo } = await capabilityShops(term)
-  return new ImageResponse(await listCard(capabilityCardText(term, total, demo)), {
+  const { total, demo, shops } = await capabilityShops(term)
+  const text = capabilityCardText(term, total, demo, plateMarkers(shops))
+  return new ImageResponse(await listCard(text), {
     ...OG_SIZE,
     fonts: await ogFonts(),
   })

@@ -4,5 +4,7 @@
   "ogTitle": "Print shops in {place}: {brand}",
   "countOne": "1 print shop listed in {place}",
   "countMany": "{n} print shops listed in {place}",
+  "ogInHouseOne": "1 reports offset or digital in-house",
+  "ogInHouseMany": "{n} report offset or digital in-house",
   "draftIntro": "Draft intro, not yet approved"
 }
