@@ -2550,3 +2550,14 @@ Content: ticket 58 (FR-038, FR-034, FR-052): `/admin/report` for stepped-up staf
 | Checks (2026-11-15, Claude, Node 24.14.1) | `tests/integration/admin-report.test.ts` 3 passed (figures counted independently in the test); `pnpm test:integration` 376 passed before the review fixes; pgTAP PASS; `admin-report.spec.ts` at every width and theme passed (after the scroll-region names were made distinct) |
 | Review | Two-axis: no critical or high; 3 medium (listings could never leave the queue, fixed; the ground truth copied SQL, fixed; ticket 57's kept-listing hand-off, recorded); lows recorded in the ticket |
 | Landed | By `but land t58-admin-report --yes`; main `16ee18f` |
+
+## t27-use-my-location
+
+Content: ticket 27 (FR-012; COPY §5; COMPONENT-STATES §3a; docs/05): "Use my location" stacks with the zoom on Explore and the landing; the browser is asked only on a press; the position is rounded to 2 decimals in the page and only a view around it, every edge in 2 decimals, reaches the link and the server; a refusal shows a message (Claude's draft) and focuses the search box; markers are framed left of the whole control column.
+
+| Field | Value |
+|---|---|
+| Commits | `829b07b9`, `46a9134b`, `c0a1ff92`, `5a06dea1`, `7f334421` |
+| Checks (2026-11-15, Claude, Node 24.14.1) | `locate.spec.ts` (journeys: no call on load, the 2-decimal link and requests from a distance-sorted search, the refusal on Chromium and WebKit); `tests/integration/locate-logs.test.ts` (real gazetteer and facets, the search fails after receiving the 2-decimal view, nothing of it logged); map-related specs at every width 511 passed, then phone widths and WebKit 113 passed after the compact framing fix |
+| Review | Two-axis: no critical or high; 2 medium fixed (sort and selection after locating; a logger test that proved nothing); lows fixed or recorded (outside-Belgium visitors, access logs hold the 2-decimal view, "near me anchor" built as a view) |
+| Landed | By `but land t27-use-my-location --yes` after `but pull --check`; main `7f33442` |
