@@ -352,9 +352,15 @@
       "invalid": "Choose a template, a size it comes in, and what it needs: a city, a finishing or a shop.",
       "headline": "That headline has a figure or words the brand never says. Write it another way.",
       "empty": "No published shop matches, so there is nothing to count.",
-      "agreed": "Spotlight a shop only with its permission: confirm that the shop agreed."
+      "agreed": "Spotlight a shop only with its permission: confirm that the shop agreed.",
+      "media": "That image is no longer one the shop allows in share images. Choose another, or none."
     },
-    "agreedLabel": "The shop agreed to be spotlighted"
+    "agreedLabel": "The shop agreed to be spotlighted",
+    "mediaLabel": "Logo or photo (optional)",
+    "mediaNone": "None",
+    "mediaHelp": "Only the images this shop allows in share images, shown with their credit. Choose a shop and make the image to see them.",
+    "mediaOption": "{kind}: {alt} ({credit})",
+    "mediaKinds": { "logo": "Logo", "photo": "Photo" }
   },
   "privacy": {
     "link": "Personal data requests",

@@ -17,6 +17,7 @@ import {
   type Template,
 } from "./cards"
 import { finishingFinder, HEADLINE_MAX, headlineAllowed, printMap } from "./data"
+import { shareImage, shareMedia } from "./media"
 
 // Ticket 43: what the editor asks for (a template, a size it comes in, and the city, finishing or shop it needs), checked
 // here for the page and the image route alike, and the PNG it makes.
@@ -32,21 +33,24 @@ export const socialQuery = z.object({
   number: z.coerce.number().int().min(1).max(99).default(1),
   headline: z.string().trim().max(HEADLINE_MAX).default(""),
   agreed: z.literal("1").optional(),
+  /** Ticket 63: a spotlight's licensed image, by its id: one of the shop's images allowed for share assets. */
+  media: z.string().uuid().optional(),
 })
 export type SocialQuery = z.infer<typeof socialQuery>
 
 /**
  * invalid: a missing or wrong field; headline: a figure or words the brand never says; agreed: a spotlight without the
- * shop's permission (methodology); empty: nothing published to count.
+ * shop's permission (methodology); empty: nothing published to count; media: the chosen image is not (or no longer) one
+ * the shop allows in share images.
  */
-export type SocialError = "invalid" | "headline" | "agreed" | "empty"
+export type SocialError = "invalid" | "headline" | "agreed" | "empty" | "media"
 
 /** Per template: the subject it needs, and its card from live data (null when nothing published matches). */
 const TEMPLATES: Record<
   Template,
   {
     subject: (q: SocialQuery) => string | undefined
-    card: (q: SocialQuery, headline: string | null) => Promise<ReactElement | null>
+    card: (q: SocialQuery, headline: string | null) => Promise<ReactElement | "media" | null>
   }
 > = {
   printMap: {
@@ -67,7 +71,12 @@ const TEMPLATES: Record<
     subject: (q) => q.shop,
     card: async (q, headline) => {
       const shop = await getPublishedShop(q.shop!)
-      return shop && spotlightCard(shop, q.number, headline)
+      if (!shop) return null
+      if (!q.media) return spotlightCard(shop, q.number, headline)
+      // Asked again at each render: only an image the shop allows in share images now (ticket 63).
+      const chosen = (await shareMedia(shop.id)).find((m) => m.id === q.media)
+      const image = chosen && (await shareImage(chosen))
+      return image ? spotlightCard(shop, q.number, headline, image) : "media"
     },
   },
 }
@@ -83,6 +92,7 @@ export function readSocialQuery(
     return { error: "invalid" }
   if (!headlineAllowed(q.headline)) return { error: "headline" }
   if (q.template === "spotlight" && !q.agreed) return { error: "agreed" }
+  if (q.media && q.template !== "spotlight") return { error: "invalid" }
   return { query: q }
 }
 
@@ -93,15 +103,19 @@ export const socialFileName = (q: SocialQuery) => {
   return `${name}-${TEMPLATES[q.template].subject(q)}-${width}x${height}.png`
 }
 
-/** The card for a valid query, or null when nothing published matches (the page says so before asking for it). */
+/**
+ * The card for a valid query, null when nothing published matches, or "media" when the chosen image may not be shown
+ * (the page says so before asking for it).
+ */
 export const socialCard = (q: SocialQuery) => TEMPLATES[q.template].card(q, q.headline || null)
 
-/** The PNG for a valid query, or "empty". */
+/** The PNG for a valid query, or why there is none. */
 export async function socialImage(
   q: SocialQuery,
   headers: Record<string, string> = {},
-): Promise<ImageResponse | "empty"> {
+): Promise<ImageResponse | "empty" | "media"> {
   const element = await socialCard(q)
   if (!element) return "empty"
+  if (element === "media") return "media"
   return new ImageResponse(element, { ...SIZES[q.size], fonts: await ogFonts(), headers })
 }

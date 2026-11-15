@@ -12,6 +12,8 @@ import { format, messages } from "@/lib/messages"
 import { SIZES, TEMPLATE_SIZES, type Size, type Template } from "@/lib/social/cards"
 import { HEADLINE_MAX, socialPlaces, socialShops, socialTerms } from "@/lib/social/data"
 import { readSocialQuery, socialCard, type SocialError } from "@/lib/social/image"
+import { shareMedia } from "@/lib/social/media"
+import { getPublishedShop } from "@/lib/shops/profile"
 import { backLink, panel } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
@@ -64,8 +66,18 @@ export default async function SocialPage({ searchParams }: PageProps<"/admin/soc
   ])
   const read = raw.template ? readSocialQuery(raw) : null
   const query = read && "query" in read ? read.query : null
+  const card = query ? await socialCard(query) : null
   const error: SocialError | null =
-    read && "error" in read ? read.error : query && !(await socialCard(query)) ? "empty" : null
+    read && "error" in read
+      ? read.error
+      : card === "media"
+        ? "media"
+        : query && !card
+          ? "empty"
+          : null
+  // Ticket 63 (FR-041): a spotlight may show one of the chosen shop's images allowed for share assets, and only those.
+  const chosenShop = raw.shop ? await getPublishedShop(raw.shop) : null
+  const images = chosenShop ? await shareMedia(chosenShop.id) : []
   const src = query && !error ? `/admin/social/image?${new URLSearchParams(raw)}` : null
   const size = query ? SIZES[query.size] : null
   const value = (key: string, fallback = "") => raw[key] ?? fallback
@@ -147,6 +159,26 @@ export default async function SocialPage({ searchParams }: PageProps<"/admin/soc
               {shops.map((s) => (
                 <NativeSelectOption key={s.slug} value={s.slug}>
                   {s.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
+          <Field id="media" label={m.mediaLabel} help={m.mediaHelp}>
+            <NativeSelect
+              id="media"
+              name="media"
+              defaultValue={value("media")}
+              aria-describedby="media-help"
+              aria-invalid={error === "media" || undefined}
+            >
+              <NativeSelectOption value="">{m.mediaNone}</NativeSelectOption>
+              {images.map((i) => (
+                <NativeSelectOption key={i.id} value={i.id}>
+                  {format(m.mediaOption, {
+                    kind: m.mediaKinds[i.kind],
+                    alt: i.alt,
+                    credit: i.credit,
+                  })}
                 </NativeSelectOption>
               ))}
             </NativeSelect>

@@ -8,6 +8,7 @@ import type { ShopProfile } from "@/lib/shops/profile"
 import { claimSignal, reviewSignal } from "@/lib/shops/signals"
 
 import type { FinishingFinder, Marker, PrintMap } from "./data"
+import type { ShareImage } from "./media"
 
 // Ticket 43 (FR-040, FR-041; COPY §10; the approved D-025 social designs, docs/brand/screenshots/social): the editor's
 // Instagram and link templates, drawn by ImageResponse (Satori: inline styles, flexbox) like the link previews (ADR-0009).
@@ -574,7 +575,36 @@ export async function finishingCard(
 }
 
 /** A shop spotlight: the shop's own published record, its capabilities only with their evidence labels (COPY §6). */
-export async function spotlightCard(shop: ShopProfile, number: number, headline: string | null) {
+/**
+ * Ticket 63 (FR-018, FR-041): a shop's licensed logo or photo, `size` square, with its credit under it. A logo is shown
+ * whole on the paper, a photo fills the square.
+ */
+const Inset = ({ image, size, colours }: { image: ShareImage; size: number; colours: Palette }) => (
+  <div style={{ ...column, width: size, flexShrink: 0, gap: 10 }}>
+    {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws this <img>, not a browser */}
+    <img
+      src={image.src}
+      width={size}
+      height={size}
+      alt=""
+      style={{
+        objectFit: image.kind === "logo" ? "contain" : "cover",
+        border: `1px solid ${colours.line}`,
+        background: colours.paper,
+      }}
+    />
+    <div style={{ ...mono, ...oneLine, fontSize: 20, color: colours.muted, width: size }}>
+      {image.credit}
+    </div>
+  </div>
+)
+
+export async function spotlightCard(
+  shop: ShopProfile,
+  number: number,
+  headline: string | null,
+  image: ShareImage | null = null,
+) {
   const { colours, marks } = await load()
   const text = shopCardText(shop)
   const demo = isDemoMode(process.env.DEMO_MODE) || text.demo
@@ -592,11 +622,36 @@ export async function spotlightCard(shop: ShopProfile, number: number, headline:
           {headline}
         </div>
       ) : null}
-      {/* The place only: no catalogue number beside the series number (the D-025 re-review). */}
-      <div style={{ ...mono, fontSize: 26, color: colours.muted, marginTop: 44 }}>{text.place}</div>
-      <div style={{ ...twoLines(fit(text.name, 940, 150, 2)), color: colours.ink, marginTop: 18 }}>
-        {text.name}
-      </div>
+      {/* The place only: no catalogue number beside the series number (the D-025 re-review). With a chosen image
+          (ticket 63) the place and the name take the left of the row and the image its right. */}
+      {image ? (
+        <div style={{ ...flex, gap: 40, marginTop: 44 }}>
+          <div style={{ ...column, width: 940 - 300 }}>
+            <div style={{ ...mono, fontSize: 26, color: colours.muted }}>{text.place}</div>
+            <div
+              style={{
+                ...twoLines(fit(text.name, 640, 150, 2)),
+                color: colours.ink,
+                marginTop: 18,
+              }}
+            >
+              {text.name}
+            </div>
+          </div>
+          <Inset image={image} size={260} colours={colours} />
+        </div>
+      ) : (
+        <>
+          <div style={{ ...mono, fontSize: 26, color: colours.muted, marginTop: 44 }}>
+            {text.place}
+          </div>
+          <div
+            style={{ ...twoLines(fit(text.name, 940, 150, 2)), color: colours.ink, marginTop: 18 }}
+          >
+            {text.name}
+          </div>
+        </>
+      )}
       <div style={{ height: 3, background: colours.ink, marginTop: 36 }} />
       {text.capabilities.map((c) => (
         <div
@@ -666,9 +721,15 @@ export function shareCardText(shop: ShopProfile) {
  * provision and evidence label, its own public position on the plate, the signals, and "Find us on / Print Shop
  * Atlas". The columns have fixed widths and every row keeps to its line, so no record pushes the plate off the sheet.
  * A story keeps Instagram's top and bottom 250px clear, with room above the foot for a link sticker. The link-preview
- * size is the shop's link preview (lib/og).
+ * size is the shop's link preview (lib/og). With a licensed image allowed for share assets (ticket 63), the image and
+ * its credit take the plate's place; without one, the card is as before.
  */
-export async function shareCard(shop: ShopProfile, marker: Marker | null, size: "post" | "story") {
+export async function shareCard(
+  shop: ShopProfile,
+  marker: Marker | null,
+  size: "post" | "story",
+  image: ShareImage | null = null,
+) {
   const { colours, marks } = await load()
   const text = shareCardText(shop)
   const story = size === "story"
@@ -777,13 +838,18 @@ export async function shareCard(shop: ShopProfile, marker: Marker | null, size: 
               </div>
             ) : null}
           </div>
-          <Plate
-            markers={marker ? [marker] : []}
-            width={plate}
-            height={plate}
-            colours={colours}
-            on={colours.ink}
-          />
+          {/* Ticket 63: the shop's licensed logo or photo, with its credit, in the plate's place. */}
+          {image ? (
+            <Inset image={image} size={plate} colours={colours} />
+          ) : (
+            <Plate
+              markers={marker ? [marker] : []}
+              width={plate}
+              height={plate}
+              colours={colours}
+              on={colours.ink}
+            />
+          )}
         </div>
         <div
           style={{
