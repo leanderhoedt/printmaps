@@ -1,6 +1,6 @@
 import "server-only"
 
-import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises"
+import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises"
 import path from "node:path"
 
 import { derivativeKey } from "./names"
@@ -89,3 +89,15 @@ export async function putEvidence(key: string, bytes: Uint8Array) {
 export const readEvidence = (key: string) => readFile(evidence(key))
 
 export const removeEvidence = (key: string) => rm(evidence(key), { force: true })
+
+/** The evidence store's files last written before `before` (ms), by name; none when there is no store yet. */
+export async function evidenceBefore(before: number) {
+  const dir = path.join(root(), "evidence")
+  const names = await readdir(dir).catch(() => [] as string[])
+  const old = await Promise.all(
+    names
+      .filter((name) => EVIDENCE_KEY.test(name))
+      .map(async (name) => ((await stat(path.join(dir, name))).mtimeMs < before ? name : null)),
+  )
+  return old.filter((name): name is string => name !== null)
+}

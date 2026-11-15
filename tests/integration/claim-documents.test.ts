@@ -1,4 +1,13 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs"
+import { randomUUID } from "node:crypto"
 import { tmpdir } from "node:os"
 import path from "node:path"
 
@@ -197,5 +206,16 @@ describe("claim documents (ticket 53)", () => {
     expect(await purgeClaimDocuments(app, null)).toBeGreaterThanOrEqual(3)
     expect(await keys()).toEqual([])
     expect(files.some(stored)).toBe(false)
+  })
+
+  it("a file no row names (its row went with an account, or an add failed half way) goes once it is an hour old", async () => {
+    mkdirSync(path.join(store, "evidence"), { recursive: true })
+    const [old, fresh] = [`${randomUUID()}.pdf`, `${randomUUID()}.pdf`]
+    for (const name of [old, fresh]) writeFileSync(path.join(store, "evidence", name), PDF)
+    const twoHoursAgo = new Date(Date.now() - 7_200_000)
+    utimesSync(path.join(store, "evidence", old), twoHoursAgo, twoHoursAgo)
+    await purgeClaimDocuments(app, null)
+    expect(stored(old)).toBe(false)
+    expect(stored(fresh)).toBe(true) // an add may still be writing its row
   })
 })

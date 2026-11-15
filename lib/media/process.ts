@@ -126,7 +126,7 @@ export async function makeDerivatives(original: Uint8Array) {
  * The name shown to staff for an upload: its last path part, letters, digits, spaces, dots, dashes and underscores
  * only, at most 120 characters. The stored file is named by a fresh id, never by this.
  */
-export function cleanFileName(name: string) {
+export function cleanFileName(name: string, fallback = "image") {
   const base = name.split(/[\\/]/).pop() ?? ""
   const clean = base
     .normalize("NFC")
@@ -134,5 +134,5 @@ export function cleanFileName(name: string) {
     .replace(/^[.\s]+/, "")
     .trim()
     .slice(0, 120)
-  return clean || "image"
+  return clean || fallback
 }

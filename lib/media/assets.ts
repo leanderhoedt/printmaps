@@ -210,7 +210,7 @@ export async function staffMediaQueue(db: Db, staff: Account): Promise<QueuedMed
 }
 
 /** Runs `work` in one transaction with the client; rolls back when it throws. */
-async function inTransaction<T>(db: pg.Pool, work: (client: pg.PoolClient) => Promise<T>) {
+export async function inTransaction<T>(db: pg.Pool, work: (client: pg.PoolClient) => Promise<T>) {
   const client = await db.connect()
   try {
     await client.query("begin")

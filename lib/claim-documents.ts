@@ -7,8 +7,15 @@ import { z } from "zod"
 
 import type { Account } from "@/lib/claims"
 import type { Db } from "@/lib/db/pool"
+import { inTransaction, privateFileResponse } from "@/lib/media/assets"
 import { cleanFileName, MAX_MEDIA_BYTES, processImage, sniff } from "@/lib/media/process"
-import { mediaStoreAvailable, putEvidence, readEvidence, removeEvidence } from "@/lib/media/store"
+import {
+  evidenceBefore,
+  mediaStoreAvailable,
+  putEvidence,
+  readEvidence,
+  removeEvidence,
+} from "@/lib/media/store"
 
 /*
  * Ticket 53 (FR-025, FR-051; COPY §8; docs/05; migration 0043): a claimant's private documents. A PDF is kept as sent
@@ -53,7 +60,20 @@ export async function readDocument(bytes: Uint8Array) {
   }
 }
 
-/** Adds a document to the caller's own pending claim; null when the caller may not. */
+/** What a refusal from the database means for an add; anything else is thrown. */
+function refusal(error: unknown): AddDocumentOutcome | null {
+  if (code(error) === "42501") return null
+  if (code(error) === "22023") {
+    const why = message(error)
+    return { status: why === "not_pending" || why === "full" ? why : "invalid" }
+  }
+  throw error
+}
+
+/**
+ * Adds a document to the caller's own pending claim; null when the caller may not. The database says whether the caller
+ * may add one before the file is read, so nobody makes the server decode a file for a claim that isn't theirs.
+ */
 export async function addClaimDocument(
   db: pg.Pool,
   account: Account,
@@ -62,10 +82,20 @@ export async function addClaimDocument(
 ): Promise<AddDocumentOutcome | null> {
   if (!mediaStoreAvailable()) return { status: "unavailable" }
   if (!z.uuid().safeParse(claim).success) return null
+  try {
+    await db.query("select public.claim_document_check($1, $2, $3)", [
+      account.userId,
+      account.sessionToken,
+      claim,
+    ])
+  } catch (error) {
+    return refusal(error)
+  }
   const made = await readDocument(file.bytes)
   if ("problem" in made) return { status: "problem", problem: made.problem! }
-  const key = `${randomUUID()}.${made.ext}`
-  await putEvidence(key, made.bytes)
+  const stored = `${randomUUID()}.${made.ext}`
+  // ponytail: a crash between the write and the insert leaves a file no row names; the retention job deletes it.
+  await putEvidence(stored, made.bytes)
   try {
     const { rows } = await db.query<{ id: string }>(
       "select public.claim_document_add($1, $2, $3, $4, $5, $6, $7, $8) as id",
@@ -73,22 +103,17 @@ export async function addClaimDocument(
         account.userId,
         account.sessionToken,
         claim,
-        key,
+        stored,
         made.contentType,
         made.bytes.byteLength,
         createHash("sha256").update(made.bytes).digest("hex"),
-        cleanFileName(file.name),
+        cleanFileName(file.name, "document"),
       ],
     )
     return { status: "added", id: rows[0]!.id }
   } catch (error) {
-    await removeEvidence(key)
-    if (code(error) === "42501") return null
-    if (code(error) === "22023") {
-      const why = message(error)
-      return { status: why === "not_pending" || why === "full" ? why : "invalid" }
-    }
-    throw error
+    await removeEvidence(stored).catch(() => {}) // the job deletes it later; the database's answer matters here
+    return refusal(error)
   }
 }
 
@@ -132,13 +157,13 @@ export async function staffClaimDocuments(db: Db, staff: Account, claim: string)
   }
 }
 
-const key = () => {
+const linkKey = () => {
   const secret = process.env.BETTER_AUTH_SECRET
   if (!secret) throw new Error("Set BETTER_AUTH_SECRET.")
   return createHmac("sha256", secret).update("claim-document-link").digest() // its own key, not the sign-in one
 }
 const signature = (document: string, user: string, expires: number) =>
-  createHmac("sha256", key()).update(`${document}:${user}:${expires}`).digest("base64url")
+  createHmac("sha256", linkKey()).update(`${document}:${user}:${expires}`).digest("base64url")
 
 /** A link to one document for one editor, valid for five minutes. */
 export function documentLink(claim: string, document: string, user: string, now = Date.now()) {
@@ -176,37 +201,38 @@ export async function claimDocumentFile(db: Db, staff: Account, document: string
   }
 }
 
-/** The answer for a document: never cached or sniffed; a PDF downloads, an image opens sandboxed. */
+/** The answer for a document: a private file's (never cached or sniffed, sandboxed); a PDF downloads. */
 export function documentResponse(file: Awaited<ReturnType<typeof claimDocumentFile>>) {
-  const headers = { "cache-control": "private, no-store", "x-content-type-options": "nosniff" }
-  if (!file || file === "gone") return new Response(null, { status: 404, headers })
-  return new Response(new Uint8Array(file.bytes), {
-    headers: {
-      ...headers,
-      "content-type": file.contentType,
-      "content-security-policy": "default-src 'none'; sandbox",
-      "content-disposition": file.contentType === "application/pdf" ? "attachment" : "inline",
-      "referrer-policy": "no-referrer",
-    },
-  })
+  const response = privateFileResponse(file)
+  if (response.ok) {
+    response.headers.set("referrer-policy", "no-referrer")
+    if (file && file !== "gone" && file.contentType === "application/pdf")
+      response.headers.set("content-disposition", "attachment")
+  }
+  return response
 }
 
-/** The retention job's class: documents of claims decided 90 days ago or more, with their files. */
+/**
+ * The retention job's class: documents of claims decided 90 days ago or more, with their files, in one transaction;
+ * then every evidence file older than an hour that no row names (a row gone with its account or claim, or an add that
+ * failed half way). The hour keeps an add in progress, whose file is written just before its row, out of reach.
+ */
 export async function purgeClaimDocuments(db: pg.Pool, at: Date | null) {
-  const client = await db.connect()
-  try {
-    await client.query("begin")
+  const purged = await inTransaction(db, async (client) => {
     const { rows } = await client.query<{ object_key: string }>(
       "select object_key from public.claim_documents_purge(coalesce($1, now()))",
       [at],
     )
     for (const { object_key } of rows) await removeEvidence(object_key)
-    await client.query("commit")
     return rows.length
-  } catch (error) {
-    await client.query("rollback").catch(() => {})
-    throw error
-  } finally {
-    client.release()
-  }
+  })
+  if (!mediaStoreAvailable()) return purged
+  const old = await evidenceBefore(Date.now() - 3_600_000)
+  if (!old.length) return purged
+  const { rows } = await db.query<{ key: string }>(
+    "select k as key from public.claim_document_orphans($1::text[]) k",
+    [old],
+  )
+  for (const { key } of rows) await removeEvidence(key)
+  return purged + rows.length
 }

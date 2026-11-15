@@ -1,17 +1,23 @@
 -- Ticket 53 (FR-025, FR-051; COPY §8; docs/05 "private evidence leakage"; D-070 separate claim-evidence store): a
 -- claimant may add up to three private documents to a pending claim (a PDF, JPEG or PNG, checked by its bytes, at most
--- 4 MB; images re-encoded without metadata by the app). Only editors read them, through short-lived signed links the app
+-- 4 MB; images re-encoded without metadata by the app; a PDF is kept as sent: no PDF sanitiser or virus scanner is in
+-- the stack, so it stays private, staff-only and short-lived instead). Only editors read them, through short-lived signed links the app
 -- makes for a stepped-up session; the claimant sees their file names, nobody else anything. A document is evidence an
 -- editor weighs: it never establishes ownership by itself, and neither does an email address (FR-024, FR-025).
 -- - The record keeps what the file is (type, size, hash, a cleaned name) and where it is (`object_key`, a fresh id in the
 --   evidence store, never the uploaded name), never its content.
 -- - Retention (FR-051, RETENTION.md): deleted with its file 90 days after the claim's decision (claim_documents_purge,
---   run by the retention job in the transaction that deletes the files); with the claimant's account (cascade) or the
---   claim; the personal-data export lists the names of the documents an account sent.
+--   run by the retention job in the transaction that deletes the files). A row deleted with its claim or the claimant's
+--   account (cascade) leaves its file, which the same job deletes once no row names it (claim_document_orphans), as it
+--   does a file whose add failed half way. The personal-data export lists the names of the documents an account sent.
+-- - Before the app reads a file, claim_document_check says whether the caller may add one (owner, pending, fewer than
+--   three), so no one makes the server decode files for a claim that is not theirs or is decided. Each account has at
+--   most five pending claims (0013), so at most fifteen documents.
 -- - Audit: ids and counts only, never a file name.
 --
--- Rollback, in a new migration: drop the functions, the table and the policies and grants below; delete the evidence
--- store's files.
+-- Rollback, in a new migration: drop this file's personal_data_export and rename personal_data_export_0037 back
+-- (granting it to atlas_app again); drop the other functions, the table and the policies and grants below; delete the
+-- evidence store's files.
 
 create table public.claim_documents (
   id uuid primary key default gen_random_uuid(),
@@ -36,6 +42,28 @@ create policy "purger reads claim documents" on public.claim_documents for selec
 grant select (id, claim_id, object_key), delete on public.claim_documents to retention_purger;
 create policy "data exporter reads claim documents" on public.claim_documents for select to data_exporter using (true);
 grant select (claim_id, file_name, content_type, uploaded_at) on public.claim_documents to data_exporter;
+
+-- Whether the caller may add a document to `claim` now (asked before the app reads the file; the add asks again):
+-- 42501 for anyone but its claimant, 22023 'not_pending' once decided, 'full' at three.
+create function public.claim_document_check(actor uuid, session_token text, claim uuid) returns void
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  owner uuid;
+  state public.claim_request_status;
+begin
+  perform public.check_account_session(actor, session_token);
+  select c.user_id, c.status into owner, state from public.claims c where c.id = claim;
+  if not found or owner is distinct from actor then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  if state <> 'pending' then
+    raise exception 'not_pending' using errcode = '22023';
+  end if;
+  if (select count(*) from public.claim_documents d where d.claim_id = claim) >= 3 then
+    raise exception 'full' using errcode = '22023';
+  end if;
+end
+$$;
 
 -- The claimant adds a document to their own pending claim: 42501 for anyone else, 22023 'not_pending' once decided,
 -- 'full' past three, 'document' for a field the table refuses. Returns the document's id.
@@ -130,23 +158,36 @@ end
 $$;
 
 grant select (id, user_id, status) on public.claims to claim_requester;
+-- The retention job: of the evidence store's file names, those no row names (a cascade deleted it, or an add failed).
+create function public.claim_document_orphans(stored text[]) returns setof text
+language sql stable security definer set search_path = '' as $$
+  select k from unnest(stored) k
+  where not exists (select from public.claim_documents d where d.object_key = k)
+$$;
+
 grant select (id, decided_at) on public.claims to retention_purger;
 create policy "purger reads decided claims" on public.claims for select to retention_purger using (true);
 grant execute on function public.check_account_session(uuid, text) to claim_requester;
 grant execute on function public.check_listing_staff(uuid, text) to claim_reviewer;
 grant create on schema public to claim_requester, claim_reviewer, retention_purger;
+alter function public.claim_document_check(uuid, text, uuid) owner to claim_requester;
 alter function public.claim_document_add(uuid, text, uuid, text, text, integer, text, text) owner to claim_requester;
 alter function public.own_claim_documents(uuid, text, uuid) owner to claim_requester;
 alter function public.staff_claim_documents(uuid, text, uuid) owner to claim_reviewer;
 alter function public.staff_claim_document_file(uuid, text, uuid) owner to claim_reviewer;
 alter function public.claim_documents_purge(timestamptz) owner to retention_purger;
+alter function public.claim_document_orphans(text[]) owner to retention_purger;
 revoke create on schema public from claim_requester, claim_reviewer, retention_purger;
-revoke execute on function public.claim_document_add(uuid, text, uuid, text, text, integer, text, text),
+revoke execute on function public.claim_document_check(uuid, text, uuid),
+  public.claim_document_add(uuid, text, uuid, text, text, integer, text, text),
   public.own_claim_documents(uuid, text, uuid), public.staff_claim_documents(uuid, text, uuid),
-  public.staff_claim_document_file(uuid, text, uuid), public.claim_documents_purge(timestamptz) from public;
-grant execute on function public.claim_document_add(uuid, text, uuid, text, text, integer, text, text),
+  public.staff_claim_document_file(uuid, text, uuid), public.claim_documents_purge(timestamptz),
+  public.claim_document_orphans(text[]) from public;
+grant execute on function public.claim_document_check(uuid, text, uuid),
+  public.claim_document_add(uuid, text, uuid, text, text, integer, text, text),
   public.own_claim_documents(uuid, text, uuid), public.staff_claim_documents(uuid, text, uuid),
-  public.staff_claim_document_file(uuid, text, uuid), public.claim_documents_purge(timestamptz) to atlas_app;
+  public.staff_claim_document_file(uuid, text, uuid), public.claim_documents_purge(timestamptz),
+  public.claim_document_orphans(text[]) to atlas_app;
 
 -- The personal-data export (FR-052.6): 0037's function, renamed, with the documents the account sent added (names and
 -- types only; the files stay in the evidence store until their retention ends).

@@ -314,6 +314,8 @@ select results_eq($$
     ('atlas_app', 'change_listing_status(uuid,text,uuid,listing_status,listing_status,text)'),
     ('atlas_app', 'check_capability(uuid,text,uuid,text,provision,text,text)'),
     ('atlas_app', 'claim_document_add(uuid,text,uuid,text,text,integer,text,text)'),
+    ('atlas_app', 'claim_document_check(uuid,text,uuid)'),
+    ('atlas_app', 'claim_document_orphans(text[])'),
     ('atlas_app', 'claim_documents_purge(timestamp with time zone)'),
     ('atlas_app', 'clear_privacy_match(uuid,text,uuid,uuid,text)'),
     ('atlas_app', 'confirm_owner_details(uuid,text,uuid)'),

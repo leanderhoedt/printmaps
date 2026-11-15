@@ -337,7 +337,7 @@
     },
     "endedBadge": "Ownership ended",
     "documentsTitle": "Documents",
-    "documentsHelp": "Private to editors. Each link works for five minutes and only in your session. A document is evidence to weigh, never proof of ownership by itself.",
+    "documentsHelp": "Private to editors. Each link works for five minutes and only for you. A document is evidence to weigh, never proof of ownership by itself.",
     "documentsNone": "No document.",
     "documentOpen": "Open {name}"
   },

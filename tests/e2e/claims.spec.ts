@@ -35,6 +35,7 @@ async function signInTo(page: Page, email: string) {
 
 test("an owner claims an unclaimed profile: entry, sign-in, evidence, received; nothing public changes", async ({
   page,
+  request,
 }, info) => {
   once(info)
   test.setTimeout(90_000)
@@ -91,6 +92,29 @@ test("an owner claims an unclaimed profile: entry, sign-in, evidence, received; 
   )
   // Scenario 6 (part): nothing public changes.
   expect(await profileText()).toBe(before)
+  await page.goto(claimPage)
+
+  // Ticket 53: a private document, added on the claim's page, listed by name; the editors' route answers 404 to the
+  // claimant and to anyone signed out, whatever link they hold.
+  await page.getByLabel("Document", { exact: true }).setInputFiles({
+    name: "register-extract.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4\n1 0 obj <<>> endobj\ntrailer <<>>\n%%EOF\n"),
+  })
+  await page.getByRole("button", { name: "Add the document" }).click()
+  await expect(page.getByRole("status")).toHaveText("Added. Only editors can open it.")
+  await expect(page.getByRole("list", { name: "Documents you added" })).toHaveText(
+    "register-extract.pdf",
+  )
+  const {
+    rows: [doc],
+  } = await admin.query<{ id: string }>(
+    "select id from public.claim_documents where claim_id = $1",
+    [claimPage.split("/").at(-1)],
+  )
+  const fileUrl = `/admin/claims/${claimPage.split("/").at(-1)}/documents/${doc!.id}?expires=9999999999&signature=x`
+  expect((await page.request.get(fileUrl)).status()).toBe(404) // the claimant
+  expect((await request.get(fileUrl)).status()).toBe(404) // signed out (no session cookie)
   await page.goto(claimPage)
 
   // A competing request (another account's, filed as the database would): the notice, never who.
