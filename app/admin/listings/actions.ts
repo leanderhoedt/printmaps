@@ -16,6 +16,7 @@ import { ENUMS } from "@/lib/db/types"
 import {
   archiveListing,
   CHANGEABLE,
+  clearPrivacyMatch,
   changeStatus,
   liveNotices,
   MERGEABLE,
@@ -327,4 +328,28 @@ export async function takeDownMediaAction(form: FormData) {
   if (done === "gone") redirect(`/admin/listings/${shop}?error=mediaGone`)
   for (const tag of publicTags(done.shop)) updateTag(tag)
   redirect(`/admin/listings/${shop}?done=mediaTakenDown`)
+}
+
+/**
+ * D-068 safeguards (migration 0042): an admin records the documented review that a listing is not the business removed
+ * for privacy reasons that it matches. The database checks the admin role and the stepped-up session again.
+ */
+export async function clearPrivacyMatchAction(form: FormData) {
+  const { access, user, sessionToken } = await staffSession()
+  if (access.status !== "allowed" || !user || !sessionToken) redirect("/admin")
+  const shop = z.uuid().safeParse(form.get("shop")).data
+  const removed = z.uuid().safeParse(form.get("removed")).data
+  if (!shop) redirect("/admin/listings")
+  if (!removed) redirect(`/admin/listings/${shop}?error=clear_no_match`)
+  const done = await clearPrivacyMatch(
+    appDb(),
+    { userId: user.id, sessionToken },
+    shop,
+    removed,
+    String(form.get("reason") ?? ""),
+  )
+  if (done === "refused") redirect("/admin/mfa")
+  redirect(
+    `/admin/listings/${shop}?${done === "done" ? "done=privacyCleared" : `error=clear_${done}`}`,
+  )
 }

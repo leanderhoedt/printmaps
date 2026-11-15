@@ -19,7 +19,15 @@ import { staffCapabilities, staffCapabilityProposals } from "@/lib/capability-up
 import { staffOwners } from "@/lib/claims"
 import { getFacetOptions } from "@/lib/discovery/facets"
 import { filterIds, FACETS } from "@/lib/discovery/query"
-import { isChangeable, MERGEABLE, privacyState, STATUS_CHANGE, staffListings } from "@/lib/listings"
+import {
+  isChangeable,
+  MERGEABLE,
+  privacyFlag,
+  privacyMatches,
+  privacyState,
+  STATUS_CHANGE,
+  staffListings,
+} from "@/lib/listings"
 import { listingMedia } from "@/lib/media/assets"
 import { mediaStoreAvailable } from "@/lib/media/store"
 import { format, messages } from "@/lib/messages"
@@ -33,6 +41,7 @@ import {
   curateListing,
   reviewRepublicationAction,
   takeDownMediaAction,
+  clearPrivacyMatchAction,
 } from "../actions"
 
 // Ticket 25 (FR-019, FR-034, FR-035, FR-048): one listing's status and map precision, and the change each allows, with
@@ -43,6 +52,7 @@ export const instant = false
 
 const m = messages.admin.listings
 const mm = messages.admin.media
+const pr = messages.admin.listings.privacyReview
 
 /** The reason field; `help` says who reads it (the audit log, or also the former owner's email). */
 function Reason({ id, help = m.reasonHelp }: { id: string; help?: string }) {
@@ -80,6 +90,12 @@ export default async function ListingPage({
     getFacetOptions(),
     privacyState(appDb(), actor, id), // D-068
     listingMedia(appDb(), actor, id), // ticket 54
+  ])
+  // D-068 safeguards: editors see that a review is needed; admins see the matches and clear them.
+  const admin = access.roles.includes("admin")
+  const [flagged, matches] = await Promise.all([
+    privacyFlag(appDb(), actor, id),
+    admin ? privacyMatches(appDb(), actor, id) : Promise.resolve(null),
   ])
   if (!listings || !owners || !capabilities || !proposals || !media) redirect("/admin/mfa")
   const approved = media.filter((item) => item.status === "approved")
@@ -398,6 +414,55 @@ export default async function ListingPage({
             <p className="mt-4 text-muted-foreground">{m.ownersEmpty}</p>
           )}
         </section>
+        {/* D-068 safeguards: a listing that may re-create a business removed for privacy reasons waits for an admin. */}
+        {flagged || matches?.length ? (
+          <section aria-labelledby="privacy-review-title" className={cn(panel, "p-6")}>
+            <h2 id="privacy-review-title" className="t-h3">
+              {pr.title}
+            </h2>
+            {flagged ? <p className="mt-2 max-w-reading">{pr.flagged}</p> : null}
+            {matches?.length ? (
+              <>
+                <p className="mt-2 max-w-reading text-(length:--fs-small)">{pr.adminLede}</p>
+                <ul className="mt-5 grid gap-6">
+                  {matches.map((match, i) => (
+                    <li key={match.removed} className="grid gap-3">
+                      <p className="font-semibold break-words">
+                        <Link href={`/admin/listings/${match.removed}`} className={underlineLink}>
+                          {match.name}
+                        </Link>
+                        {" · "}
+                        {match.reasons.map((r) => pr.reasons[r]).join(", ")}
+                      </p>
+                      {match.cleared ? (
+                        <p className="t-caption">{pr.cleared}</p>
+                      ) : (
+                        <form action={clearPrivacyMatchAction} className="grid gap-4">
+                          <input type="hidden" name="shop" value={listing.id} />
+                          <input type="hidden" name="removed" value={match.removed} />
+                          <div className="grid gap-2">
+                            <Label htmlFor={`privacy-${i}-reason`}>{pr.reasonLabel}</Label>
+                            <Textarea
+                              id={`privacy-${i}-reason`}
+                              name="reason"
+                              required
+                              minLength={20}
+                              maxLength={1000}
+                              rows={3}
+                            />
+                          </div>
+                          <Button type="submit" variant="secondary" className="justify-self-start">
+                            {pr.clear}
+                          </Button>
+                        </form>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+          </section>
+        ) : null}
         {/* Ticket 54: the approved images, each with its takedown (rights ended or disputed). */}
         <section aria-labelledby="media-takedown-title" className={cn(panel, "p-6")}>
           <h2 id="media-takedown-title" className="t-h3">

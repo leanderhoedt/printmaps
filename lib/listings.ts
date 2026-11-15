@@ -17,10 +17,26 @@ export type Actor = { userId: string; sessionToken: string }
 /**
  * done; conflict: someone changed it first; invalid: no such change, or a reason out of bounds; refused: not staff;
  * privacy_removed: an approved privacy removal locks it until an admin's review (D-068); removal_open: a removal or
- * privacy request about it waits for its decision.
+ * privacy request about it waits for its decision; privacy_match: it may re-create a business removed for privacy
+ * reasons, so an admin must review it first (D-068 safeguards, migration 0042); privacy_erased: it holds a value erased
+ * from such a removed listing.
  */
 export type Outcome =
-  "done" | "conflict" | "invalid" | "refused" | "privacy_removed" | "removal_open"
+  | "done"
+  | "conflict"
+  | "invalid"
+  | "refused"
+  | "privacy_removed"
+  | "removal_open"
+  | "privacy_match"
+  | "privacy_erased"
+const PASSED: string[] = [
+  "done",
+  "privacy_removed",
+  "removal_open",
+  "privacy_match",
+  "privacy_erased",
+]
 
 /**
  * The one status change each status allows (the database holds the same table and decides): a draft or pending
@@ -65,9 +81,7 @@ export function refusal(error: unknown): "refused" | "invalid" {
 async function outcome(run: Promise<{ rows: { outcome: string }[] }>): Promise<Outcome> {
   try {
     const answer = (await run).rows[0]!.outcome
-    return answer === "done" || answer === "privacy_removed" || answer === "removal_open"
-      ? answer
-      : "conflict"
+    return PASSED.includes(answer) ? (answer as Outcome) : "conflict"
   } catch (error) {
     return refusal(error)
   }
@@ -168,7 +182,7 @@ export async function renameListing(
   reason: string,
 ): Promise<{ outcome: Outcome; slug?: string }> {
   try {
-    const { rows } = await db.query<{ outcome: "done" | "conflict"; slug: string | null }>(
+    const { rows } = await db.query<{ outcome: Outcome; slug: string | null }>(
       "select outcome, slug from public.rename_listing($1, $2, $3, $4, $5, $6)",
       [actor.userId, actor.sessionToken, shop, seenSlug, name, reason],
     )
@@ -323,5 +337,73 @@ export async function reviewRepublication(db: Db, actor: Actor, shop: string, re
     // The reason names a value erased from the listing (D-052): written without it, it is kept.
     if ((error as { message?: string }).message === "names_detail") return "names_detail" as const
     return refusal(error)
+  }
+}
+
+/**
+ * D-068 safeguards (migration 0042): whether a listing may re-create a business removed for privacy reasons and waits
+ * for an admin's review. Staff learn only that much; null when the session is refused.
+ */
+export async function privacyFlag(db: Db, actor: Actor, shop: string) {
+  try {
+    const { rows } = await db.query<{ flagged: boolean }>(
+      "select public.listing_privacy_flag($1, $2, $3) as flagged",
+      [actor.userId, actor.sessionToken, shop],
+    )
+    return rows[0]!.flagged
+  } catch (error) {
+    if ((error as { code?: string }).code === "42501") return null
+    throw error
+  }
+}
+
+export type PrivacyMatch = {
+  removed: string
+  name: string
+  slug: string
+  reasons: ("name" | "website" | "location")[]
+  cleared: boolean
+}
+
+/** Admins only: the removed listings a listing plausibly re-creates, and why; null for anyone else. */
+export async function privacyMatches(db: Db, actor: Actor, shop: string) {
+  try {
+    const { rows } = await db.query<PrivacyMatch>(
+      "select removed, name, slug, reasons, cleared from public.listing_privacy_matches($1, $2, $3)",
+      [actor.userId, actor.sessionToken, shop],
+    )
+    return rows
+  } catch (error) {
+    if ((error as { code?: string }).code === "42501") return null
+    throw error
+  }
+}
+
+/** Admins only: records the documented review that a listing is not the removed business. */
+export async function clearPrivacyMatch(
+  db: Db,
+  actor: Actor,
+  shop: string,
+  removed: string,
+  reason: string,
+): Promise<"done" | "refused" | "reason" | "names_detail" | "no_match"> {
+  try {
+    await db.query("select public.clear_privacy_match($1, $2, $3, $4, $5)", [
+      actor.userId,
+      actor.sessionToken,
+      shop,
+      removed,
+      reason,
+    ])
+    return "done"
+  } catch (error) {
+    const { code, message } = error as { code?: string; message?: string }
+    if (code === "42501") return "refused"
+    if (
+      code === "22023" &&
+      (message === "reason" || message === "names_detail" || message === "no_match")
+    )
+      return message
+    throw error
   }
 }

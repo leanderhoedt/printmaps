@@ -131,7 +131,8 @@
       "withdrawn": "Check withdrawn. The capability shows what it showed before the check.",
       "capabilitiesApproved": "Approved. The owner's changes show as “Owner reported”, dated when the owner sent them.",
       "capabilitiesRejected": "Rejected. Nothing on the profile changed.",
-      "mediaTakenDown": "Taken down: the image and its files are deleted, and the profile no longer shows it."
+      "mediaTakenDown": "Taken down: the image and its files are deleted, and the profile no longer shows it.",
+      "privacyCleared": "Review recorded. The listing may now be published or changed as an editor decides; the removed listing stays removed."
     },
     "notice": {
       "sent": "The submitter who asked to hear back was emailed that the profile is live.",
@@ -158,7 +159,12 @@
       "evidence": "Give a public web address for the evidence (https://…) and a note of at most 500 characters.",
       "stale": "The owner who sent this update no longer manages the listing, so it can't be applied.",
       "unrecorded": "This check has no evidence record, so it can't be withdrawn here.",
-      "mediaGone": "That image was taken down or withdrawn already."
+      "mediaGone": "That image was taken down or withdrawn already.",
+      "privacy_match": "This listing may re-create a business removed at someone’s request for privacy reasons. An admin must review it before it can be published, renamed or changed this way.",
+      "privacy_erased": "This listing holds a detail erased at someone’s request from a business removed for privacy reasons. Remove that detail first: no review can bring it back.",
+      "clear_reason": "Give the review’s reason in 20 to 1000 characters.",
+      "clear_names_detail": "The reason may not name a detail that was erased on request.",
+      "clear_no_match": "There is nothing to review: the listing no longer matches that removed listing."
     },
     "privacyTitle": "Removed at someone’s request",
     "privacyRemovedBody": "An editor approved a request to remove this listing. It stays hidden: the ordinary restore is refused, and republishing needs an admin’s documented review that it is permissible. Details erased on request never return, whatever happens to the listing.",
@@ -196,7 +202,20 @@
     "approve": "Approve",
     "reject": "Reject",
     "capabilityUpdatesTitle": "Owner updates waiting",
-    "capabilityUpdatesEmpty": "No owner update is waiting."
+    "capabilityUpdatesEmpty": "No owner update is waiting.",
+    "privacyReview": {
+      "title": "Privacy review",
+      "flagged": "This listing may re-create a business that was removed at someone’s request for privacy reasons. An admin reviews it before it is published, renamed or has its website changed.",
+      "adminLede": "Matches with listings removed for privacy reasons. Clear one only after checking that this is a different business (another legal entity at the same address, a successor, a namesake). The removed listing stays removed, and its erased details stay refused.",
+      "reasons": {
+        "name": "same name",
+        "website": "same website",
+        "location": "same location (within 25 m)"
+      },
+      "cleared": "Reviewed",
+      "reasonLabel": "Why this is a different business (20 to 1000 characters; kept in the audit log)",
+      "clear": "Record the review"
+    }
   },
   "nominations": {
     "link": "Nominations",
@@ -460,7 +479,9 @@
       "names_detail": "Your reason or note names the detail being removed. Write it without the detail: it is kept, and the reason is emailed.",
       "vague": "A named value is too general to block (one short word). Name it more fully, such as a full name or a whole number.",
       "business_field": "A named value is part of the business’s name or website, a place’s name or a specialty’s name. Those are not a person’s detail, and a privacy request does not change them: use a correction or a rename.",
-      "address_gone": "There is no decision email to send: the request is still open, or the requester’s address is no longer kept (30 days after the last notice)."
+      "address_gone": "There is no decision email to send: the request is still open, or the requester’s address is no longer kept (30 days after the last notice).",
+      "privacy_match": "This listing may re-create a business removed at someone’s request for privacy reasons. An admin must review it before it can be published, renamed or changed this way.",
+      "privacy_erased": "This listing holds a detail erased at someone’s request from a business removed for privacy reasons. Remove that detail first: no review can bring it back."
     },
     "ownerRequest": "Owner’s request",
     "hidden": "Listing hidden while deciding, since {date}",

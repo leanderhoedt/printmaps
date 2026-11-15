@@ -295,7 +295,8 @@ export async function decideReport(
 }> {
   try {
     const { rows } = await db.query<{
-      outcome: "done" | "conflict" | "stale" | "needs_both" | "erased"
+      outcome:
+        "done" | "conflict" | "stale" | "needs_both" | "erased" | "privacy_match" | "privacy_erased"
       shop: string | null
       changed: boolean
     }>("select * from public.decide_report($1, $2, $3, $4, $5, $6, $7, $8, $9)", [
