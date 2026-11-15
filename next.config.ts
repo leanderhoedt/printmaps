@@ -22,11 +22,38 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   // D-057 privacy: other sites (the tile host, a shop's website) learn the atlas's origin at most, never a page's path
   // or its search. Browsers default to this; set so that none does otherwise.
+  // Ticket 64 (security verification): no page may be framed (clickjacking: the admin and owner pages above all), no
+  // response sniffed, forms post to the atlas only, no plugins, a narrow permissions policy (location only for the
+  // atlas's own "Use my location"), HTTPS remembered once served over it, and a page's window kept from others. A
+  // script policy is not set here: Next.js's inline bootstrap needs nonces first (recorded in ticket 64). Routes that
+  // serve files add their own stricter policy (`default-src 'none'; sandbox`).
   async headers() {
     return [
       {
         source: "/:path*",
-        headers: [{ key: "Referrer-Policy", value: "strict-origin-when-cross-origin" }],
+        headers: [
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          {
+            key: "Permissions-Policy",
+            value:
+              "geolocation=(self), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()",
+          },
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+        ],
+      },
+      // The routes that serve files set their own, stricter policy (`default-src 'none'; sandbox`): this one is not
+      // added there, so theirs is the only one.
+      {
+        source: "/:path((?!media/|admin/claims/).*)",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+          },
+        ],
       },
     ]
   },
