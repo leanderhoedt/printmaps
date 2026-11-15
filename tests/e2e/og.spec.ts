@@ -68,3 +68,36 @@ test("a suppressed shop's preview is the same 404 as a shop that never existed (
   expect(suppressed.headers()["content-type"]).toBe(unknown.headers()["content-type"])
   expect(await suppressed.text()).toBe(await unknown.text())
 })
+
+// Ticket 42 (FR-040): city and capability pages have previews too; where the page answers 404, so does its image.
+test("a city and a capability page each point at a 1200×630 PNG preview", async ({ request }) => {
+  for (const page of ["/places/be/ghent", "/capabilities/digital"]) {
+    expect(await png(request, `${page}/opengraph-image`), page).toEqual({
+      status: 200,
+      type: "image/png",
+      signature: "89504e470d0a1a0a",
+      width: 1200,
+      height: 630,
+    })
+    expect(await meta(request, page, "og:image")).toMatch(
+      new RegExp(`^${SITE}${page}/opengraph-image`),
+    )
+  }
+})
+
+test("a city or capability page that answers 404 has a 404 preview; an alias's redirects", async ({
+  request,
+}) => {
+  for (const path of [
+    "/places/be/no-such-place",
+    "/places/nl/rotterdam", // in the gazetteer, no published shop
+    "/capabilities/no-such-term",
+    "/capabilities/risograph", // an inactive term
+  ]) {
+    expect((await request.get(path)).status(), path).toBe(404)
+    expect((await request.get(`${path}/opengraph-image`)).status(), path).toBe(404)
+  }
+  const alias = await request.get("/places/be/gent/opengraph-image", { maxRedirects: 0 })
+  expect(alias.status()).toBe(308)
+  expect(new URL(alias.headers().location!, SITE).pathname).toBe("/places/be/ghent/opengraph-image")
+})

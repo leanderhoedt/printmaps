@@ -2,8 +2,9 @@ import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import type { ReactNode } from "react"
 
+import type { Capability } from "@/lib/capabilities"
 import { isDemoMode } from "@/lib/demo-mode"
-import { messages } from "@/lib/messages"
+import { format, messages } from "@/lib/messages"
 import { evidenceLabel, provisionLabel } from "@/lib/shops/capability-labels"
 import type { ShopProfile } from "@/lib/shops/profile"
 
@@ -191,6 +192,32 @@ function Frame({
   )
 }
 
+/**
+ * Pinned to the card's bottom, never cut: the mark, the wordmark and the maker credit (cap height ≤ 40%: 12px under
+ * 30px, BRAND-DECISION §6).
+ */
+const Signature = ({ mark, colour, credit }: { mark: string; colour: string; credit: string }) => (
+  <div
+    style={{
+      position: "absolute",
+      left: CARD.pad,
+      bottom: 38,
+      display: "flex",
+      alignItems: "flex-end",
+      gap: 14,
+    }}
+  >
+    {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws this <img>, not a browser */}
+    <img src={mark} width={48} height={48} alt="" />
+    <div style={{ fontFamily: "Space Grotesk", fontWeight: 500, fontSize: 30, color: colour }}>
+      {messages.brand.name}
+    </div>
+    <div style={{ fontFamily: "IBM Plex Sans", fontSize: 12, color: credit, marginLeft: 10 }}>
+      {t.maker}
+    </div>
+  </div>
+)
+
 /** The home preview: the vermillion sheet with the mark, the maker credit, the scope and the promise. */
 export async function homeCard() {
   const { colours, marks } = await load()
@@ -343,36 +370,86 @@ export async function shopCard(shop: ShopProfile) {
           </div>
         </div>
       ))}
-      {/* Pinned to the bottom, never cut: the mark, the wordmark and the maker credit (cap height ≤ 40%: 12px under
-          30px, in --muted, BRAND-DECISION §6). */}
+      <Signature mark={marks.colour} colour={colours.ink} credit={colours.muted} />
+    </Frame>
+  )
+}
+
+/** What a city or capability page's preview says (ticket 42): the page's own eyebrow, title and count line. */
+export type ListCardText = { eyebrow: string; title: string; count: string; demo: boolean }
+
+/** A city page's preview text; `total` is its list's (placeShops), so the image and the page say the same number. */
+export function placeCardText(place: string, total: number): ListCardText {
+  const m = messages.places
+  return {
+    eyebrow: m.eyebrow,
+    title: format(m.title, { place }),
+    count: format(total === 1 ? m.countOne : m.countMany, { n: total, place }),
+    demo: isDemoMode(process.env.DEMO_MODE),
+  }
+}
+
+/** A capability page's preview text; `total` is its list's (capabilityShops). */
+export function capabilityCardText(term: Capability, total: number): ListCardText {
+  const m = messages.capabilities
+  return {
+    eyebrow: term.kind === "process" ? m.process : m.finishing,
+    title: format(m.title, { capability: term.label }),
+    count: total ? format(total === 1 ? m.countOne : m.countMany, { n: total }) : m.none,
+    demo: isDemoMode(process.env.DEMO_MODE),
+  }
+}
+
+/**
+ * A city or capability page's preview: the ink card of the approved city design (og-city), on the same ground as the
+ * others. The title shrinks with its length and takes at most 150px (two lines, three at the smallest size).
+ */
+export async function listCard(text: ListCardText) {
+  const { colours, marks } = await load()
+  const size = text.title.length <= 24 ? 74 : text.title.length <= 40 ? 60 : 48
+  return (
+    <Frame colours={colours} card={colours.ink}>
+      <div style={{ ...mono, ...oneLine, fontSize: 18, color: colours.paper, flexShrink: 0 }}>
+        {text.eyebrow}
+      </div>
       <div
         style={{
-          position: "absolute",
-          left: CARD.pad,
-          bottom: 38,
-          display: "flex",
-          alignItems: "flex-end",
-          gap: 14,
+          fontFamily: "Space Grotesk",
+          fontWeight: 700,
+          fontSize: size,
+          lineHeight: 1,
+          letterSpacing: -1,
+          maxHeight: 150,
+          overflow: "hidden",
+          wordBreak: "break-word",
+          color: colours.paper,
+          marginTop: 16,
+          flexShrink: 0,
         }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws this <img>, not a browser */}
-        <img src={marks.colour} width={48} height={48} alt="" />
-        <div
-          style={{ fontFamily: "Space Grotesk", fontWeight: 500, fontSize: 30, color: colours.ink }}
-        >
-          {messages.brand.name}
-        </div>
-        <div
-          style={{
-            fontFamily: "IBM Plex Sans",
-            fontSize: 12,
-            color: colours.muted,
-            marginLeft: 10,
-          }}
-        >
-          {t.maker}
-        </div>
+        {text.title}
       </div>
+      <div
+        style={{
+          fontFamily: "IBM Plex Sans",
+          fontWeight: 600,
+          fontSize: 26,
+          lineHeight: 1.3,
+          maxHeight: 68,
+          overflow: "hidden",
+          color: colours.paper,
+          marginTop: 22,
+          flexShrink: 0,
+        }}
+      >
+        {text.count}
+      </div>
+      {text.demo ? (
+        <div style={{ display: "flex", marginTop: 16 }}>
+          <Stamp colour={colours.paper} />
+        </div>
+      ) : null}
+      <Signature mark={marks.reversed} colour={colours.paper} credit={colours.paper} />
     </Frame>
   )
 }

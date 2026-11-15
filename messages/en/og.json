@@ -2,6 +2,8 @@
   "homeTitle": "Print Shop Atlas: find print shops by place, process and craft",
   "homeAlt": "Print Shop Atlas, a project by PREPTA: find print shops by place, process and craft. Starting in Belgium.",
   "shopAlt": "A print shop's profile on Print Shop Atlas: its place, name and capabilities",
+  "placeAlt": "A city page on Print Shop Atlas: how many print shops are listed there",
+  "capabilityAlt": "A capability page on Print Shop Atlas: how many print shops are listed with it",
   "maker": "A project by PREPTA",
   "homeScope": "Starting in Belgium",
   "homePromise": "Find print shops by place, process and craft.",

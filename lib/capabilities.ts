@@ -5,6 +5,7 @@ import { join } from "node:path"
 import { parse } from "yaml"
 
 import { publicDb } from "@/lib/db/pool"
+import { searchShops } from "@/lib/discovery/search"
 import { listIndexable } from "@/lib/seo"
 
 /**
@@ -31,6 +32,15 @@ export async function activeCapability(id: string): Promise<Capability | null> {
   )
   return rows[0] ?? null
 }
+
+/** A capability page's list: the published shops that list the term, by name (FR-011). Its preview counts the same. */
+export const capabilityShops = (term: Capability) =>
+  searchShops({
+    radiusKm: null,
+    sort: "relevance",
+    pageSize: 50,
+    terms: { [term.kind]: [term.id] },
+  })
 
 /** The ids a taxonomy file marks approved, with a name and a date; a file that is not a list approves nothing. */
 export function approvedIds(text: string): Set<string> {

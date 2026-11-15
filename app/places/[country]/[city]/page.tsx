@@ -5,10 +5,9 @@ import { cache } from "react"
 import { ListedShops } from "@/components/discovery/listed-shops"
 import { isDemoMode } from "@/lib/demo-mode"
 import { exploreHref } from "@/lib/discovery/query"
-import { searchShops } from "@/lib/discovery/search"
 import { format, messages } from "@/lib/messages"
 import { placeIndexable, placeIntro } from "@/lib/place-intros"
-import { findPlacePage } from "@/lib/place-pages"
+import { findPlacePage, placeShops } from "@/lib/place-pages"
 import { NOT_FOR_INDEX } from "@/lib/seo"
 import { jsonLdScript, shopListJsonLd } from "@/lib/shops/json-ld"
 import { siteUrl } from "@/lib/site-url"
@@ -31,7 +30,7 @@ const load = cache(async ({ country, city }: { country: string; city: string }) 
   if (!place) notFound()
   if (!place.canonical) permanentRedirect(placePath(place.country, place.slug))
   const [results, intro] = await Promise.all([
-    searchShops({ place: place.slug, radiusKm: 0, sort: "relevance", pageSize: 50 }),
+    placeShops(place.slug),
     placeIntro(place.country, place.slug),
   ])
   if (!results.total) notFound()

@@ -103,12 +103,14 @@ async function routeCapability(request: NextRequest) {
  * as a missing page.
  */
 async function routePlace(request: NextRequest) {
-  const [, , country = "", city = ""] = request.nextUrl.pathname.split("/")
+  const [, , country = "", city = "", ...rest] = request.nextUrl.pathname.split("/")
   try {
     const place = await findPlacePage(country, city)
     if (place && (await hasPublishedShop(place.slug))) {
       if (place.canonical) return NextResponse.next()
-      const canonical = new URL(`/places/${place.country}/${place.slug}`, request.url)
+      // The rest of the path is kept: an alias's preview image redirects to the place's (ticket 42).
+      const sub = rest.length ? `/${rest.join("/")}` : ""
+      const canonical = new URL(`/places/${place.country}/${place.slug}${sub}`, request.url)
       canonical.search = request.nextUrl.search
       return NextResponse.redirect(canonical, 308)
     }

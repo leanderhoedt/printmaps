@@ -2,7 +2,9 @@ import { afterAll, describe, expect, it, vi } from "vitest"
 
 vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }))
 
-const { shopCardText } = await import("../../lib/og/image")
+const { capabilityCardText, placeCardText, shopCardText } = await import("../../lib/og/image")
+const { activeCapability, capabilityShops } = await import("../../lib/capabilities")
+const { placeShops } = await import("../../lib/place-pages")
 const { getPublishedShop } = await import("../../lib/shops/profile")
 const { testDb } = await import("../support/db")
 
@@ -45,5 +47,39 @@ describe("a shop's link preview", () => {
     const text = shopCardText((await getPublishedShop("demo-quick-print-10"))!)
     expect(text.capabilities).toEqual([])
     expect(text.place).toBe("Ghent")
+  })
+})
+
+// Ticket 42 (FR-040): a city or capability page's preview counts with its page's own query (placeShops,
+// capabilityShops), and that count is the published shops the public projections hold.
+describe("a city's and a capability's link preview", () => {
+  it("counts a city's published shops as its page does", async () => {
+    const { total } = await placeShops("ghent")
+    const [row] = await db.asPublic<{ n: number }>(
+      "select count(*)::int as n from public.public_shops where place_slug = 'ghent'",
+    )
+    expect(total).toBe(row!.n)
+    expect(total).toBeGreaterThan(1)
+    expect(placeCardText("Ghent", total)).toMatchObject({
+      eyebrow: "Places",
+      title: "Print shops in Ghent",
+      count: `${total} print shops listed in Ghent`,
+    })
+    expect(placeCardText("Ghent", 1).count).toBe("1 print shop listed in Ghent")
+  })
+
+  it("counts a capability's shops as its page does, and says so when there are none", async () => {
+    const term = (await activeCapability("digital"))!
+    const { total } = await capabilityShops(term)
+    const [row] = await db.asPublic<{ n: number }>(
+      "select count(distinct shop_id)::int as n from public.public_shop_capabilities where term_id = 'digital'",
+    )
+    expect(total).toBe(row!.n)
+    expect(capabilityCardText(term, total)).toMatchObject({
+      eyebrow: "Process",
+      title: "Digital print shops",
+      count: `${total} shops listed with it`,
+    })
+    expect(capabilityCardText(term, 0).count).toBe("No published shop is listed with it yet.")
   })
 })
