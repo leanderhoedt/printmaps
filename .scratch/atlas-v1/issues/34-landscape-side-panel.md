@@ -1,7 +1,7 @@
 # 34: Landscape side panel (D-031) in the app
 
 **Priority:** P0 · **Milestone:** B · Discoverable atlas · **Size:** M
-**Status:** in-progress
+**Status:** done
 **Blocked by:** 28 (Phone map-first shell)
 **Sources:** FR-005 (D-031) · COMPONENT-STATES §3a (owner's ten refinements, verbatim, and the prototype reference) · TEST-SEAMS J10 (landscape) · validated renders in docs/brand/review/shots · owner D-025 ticket instructions ("Functional landscape layout for phones and tablets")
 
@@ -14,13 +14,13 @@
 - **Out:** Real devices (67).
 
 ## Acceptance criteria
-- [ ] J10 landscape at 844×390, 667×375 and 740×360: panel plus map ≥ 60%, no overlaps, panel scrolling never pans the map.
-- [ ] Browser-chrome heights 844×340, 667×325, 740×304 and 568×270 fall back to full views where refinement 10's rule says so; nothing opens on "0 shops". *(Clarified 2026-11-14 from the prototype's own check, `docs/brand/review/interaction-results.txt` lines 57–60: the rule splits at 844×340 (map box 157px) and falls back at the other three.)*
-- [ ] With 47/47/21 emulated insets, controls, rulers, logo and dialogs stay clear.
-- [ ] Rotation keeps state and the same map instance.
-- [ ] Compact cards show evidence labels and city-level notes.
-- [ ] Tablets keep the tablet layout without overlaps in portrait (768×1024) and landscape (1024×768).
-- [ ] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
+- [x] J10 landscape at 844×390, 667×375 and 740×360: panel plus map ≥ 60%, no overlaps, panel scrolling never pans the map.
+- [x] Browser-chrome heights 844×340, 667×325, 740×304 and 568×270 fall back to full views where refinement 10's rule says so; nothing opens on "0 shops". *(Clarified 2026-11-14 from the prototype's own check, `docs/brand/review/interaction-results.txt` lines 57–60: the rule splits at 844×340 (map box 157px) and falls back at the other three.)*
+- [x] With 47/47/21 emulated insets, controls, rulers, logo and dialogs stay clear.
+- [x] Rotation keeps state and the same map instance.
+- [x] Compact cards show evidence labels and city-level notes.
+- [x] Tablets keep the tablet layout without overlaps in portrait (768×1024) and landscape (1024×768).
+- [x] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
 
 ## Verification
 - Landscape e2e on Chromium and WebKit; axe on two landscape states; screenshots.
@@ -28,7 +28,7 @@
 - Standard gates (spec.md §6): `pnpm check`; `pnpm test:e2e` with axe at 360/390/768/1280/1440 in light and dark and the keyboard path; once 02 has landed, also the WebKit and Firefox journey projects and the first-load JS budget; two-axis `/code-review` with no unresolved critical or high finding.
 
 ## Definition of done
-- [ ] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
+- [x] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
@@ -59,3 +59,4 @@
   - L4 the full map now hides the panel with `visibility` (out of the keyboard order and the accessibility tree, the live count kept), so the list keeps its scroll for the way back; L7 the acceptance criterion above clarified; L8 the live count is checked by role; L9 the field's accessible name is checked in landscape; the label clips its text (L10); the toast query is named for what it does (L11); `RESULTS_LIST` used (L12).
   - Found by the full e2e run: the random `data-instance` test hook made two identical pages differ (K-11, `map-select.spec.ts`); removed, the rotation test compares the canvas element instead.
   - Not changed: M3 (ticket 35's shell hooks are on this lane: the two lanes are stacked and land together; recorded in LANE-LOG); L5 the credit's height is measured from the second layout pass on (the 20px default first; a 150px-edge case only); L6 a tall notice is left out of the cramped check, as the prototype; L10 the label rules stay in two media blocks (a media query cannot share a rule with a selector condition); L13 the landscape framing ignores the safe-area insets (they read 0 until `viewport-fit=cover`, ticket 67); L14 no e2e for a mouse keeping cooperative gestures.
+- **Done (Claude, 2026-11-15):** landed on main `ca09d4c` (LANE-LOG `t34-landscape`); every criterion above checked against `tests/e2e/landscape.spec.ts` and the evidence in `docs/review/evidence/34-landscape/`.
