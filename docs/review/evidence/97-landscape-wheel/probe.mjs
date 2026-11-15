@@ -5,8 +5,10 @@
 // the 1440x900-* projects did) · MEASURE=1 (the test's measurements first) · ROUTE=1 (the e2e fixtures' routing).
 // results-2026-11-15.jsonl (Playwright 1.64.1's bundled browsers, made at 844×340, no RESIZE or MEASURE): lines 1–6
 // one probe per engine; 7–8 two Chromium-dark probes at once (load); 9–10 Chromium with ROUTE=1. 0 failures of 200.
-// results-2026-11-15-chrome.jsonl: Google Chrome and Chromium with RESIZE, MEASURE and ROUTE, N=25 (conditions and
-// browser versions in each line; the last line reruns the failing condition on the build the window probe used).
+// results-2026-11-15-chrome.jsonl (conditions and browser version in each line): lines 1–4 Google Chrome and bundled
+// Chromium with RESIZE, MEASURE and ROUTE (N=25; line 3 without RESIZE); line 5 the failing condition rerun on a later
+// build; lines 6–9 Firefox and WebKit with RESIZE, MEASURE and ROUTE (N=25); lines 10–11 bundled Chromium likewise (N=50).
+// Only lines 1, 2 and 5 failed. `details` keeps the first 3 failures of a line.
 // probe-window.mjs: a real Chrome window resize instead (results-2026-11-15-window.jsonl).
 import { createRequire } from "node:module"
 const require = createRequire(process.cwd() + "/package.json")

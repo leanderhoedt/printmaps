@@ -47,11 +47,11 @@ test.describe("landscape side panel", () => {
   for (const [w, h] of SPLIT)
     test.describe(`${w}×${h}`, () => {
       // Ticket 97: the page is made at this size. Google Chrome under Playwright, given a new size after its page was
-      // made at another (setViewportSize: a DevTools metrics override), sometimes sent the first wheel over the panel to
-      // the page (5 of 25 runs, light and dark alike); made at the size it never did (0 of 25), nor did Chromium (0 of 25).
+      // made at another (setViewportSize: a DevTools metrics override), sent the first wheel over the panel to the page
+      // in 18 of 100 runs; after a real window resize, 0 of 100 (docs/review/evidence/97-landscape-wheel).
       test.use({ viewport: { width: w, height: h } })
       test(
-        `${w}×${h}: the panel and the map side by side, the map at least 60%, nothing overlapping`,
+        "the panel and the map side by side, the map at least 60%, nothing overlapping",
         JOURNEY,
         async ({ page }, info) => {
           await open(page, w, h)
