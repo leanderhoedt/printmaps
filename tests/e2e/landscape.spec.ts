@@ -99,15 +99,26 @@ test.describe("landscape side panel", () => {
         if (info.project.name === "webkit-iphone-13")
           // Mobile WebKit has no wheel: the panel scrolls as a touch would move it.
           await panel.evaluate((el) => el.scrollBy(0, 400))
-        else {
+        let under = ""
+        if (info.project.name !== "webkit-iphone-13") {
           const now = await box(panel)
-          await page.mouse.move(now.x + now.width / 2, now.y + now.height / 2)
+          const [x, y] = [now.x + now.width / 2, now.y + now.height / 2]
+          // What takes the wheel, for the message if the page moves (an intermittent failure under load at 844×340).
+          under = await page.evaluate(
+            ([px, py]) => {
+              const el = document.elementFromPoint(px!, py!)
+              const shell = document.querySelector<HTMLElement>(".results-shell")
+              return `${el?.tagName}.${el?.className} at ${px},${py} view=${shell?.dataset.view} cramped=${shell?.dataset.cramped} inList=${!!el?.closest("[data-shell-list]")}`
+            },
+            [x, y],
+          )
+          await page.mouse.move(x, y)
           await page.mouse.wheel(0, 400)
         }
         await page.waitForTimeout(600)
         expect(page.url()).toBe(before)
         // …nor the page: the panel's list took it.
-        expect(await page.evaluate(() => window.scrollY)).toBe(0)
+        expect(await page.evaluate(() => window.scrollY), under).toBe(0)
         expect(
           await page.locator("[data-shell-list]").evaluate((el) => el.scrollTop),
         ).toBeGreaterThan(0)
