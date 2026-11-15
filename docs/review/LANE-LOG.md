@@ -2665,12 +2665,13 @@ Content: D-069 (the D-068 safeguards, migration 0042: one gate at publication, r
 **Reconciliation first (owner's request):** main `dd69c9d4` held every landed change of the afternoon. The abandoned
 `d068-safeguards` and `t53-claim-evidence` hold nothing unique: `d068-safeguards`' files equal main's equivalents
 (differences are later lanes' additions), and `t53-claim-evidence`'s one commit (ticket 53's comment) is on main.
-`e2e-landscape-wheel`'s one commit was later moved into `t97-landscape-investigation` (`but move`) and landed there; the empty lane was then removed as integrated (`but pull`). **GitButler safeguard:** the earlier incident
-(lanes emptied by a land) followed commits with the same title as one just landed; since then every commit title is
-unique, and before and after every `but land` each lane's commit count against main is checked (it held for every land
-of this wave).
+`e2e-landscape-wheel`'s one commit was later moved into `t97-landscape-investigation` (`but move`) and landed there; the empty lane was then removed as integrated (`but pull`). **GitButler safeguard:** the earlier incident's
+cause (lanes emptied by a land) is not established; the suspected trigger is commits with the same title as one just
+landed, though the d068/t53 case shows no title clash; since then every commit title is
+unique, and before and after every `but land` each lane's commit count against main is checked, which detects any recurrence
+whatever its cause (it held for every land of this wave).
 
-**Final full E2E (Node 24.14.1, 1 worker, the tree of all lanes below before their last review fixes):** 1437 passed,
+**Full E2E of 18:20–18:47 UTC (Node 24.14.1, 1 worker; the workspace before these lanes' last review fixes and before ticket 97's fix; not the final run, which is at the end of this wave):** 1437 passed,
 0 failed, 1159 skipped by the projects' own guards; exit 0; publishing project 14 of 14. During it, with slow-statement
 (> 200 ms) and lock-wait logging on, no slow statement and no lock wait was logged, with host load up to about 21 (the
 earlier statement timeouts were environment stalls, not query cost: warm queries take about 1 ms). After the last review
@@ -2686,7 +2687,7 @@ separate private buckets, commit-then-delete with an orphan sweep, migration 004
 | Field | Value |
 |---|---|
 | Commits | `038a9338`, `897f0c17`, `11e4de0d`, `e776fff7`, `c98e9c02` |
-| Checks (2026-11-15, Claude, Node 24.14.1) | unit `pdf-check` 9; integration `claim-documents` 8 (ClamAV), `r2-store` 8 (local MinIO), `media` and `share-media`; pgTAP PASS; the final full E2E |
+| Checks (2026-11-15, Claude, Node 24.14.1) | unit `pdf-check` 9; integration `claim-documents` 8 (ClamAV), `r2-store` 8 (local MinIO), `media` and `share-media`; pgTAP PASS; the full E2E of 18:20 UTC, and the final one on main `867e70fb` (`claims.spec` 3 passed, 27 skipped by its guards) |
 | Review | Ticket 98: 1 high (the structural check bypassed: PDFs off by default, hardened), mediums and lows fixed. Ticket 99: no critical or high; 4 mediums fixed (hidden retries, a store outage as a silent 404, revocation waiting on storage, the hosted gate), lows fixed |
 | Landed | By `but land t99-r2-adapter --whole-stack --yes` after `but pull --check`; main `c98e9c02` |
 
@@ -2694,16 +2695,16 @@ separate private buckets, commit-then-delete with an orphan sweep, migration 004
 
 | Lane | Commits | Checks | Review | Landed |
 |---|---|---|---|---|
-| `t64-security-headers` (ticket 64: site-wide headers; the threat-to-test matrix) | `c153207e`, `aa79e94c` | `security-headers.spec` at every project | 1 medium fixed (claim review pages lost the page policy), lows fixed | main `aa79e94c` |
-| `t66-readiness` (ticket 66: deployment env check, monitoring adapter with redaction, runbook, launch checklist, local restore drill) | `77f8fcb0`, `df127169` | unit `deployment-env` 2, `monitoring` 4; the drill (counts, policies, functions, pgTAP 68 equal) | 4 mediums fixed (redaction gaps, docs contradicting the lane, the lane's order, wiring stated honestly) | main `df127169` |
-| `t42-og-design` (ticket 42 follow-up: the approved og-city's plate, eyebrow, second figure, demo line, credit) | `afa8ffbb`, `d268c3b7`, `8a6bfb65` | integration `og` 7; `og`, `places`, `capabilities`, `seo` specs | 1 medium fixed (markers beyond the plate), lows fixed (honest comparison) | main `8a6bfb65` |
+| `t64-security-headers` (ticket 64: site-wide headers; the threat-to-test matrix) | `c153207e`, `aa79e94c` | `security-headers.spec` (it runs once; the other projects skip it); in the final full E2E on main `867e70fb`: 1 passed, 9 skipped | 1 medium fixed (claim review pages lost the page policy), lows fixed | By `but land t64-security-headers --yes` after `but pull --check`; main `aa79e94c` |
+| `t66-readiness` (ticket 66: deployment env check, monitoring adapter with redaction, runbook, launch checklist, local restore drill) | `77f8fcb0`, `df127169` | unit `deployment-env` 2, `monitoring` 4 (in `pnpm check`, exit 0); the drill (counts, policies, functions, pgTAP 68 equal) | 4 mediums fixed (redaction gaps, docs contradicting the lane, the lane's order, wiring stated honestly) | By `but land t66-readiness --yes` after `but pull --check`; main `df127169` |
+| `t42-og-design` (ticket 42 follow-up: the approved og-city's plate, eyebrow, second figure, demo line, credit) | `afa8ffbb`, `d268c3b7`, `8a6bfb65` | integration `og` 7; in the final full E2E on main `867e70fb`: `og` 5 passed (45 skipped), `places` 23 (27), `capabilities` 14 (36), `seo` 3 (27) | 1 medium fixed (markers beyond the plate), lows fixed (honest comparison) | By `but land t42-og-design --yes` after `but pull --check`; main `8a6bfb65` |
 
 ## t65-design-system-gate and t97-landscape-investigation
 
 | Lane | Commits | Checks (2026-11-15, Claude, Node 24.14.1) | Review | Landed |
 |---|---|---|---|---|
-| `t65-design-system-gate` (ticket 65: `/design-system` answers 404 in any build whose site URL is not local) | `0cb48379` | unit `demo-mode` (the gate); `design-system` spec in the final full E2E (local build); `pnpm check` exit 0 (466 unit) | No critical or high; lows fixed in the records lane (ticket 65 now says gated, not removed; the evidence named) | main `0cb48379` |
-| `t97-landscape-investigation` (ticket 97: the cause of the 844×340 wheel failure; the fix in the test's setup) | `ed1feff9` (the two-frame wait, moved from `e2e-landscape-wheel`), `ece5eb75`, `fb62d5dd`, `867e70fb` | `--repeat-each=30` of the 844×340 test on `1440x900-light` and `-dark`: 60 passed, exit 0 (three times; the last on the final tree); the landscape spec: 33 passed, 117 skipped by its guards, exit 0; commands in `docs/review/evidence/97-landscape-wheel/e2e-runs-2026-11-15.md`; the probes' results in the same folder (Google Chrome with Playwright's `setViewportSize` 18 of 100 failed vs a real window resize 0 of 100, run by run on one build); `pnpm check` exit 0 | Standards: 1 high fixed (the ticket was marked done before the lane landed and before its gates ran: now `ready-for-human`), mediums fixed (commands and exit codes recorded; the first criterion's rewording reverted and left to the owner as a deviation); lows fixed (the repeated size in the test title, the results' provenance) or accepted (the probes copy the fixtures' routing). Spec: mediums fixed (thin controls: the interleaved comparison, Firefox, WebKit and bundled Chromium on the failing path; claims sized to synthetic wheels; no mechanism found) | main `867e70fb` |
+| `t65-design-system-gate` (ticket 65: `/design-system` answers 404 in any build whose site URL is not local) | `0cb48379` | unit `demo-mode` (the gate); `design-system` spec in the final full E2E on main `867e70fb` (local build): 110 passed; `pnpm check` exit 0 (466 unit) | No critical or high; lows fixed in the records lane (ticket 65 now says gated, not removed; the evidence named) | By `but land t65-design-system-gate --yes` after `but pull --check`; main `0cb48379` |
+| `t97-landscape-investigation` (ticket 97: the cause of the 844×340 wheel failure; the fix in the test's setup) | `ed1feff9` (the two-frame wait, moved from `e2e-landscape-wheel`), `ece5eb75`, `fb62d5dd`, `867e70fb` | `--repeat-each=30` of the 844×340 test on `1440x900-light` and `-dark`: 60 passed, exit 0 (three times; the last on the final tree); the landscape spec: 33 passed, 117 skipped by its guards, exit 0; commands in `docs/review/evidence/97-landscape-wheel/e2e-runs-2026-11-15.md`; the probes' results in the same folder (Google Chrome with Playwright's `setViewportSize` 18 of 100 failed vs a real window resize 0 of 100, run by run on one build); `pnpm check` exit 0 | Standards: 1 high fixed (the ticket was marked done before the lane landed and before its gates ran: now `ready-for-human`), mediums fixed (commands and exit codes recorded; the first criterion's rewording reverted and left to the owner as a deviation); lows fixed (the repeated size in the test title, the results' provenance) or accepted (the probes copy the fixtures' routing). Spec: mediums fixed (thin controls: the interleaved comparison, Firefox, WebKit and bundled Chromium on the failing path; claims sized to synthetic wheels; no mechanism found) | By `but land t97-landscape-investigation --yes` after `but pull --check`; main `867e70fb` |
 
 Both lands: `but pull --check` ok before each; the other lanes' commit counts against main unchanged after each.
 

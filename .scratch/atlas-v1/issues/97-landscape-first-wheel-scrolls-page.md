@@ -1,7 +1,7 @@
 # 97: At 844×340 a first wheel over the side panel can scroll the page (dark theme)
 
 **Priority:** P1 · **Milestone:** B · Discovery · **Size:** S
-**Status:** ready-for-human (2026-11-15: the owner decides whether to accept the deviation in the first criterion; the lane's own gates are in `docs/review/LANE-LOG.md` once it lands)
+**Status:** ready-for-human
 **Blocked by:** none
 **Why P1:** intermittent, on landscape phones only, and the page stays usable (the panel scrolls on the next wheel); it keeps the full E2E run from being clean.
 **Sources:** D-031 (landscape side panel) · ticket 34 · `tests/e2e/landscape.spec.ts` ("844×340: … nothing overlapping")
@@ -16,7 +16,7 @@
 
 **Evidence (Claude, 2026-11-15, Node 24.14.1, Chromium):**
 - The full E2E run on the workspace: 1 failure of 8 runs of the test (1440x900-dark); `elementFromPoint` at the wheel's point is a card link inside `[data-shell-list]` (`inList=true`), the panel was a scroll box (polled), and the window moved 377 px, its whole scroll range.
-- With a two-frame wait before the wheel (lane `e2e-landscape-wheel`, not landed): `--repeat-each=15` on 1440x900-light and -dark: light 15 of 15 passed, dark 13 of 15 (2 failed, the same way). So it is not only a paint delay, and it shows in the dark theme only.
+- With a two-frame wait before the wheel (lane `e2e-landscape-wheel`; later moved into `t97-landscape-investigation`, landed, and removed again by the fix): `--repeat-each=15` on 1440x900-light and -dark: light 15 of 15 passed, dark 13 of 15 (2 failed, the same way). So it is not only a paint delay, and it shows in the dark theme only.
 - Hypotheses not yet tested: the panel's scroll container is replaced (re-mounted) while the wheel arrives, after the map's style (dark) loads and frames the markers; or a layout change in the dark style's load path. `overscroll-behavior: contain` is set (globals.css) but acts only once the panel is the latched scroller.
 
 ## Acceptance criteria
@@ -43,3 +43,4 @@
 - **Fix (test setup only, assertions unchanged):** the 844×340 and other split-view tests now make their page at their size (`test.describe` + `test.use({ viewport })`), and `open()` calls `setViewportSize` only when the size differs. The two-frame wait (formerly lane `e2e-landscape-wheel`, commit moved into this lane) did not help and is removed again. Results after the fix (`e2e-runs-2026-11-15.md`, commands and exit codes): `--repeat-each=30 --workers=2` on `1440x900-light` and `-dark`: **60 passed, 0 failed**, exit 0, with the wait, without it, and on the final tree; the whole landscape spec: 33 passed, 117 skipped (the spec's guards), 0 failed, exit 0. The suite no longer exercises the override path for these tests; the probe keeps it reproducible.
 - **Classification (synthetic wheels only):** not shown to affect people. With Playwright's synthetic wheel, the panel scrolled in every run of Google Chrome (made at the size, or after a real window resize), Chromium, Firefox and WebKit at 844×340, light and dark. Not a release blocker on this evidence; the owner decides with the residual below.
 - **Residual, not verified:** real phones in landscape (touch, not wheel), added to ticket 67's device checks; desktop Chrome with a physical trackpad or mouse at a small window (the CDP window resize used a synthetic wheel). Whether Playwright or Chrome should change the override's behaviour is out of scope.
+- **Landed (Claude, 2026-11-15):** lane `t97-landscape-investigation`, main `867e70fb`; gates in `docs/review/LANE-LOG.md`. **For the owner:** accept or reject the deviation in the first criterion (the fix is in the test's setup, not the app); then this ticket is `done` or goes back to `ready-for-agent`.

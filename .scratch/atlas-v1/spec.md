@@ -475,7 +475,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 69 | Consistency polish from the visual review | B | S | ready-for-agent | 11, 19, 23 |
 | 70 | Growth funnel report | C | M | ready-for-agent | 44, 58 |
 | 96 | Landing map and "In this view" past 50 published shops | B | S | needs-triage | — |
-| 97 | At 844×340 a first wheel over the side panel can scroll the page (dark theme) | B | S | needs-triage | — |
+| 97 | At 844×340 a first wheel over the side panel can scroll the page (dark theme) | B | S | ready-for-human | — |
 | 100 | PDF claim evidence through a normaliser in the isolated scanner | D | M | needs-triage | 98 |
 <!-- /generated -->
 
