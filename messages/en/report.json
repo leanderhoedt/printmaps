@@ -57,12 +57,12 @@
   "detailsHintRemoval": "Required: what should be removed and why, in at least 10 characters. If it is about you, say how you are connected to the listing.",
   "emailLabelRemoval": "Your email",
   "emailHintRemoval": "Required. We send the acknowledgement and the decision here, and use it for nothing else.",
-  "receivedBodyRemoval": "An editor will check it within a month, usually much sooner, and email you the decision.",
+  "receivedBodyRemoval": "An editor will check it and email you the decision within a month of receiving it.",
   "removalPage": {
     "title": "Removal and privacy requests",
     "lede": "Ask for a listing to be removed, or for your personal data in it to be changed or deleted. You don’t need an account.",
     "how": "Open the listing and choose “Request removal or a privacy change”, under its sources and freshness. Tell us what should go and why, and give an email for the decision.",
-    "when": "An editor checks every request within a month, usually much sooner, and can hide the listing at once while deciding.",
+    "when": "An editor checks every request and replies within a month of receiving it, and can hide the listing at once while deciding.",
     "find": "Find the listing"
   },
   "removalTitle": "Request removal or a privacy change",

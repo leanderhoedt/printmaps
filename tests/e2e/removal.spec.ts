@@ -25,7 +25,7 @@ test(
     await page.getByLabel("Your email").fill(`removal-${Date.now()}@removal-e2e.example.test`)
     await page.getByRole("button", { name: "Send" }).click() // 2
     await expect(page.getByRole("status")).toContainText(
-      "An editor will check it within a month, usually much sooner, and email you the decision.",
+      "An editor will check it and email you the decision within a month of receiving it.",
     )
     const { rows } = await admin.query(
       "select kind, due_on is not null as due from public.reports where details = $1",
