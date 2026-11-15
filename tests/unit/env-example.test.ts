@@ -15,6 +15,7 @@ const LOCAL_DEFAULTS = {
   DEMO_MODE: "false",
 }
 const TEST_ONLY = new Set([
+  "R2_TEST_ENDPOINT", // tests/integration/r2-store.test.ts: the local S3-compatible store
   "MEDIA_EVIDENCE",
   "SOCIAL_EVIDENCE",
   "PROFILE_EVIDENCE",

@@ -4,100 +4,160 @@ import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs
 import path from "node:path"
 
 import { derivativeKey } from "./names"
+import { r2Config, r2Driver } from "./r2"
 
 /*
- * Ticket 50: the media store. Two areas: `private` holds every upload, `public` only approved files (an approval
- * copies one there, a withdrawal or a purge deletes it). This is the local store, on disk under MEDIA_DIR (default
- * `.data/media` from `pnpm db:env`), for development and the tests. No production store is provisioned: the owner
- * approves a provider first: Cloudflare R2 is selected (D-067, ADR-0011), its driver waits for the account. Without MEDIA_DIR (an app
- * environment, where no disk lasts between requests) the store is unavailable and the upload forms say so. Keys are
- * fresh ids with an extension, never a name from the upload.
+ * Tickets 50, 53 and 99: the media store. Shop media live in one private store with two areas, `private` (every upload)
+ * and `public` (approved files and their derivatives, which the app still serves itself, with its checks); claim
+ * evidence lives in a store of its own, never public. Two drivers behind one set of functions:
+ * - disk, under MEDIA_DIR (development and tests): `private/`, `public/` and `evidence/` folders;
+ * - R2 (MEDIA_STORE=r2, ADR-0011): a private media bucket (keys `private/…`, `public/…`) and a separate private evidence
+ *   bucket, through R2's S3 API with credentials that stay on the server (lib/media/r2.ts).
+ * Without either the store is unavailable and the upload forms say so. Keys are fresh ids with an extension, checked
+ * here before any driver sees them, never a name from the upload.
  */
 const KEY = /^[0-9a-f-]{36}\.(jpg|png|webp)$/
 /** An approved image's derivative (ticket 54): its record's id part, then its width; public only. */
 const DERIVATIVE = /^[0-9a-f-]{36}-\d{2,4}\.webp$/
+const EVIDENCE_KEY = /^[0-9a-f-]{36}\.(pdf|jpg|png)$/
 type Area = "private" | "public"
 
-export const mediaStoreAvailable = () => Boolean(process.env.MEDIA_DIR)
-
-const root = () => {
-  if (!process.env.MEDIA_DIR) throw new Error("No media store (MEDIA_DIR)")
-  return path.resolve(process.env.MEDIA_DIR)
+/** What the functions below need of a store. A missing object is an error with `code` "ENOENT". */
+export type Bucket = "media" | "evidence"
+export type Driver = {
+  put(bucket: Bucket, key: string, bytes: Uint8Array, contentType: string): Promise<void>
+  get(bucket: Bucket, key: string): Promise<Buffer>
+  copy(bucket: Bucket, from: string, to: string): Promise<void>
+  remove(bucket: Bucket, key: string): Promise<void>
+  list(bucket: Bucket, prefix: string): Promise<{ key: string; modified: number }[]>
 }
-const where = (area: Area, key: string) => {
+
+const CONTENT_TYPE: Record<string, string> = {
+  jpg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  pdf: "application/pdf",
+}
+const typeOf = (key: string) => CONTENT_TYPE[key.slice(key.lastIndexOf(".") + 1)]!
+
+/** The disk driver: MEDIA_DIR/private, /public and /evidence; never replaces a file on put. */
+function diskDriver(dir: string): Driver {
+  const folder = (bucket: Bucket, key: string) =>
+    bucket === "evidence" ? path.join(dir, "evidence", key) : path.join(dir, key)
+  return {
+    async put(bucket, key, bytes) {
+      const file = folder(bucket, key)
+      await mkdir(path.dirname(file), { recursive: true, mode: 0o700 })
+      await writeFile(file, bytes, { flag: "wx", mode: 0o600 })
+    },
+    get: (bucket, key) => readFile(folder(bucket, key)),
+    async copy(bucket, from, to) {
+      await mkdir(path.dirname(folder(bucket, to)), { recursive: true })
+      await copyFile(folder(bucket, from), folder(bucket, to))
+    },
+    remove: (bucket, key) => rm(folder(bucket, key), { force: true }),
+    async list(bucket, prefix) {
+      const slash = prefix.lastIndexOf("/") + 1
+      const [area, start] = [prefix.slice(0, slash), prefix.slice(slash)]
+      const base = bucket === "evidence" ? path.join(dir, "evidence", area) : path.join(dir, area)
+      const names = (await readdir(base).catch(() => [] as string[])).filter((n) =>
+        n.startsWith(start),
+      )
+      return Promise.all(
+        names.map(async (name) => ({
+          key: `${area}${name}`,
+          modified: (await stat(path.join(base, name))).mtimeMs,
+        })),
+      )
+    },
+  }
+}
+
+/** The configured driver, or null when no store is configured. */
+function driver(): Driver | null {
+  if (process.env.MEDIA_STORE === "r2") {
+    const config = r2Config()
+    return config ? r2Driver(config) : null
+  }
+  return process.env.MEDIA_DIR ? diskDriver(path.resolve(process.env.MEDIA_DIR)) : null
+}
+const store = () => {
+  const found = driver()
+  if (!found) throw new Error("No media store configured")
+  return found
+}
+
+export const mediaStoreAvailable = () => driver() !== null
+
+const mediaKey = (area: Area, key: string) => {
   if (!KEY.test(key) && !(area === "public" && DERIVATIVE.test(key)))
     throw new Error("Not a media key")
-  return path.join(root(), area, key)
+  return `${area}/${key}`
+}
+const evidenceKey = (key: string) => {
+  if (!EVIDENCE_KEY.test(key)) throw new Error("Not an evidence key")
+  return key
 }
 
 /** Stores a new upload privately; never replaces a file. */
-export async function putPrivate(key: string, bytes: Uint8Array) {
-  await mkdir(path.join(root(), "private"), { recursive: true, mode: 0o700 })
-  await writeFile(where("private", key), bytes, { flag: "wx", mode: 0o600 })
-}
+export const putPrivate = (key: string, bytes: Uint8Array) =>
+  store().put("media", mediaKey("private", key), bytes, typeOf(key))
 
-export const readStored = (area: Area, key: string) => readFile(where(area, key))
+export const readStored = (area: Area, key: string) => store().get("media", mediaKey(area, key))
 
 /** Copies an approved file to the public area. */
-export async function publish(key: string) {
-  await mkdir(path.join(root(), "public"), { recursive: true })
-  await copyFile(where("private", key), where("public", key))
-}
+export const publish = (key: string) =>
+  store().copy("media", mediaKey("private", key), mediaKey("public", key))
 
 /** Writes an approved image's derivatives to the public area (ticket 54). */
 export async function publishDerivatives(
   key: string,
   files: { width: number; bytes: Uint8Array }[],
 ) {
-  await mkdir(path.join(root(), "public"), { recursive: true })
+  const s = store()
   await Promise.all(
-    files.map((f) => writeFile(where("public", derivativeKey(key, f.width)), f.bytes)),
+    files.map((f) =>
+      s
+        .remove("media", mediaKey("public", derivativeKey(key, f.width)))
+        .then(() =>
+          s.put("media", mediaKey("public", derivativeKey(key, f.width)), f.bytes, "image/webp"),
+        ),
+    ),
   )
 }
 
 /** Takes a file and its derivatives out of the public area (it stays private). */
 export async function unpublish(key: string) {
+  const s = store()
   const id = path.basename(key, path.extname(key))
-  const derived = await readdir(path.join(root(), "public")).catch(() => [] as string[])
+  const derived = await s.list("media", `public/${id}-`)
   await Promise.all(
-    [key, ...derived.filter((name) => name.startsWith(`${id}-`) && DERIVATIVE.test(name))].map(
-      (name) => rm(where("public", name), { force: true }),
-    ),
+    [
+      mediaKey("public", key),
+      ...derived.map((d) => d.key).filter((k) => DERIVATIVE.test(k.slice("public/".length))),
+    ].map((k) => s.remove("media", k)),
   )
 }
 
 /** Deletes a file from both areas. */
 export const removeStored = (key: string) =>
-  Promise.all([rm(where("private", key), { force: true }), unpublish(key)])
+  Promise.all([store().remove("media", mediaKey("private", key)), unpublish(key)])
 
 /*
- * Ticket 53 (D-070): the claim-evidence store, apart from shop media (in production its own private bucket). Only the
- * app reads it, for an editor's signed link; nothing is ever public. Keys are fresh ids with an extension.
+ * Ticket 53 (D-070): the claim-evidence store, apart from shop media (with R2 its own private bucket). Only the app
+ * reads it, for an editor's signed link; nothing is ever public.
  */
-const EVIDENCE_KEY = /^[0-9a-f-]{36}\.(pdf|jpg|png)$/
-const evidence = (key: string) => {
-  if (!EVIDENCE_KEY.test(key)) throw new Error("Not an evidence key")
-  return path.join(root(), "evidence", key)
-}
 
 /** Stores a claim document; never replaces a file. */
-export async function putEvidence(key: string, bytes: Uint8Array) {
-  await mkdir(path.join(root(), "evidence"), { recursive: true, mode: 0o700 })
-  await writeFile(evidence(key), bytes, { flag: "wx", mode: 0o600 })
-}
+export const putEvidence = (key: string, bytes: Uint8Array) =>
+  store().put("evidence", evidenceKey(key), bytes, typeOf(key))
 
-export const readEvidence = (key: string) => readFile(evidence(key))
+export const readEvidence = (key: string) => store().get("evidence", evidenceKey(key))
 
-export const removeEvidence = (key: string) => rm(evidence(key), { force: true })
+export const removeEvidence = (key: string) => store().remove("evidence", evidenceKey(key))
 
 /** The evidence store's files last written before `before` (ms), by name; none when there is no store yet. */
 export async function evidenceBefore(before: number) {
-  const dir = path.join(root(), "evidence")
-  const names = await readdir(dir).catch(() => [] as string[])
-  const old = await Promise.all(
-    names
-      .filter((name) => EVIDENCE_KEY.test(name))
-      .map(async (name) => ((await stat(path.join(dir, name))).mtimeMs < before ? name : null)),
-  )
-  return old.filter((name): name is string => name !== null)
+  const files = await store().list("evidence", "")
+  return files.filter((f) => EVIDENCE_KEY.test(f.key) && f.modified < before).map((f) => f.key)
 }

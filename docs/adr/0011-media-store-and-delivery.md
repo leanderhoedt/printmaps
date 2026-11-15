@@ -42,6 +42,11 @@ invalidate cache"; docs/05 copyright takedown; D-067 and its requirements; ticke
 5. **No image optimiser.** Pages use the derivatives with `srcset`, not `next/image`, whose cache of optimised copies
    would outlive a takedown.
 
+**Implementation (ticket 99, 2026-11-15):** the R2 driver (`lib/media/r2.ts`, S3 API, SigV4) sits behind the store's
+functions (`lib/media/store.ts`), with separate private media and evidence buckets and server-side credentials; it is
+tested against an isolated local S3-compatible store, which is not proof of hosted R2. Credentials, permissions and the
+hosted verification gate: `docs/operations/R2-STORAGE.md`.
+
 ## Alternatives
 
 - **A public bucket on a custom domain** (Cloudflare's CDN): the cheapest delivery, but every removal depends on a
