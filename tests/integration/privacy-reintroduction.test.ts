@@ -28,7 +28,12 @@ const AT = [3.7247, 51.0538] as const // the removed shop's stored point (Ghent)
 /** A listing of this file in Ghent: draft unless said otherwise, at a point when given. */
 async function listing(
   name: string,
-  { status = "draft", website = null, point = null, description = null }: {
+  {
+    status = "draft",
+    website = null,
+    point = null,
+    description = null,
+  }: {
     status?: string
     website?: string | null
     point?: readonly [number, number] | null
@@ -44,7 +49,15 @@ async function listing(
             case when $3::float8 is null then 'city' else 'exact' end::public.location_precision,
             $5::public.listing_status, $6, $7, true
      from public.places p where p.slug = 'ghent' returning id`,
-    [`${run}-${made.length}`, name, point?.[0] ?? null, point?.[1] ?? null, status, website, description],
+    [
+      `${run}-${made.length}`,
+      name,
+      point?.[0] ?? null,
+      point?.[1] ?? null,
+      status,
+      website,
+      description,
+    ],
   )
   made.push(row!.id)
   return row!.id
@@ -78,18 +91,27 @@ beforeAll(async () => {
 afterAll(async () => {
   await db.asAdmin("delete from public.reports where shop_id = any($1::uuid[])", [made])
   await db.asAdmin("delete from public.shops where id = any($1::uuid[])", [made])
-  await db.asAdmin("delete from public.audit_events where details ->> 'shop' = any($1::text[])", [made])
+  await db.asAdmin("delete from public.audit_events where details ->> 'shop' = any($1::text[])", [
+    made,
+  ])
   await removeStaffAccounts(db)
 })
 
 describe("D-068 safeguards: what is a match", () => {
   it("name variations: case, accents, punctuation and legal forms aside", async () => {
-    for (const name of ["atelier verbeke", "Atelier Verbeke bvba", "ATELIER  VERBEKE.", "Atelier Verbéke SRL"])
+    for (const name of [
+      "atelier verbeke",
+      "Atelier Verbeke bvba",
+      "ATELIER  VERBEKE.",
+      "Atelier Verbéke SRL",
+    ])
       expect(await gate(await listing(name)), name).toBe("privacy_match")
   })
 
   it("the same website host, whatever the path or the www", async () => {
-    const shop = await listing("Drukwerk Noord", { website: "http://atelier-verbeke.example/contact" })
+    const shop = await listing("Drukwerk Noord", {
+      website: "http://atelier-verbeke.example/contact",
+    })
     expect(await gate(shop)).toBe("privacy_match")
   })
 
@@ -102,27 +124,49 @@ describe("D-068 safeguards: what is a match", () => {
 
   it("not overly broad: another name, website and place in the same town is never held", async () => {
     expect(await gate(await listing("Drukkerij Gent Centrum"))).toBeNull()
-    expect(await gate(await listing("Verbeke Kopie", { website: "https://verbeke-kopie.example" }))).toBeNull()
+    expect(
+      await gate(await listing("Verbeke Kopie", { website: "https://verbeke-kopie.example" })),
+    ).toBeNull()
   })
 })
 
 describe("D-068 safeguards: the gate on every way back to the public", () => {
   it("publishing a matching draft (a nomination's or an import's) waits for an admin; after the review it publishes", async () => {
     const draft = await listing("Atelier Verbeke", { point: [AT[0] + 0.00005, AT[1]] })
-    expect(await changeStatus(app, editor, draft, "draft", "Checked the website")).toBe("privacy_match")
+    expect(await changeStatus(app, editor, draft, "draft", "Checked the website")).toBe(
+      "privacy_match",
+    )
     // Editors learn that much only; admins see the match and why.
     expect(await privacyFlag(app, editor, draft)).toBe(true)
     expect(await privacyMatches(app, editor, draft)).toBeNull()
     expect(await privacyMatches(app, admin, draft)).toEqual([
-      { removed, name: "Atelier Verbeke BV", slug: `${run}-0`, reasons: ["name", "location"], cleared: false },
+      {
+        removed,
+        name: "Atelier Verbeke BV",
+        slug: `${run}-0`,
+        reasons: ["name", "location"],
+        cleared: false,
+      },
     ])
     // Only an admin clears, with a documented reason.
-    expect(await clearPrivacyMatch(app, editor, draft, removed, "A different legal entity at this address.")).toBe(
-      "refused",
-    )
+    expect(
+      await clearPrivacyMatch(
+        app,
+        editor,
+        draft,
+        removed,
+        "A different legal entity at this address.",
+      ),
+    ).toBe("refused")
     expect(await clearPrivacyMatch(app, admin, draft, removed, "too short")).toBe("reason")
     expect(
-      await clearPrivacyMatch(app, admin, draft, removed, "A successor: Jan Verbeke sold the business in 2025."),
+      await clearPrivacyMatch(
+        app,
+        admin,
+        draft,
+        removed,
+        "A successor: Jan Verbeke sold the business in 2025.",
+      ),
     ).toBe("names_detail") // the reason may not name an erased detail
     expect(
       await clearPrivacyMatch(
@@ -153,10 +197,14 @@ describe("D-068 safeguards: the gate on every way back to the public", () => {
 
   it("a published listing renamed to the removed business, or corrected to its website, waits", async () => {
     const shop = await listing("Drukkerij Oost", { status: "published" })
-    const [{ slug }] = await db.asAdmin<{ slug: string }>("select slug from public.shops where id = $1", [shop])
-    expect((await renameListing(app, editor, shop, slug, "Atelier Verbeke", "Renamed by the owner")).outcome).toBe(
-      "privacy_match",
+    const [{ slug }] = await db.asAdmin<{ slug: string }>(
+      "select slug from public.shops where id = $1",
+      [shop],
     )
+    expect(
+      (await renameListing(app, editor, shop, slug, "Atelier Verbeke", "Renamed by the owner"))
+        .outcome,
+    ).toBe("privacy_match")
     const [report] = await db.asAdmin<{ id: string }>(
       `insert into public.reports (shop_id, kind, field, suggested_value, details)
        values ($1, 'correction', 'website', 'https://atelier-verbeke.example', 'New website')
@@ -172,14 +220,107 @@ describe("D-068 safeguards: the gate on every way back to the public", () => {
     expect(after).toEqual({ name: "Drukkerij Oost", website: null }) // nothing changed
   })
 
+  it("bypass: an editor's harmless replacement text does not hide the correction's own value from the gate", async () => {
+    const shop = await listing("Drukkerij West", { status: "published" })
+    const [report] = await db.asAdmin<{ id: string }>(
+      `insert into public.reports (shop_id, kind, field, suggested_value, details)
+       values ($1, 'correction', 'name', 'Atelier Verbeke', 'Our new name') returning id`,
+      [shop],
+    )
+    const decided = await decideReport(
+      app,
+      editor,
+      report!.id,
+      "approved",
+      "Checked it",
+      "",
+      "Drukkerij West",
+    )
+    expect(decided.outcome).toBe("privacy_match")
+    const [after] = await db.asAdmin<{ name: string }>(
+      "select name from public.shops where id = $1",
+      [shop],
+    )
+    expect(after!.name).toBe("Drukkerij West")
+  })
+
+  it("a cleared match covers what was reviewed: a later rename to the removed name waits again", async () => {
+    // A different legal entity in the same building, cleared for its location only.
+    const shop = await listing("Kopiecentrum Zuid", {
+      status: "published",
+      point: [AT[0] + 0.0001, AT[1]],
+    })
+    expect(await privacyFlag(app, editor, shop)).toBe(true)
+    expect(
+      await clearPrivacyMatch(
+        app,
+        admin,
+        shop,
+        removed,
+        "A different legal entity (new company number) in the building.",
+      ),
+    ).toBe("done")
+    expect(await gate(shop)).toBeNull()
+    const [{ slug }] = await db.asAdmin<{ slug: string }>(
+      "select slug from public.shops where id = $1",
+      [shop],
+    )
+    expect(
+      (await renameListing(app, editor, shop, slug, "Atelier Verbeke BV", "Renamed")).outcome,
+    ).toBe("privacy_match")
+  })
+
+  it("an erased detail cannot come back through a description correction of a matching published listing", async () => {
+    const shop = await listing("Kopiecentrum Noord", {
+      status: "published",
+      point: [AT[0] + 0.00012, AT[1]],
+    })
+    await clearPrivacyMatch(
+      app,
+      admin,
+      shop,
+      removed,
+      "A different legal entity (new company number) in the building.",
+    )
+    const [report] = await db.asAdmin<{ id: string }>(
+      `insert into public.reports (shop_id, kind, field, suggested_value, details)
+       values ($1, 'correction', 'description', 'Ask for Jan Verbeke at the counter.', 'New text') returning id`,
+      [shop],
+    )
+    expect(
+      (await decideReport(app, editor, report!.id, "approved", "Checked it", "")).outcome,
+    ).toBe("privacy_erased")
+    const [after] = await db.asAdmin<{ description: string | null }>(
+      "select description from public.shops where id = $1",
+      [shop],
+    )
+    expect(after!.description).toBeNull()
+    // An ordinary description correction still goes through.
+    const [plain] = await db.asAdmin<{ id: string }>(
+      `insert into public.reports (shop_id, kind, field, suggested_value, details)
+       values ($1, 'correction', 'description', 'Copies and posters while you wait.', 'New text') returning id`,
+      [shop],
+    )
+    expect((await decideReport(app, editor, plain!.id, "approved", "Checked it", "")).outcome).toBe(
+      "done",
+    )
+  })
+
   it("an erased detail never comes back, cleared or not", async () => {
     const shop = await listing("Verbeke Print", {
       website: "https://atelier-verbeke.example",
       description: "Run by Jan Verbeke since 1990.",
     })
     expect(await gate(shop)).toBe("privacy_erased")
-    await clearPrivacyMatch(app, admin, shop, removed, "Reviewed: a namesake business across town, different owner.")
+    await clearPrivacyMatch(
+      app,
+      admin,
+      shop,
+      removed,
+      "Reviewed: a namesake business across town, different owner.",
+    )
     expect(await gate(shop)).toBe("privacy_erased")
     expect(await changeStatus(app, editor, shop, "draft", "Publishing")).toBe("privacy_erased")
+    expect(await privacyFlag(app, editor, shop)).toBe(true) // the editor sees that it waits
   })
 })
