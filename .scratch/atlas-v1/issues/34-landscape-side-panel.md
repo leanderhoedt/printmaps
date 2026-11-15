@@ -29,7 +29,7 @@
 
 ## Definition of done
 - [x] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
-- [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
+- [x] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
 - **Hand-off from ticket 28 (Claude, 2026-11-07):** the portrait shell (`components/discovery/results-shell.tsx`) applies under `max-width: 767px` (`PHONE`, `lib/map/shell.ts`).

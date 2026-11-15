@@ -49,7 +49,7 @@ then the production sync refuses the five active terms (ticket 03 stays blocked)
 ## 6. Client type for ticket 62 ("Serves the trade (as reported)")
 
 Ticket 62 filters by a reported client type. The taxonomy has the `client_type` kind but no term yet, so the filter
-needs one, approved like any other term (D-062: nothing unapproved goes public). `trade_print` (products, inactive) stays
+needs one, approved like any other term (D-035: a term is public only when it is active and approved). `trade_print` (products, inactive) stays
 as it is: the owner ruled it a business model, not a print product (Q4).
 
 | Term | Kind | Label | Proposed definition | Filter label | Recommendation |

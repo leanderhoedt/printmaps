@@ -25,7 +25,7 @@
 
 ## Definition of done
 - [x] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
-- [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
+- [x] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
 - **Note from ticket 08 (Claude, 2026-10-31):** the empty result already offers [Add a shop] (COPY §5, COMPONENT-STATES §3); this ticket keeps the other entry points on Explore and the landing.

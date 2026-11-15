@@ -2481,7 +2481,7 @@ Content: D-068 (owner, 2026-11-13): an approved privacy removal is not restorabl
 | Field | Value |
 |---|---|
 | Commits | `f6005b4`, `ac1b1fe`, `9d13c0e`, `6a9e2f7` |
-| Checks (2026-11-14, Claude, Node 24.14.1) | `pnpm test:integration` 364 passed (37 files); `privacy-lock.test.ts` 10 passed; `pnpm test:db` PASS; `pnpm test` 447 passed; lint, typecheck, format 0; e2e `removal-publishing.spec.ts` passed |
+| Checks (2026-11-14, Claude, Node 24.14.1) | `pnpm test:integration` 364 passed (37 files); `privacy-lock.test.ts` 9 passed; `pnpm test:db` PASS; `pnpm test` 447 passed; lint, typecheck, format 0; e2e `removal-publishing.spec.ts` passed |
 | Review | Two rounds, every critical and high fixed (removals kept beyond a forgotten owner, merges into or from a locked listing refused, a review's reason scrubbed if a value is erased later). Open for the owner: nominations and import rows marked "a different business" can bring a removed business back without the admin's review (M1/L-a); `release_membership` still auto-rejects a pending removal request (L5, older) |
 | Landed | By `but land privacy-removal-lock --yes` after `but pull --check`; main `6a9e2f7` |
 
@@ -2538,7 +2538,7 @@ Content: ticket 21 (FR-014; ADR-0005; D-028): the profile's mini-map shows a lis
 | Commits | `f155572`, `707c59f` |
 | Checks (2026-11-15, Claude, Node 24.14.1) | `tests/integration/shop-marker.test.ts` 4 passed; `profile.spec.ts` (pins, the dashed marker visible through a wheel, a click and a rotation, no stored point, map failure) passed at 1440, 390, 360, 1280 dark, WebKit and Firefox; publishing `profile-map-publishing.spec.ts` (hidden listing: no map, no coordinate) passed on rerun (a page-load timeout under load first); pgTAP PASS |
 | Review | Two-axis: no critical or high; 2 medium fixed (the dashed marker could be hidden; the hidden-listing test read one coordinate order); lows fixed or recorded |
-| Landed | By `but land t21-profile-mini-map --yes`; main `707c59f` |
+| Landed | By `but land t21-profile-mini-map --yes` right after t54 (`but pull --check` was run before t54; main had moved only by t54 since); main `707c59f` |
 
 ## t58-admin-report
 
@@ -2549,11 +2549,11 @@ Content: ticket 58 (FR-038, FR-034, FR-052): `/admin/report` for stepped-up staf
 | Commits | `3645295`, `4f3d4fc`, `16ee18f` |
 | Checks (2026-11-15, Claude, Node 24.14.1) | `tests/integration/admin-report.test.ts` 3 passed (figures counted independently in the test); `pnpm test:integration` 376 passed before the review fixes; pgTAP PASS; `admin-report.spec.ts` at every width and theme passed (after the scroll-region names were made distinct) |
 | Review | Two-axis: no critical or high; 3 medium (listings could never leave the queue, fixed; the ground truth copied SQL, fixed; ticket 57's kept-listing hand-off, recorded); lows recorded in the ticket |
-| Landed | By `but land t58-admin-report --yes`; main `16ee18f` |
+| Landed | By `but land t58-admin-report --yes` right after t21 (`but pull --check` was run before t54; main had moved only by t54 and t21 since); main `16ee18f` |
 
 ## t27-use-my-location
 
-Content: ticket 27 (FR-012; COPY §5; COMPONENT-STATES §3a; docs/05): "Use my location" stacks with the zoom on Explore and the landing; the browser is asked only on a press; the position is rounded to 2 decimals in the page and only a view around it, every edge in 2 decimals, reaches the link and the server; a refusal shows a message (Claude's draft) and focuses the search box; markers are framed left of the whole control column.
+Content: ticket 27 (FR-012; COPY §5; COMPONENT-STATES §3a; docs/05): "Use my location" sits with the zoom on Explore and the landing (under it in the right-hand column, beside it in the switch row on compact phones); the browser is asked only on a press; the position is rounded to 2 decimals in the page and only a view around it, every edge in 2 decimals, reaches the link and the server; a refusal shows a message (Claude's draft) and focuses the search box; markers are framed left of the whole control column.
 
 | Field | Value |
 |---|---|

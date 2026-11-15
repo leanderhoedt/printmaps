@@ -12,7 +12,7 @@ purpose-specific; no opt-in collects addresses for PREPTA.
 
 | Topic | Row | Text now | Proposal | Why |
 |---|---|---|---|---|
-| Media rights | F-2 (approved, D-025) | "The shop can add rights-cleared photos after claiming. We never use stock or invented shop photography." | "After claiming, a shop can send rights-cleared photos; an editor checks each before it appears. We never use stock or invented shop photography." | Owners can now send images (ticket 50), but profiles show none until ticket 54; "add" reads as instant. |
+| Media rights | F-2 (approved, D-025) | "The shop can add rights-cleared photos after claiming. We never use stock or invented shop photography." | "After claiming, a shop can send rights-cleared photos; an editor checks each before it appears. We never use stock or invented shop photography." | Owners can now send images (ticket 50), but profiles show none until ticket 54 (since landed, main `c656a37`: approved images now show); "add" reads as instant. |
 | Verification | V-1 (approved; open) | "Only shops that do this work themselves. Outsourced and unconfirmed are hidden." | "Only shops reported to do this work themselves. Outsourced and not confirmed are hidden." | States reported provision as a fact (FR-006); "unconfirmed" differs from the label "Not confirmed". |
 | Coverage | C-4 (approved; open) | "No shops in this view" | "No listed shops in this view" | Reads as "no print shops exist here". |
 | Coverage | C-2 | "{n} shops listed with it" · "No published shop is listed with it yet." | "{n} listed shops report it" · "No listed shop reports it yet." | The count includes outsourced and not-confirmed provision and imported data: "report" says so. |
@@ -28,14 +28,14 @@ purpose-specific; no opt-in collects addresses for PREPTA.
 
 | Row | Text now | Proposal | Why |
 |---|---|---|---|
-| PR-2 | "Ask for a listing to be removed, or for your personal data in it to be changed or deleted. You don't need an account." (+ the two report ledes) | Keep for now; counsel to confirm. | One personal detail can now be erased everywhere (D-052) and an approved removal can no longer be restored by an ordinary action (D-068), so the promise is backed; the deletion right's wording is counsel's. |
-| PR-4 (as changed 2026-11-13) | "…the listing of {shop} is no longer shown on Print Shop Atlas. Its record is kept. Their reason: {reason}" | Keep. | True: hidden, kept, and since D-068 not restorable by an ordinary restore; a republication needs a new documented review, so "never again" is not promised. |
+| PR-2 | "Ask for a listing to be removed, or for your personal data in it to be changed or deleted. You don't need an account." (+ the two report ledes) | Keep for now; counsel to confirm. | Backed with limits: an erased detail leaves the atlas's pages, search, API, share images and stored history (D-052), but a profile cached on another server instance can show it for up to an hour (ADR-0007), backups keep it for their restore window (RETENTION.md), and copies outside the atlas are not reached. An approved removal is not restored by an ordinary action (D-068); until D-069 lands, a nomination or an import row marked "a different business" can bring the business back without an admin's review. The deletion right's wording is counsel's. |
+| PR-4 (as changed 2026-11-13) | "…the listing of {shop} is no longer shown on Print Shop Atlas. Its record is kept. Their reason: {reason}" | Keep. | True: hidden and kept; since D-068 not restorable by an ordinary restore, and a republication needs a new documented review, so "never again" is not promised. Other ways back (a nomination, an import row marked "a different business", a rename) are gated by D-069 (in review). |
 | PR-5 | "Required. We send the acknowledgement and the decision here, and use it for nothing else." · "An editor checks every report before anything changes. Your notes and email are never shown publicly." | Keep; counsel. | Purpose and use limits; retention in RETENTION.md. |
 | PR-7 | "Your Print Shop Atlas account will be deleted after {date}" · "You have not signed in to Print Shop Atlas for nearly two years. …" | Keep; counsel. | The timeline (23 months, notice, 30 days) is RETENTION.md's. |
 | PR-8 | "Shown on your profile once approved, with your permission. Use the shop's address, not your sign-in email." (+ phone hint, contact note) | Approve. | Low risk: matches D-042's permission and provenance. |
 | PR-10 | "A shop or a person can ask to access, correct, restrict or remove information about them. Removal and privacy requests get priority, …" | "A shop or a person can ask for a copy of what the atlas holds about them, or for it to be corrected or removed. Removal and privacy requests get priority, …" Counsel. | There is no restriction flow; access is a staff export on request (ticket 59). |
 | PR-1 | "An editor checks every request within a month, usually much sooner, …" | Keep; counsel. | A time promise; GDPR allows an extension. |
-| P-6 | (missing) whether PREPTA can see what buyers search | Your wording, then counsel. A starting point: "The atlas records only daily counts of searches and clicks, never who searched." (`activity_counts` holds counts per day, event and dimension only, ticket 44). | A disclosure the privacy notice lacks. |
+| P-6 | (missing) whether PREPTA can see what buyers search | Your wording, then counsel. A starting point: "The atlas's own analytics are daily counts of searches and clicks, never who searched. The host's request logs (kept {n} days) include page addresses, which can contain a search or an approximate location (rounded to about 1 km)." (`activity_counts` holds counts per day, event and dimension only, ticket 44; RETENTION.md on access logs; ticket 27). | A disclosure the privacy notice lacks. |
 | L-1 to L-14 | privacy and terms drafts | Counsel first (D-010), then you. | Unchanged. |
 
 ## Launch gates (true only once an external setting exists)
@@ -44,3 +44,10 @@ purpose-specific; no opt-in collects addresses for PREPTA.
 |---|---|---|
 | F-5 | "We'll email you a one-time sign-in link. No password." and every "we email you" promise | A production mail provider (DP-29); until then production sends nothing and says "We couldn't send the email." |
 | F-6 | "The contact address is added before the atlas opens to the public." · "…write to us from the contact page on Print Shop Atlas." | `CONTACT_EMAIL` and the production contact address (D-010); a production build fails without it. |
+
+## Also open (added 2026-11-15 after review)
+
+| Row | Text now | Proposal | Why |
+|---|---|---|---|
+| PR-3 | The removal decision's wording on hiding versus erasing | Counsel: whether hiding a listing meets an erasure request, and the backup window to state | A legal question, not a copy one. |
+| F-3 | "None has been imported yet" (the import note) | Keep while true; it becomes false with the first production import | A factual claim that will expire. |

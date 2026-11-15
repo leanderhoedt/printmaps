@@ -155,18 +155,18 @@ with exact before and after. Changed (lane `copy-accuracy-1113`; F-1 and S-1 by 
 | PR-9 | Claim form: "☐ Occasional news from Print Shop Atlas — Optional. Unticked unless you choose it. Not shared with anyone." | (removed; the claim stores no news consent) | No news mailing exists; the privacy notice names no such purpose. Of your three options (keep, remove, add the purpose to the notice) Claude took the conservative one: confirm it below |
 | PR-6 | "Only about this suggestion. Leave it unticked to stay anonymous." | "Only about this suggestion. Leave it unticked if you'd rather not hear back." | The form keeps a keyed fingerprint for an hour: not anonymous |
 | PR-3 | mail: "…{detail} is removed from the listing of {shop} on Print Shop Atlas, and will not be published there again." · owner and editor: "…so it can't be published again." | "…and the listing refuses it if anyone proposes it again." (the privacy notice's word) · "…so it can't be added to this listing again." | The block is per listing (D-059), on owner edits, corrections and imports; an editor's rename is not checked (business words, D-059) |
-| PR-4 | mail: "…the listing of {shop} is no longer shown on Print Shop Atlas." | "…is no longer shown on Print Shop Atlas. Its record is kept." | Approval hides the listing; it does not delete it. The mail promises no more: an editor can still restore a suppressed listing with a reason (below) |
+| PR-4 | mail: "…the listing of {shop} is no longer shown on Print Shop Atlas." | "…is no longer shown on Print Shop Atlas. Its record is kept." | Approval hides the listing; it does not delete it. The mail promises no more: an editor could still restore (no longer since D-068) a suppressed listing with a reason (below) |
 
 Still yours, with the text as it stands (no change made). Every row of this list not in the table above stays open as written there, in particular **V-1 and C-4** ("Your decision is open") and the flagged rows (C-2, C-5, F-5, F-6, PR-2, PR-5, PR-7, PR-8, PR-10, S-2 to S-6, V-5). Also:
 
 | Row | Text now | Decision needed |
 |---|---|---|
-| F-2 (approved, D-025) | "The shop can add rights-cleared photos after claiming. We never use stock or invented shop photography." | Not backed until media lands (ticket 50, in progress). Keep (true once 50 and 54 land), or soften now to "…will be able to add…" |
+| F-2 (approved, D-025) | "The shop can add rights-cleared photos after claiming. We never use stock or invented shop photography." | Not backed until media lands (ticket 50 done; profiles show approved images since ticket 54 (main `c656a37`)). Keep (true once 50 and 54 land), or soften now to "…will be able to add…" |
 | PR-1 | "An editor checks every request within a month, usually much sooner, …" | A time promise; GDPR's one month allows an extension. Counsel (D-010) |
 | PR-3, PR-4 (as changed) | the corrected mails above | Whether hiding meets an erasure request, and the backup window, are counsel's (D-010) |
 | P-6 | (missing) whether PREPTA can see what buyers search | Your wording; counsel should read it |
 | PR-9 (as changed) | (no news consent on the claim form) | **Approved by the owner 2026-11-13**: removed; no marketing opt-in to collect addresses for PREPTA; transactional mails stay purpose-specific |
-| PR-4 restore | an editor can restore a listing whose removal was approved (with a reason, audited) | Whether such a listing may ever return: if never, the restore is refused for it (a small change) |
+| PR-4 restore | an editor can restore a listing whose removal was approved (with a reason, audited) | Whether such a listing may ever return: if never, the restore is refused for it (a small change) **Resolved by D-068 (2026-11-13): an ordinary restore no longer brings back a removal-approved listing; republication needs an admin's documented review.** |
 | F-3 "None has been imported yet" | fixed text on About and Methodology | Becomes false at the first approved batch: ticket 66's launch check removes it then |
 | Legal rows L-1 to L-14 | privacy and terms drafts | Counsel first (D-010), then you |
 
