@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { staffPage } from "@/lib/auth/staff"
 import { staffClaims } from "@/lib/claims"
+import { staffClaimDocuments } from "@/lib/claim-documents"
 import { appDb } from "@/lib/db/pool"
 import { format, messages } from "@/lib/messages"
 import { backLink, band, panel, underlineLink } from "@/lib/surface"
@@ -67,6 +68,7 @@ export default async function ClaimPage({ params, searchParams }: PageProps<"/ad
   if (!claims) redirect("/admin/mfa")
   // ponytail: the queue holds the waiting claims and the 50 latest decisions; an older decision's page is a 404.
   const claim = claims.find((c) => c.id === id)
+  const documents = claim ? await staffClaimDocuments(appDb(), actor, claim.id) : null
   if (!claim) notFound()
   const others = claims.filter((c) => c.shopId === claim.shopId && c.id !== claim.id)
   const query = await searchParams
@@ -127,6 +129,24 @@ export default async function ClaimPage({ params, searchParams }: PageProps<"/ad
           <div>
             <h2 className="font-semibold">{m.notesTitle}</h2>
             <p className="mt-1 break-words whitespace-pre-line">{claim.notes ?? m.notesNone}</p>
+          </div>
+          {/* Ticket 53: the claimant's private documents, each through a signed five-minute link. */}
+          <div>
+            <h2 className="font-semibold">{m.documentsTitle}</h2>
+            <p className="t-caption">{m.documentsHelp}</p>
+            {documents?.length ? (
+              <ul className="mt-2 grid gap-1">
+                {documents.map((doc) => (
+                  <li key={doc.id}>
+                    <a href={doc.href} className={underlineLink} rel="noreferrer">
+                      {format(m.documentOpen, { name: doc.fileName })}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-1">{m.documentsNone}</p>
+            )}
           </div>
         </section>
 

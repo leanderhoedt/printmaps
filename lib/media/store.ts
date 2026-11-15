@@ -69,3 +69,23 @@ export async function unpublish(key: string) {
 /** Deletes a file from both areas. */
 export const removeStored = (key: string) =>
   Promise.all([rm(where("private", key), { force: true }), unpublish(key)])
+
+/*
+ * Ticket 53 (D-070): the claim-evidence store, apart from shop media (in production its own private bucket). Only the
+ * app reads it, for an editor's signed link; nothing is ever public. Keys are fresh ids with an extension.
+ */
+const EVIDENCE_KEY = /^[0-9a-f-]{36}\.(pdf|jpg|png)$/
+const evidence = (key: string) => {
+  if (!EVIDENCE_KEY.test(key)) throw new Error("Not an evidence key")
+  return path.join(root(), "evidence", key)
+}
+
+/** Stores a claim document; never replaces a file. */
+export async function putEvidence(key: string, bytes: Uint8Array) {
+  await mkdir(path.join(root(), "evidence"), { recursive: true, mode: 0o700 })
+  await writeFile(evidence(key), bytes, { flag: "wx", mode: 0o600 })
+}
+
+export const readEvidence = (key: string) => readFile(evidence(key))
+
+export const removeEvidence = (key: string) => rm(evidence(key), { force: true })

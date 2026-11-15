@@ -6,7 +6,10 @@ import { z } from "zod"
 
 import { ClaimLayout } from "@/components/claim/claim-layout"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { accountSession } from "@/lib/auth/server"
+import { MAX_DOCUMENTS, ownClaimDocuments } from "@/lib/claim-documents"
 import { ownClaim } from "@/lib/claims"
 import { appDb } from "@/lib/db/pool"
 import { format, messages } from "@/lib/messages"
@@ -21,6 +24,7 @@ import { cn } from "@/lib/utils"
 // pending, the competing-claim notice (never who). Anyone else, or an unknown id, gets the 404. Ticket 39: the decision,
 // with the editor's reason for a rejection (never the internal note), and an ownership a later override ended.
 const m = messages.claim
+const d = messages.claim.documents
 
 export const instant = false
 
@@ -82,7 +86,17 @@ export default async function ClaimStatusPage({
   )
   if (!claim) notFound()
   const shop = await getPublishedShop(claim.shopSlug)
-  const mailFailed = (await searchParams).mail === "failed"
+  const query = await searchParams
+  const mailFailed = query.mail === "failed"
+  const upload =
+    typeof query.upload === "string" && Object.hasOwn(d.results, query.upload)
+      ? (query.upload as keyof typeof d.results)
+      : null
+  const documents = await ownClaimDocuments(
+    appDb(),
+    { userId: account.id, sessionToken: account.sessionToken },
+    id,
+  )
   const decided =
     claim.status !== "pending" && claim.decidedAt ? claim.decidedAt.slice(0, 10) : null
   const steps: Step[] = [
@@ -146,6 +160,61 @@ export default async function ClaimStatusPage({
       </div>
       {claim.competing ? (
         <p className="mt-4 text-(length:--fs-small) text-muted-foreground">{m.competingPrivacy}</p>
+      ) : null}
+      {/* Ticket 53: a private document for the editors, while the claim waits (FR-025). */}
+      {claim.status === "pending" || documents?.length ? (
+        <section
+          id="documents"
+          aria-labelledby="documents-title"
+          className={cn(panel, "mt-8 grid gap-4 p-6")}
+        >
+          <h2 id="documents-title" className="t-h3">
+            {d.title}
+          </h2>
+          <p className="max-w-reading">{d.lede}</p>
+          {upload ? (
+            <p role="status" className={cn(band, "max-w-reading")}>
+              {d.results[upload]}
+            </p>
+          ) : null}
+          {documents?.length ? (
+            <ul aria-label={d.listLabel} className="grid gap-1">
+              {documents.map((doc) => (
+                <li key={doc.id} className="break-words">
+                  {doc.fileName}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted-foreground">{d.none}</p>
+          )}
+          {claim.status === "pending" && (documents?.length ?? 0) < MAX_DOCUMENTS ? (
+            <form
+              action={`/dashboard/claims/${claim.id}/documents`}
+              method="post"
+              encType="multipart/form-data"
+              className="grid max-w-reading gap-3"
+            >
+              <div className="grid gap-2">
+                <Label htmlFor="document">{d.label}</Label>
+                <Input
+                  id="document"
+                  name="document"
+                  type="file"
+                  required
+                  accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                  aria-describedby="document-private"
+                />
+              </div>
+              <p id="document-private" className="t-caption">
+                {d.private}
+              </p>
+              <Button type="submit" variant="secondary" className="justify-self-start">
+                {d.submit}
+              </Button>
+            </form>
+          ) : null}
+        </section>
       ) : null}
       <Button asChild variant="outline" className="mt-8">
         <Link href={`/shops/${claim.shopSlug}`}>{m.backToProfile}</Link>

@@ -42,6 +42,7 @@
   "callbackNone": "We only ever call the number already on record, never one you supply. This shop has none yet, so it isn’t available.",
   "other": "Something else",
   "otherHelp": "Explain in the notes below.",
+  "documentsLater": "After you submit, you can add up to three private documents, such as a company register extract, on the claim’s page. Only editors see them.",
   "notesLabel": "Notes for the editor",
   "optional": "(optional)",
   "updates": "Email me about this claim",
@@ -82,5 +83,25 @@
   "approvedOn": "Approved · {date}",
   "rejectedOn": "Not approved · {date}",
   "endedTitle": "You no longer manage {shop}.",
-  "endedLede": "Your management of the listing ended on {date}."
+  "endedLede": "Your management of the listing ended on {date}.",
+  "documents": {
+    "title": "A document (optional, private)",
+    "lede": "A PDF, JPEG or PNG of at most 4 MB that shows your link to the business, such as a company register extract or an invoice in its name. Up to three. A document helps an editor decide; it never proves ownership by itself.",
+    "private": "Documents are private. Only editors see them, and we delete them 90 days after a decision.",
+    "label": "Document",
+    "submit": "Add the document",
+    "listLabel": "Documents you added",
+    "none": "No document yet.",
+    "results": {
+      "added": "Added. Only editors can open it.",
+      "too_large": "That file is larger than 4 MB.",
+      "unsupported_type": "That file isn’t a PDF, JPEG or PNG.",
+      "unreadable": "That image couldn’t be read. Try another file.",
+      "full": "You have added three documents already.",
+      "not_pending": "This claim has been decided, so no more documents can be added.",
+      "unavailable": "Uploads aren’t available right now. Explain your link to the business in a note to the editors instead.",
+      "refused": "Sign in with the account that sent this claim to add a document.",
+      "failed": "The document couldn’t be added. Try again."
+    }
+  }
 }

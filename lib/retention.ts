@@ -4,6 +4,7 @@ import type pg from "pg"
 
 import { inactiveAccountMail } from "@/lib/mail/templates"
 import type { MailTransport } from "@/lib/mail/transport"
+import { purgeClaimDocuments } from "@/lib/claim-documents"
 import { purgeMedia } from "@/lib/media/assets"
 import { formatDate } from "@/lib/shops/capability-labels"
 
@@ -60,6 +61,16 @@ export async function purge(
       (error as { code?: string }).code ?? "no code",
     )
     counts.media_drafts_failed = 1
+  }
+  // Ticket 53: claim documents 90 days after their claim's decision, with their files (the same pattern).
+  try {
+    counts.claim_documents = await purgeClaimDocuments(db, clock)
+  } catch (error) {
+    console.error(
+      "retention_purge claim_documents failed:",
+      (error as { code?: string }).code ?? "no code",
+    )
+    counts.claim_documents_failed = 1
   }
   console.info("retention_purge", JSON.stringify(counts))
   return { counts, released: rows.flatMap((r) => r.listings ?? []) }

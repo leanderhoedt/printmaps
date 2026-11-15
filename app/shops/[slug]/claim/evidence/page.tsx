@@ -152,6 +152,8 @@ export default async function ClaimEvidencePage({
             />
             <Option name="other" title={m.other} help={m.otherHelp} />
           </div>
+          {/* Ticket 53: documents are added on the claim's own page once it exists (a private upload there). */}
+          <p className="mt-3 text-(length:--fs-small) text-muted-foreground">{m.documentsLater}</p>
         </fieldset>
         <div className="grid gap-2">
           <Label htmlFor="notes">
