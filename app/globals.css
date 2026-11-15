@@ -621,6 +621,10 @@ body:has([data-slot="dialog-content"][data-state="open"])
   .results-shell:is([data-snap="full"], [data-compact]) .atlas-map .maplibregl-ctrl-bottom-right {
     top: 0;
     bottom: auto;
+    /* Zoom and "Use my location" (ticket 27) join the row side by side, never stacked into the sheet (§3a). */
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: flex-start;
   }
   .results-shell:is([data-snap="full"], [data-compact])
     .atlas-map

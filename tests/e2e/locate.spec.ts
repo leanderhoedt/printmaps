@@ -64,7 +64,13 @@ test(
     expect(url.searchParams.get("bbox")).toBe("3.68,51.02,3.78,51.08")
     expect(url.searchParams.get("process")).toBe("digital") // the filters stay; the place gives way
     expect(url.searchParams.get("place")).toBeNull()
-    await expect(page.getByRole("main").getByRole("status").first()).toContainText(/shops?/)
+    await expect(
+      page
+        .getByRole("main")
+        .getByRole("status")
+        .filter({ hasText: /\d+ shops?/ })
+        .first(),
+    ).toBeVisible()
     for (const request of requests) expect(precise(request), request).toEqual([])
   },
 )
@@ -74,9 +80,10 @@ test("refused: a message, and the search box takes focus", JOURNEY, async ({ pag
   await page.goto("/explore?place=ghent")
   await ready(page)
   await page.getByRole("button", { name: "Use my location" }).click()
+  // Some browsers never answer a refused prompt: the request's own 10-second timeout ends it.
   await expect(
     page.getByText("Your location isn’t available. Type a city or postal code instead."),
-  ).toBeVisible()
+  ).toBeVisible({ timeout: 15_000 })
   await expect(page.getByRole("combobox", { name: /Shop name, city or postal code/ })).toBeFocused()
   expect(new URL(page.url()).searchParams.get("bbox")).toBeNull()
 })
