@@ -34,8 +34,9 @@ invalidate cache"; docs/05 copyright takedown; D-067 and its requirements; ticke
    is not transactional, so a commit that fails after the deletion leaves a record without files: the route then
    answers 404 and the editor takes it down again). Delivery stops at once: the route asks the database on every
    request and nothing caches the bytes. The profile reads its images on every request (`getProfileMedia`), outside
-   the per-instance page cache, so no server keeps showing a withdrawn image or its credit. Share images and Open Graph
-   cards (ticket 63) check the rights the same way when they render. **Limits:** copies people downloaded or
+   the per-instance page cache, so no server keeps showing a withdrawn image or its credit. Share images and the editors'
+   templates (ticket 63, in review) will check the rights the same way when they render; Open Graph cards carry no
+   media. **Limits:** copies people downloaded or
    screenshotted, and copies other sites or social networks fetched while the image was public, are beyond our
    control.
 5. **No image optimiser.** Pages use the derivatives with `srcset`, not `next/image`, whose cache of optimised copies
