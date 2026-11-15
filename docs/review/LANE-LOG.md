@@ -2495,3 +2495,25 @@ Content: ticket 34 (FR-005, D-031; COMPONENT-STATES §3a): the landscape side pa
 | Checks (2026-11-14/15, Claude, Node 24.14.1) | Full e2e on the workspace with every lane applied: 1310 passed, 2 failed (a route handler outliving its test in map.spec, fixed in `e2e-route-cleanup`; this lane's 844×340 wheel check under load, made to wait for the panel and to say what took the wheel), 1106 skipped by the projects' own guards, 14 not run (the publishing project waits for a clean run; run apart below). Targeted reruns: landscape, landing, phone-shell, explore, chrome, filters, map-results, unified-search, results-first passed at 2 workers (1 failure after the run: database timeouts at load ~20–30 from another project's containers, "Something went wrong on our side"). `pnpm test:integration` 376 passed (40 files); `pnpm test:db` PASS; `pnpm test` 448 passed; lint, typecheck, format 0; build 0; budget ok |
 | Review | Two-axis review: 6 high, 6 medium, 7 low, all high fixed (the `sheet:` shorthand losing its second query; the hidden panel in the keyboard order; the search row covering the notice band; controls placed for landscape after a rotation; applied filters invisible; a visually hidden label); re-review: 1 high (the band over the suggestions), fixed, 2 medium fixed or recorded (ticket-35 hooks on this lane: the two lanes are stacked and land together). One medium not changed with reason: the panel appears once the page runs (CSS-first broke the no-JS and pre-hydration layouts). Open, recorded in the ticket: the 844×340 wheel check failed twice under full-suite load (12 of 12 alone) |
 | Landed | By `but land t34-landscape --yes` after `but pull --check`; main `ca09d4c` |
+
+## t35-landing-phone
+
+Content: ticket 35 (FR-005, D-026, D-031; COMPONENT-STATES §3a): the landing opens map-first on phones in Explore's shells: portrait with the compact H1, one search row (inline "Search" label below 375 px or 700 px tall, icon submit, Filters) above the live map and the sheet at half; landscape with the side panel (search row, compact H1, results); the count, cards and markers from one read before the page is sent; Show all {n} past the first page; the empty state; without JavaScript the plate first, then the cards; desktop keeps ticket 23's layout (the plate sticks again from lg).
+
+| Field | Value |
+|---|---|
+| Commits | `ac5a3c5`, `9ca743a` |
+| Checks (2026-11-14/15, Claude, Node 24.14.1) | `landing.spec.ts` at every width, theme and WebKit (portrait 390/360, short 375×560 and 320×568, landscape 844×390, 667×375, 740×360, sticky plate at 1280, no-JS at 390); with the shell specs: see t34's row; screenshots `docs/review/evidence/35-landing-phone/` |
+| Review | Two-axis review: 2 high (sticky plate lost from lg; short phones losing the first title at half), 6 medium, all fixed (M6: Filters and the empty state added; the in-view count recorded as a departure for the owner); re-check of the fixes: each fix confirmed; lows recorded (the landing's empty state reuses Explore's body, landscape without JavaScript shows the cards before the plate, no e2e for Show all or the empty state with the seed) |
+| Landed | By `but land t35-landing-phone --yes` after `but pull --check`; main `9ca743a` |
+
+## t36-add-a-shop-entry-points
+
+Content: ticket 36 (FR-006, FR-020; COPY §3, §5): the invitations to add a shop existed (Explore's zero results, the landing's coverage line); e2e added: both open `/add-shop` by keyboard and without JavaScript, the zero-results state with axe.
+
+| Field | Value |
+|---|---|
+| Commits | `8c275ea` |
+| Checks (2026-11-15, Claude, Node 24.14.1) | `add-shop.spec.ts` at every width and theme, WebKit and Firefox (one Firefox page set-up timeout under load, passed on rerun) |
+| Review | No finding above low (keyboard check by focus rather than Tab; no-JS at one width; the ticket's demo URL names a term that does not exist, the test uses a real one) |
+| Landed | By `but land t36-add-a-shop-entry-points --yes` after `but pull --check`; main `8c275ea` |
