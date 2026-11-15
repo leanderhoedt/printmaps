@@ -1,7 +1,7 @@
 # 27: "Use my location"
 
 **Priority:** P0 · **Milestone:** B · Discoverable atlas · **Size:** S
-**Status:** in-progress
+**Status:** done
 **Blocked by:** 20 (Map-driven results)
 **Sources:** FR-012 · COPY §5 (Locate button) · COMPONENT-STATES §3a (map controls) · docs/05 consent
 
@@ -14,10 +14,10 @@
 - **Out:** Analytics never records location (44).
 
 ## Acceptance criteria
-- [ ] No permission prompt appears without a tap (e2e).
-- [ ] The URL and server receive at most 2 decimals (test); server logs contain no coordinates (logger test).
-- [ ] A denial shows the message and focuses the manual place input.
-- [ ] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
+- [x] No permission prompt appears without a tap (e2e).
+- [x] The URL and server receive at most 2 decimals (test); server logs contain no coordinates (logger test).
+- [x] A denial shows the message and focuses the manual place input.
+- [x] Meets ADR-0006 "Ticket requirements": real shadcn/ui components added with the pinned CLI, or custom domain components that compose them (no look-alikes, no second UI library); brand tokens only (no raw hex, arbitrary colour or shadow, default palette or shadcn look), with a shared branded variant for repeated patterns; Server Components by default and `"use client"` only for interaction; MapLibre through `next/dynamic` with the list fallback wherever a map appears; search, ranking and authorisation on the server; COMPONENT-STATES states at 360/390/768/1280/1440 in light and dark; axe clean; keyboard and focus-visible checked; touch targets ≥ 44px on phones; toasts only through `lib/toast`; any new shadcn component also on `/design-system` until 65 retires it.
 
 ## Verification
 - E2E with mocked geolocation on Chromium and WebKit.
@@ -25,7 +25,7 @@
 - Standard gates (spec.md §6): `pnpm check`; `pnpm test:e2e` with axe at 360/390/768/1280/1440 in light and dark and the keyboard path; once 02 has landed, also the WebKit and Firefox journey projects and the first-load JS budget; two-axis `/code-review` with no unresolved critical or high finding.
 
 ## Definition of done
-- [ ] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
+- [x] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
 - [ ] spec.md §6 definition of done met: checks and `/code-review` pass, the lane lands under D-021, STATUS and LANE-LOG are updated, the FR states are recorded, and the status is `done`.
 
 ## Comments
@@ -38,3 +38,4 @@
   - **Note:** a browser that leaves the permission prompt unanswered gives no answer at all (the request's timeout counts only once permission is given), so nothing happens until the visitor answers it; Firefox under automation behaves so, and the refusal e2e runs on Chromium and WebKit only.
 - **Review (two-axis, 2026-11-15) and fixes (Claude):** 0 critical, 0 high, 2 medium, 6 low. Fixed: locating from a distance-sorted search drops the sort (it needs the place the view replaces) and the selection (it may be outside the view), e2e from `sort=distance`; the logger test now runs the real gazetteer and facets, checks the search received the 2-decimal view and makes the search fail as the database does under load, so the route's own log is what is tested; the button keeps focus while the browser answers (no `disabled`) and shows the spinner; zoom and locate keep their page order in the compact row (Tab follows what is seen).
   - Not changed, recorded: a visitor outside the map's bounds gets an empty view ("No perfect match") rather than a message; the 2-decimal view is in the link, so hosting access logs hold it (FR-012 allows 2 decimals; "nothing is stored" is true of the position); FR-012's "near me anchor" is a view around the visitor, with no distance order from the point (a departure the owner may decide); the landing's allowed and refused paths share Explore's code and are tested there.
+  - **Framing (found by the e2e, 2026-11-15):** with Use my location the right-hand control column is taller, and at 390 portrait it reached the Liège marker (axe target-size): markers are now framed left of the whole column (76px, as the prototype's `visibleBox`), except on compact phones, where the controls join the switch row and the old 64px stays (wider there merged D06 into a cluster at 360). e2e: the map, landing, phone-shell, map-select, map-results, landscape, Explore, locate and profile specs at every width (511 passed) and again at the phone widths and WebKit (113 passed, 0 failed).

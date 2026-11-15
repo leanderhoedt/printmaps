@@ -85,16 +85,20 @@ const CLUSTER_RADIUS = 52
  * In the phone shell (ticket 28) the results sheet covers the bottom at half (`sheet` px), the controls ride its edge and
  * the Map | List switch sits top left: the view is the map above the sheet at half, whatever its snap.
  */
-const paddingFor = (narrow: boolean, sheet = 0, land = false) =>
+// Right of the framing: the control column (10px margin, 44px buttons: zoom and, ticket 27, Use my location) and half a
+// marker's body (14px) with air, as the prototype's `visibleBox` keeps markers left of the column.
+const COLUMN = 76
+const paddingFor = (narrow: boolean, sheet = 0, land = false, compact = false) =>
   land
     ? // The landscape panel (ticket 34), as the D-031 prototype frames it: below the switch row (54px) with a marker's
       // body (28px) and air (8px), left of the zoom, above the credit.
-      { top: 90, right: 64, bottom: 52, left: 16 }
+      { top: 90, right: COLUMN, bottom: 52, left: 16 }
     : sheet
-      ? { top: 100, right: 64, bottom: sheet + 48, left: 40 } // the switch row, and a marker's body above its point
+      ? // The switch row, and a marker's body above its point; on compact phones the controls join that row (§3a).
+        { top: 100, right: compact ? 64 : COLUMN, bottom: sheet + 48, left: 40 }
       : narrow
-        ? { top: 40, right: 64, bottom: 136, left: 40 }
-        : { top: 104, right: 72, bottom: 48, left: 48 }
+        ? { top: 40, right: COLUMN, bottom: 136, left: 40 }
+        : { top: 104, right: COLUMN, bottom: 48, left: 48 }
 type Padding = ReturnType<typeof paddingFor>
 /** One finger pans in the phone shell, and in the landscape panel on a touch screen (§3a); elsewhere it scrolls the page. */
 const oneFinger = ({ sheet, land }: { sheet: number; land: boolean }) =>
@@ -330,7 +334,8 @@ export function AtlasMap({
       const land = root.closest("[data-land]") !== null
       // Landscape keeps the wide placements: zoom top right, the credit bottom right (as the D-031 prototype).
       const narrow = !land && (root.clientWidth < NARROW_MAP || sheet > 0)
-      const padding = paddingFor(narrow, sheet, land)
+      const compact = root.closest("[data-compact]") !== null
+      const padding = paddingFor(narrow, sheet, land, compact)
       padding.left += parseFloat(getComputedStyle(root).getPropertyValue(COVER_LEFT)) || 0
       return { sheet, land, narrow, padding }
     }
