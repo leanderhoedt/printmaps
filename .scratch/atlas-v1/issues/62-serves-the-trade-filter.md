@@ -1,7 +1,7 @@
 # 62: "Serves the trade" filter
 
 **Priority:** P0 · **Milestone:** B · Discoverable atlas · **Size:** S
-**Status:** ready-for-agent
+**Status:** needs-info
 **Blocked by:** 13 (Capability filters)
 **Sources:** FR-007 ("optionally trade-only") · COPY §5 (filter group "Serves the trade (as reported)") · spec §3 (client type) · SPEC-AUDIT A-18 · docs/brand/system/components.html (trade switch)
 
@@ -29,3 +29,4 @@
 
 ## Comments
 - **Hand-off from ticket 13 (Claude, 2026-11-07):** `facetOptionsOf` (`lib/discovery/facets.ts`) leaves client-type terms out; add the facet there, to `FACETS`/the link and `API_PARAMS`, and to `listing_matches` (migration 0010) with its own AND clause.
+- **Blocked (Claude, 2026-11-14):** the filter needs a `client_type` term ("Serves the trade"), and the taxonomy has none; a new term needs the owner's approval before it can be active (D-062, "Do not activate unapproved definitions automatically"). The proposed term and definition are row §6 of `docs/review/TAXONOMY-DECISIONS-2026-11-14.md`. Once approved: the term in `content/taxonomy/`, a `trade` search parameter (search_shops and /api/shops), the "Serves the trade (as reported)" switch beside In-house only, URL round-trip and count tests (S1).

@@ -45,3 +45,13 @@ then the production sync refuses the five active terms (ticket 03 stays blocked)
 | NL and FR aliases | In the files for most terms (for example `digitaal drukken`, `impression numérique`, `foliedruk`, `dorure`), **not searched**: each alias reaches search only when a named native print-trade reviewer signs it off (Q6, D-062; per alias, no redeploy). None is signed. | Name the reviewer (one for NL, one for FR, or one for both); Claude then records each sign-off in the files. |
 | English synonyms ("riso", "Risograph" as a make, "cut to shape", "foiling") | No `en` alias key exists; search reads English labels only. | Allow an `en` alias key, reviewed the same way (a named reviewer per alias). It matters most if you choose (b) for risograph. |
 | Brand names as aliases | None stored (Q6: no unapproved aliases). | Keep brand names out unless a reviewer approves one as the trade's usual word (as "Risograph" itself). |
+
+## 6. Client type for ticket 62 ("Serves the trade (as reported)")
+
+Ticket 62 filters by a reported client type. The taxonomy has the `client_type` kind but no term yet, so the filter
+needs one, approved like any other term (D-062: nothing unapproved goes public). `trade_print` (products, inactive) stays
+as it is: the owner ruled it a business model, not a print product (Q4).
+
+| Term | Kind | Label | Proposed definition | Filter label | Recommendation |
+|---|---|---|---|---|---|
+| `trade` | client_type | Serves the trade | "The shop reports that it prints for other printers, agencies and resellers, who sell the work on under their own name. As reported by the shop or its source; not checked by an editor unless its evidence label says so." | Serves the trade (as reported) (COPY §5) | Approve. Until then ticket 62 is blocked: Claude builds the switch, the search parameter and its tests once the term is approved, and the filter shows only while at least one published listing reports it. |

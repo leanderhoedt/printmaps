@@ -2462,3 +2462,25 @@ Content: the media queue's e2e (`tests/e2e/media.spec.ts`, an editor approves a 
 | Checks (2026-11-13, Claude, Node 24.14.1) | `media.spec.ts`: 22 passed (the owner's journey on every project, the queue on the ten width projects) |
 | Review | One reviewer: no finding above low; no interference between projects (each finds, approves and deletes only its own image). Lows left for a follow-up: assert the file is absent from the public area before approval (the integration test does), set up inside the `try`, the comment's "(Chrome)" |
 | Landed | By `but land t50-queue-widths --yes` after `but pull --check`; main `bc6011e` |
+
+## test-isolation
+
+Content: the owner's ruling of 2026-11-13: tests never modify the seeded admin's MFA factor or any seeded account's security fixtures. `tests/support/staff-session.ts`: `staffSession` refuses a step-up for a seeded id (`c0000000-…`) and never takes over a factor other than a test's own; `staffUser`, `staffAccount` and `removeStaffAccounts` give each file accounts of its own (swept after a day if a run dies); `runPrefix`. Sixteen files moved to their own accounts (staff MFA with its own editor, stranger and admin; authorization with a never-used id for refused writes; proxy-unavailable). Regression test `tests/integration/test-fixtures.test.ts`.
+
+| Field | Value |
+|---|---|
+| Commits | `84d6619`, `1c4e561`, `1819f8e` |
+| Checks (2026-11-13, Claude, Node 24.14.1) | `pnpm test:integration` passed after each round (364 passed, 37 files, with D-068 on top); `pnpm test:db` PASS; `pnpm test` 447 passed; lint, typecheck, format 0 |
+| Review | Two rounds; fixed: staff-mfa's admin with its own sealed factor, proxy-unavailable's cleanup in a finally. Noted, not changed: local databases keep leftovers from runs before the fix (sessions and step-ups on the seeded admin and stranger), reported to the owner; one intermittent staff-mfa "code works once" failure seen before this lane (clock skew suspected) |
+| Landed | By `but land test-isolation --yes` after `but pull --check`; main `1819f8e` |
+
+## privacy-removal-lock
+
+Content: D-068 (owner, 2026-11-13): an approved privacy removal is not restorable by an ordinary restore. Migration 0038: `privacy_removals` (kept apart from the request), `privacy_lock`, the status change, merge, report decision and import wrappers that respect it, `review_republication` (an admin's documented review, 20–1000 characters, never naming an erased value), `listing_privacy_state`; the admin listing page's lock notice and review form; FR-052.8, docs/05, TEST-SEAMS and RETENTION updated.
+
+| Field | Value |
+|---|---|
+| Commits | `f6005b4`, `ac1b1fe`, `9d13c0e`, `6a9e2f7` |
+| Checks (2026-11-14, Claude, Node 24.14.1) | `pnpm test:integration` 364 passed (37 files); `privacy-lock.test.ts` 10 passed; `pnpm test:db` PASS; `pnpm test` 447 passed; lint, typecheck, format 0; e2e `removal-publishing.spec.ts` passed |
+| Review | Two rounds, every critical and high fixed (removals kept beyond a forgotten owner, merges into or from a locked listing refused, a review's reason scrubbed if a value is erased later). Open for the owner: nominations and import rows marked "a different business" can bring a removed business back without the admin's review (M1/L-a); `release_membership` still auto-rejects a pending removal request (L5, older) |
+| Landed | By `but land privacy-removal-lock --yes` after `but pull --check`; main `6a9e2f7` |
