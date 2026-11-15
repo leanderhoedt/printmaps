@@ -46,7 +46,7 @@
   },
   "removalReceived": {
     "subject": "We received your request about {shop}",
-    "body": "Thank you. An editor will check your request about the listing of {shop} and email you the decision within a month of receiving it."
+    "body": "Thank you. An editor will check your request about the listing of {shop} and email you the decision."
   },
   "removalApproved": {
     "subject": "Your request about {shop}",

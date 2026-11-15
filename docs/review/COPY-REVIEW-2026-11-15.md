@@ -8,8 +8,10 @@ in the code now; the others wait for you.
 
 | Where | Before | After | Why |
 |---|---|---|---|
-| Removal request received (page and email, ticket 47) | "An editor will check it within a month, usually much sooner, and email you the decision." | "An editor will check it and email you the decision within a month of receiving it." | "Usually much sooner" is a time promise nothing measures. The one month is the legal response time (GDPR Art. 12(3)); counsel confirms the extension wording (row L-1 below). |
-| The removal page's "when" | "An editor checks every request within a month, usually much sooner, and can hide the listing at once while deciding." | "An editor checks every request and replies within a month of receiving it, and can hide the listing at once while deciding." | As above. "At once" is accurate: an editor's hide is immediate (ticket 47). |
+| Removal request received (page and email, ticket 47) | "An editor will check it within a month, usually much sooner, and email you the decision." | "An editor will check it and email you the decision." | No completion time is promised (D-073: "never promised completion times or legal deadlines"). "Usually much sooner" was a promise nothing measures; "within a month" would promise the GDPR Art. 12(3) limit to every request, and leaves out that the law allows an extension. The deadline is tracked by the team (FRESHNESS.md); whether and how to state it is counsel's (L-1). |
+| The removal page's "when" | "An editor checks every request within a month, usually much sooner, and can hide the listing at once while deciding." | "An editor checks every request, can hide the listing at once while deciding, and emails you the decision." | As above. "At once" is accurate: an editor's hide is immediate (ticket 47). |
+
+The superseded intermediate wording ("…within a month of receiving it") never landed. PR-1 in COPY-OWNER-APPROVAL-2026-11-10.md quotes the older wording; this table supersedes it.
 
 ## For your approval (exact wording)
 
@@ -32,11 +34,12 @@ in the code now; the others wait for you.
 - **Verified capabilities:** the methodology page says "We never show a bare 'verified' mark"; profiles show evidence
   labels only.
 - **Coverage:** "We're starting in Belgium. Help us map what we're missing." makes no completeness claim.
-- **PREPTA:** the maker credit and press page describe PREPTA as the maker only; no PREPTA feature is promised.
+- **PREPTA:** the maker credit and press page describe PREPTA as the maker only. The one PREPTA feature named is the
+  owner dashboard's "Free artwork check by PREPTA" panel, approved by the owner (D-050, COPY §9).
 
 ## Legal (counsel)
 
 | # | Item |
 |---|---|
-| L-1 | The one-month response wording and when an extension is announced (GDPR Art. 12(3)). |
+| L-1 | Whether the removal and privacy pages and the receipt mail should state the GDPR Art. 12(3) response limit (one month, extendable by two with notice), and in what words. Until counsel decides, no time is stated. |
 | L-2 | The privacy page's statement on backups and their retention, once hosting is chosen. |
