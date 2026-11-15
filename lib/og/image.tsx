@@ -375,38 +375,49 @@ export async function shopCard(shop: ShopProfile) {
   )
 }
 
-/** What a city or capability page's preview says (ticket 42): the page's own eyebrow, title and count line. */
+/**
+ * What a city or capability page's preview says (ticket 42): the page's own eyebrow, title and count line, and the demo
+ * stamp when demo mode is on or a counted listing is a demo one.
+ */
 export type ListCardText = { eyebrow: string; title: string; count: string; demo: boolean }
 
 /** A city page's preview text; `total` is its list's (placeShops), so the image and the page say the same number. */
-export function placeCardText(place: string, total: number): ListCardText {
+export function placeCardText(place: string, total: number, demo = false): ListCardText {
   const m = messages.places
   return {
     eyebrow: m.eyebrow,
     title: format(m.title, { place }),
     count: format(total === 1 ? m.countOne : m.countMany, { n: total, place }),
-    demo: isDemoMode(process.env.DEMO_MODE),
+    demo: demo || isDemoMode(process.env.DEMO_MODE),
   }
 }
 
 /** A capability page's preview text; `total` is its list's (capabilityShops). */
-export function capabilityCardText(term: Capability, total: number): ListCardText {
+export function capabilityCardText(term: Capability, total: number, demo = false): ListCardText {
   const m = messages.capabilities
   return {
     eyebrow: term.kind === "process" ? m.process : m.finishing,
     title: format(m.title, { capability: term.label }),
     count: total ? format(total === 1 ? m.countOne : m.countMany, { n: total }) : m.none,
-    demo: isDemoMode(process.env.DEMO_MODE),
+    demo: demo || isDemoMode(process.env.DEMO_MODE),
   }
 }
 
 /**
  * A city or capability page's preview: the ink card of the approved city design (og-city), on the same ground as the
- * others. The title shrinks with its length and takes at most 150px (two lines, three at the smallest size).
+ * others. The title takes the largest size at which it fits two lines (titleFit); two lines are all it ever shows.
  */
+export function titleFit(title: string) {
+  // Space Grotesk 700 sets about 0.55em a character; words wrap, so this errs towards the smaller size.
+  const sizes = [74, 60, 48, 40]
+  return (
+    sizes.find((size) => Math.ceil(title.length / Math.floor(INNER / (0.55 * size))) <= 2) ?? 40
+  )
+}
+
 export async function listCard(text: ListCardText) {
   const { colours, marks } = await load()
-  const size = text.title.length <= 24 ? 74 : text.title.length <= 40 ? 60 : 48
+  const size = titleFit(text.title)
   return (
     <Frame colours={colours} card={colours.ink}>
       <div style={{ ...mono, ...oneLine, fontSize: 18, color: colours.paper, flexShrink: 0 }}>
@@ -419,7 +430,7 @@ export async function listCard(text: ListCardText) {
           fontSize: size,
           lineHeight: 1,
           letterSpacing: -1,
-          maxHeight: 150,
+          maxHeight: 2 * size, // exactly two lines, never part of a third
           overflow: "hidden",
           wordBreak: "break-word",
           color: colours.paper,

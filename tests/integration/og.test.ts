@@ -2,9 +2,10 @@ import { afterAll, describe, expect, it, vi } from "vitest"
 
 vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }))
 
-const { capabilityCardText, placeCardText, shopCardText } = await import("../../lib/og/image")
-const { activeCapability, capabilityShops } = await import("../../lib/capabilities")
-const { placeShops } = await import("../../lib/place-pages")
+const { capabilityCardText, placeCardText, shopCardText, titleFit } =
+  await import("../../lib/og/image")
+const { activeCapability } = await import("../../lib/capabilities")
+const { capabilityShops, placeShops } = await import("../../lib/discovery/search")
 const { getPublishedShop } = await import("../../lib/shops/profile")
 const { testDb } = await import("../support/db")
 
@@ -81,5 +82,23 @@ describe("a city's and a capability's link preview", () => {
       count: `${total} shops listed with it`,
     })
     expect(capabilityCardText(term, 0).count).toBe("No published shop is listed with it yet.")
+  })
+})
+
+describe("a list preview's title", () => {
+  it("takes the largest size at which it fits two lines", () => {
+    const lines = (title: string, size: number) =>
+      Math.ceil(title.length / Math.floor(516 / (0.55 * size)))
+    for (const title of [
+      "Print shops in Ghent",
+      "Saddle stitching print shops",
+      "Print shops in Sint-Martens-Latem",
+      "Print shops in Sint-Lievens-Houtem-Vlierzele-Bambrugge",
+    ]) {
+      const size = titleFit(title)
+      expect(size === 40 || lines(title, size) <= 2, title).toBe(true)
+    }
+    expect(titleFit("Print shops in Ghent")).toBe(74)
+    expect(titleFit("Saddle stitching print shops")).toBeLessThan(74)
   })
 })

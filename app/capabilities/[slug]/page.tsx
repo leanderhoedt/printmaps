@@ -6,12 +6,12 @@ import { ListedShops } from "@/components/discovery/listed-shops"
 import {
   activeCapability,
   capabilityCounts,
-  capabilityShops,
   capabilityIndexable,
   definitionApproved,
 } from "@/lib/capabilities"
 import { isDemoMode } from "@/lib/demo-mode"
 import { exploreHref } from "@/lib/discovery/query"
+import { capabilityShops } from "@/lib/discovery/search"
 import { format, messages } from "@/lib/messages"
 import { NOT_FOR_INDEX } from "@/lib/seo"
 import { jsonLdScript, shopListJsonLd } from "@/lib/shops/json-ld"

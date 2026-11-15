@@ -4,7 +4,6 @@ import { readdir } from "node:fs/promises"
 import { join } from "node:path"
 
 import { publicDb } from "@/lib/db/pool"
-import { searchShops } from "@/lib/discovery/search"
 import { placeIndexable, placeIntro } from "@/lib/place-intros"
 import { normalize, placeNames, placePath, type PlaceNames } from "@/lib/places"
 
@@ -36,10 +35,6 @@ export async function findPlacePage(country: string, city: string): Promise<Plac
       }
     : null
 }
-
-/** A place page's list: its own published shops, ranked as Explore ranks them. Its preview counts the same (ticket 42). */
-export const placeShops = (slug: string) =>
-  searchShops({ place: slug, radiusKm: 0, sort: "relevance", pageSize: 50 })
 
 /** A path segment as a name: "gent", "sint-niklaas", "li%C3%A8ge" → "gent", "sint niklaas", "liege". */
 const normalizeName = (segment: string) => {

@@ -3,6 +3,7 @@ import "server-only"
 import { cacheLife, cacheTag } from "next/cache"
 
 import { publicDb } from "@/lib/db/pool"
+import type { Capability } from "@/lib/capabilities"
 import type { Enum } from "@/lib/db/types"
 import { readGazetteer } from "@/lib/gazetteer"
 import type { PlaceNames } from "@/lib/places"
@@ -278,3 +279,16 @@ export async function viewCityLevel(search: Search): Promise<LeftOut[]> {
     throw new Error(`View counts failed: ${error instanceof Error ? error.message : error}`)
   }
 }
+
+/** A place page's list: its own published shops, ranked as Explore ranks them. Its preview counts the same (ticket 42). */
+export const placeShops = (slug: string) =>
+  searchShops({ place: slug, radiusKm: 0, sort: "relevance", pageSize: 50 })
+
+/** A capability page's list: the published shops that list the term, by name (FR-011). Its preview counts the same. */
+export const capabilityShops = (term: Capability) =>
+  searchShops({
+    radiusKm: null,
+    sort: "relevance",
+    pageSize: 50,
+    terms: { [term.kind]: [term.id] },
+  })
