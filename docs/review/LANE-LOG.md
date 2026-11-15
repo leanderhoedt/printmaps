@@ -2575,7 +2575,9 @@ Content: tests that fail the MapLibre chunk through a route remove it at their e
 
 ## Wave of 2026-11-15 (afternoon): full regression, then the lanes below
 
-**Full E2E (Node 24.14.1, 1 worker, the workspace with every lane of the wave applied):** 1413 passed, 7 failed, 1132 skipped by the projects' own guards, 14 not run (the publishing project, which depends on a clean run); exit 1. Of the 7: 6 were the database's 2-second statement timeouts in bursts ("Something went wrong on our side": map-results ×3, map-select, explore without JavaScript, add-shop), on a machine with an orphaned PREPTA ghostscript process using a core (left alone, as instructed); 1 was the 844×340 wheel check (ticket 97). The publishing project afterwards: 14 of 14. **Not a clean full regression**; after it, the changed areas were rerun (below), not the whole suite.
+**Full E2E (Node 24.14.1, 1 worker, the workspace with every lane of the wave applied):** 1413 passed, 7 failed, 1132 skipped by the projects' own guards, 14 not run (the publishing project, which depends on a clean run); exit 1. Of the 7: 6 were the database's 2-second statement timeouts in bursts ("Something went wrong on our side": map-results ×3, map-select, explore without JavaScript, add-shop), on a machine with an orphaned PREPTA ghostscript process using a core (left alone, as the owner instructed); 1 was the 844×340 wheel check (ticket 97). The publishing project afterwards: 14 of 14. **Not a clean full regression**; after it, the changed areas were rerun (below), not the whole suite.
+
+**`but pull --check` for the lanes below:** run before the first land of the wave ("Up to date"), and again before the records stack and the d068/t53 stack; the target is local (`gb-local/main`, no forge remote), so between those checks main moved only by these lands, each reconciled onto it by `but land`.
 
 ## copy-promises-1115
 

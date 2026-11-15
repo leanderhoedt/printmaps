@@ -161,7 +161,7 @@ Still yours, with the text as it stands (no change made). Every row of this list
 
 | Row | Text now | Decision needed |
 |---|---|---|
-| F-2 (approved, D-025) | "The shop can add rights-cleared photos after claiming. We never use stock or invented shop photography." | Backed: rights-cleared uploads (ticket 50) and approved images on profiles (ticket 54, main `c656a37`); share outputs since ticket 63 (main `8c774f8e`). Keep (true once 50 and 54 land), or soften now to "…will be able to add…" |
+| F-2 (approved, D-025) | "The shop can add rights-cleared photos after claiming. We never use stock or invented shop photography." | Backed: rights-cleared uploads (ticket 50) and approved images on profiles (ticket 54, main `c656a37`); share outputs since ticket 63 (main `8c774f8e`). Keep. |
 | PR-1 | "An editor checks every request within a month, usually much sooner, …" | A time promise; GDPR's one month allows an extension. Counsel (D-010) **Superseded 2026-11-15:** the time promise is removed (main `30beefc1`; COPY-REVIEW-2026-11-15). |
 | PR-3, PR-4 (as changed) | the corrected mails above | Whether hiding meets an erasure request, and the backup window, are counsel's (D-010) |
 | P-6 | (missing) whether PREPTA can see what buyers search | Your wording; counsel should read it |
