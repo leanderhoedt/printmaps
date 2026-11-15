@@ -125,8 +125,9 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   const anchor = places.find((p) => p.slug === parsed.query.place)
   const search = searchFor(parsed.query, facets)
   // Ticket 13: the filters as applied pills, each with a link that removes it; the rest of the search stays.
-  const { place, q, match, within, sort, pageSize, bbox } = parsed.query
-  const unfiltered = { place, q, match, within, sort, pageSize, bbox } // the text and the view stay (tickets 12, 20)
+  const { place, q, match, within, sort, pageSize, bbox, near } = parsed.query
+  // The text and the view stay (tickets 12, 20), and a near-me view stays one (ticket 27).
+  const unfiltered = { place, q, match, within, sort, pageSize, bbox, near }
   const pills = [
     ...FILTER_KEYS.flatMap((key) =>
       (parsed.query[key] ?? []).map((id) => ({
@@ -208,18 +209,23 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   }
   // ADR-0005 §5: city-level listings a view leaves out are never dropped silently. Each place's note links to the view
   // that counts it again; the status line reads the notes out with the count.
+  // Ticket 27 (D-071): the near-me scope, said plainly, with a way to widen it (the view doubled about its centre, while
+  // doubling still widens it: the widest view has no link).
+  const nearLabel =
+    view && near && format(m.nearYou, { km: Math.max(1, Math.round(boxWidthKm(view))) })
+  const nearWider = view && scaleBox(view, 2)
+  const nearWidens = Boolean(view && nearWider && nearWider.some((v, i) => v !== view[i]))
   const notes = view
     ? [
-        // Ticket 27 (D-071): the near-me scope, said plainly, with a way to widen it (the view doubled about its centre).
-        ...(parsed.query.near
+        ...(nearLabel
           ? [
               {
                 key: "near",
-                before: format(m.nearYou, { km: Math.max(1, Math.round(boxWidthKm(view))) }),
+                before: nearLabel,
                 after: "",
-                link: m.nearWiden,
-                href: exploreHref({ ...parsed.query, cursor: undefined, bbox: scaleBox(view, 2) }),
-                text: `${format(m.nearYou, { km: Math.max(1, Math.round(boxWidthKm(view))) })}${m.nearWiden}`,
+                link: nearWidens ? m.nearWiden : "",
+                href: exploreHref({ ...parsed.query, cursor: undefined, bbox: nearWider! }),
+                text: nearWidens ? `${nearLabel}${m.nearWiden}` : nearLabel,
               },
             ]
           : []),
@@ -458,9 +464,11 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                     {notes.map((note) => (
                       <p key={note.key} className="mt-1 t-caption">
                         {note.before}
-                        <Link href={note.href} className={cn("text-link", underlineLink)}>
-                          {note.link}
-                        </Link>
+                        {note.link ? (
+                          <Link href={note.href} className={cn("text-link", underlineLink)}>
+                            {note.link}
+                          </Link>
+                        ) : null}
                         {note.after}
                       </p>
                     ))}

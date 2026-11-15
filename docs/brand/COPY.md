@@ -60,6 +60,7 @@ Within 3 seconds a visitor must know: **you can find print shops here, by place 
 | Follow map | Update results when the map moves |
 | Approximate distance (city-level listing, D-028) | ≈ {km} km · approximate (city-level location) |
 | Locate button | Use my location (asks permission; nothing is stored) · refused or unavailable: "Your location isn’t available. Type a city or postal code instead." *(Claude's draft, ticket 27; the owner may change it)* |
+| Near-me scope *(Claude's draft, D-071; the owner may change it)* | Above the results of a view made by **Use my location**: "Near you: a view about {km} km across, around your approximate position (rounded to about 1 km). " followed by the link **Widen the search** (the view doubled; absent at the widest view) |
 | Zero results | **No perfect match.** Try fewer filters, or suggest a printer we've missed. [Clear filters] [Add a shop] |
 | Empty view (shops match, none in the visible map) | **No shops in this view** [Zoom out] [Show all {n}] |
 | View switch | Group label "Show results as": **Map** · **List** |

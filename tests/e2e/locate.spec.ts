@@ -81,6 +81,12 @@ test(
     await main.getByRole("link", { name: "Widen the search" }).click()
     await expect(page).toHaveURL(/bbox=3\.63%2C50\.99%2C3\.83%2C51\.11/)
     await expect(main.getByText(/^Near you: a view about 14 km across/)).toBeVisible()
+    // Filters come and go; the view stays a near-me view, labelled (Clear all keeps the view, as it keeps the text).
+    await page.goto(`${page.url()}&inHouse=1`)
+    await main.getByRole("link", { name: "Clear all" }).click()
+    await expect(page).toHaveURL(/near=1/)
+    expect(new URL(page.url()).searchParams.get("inHouse")).toBeNull()
+    await expect(main.getByText(/^Near you: a view about 14 km across/)).toBeVisible()
   },
 )
 

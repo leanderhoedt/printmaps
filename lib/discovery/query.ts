@@ -69,15 +69,12 @@ export function readBox(text: string): Box | null {
   return valid ? [west, south, east, north] : null
 }
 
-/** About how many km² a box covers (equirectangular at its middle latitude: close enough at city scale). */
 /** A view's width in km, along its middle latitude (ticket 27: the near-me scope as people read it). */
 export const boxWidthKm = ([west, south, east, north]: Box) =>
   (east - west) * 111.32 * Math.cos((((south + north) / 2) * Math.PI) / 180)
 
-export function boxKm2([west, south, east, north]: Box) {
-  const middle = (((south + north) / 2) * Math.PI) / 180
-  return (east - west) * 111.32 * Math.cos(middle) * (north - south) * 111.2
-}
+/** About how many km² a box covers (equirectangular at its middle latitude: close enough at city scale). */
+export const boxKm2 = (box: Box) => boxWidthKm(box) * (box[3] - box[1]) * 111.2
 
 /**
  * The same view zoomed out by `factor` about its centre, kept inside the world and MAX_BOX_DEG2, rounded outward so the
