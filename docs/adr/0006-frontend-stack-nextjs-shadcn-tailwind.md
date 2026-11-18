@@ -92,7 +92,7 @@ The rows are the owner's. The right column is what the lane verified.
 
 | Layer | Owner's requirement | Verified (2026-10-30) |
 |---|---|---|
-| Framework | Next.js App Router, the sole application framework | next 16.4.3 (Turbopack) |
+| Framework | Next.js App Router, the sole application framework | next 16.4.5 (Turbopack); 16.4.3 until 2026-11-18 (security patch, below) |
 | UI language | React + strict TypeScript, all application components | react 19.3.0, typescript 5.9.3, `strict`, `allowJs: false` |
 | Styling | Tailwind CSS v4, a verified compatible setup | tailwindcss 4.3.3 + `@tailwindcss/turbopack` (see choice 1) |
 | Components | shadcn/ui, official CLI, source kept in the repo | shadcn 4.23.0, `components.json`, 13 components |
@@ -160,3 +160,5 @@ No FR text changes. Constrains the implementation of FR-001–004 (landing, navi
 
 ## Approval and revisit
 The stack and rules were accepted by the project owner on 2026-10-30. Claude's implementation choices await the owner's review. Revisit on a Next.js, Tailwind or shadcn major release, a Node LTS change, a failing token-parity, hygiene or axe check that points at the stack rather than the code, or a specialised feature that shadcn/Radix cannot cover.
+
+**Amendment 2026-11-18 (security patch, Claude, ticket 64):** next and eslint-config-next 16.4.3 → 16.4.5. `pnpm audit` listed GHSA-mfr8-8qww-v76h and GHSA-vc7v-qv4w-wrv8 (moderate: cache leaks across root params in `use cache`; fixed in 16.4.5, released 2026-11-03), and `next build` refused to run on 16.4.3. A patch release in the same minor line; the stack is unchanged.
