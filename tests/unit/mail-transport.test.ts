@@ -33,6 +33,21 @@ describe("SMTP settings", () => {
     expect(smtpOptions({ ...base, host: "smtp.example.org" }).auth).toBeUndefined()
   })
 
+  it("reports a real send failure with its code, never the address", async () => {
+    const lines: string[] = []
+    vi.spyOn(console, "error").mockImplementation((line: string) => void lines.push(line))
+    const env = { SMTP_HOST: "127.0.0.1", SMTP_PORT: "9", MAIL_FROM: "atlas@localhost" }
+    const result = await mailTransport(env).send({
+      to: "someone@example.be",
+      subject: "s",
+      text: "t",
+    })
+    expect(result.ok).toBe(false)
+    expect(JSON.parse(lines[0]!)).toMatchObject({ event: "mail_failed" })
+    expect(JSON.parse(lines[0]!).reason).toMatch(/^SMTP E[A-Z]+/)
+    expect(lines.join("")).not.toContain("someone")
+  })
+
   it("sends nothing without SMTP_HOST and MAIL_FROM, and reports the failure without the address", async () => {
     const lines: string[] = []
     vi.spyOn(console, "error").mockImplementation((line: string) => void lines.push(line))

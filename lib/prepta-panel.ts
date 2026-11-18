@@ -13,7 +13,7 @@ export async function ownerPanelClaim(): Promise<ApprovedText | null> {
   } catch (error) {
     report({
       event: "prepta_panel_unreadable",
-      detail: error instanceof Error ? error.message : String(error),
+      error,
     })
     return null
   }

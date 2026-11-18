@@ -20,5 +20,5 @@ export async function auditAccount(
       "insert into public.audit_events (actor, action, subject_user, details) values ($1, $2, $3, $4)",
       [userId, action, userId, details],
     )
-    .catch((error: Error) => report({ event: "audit_not_written", action, detail: error.message }))
+    .catch((error: Error) => report({ event: "audit_not_written", action, error }))
 }

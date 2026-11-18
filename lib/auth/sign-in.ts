@@ -72,7 +72,7 @@ export async function requestSignInLink(
   try {
     token = await issueLinkToken(deps.auth, email)
   } catch (error) {
-    return failed("link", error instanceof Error ? error.message : undefined)
+    return failed("link", error instanceof Error ? error.name : undefined) // never the message: it can echo the address
   }
   callback.searchParams.set("token", token)
   callback.searchParams.set("email", email) // shown on the confirm page, and checked against the verified user

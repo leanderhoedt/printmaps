@@ -27,6 +27,15 @@ const VALID = {
 describe("deploymentEnvProblems", () => {
   it("passes a complete deployment environment, and any local one", () => {
     expect(deploymentEnvProblems(VALID)).toEqual([])
+    // A provider that needs no SMTP login (an allow-listed relay), on the default port.
+    expect(
+      deploymentEnvProblems({
+        ...VALID,
+        SMTP_USER: undefined,
+        SMTP_PASSWORD: undefined,
+        SMTP_PORT: undefined,
+      }),
+    ).toEqual([])
     expect(deploymentEnvProblems({ NEXT_PUBLIC_SITE_URL: "http://localhost:3000" })).toEqual([])
     // PDF claim evidence stays possible locally (the scanner profile), never in a deployment (below).
     expect(

@@ -119,7 +119,7 @@ export async function ownerAccess(
     if ((error as { code?: string }).code === "42501") return "signed_out"
     report({
       event: "owner_check_failed",
-      detail: error instanceof Error ? error.message : String(error),
+      error,
     })
     return "unavailable"
   }

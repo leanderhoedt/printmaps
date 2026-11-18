@@ -283,18 +283,20 @@ owner.
 operational event of the server (sign-in, mail, staff checks, audit, store, scanner, retention, searches, Proxy's
 checks, the database pools) goes out as one redacted JSON line on stderr with a stable `event` name (e-mail, phone,
 IP, tokens, credentials, database URLs, query strings removed; names and postal addresses are not detected, so code
-must not put them in messages). A provider's client is added in `report()` once chosen; until then the host's log
-stream carries the lines. Next.js also prints a captured error itself in production; the provider's log drain must
-apply the same rule. Only `app/error.tsx` logs in the browser.
+must not put them in messages; a caught error is reported by its name, code and kind only, never its message). A
+provider's client is added in `report()` once chosen; until then the host's log stream carries the lines. Next.js also
+prints a captured error itself in production; the provider's log drain must apply the same rule. The retention job's
+counts are an info line on stdout. In the browser only `app/error.tsx` and the map's first street-tile failure log, to
+the browser console.
 
 Rule for every log line and alert: no email address, IP address, token, session id, sign-in link or file content.
 
 | Signal | Event (`event` field) | Alert when | Level |
 |---|---|---|---|
 | Route errors | `request_error` (instrumentation.ts); 5xx in the host's logs | 5xx rate above normal **[owner: threshold]** | S2 |
-| Database unreachable or slow | `proxy_check_failed` (Proxy's 503), `db_client_error` (a pool's idle connection failed), `db_slow` (warning: a statement over 500 ms, with its role and duration), `search_failed`; the pools give up after 2 s (`lib/db/pool.ts`); Neon's monitoring | Any burst of 503s or `db_client_error`; `db_slow` above normal; Neon latency or connection limits | S2 |
+| Database unreachable or slow | `proxy_check_failed` (Proxy's 503), `db_client_error` (a pool's idle connection failed), `db_slow` (warning: a statement on any pooled connection over 500 ms from send to answer, with its role and duration), `search_failed`; the pools give up after 2 s (`lib/db/pool.ts`); Neon's monitoring | Any burst of 503s or `db_client_error`; `db_slow` above normal; Neon latency or connection limits | S2 |
 | Auth errors | `sign_in_link_not_sent`, `staff_check_failed` (and `/admin` 503, D-046), `audit_not_written`, `owner_check_failed` | Any staff check failure; sign-in failures above normal | S2 |
-| Failed mails | `mail_failed` (every failed send, with the SMTP error code only), `sign_in_link_not_sent`, `nomination_receipt_not_sent`, `report_receipt_not_sent`; the provider's bounces and complaints (DP-29) | Any run of failures; bounce rate above normal | S2 |
+| Failed mails | `mail_failed` (every failed send, with nodemailer's code and the SMTP reply code: 4xx temporary, 5xx permanent), `sign_in_link_not_sent`, `nomination_receipt_not_sent`, `report_receipt_not_sent`; the provider's bounces and complaints (DP-29) | Any run of failures; bounce rate above normal | S2 |
 | Tiles | Not seen by the server: the browser logs the first failure once. The tile Worker's 5xx and CPU time, and an uptime check of `/<archive>/health` (MAP-TILES.md step 7), are the signals (ticket 22) | Health check failing; Worker 5xx | S3 |
 | Retention job | the info line `retention_purge` with its counts (stdout), `retention_purge_failed` (with the part) | A failure; no `retention_purge` line for more than 2 hours | S2 |
 | Malware scanner | `claim_document_scan_failed`, `claim_document_infected` (warning; review it) | Any scan failure; any refusal | S2 |

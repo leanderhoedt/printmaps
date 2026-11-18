@@ -1,4 +1,4 @@
-import { isDemoMode, isLocal } from "./demo-mode"
+import { isDemoMode, isLocal, isLocalHost } from "./demo-mode"
 
 /*
  * Ticket 66 (production readiness): what a deployment's build and server refuse to start without. next.config.ts calls
@@ -74,7 +74,7 @@ export function deploymentEnvProblems(env: Env): string[] {
       "MEDIA_DIR is a local disk store; a deployment uses MEDIA_STORE=r2 or no media store.",
     )
   // Ticket 66: sign-in links and notices go by mail, through the provider's SMTP over TLS (lib/mail/transport.ts).
-  if (!env.SMTP_HOST || isLocal(`smtp://${env.SMTP_HOST}`))
+  if (!env.SMTP_HOST || isLocalHost(env.SMTP_HOST))
     problems.push(
       "SMTP_HOST must be the mail provider's host (sign-in links and notices go by mail).",
     )

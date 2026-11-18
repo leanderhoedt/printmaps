@@ -63,7 +63,7 @@ export async function readStaffSession(
     report({
       event: "staff_check_failed",
       step: "session",
-      detail: error instanceof Error ? error.message : String(error),
+      error,
     })
     return UNAVAILABLE
   }
@@ -106,7 +106,7 @@ export async function readStaffSession(
     report({
       event: "staff_check_failed",
       step: "staff tables",
-      detail: error instanceof Error ? error.message : String(error),
+      error,
     })
     return {
       ...UNAVAILABLE,

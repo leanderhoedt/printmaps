@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
     report({
       event: "retention_purge_failed",
       part: "all",
-      detail: error instanceof Error ? error.message : String(error),
+      error,
     })
     return answer({ error: "unavailable" }, 503)
   }

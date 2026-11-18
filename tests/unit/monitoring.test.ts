@@ -77,3 +77,29 @@ describe("monitoring redaction", () => {
     expect(() => report({ event: "loop", loop })).not.toThrow()
   })
 })
+
+describe("a caught error in a report", () => {
+  it("leaves only its name, code and kind, never its message", async () => {
+    const lines: string[] = []
+    const spy = vi
+      .spyOn(console, "error")
+      .mockImplementation((line: string) => void lines.push(line))
+    const pgError = Object.assign(
+      new Error("Postal code 9000 is not in Gent, latitude 51.05, longitude 3.72"),
+      {
+        code: "P0001",
+      },
+    )
+    report({ event: "owner_proposal_not_saved", error: pgError })
+    report({ event: "search_failed", error: new Error("Search failed: Query read timeout") })
+    spy.mockRestore()
+    expect(JSON.parse(lines[0]!)).toMatchObject({
+      event: "owner_proposal_not_saved",
+      errorName: "Error",
+      errorCode: "P0001",
+      errorKind: "other",
+    })
+    expect(lines[0]).not.toMatch(/9000|Gent|51\.05|3\.72/)
+    expect(JSON.parse(lines[1]!)).toMatchObject({ errorKind: "timeout", errorCode: null })
+  })
+})

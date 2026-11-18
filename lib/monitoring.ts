@@ -1,7 +1,7 @@
 /*
- * Ticket 66: the monitoring adapter. Every server error Next.js captures goes out through it (instrumentation.ts) as one
- * JSON line on stderr; the app's other log lines move to it as a provider is chosen (ticket 66 note). One JSON line on
- * stderr (the hosting provider's log stream), with personal data redacted before it leaves the function: e-mail
+ * Ticket 66: the monitoring adapter. Every server error Next.js captures (instrumentation.ts) and every operational event
+ * of the server goes out through it as one JSON line on stderr (the hosting provider's log stream), with personal data
+ * redacted before it leaves the function: e-mail
  * addresses, phone numbers, IP addresses, tokens and secrets in text, the query string of any path (it can hold a
  * search or a rounded position), and every request header but a short allow-list. No monitoring service is chosen yet
  * (an owner decision, docs/operations/LAUNCH-CHECKLIST.md): a provider's client would be called here, after redaction.
@@ -63,11 +63,34 @@ export type MonitoringEvent = {
   /** What happened, as a short stable name: "request_error", "store_unavailable", "mail_failed", … */
   event: string
   level?: "error" | "warning"
+  /** A caught error: only its name, its code and a coarse kind are reported, never its message. */
+  error?: unknown
   [field: string]: unknown
 }
 
+/**
+ * What may leave about a caught error: its class name, its code (a Postgres SQLSTATE or a Node code), and whether it
+ * was a timeout or a lost connection. Never the message: a database message can echo a value (a postal code, a
+ * coordinate, a name) that redact() does not catch.
+ */
+export function errorFields(error: unknown) {
+  const { name, code } = (error ?? {}) as { name?: unknown; code?: unknown }
+  const message = error instanceof Error ? error.message : String(error)
+  const kind = /timeout|timed out/i.test(message)
+    ? "timeout"
+    : /terminated|ECONNREFUSED|ECONNRESET|connect/i.test(message)
+      ? "connection"
+      : "other"
+  return {
+    errorName: typeof name === "string" ? name : "unknown",
+    errorCode: typeof code === "string" || typeof code === "number" ? String(code) : null,
+    errorKind: kind,
+  }
+}
+
 /** Reports an event: redacted, one JSON line. Never throws. */
-export function report({ level = "error", ...fields }: MonitoringEvent) {
+export function report({ level = "error", error, ...rest }: MonitoringEvent) {
+  const fields = error === undefined ? rest : { ...rest, ...errorFields(error) }
   try {
     const clean = JSON.parse(
       JSON.stringify(fields, (_, value) => (typeof value === "string" ? redact(value) : value)),

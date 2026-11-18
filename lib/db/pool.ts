@@ -32,22 +32,31 @@ const SLOW_MS = 500
 
 /**
  * Ticket 66: the database's health to monitoring. An idle client's error (the server restarted, the network dropped)
- * is reported instead of crashing the process; a slow statement is reported with its pool's role and its duration,
- * never its text or its values. Promise-style queries only: a callback-style call passes through untouched.
+ * is reported instead of crashing the process. Every statement on every connection of the pool (the pool's own
+ * queries, a transaction's client, Better Auth's Kysely) is timed from send to answer, and one over SLOW_MS is reported
+ * with its pool's role and its duration, never its text or its values. A submittable (a cursor) passes through untimed.
  */
 function watch(pool: pg.Pool, role: PoolUrl) {
-  pool.on("error", (error) =>
-    report({ event: "db_client_error", role, code: (error as { code?: string }).code ?? "error" }),
-  )
-  const query = pool.query.bind(pool) as (...args: unknown[]) => Promise<unknown>
-  pool.query = ((...args: unknown[]) => {
-    if (typeof args.at(-1) === "function") return query(...args)
-    const started = performance.now()
-    return query(...args).finally(() => {
-      const ms = performance.now() - started
-      if (ms > SLOW_MS) report({ event: "db_slow", level: "warning", role, ms: Math.round(ms) })
-    })
-  }) as typeof pool.query
+  pool.on("error", (error) => report({ event: "db_client_error", role, error }))
+  pool.on("connect", (client) => {
+    const query = client.query.bind(client) as (...args: unknown[]) => unknown
+    client.query = ((...args: unknown[]) => {
+      if (typeof (args[0] as { submit?: unknown })?.submit === "function") return query(...args)
+      const started = performance.now()
+      const timed = () => {
+        const ms = performance.now() - started
+        if (ms > SLOW_MS) report({ event: "db_slow", level: "warning", role, ms: Math.round(ms) })
+      }
+      // The pool's own query() calls this with a callback; Kysely and transactions use the promise.
+      const callback = args.at(-1)
+      if (typeof callback === "function")
+        return query(
+          ...args.slice(0, -1),
+          (...result: unknown[]) => (timed(), (callback as (...r: unknown[]) => void)(...result)),
+        )
+      return (query(...args) as Promise<unknown>).finally(timed)
+    }) as typeof client.query
+  })
 }
 const pools = new Map<PoolUrl, pg.Pool>()
 

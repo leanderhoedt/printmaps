@@ -25,8 +25,9 @@ Every variable in `.env.example` (2026-11-15). "Never" means it must not be in t
 deployment's build needs `CONTACT_EMAIL` (`lib/contact.ts`) and an https tile source (`lib/map/basemap-config.ts`).
 **Since ticket 66 (`lib/deployment-env.ts`, tested):** a deployment's build or server also refuses a non-https site,
 databases without TLS or not three different roles, short secrets (Better Auth, abuse HMAC, cron), an MFA key that is not
-32 bytes, a missing Turnstile pair, operator-only settings, a disk media store, PDFs without a scanner, and any
-secret-looking `NEXT_PUBLIC_` variable. A local site URL skips these checks (development, CI and e2e builds).
+32 bytes, a missing Turnstile pair, operator-only settings, a disk media store, PDF claim evidence (until ticket 100),
+mail without a provider (`SMTP_HOST` missing or local, `MAIL_FROM` invalid, `SMTP_USER` without `SMTP_PASSWORD`), and
+any secret-looking `NEXT_PUBLIC_` variable. A local site URL skips these checks (development, CI and e2e builds).
 
 | ✓ | Variable | Production app | Secret | Provided by | Check |
 |---|---|---|---|---|---|
@@ -38,10 +39,10 @@ secret-looking `NEXT_PUBLIC_` variable. A local site URL skips these checks (dev
 | [ ] | `NEXT_PUBLIC_MAP_TILES_URL` | Required (or the style URL) | No (public) | Owner: tile host (D-057) | `https://tiles.<domain>/<archive>.json`. Setting it in production needs the owner's approval. |
 | [ ] | `NEXT_PUBLIC_MAP_STYLE_URL` | Empty | No (public) | Owner (DP-16) | Empty: D-057 chose the tiles URL. |
 | [ ] | `LOCAL_INBOX_URL` | **Never** | No | — | Unset. |
-| [ ] | `SMTP_HOST` | Required | No | Owner: provider (DP-29) | No code reads it yet: the SMTP transport is a ticket after DP-29. |
-| [ ] | `SMTP_PORT` | Required | No | Owner (DP-29) | As above. |
-| [ ] | `SMTP_USER` | Required | Yes | Owner (DP-29) | As above. |
-| [ ] | `SMTP_PASSWORD` | Required | Yes | Owner (DP-29) | As above. |
+| [ ] | `SMTP_HOST` | Required | No | Owner: provider (DP-29) | The provider's SMTP host; the build refuses none or a local one (ticket 66). |
+| [ ] | `SMTP_PORT` | Optional (587) | No | Owner (DP-29) | 587 (STARTTLS) or 465 (TLS); TLS is required either way. |
+| [ ] | `SMTP_USER` | With `SMTP_PASSWORD`, if the provider needs a login | Yes | Owner (DP-29) | The build refuses one without the other. |
+| [ ] | `SMTP_PASSWORD` | With `SMTP_USER` | Yes | Owner (DP-29) | As above. |
 | [ ] | `MAIL_FROM` | Required | No | Owner (DP-29, D-001) | An address on a domain with SPF, DKIM and DMARC (B4). |
 | [ ] | `ABUSE_HMAC_SECRET` | Required | Yes | Operator generates | A long random value, its own per environment. |
 | [ ] | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Required | No (public) | Owner: Cloudflare account | The widget allows the production hostname only. |
@@ -126,8 +127,8 @@ Blocked: no provider chosen. The SMTP transport is built and tested against the 
 `tests/integration/sign-in.test.ts` "MailTransport contract"); it has never sent through a real provider.
 
 1. The owner chooses the provider and creates SMTP credentials for the atlas only. On the preview, set `SMTP_HOST`,
-   `SMTP_PORT` (587 or 465), `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM` (a deployment build refuses without them,
-   and refuses a local host).
+   `SMTP_PORT` (587 or 465), `SMTP_USER` and `SMTP_PASSWORD` (if the provider needs a login) and `MAIL_FROM` (a
+   deployment build refuses a missing or local host and an invalid sender).
 2. Publish SPF, DKIM and DMARC records for the `MAIL_FROM` domain.
 3. Send a sign-in link to test mailboxes at two different mail providers **[owner: which]**.
 4. Read the received headers.
@@ -136,7 +137,8 @@ Blocked: no provider chosen. The SMTP transport is built and tested against the 
 
 Pass:
 
-- [ ] Step 4: SPF, DKIM and DMARC pass. The mail lands in the inbox, not spam.
+- [ ] Step 4: SPF, DKIM and DMARC pass. The mail lands in the inbox, not spam. The `Received:` header for the hop
+  from the atlas to the provider says ESMTPS (TLS); the transport refuses plain text, tested locally.
 - [ ] Step 5: the bounce shows in the provider's dashboard. Who reads bounces and complaints is recorded **[owner]**.
 - [ ] Step 6: the page says "We couldn't send the email. Nothing was sent." The failure appears in monitoring (I).
 - [ ] The provider's log retention is recorded in RETENTION.md (D-010).
@@ -262,12 +264,16 @@ The adapter is built (`lib/monitoring.ts`, redacting); blocked: no service or al
 On a preview, trigger each signal:
 
 1. A wrong `DATABASE_URL_PUBLIC` password: profiles answer 503.
-2. A wrong `SMTP_PASSWORD`: a sign-in mail fails.
+2. A wrong `SMTP_PASSWORD`: a sign-in mail fails (`mail_failed`, `SMTP EAUTH 535`).
 3. A wrong `CRON_SECRET`: the retention job does not run.
 4. Wrong R2 credentials: an upload fails.
 5. An unreachable `CLAMD_URL` (with PDFs on): a scan fails.
 6. An uptime check on a missing tile archive.
 7. A thrown route error.
+8. Suspend the database endpoint while the app is idle, then load a profile: `db_client_error` or
+   `proxy_check_failed`, and the 503.
+9. Load Explore while the preview's database endpoint is at its smallest compute size, cold: any statement over
+   500 ms appears as a `db_slow` warning with its role and duration only.
 
 Pass:
 

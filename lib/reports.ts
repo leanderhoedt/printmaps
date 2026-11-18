@@ -178,7 +178,7 @@ export async function submitReport(
   } catch (error) {
     report({
       event: "report_not_saved",
-      detail: error instanceof Error ? error.message : String(error),
+      error,
     })
     return { status: "failed", input }
   }

@@ -28,7 +28,7 @@ export async function recordEvent<E extends ActivityEvent>(
     report({
       event: "activity_not_recorded",
       level: "warning",
-      detail: error instanceof Error ? error.message : String(error),
+      error,
     })
   }
 }

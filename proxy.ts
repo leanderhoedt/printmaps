@@ -32,7 +32,7 @@ export async function proxy(request: NextRequest) {
     report({
       event: "proxy_check_failed",
       check: "listing status",
-      detail: error instanceof Error ? error.message : String(error),
+      error,
     })
     return unavailable()
   }
@@ -75,7 +75,7 @@ async function routeShop(request: NextRequest, slug: string, sub: string | undef
     report({
       event: "proxy_check_failed",
       check: "listing status",
-      detail: error instanceof Error ? error.message : String(error),
+      error,
     })
     return unavailable()
   }
@@ -102,7 +102,7 @@ async function routeCapability(request: NextRequest) {
     report({
       event: "proxy_check_failed",
       check: "capability",
-      detail: error instanceof Error ? error.message : String(error),
+      error,
     })
     return unavailable()
   }
@@ -131,7 +131,7 @@ async function routePlace(request: NextRequest) {
     report({
       event: "proxy_check_failed",
       check: "place",
-      detail: error instanceof Error ? error.message : String(error),
+      error,
     })
     return unavailable()
   }

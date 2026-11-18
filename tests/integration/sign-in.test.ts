@@ -100,6 +100,31 @@ describe("MailTransport contract (S11)", () => {
     expect(!dead.ok && dead.reason).toMatch(/^SMTP E[A-Z]+$/) // the code only (a refused connection: ESOCKET)
   })
 
+  it("SMTP refuses to send in plain text to a server that is not local and offers no STARTTLS", async () => {
+    // Mailpit offers no STARTTLS; reached through an address that is not on the local list, TLS is required.
+    const result = await new SmtpTransport({ ...SINK, host: "::ffff:127.0.0.1" }).send({
+      to: address("plain"),
+      subject: "Never sent",
+      text: "x",
+    })
+    expect(result.ok).toBe(false)
+    expect(await inbox(address("plain"))).toEqual([])
+  })
+
+  it("SMTP sends to one address only: a list or a bracketed name is refused before any connection", async () => {
+    for (const to of [
+      "a@b.example, c@d.example",
+      "Someone <a@b.example>",
+      "a@b.example;c@d.example",
+    ])
+      expect(
+        await new SmtpTransport({ ...SINK, port: 9 }).send({ to, subject: "x", text: "x" }),
+      ).toEqual({
+        ok: false,
+        reason: "SMTP invalid recipient",
+      })
+  })
+
   it("SMTP gives up after its timeout when the server hangs, and names no address or secret", async () => {
     const hanging = createServer(() => {}) // accepts connections, never greets
     await new Promise<void>((resolve) => hanging.listen(0, "127.0.0.1", resolve))

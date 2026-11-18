@@ -2,7 +2,11 @@
 // as sent only when the transport acknowledges it (FR-047: the UI never says "sent" before that). One transport, SMTP:
 // locally to the Docker stack's Mailpit, in production to the approved provider (DP-29). Without settings every send
 // fails truthfully, and every failure is reported to monitoring.
+import "server-only"
+
 import { createTransport, type Transporter } from "nodemailer"
+
+import { isLocalHost } from "@/lib/demo-mode"
 
 import { report } from "@/lib/monitoring"
 
@@ -19,15 +23,13 @@ export type SmtpSettings = {
   timeoutMs?: number
 }
 
-const LOCAL_SINKS = new Set(["127.0.0.1", "localhost", "::1"])
-
 /**
  * The SMTP connection (ticket 66): TLS 1.2 or later to any provider, implicit on port 465 and STARTTLS required on any
  * other (a server that does not offer it is refused, never sent to in plain text); plain only to a local sink (the
  * Docker stack's Mailpit). Connect, greeting and socket each time out. The message carries no file or URL content.
  */
 export function smtpOptions({ host, port, user, password, timeoutMs = 10_000 }: SmtpSettings) {
-  const local = LOCAL_SINKS.has(host)
+  const local = isLocalHost(host)
   return {
     host,
     port,
@@ -44,9 +46,13 @@ export function smtpOptions({ host, port, user, password, timeoutMs = 10_000 }: 
   }
 }
 
+/** One recipient address: no list separators, brackets, quotes or spaces (the address parser would split on them). */
+const SINGLE_ADDRESS = /^[^\s@,;<>"]+@[^\s@,;<>"]+$/
+
 /**
- * Delivers through an SMTP server: the provider's in production (DP-29), Mailpit locally. A failure resolves with the
- * error's code only: a server's message can echo an address.
+ * Delivers through an SMTP server: the provider's in production (DP-29), Mailpit locally. A send gives up after
+ * three timeouts' worth whatever the server does. A failure resolves with nodemailer's code and the SMTP reply code
+ * (4xx temporary, 5xx permanent), never the server's text: it can echo an address.
  */
 export class SmtpTransport implements MailTransport {
   private readonly transporter: Transporter
@@ -55,11 +61,33 @@ export class SmtpTransport implements MailTransport {
   }
 
   async send({ to, subject, text }: Mail): Promise<SendResult> {
+    if (!SINGLE_ADDRESS.test(to)) return { ok: false, reason: "SMTP invalid recipient" }
+    const deadline = 3 * (this.settings.timeoutMs ?? 10_000)
+    let timer: ReturnType<typeof setTimeout> | undefined
     try {
-      await this.transporter.sendMail({ from: this.settings.from, to, subject, text })
+      await Promise.race([
+        this.transporter.sendMail({
+          from: this.settings.from,
+          to: { name: "", address: to },
+          subject,
+          text,
+        }),
+        new Promise((_, reject) => {
+          timer = setTimeout(
+            () => reject(Object.assign(new Error("deadline"), { code: "EDEADLINE" })),
+            deadline,
+          )
+        }),
+      ])
       return { ok: true }
     } catch (error) {
-      return { ok: false, reason: `SMTP ${(error as { code?: string }).code ?? "error"}` }
+      const { code, responseCode } = error as { code?: string; responseCode?: number }
+      return {
+        ok: false,
+        reason: `SMTP ${code ?? "error"}${responseCode ? ` ${responseCode}` : ""}`,
+      }
+    } finally {
+      clearTimeout(timer)
     }
   }
 }

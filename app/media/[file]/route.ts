@@ -40,7 +40,7 @@ export async function GET(_: Request, { params }: RouteContext<"/media/[file]">)
     // Gone with its record: the same 404 as any unknown file. The store not answering: an outage, said as such (503,
     // as the database's), logged by its code only.
     if ((error as { code?: string }).code === "ENOENT") return notFound()
-    report({ event: "store_unavailable", code: (error as { code?: string }).code ?? "error" })
+    report({ event: "store_unavailable", error })
     return new Response(null, {
       status: 503,
       headers: { "cache-control": "no-store", "retry-after": "60" },

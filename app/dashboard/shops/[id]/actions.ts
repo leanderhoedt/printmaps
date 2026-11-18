@@ -51,7 +51,7 @@ export async function propose(_previous: ProposalState, form: FormData): Promise
   ).catch((e: unknown) => {
     report({
       event: "owner_proposal_not_saved",
-      detail: e instanceof Error ? e.message : String(e),
+      error: e,
     })
     return "failed" as const
   })

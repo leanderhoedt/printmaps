@@ -60,7 +60,7 @@ export async function purge(
     report({
       event: "retention_purge_failed",
       part: "media_drafts",
-      code: (error as { code?: string }).code ?? "no code",
+      error,
     })
     counts.media_drafts_failed = 1
   }
@@ -71,7 +71,7 @@ export async function purge(
     report({
       event: "retention_purge_failed",
       part: "media_orphans",
-      code: (error as { code?: string }).code ?? "no code",
+      error,
     })
     counts.media_orphans_failed = 1
   }
@@ -82,7 +82,7 @@ export async function purge(
     report({
       event: "retention_purge_failed",
       part: "claim_documents",
-      code: (error as { code?: string }).code ?? "no code",
+      error,
     })
     counts.claim_documents_failed = 1
   }

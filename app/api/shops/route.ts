@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
     report({
       event: "search_failed",
       route: "api_shops",
-      detail: error instanceof Error ? error.message : String(error),
+      error,
     })
     return json({ error: "unavailable" }, 503, { "retry-after": "60" })
   }

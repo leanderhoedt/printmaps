@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
     report({
       event: "search_failed",
       route: "suggest",
-      detail: error instanceof Error ? error.message : String(error),
+      error,
     })
     return answer([], 503)
   }

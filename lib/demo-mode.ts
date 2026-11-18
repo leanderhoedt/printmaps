@@ -17,6 +17,10 @@ export const targetHost = (url: string | undefined) => {
 
 export const isLocal = (url: string | undefined) => LOCAL_HOSTS.includes(targetHost(url) ?? "")
 
+/** Whether a bare host name is this machine (an IPv6 one with or without brackets). */
+export const isLocalHost = (host: string) =>
+  LOCAL_HOSTS.includes(host) || LOCAL_HOSTS.includes(`[${host}]`)
+
 /**
  * Why this environment may not build or run in demo mode, or null (ticket 06, FR-050). Demo mode needs a local site and
  * a local database, so demo data and the skipped bot check can never reach a public deployment.
