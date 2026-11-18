@@ -44,6 +44,32 @@ export async function demoDataProblems(db: pg.Pool | pg.Client): Promise<string[
   ]
 }
 
+/**
+ * Positions that come from an OpenStreetMap source (owner 2026-11-18, ticket 42): the map and the link previews would
+ * show them without the OpenStreetMap credit the licence asks for (ODbL; OSMF Attribution Guidelines, checked
+ * 2026-11-18: credit OpenStreetMap where its data is shown, and an application that uses an OSM-based geocoder credits
+ * it). No such source exists yet, so the credit is not built; this fails until it is (docs/review/evidence/42-og).
+ */
+export async function osmCreditProblems(
+  db: pg.Pool | pg.PoolClient | pg.Client,
+): Promise<string[]> {
+  const { rows } = await db
+    .query<{ kind: string; slug: string }>(
+      `select 'place' as kind, p.slug from public.places p
+         join public.sources s on s.id = p.source_id where s.source_type = 'osm'
+       union all
+       select 'published shop', sh.slug from public.shops sh
+         join public.import_batches b on b.id = sh.import_batch_id
+         join public.sources s on s.id = b.source_id
+        where s.source_type = 'osm' and sh.listing_status = 'published'
+       order by 1, 2`,
+    )
+    .catch((error: Error) => {
+      throw new Error(`Reading the database failed: ${error.message}`)
+    })
+  return rows.map((r) => `${r.kind} "${r.slug}" comes from an OpenStreetMap source`)
+}
+
 // Run as a script, not when a test imports the module.
 if (
   process.argv[1] &&
@@ -60,10 +86,15 @@ if (
   }
   const db = new pg.Client({ connectionString: url })
   await db.connect()
-  const problems = await demoDataProblems(db).finally(() => db.end())
-  if (problems.length) {
+  const [problems, osm] = await Promise.all([demoDataProblems(db), osmCreditProblems(db)]).finally(
+    () => db.end(),
+  )
+  if (problems.length)
     console.error(`Demo data outside demo mode (ticket 06):\n- ${problems.join("\n- ")}`)
-    process.exit(1)
-  }
-  console.log("No demo data.")
+  if (osm.length)
+    console.error(
+      `OpenStreetMap data without its credit on the map and link previews (ticket 42):\n- ${osm.join("\n- ")}`,
+    )
+  if (problems.length || osm.length) process.exit(1)
+  console.log("No demo data, and no OpenStreetMap data shown without its credit.")
 }

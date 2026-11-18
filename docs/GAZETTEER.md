@@ -72,5 +72,5 @@ Production needs a licensed gazetteer source (D-009, owner input). Until then, t
    - `pnpm content:sync` reports no alias collision;
    - the resolution table test passes.
 5. **Review and log.** Use a reviewed lane with the migration or load script, record it in LANE-LOG with source, version, licence and row counts, and update STATUS.
-6. **Attribution:** show the source's required attribution wherever its licence asks (methodology page and the map attribution).
+6. **Attribution:** show the source's required attribution wherever its licence asks (methodology page and the map attribution). An OpenStreetMap source (`source_type = 'osm'`) also needs the credit on the link previews' plate; `pnpm data:guard` fails until it is shown (`osmCreditProblems`, docs/review/evidence/42-og/COMPARISON.md).
 7. **Updates** repeat steps 1–5 with the new version. A changed land area or reference point changes D-028 distances, so run the ranking tests too.

@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process"
 import { afterAll, describe, expect, it } from "vitest"
 
 import { isLocal } from "../../lib/demo-mode"
-import { demoDataProblems, guardMode } from "../../scripts/data-guard"
+import { demoDataProblems, guardMode, osmCreditProblems } from "../../scripts/data-guard"
 import { testDb } from "../support/db"
 
 // Ticket 06 (TEST-SEAMS §2, FR-049, FR-050): the labelled fixture set D01–D22 loads deterministically; public reads see
@@ -109,6 +109,42 @@ describe("demo fixtures D01–D22", () => {
       expect(problems).not.toContain(`published demo shop "${slug}"`)
     expect(problems).toContain('fixture place "ghent"')
     expect(problems).toContain('fixture account "u-admin@fixtures.example.test"')
+  })
+
+  it("report positions from an OpenStreetMap source until the OSM credit is shown with them (owner 2026-11-18)", async () => {
+    expect(await osmCreditProblems(db.pools.admin)).toEqual([]) // the fixtures hold no OSM data
+    const client = await db.pools.admin.connect()
+    try {
+      await client.query("begin")
+      const {
+        rows: [osm],
+      } = await client.query<{ id: string }>(
+        `insert into public.sources (source_type, name, license, attribution)
+         values ('osm', 'OpenStreetMap test extract', 'ODbL 1.0', '© OpenStreetMap contributors') returning id`,
+      )
+      await client.query("update public.places set source_id = $1 where slug = 'antwerp'", [
+        osm!.id,
+      ])
+      // A shop's position comes from its import batch's source.
+      const {
+        rows: [batch],
+      } = await client.query<{ id: string }>(
+        `insert into public.import_batches (source_id, file_sha256, created_by)
+         values ($1, repeat('0', 64), (select id from auth."user" limit 1)) returning id`,
+        [osm!.id],
+      )
+      await client.query(
+        "update public.shops set import_batch_id = $1 where slug in ('demo-print-house-01', 'demo-draft-17')",
+        [batch!.id],
+      )
+      expect(await osmCreditProblems(client)).toEqual([
+        'place "antwerp" comes from an OpenStreetMap source',
+        'published shop "demo-print-house-01" comes from an OpenStreetMap source',
+      ])
+    } finally {
+      await client.query("rollback")
+      client.release()
+    }
   })
 
   it("`pnpm data:guard` checks any database but the local demo, and fails with the list", () => {

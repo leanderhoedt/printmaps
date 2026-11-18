@@ -228,7 +228,7 @@ function Signature({
         <div style={{ ...flex, alignItems: "center", gap: 18 * scale }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws this <img>, not a browser */}
           <img src={mark} width={64 * scale} height={64 * scale} alt="" />
-          <div style={{ ...display(54 * scale, 500), color: on }}>{messages.brand.name}</div>
+          <div style={{ ...display(54 * scale), color: on }}>{messages.brand.name}</div>
         </div>
         <div style={{ ...sans(21 * scale), color: muted, marginTop: 10 * scale }}>
           {messages.og.maker}

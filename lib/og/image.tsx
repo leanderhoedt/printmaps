@@ -187,6 +187,59 @@ export function project(
 }
 
 /**
+ * A shop on the plate, in the map's marker language (DESIGN-TOKENS S1, COMPONENT-STATES): an exact listing is the ink
+ * label marker, a 4px-rounded tile with a 6px downward notch whose tip is the point; a city-level listing is a dashed
+ * tile with a ring and no notch, so it never reads as a located point (FR-014). Public positions only.
+ */
+function PlatePin({
+  x,
+  y,
+  approximate,
+  colours,
+}: {
+  x: number
+  y: number
+  approximate: boolean
+  colours: Palette
+}) {
+  const [w, h, notch] = [28, 24, 7]
+  return approximate ? (
+    <div
+      style={{
+        position: "absolute",
+        left: x - w / 2,
+        top: y - h / 2,
+        width: w,
+        height: h,
+        borderRadius: 4,
+        border: `2px dashed ${colours.ink}`,
+        background: colours.paper,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <div style={{ width: 10, height: 10, borderRadius: 5, border: `2px solid ${colours.ink}` }} />
+    </div>
+  ) : (
+    // The notch's tip sits on the point; the tile stands above it. An SVG, as Satori draws no border triangles.
+    <svg
+      style={{ position: "absolute", left: x - w / 2, top: y - h - notch }}
+      width={w}
+      height={h + notch}
+      viewBox={`0 0 ${w} ${h + notch}`}
+    >
+      <rect x={0} y={0} width={w} height={h} rx={4} fill={colours.ink} />
+      <path
+        d={`M${w / 2 - notch} ${h} L${w / 2} ${h + notch} L${w / 2 + notch} ${h} Z`}
+        fill={colours.ink}
+      />
+      <circle cx={w / 2} cy={h / 2} r={4} fill={colours.paper} />
+    </svg>
+  )
+}
+
+/**
  * The ground: dark, with crop marks at the card's corners; or, with `plate`, the stylised map plate of the social
  * templates (paper, a grid and the shops' public positions) as the approved city design's map, until map data and tiles
  * are decided (ticket 22).
@@ -248,36 +301,13 @@ function Frame({
               />
             )),
             ...project(plate, width, height, 0.94, true).map((m, i) => (
-              <div
+              <PlatePin
                 key={`m${i}`}
-                style={{
-                  position: "absolute",
-                  left: m.x - 14,
-                  top: m.y - 14,
-                  width: 28,
-                  height: 28,
-                  borderRadius: 5,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  background: m.approximate ? colours.paper : colours.ink,
-                  border: m.approximate ? `2px dashed ${colours.ink}` : "none",
-                }}
-              >
-                {/* As the social plate: a city-level listing's marker is a ring on a dashed tile. */}
-                <div
-                  style={
-                    m.approximate
-                      ? {
-                          width: 10,
-                          height: 10,
-                          borderRadius: 5,
-                          border: `2px solid ${colours.ink}`,
-                        }
-                      : { width: 8, height: 8, borderRadius: 4, background: colours.paper }
-                  }
-                />
-              </div>
+                x={m.x}
+                y={m.y}
+                approximate={m.approximate}
+                colours={colours}
+              />
             )),
           ]
         : null}
@@ -310,8 +340,10 @@ function Frame({
 }
 
 /**
- * Pinned to the card's bottom, never cut: the mark, the wordmark and the maker credit (cap height ≤ 40%: 12px under
- * 30px, BRAND-DECISION §6).
+ * Pinned to the card's bottom, never cut: the mark, the wordmark (Space Grotesk 700, the approved social design) and,
+ * under it as on the social templates, the maker credit at the largest size the hierarchy allows (cap height 39%: 14px
+ * under 36px, BRAND-DECISION §6). Owner 2026-11-18: the credit was about 3px in a square thumbnail at 12px inline;
+ * this is the readable size that still leaves the title the largest text (docs/review/evidence/42-og/qa).
  */
 const Signature = ({ mark, colour, credit }: { mark: string; colour: string; credit: string }) => (
   <div
@@ -320,17 +352,27 @@ const Signature = ({ mark, colour, credit }: { mark: string; colour: string; cre
       left: CARD.pad,
       bottom: 38,
       display: "flex",
-      alignItems: "flex-end",
+      alignItems: "center",
       gap: 14,
     }}
   >
     {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws this <img>, not a browser */}
-    <img src={mark} width={48} height={48} alt="" />
-    <div style={{ fontFamily: "Space Grotesk", fontWeight: 500, fontSize: 30, color: colour }}>
-      {messages.brand.name}
-    </div>
-    <div style={{ fontFamily: "IBM Plex Sans", fontSize: 12, color: credit, marginLeft: 10 }}>
-      {t.maker}
+    <img src={mark} width={52} height={52} alt="" />
+    <div style={{ display: "flex", flexDirection: "column" }}>
+      <div
+        style={{
+          fontFamily: "Space Grotesk",
+          fontWeight: 700,
+          fontSize: 36,
+          lineHeight: 1,
+          color: colour,
+        }}
+      >
+        {messages.brand.name}
+      </div>
+      <div style={{ fontFamily: "IBM Plex Sans", fontSize: 14, color: credit, marginTop: 5 }}>
+        {t.maker}
+      </div>
     </div>
   </div>
 )
@@ -346,7 +388,7 @@ export async function homeCard() {
         <div
           style={{
             fontFamily: "Space Grotesk",
-            fontWeight: 500,
+            fontWeight: 700,
             fontSize: 44,
             color: colours.paper,
           }}
@@ -505,6 +547,22 @@ export type ListCardText = {
   markers?: PlateMarker[]
 }
 
+/**
+ * Whether the figure fits its two lines at 26px IBM Plex Sans SemiBold, wrapped at words: about 0.47em a character
+ * (measured: 38 characters take 468px; docs/review/evidence/42-og/qa), so a line holds 41 of them on the 516px card;
+ * 40 leaves a margin for wide letters.
+ */
+export function fitsTwoLines(text: string, perLine = 40) {
+  let lines = 1
+  let used = 0
+  for (const word of text.split(" ")) {
+    const need = used ? used + 1 + word.length : word.length
+    if (need <= perLine) used = need
+    else [lines, used] = [lines + 1, word.length]
+  }
+  return lines <= 2
+}
+
 /** A place's reference point as the approved city design writes it: "51.05° N 3.72° E". */
 export const coordinates = ({ lat, lng }: { lat: number; lng: number }) =>
   `${Math.abs(lat).toFixed(2)}° ${lat < 0 ? "S" : "N"} ${Math.abs(lng).toFixed(2)}° ${lng < 0 ? "W" : "E"}`
@@ -521,19 +579,32 @@ export function placeCardText(
   } = {},
 ): ListCardText {
   const m = messages.places
-  const count = format(total === 1 ? m.countOne : m.countMany, { n: total, place })
-  const inHouse =
-    extra.inHouse === undefined || extra.inHouse === null
-      ? null
-      : format(extra.inHouse === 1 ? m.ogInHouseOne : m.ogInHouseMany, { n: extra.inHouse })
+  const isDemo = demo || isDemoMode(process.env.DEMO_MODE)
+  // The approved design's figure ("10 demo shops listed"): demo data says so in the figure itself, which a cropped or
+  // small preview still shows (owner 2026-11-18); the page's own count line keeps its longer form.
+  const count = format(
+    isDemo
+      ? total === 1
+        ? m.ogDemoCountOne
+        : m.ogDemoCountMany
+      : total === 1
+        ? m.ogCountOne
+        : m.ogCountMany,
+    { n: total },
+  )
+  // None recorded is not the same as none: a 0 leaves the figure out, as an inactive term does.
+  const inHouse = extra.inHouse
+    ? format(extra.inHouse === 1 ? m.ogInHouseOne : m.ogInHouseMany, { n: extra.inHouse })
+    : null
   return {
-    // The approved design's eyebrow: the place and its reference point (the gazetteer's, public).
+    // The approved design's eyebrow: the place and the gazetteer's reference point (public); no plate number.
     eyebrow: extra.point ? `${place} · ${coordinates(extra.point)}` : m.eyebrow,
     title: format(m.title, { place }),
-    // The second figure of the approved design, from the same search: shops that report offset or digital in-house.
-    // Left out when it would not fit the card's two lines whole (a long place name).
-    count: inHouse && count.length + inHouse.length <= 70 ? `${count} · ${inHouse}` : count,
-    demo: demo || isDemoMode(process.env.DEMO_MODE),
+    // The second figure of the approved design, from the same search: shops that report (owner-declared, imported or
+    // verified, never upgraded) offset or digital printing in-house. Left out when the two would not fit the figure's
+    // two lines whole.
+    count: inHouse && fitsTwoLines(`${count} · ${inHouse}`) ? `${count} · ${inHouse}` : count,
+    demo: isDemo,
     markers: extra.markers,
   }
 }
@@ -546,11 +617,14 @@ export function capabilityCardText(
   markers?: PlateMarker[],
 ): ListCardText {
   const m = messages.capabilities
+  const isDemo = demo || isDemoMode(process.env.DEMO_MODE)
+  const many = isDemo ? m.ogDemoCountMany : m.countMany
+  const one = isDemo ? m.ogDemoCountOne : m.countOne
   return {
     eyebrow: term.kind === "process" ? m.process : m.finishing,
     title: format(m.title, { capability: term.label }),
-    count: total ? format(total === 1 ? m.countOne : m.countMany, { n: total }) : m.none,
-    demo: demo || isDemoMode(process.env.DEMO_MODE),
+    count: total ? format(total === 1 ? one : many, { n: total }) : m.none,
+    demo: isDemo,
     markers,
   }
 }
@@ -572,8 +646,21 @@ export async function listCard(text: ListCardText) {
   const size = titleFit(text.title)
   return (
     <Frame colours={colours} card={colours.ink} plate={text.markers ?? []}>
-      <div style={{ ...mono, ...oneLine, fontSize: 18, color: colours.paper, flexShrink: 0 }}>
-        {text.eyebrow}
+      {/* A long place name gives way (an ellipsis); the reference point after the last " · " stays whole. */}
+      <div style={{ display: "flex", flexShrink: 0, fontSize: 18, color: colours.paper }}>
+        {text.eyebrow.includes(" · ") ? (
+          <>
+            <div style={{ ...mono, ...oneLine, flexShrink: 1 }}>
+              {text.eyebrow.slice(0, text.eyebrow.lastIndexOf(" · "))}
+            </div>
+            <div style={{ ...mono, flexShrink: 0 }}>
+              {/* A no-break space: Satori drops a box's leading space. */}
+              {`\u00a0${text.eyebrow.slice(text.eyebrow.lastIndexOf(" · ") + 1)}`}
+            </div>
+          </>
+        ) : (
+          <div style={{ ...mono, ...oneLine }}>{text.eyebrow}</div>
+        )}
       </div>
       <div
         style={{

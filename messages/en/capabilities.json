@@ -6,5 +6,7 @@
   "countOne": "1 shop listed with it",
   "countMany": "{n} shops listed with it",
   "none": "No published shop is listed with it yet.",
-  "draftDefinition": "Draft definition, not yet approved"
+  "draftDefinition": "Draft definition, not yet approved",
+  "ogDemoCountOne": "1 demo shop listed with it",
+  "ogDemoCountMany": "{n} demo shops listed with it"
 }

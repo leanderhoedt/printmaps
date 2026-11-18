@@ -9,10 +9,12 @@ vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }))
 const {
   capabilityCardText,
   coordinates,
+  homeCard,
   listCard,
   OG_SIZE,
   ogFonts,
   placeCardText,
+  shopCard,
   shopCardText,
   titleFit,
 } = await import("../../lib/og/image")
@@ -68,6 +70,7 @@ describe("a shop's link preview", () => {
 // capabilityShops), and that count is the published shops the public projections hold.
 describe("a city's and a capability's link preview", () => {
   it("counts a city's published shops as its page does", async () => {
+    vi.stubEnv("DEMO_MODE", "false") // .env.local sets it; the wording below is a deployment's
     const { total } = await placeShops("ghent")
     const [row] = await db.asPublic<{ n: number }>(
       "select count(*)::int as n from public.public_shops where place_slug = 'ghent'",
@@ -77,12 +80,29 @@ describe("a city's and a capability's link preview", () => {
     expect(placeCardText("Ghent", total)).toMatchObject({
       eyebrow: "Places",
       title: "Print shops in Ghent",
-      count: `${total} print shops listed in Ghent`,
+      count: `${total} shops listed`,
     })
-    expect(placeCardText("Ghent", 1).count).toBe("1 print shop listed in Ghent")
+    expect(placeCardText("Ghent", 1).count).toBe("1 shop listed")
+    vi.unstubAllEnvs()
+  })
+
+  it("says demo in the figure itself when a counted listing is a demo one (owner 2026-11-18), never as real coverage", () => {
+    expect(placeCardText("Ghent", 14, true).count).toBe("14 demo shops listed")
+    expect(placeCardText("Ghent", 1, true).count).toBe("1 demo shop listed")
+    expect(placeCardText("Ghent", 14, true, { inHouse: 3 }).count).toBe(
+      "14 demo shops listed · 3 shops report offset or digital printing in-house",
+    )
+    const term = { id: "digital", label: "Digital", kind: "process" } as Parameters<
+      typeof capabilityCardText
+    >[0]
+    // No figure rather than "0 shops report…": none recorded is not the same as none.
+    expect(placeCardText("Ghent", 14, true, { inHouse: 0 }).count).toBe("14 demo shops listed")
+    expect(capabilityCardText(term, 6, true).count).toBe("6 demo shops listed with it")
+    expect(capabilityCardText(term, 1, true).count).toBe("1 demo shop listed with it")
   })
 
   it("counts a capability's shops as its page does, and says so when there are none", async () => {
+    vi.stubEnv("DEMO_MODE", "false")
     const term = (await activeCapability("digital"))!
     const { total } = await capabilityShops(term)
     const [row] = await db.asPublic<{ n: number }>(
@@ -95,6 +115,7 @@ describe("a city's and a capability's link preview", () => {
       count: `${total} shops listed with it`,
     })
     expect(capabilityCardText(term, 0).count).toBe("No published shop is listed with it yet.")
+    vi.unstubAllEnvs()
   })
 })
 
@@ -126,15 +147,25 @@ describe("the city preview's approved details (ticket 42 follow-up)", () => {
        where s.place_slug = 'ghent' and c.term_id in ('offset_sheetfed', 'digital') and c.provision = 'in_house'`,
     )
     expect(inHouse).toBe(row!.n)
+    vi.stubEnv("DEMO_MODE", "false")
     const text = placeCardText("Ghent", total, false, {
       point,
       inHouse,
       markers: plateMarkers(shops),
     })
-    expect(text.eyebrow).toBe(`Ghent · ${coordinates(point!)}`)
+    vi.unstubAllEnvs()
+    // The eyebrow's coordinates are the gazetteer's reference point for the place (owner 2026-11-18), no plate number.
+    const [gazetteer] = await db.asAdmin<{ lng: number; lat: number }>(
+      `select extensions.st_x(reference_point::extensions.geometry) as lng,
+              extensions.st_y(reference_point::extensions.geometry) as lat
+       from public.places where slug = 'ghent'`,
+    )
+    expect(point).toEqual({ lng: gazetteer!.lng, lat: gazetteer!.lat })
+    expect(text.eyebrow).toBe(`Ghent · ${coordinates(gazetteer!)}`)
     expect(text.eyebrow).toMatch(/^Ghent · \d+\.\d{2}° N \d+\.\d{2}° E$/)
+    expect(text.eyebrow).not.toMatch(/plate/i)
     expect(text.count).toBe(
-      `${total} print shops listed in Ghent · ${inHouse} ${inHouse === 1 ? "reports" : "report"} offset or digital in-house`,
+      `${total} shops listed · ${inHouse} ${inHouse === 1 ? "shop reports" : "shops report"} offset or digital printing in-house`,
     )
     // Every plotted position is a published one: an exact listing's point or a city-level listing's place.
     expect(text.markers!.length).toBeLessThanOrEqual(total)
@@ -145,7 +176,10 @@ describe("the city preview's approved details (ticket 42 follow-up)", () => {
   })
 })
 
-// OG_EVIDENCE=<folder> writes the city and capability previews for the visual review (docs/review/evidence/42-og).
+// OG_EVIDENCE=<folder> writes the city and capability previews for the visual review (docs/review/evidence/42-og):
+// the live ones, then the QA cases of the owner's 2026-11-18 review (long names, one shop, none, several approximate
+// markers, demo against non-demo). The QA cases' text and positions are made up and named so; the live ones are the
+// database's.
 it("renders the previews as 1200×630 PNGs", async () => {
   const [{ total, demo, shops }, point, inHouse, term] = await Promise.all([
     placeShops("ghent"),
@@ -154,7 +188,14 @@ it("renders the previews as 1200×630 PNGs", async () => {
     activeCapability("digital"),
   ])
   const capability = await capabilityShops(term!)
-  const cards = {
+  const places = await Promise.all(["ghent", "antwerp", "brussels", "liege"].map(placePoint))
+  const around = (p: { lng: number; lat: number }, n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      lng: p.lng + 0.012 * Math.cos(i * 2.4) * (1 + i / 3),
+      lat: p.lat + 0.008 * Math.sin(i * 2.4) * (1 + i / 3),
+      approximate: false,
+    }))
+  const live = {
     "place-be-ghent": placeCardText("Ghent", total, demo, {
       point,
       inHouse,
@@ -167,9 +208,64 @@ it("renders the previews as 1200×630 PNGs", async () => {
       plateMarkers(capability.shops),
     ),
   }
-  for (const [name, text] of Object.entries(cards)) {
+  vi.stubEnv("DEMO_MODE", "false") // the QA cases set demo themselves
+  const qa = {
+    "qa-ghent-not-demo": placeCardText("Ghent", total, false, {
+      point,
+      inHouse,
+      markers: plateMarkers(shops),
+    }),
+    "qa-long-name": placeCardText("Ottignies-Louvain-la-Neuve", 6, false, {
+      point: { lat: 50.67, lng: 4.57 },
+      inHouse: 2,
+      markers: around({ lat: 50.67, lng: 4.57 }, 6),
+    }),
+    "qa-long-name-demo": placeCardText("Sint-Lievens-Houtem", 12, true, {
+      point: { lat: 50.92, lng: 3.86 },
+      inHouse: 11,
+      markers: around({ lat: 50.92, lng: 3.86 }, 12),
+    }),
+    "qa-one-shop": placeCardText("Liège", 1, false, {
+      point: places[3],
+      inHouse: 0,
+      markers: [{ ...places[3]!, approximate: true }],
+    }),
+    "qa-none": capabilityCardText(term!, 0, false, []),
+    // The figure's capacity: the longest demo figure set whole, whatever fitsTwoLines decides.
+    "qa-fit-probe": {
+      ...placeCardText("Ghent", 14, true, { point, markers: plateMarkers(shops) }),
+      count: "14 demo shops listed · 13 shops report offset or digital printing in-house",
+    },
+    "qa-approximate-several": capabilityCardText(
+      term!,
+      9,
+      false,
+      places.flatMap((p) => [
+        { ...p!, approximate: true },
+        ...around(p!, 1).map((m) => ({ ...m, lng: m.lng + 0.05 })),
+      ]),
+    ),
+    "qa-approximate-several-demo": capabilityCardText(
+      term!,
+      9,
+      true,
+      places.map((p) => ({ ...p!, approximate: true })),
+    ),
+  }
+  vi.unstubAllEnvs()
+  const shop = (await getPublishedShop("demo-print-house-01"))!
+  const cards: Record<string, () => Promise<React.ReactElement>> = {
+    ...Object.fromEntries(
+      Object.entries({ ...live, ...qa }).map(([name, text]) => [name, () => listCard(text)]),
+    ),
+    home: () => homeCard(),
+    "shop-demo-print-house-01": () => shopCard(shop),
+    "qa-shop-long-name": () =>
+      shopCard({ ...shop, name: "Drukkerij Van den Bossche-Vermeulen en Zonen" }),
+  }
+  for (const [name, card] of Object.entries(cards)) {
     const png = Buffer.from(
-      await new ImageResponse(await listCard(text), {
+      await new ImageResponse(await card(), {
         ...OG_SIZE,
         fonts: await ogFonts(),
       }).arrayBuffer(),
