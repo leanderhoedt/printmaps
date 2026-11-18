@@ -311,3 +311,39 @@ describe("claim documents (ticket 53)", () => {
     expect(stored(fresh)).toBe(true) // an add may still be writing its row
   })
 })
+
+// Ticket 64, gap test G7 (docs/05 A9): the upload route refuses before reading anything: a post from another origin is
+// 403, one without a length fails, one over the limit is too large; nothing is stored.
+describe("the claim document upload route's own checks (G7)", () => {
+  it("refuses another origin, a missing length and an oversized body, and stores nothing", async () => {
+    const { POST } = await import("../../app/dashboard/claims/[id]/documents/route")
+    const site = new URL(process.env.NEXT_PUBLIC_SITE_URL!).origin
+    const claim = randomUUID()
+    const post = (headers: Record<string, string>) =>
+      POST(
+        new Request(`${site}/dashboard/claims/${claim}/documents`, {
+          method: "POST",
+          headers,
+          body: "x",
+        }),
+        { params: Promise.resolve({ id: claim }) },
+      )
+    const [{ n: before }] = await db.asAdmin<{ n: number }>(
+      "select count(*)::int as n from public.claim_documents",
+    )
+    const foreign = await post({ origin: "https://elsewhere.example", "content-length": "1" })
+    expect(foreign.status).toBe(403)
+    const where = (r: Response) => new URL(r.headers.get("location")!).searchParams.get("upload")
+    const noLength = await post({ origin: site, "content-length": "0" })
+    expect([noLength.status, where(noLength)]).toEqual([303, "failed"])
+    const tooLarge = await post({
+      origin: site,
+      "content-length": String(MAX_MEDIA_BYTES + 64 * 1024 + 1),
+    })
+    expect([tooLarge.status, where(tooLarge)]).toEqual([303, "too_large"])
+    const [{ n: after }] = await db.asAdmin<{ n: number }>(
+      "select count(*)::int as n from public.claim_documents",
+    )
+    expect(after).toBe(before)
+  })
+})

@@ -98,6 +98,25 @@ test("an editor checks a CSV file: one problem per bad row, duplicates named, no
         await expectNoOverflow(page)
         await expectAccessible(page)
       }
+
+    // Ticket 64, gap test G10 (finding F3): before the script loads, the form posts; the source never goes into the URL.
+    const noScript = await page
+      .context()
+      .browser()!
+      .newContext({ javaScriptEnabled: false, storageState: await page.context().storageState() })
+    try {
+      const plain = await noScript.newPage()
+      await plain.goto("/admin/imports")
+      await expect(plain.locator("form#import-form")).toHaveAttribute("method", "post")
+      await plain.getByLabel("Source name").fill("G10 source name")
+      await plain.getByLabel("Licence").fill("G10 licence")
+      await plain.getByRole("button", { name: "Check the file" }).click()
+      await plain.waitForLoadState()
+      expect(plain.url()).not.toContain("G10")
+      expect(new URL(plain.url()).search).toBe("")
+    } finally {
+      await noScript.close()
+    }
     expect(await count()).toBe(before)
   } finally {
     await editor.remove()

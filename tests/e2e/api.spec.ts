@@ -222,3 +222,30 @@ test("radiusKm compares the ranking distance: city-level D10 joins Brussels' sea
     (await ok(request, "place=ghent&radiusKm=15")).total,
   )
 })
+
+// Ticket 64, gap test G6 (docs/05 T7, hand-off H3): the suggestion endpoint's caps, published names only, never cached.
+test("suggest: at most four shops, nothing for 1 or 101 characters, no unpublished shop, never cached", async ({
+  request,
+}) => {
+  const suggest = async (q: string) => {
+    const response = await request.get(`/api/search/suggest?q=${encodeURIComponent(q)}`)
+    expect(response.status(), q).toBe(200)
+    expect(response.headers()["cache-control"], q).toBe("no-store")
+    return ((await response.json()) as { suggestions: { kind: string; label: string }[] })
+      .suggestions
+  }
+  const shops = (await suggest("Demo")).filter((s) => s.kind === "shop")
+  expect(shops.length).toBeGreaterThan(0)
+  expect(shops.length).toBeLessThanOrEqual(4)
+  expect(await suggest("D")).toEqual([])
+  expect(await suggest("D".repeat(101))).toEqual([])
+  for (const name of [
+    "Demo Suppressed 15",
+    "Demo Archived 16",
+    "Demo Draft 17",
+    "Demo Merged 20",
+  ]) {
+    const labels = (await suggest(name)).map((s) => s.label).join(" | ")
+    expect(labels, name).not.toContain(name)
+  }
+})

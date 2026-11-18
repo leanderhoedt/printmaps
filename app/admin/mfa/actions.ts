@@ -4,12 +4,12 @@ import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { renderSVG } from "uqr"
 
-import { clientIp, fingerprint } from "@/lib/abuse"
+import { clientIp } from "@/lib/abuse"
 import { auditAccount } from "@/lib/auth/audit"
 import { open, seal } from "@/lib/auth/secret-box"
 import { appAuth } from "@/lib/auth/server"
 import { isSetupCode, setupCodeValid } from "@/lib/auth/setup-code"
-import { readStaffSession, spendCode } from "@/lib/auth/staff"
+import { readStaffSession, spendCode, takeMfaAttempt } from "@/lib/auth/staff"
 import { generateSecret, otpauthUri } from "@/lib/auth/totp"
 import { appDb } from "@/lib/db/pool"
 import { messages } from "@/lib/messages"
@@ -41,17 +41,11 @@ function sealKey() {
   return key
 }
 
-/** Five code attempts an hour per account and twenty per client address (the sign-in limiter, its own keys). */
+/** Five code attempts an hour per account and twenty per client address (takeMfaAttempt). */
 async function takeAttempt(userId: string, h: Headers) {
   const secret = process.env.ABUSE_HMAC_SECRET
   if (!secret) throw new Error("Set ABUSE_HMAC_SECRET.")
-  const key = (v: string) => fingerprint(secret, v)
-  const ip = clientIp(h)
-  const { rows } = await appDb().query<{ wait: number }>(
-    "select public.take_sign_in_slot($1, $2) as wait",
-    [key(`mfa:${userId}`), key(`mfa-ip:${ip}`)],
-  )
-  return rows[0]?.wait === 0
+  return takeMfaAttempt(appDb(), secret, userId, clientIp(h))
 }
 
 async function stepUp(sessionId: string, userId: string, factorId: string) {

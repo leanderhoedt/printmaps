@@ -3,12 +3,13 @@ import type { Page } from "@playwright/test"
 import { expect } from "./fixtures"
 
 // Sign-in in e2e (tickets 07 and 83): the real form, the real mail in Mailpit, the real confirm button. Each caller is
-// its own client (x-forwarded-for, as the platform sets it), so tests never share the per-IP limit.
+// its own client (x-forwarded-for, as an appending proxy leaves it: whatever the client wrote, then the address the
+// proxy saw, which the limits key on; ticket 64 F2), so tests never share the per-IP limit.
 const INBOX = process.env.LOCAL_INBOX_URL!
 
 export const ownClientIp = (page: Page) =>
   page.setExtraHTTPHeaders({
-    "x-forwarded-for": `198.51.100.${Math.floor(Math.random() * 250) + 1}, 10.0.0.1`,
+    "x-forwarded-for": `10.0.0.1, 198.51.100.${Math.floor(Math.random() * 250) + 1}`,
   })
 
 type InboxMessage = { ID: string; Subject: string; To: { Address: string }[] }

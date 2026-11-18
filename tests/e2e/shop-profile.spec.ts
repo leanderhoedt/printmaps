@@ -133,8 +133,9 @@ test.describe("shop profile: server responses (S6)", () => {
 
   test("keeps database credentials and server secrets out of client bundles", async ({}, info) => {
     once(info)
-    // Every server-only secret (ADR-0008): the database URLs (each carries its role's password) and the auth, MFA and
-    // abuse keys.
+    // Every server-only secret (ADR-0008): the database URLs (each carries its role's password); the auth, MFA and
+    // abuse keys; and (ticket 64, G1) the scheduler, Turnstile, mail, storage and geocoder secrets. Values are checked
+    // where this run has them (playwright.config.ts gives the inert ones canaries); names always.
     const names = [
       "DATABASE_URL_PUBLIC",
       "DATABASE_URL_APP",
@@ -144,6 +145,12 @@ test.describe("shop profile: server responses (S6)", () => {
       "BETTER_AUTH_SECRET",
       "MFA_ENCRYPTION_KEY",
       "ABUSE_HMAC_SECRET",
+      "CRON_SECRET",
+      "TURNSTILE_SECRET_KEY",
+      "SMTP_PASSWORD",
+      "R2_ACCESS_KEY_ID",
+      "R2_SECRET_ACCESS_KEY",
+      "GEOCODER_API_KEY",
     ]
     const secrets = names.flatMap((name) => {
       const value = process.env[name]
@@ -154,7 +161,7 @@ test.describe("shop profile: server responses (S6)", () => {
     expect(
       secrets.length,
       "set the database URLs and secrets (pnpm db:env)",
-    ).toBeGreaterThanOrEqual(5)
+    ).toBeGreaterThanOrEqual(9)
     const files = (dir: string): string[] =>
       readdirSync(dir).flatMap((f) =>
         statSync(join(dir, f)).isDirectory() ? files(join(dir, f)) : [join(dir, f)],

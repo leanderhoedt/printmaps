@@ -44,3 +44,41 @@ test("every page refuses framing and sniffing, and posts forms to the atlas only
     expect(file.headers()["x-frame-options"], path).toBe("DENY")
   }
 })
+
+// Ticket 64 (owner 2026-11-18, "Finalize CSP"): a full policy on every page, and the pages run under it: the map, its
+// worker and tiles, the profile's mini map, the sign-in page's Turnstile and the staff pages raise no violation.
+test("every page runs under the content security policy without a violation", async ({
+  page,
+}, info) => {
+  once(info)
+  await page.addInitScript(() => {
+    const seen: string[] = []
+    ;(window as unknown as { __csp: string[] }).__csp = seen
+    document.addEventListener("securitypolicyviolation", (e) =>
+      seen.push(`${e.effectiveDirective} ${e.blockedURI}`),
+    )
+  })
+  for (const [path, ready] of [
+    ["/", "main"],
+    ["/explore?place=ghent", ".atlas-map[data-state='ready']"],
+    ["/shops/demo-print-house-01", "main"],
+    ["/login", "main"],
+    ["/admin", "main"],
+  ] as const) {
+    const response = await page.goto(path)
+    const csp = (await response!.allHeaders())["content-security-policy"] ?? ""
+    for (const directive of [
+      "default-src 'self'",
+      "script-src 'self'",
+      "object-src 'none'",
+      "worker-src 'self' blob:",
+    ])
+      expect(csp, path).toContain(directive)
+    await page.locator(ready).first().waitFor()
+    await page.waitForLoadState("networkidle")
+    expect(
+      await page.evaluate(() => (window as unknown as { __csp: string[] }).__csp),
+      path,
+    ).toEqual([])
+  }
+})

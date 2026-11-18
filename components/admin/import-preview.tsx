@@ -209,8 +209,11 @@ export function ImportPreview() {
   const duplicates = rows.filter((r) => !r.problems.length && r.seen).length
   return (
     <>
+      {/* Ticket 64 F3: before the script loads, a submit posts (the source fields never go into the URL). */}
       <form
         id={FORM}
+        method="post"
+        encType="multipart/form-data"
         onSubmit={submit}
         className="mt-8 grid gap-8"
         aria-busy={pending || undefined}

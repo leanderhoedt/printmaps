@@ -5,6 +5,7 @@ import { headers as requestHeaders } from "next/headers"
 import { notFound, redirect } from "next/navigation"
 import { connection } from "next/server"
 
+import { fingerprint } from "@/lib/abuse"
 import { appDb, type Db } from "@/lib/db/pool"
 
 import { COOKIE_PREFIX, type Auth } from "./auth"
@@ -150,4 +151,17 @@ export async function staffPage() {
   if (access.status === "needs_mfa") redirect("/admin/mfa")
   if (access.status !== "allowed" || !user || !sessionToken) notFound()
   return { access, user, actor: { userId: user.id, sessionToken } }
+}
+
+/**
+ * One staff code attempt (FR-053, ticket 16): five an hour per account and twenty per client address, through the
+ * sign-in limiter with keys of their own. False when the attempt is refused. Ticket 64 (G9) tests it.
+ */
+export async function takeMfaAttempt(db: Db, secret: string, userId: string, ip: string) {
+  const key = (v: string) => fingerprint(secret, v)
+  const { rows } = await db.query<{ wait: number }>(
+    "select public.take_sign_in_slot($1, $2) as wait",
+    [key(`mfa:${userId}`), key(`mfa-ip:${ip}`)],
+  )
+  return rows[0]?.wait === 0
 }

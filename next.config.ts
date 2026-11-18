@@ -22,6 +22,42 @@ if (deploymentProblems.length)
     `This environment may not run as a deployment:\n- ${deploymentProblems.join("\n- ")}`,
   )
 
+// Ticket 64 (owner 2026-11-18, "Finalize CSP"): the page policy. Scripts only from the atlas itself and Turnstile; the
+// map's tiles from the configured provider's origin; MapLibre's worker from a blob. Inline scripts stay allowed
+// ('unsafe-inline'): Next.js's inline bootstrap needs either that or a per-request nonce, and a nonce makes every page
+// dynamic, which Partial Prerendering (cacheComponents) cannot do. That residual risk and its controls are recorded in
+// docs/review/SECURITY-VERIFICATION-2026-11-15.md (R-CSP); no third-party script host is allowed.
+const originOf = (url: string | undefined) => {
+  try {
+    return url ? new URL(url).origin : null
+  } catch {
+    return null
+  }
+}
+const TURNSTILE = "https://challenges.cloudflare.com"
+const mapOrigins = [process.env.NEXT_PUBLIC_MAP_TILES_URL, process.env.NEXT_PUBLIC_MAP_STYLE_URL]
+  .map(originOf)
+  .filter((o): o is string => o !== null)
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  // React's development build evaluates code; production never does.
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} ${TURNSTILE}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  ["connect-src 'self'", ...new Set(mapOrigins)].join(" "),
+  `frame-src ${TURNSTILE}`,
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  ...(process.env.NEXT_PUBLIC_SITE_URL?.startsWith("https://")
+    ? ["upgrade-insecure-requests"]
+    : []),
+].join("; ")
+
 const nextConfig: NextConfig = {
   // Demo mode is a property of a build: inlined here, so every page of one build shows the demo ribbon, or none does
   // (ticket 04). Next.js has loaded .env.local before it reads this file.
@@ -31,9 +67,8 @@ const nextConfig: NextConfig = {
   // or its search. Browsers default to this; set so that none does otherwise.
   // Ticket 64 (security verification): no page may be framed (clickjacking: the admin and owner pages above all), no
   // response sniffed, forms post to the atlas only, no plugins, a narrow permissions policy (location only for the
-  // atlas's own "Use my location"), HTTPS remembered once served over it, and a page's window kept from others. A
-  // script policy is not set here: Next.js's inline bootstrap needs nonces first (recorded in ticket 64). Routes that
-  // serve files add their own stricter policy (`default-src 'none'; sandbox`).
+  // atlas's own "Use my location"), HTTPS remembered once served over it, a page's window kept from others, and the
+  // content policy above. Routes that serve files add their own stricter policy (`default-src 'none'; sandbox`).
   async headers() {
     return [
       {
@@ -54,12 +89,7 @@ const nextConfig: NextConfig = {
       // added there, so theirs is the only one.
       {
         source: "/:path((?!media/|admin/claims/[^/]+/documents/).*)",
-        headers: [
-          {
-            key: "Content-Security-Policy",
-            value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
-          },
-        ],
+        headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy }],
       },
     ]
   },

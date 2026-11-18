@@ -834,3 +834,18 @@ describe("Text search (ticket 12)", () => {
     ])
   })
 })
+
+// Ticket 64, gap test G3 (docs/05 viewport DoS; hand-off H2): the public pool cancels any statement after 2 seconds,
+// so a slow query cannot hold a connection; the pool still answers afterwards.
+describe("the public pool's statement timeout (G3)", () => {
+  it("cancels a 3-second statement within about 2.5 seconds, and the search still answers", async () => {
+    const { publicDb } = await import("../../lib/db/pool")
+    const started = performance.now()
+    await expect(publicDb().query("select pg_sleep(3)")).rejects.toThrow(
+      /statement timeout|Query read timeout/,
+    )
+    expect(performance.now() - started).toBeLessThan(2_600)
+    const after = await searchShops({ place: "ghent", radiusKm: 15, sort: "name", pageSize: 3 })
+    expect(after.shops.length).toBeGreaterThan(0)
+  })
+})

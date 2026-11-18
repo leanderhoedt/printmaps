@@ -6,11 +6,13 @@ import type { Db } from "@/lib/db/pool"
 // value is stored, shared by sign-in, nominations, reports and staff codes.
 
 /**
- * The client as the hosting platform saw it: the first x-forwarded-for entry (Vercel overwrites the header). Without
- * it, all requests share one bucket.
+ * The client as the nearest proxy saw it: the last x-forwarded-for entry. A client can put any entries before it, never
+ * that one (an appending proxy adds it; Vercel overwrites the header, leaving only it). Ticket 64, finding F2: the first
+ * entry let a client behind an appending proxy pick its own rate-limit key. Without the header, all requests share one
+ * bucket.
  */
 export const clientIp = (headers: Headers) =>
-  headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown"
+  headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown"
 
 /** A rate-limit key: HMAC-SHA-256 keyed with ABUSE_HMAC_SECRET, never the address or IP itself. */
 export const fingerprint = (secret: string, value: string) =>

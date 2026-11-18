@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto"
-import { readFileSync } from "node:fs"
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import path from "node:path"
 
 import { AwsClient } from "aws4fetch"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
@@ -143,6 +145,39 @@ describe("the R2 driver (ticket 99)", () => {
     expect(
       r2Config({ ...process.env, R2_ENDPOINT: "https://account.r2.cloudflarestorage.com" }),
     ).not.toBeNull()
+  })
+
+  it("refuses a key outside the naming rule before either driver sees it (ticket 64, G2)", async () => {
+    const bad: [string, () => unknown][] = [
+      ["../x.jpg", () => putPrivate("../x.jpg", jpeg())],
+      ["a.jpg", () => putPrivate("a.jpg", jpeg())],
+      ["a PDF in the media area", () => putPrivate(key("pdf"), jpeg())],
+      ["a traversal on read", () => readStored("public", "../evidence/x.jpg")],
+      ["a .webp evidence key", () => putEvidence(key("webp"), jpeg())],
+      ["an evidence traversal", () => readEvidence("../media/x.jpg")],
+    ]
+    const before = [...(await objects(BUCKETS.media)), ...(await objects(BUCKETS.evidence))]
+    const dir = mkdtempSync(path.join(tmpdir(), "atlas-g2-"))
+    try {
+      for (const store of ["r2", "disk"] as const) {
+        const restore =
+          store === "disk" ? env({ MEDIA_STORE: undefined, MEDIA_DIR: dir }) : () => {}
+        try {
+          for (const [name, call] of bad)
+            await expect(Promise.resolve().then(call), `${store}: ${name}`).rejects.toThrow(
+              /^Not an? (media|evidence) key$/,
+            )
+        } finally {
+          restore()
+        }
+      }
+      expect([...(await objects(BUCKETS.media)), ...(await objects(BUCKETS.evidence))]).toEqual(
+        before,
+      )
+      expect(readdirSync(dir, { recursive: true })).toEqual([])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 
   it("stores, reads, publishes and deletes; never replaces an object; a missing one is ENOENT", async () => {

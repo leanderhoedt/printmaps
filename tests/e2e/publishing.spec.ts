@@ -111,6 +111,19 @@ test("an editor publishes D17, suppresses and restores D01, and changes a precis
   const unknownImage = await request.get("/shops/no-such-listing-anywhere/opengraph-image")
   expect((await request.get("/shops/demo-print-house-01")).status()).toBe(200)
   expect((await request.get("/shops/demo-print-house-01/opengraph-image")).status()).toBe(200)
+  // Ticket 64, gap test G8: the capability page, the suggestions and the city preview's count follow too.
+  const suggested = async () =>
+    (await (await request.get("/api/search/suggest?q=Demo%20Print%20House%2001")).text()).includes(
+      "Demo Print House 01",
+    )
+  const capability = async () =>
+    (await (await request.get("/capabilities/digital")).text()).includes("Demo Print House 01")
+  const ghentImage = async () =>
+    Buffer.from(await (await request.get("/places/be/ghent/opengraph-image")).body()).toString(
+      "base64",
+    )
+  expect([await suggested(), await capability()]).toEqual([true, true])
+  const imageBefore = await ghentImage()
   await change(
     page,
     D(1),
@@ -135,6 +148,8 @@ test("an editor publishes D17, suppresses and restores D01, and changes a precis
     "/shops/demo-print-house-01<",
   )
   expect(await apiIds(request)).not.toContain(D(1))
+  expect([await suggested(), await capability()]).toEqual([false, false])
+  expect(await ghentImage()).not.toBe(imageBefore) // one shop fewer in its figure
   await page.goto("/explore?place=ghent")
   await expect(page.getByRole("heading", { name: "Demo Print House 01" })).toHaveCount(0)
 
@@ -153,6 +168,8 @@ test("an editor publishes D17, suppresses and restores D01, and changes a precis
   expect((await request.get("/shops/demo-print-house-01")).status()).toBe(200)
   expect((await request.get("/shops/demo-print-house-01/opengraph-image")).status()).toBe(200)
   expect(await (await request.get("/sitemap.xml")).text()).toContain("/shops/demo-print-house-01<")
+  expect([await suggested(), await capability()]).toEqual([true, true])
+  expect(await ghentImage()).toBe(imageBefore)
 
   // Precision: the cached profile shows the city-level line at once (its tag was expired), and back.
   await page.goto("/shops/demo-print-house-01")

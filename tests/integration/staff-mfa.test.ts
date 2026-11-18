@@ -209,3 +209,36 @@ describe("staff sessions and MFA (S4)", () => {
     }
   })
 })
+
+// Ticket 64, gap test G9 (FR-053; docs/05 A2): staff codes are rate-limited per account and per client address.
+describe("staff code attempts (G9)", () => {
+  it("refuses a sixth code in an hour for one account, even the right one, and a twenty-first from one address", async () => {
+    const { takeMfaAttempt } = await import("../../lib/auth/staff")
+    const secret = "g9-test-secret-of-at-least-thirty-two-chars"
+    const run = `g9-${Date.now()}`
+    const db = testDb()
+    const app = db.pools.app
+    const keys: string[] = []
+    const { fingerprint } = await import("../../lib/abuse")
+    try {
+      const results: boolean[] = []
+      for (let i = 0; i < 6; i++)
+        results.push(await takeMfaAttempt(app, secret, `${run}-a`, `${run}-ip1`))
+      expect(results).toEqual([true, true, true, true, true, false])
+      const fromOneAddress: boolean[] = []
+      for (let i = 0; i < 21; i++)
+        fromOneAddress.push(await takeMfaAttempt(app, secret, `${run}-u${i}`, `${run}-ip2`))
+      expect(fromOneAddress.slice(0, 20).every(Boolean)).toBe(true)
+      expect(fromOneAddress[20]).toBe(false)
+      keys.push(
+        fingerprint(secret, `mfa:${run}-a`),
+        fingerprint(secret, `mfa-ip:${run}-ip1`),
+        fingerprint(secret, `mfa-ip:${run}-ip2`),
+        ...Array.from({ length: 21 }, (_, i) => fingerprint(secret, `mfa:${run}-u${i}`)),
+      )
+    } finally {
+      await db.asAdmin("delete from public.sign_in_requests where key_hash = any($1)", [keys])
+      await db.end()
+    }
+  })
+})

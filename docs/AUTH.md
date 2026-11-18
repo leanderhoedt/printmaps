@@ -43,7 +43,7 @@ The widget on `/login` (`components/auth/turnstile-field.tsx`) adds `cf-turnstil
 
 ## Rate limits
 
-Counted in Postgres (`take_sign_in_slot`), so they hold across server instances. In any rolling hour: 5 links per address, 20 per client IP (`x-forwarded-for`, first entry). Over a limit nothing is sent and the page says when to try again. Keys are HMAC-SHA-256 fingerprints keyed with `ABUSE_HMAC_SECRET` (FR-051.1). Only `atlas_app` may call the function. Vercel overwrites `x-forwarded-for`; behind another host the per-IP limit can be bypassed (ticket 66 checks the host). Anyone can use up an address's 5 links for an hour; every per-address limit allows that. Staff authenticator codes use the same counter with their own keys: 5 tries an hour per account, 20 per address.
+Counted in Postgres (`take_sign_in_slot`), so they hold across server instances. In any rolling hour: 5 links per address, 20 per client IP (`x-forwarded-for`, last entry: the nearest proxy's, which a client cannot forge; ticket 64 F2). Over a limit nothing is sent and the page says when to try again. Keys are HMAC-SHA-256 fingerprints keyed with `ABUSE_HMAC_SECRET` (FR-051.1). Only `atlas_app` may call the function. Vercel overwrites `x-forwarded-for`; behind another host the per-IP limit can be bypassed (ticket 66 checks the host). Anyone can use up an address's 5 links for an hour; every per-address limit allows that. Staff authenticator codes use the same counter with their own keys: 5 tries an hour per account, 20 per address.
 
 ## Sessions
 
