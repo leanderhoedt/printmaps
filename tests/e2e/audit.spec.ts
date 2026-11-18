@@ -101,9 +101,11 @@ test("J9: with reduced motion nothing moves for longer than 0.01 s", async ({ pa
     const worst = await longest()
     expect(worst.seconds, `${path}: ${worst.element}`).toBeLessThanOrEqual(0.01)
   }
-  // The filter sheet, opened and settled, moves no longer either.
+  // The filter sheet (phones), opened and settled, moves no longer either.
+  await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/explore?place=ghent")
-  await page.getByRole("button", { name: /Filters/ }).click()
+  await page.locator("[data-filters-trigger]").first().click()
+  await settle(page)
   const worst = await longest()
   expect(worst.seconds, `filter sheet: ${worst.element}`).toBeLessThanOrEqual(0.01)
 })
