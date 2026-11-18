@@ -75,7 +75,7 @@ export type MonitoringEvent = {
  */
 export function errorFields(error: unknown) {
   const { name, code } = (error ?? {}) as { name?: unknown; code?: unknown }
-  const message = error instanceof Error ? error.message : String(error)
+  const message = error instanceof Error ? error.message : typeof error === "string" ? error : ""
   const kind = /timeout|timed out/i.test(message)
     ? "timeout"
     : /terminated|ECONNREFUSED|ECONNRESET|connect/i.test(message)
@@ -90,8 +90,8 @@ export function errorFields(error: unknown) {
 
 /** Reports an event: redacted, one JSON line. Never throws. */
 export function report({ level = "error", error, ...rest }: MonitoringEvent) {
-  const fields = error === undefined ? rest : { ...rest, ...errorFields(error) }
   try {
+    const fields = error === undefined ? rest : { ...rest, ...errorFields(error) }
     const clean = JSON.parse(
       JSON.stringify(fields, (_, value) => (typeof value === "string" ? redact(value) : value)),
     ) as Record<string, unknown>

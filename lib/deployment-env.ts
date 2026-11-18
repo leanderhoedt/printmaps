@@ -84,6 +84,14 @@ export function deploymentEnvProblems(env: Env): string[] {
     problems.push("SMTP_USER and SMTP_PASSWORD are set together or not at all.")
   if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(env.MAIL_FROM ?? ""))
     problems.push("MAIL_FROM must be the sender's address at the site's mail domain.")
+  // Ticket 64 F2: the platform's client-address header, when named, must be one header a client cannot write itself.
+  if (
+    env.CLIENT_IP_HEADER &&
+    (!/^[a-z0-9-]+$/i.test(env.CLIENT_IP_HEADER) || /^x-forwarded-for$/i.test(env.CLIENT_IP_HEADER))
+  )
+    problems.push(
+      "CLIENT_IP_HEADER must name the platform's own client-address header (not the forwarded-for list), or be empty.",
+    )
   // D-076: a deployment takes images only until ticket 100 (a PDF normaliser in the scanner) lifts this; the
   // hand-written structural check alone is not trusted, scanner or not.
   if (env.CLAIM_PDF_EVIDENCE === "on")

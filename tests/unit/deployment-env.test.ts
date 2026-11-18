@@ -73,6 +73,8 @@ describe("deploymentEnvProblems", () => {
       [{ MAIL_FROM: "not-an-address" }, "MAIL_FROM"],
       [{ SMTP_PORT: "smtp" }, "SMTP_PORT"],
       [{ SMTP_PASSWORD: undefined }, "SMTP_USER and SMTP_PASSWORD"],
+      [{ CLIENT_IP_HEADER: "x-forwarded-for" }, "CLIENT_IP_HEADER"],
+      [{ CLIENT_IP_HEADER: "bad header name" }, "CLIENT_IP_HEADER"],
     ]
     for (const [change, named] of cases) {
       const problems = deploymentEnvProblems({ ...VALID, ...change })

@@ -107,7 +107,7 @@ describe("MailTransport contract (S11)", () => {
       subject: "Never sent",
       text: "x",
     })
-    expect(result.ok).toBe(false)
+    expect(result).toEqual({ ok: false, reason: expect.stringMatching(/^SMTP ETLS/) })
     expect(await inbox(address("plain"))).toEqual([])
   })
 

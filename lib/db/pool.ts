@@ -54,7 +54,8 @@ function watch(pool: pg.Pool, role: PoolUrl) {
           ...args.slice(0, -1),
           (...result: unknown[]) => (timed(), (callback as (...r: unknown[]) => void)(...result)),
         )
-      return (query(...args) as Promise<unknown>).finally(timed)
+      const result = query(...args) // a config object with its own callback returns nothing
+      return result instanceof Promise ? result.finally(timed) : result
     }) as typeof client.query
   })
 }

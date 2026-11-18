@@ -17,9 +17,9 @@ export const targetHost = (url: string | undefined) => {
 
 export const isLocal = (url: string | undefined) => LOCAL_HOSTS.includes(targetHost(url) ?? "")
 
-/** Whether a bare host name is this machine (an IPv6 one with or without brackets). */
+/** Whether a bare host name is this machine: localhost, any 127.x loopback address, or ::1, in any case or form. */
 export const isLocalHost = (host: string) =>
-  LOCAL_HOSTS.includes(host) || LOCAL_HOSTS.includes(`[${host}]`)
+  /^(localhost|127(\.\d{1,3}){3}|\[?::1\]?|\[?::ffff:127(\.\d{1,3}){3}\]?)$/i.test(host.trim())
 
 /**
  * Why this environment may not build or run in demo mode, or null (ticket 06, FR-050). Demo mode needs a local site and
