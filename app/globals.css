@@ -526,6 +526,13 @@ body:has([data-slot="dialog-content"][data-state="open"])
 .atlas-map .maplibregl-ctrl-group button + button {
   border-top: var(--bw-hair) solid var(--line);
 }
+/* DESIGN-TOKENS §4 Focus, never removed: maplibre-gl.css sets `outline: none` on its buttons and draws its own blue glow,
+   which beat the layered base rule; the brand ring comes back here (ticket 65, found by J5). */
+.atlas-map .maplibregl-ctrl button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
 /* MapLibre draws its icons dark; on the dark theme they are inverted to read on the panel. */
 :root[data-theme="dark"] .atlas-map .maplibregl-ctrl-icon {
   filter: invert(1);

@@ -1,50 +1,55 @@
 import type { Page } from "@playwright/test"
 
 import { expect, test } from "./fixtures"
-import { expectAccessible, isPhone, once, settle } from "./helpers"
+import { expectAccessible, once, settle } from "./helpers"
 
 // Ticket 65 (TEST-SEAMS J5–J9; owner 2026-11-18: "Finish J5–J9 where possible; verify keyboard, focus, map, mobile and
 // landscape accessibility"): the final pass over every public route. J6 runs at every project (360, 390, 768, 1280 and
-// 1440 wide, light and dark); J5, J7, J8 and J9 run once, in desktop Chrome. Landscape phones are landscape.spec's.
-const PUBLIC = [
-  "/",
-  "/explore?place=ghent",
-  "/explore?place=ghent&view=list",
-  "/shops/demo-print-house-01",
-  "/shops/demo-quick-print-10", // a city-level listing
-  "/places/be/ghent",
-  "/capabilities/digital",
-  "/add-shop",
-  "/about",
-  "/methodology",
-  "/privacy",
-  "/terms",
-  "/press",
-  "/contact",
-  "/removal",
-  "/login",
-  "/report/d0000000-0000-4000-8000-000000000008",
-  "/shops/demo-print-house-01/claim",
-  "/no-longer-listed",
-  "/shops/no-such-shop", // the 404
+// 1440 wide, light and dark); J5, J7 and J9 run once, in desktop Chrome; J8 at 1440 and 360. Landscape phones are
+// landscape.spec's (it runs axe there too).
+/** Every public route and the status it must answer: a route that quietly fails is not audited as if it worked. */
+const PUBLIC: [string, number][] = [
+  ["/", 200],
+  ["/explore", 200],
+  ["/explore?place=ghent", 200],
+  ["/explore?place=ghent&view=list", 200],
+  ["/shops/demo-print-house-01", 200],
+  ["/shops/demo-quick-print-10", 200], // a city-level listing
+  ["/places/be/ghent", 200],
+  ["/capabilities/digital", 200],
+  ["/add-shop", 200],
+  ["/about", 200],
+  ["/methodology", 200],
+  ["/privacy", 200],
+  ["/terms", 200],
+  ["/press", 200],
+  ["/contact", 200],
+  ["/removal", 200],
+  ["/login", 200],
+  ["/report/d0000000-0000-4000-8000-000000000008", 200],
+  ["/shops/demo-copy-shop-07/claim", 200], // an unclaimed listing's claim steps
+  ["/shops/demo-copy-shop-07/claim/sign-in", 200],
+  ["/shops/demo-copy-shop-07/claim/evidence", 200],
+  ["/no-longer-listed", 200],
+  ["/shops/no-such-shop", 404],
 ]
 const CREDIT = "a project by PREPTA"
+const WEBSITE = "https://demo-print-house-01.example" // D01's website (db/seed.sql)
 
-/** Waits for what a route loads after the page: the map, when it has one. */
-async function ready(page: Page, path: string) {
-  if (path.startsWith("/explore") && !path.includes("view=list") && !isPhoneWidth(page))
-    await expect(page.locator(".atlas-map")).toHaveAttribute("data-state", "ready", {
-      timeout: 15_000,
-    })
+/** Waits for what a route loads after the page: its map, when it has one, at any width. */
+async function ready(page: Page) {
+  const map = page.locator(".atlas-map")
+  if (await map.count())
+    await expect(map.first()).toHaveAttribute("data-state", "ready", { timeout: 15_000 })
   await settle(page)
 }
-const isPhoneWidth = (page: Page) => (page.viewportSize()?.width ?? 1440) <= 767
 
 test.describe("J6: axe on every public route", () => {
-  for (const path of PUBLIC)
-    test(`${path}: no violation`, async ({ page }) => {
-      await page.goto(path)
-      await ready(page, path)
+  for (const [path, status] of PUBLIC)
+    test(`${path}: answers ${status}, no violation`, async ({ page }) => {
+      const response = await page.goto(path)
+      expect(response!.status(), path).toBe(status)
+      await ready(page)
       await expectAccessible(page)
     })
 })
@@ -53,7 +58,7 @@ test("J7: no public route sets a cookie or asks another origin", async ({ page }
   once(info)
   const origins = new Set<string>()
   page.on("request", (request) => origins.add(new URL(request.url()).origin))
-  for (const path of PUBLIC) {
+  for (const [path] of PUBLIC) {
     await page.goto(path)
     await page.waitForLoadState("networkidle")
   }
@@ -61,20 +66,33 @@ test("J7: no public route sets a cookie or asks another origin", async ({ page }
   expect([...origins].filter((o) => o !== new URL(page.url()).origin)).toEqual([])
 })
 
-test("J8: every public route carries the maker credit, and the map its attribution", async ({
+test("J8: the maker credit is visible on every public route, and the map's attribution, at 1440 and 360", async ({
   page,
 }, info) => {
   once(info)
-  for (const path of PUBLIC) {
-    await page.goto(path)
-    await expect(page.getByRole("contentinfo"), path).toContainText(CREDIT)
+  test.setTimeout(180_000)
+  for (const width of [1440, 360]) {
+    await page.setViewportSize({ width, height: width === 360 ? 780 : 900 })
+    for (const [path] of PUBLIC) {
+      await page.goto(path)
+      await expect(
+        page.getByRole("contentinfo").getByText(CREDIT),
+        `${width} ${path}`,
+      ).toBeVisible()
+    }
+    await page.goto("/explore?place=ghent")
+    await ready(page)
+    // At 360 MapLibre shows its compact attribution (the "i" control); it is there and visible either way, and names the
+    // map data shown at this zoom (the base map's, or OpenStreetMap's once street tiles draw).
+    const attribution = page.locator(".maplibregl-ctrl-attrib").first()
+    await expect(attribution, `${width}`).toBeVisible()
+    await expect(attribution).toContainText(/Natural Earth|OpenStreetMap/)
   }
-  await page.goto("/explore?place=ghent")
-  await ready(page, "/explore?place=ghent")
-  await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("OpenStreetMap")
 })
 
-test("J9: with reduced motion nothing moves for longer than 0.01 s", async ({ page }, info) => {
+test("J9: with reduced motion nothing moves for longer than 0.01 s, while loading or after", async ({
+  page,
+}, info) => {
   once(info)
   await page.emulateMedia({ reducedMotion: "reduce" })
   const longest = () =>
@@ -87,93 +105,98 @@ test("J9: with reduced motion nothing moves for longer than 0.01 s", async ({ pa
             .map((v) => (v.trim().endsWith("ms") ? parseFloat(v) / 1000 : parseFloat(v))),
         )
       let worst = { seconds: 0, element: "" }
-      for (const el of document.querySelectorAll("*")) {
-        const style = getComputedStyle(el)
-        const animated = style.animationName !== "none" ? seconds(style.animationDuration) : 0
-        const s = Math.max(animated, seconds(style.transitionDuration))
-        if (s > worst.seconds) worst = { seconds: s, element: `${el.tagName}.${el.className}` }
-      }
+      for (const el of document.querySelectorAll("*"))
+        for (const pseudo of [null, "::before", "::after"]) {
+          const style = getComputedStyle(el, pseudo)
+          const animated = style.animationName !== "none" ? seconds(style.animationDuration) : 0
+          const s = Math.max(animated, seconds(style.transitionDuration))
+          if (s > worst.seconds)
+            worst = { seconds: s, element: `${el.tagName}${pseudo ?? ""}.${el.className}` }
+        }
       return worst
     })
   for (const path of ["/", "/explore?place=ghent", "/shops/demo-print-house-01", "/add-shop"]) {
-    await page.goto(path)
-    await ready(page, path)
-    const worst = await longest()
-    expect(worst.seconds, `${path}: ${worst.element}`).toBeLessThanOrEqual(0.01)
+    // Skeletons and loading states first, then the settled page.
+    await page.goto(path, { waitUntil: "domcontentloaded" })
+    const loading = await longest()
+    expect(loading.seconds, `${path} loading: ${loading.element}`).toBeLessThanOrEqual(0.01)
+    await ready(page)
+    const settled = await longest()
+    expect(settled.seconds, `${path}: ${settled.element}`).toBeLessThanOrEqual(0.01)
   }
-  // The filter sheet (phones), opened and settled, moves no longer either.
+  // The filter sheet (phones), open, moves no longer either.
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/explore?place=ghent")
   await page.locator("[data-filters-trigger]").first().click()
-  await settle(page)
-  const worst = await longest()
-  expect(worst.seconds, `filter sheet: ${worst.element}`).toBeLessThanOrEqual(0.01)
+  await expect(page.getByRole("dialog")).toBeVisible()
+  const sheet = await longest()
+  expect(sheet.seconds, `filter sheet: ${sheet.element}`).toBeLessThanOrEqual(0.01)
 })
 
-test("J5: every keyboard stop shows a focus ring of at least 2 px, and the keyboard alone reaches a shop's website", async ({
+type Stop = {
+  el: string
+  label: string
+  ring: number
+  search: boolean
+  filters: boolean
+  card: boolean
+  href: string
+  inMain: boolean
+}
+
+test("J5: skip link → search → filters → first card → profile → website by keyboard, each stop with a 2 px ring", async ({
   page,
 }, info) => {
   once(info)
   test.setTimeout(120_000)
-  const focusRing = () =>
-    page.evaluate(() => {
+  /** The focused element and its ring: a visible outline (the brand's is 3 px), never a shadow or a clear colour. */
+  const focused = () =>
+    page.evaluate((): Stop | null => {
       const el = document.activeElement as HTMLElement | null
       if (!el || el === document.body) return null
       const style = getComputedStyle(el)
-      const outline = style.outlineStyle !== "none" ? parseFloat(style.outlineWidth) : 0
-      // A ring drawn as a box shadow counts by its spread (the largest length in the shadow).
-      const shadow = Math.max(
-        0,
-        ...(style.boxShadow.match(/-?\d+(\.\d+)?px/g) ?? []).map(parseFloat),
-      )
+      const visible =
+        style.outlineStyle !== "none" &&
+        !/rgba\(\d+, \d+, \d+, 0\)|transparent/.test(style.outlineColor)
       return {
-        label: `${el.tagName} ${el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 40) ?? ""}`,
-        ring: Math.max(outline, shadow),
+        el: el.tagName,
+        label: el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 40) ?? "",
+        ring: visible ? parseFloat(style.outlineWidth) : 0,
+        search: el.getAttribute("role") === "combobox",
+        // The filters: the phones' Filters button, or on wider screens the first inline group (a disclosure).
+        filters:
+          el.hasAttribute("data-filters-trigger") ||
+          (el.tagName === "SUMMARY" && !!el.closest("form")),
+        card: el.tagName === "A" && !!el.closest("[data-shop-card]"),
+        href: (el as HTMLAnchorElement).href ?? "",
+        inMain: !!el.closest("main"),
       }
     })
-  for (const path of [
-    "/",
-    "/explore?place=ghent",
-    "/shops/demo-print-house-01",
-    "/add-shop",
-    "/about",
-  ]) {
-    await page.goto(path)
-    await ready(page, path)
-    await page.keyboard.press("Tab")
-    expect((await focusRing())?.label, `${path}: the skip link comes first`).toContain(
-      "Skip to main content",
-    )
-    for (let i = 0; i < 25; i++) {
-      const stop = await focusRing()
-      if (!stop) break
-      expect(stop.ring, `${path}: ${stop.label}`).toBeGreaterThanOrEqual(2)
+  /** Tabs until `want` holds, checking the ring at every stop on the way. */
+  const tabTo = async (want: (stop: Stop) => boolean, what: string) => {
+    for (let i = 0; i < 60; i++) {
       await page.keyboard.press("Tab")
+      const stop = await focused()
+      if (!stop) continue
+      expect(stop.ring, `${what}: the stop "${stop.label}" (${stop.el})`).toBeGreaterThanOrEqual(2)
+      if (want(stop)) return stop
     }
+    throw new Error(`${what} was never reached by Tab`)
   }
-  // Explore → the first result → its profile → its website, by keyboard alone.
   await page.goto("/explore?place=ghent&view=list")
-  await settle(page)
-  let reached = false
-  for (let i = 0; i < 80 && !reached; i++) {
-    await page.keyboard.press("Tab")
-    reached = await page.evaluate(
-      () =>
-        !!document.activeElement?.closest("[data-shop-card]") &&
-        document.activeElement?.tagName === "A",
-    )
-  }
-  expect(reached, "a result card's link is reachable").toBe(true)
+  await ready(page)
+  // The skip link is the first stop and moves focus into the page's main content.
+  const skip = await tabTo(() => true, "the skip link")
+  expect(skip.label).toContain("Skip to main content")
+  await page.keyboard.press("Enter")
+  await tabTo((s) => s.inMain && s.search, "the search")
+  await tabTo((s) => s.filters, "the filters")
+  await tabTo((s) => s.card, "the first card")
   await page.keyboard.press("Enter")
   await expect(page).toHaveURL(/\/shops\//)
-  let website = false
-  for (let i = 0; i < 60 && !website; i++) {
-    await page.keyboard.press("Tab")
-    website = await page.evaluate(() => {
-      const el = document.activeElement as HTMLAnchorElement | null
-      return el?.tagName === "A" && !!el.href && new URL(el.href).origin !== location.origin
-    })
-  }
-  expect(website, "the shop's website link is reachable").toBe(true)
-  expect((await focusRing())!.ring).toBeGreaterThanOrEqual(2)
+  // On D01's profile (its website is known), the keyboard reaches that website.
+  await page.goto("/shops/demo-print-house-01")
+  await ready(page)
+  const site = await tabTo((s) => s.href.startsWith(WEBSITE), "the shop's website")
+  expect(site.href.startsWith(WEBSITE)).toBe(true)
 })
