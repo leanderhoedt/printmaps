@@ -1,11 +1,17 @@
 import { createHash, createHmac } from "node:crypto"
 import { createServer as createHttpServer } from "node:http"
 import { createServer } from "node:net"
+import { createTransport } from "nodemailer"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import { captchaVerifier, TurnstileVerifier } from "../../lib/auth/captcha"
 import { confirmSignInLink, requestSignInLink, type SignInDeps } from "../../lib/auth/sign-in"
-import { FakeTransport, SmtpTransport, type MailTransport } from "../../lib/mail/transport"
+import {
+  FakeTransport,
+  SmtpTransport,
+  smtpOptions,
+  type MailTransport,
+} from "../../lib/mail/transport"
 import { messages } from "../../lib/messages"
 import { signIn, testAuth } from "../support/auth"
 import { testDb } from "../support/db"
@@ -101,13 +107,17 @@ describe("MailTransport contract (S11)", () => {
   })
 
   it("SMTP refuses to send in plain text to a server that is not local and offers no STARTTLS", async () => {
-    // Mailpit offers no STARTTLS; reached through an address that is not on the local list, TLS is required.
-    const result = await new SmtpTransport({ ...SINK, host: "::ffff:127.0.0.1" }).send({
-      to: address("plain"),
-      subject: "Never sent",
-      text: "x",
-    })
-    expect(result).toEqual({ ok: false, reason: expect.stringMatching(/^SMTP ETLS/) })
+    // The settings a provider's host gets (TLS required), pointed at Mailpit, which offers no STARTTLS: refused.
+    const options = { ...smtpOptions({ ...SINK, host: "smtp.provider.example" }), host: SINK.host }
+    expect(options.requireTLS).toBe(true)
+    await expect(
+      createTransport(options).sendMail({
+        from: SINK.from,
+        to: address("plain"),
+        subject: "Never sent",
+        text: "x",
+      }),
+    ).rejects.toMatchObject({ code: "ETLS" })
     expect(await inbox(address("plain"))).toEqual([])
   })
 
