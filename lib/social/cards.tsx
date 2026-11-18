@@ -490,6 +490,9 @@ export async function finishingCard(
               lineHeight: 1.4,
               flexGrow: 1,
               maxHeight: 4 * 42,
+              // A definition longer than four lines ends in an ellipsis instead of stopping without one (ticket 42 QA).
+              display: "block",
+              lineClamp: 4,
               overflow: "hidden",
             }}
           >

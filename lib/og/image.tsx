@@ -604,9 +604,9 @@ export function placeCardText(
     eyebrow: extra.point ? place : m.eyebrow,
     point: extra.point ? coordinates(extra.point) : undefined,
     title: format(m.title, { place }),
-    // The second figure of the approved design, from the same search: shops that report (owner-declared, imported or
-    // verified, never upgraded) offset or digital printing in-house. Left out when the two would not fit the figure's
-    // two lines whole.
+    // The second figure of the approved design (placeInHouseCount): shops that report offset or digital printing
+    // in-house, declared by the shop or checked by an editor, never upgraded. Left out when the two would not fit the
+    // figure's two lines whole.
     count: inHouse && fitsTwoLines(`${count} · ${inHouse}`) ? `${count} · ${inHouse}` : count,
     demo: isDemo,
     markers: extra.markers,
@@ -668,7 +668,8 @@ export async function listCard(text: ListCardText) {
           lineHeight: 1,
           letterSpacing: -1,
           maxHeight: 2 * size, // exactly two lines, never part of a third
-          // A name too long for two lines even at the smallest size ends in an ellipsis, never mid-word.
+          // A name too long for two lines even at the smallest size ends in an ellipsis (cut at a character) rather than
+          // a hidden third line; no Belgian municipality's name is that long.
           display: "block",
           lineClamp: 2,
           overflow: "hidden",

@@ -234,10 +234,10 @@ it("renders the previews as 1200×630 PNGs", async () => {
       inHouse: 11,
       markers: around({ lat: 50.92, lng: 3.86 }, 12),
     }),
-    "qa-one-shop": placeCardText("Liège", 1, false, {
-      point: places[3],
+    "qa-one-shop": placeCardText("Exampleville", 1, false, {
+      point: { lat: 50.6, lng: 5.5 },
       inHouse: 0,
-      markers: [{ ...places[3]!, approximate: true }],
+      markers: [{ lat: 50.6, lng: 5.5, approximate: true }],
     }),
     "qa-none": capabilityCardText(term!, 0, false, []),
     // The figure's capacity: the longest demo figure set whole, whatever fitsTwoLines decides.
@@ -249,9 +249,15 @@ it("renders the previews as 1200×630 PNGs", async () => {
       term!,
       9,
       false,
-      places.flatMap((p) => [
-        { ...p!, approximate: true },
-        ...around(p!, 1).map((m) => ({ ...m, lng: m.lng + 0.05 })),
+      // Made-up points around four made-up places, each with a city-level listing at its reference point.
+      [
+        { lat: 51.05, lng: 3.6 },
+        { lat: 51.2, lng: 4.3 },
+        { lat: 50.8, lng: 4.4 },
+        { lat: 50.6, lng: 5.5 },
+      ].flatMap((p) => [
+        { ...p, approximate: true },
+        ...around(p, 1).map((m) => ({ ...m, lng: m.lng + 0.05 })),
       ]),
     ),
     "qa-approximate-several-demo": capabilityCardText(

@@ -11,7 +11,7 @@ right the built preview, `place-be-ghent-1200x630.png`, live demo data). The sam
 | Ground | Light OpenStreetMap street plate of Ghent with pins | Stylised plate: paper and a grid, with the shops' public positions spread across the width (most sit under the card or beyond its edge, as on a map) | **Approved temporarily** while no licensed street tiles exist (ticket 22). Once real tiles are verified, check whether the street plate can come back without a network request while the image renders |
 | Markers | Map pins (S1: rounded tile, downward notch) | An exact listing: the S1 ink tile, 28 × 22 with a 4 px radius and a 6 px downward notch 10 px wide, whose tip is the point. A city-level listing: a dashed tile with a ring and **no notch**, so it never reads as a located point (FR-014) | **Restored** (was square tiles). Public positions only: a published exact point, or the place's reference point for a city-level listing; withheld and unpublished listings have none (`plateMarkers`, tested in `tests/integration/og.test.ts`) |
 | Eyebrow | `PLATE 01 · GHENT · 51.05° N 3.72° E` | `GHENT · 51.05° N 3.73° E` | **Approved:** no plate number; the coordinates are the gazetteer's reference point for the place, read from `public.places` (tested). A long place name gives way with an ellipsis; the coordinates stay whole (`qa-long-name`) |
-| Title | "Print shops in Ghent", 74 px, two lines | Same; smaller only for a long place name (`titleFit`); a name too long for two lines even at 40 px ends in an ellipsis, never mid-word (`qa-long-name`, a made-up 42-character name) | Matches |
+| Title | "Print shops in Ghent", 74 px, two lines | Same; smaller only for a long place name (`titleFit`); a name too long for two lines even at 40 px ends in an ellipsis, cut at a character, instead of a hidden third line (`qa-long-name`, a made-up 42-character name; no Belgian municipality's name is that long) | Matches |
 | Figures | "10 demo shops listed · 3 shops print offset or digital in-house" | "14 demo shops listed · 2 shops report offset or digital printing in-house"; without demo data "14 shops listed · …" | **Approved with conditions.** The count is the city page's own query (`placeShops`, public projections). The second figure counts, over the same published shops, an in-house provision of offset sheetfed or digital that **the shop declared or an editor checked** (`placeInHouseCount`, tested). One imported from a third-party source is not the shop reporting, so it is not counted: Ghent's demo data has 3 shops with a recorded in-house provision, 2 of them declared or checked. "Report" never upgrades a claim to verified. The figure is left out when it is 0 or the terms are inactive, never "0 shops report" |
 | Demo status | "Counts from demo fixtures", "ILLUSTRATIVE · DEMO DATA" | The figure itself says "demo" (as the approved design does), then the same two lines | **Condition met** at full size, in a 360 px chat card and in a 315 px square crop (`qa/sheet-thumbnails.png`). At 140 px only the title is legible in any version, so no label can be read there. A demo preview cannot reach a crawler: demo mode builds and runs only with a local site (`demoModeProblem`), and `pnpm data:guard` refuses demo data anywhere else. Owner option, not built: put "Demo" in the title of demo previews |
 | Wordmark | Space Grotesk 700 | Space Grotesk 700 in every preview (city, capability, shop, home) and on the social templates' signature | **Restored** (was 500) |
@@ -88,12 +88,12 @@ its demo label:
 |---|---|
 | `qa-not-demo` | "Exampletown": non-demo wording, 14 shops, 3 reporting in-house |
 | `qa-long-name`, `qa-long-name-demo` | a made-up 42-character name (title ellipsis, eyebrow ellipsis); Sint-Lievens-Houtem with 11 of 12 in-house, demo |
-| `qa-one-shop` | One city-level shop, figure omitted at 0 |
+| `qa-one-shop` | "Exampleville": one city-level shop, figure omitted at 0 |
 | `qa-none` | A capability with no shop |
-| `qa-approximate-several`, `qa-approximate-several-demo` | Several city-level listings at four places' reference points |
+| `qa-approximate-several`, `qa-approximate-several-demo` | Several city-level listings at four made-up reference points; the demo one at the fixture gazetteer's four places |
 | `qa-fit-probe` | The longest demo figure set whole |
 | `qa-shop-long-name` | A two-line shop name |
 
 `qa/sheet-thumbnails.png` shows each one in Chrome 157 at 360 px, as 315 px and 140 px square crops, and as a 140 px
-feed thumbnail. Checked by eye after the review fixes: no text overflows the card or is cut mid-word, and nothing
-overlaps. Markers at the image's edges are cut, as a map's edge cuts them (intended).
+feed thumbnail. Checked by eye after the review fixes: no text overflows the card, a cut is always marked by an ellipsis, and
+nothing overlaps. Markers at the image's edges are cut, as a map's edge cuts them (intended).
