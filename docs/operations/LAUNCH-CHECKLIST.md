@@ -62,6 +62,7 @@ secret-looking `NEXT_PUBLIC_` variable. A local site URL skips these checks (dev
 | [ ] | `MEDIA_DIR` | Empty | No | — | The local disk store only. |
 | [ ] | `CLAMD_URL` | Empty until E passes | No | Owner: scanner host | `tcp://host:port` on a private network. |
 | [ ] | `CLAIM_PDF_EVIDENCE` | Off | No | Owner turns it on | Off until ticket 100 (a PDF normaliser in the scanner) is done and the owner turns it on. |
+| [ ] | `CLIENT_IP_HEADER` | Behind more than one proxy | No | Owner, with the hosting choice | The platform's own client-address header for the rate limits (ticket 64 F2); empty behind one proxy. A step 14. |
 | [ ] | `MEDIA_STORE` | Empty until D passes | No | Owner switches it | `r2` only after the R2 gate passes and the owner approves. |
 | [ ] | `R2_ENDPOINT` | With `MEDIA_STORE=r2` | No | Owner: Cloudflare account | `https://<account id>.r2.cloudflarestorage.com`. |
 | [ ] | `R2_REGION` | With `MEDIA_STORE=r2` | No | — | `auto`. |

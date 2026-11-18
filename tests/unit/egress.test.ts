@@ -13,13 +13,14 @@ const REVIEWED = {
   "lib/malware-scan.ts": "the configured ClamAV daemon (CLAMD_URL, tcp:// only)",
   "proxy.ts": "the atlas's own site URL",
   // In the browser, to the atlas's own routes only (relative URLs): no server egress, listed so a new one is seen.
+  "components/activity/activity-beacon.tsx": "browser: /api/activity (sendBeacon)",
   "components/discovery/atlas-map.tsx": "browser: /map/places.geojson",
   "components/discovery/filter-form.tsx": "browser: /api/shops",
   "components/discovery/search-form.tsx": "browser: /api/search/suggest",
   "components/media/media-upload-form.tsx": "browser: the form's own upload route",
 }
 const OUTBOUND =
-  /\bfetch\(|(from |import\()"(node:)?(net|tls|http|https|http2|dgram)"|from "(undici|axios|got|node-fetch|nodemailer)"/
+  /\bfetch\(|\bsendBeacon(\?\.)?\(|new (WebSocket|EventSource|XMLHttpRequest)\b|(from |import\(|require\()["'](node:)?(net|tls|http|https|http2|dgram)["']|(from |require\()["'](undici|axios|got|node-fetch|nodemailer|ws)["']/
 
 const files = (dir: string): string[] =>
   readdirSync(dir, { recursive: true, encoding: "utf8" })

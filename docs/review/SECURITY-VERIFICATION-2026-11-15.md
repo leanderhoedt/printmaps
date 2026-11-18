@@ -117,7 +117,8 @@ Path prefixes: `u/` = `tests/unit/`, `i/` = `tests/integration/`, `e/` = `tests/
 
 - **F2 (fixed):** `clientIp` takes the platform's own header when `CLIENT_IP_HEADER` names one, otherwise the last
   `x-forwarded-for` entry (`u/client-ip.test.ts`). Behind more than one proxy the variable must be set, or every
-  client shares one limit; LAUNCH-CHECKLIST J verifies it on staging. Better Auth keeps its own address rule for the
+  client shares one limit; LAUNCH-CHECKLIST A step 14 verifies it on staging, and a deployment build refuses an
+  invalid name or `x-forwarded-for` itself. Better Auth keeps its own address rule for the
   session's stored address (its limiter is off).
 - **F3 (fixed):** the CSV import form posts (`method="post"`), tested by G10.
 - **F4 (bounded risk, for the owner):** the activity beacon can be inflated by a client that sends
@@ -148,6 +149,9 @@ origin, frames from Turnstile only, workers from the atlas and `blob:`, `object-
   never rendered as HTML.
 - **What the policy still does:** no script from another host, no exfiltration through `connect-src`, `img-src`,
   `form-action` or frames, no framing, no `<base>` hijack, no plugins.
+- **What the e2e check covers:** the `noCspViolation` fixture listens on every document of the test's own browser
+  context. It does not see violations inside MapLibre's blob worker (its tile and glyph requests, `connect-src`) or in
+  contexts a test creates itself; the tile hosts are therefore a staging check (LAUNCH-CHECKLIST C).
 - **Revisit** when Next.js supports nonces with Partial Prerendering, or if the owner prefers nonces and accepts
   dynamic rendering.
 

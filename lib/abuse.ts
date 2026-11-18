@@ -13,10 +13,17 @@ import type { Db } from "@/lib/db/pool"
  * behind a proxy that appends or overwrites (Vercel overwrites). The first entry, used before, let a client pick its own
  * key. Without the header, all requests share one bucket.
  */
-export const clientIp = (headers: Headers, env: Record<string, string | undefined> = process.env) =>
-  (env.CLIENT_IP_HEADER
-    ? headers.get(env.CLIENT_IP_HEADER)?.trim()
-    : headers.get("x-forwarded-for")?.split(",").at(-1)?.trim()) || "unknown"
+export function clientIp(headers: Headers, env: Record<string, string | undefined> = process.env) {
+  try {
+    return (
+      (env.CLIENT_IP_HEADER
+        ? headers.get(env.CLIENT_IP_HEADER)?.trim()
+        : headers.get("x-forwarded-for")?.split(",").at(-1)?.trim()) || "unknown"
+    )
+  } catch {
+    return "unknown" // an invalid header name (the deployment check refuses one)
+  }
+}
 
 /** A rate-limit key: HMAC-SHA-256 keyed with ABUSE_HMAC_SECRET, never the address or IP itself. */
 export const fingerprint = (secret: string, value: string) =>
