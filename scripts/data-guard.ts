@@ -1,6 +1,7 @@
 // `pnpm data:guard` (ticket 06, FR-050, FR-049): outside demo mode the database holds no published demo shop, no place
-// from the labelled fixture gazetteer and no fixture account (db/seed.sql). Run it against a database before any deployment
-// (ticket 66). It reads with the service role and writes nothing.
+// from the labelled fixture gazetteer and no fixture account (db/seed.sql); and (ticket 42) no position from an
+// OpenStreetMap source while its credit is not shown. Run it against a database before any deployment (ticket 66). It
+// reads with the service role and writes nothing.
 import { realpathSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import pg from "pg"

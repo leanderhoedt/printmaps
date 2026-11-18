@@ -188,7 +188,7 @@ export function project(
 
 /**
  * A shop on the plate, in the map's marker language (DESIGN-TOKENS S1, COMPONENT-STATES): an exact listing is the ink
- * label marker, a 4px-rounded tile with a 6px downward notch whose tip is the point; a city-level listing is a dashed
+ * label marker, a 28×22 tile with a 4px radius and a 6px downward notch whose tip is the point; a city-level listing is a dashed
  * tile with a ring and no notch, so it never reads as a located point (FR-014). Public positions only.
  */
 function PlatePin({
@@ -202,7 +202,7 @@ function PlatePin({
   approximate: boolean
   colours: Palette
 }) {
-  const [w, h, notch] = [28, 24, 7]
+  const [w, h, notch, half] = [28, 22, 6, 5] // S1: 28×22, 4px radius, a 6px notch 10px wide
   return approximate ? (
     <div
       style={{
@@ -231,7 +231,7 @@ function PlatePin({
     >
       <rect x={0} y={0} width={w} height={h} rx={4} fill={colours.ink} />
       <path
-        d={`M${w / 2 - notch} ${h} L${w / 2} ${h + notch} L${w / 2 + notch} ${h} Z`}
+        d={`M${w / 2 - half} ${h} L${w / 2} ${h + notch} L${w / 2 + half} ${h} Z`}
         fill={colours.ink}
       />
       <circle cx={w / 2} cy={h / 2} r={4} fill={colours.paper} />
@@ -540,6 +540,8 @@ export async function shopCard(shop: ShopProfile) {
  */
 export type ListCardText = {
   eyebrow: string
+  /** The place's reference point, written as the approved design does; kept whole when the eyebrow is too long. */
+  point?: string
   title: string
   count: string
   demo: boolean
@@ -547,12 +549,13 @@ export type ListCardText = {
   markers?: PlateMarker[]
 }
 
+/** The figure's size: IBM Plex Sans SemiBold, two lines at most. */
+const FIGURE = 26
 /**
- * Whether the figure fits its two lines at 26px IBM Plex Sans SemiBold, wrapped at words: about 0.47em a character
- * (measured: 38 characters take 468px; docs/review/evidence/42-og/qa), so a line holds 41 of them on the 516px card;
- * 40 leaves a margin for wide letters.
+ * Whether the figure fits its two lines, wrapped at words. Plex Sans SemiBold sets about 0.47em a character (measured:
+ * 38 characters take 468px at 26px; docs/review/evidence/42-og/qa); 0.5em leaves a margin for wide letters.
  */
-export function fitsTwoLines(text: string, perLine = 40) {
+function fitsTwoLines(text: string, perLine = Math.floor(INNER / (0.5 * FIGURE))) {
   let lines = 1
   let used = 0
   for (const word of text.split(" ")) {
@@ -598,7 +601,8 @@ export function placeCardText(
     : null
   return {
     // The approved design's eyebrow: the place and the gazetteer's reference point (public); no plate number.
-    eyebrow: extra.point ? `${place} · ${coordinates(extra.point)}` : m.eyebrow,
+    eyebrow: extra.point ? place : m.eyebrow,
+    point: extra.point ? coordinates(extra.point) : undefined,
     title: format(m.title, { place }),
     // The second figure of the approved design, from the same search: shops that report (owner-declared, imported or
     // verified, never upgraded) offset or digital printing in-house. Left out when the two would not fit the figure's
@@ -646,21 +650,15 @@ export async function listCard(text: ListCardText) {
   const size = titleFit(text.title)
   return (
     <Frame colours={colours} card={colours.ink} plate={text.markers ?? []}>
-      {/* A long place name gives way (an ellipsis); the reference point after the last " · " stays whole. */}
-      <div style={{ display: "flex", flexShrink: 0, fontSize: 18, color: colours.paper }}>
-        {text.eyebrow.includes(" · ") ? (
-          <>
-            <div style={{ ...mono, ...oneLine, flexShrink: 1 }}>
-              {text.eyebrow.slice(0, text.eyebrow.lastIndexOf(" · "))}
-            </div>
-            <div style={{ ...mono, flexShrink: 0 }}>
-              {/* A no-break space: Satori drops a box's leading space. */}
-              {`\u00a0${text.eyebrow.slice(text.eyebrow.lastIndexOf(" · ") + 1)}`}
-            </div>
-          </>
-        ) : (
-          <div style={{ ...mono, ...oneLine }}>{text.eyebrow}</div>
-        )}
+      {/* A long place name gives way (an ellipsis); the reference point stays whole. */}
+      <div
+        style={{ display: "flex", width: INNER, flexShrink: 0, fontSize: 18, color: colours.paper }}
+      >
+        <div style={{ ...mono, ...oneLine, flexShrink: 1, minWidth: 0 }}>{text.eyebrow}</div>
+        {text.point ? (
+          // A no-break space: Satori drops a box's leading space.
+          <div style={{ ...mono, flexShrink: 0 }}>{`\u00a0· ${text.point}`}</div>
+        ) : null}
       </div>
       <div
         style={{
@@ -670,6 +668,9 @@ export async function listCard(text: ListCardText) {
           lineHeight: 1,
           letterSpacing: -1,
           maxHeight: 2 * size, // exactly two lines, never part of a third
+          // A name too long for two lines even at the smallest size ends in an ellipsis, never mid-word.
+          display: "block",
+          lineClamp: 2,
           overflow: "hidden",
           wordBreak: "break-word",
           color: colours.paper,
@@ -683,7 +684,7 @@ export async function listCard(text: ListCardText) {
         style={{
           fontFamily: "IBM Plex Sans",
           fontWeight: 600,
-          fontSize: 26,
+          fontSize: FIGURE,
           lineHeight: 1.3,
           maxHeight: 68,
           overflow: "hidden",

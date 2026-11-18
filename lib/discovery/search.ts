@@ -295,26 +295,22 @@ export const capabilityShops = (term: Capability) =>
 
 /**
  * How many of a place's published shops report offset (sheetfed) or digital printing in-house: the approved city
- * preview's second figure (ticket 42), from the same search Explore's in-house filter runs. null when neither term is
- * active (the figure is then left out, never shown as 0).
+ * preview's second figure (ticket 42). From the public projections, over the same published shops as the city page,
+ * counting only an in-house provision the shop declared or an editor checked (owner 2026-11-18: "report", never
+ * upgraded; one imported from a third-party source is not the shop reporting). null when neither term is active (the
+ * figure is then left out, never shown as 0).
  */
 export async function placeInHouseCount(slug: string): Promise<number | null> {
   const PROCESSES = ["offset_sheetfed", "digital"]
-  const { rows } = await publicDb().query<{ n: number }>(
-    "select count(*)::int as n from public.taxonomy_terms where id = any($1) and active",
-    [PROCESSES],
+  const { rows } = await publicDb().query<{ active: number; n: number }>(
+    `select (select count(*)::int from public.taxonomy_terms where id = any($2) and active) as active,
+            (select count(distinct c.shop_id)::int from public.public_shop_capabilities c
+               join public.public_shops s on s.id = c.shop_id
+              where s.place_slug = $1 and c.term_id = any($2) and c.provision = 'in_house'
+                and c.evidence_level in ('owner_declared', 'editor_verified')) as n`,
+    [slug, PROCESSES],
   )
-  if (!rows[0]?.n) return null
-  return (
-    await searchShops({
-      place: slug,
-      radiusKm: 0,
-      sort: "relevance",
-      pageSize: 1,
-      terms: { process: PROCESSES },
-      inHouse: true,
-    })
-  ).total
+  return rows[0]?.active ? rows[0].n : null
 }
 
 /** The public positions of a list's shops, for a preview's plate (an exact listing's point, a city-level one's place). */

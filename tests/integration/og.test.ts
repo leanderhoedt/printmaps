@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs"
 import path from "node:path"
 
 import { ImageResponse } from "next/og"
-import { afterAll, describe, expect, it, vi } from "vitest"
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }))
 
@@ -28,6 +28,8 @@ const { testDb } = await import("../support/db")
 // of its contact data does. The record is read here straight from the published projections, as the public role.
 const db = testDb()
 afterAll(() => db.end())
+// Tests that word a deployment's preview stub DEMO_MODE off (.env.local sets it); restored even when one fails.
+afterEach(() => vi.unstubAllEnvs())
 
 describe("a shop's link preview", () => {
   it("says the record's place, name and known capabilities, in the taxonomy's order, and nothing else", async () => {
@@ -83,7 +85,6 @@ describe("a city's and a capability's link preview", () => {
       count: `${total} shops listed`,
     })
     expect(placeCardText("Ghent", 1).count).toBe("1 shop listed")
-    vi.unstubAllEnvs()
   })
 
   it("says demo in the figure itself when a counted listing is a demo one (owner 2026-11-18), never as real coverage", () => {
@@ -115,7 +116,6 @@ describe("a city's and a capability's link preview", () => {
       count: `${total} shops listed with it`,
     })
     expect(capabilityCardText(term, 0).count).toBe("No published shop is listed with it yet.")
-    vi.unstubAllEnvs()
   })
 })
 
@@ -144,16 +144,24 @@ describe("the city preview's approved details (ticket 42 follow-up)", () => {
     const [row] = await db.asPublic<{ n: number }>(
       `select count(distinct c.shop_id)::int as n from public.public_shop_capabilities c
        join public.public_shops s on s.id = c.shop_id
+       where s.place_slug = 'ghent' and c.term_id in ('offset_sheetfed', 'digital') and c.provision = 'in_house'
+         and c.evidence_level in ('owner_declared', 'editor_verified')`,
+    )
+    // "Report" is a shop's own word or one an editor checked (owner 2026-11-18): an in-house provision imported from a
+    // third-party source is not counted. The fixtures hold one such Ghent shop.
+    expect(inHouse).toBe(row!.n)
+    const [all] = await db.asPublic<{ n: number }>(
+      `select count(distinct c.shop_id)::int as n from public.public_shop_capabilities c
+       join public.public_shops s on s.id = c.shop_id
        where s.place_slug = 'ghent' and c.term_id in ('offset_sheetfed', 'digital') and c.provision = 'in_house'`,
     )
-    expect(inHouse).toBe(row!.n)
+    expect(inHouse).toBeLessThan(all!.n)
     vi.stubEnv("DEMO_MODE", "false")
     const text = placeCardText("Ghent", total, false, {
       point,
       inHouse,
       markers: plateMarkers(shops),
     })
-    vi.unstubAllEnvs()
     // The eyebrow's coordinates are the gazetteer's reference point for the place (owner 2026-11-18), no plate number.
     const [gazetteer] = await db.asAdmin<{ lng: number; lat: number }>(
       `select extensions.st_x(reference_point::extensions.geometry) as lng,
@@ -161,9 +169,9 @@ describe("the city preview's approved details (ticket 42 follow-up)", () => {
        from public.places where slug = 'ghent'`,
     )
     expect(point).toEqual({ lng: gazetteer!.lng, lat: gazetteer!.lat })
-    expect(text.eyebrow).toBe(`Ghent · ${coordinates(gazetteer!)}`)
-    expect(text.eyebrow).toMatch(/^Ghent · \d+\.\d{2}° N \d+\.\d{2}° E$/)
-    expect(text.eyebrow).not.toMatch(/plate/i)
+    expect([text.eyebrow, text.point]).toEqual(["Ghent", coordinates(gazetteer!)])
+    expect(text.point).toMatch(/^\d+\.\d{2}° N \d+\.\d{2}° E$/)
+    expect(`${text.eyebrow} ${text.point}`).not.toMatch(/plate/i)
     expect(text.count).toBe(
       `${total} shops listed · ${inHouse} ${inHouse === 1 ? "shop reports" : "shops report"} offset or digital printing in-house`,
     )
@@ -210,12 +218,13 @@ it("renders the previews as 1200×630 PNGs", async () => {
   }
   vi.stubEnv("DEMO_MODE", "false") // the QA cases set demo themselves
   const qa = {
-    "qa-ghent-not-demo": placeCardText("Ghent", total, false, {
-      point,
-      inHouse,
-      markers: plateMarkers(shops),
+    // Non-demo wording on a made-up place, counts and positions: fixture data is never shown without its demo label.
+    "qa-not-demo": placeCardText("Exampletown", 14, false, {
+      point: { lat: 50.5, lng: 4.5 },
+      inHouse: 3,
+      markers: around({ lat: 50.5, lng: 4.5 }, 8),
     }),
-    "qa-long-name": placeCardText("Ottignies-Louvain-la-Neuve", 6, false, {
+    "qa-long-name": placeCardText("Example-sur-Longue-Riviere-la-Neuve-Grande", 6, false, {
       point: { lat: 50.67, lng: 4.57 },
       inHouse: 2,
       markers: around({ lat: 50.67, lng: 4.57 }, 6),
