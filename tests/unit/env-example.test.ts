@@ -54,7 +54,9 @@ const readInCode = new Set(
 
 describe(".env.example", () => {
   it("names every variable the code reads", () => {
-    const missing = [...readInCode].filter((name) => !declared.has(name) && !TEST_ONLY.has(name))
+    // NODE_ENV is the runtime's own (Next.js sets it), never configured: next.config.ts reads it for the dev-only
+    // script policy (ticket 64).
+    const missing = [...readInCode].filter((name) => name !== "NODE_ENV" && !declared.has(name) && !TEST_ONLY.has(name))
     expect(missing).toEqual([])
   })
 
