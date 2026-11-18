@@ -6,13 +6,17 @@ import type { Db } from "@/lib/db/pool"
 // value is stored, shared by sign-in, nominations, reports and staff codes.
 
 /**
- * The client as the nearest proxy saw it: the last x-forwarded-for entry. A client can put any entries before it, never
- * that one (an appending proxy adds it; Vercel overwrites the header, leaving only it). Ticket 64, finding F2: the first
- * entry let a client behind an appending proxy pick its own rate-limit key. Without the header, all requests share one
- * bucket.
+ * The client's address for the rate limits (ticket 64, finding F2). With CLIENT_IP_HEADER set, the hosting platform's
+ * own client-address header (for example `x-vercel-forwarded-for` or `cf-connecting-ip`), which the platform writes
+ * itself: set it behind more than one proxy, or the last entry below is a proxy shared by everyone. Otherwise the last
+ * x-forwarded-for entry, the address the nearest proxy saw: a client can put any entries before it, never that one
+ * behind a proxy that appends or overwrites (Vercel overwrites). The first entry, used before, let a client pick its own
+ * key. Without the header, all requests share one bucket.
  */
-export const clientIp = (headers: Headers) =>
-  headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown"
+export const clientIp = (headers: Headers, env: Record<string, string | undefined> = process.env) =>
+  (env.CLIENT_IP_HEADER
+    ? headers.get(env.CLIENT_IP_HEADER)?.trim()
+    : headers.get("x-forwarded-for")?.split(",").at(-1)?.trim()) || "unknown"
 
 /** A rate-limit key: HMAC-SHA-256 keyed with ABUSE_HMAC_SECRET, never the address or IP itself. */
 export const fingerprint = (secret: string, value: string) =>

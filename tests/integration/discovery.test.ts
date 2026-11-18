@@ -841,10 +841,18 @@ describe("the public pool's statement timeout (G3)", () => {
   it("cancels a 3-second statement within about 2.5 seconds, and the search still answers", async () => {
     const { publicDb } = await import("../../lib/db/pool")
     const started = performance.now()
-    await expect(publicDb().query("select pg_sleep(3)")).rejects.toThrow(
+    // The client also gives up at 2 s (query_timeout), and that alone would leave the server sleeping: the statement
+    // must be gone from the server as well, which only its statement_timeout does.
+    await expect(publicDb().query("select pg_sleep(3) /* g3 */")).rejects.toThrow(
       /statement timeout|Query read timeout/,
     )
     expect(performance.now() - started).toBeLessThan(2_600)
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    const running = await db.asAdmin<{ n: number }>(
+      `select count(*)::int as n from pg_stat_activity
+       where state = 'active' and query like '%pg_sleep(3) /* g3 */%' and pid <> pg_backend_pid()`,
+    )
+    expect(running[0]!.n).toBe(0)
     const after = await searchShops({ place: "ghent", radiusKm: 15, sort: "name", pageSize: 3 })
     expect(after.shops.length).toBeGreaterThan(0)
   })

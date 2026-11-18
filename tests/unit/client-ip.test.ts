@@ -15,4 +15,14 @@ describe("clientIp (F2)", () => {
     expect(ip()).toBe("unknown")
     expect(ip(" , ")).toBe("unknown")
   })
+
+  it("reads the platform's own header when CLIENT_IP_HEADER names one, and nothing else", () => {
+    const env = { CLIENT_IP_HEADER: "cf-connecting-ip" }
+    const headers = new Headers({
+      "cf-connecting-ip": "198.51.100.7",
+      "x-forwarded-for": "6.6.6.6, 172.16.0.1",
+    })
+    expect(clientIp(headers, env)).toBe("198.51.100.7")
+    expect(clientIp(new Headers({ "x-forwarded-for": "6.6.6.6" }), env)).toBe("unknown")
+  })
 })

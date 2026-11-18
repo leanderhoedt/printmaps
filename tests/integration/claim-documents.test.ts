@@ -334,8 +334,10 @@ describe("the claim document upload route's own checks (G7)", () => {
     const foreign = await post({ origin: "https://elsewhere.example", "content-length": "1" })
     expect(foreign.status).toBe(403)
     const where = (r: Response) => new URL(r.headers.get("location")!).searchParams.get("upload")
-    const noLength = await post({ origin: site, "content-length": "0" })
+    const noLength = await post({ origin: site }) // no content-length header at all
     expect([noLength.status, where(noLength)]).toEqual([303, "failed"])
+    const zero = await post({ origin: site, "content-length": "0" })
+    expect([zero.status, where(zero)]).toEqual([303, "failed"])
     const tooLarge = await post({
       origin: site,
       "content-length": String(MAX_MEDIA_BYTES + 64 * 1024 + 1),

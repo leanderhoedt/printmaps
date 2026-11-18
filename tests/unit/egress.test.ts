@@ -8,13 +8,18 @@ import { describe, expect, it } from "vitest"
 // if it could reach a user-supplied URL, given an egress filter.
 const REVIEWED = {
   "lib/auth/captcha.ts": "Turnstile's siteverify (fixed URL)",
-  "lib/mail/transport.ts": "the configured mail transport",
+  "lib/mail/transport.ts": "the configured SMTP server (SMTP_HOST)",
   "lib/media/r2.ts": "the configured R2 endpoint",
   "lib/malware-scan.ts": "the configured ClamAV daemon (CLAMD_URL, tcp:// only)",
   "proxy.ts": "the atlas's own site URL",
+  // In the browser, to the atlas's own routes only (relative URLs): no server egress, listed so a new one is seen.
+  "components/discovery/atlas-map.tsx": "browser: /map/places.geojson",
+  "components/discovery/filter-form.tsx": "browser: /api/shops",
+  "components/discovery/search-form.tsx": "browser: /api/search/suggest",
+  "components/media/media-upload-form.tsx": "browser: the form's own upload route",
 }
 const OUTBOUND =
-  /\bfetch\(|from "node:(net|tls|http|https|dgram)"|from "(undici|axios|got|node-fetch)"/
+  /\bfetch\(|(from |import\()"(node:)?(net|tls|http|https|http2|dgram)"|from "(undici|axios|got|node-fetch|nodemailer)"/
 
 const files = (dir: string): string[] =>
   readdirSync(dir, { recursive: true, encoding: "utf8" })
@@ -23,7 +28,7 @@ const files = (dir: string): string[] =>
 
 describe("server egress (G4)", () => {
   it("only the reviewed files make outbound calls", () => {
-    const calling = [...files("lib"), ...files("app"), "proxy.ts"]
+    const calling = [...files("lib"), ...files("app"), ...files("components"), "proxy.ts"]
       .filter((f) => OUTBOUND.test(readFileSync(f, "utf8")))
       .sort()
     expect(calling).toEqual(Object.keys(REVIEWED).sort())

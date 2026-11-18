@@ -146,6 +146,7 @@ Pass:
 - [ ] Another site's origin gets 403. `/<archive>/health` answers 200.
 - [ ] The map draws at zoom 12–16 in both themes, with the OpenStreetMap credit.
 - [ ] A tile outage leaves the sheet and the list working.
+- [ ] No Content Security Policy violation on Explore or a profile (browser console). `connect-src` allows only the TileJSON's or style's origin: if the TileJSON lists tiles, glyphs or sprites on another host, add that origin in next.config.ts first.
 - [ ] Workers Logs are off. No cookie on the tiles hostname. The rate-limiting rule is set.
 - [ ] p50 and p95 recorded in TILE-OPTIONS.md. The cost stays within $10/month.
 - [ ] The owner approves setting `NEXT_PUBLIC_MAP_TILES_URL` in production.
@@ -199,7 +200,7 @@ Pass:
 
 - [ ] The production widget allows only the production hostname.
 - [ ] Step 2 fails the check.
-- [ ] A Content Security Policy, if one is added, allows `challenges.cloudflare.com`.
+- [ ] The widget renders and passes under the Content Security Policy (next.config.ts allows `challenges.cloudflare.com` for scripts and frames): no violation in the browser console. The e2e suite cannot check this (no site key, no network).
 - [ ] The privacy notice names Cloudflare Turnstile (ticket 60).
 - [ ] A's Turnstile steps passed.
 

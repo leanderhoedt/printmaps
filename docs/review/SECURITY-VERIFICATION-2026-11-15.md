@@ -94,3 +94,66 @@ Path prefixes: `u/` = `tests/unit/`, `i/` = `tests/integration/`, `e/` = `tests/
 | Low | `app/api/activity/route.ts:12-13` | **F4.** The only gate is `sec-fetch-site: same-origin`, which any non-browser client can send, so the counts can be inflated. They are indicative and staff-only. The edge rule is still to come (H5). |
 | Low | `app/shops/[slug]/share-image/route.ts`, `app/**/opengraph-image.tsx` | **F5.** Public, CPU-heavy image renders. A post or story that has share media is `private, no-store`, so it is rendered on every request. There is no app limit, so these depend on the platform rule from H2. |
 | Info | `tests/e2e/shop-profile.spec.ts:138-147` | **F6.** The bundle-secret scan names 8 server secrets and leaves out the 6 listed in G1. |
+
+## 6. State on 2026-11-18 (lane `t64-gap-tests`; owner's instruction of 2026-11-18)
+
+### Gap tests
+
+| # | Test | What it proves | Result |
+|---|---|---|---|
+| G1 | `e/shop-profile.spec.ts` "keeps database credentials and server secrets out of client bundles" | 14 server secrets by name; the values of the 12 this run has (database URLs, auth, MFA, abuse keys, and canaries for SMTP, R2 and the geocoder from playwright.config.ts) are in no file under `.next/static`. `CRON_SECRET` and `TURNSTILE_SECRET_KEY` are checked by name only: a value would change the retention and sign-in tests | passed in the e2e batch |
+| G2 | `i/r2-store.test.ts` "refuses a key outside the naming rule before either driver sees it" | `../x.jpg`, `a.jpg`, a PDF in the media area, a traversal on read, a `.webp` evidence key and an evidence traversal throw for both drivers; neither bucket nor the disk folder changes | passed |
+| G3 | `i/discovery.test.ts` "cancels a 3-second statement …" | The server itself stops the statement within about 2.5 s (it is gone from `pg_stat_activity`, which the client's own timeout alone would not do); the pool answers afterwards | passed |
+| G4 | `u/egress.test.ts` | The files that can make an outbound call (`fetch`, Node's net, tls, http(s), dgram, static or dynamic import, or an HTTP or mail client) in `lib`, `app`, `components` and `proxy.ts` are exactly the reviewed list | passed |
+| G5 | `u/route-inventory.test.ts` | Every Route Handler and generated file (routes, OG and Twitter images, icons, manifest, robots, sitemap) and every Server Action file is on a reviewed list, with who may call it | passed |
+| G6 | `e/api.spec.ts` "suggest: …" | At most four shops; nothing for 1 or 101 characters; no suppressed, archived, draft or merged shop; `no-store` | passed |
+| G7 | `i/claim-documents.test.ts` "the claim document upload route's own checks" | Another origin is 403; no or zero `content-length` fails; one over the limit is `too_large`; all before the body is read | passed |
+| G8 | `e/publishing.spec.ts` (extended) | After suppressing D01 the capability page and the suggestions no longer have it and Ghent's preview changes; after restoring, all three are back | passed in the e2e batch |
+| G9 | `i/staff-mfa.test.ts` "staff code attempts (G9)" | `takeMfaAttempt` (moved to `lib/auth/staff.ts`) refuses a sixth attempt for one account and a 21st from one address | passed |
+| G10 | `e/imports.spec.ts` (extended) | Without JavaScript the CSV form, every required field filled, sends a POST; the source never reaches the URL | in the e2e batch after the review fix |
+| G11 | `e/security-headers.spec.ts` | Every page sends the baseline headers and the full content security policy; every page of every e2e test runs without a policy violation (`noCspViolation` fixture) | in the e2e batch after the review fix |
+
+### Findings
+
+- **F2 (fixed):** `clientIp` takes the platform's own header when `CLIENT_IP_HEADER` names one, otherwise the last
+  `x-forwarded-for` entry (`u/client-ip.test.ts`). Behind more than one proxy the variable must be set, or every
+  client shares one limit; LAUNCH-CHECKLIST J verifies it on staging. Better Auth keeps its own address rule for the
+  session's stored address (its limiter is off).
+- **F3 (fixed):** the CSV import form posts (`method="post"`), tested by G10.
+- **F4 (bounded risk, for the owner):** the activity beacon can be inflated by a client that sends
+  `sec-fetch-site: same-origin`. Controls: a fixed event list, no stored request data, a 200-byte body, beacons dropped
+  when the app pool has waiting requests. No app-side per-client limit is possible without keeping addresses, which the
+  privacy model rules out. Compensating control: a platform rate rule on `/api/activity` (H5, LAUNCH-CHECKLIST J),
+  blocked until hosting is chosen. Impact: staff-only indicative counts. Review at launch; monitor: an unusual daily
+  count in the admin report. **Needs the owner's dated acceptance.**
+- **F5 (bounded risk, for the owner):** link-preview and share images are public, CPU-heavy renders (about
+  50–150 ms each), not cached so a suppression shows at once (FR-048). Controls: no external fetch while rendering
+  (G4), at most 50 markers, 404 for anything unpublished. No app-side limit: it would need per-client state at the
+  edge. Compensating control: the platform rate rule on these routes (H2, LAUNCH-CHECKLIST J), blocked until hosting is
+  chosen; monitor: render errors and slow-request alerts (LAUNCH-CHECKLIST I). **Needs the owner's dated acceptance.**
+
+### R-CSP: the script policy's residual risk (D-077, for the owner's acceptance)
+
+The policy (`next.config.ts`) is `default-src 'self'`, scripts from the atlas and Turnstile only, styles from the atlas
+with inline styles allowed, images from the atlas, `data:` and `blob:`, connections to the atlas and the map tiles'
+origin, frames from Turnstile only, workers from the atlas and `blob:`, `object-src 'none'`, `base-uri 'self'`,
+`form-action 'self'`, `frame-ancestors 'none'`, and `upgrade-insecure-requests` on https.
+
+- **Residual risk:** `script-src` keeps `'unsafe-inline'`, so it does **not** stop an injected inline script. Next.js's
+  inline bootstrap needs either that or a per-request nonce. Nonces require dynamic rendering of every page, giving up
+  Partial Prerendering (`cacheComponents`), an architecture change. SRI was tried and covers only script files
+  (`docs/review/evidence/64-csp/SRI-EXPERIMENT.md`: 5 inline scripts blocked per page, no hydration).
+- **What protects against script injection instead:** React escapes every value it renders; the three
+  `dangerouslySetInnerHTML` sites are JSON-LD through `jsonLdScript`, which escapes `<` (unit-tested); user text is
+  never rendered as HTML.
+- **What the policy still does:** no script from another host, no exfiltration through `connect-src`, `img-src`,
+  `form-action` or frames, no framing, no `<base>` hijack, no plugins.
+- **Revisit** when Next.js supports nonces with Partial Prerendering, or if the owner prefers nonces and accepts
+  dynamic rendering.
+
+### Command results (2026-11-18, Node 24.14.1)
+
+| Command | Exit | Result |
+|---|---|---|
+| `pnpm audit --json` | 1 | 0 critical, **1 high**, 3 moderate. **High:** `picomatch` ≤4.0.7, GHSA-fc5q-39xc-vjpf (ReDoS via repeated extglobs in a *pattern*); no fixed release is published (4.0.7 is the latest), reached only through tooling (vite and vitest, typescript-eslint, the shadcn CLI); no runtime path. **For the owner to accept as a documented exception** until 4.0.8 exists. Moderate: `next` GHSA-mfr8-8qww-v76h and GHSA-vc7v-qv4w-wrv8, **fixed** by 16.4.5 (lane `deps-next-16-4-5`); `minimatch` as before (tooling) |
+| `pnpm audit:deps` | 1 | fails on the picomatch high until it is fixed upstream or the owner accepts the exception |

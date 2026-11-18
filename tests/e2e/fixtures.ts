@@ -20,7 +20,11 @@ const tileJson = JSON.stringify({
   maxzoom: 15,
 })
 
-export const test = base.extend<{ noAmbientNetwork: void; streetTiles: void }>({
+export const test = base.extend<{
+  noAmbientNetwork: void
+  streetTiles: void
+  noCspViolation: void
+}>({
   // Ticket 22: answers the street tiles locally, empty, so the style loads and the credit shows; a test can route
   // E2E_TILES again to simulate an outage (a later route wins).
   streetTiles: [
@@ -32,6 +36,26 @@ export const test = base.extend<{ noAmbientNetwork: void; streetTiles: void }>({
             : route.fulfill({ contentType: "application/x-protobuf", body: Buffer.alloc(0) }),
         )
       await use()
+    },
+    { auto: true },
+  ],
+  // Ticket 64 (owner 2026-11-18, "Finalize CSP"): every page any test opens runs under the content security policy
+  // without a violation, staff and owner pages, the map and the forms included; one fails its test.
+  noCspViolation: [
+    async ({ context }, use) => {
+      const violations: string[] = []
+      await context.exposeBinding("__cspViolation", (source, text: string) =>
+        violations.push(`${source.page?.url() ?? ""}: ${text}`),
+      )
+      await context.addInitScript(() =>
+        document.addEventListener("securitypolicyviolation", (e) =>
+          (window as unknown as { __cspViolation: (t: string) => void }).__cspViolation(
+            `${e.effectiveDirective} ${e.blockedURI}`,
+          ),
+        ),
+      )
+      await use()
+      base.expect(violations, "content security policy violations").toEqual([])
     },
     { auto: true },
   ],

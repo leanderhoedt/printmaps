@@ -45,40 +45,29 @@ test("every page refuses framing and sniffing, and posts forms to the atlas only
   }
 })
 
-// Ticket 64 (owner 2026-11-18, "Finalize CSP"): a full policy on every page, and the pages run under it: the map, its
-// worker and tiles, the profile's mini map, the sign-in page's Turnstile and the staff pages raise no violation.
-test("every page runs under the content security policy without a violation", async ({
-  page,
-}, info) => {
+// Ticket 64 (owner 2026-11-18, "Finalize CSP"): the full policy is on every page. That the pages run under it without a
+// violation is checked for every page of every test (the noCspViolation fixture in fixtures.ts); here, the directives.
+test("every page carries the full content security policy", async ({ request }, info) => {
   once(info)
-  await page.addInitScript(() => {
-    const seen: string[] = []
-    ;(window as unknown as { __csp: string[] }).__csp = seen
-    document.addEventListener("securitypolicyviolation", (e) =>
-      seen.push(`${e.effectiveDirective} ${e.blockedURI}`),
-    )
-  })
-  for (const [path, ready] of [
-    ["/", "main"],
-    ["/explore?place=ghent", ".atlas-map[data-state='ready']"],
-    ["/shops/demo-print-house-01", "main"],
-    ["/login", "main"],
-    ["/admin", "main"],
-  ] as const) {
-    const response = await page.goto(path)
-    const csp = (await response!.allHeaders())["content-security-policy"] ?? ""
+  for (const path of [
+    "/",
+    "/explore?place=ghent",
+    "/shops/demo-print-house-01",
+    "/login",
+    "/admin",
+  ]) {
+    const csp = (await request.get(path)).headers()["content-security-policy"] ?? ""
     for (const directive of [
       "default-src 'self'",
-      "script-src 'self'",
-      "object-src 'none'",
+      "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
+      "connect-src 'self'",
+      "frame-src https://challenges.cloudflare.com",
       "worker-src 'self' blob:",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "frame-ancestors 'none'",
     ])
       expect(csp, path).toContain(directive)
-    await page.locator(ready).first().waitFor()
-    await page.waitForLoadState("networkidle")
-    expect(
-      await page.evaluate(() => (window as unknown as { __csp: string[] }).__csp),
-      path,
-    ).toEqual([])
+    expect(csp, path).not.toContain("unsafe-eval")
   }
 })

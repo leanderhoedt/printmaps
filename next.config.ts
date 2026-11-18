@@ -22,11 +22,13 @@ if (deploymentProblems.length)
     `This environment may not run as a deployment:\n- ${deploymentProblems.join("\n- ")}`,
   )
 
-// Ticket 64 (owner 2026-11-18, "Finalize CSP"): the page policy. Scripts only from the atlas itself and Turnstile; the
-// map's tiles from the configured provider's origin; MapLibre's worker from a blob. Inline scripts stay allowed
-// ('unsafe-inline'): Next.js's inline bootstrap needs either that or a per-request nonce, and a nonce makes every page
-// dynamic, which Partial Prerendering (cacheComponents) cannot do. That residual risk and its controls are recorded in
-// docs/review/SECURITY-VERIFICATION-2026-11-15.md (R-CSP); no third-party script host is allowed.
+// Ticket 64 (owner 2026-11-18, "Finalize CSP"; D-077): the page policy. Scripts only from the atlas itself and
+// Turnstile; the map's tiles from the configured provider's origin (a TileJSON that lists another host needs it added
+// here: LAUNCH-CHECKLIST C); MapLibre's worker from a blob. Inline scripts stay allowed ('unsafe-inline'): Next.js's
+// inline bootstrap needs that or a per-request nonce, and nonces require dynamic rendering of every page, which gives up
+// Partial Prerendering (cacheComponents); SRI covers only the script files (tested, R-CSP). So script-src does not stop
+// an injected inline script: React's escaping does. The residual risk is R-CSP in
+// docs/review/SECURITY-VERIFICATION-2026-11-15.md, for the owner's acceptance.
 const originOf = (url: string | undefined) => {
   try {
     return url ? new URL(url).origin : null
@@ -85,8 +87,8 @@ const nextConfig: NextConfig = {
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
         ],
       },
-      // The routes that serve files set their own, stricter policy (`default-src 'none'; sandbox`): this one is not
-      // added there, so theirs is the only one.
+      // The public media route and the claim-document route set their own, stricter policy (`default-src 'none';
+      // sandbox`) and get only theirs; the private file routes get both (the stricter one still applies).
       {
         source: "/:path((?!media/|admin/claims/[^/]+/documents/).*)",
         headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy }],

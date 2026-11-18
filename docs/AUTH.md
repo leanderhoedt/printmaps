@@ -43,7 +43,7 @@ The widget on `/login` (`components/auth/turnstile-field.tsx`) adds `cf-turnstil
 
 ## Rate limits
 
-Counted in Postgres (`take_sign_in_slot`), so they hold across server instances. In any rolling hour: 5 links per address, 20 per client IP (`x-forwarded-for`, last entry: the nearest proxy's, which a client cannot forge; ticket 64 F2). Over a limit nothing is sent and the page says when to try again. Keys are HMAC-SHA-256 fingerprints keyed with `ABUSE_HMAC_SECRET` (FR-051.1). Only `atlas_app` may call the function. Vercel overwrites `x-forwarded-for`; behind another host the per-IP limit can be bypassed (ticket 66 checks the host). Anyone can use up an address's 5 links for an hour; every per-address limit allows that. Staff authenticator codes use the same counter with their own keys: 5 tries an hour per account, 20 per address.
+Counted in Postgres (`take_sign_in_slot`), so they hold across server instances. In any rolling hour: 5 links per address, 20 per client IP (the platform's own header when `CLIENT_IP_HEADER` names one, otherwise the last `x-forwarded-for` entry: the nearest proxy's, which a client cannot forge behind a proxy that appends or overwrites; `next start` exposed directly is not supported; ticket 64 F2). Over a limit nothing is sent and the page says when to try again. Keys are HMAC-SHA-256 fingerprints keyed with `ABUSE_HMAC_SECRET` (FR-051.1). Only `atlas_app` may call the function. Vercel overwrites `x-forwarded-for`, so the last entry is the client; behind more than one proxy set `CLIENT_IP_HEADER` to the platform's own header, or every client shares one limit (LAUNCH-CHECKLIST J checks it on staging). Anyone can use up an address's 5 links for an hour; every per-address limit allows that. Staff authenticator codes use the same counter with their own keys: 5 tries an hour per account, 20 per address.
 
 ## Sessions
 
@@ -84,5 +84,5 @@ The owner accepts "a documented low-severity residual account-enumeration risk w
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`; allowed hostname the production domain only | App environment |
 | `NEXT_PUBLIC_SITE_URL` on the approved domain (D-001); each preview deployment's set to its own origin (the admin refusal page is fetched from it) | App environment |
 | SMTP provider, DNS (SPF, DKIM, DMARC), `MAIL_FROM` and the production transport (DP-29) | Owner choice, then a small transport ticket |
-| A rate rule for `/login` posts at the host; a Content Security Policy, if added, allows `challenges.cloudflare.com` | Host, ticket 66 |
+| A rate rule for `/login` posts at the host; the Content Security Policy (next.config.ts) allows `challenges.cloudflare.com` for scripts and frames, verified with the real widget on staging | Host, ticket 66 |
 | Host overwrites `x-forwarded-for`; access-log retention; the privacy notice names Cloudflare Turnstile | Tickets 66, 61 and 60 |
