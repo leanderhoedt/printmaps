@@ -5,6 +5,7 @@ import { addClaimDocument } from "@/lib/claim-documents"
 import { appDb } from "@/lib/db/pool"
 import { MAX_MEDIA_BYTES } from "@/lib/media/process"
 import { siteUrl } from "@/lib/site-url"
+import { report } from "@/lib/monitoring"
 
 // Ticket 53 (FR-025; migration 0043): a claimant adds a private document to their own pending claim. A same-origin
 // native form post of known length (a little over the 4 MB file limit for the form's own bytes), from a signed-in caller;
@@ -46,7 +47,11 @@ export async function POST(
   } catch (error) {
     // The kind and code only: a database message can echo a value.
     const { name, code } = error as { name?: string; code?: string }
-    console.error("Claim document upload failed:", name ?? "error", code ?? "no code")
+    report({
+      event: "claim_document_upload_failed",
+      name: name ?? "error",
+      code: code ?? "no code",
+    })
     return back("failed")
   }
 }

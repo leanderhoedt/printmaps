@@ -13,6 +13,7 @@ import { ENUMS, type Enum } from "@/lib/db/types"
 import { isPublicWebsite, safeExternalUrl } from "@/lib/external-link"
 import { messages } from "@/lib/messages"
 import { EMAIL, PHONE } from "@/lib/shops/contact-rules"
+import { report } from "@/lib/monitoring"
 
 // Ticket 48 (FR-026, FR-027; docs/05; TEST-SEAMS S3, S4; scenarios 5 and 6): an approved owner's listings, through
 // migration 0018. Every change an owner proposes waits for an editor in the reports queue (ticket 38) and publishes as
@@ -116,7 +117,10 @@ export async function ownerAccess(
     return rows[0]?.owns ? "owner" : "not_owner"
   } catch (error) {
     if ((error as { code?: string }).code === "42501") return "signed_out"
-    console.error("Owner check failed:", error instanceof Error ? error.message : error)
+    report({
+      event: "owner_check_failed",
+      detail: error instanceof Error ? error.message : String(error),
+    })
     return "unavailable"
   }
 }

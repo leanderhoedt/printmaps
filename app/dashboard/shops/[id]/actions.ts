@@ -19,6 +19,7 @@ import {
   requestRemoval,
   unclaimShop,
 } from "@/lib/owners"
+import { report } from "@/lib/monitoring"
 
 // Ticket 48 (FR-026, D-043): an owner's proposal and confirmation. The Proxy has already answered 403 on this page's
 // path for anyone who does not manage the listing; each action reads the session itself, validates the form, and the
@@ -48,7 +49,10 @@ export async function propose(_previous: ProposalState, form: FormData): Promise
     field,
     value,
   ).catch((e: unknown) => {
-    console.error("Owner proposal not saved:", e instanceof Error ? e.message : e)
+    report({
+      event: "owner_proposal_not_saved",
+      detail: e instanceof Error ? e.message : String(e),
+    })
     return "failed" as const
   })
   // The database's own refusal of the value is the field's error, never "try again".

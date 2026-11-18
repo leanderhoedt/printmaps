@@ -21,6 +21,7 @@ import {
   removeStored,
   unpublish,
 } from "./store"
+import { report } from "@/lib/monitoring"
 
 /*
  * Ticket 50 (FR-016, FR-034; TEST-SEAMS S5 `decideMedia`): a listing's logos and photos, through migration 0037. An
@@ -351,7 +352,7 @@ async function removeAfter(key: string) {
   try {
     await removeStored(key) // throws at once when no store is configured: caught the same way
   } catch (error) {
-    console.error("Media file deletion deferred to the sweep:", code(error) ?? "error")
+    report({ event: "media_deletion_deferred", level: "warning", code: code(error) ?? "error" })
   }
 }
 

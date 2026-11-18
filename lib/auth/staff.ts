@@ -12,6 +12,7 @@ import { COOKIE_PREFIX, type Auth } from "./auth"
 import { appAuth } from "./server"
 import { staffAccess, type StaffAccess } from "./staff-access"
 import { verifyTotp } from "./totp"
+import { report } from "@/lib/monitoring"
 
 // The server's staff check (tickets 16 and 84, FR-053.2–5, D-043, D-046, ADR-0008). Every /admin page, Server Action
 // and Proxy decision reads it. The session comes from Better Auth's session table (revocation is immediate); roles,
@@ -59,10 +60,11 @@ export async function readStaffSession(
   try {
     session = await auth.api.getSession({ headers })
   } catch (error) {
-    console.error(
-      "Staff check: session lookup failed:",
-      error instanceof Error ? error.message : error,
-    )
+    report({
+      event: "staff_check_failed",
+      step: "session",
+      detail: error instanceof Error ? error.message : String(error),
+    })
     return UNAVAILABLE
   }
   if (!session) return SIGNED_OUT
@@ -101,10 +103,11 @@ export async function readStaffSession(
       ),
     }
   } catch (error) {
-    console.error(
-      "Staff check: staff tables unreadable:",
-      error instanceof Error ? error.message : error,
-    )
+    report({
+      event: "staff_check_failed",
+      step: "staff tables",
+      detail: error instanceof Error ? error.message : String(error),
+    })
     return {
       ...UNAVAILABLE,
       user,

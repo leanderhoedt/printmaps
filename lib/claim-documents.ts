@@ -18,6 +18,7 @@ import {
   readEvidence,
   removeEvidence,
 } from "@/lib/media/store"
+import { report } from "@/lib/monitoring"
 
 /*
  * Ticket 53 (FR-025, FR-051; COPY §8; docs/05; migration 0043): a claimant's private documents. A PDF is kept as sent
@@ -71,11 +72,11 @@ export async function readDocument(bytes: Uint8Array) {
     if (checkPdf(bytes)) return { problem: "pdf_refused" as const }
     const scan = await scanBytes(bytes)
     if (scan.status === "infected") {
-      console.error("Claim document refused by the malware scan:", scan.signature)
+      report({ event: "claim_document_infected", level: "warning", signature: scan.signature })
       return { problem: "infected" as const }
     }
     if (scan.status !== "clean") {
-      console.error("Claim document scan failed:", scan.reason)
+      report({ event: "claim_document_scan_failed", reason: scan.reason })
       return { problem: "scan_failed" as const }
     }
     return {

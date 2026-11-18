@@ -1,6 +1,7 @@
 import "server-only"
 
 import { appDb } from "@/lib/db/pool"
+import { report } from "@/lib/monitoring"
 
 // Account audit events (ticket 16, FR-053.6, D-043): staff sign-ins, and second-factor codes entered at /admin/mfa,
 // written by the server as atlas_app, which may insert audit rows but never change or delete them
@@ -19,5 +20,5 @@ export async function auditAccount(
       "insert into public.audit_events (actor, action, subject_user, details) values ($1, $2, $3, $4)",
       [userId, action, userId, details],
     )
-    .catch((error: Error) => console.error(`Audit event ${action} not written:`, error.message))
+    .catch((error: Error) => report({ event: "audit_not_written", action, detail: error.message }))
 }

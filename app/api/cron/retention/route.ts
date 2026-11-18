@@ -8,6 +8,7 @@ import { publicTags } from "@/lib/listings"
 import { mailTransport } from "@/lib/mail/transport"
 import { purge } from "@/lib/retention"
 import { siteUrl } from "@/lib/site-url"
+import { report } from "@/lib/monitoring"
 
 /*
  * Ticket 61 (FR-051): the retention job, run hourly by the scheduler (vercel.json `crons`, activated on hosting by ticket
@@ -37,7 +38,11 @@ export async function GET(request: NextRequest) {
     // Ticket 50: a failed media purge is a failed run for the scheduler, once the caches above are refreshed.
     return answer({ counts }, counts.media_drafts_failed ? 500 : 200)
   } catch (error) {
-    console.error("Retention purge failed", error instanceof Error ? error.message : error)
+    report({
+      event: "retention_purge_failed",
+      part: "all",
+      detail: error instanceof Error ? error.message : String(error),
+    })
     return answer({ error: "unavailable" }, 503)
   }
 }

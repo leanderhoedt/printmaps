@@ -24,6 +24,7 @@ import { applyImport, rollbackImport, type Applied, type Decision } from "@/lib/
 import { previewImport, type Preview } from "@/lib/imports/preview"
 import { publicTags } from "@/lib/listings"
 import { readSource } from "@/lib/imports/rows"
+import { report } from "@/lib/monitoring"
 
 // Ticket 52 (FR-036): the import's dry run. It reads the staff decision itself (Proxy and the page are not trusted
 // here); the database checks the editor's role and stepped-up session again. Nothing is written, so nothing is audited.
@@ -178,7 +179,7 @@ export async function checkImport(_: PreviewState, data: FormData): Promise<Prev
   } catch (error) {
     // The error's kind and code only: a database message can echo a row's value.
     const { name, code } = error as { name?: string; code?: string }
-    console.error("Import check failed:", name ?? "error", code ?? "no code")
+    report({ event: "import_check_failed", name: name ?? "error", code: code ?? "no code" })
     return { status: "unavailable", invalidSource: source.invalid }
   }
   if (!state) redirect("/admin/mfa")

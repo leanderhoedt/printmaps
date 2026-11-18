@@ -3,6 +3,7 @@ import "server-only"
 import type { Db } from "@/lib/db/pool"
 import { isActivity, type ActivityEvent, type Dimension } from "@/lib/activity-events"
 import type { Account } from "@/lib/claims"
+import { report } from "@/lib/monitoring"
 
 export { EVENTS, isActivity, northStar } from "@/lib/activity-events"
 export type { ActivityEvent, ActivityPair, Dimension } from "@/lib/activity-events"
@@ -24,7 +25,11 @@ export async function recordEvent<E extends ActivityEvent>(
   try {
     await db.query("select public.record_activity($1, $2)", [event, dimension])
   } catch (error) {
-    console.error("Activity not recorded:", error instanceof Error ? error.message : error)
+    report({
+      event: "activity_not_recorded",
+      level: "warning",
+      detail: error instanceof Error ? error.message : String(error),
+    })
   }
 }
 

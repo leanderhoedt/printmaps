@@ -1,6 +1,7 @@
 import { publicDb } from "@/lib/db/pool"
 import { derivativeWidths, readDerivative } from "@/lib/media/names"
 import { readStored } from "@/lib/media/store"
+import { report } from "@/lib/monitoring"
 
 // Ticket 54 (FR-016; docs/03 "Expired media rights"): an approved image's public derivative. The database is asked on
 // every request (public_media_file: approved, allowed on the profile, rights recorded, listing published, nothing
@@ -39,7 +40,7 @@ export async function GET(_: Request, { params }: RouteContext<"/media/[file]">)
     // Gone with its record: the same 404 as any unknown file. The store not answering: an outage, said as such (503,
     // as the database's), logged by its code only.
     if ((error as { code?: string }).code === "ENOENT") return notFound()
-    console.error("Media store read failed:", (error as { code?: string }).code ?? "error")
+    report({ event: "store_unavailable", code: (error as { code?: string }).code ?? "error" })
     return new Response(null, {
       status: 503,
       headers: { "cache-control": "no-store", "retry-after": "60" },

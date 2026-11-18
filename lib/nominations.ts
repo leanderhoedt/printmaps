@@ -12,6 +12,7 @@ import type { MailTransport } from "@/lib/mail/transport"
 import { messages } from "@/lib/messages"
 import { readGazetteer, type GazetteerPlace } from "@/lib/gazetteer"
 import { normalize, resolvePlace } from "@/lib/places"
+import { report } from "@/lib/monitoring"
 
 // Public shop nominations (ticket 26, FR-020/AM-17, FR-022, FR-023, D-024, D-040). Anyone may suggest a shop without an
 // account. Nothing becomes public: a nomination waits for an editor (ticket 32), and submitter data is never shown.
@@ -117,7 +118,7 @@ export async function submitNomination(
 
   // Fail closed, and say so. The log names the step for operations, never what the visitor typed.
   const failed = (step: string) => {
-    console.error(`Nomination not saved (${step})`)
+    report({ event: "nomination_not_saved", step })
     return { status: "failed", input } as const
   }
 
@@ -201,12 +202,12 @@ export async function submitNomination(
       "insert into public.audit_events (actor, action, details) values ('public', 'submission.created', $1)",
       [{ submission_id: createdId }],
     )
-    .catch(() => console.error("Nomination audit event not written"))
+    .catch(() => report({ event: "audit_not_written", action: "nomination" }))
 
   if (input.notify && email) {
     // The nomination is in; the acknowledgement mail is best effort, and the page never claims it was sent. It carries
     // nothing the visitor typed, and each address gets at most 5 receipts an hour (recipientSlot).
-    const notSent = (step: string) => console.error(`Nomination acknowledgement not sent (${step})`)
+    const notSent = (step: string) => report({ event: "nomination_receipt_not_sent", step })
     const consent = await deps.db
       .query(
         "insert into public.consents (submission_id, purpose, email) values ($1, 'nomination_updates', $2)",

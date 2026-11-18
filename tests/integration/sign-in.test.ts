@@ -5,7 +5,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import { captchaVerifier, TurnstileVerifier } from "../../lib/auth/captcha"
 import { confirmSignInLink, requestSignInLink, type SignInDeps } from "../../lib/auth/sign-in"
-import { FakeTransport, LocalInbox, type MailTransport } from "../../lib/mail/transport"
+import { FakeTransport, SmtpTransport, type MailTransport } from "../../lib/mail/transport"
 import { messages } from "../../lib/messages"
 import { signIn, testAuth } from "../support/auth"
 import { testDb } from "../support/db"
@@ -16,6 +16,12 @@ import { testDb } from "../support/db"
 // session boundary (wrong, used and forged tokens, sign-out). No Better Auth endpoint is reachable over HTTP at all
 // (tests/e2e/sign-in.spec.ts). Users and mails made here are deleted at the end.
 const INBOX = process.env.LOCAL_INBOX_URL!
+// The local sink: Mailpit's SMTP port (docker compose `mail`); the tests read what arrived through its API (INBOX).
+const SINK = {
+  host: "127.0.0.1",
+  port: Number(process.env.SMTP_PORT || 55125),
+  from: "atlas@localhost",
+}
 const db = testDb()
 const { auth, end } = testAuth()
 
@@ -23,7 +29,7 @@ const DOMAIN = "sign-in-test.example.test"
 const address = (name: string) => `${name}@${DOMAIN}`
 const SECRET = process.env.ABUSE_HMAC_SECRET!
 const deps = (
-  transport: MailTransport = new LocalInbox(INBOX, "atlas@localhost"),
+  transport: MailTransport = new SmtpTransport(SINK),
   overrides: Partial<SignInDeps> = {},
 ): SignInDeps => ({
   auth,
@@ -75,38 +81,39 @@ afterAll(async () => {
 })
 
 describe("MailTransport contract (S11)", () => {
-  it("the local inbox delivers to Mailpit; an unreachable inbox fails without throwing", async () => {
+  it("SMTP delivers to the local sink (Mailpit); an unreachable server fails without throwing", async () => {
     const to = address("contract")
     expect(
-      await new LocalInbox(INBOX, "atlas@localhost").send({
+      await new SmtpTransport(SINK).send({
         to,
-        subject: "Contract",
-        text: "Hello",
+        subject: "Contract · Zoë",
+        text: "Hello\n.\nDot line",
       }),
-    ).toEqual({
-      ok: true,
-    })
-    expect((await inbox(to)).map((m) => m.Subject)).toEqual(["Contract"])
-    const dead = await new LocalInbox("http://127.0.0.1:9", "atlas@localhost").send({
+    ).toEqual({ ok: true })
+    expect((await inbox(to)).map((m) => m.Subject)).toEqual(["Contract · Zoë"])
+    const dead = await new SmtpTransport({ ...SINK, port: 9 }).send({
       to,
       subject: "x",
       text: "x",
     })
-    expect(dead.ok).toBe(false)
+    expect(dead).toEqual({ ok: false, reason: "SMTP ECONNECTION" })
   })
 
-  it("the local inbox gives up after its timeout when the inbox hangs", async () => {
-    const hanging = createServer(() => {}) // accepts connections, never answers
+  it("SMTP gives up after its timeout when the server hangs, and names no address or secret", async () => {
+    const hanging = createServer(() => {}) // accepts connections, never greets
     await new Promise<void>((resolve) => hanging.listen(0, "127.0.0.1", resolve))
     const { port } = hanging.address() as { port: number }
     try {
       const started = Date.now()
-      const result = await new LocalInbox(`http://127.0.0.1:${port}`, "atlas@localhost", 200).send({
-        to: address("hang"),
-        subject: "x",
-        text: "x",
-      })
+      const result = await new SmtpTransport({
+        ...SINK,
+        port,
+        user: "u",
+        password: "secret-pw",
+        timeoutMs: 200,
+      }).send({ to: address("hang"), subject: "x", text: "x" })
       expect(result.ok).toBe(false)
+      expect(JSON.stringify(result)).not.toMatch(/@|secret-pw/)
       expect(Date.now() - started).toBeLessThan(2_000)
     } finally {
       hanging.close()

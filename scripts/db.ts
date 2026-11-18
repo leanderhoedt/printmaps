@@ -166,6 +166,9 @@ async function env(url: string) {
   const values: Record<string, string> = {
     DATABASE_URL_ADMIN: url,
     LOCAL_INBOX_URL: "http://127.0.0.1:55025",
+    // Ticket 66: mail goes out by SMTP, locally to the stack's Mailpit (port 1025 inside, 55125 here).
+    SMTP_HOST: "127.0.0.1",
+    SMTP_PORT: "55125",
     BETTER_AUTH_SECRET: keep("BETTER_AUTH_SECRET", () => randomBytes(32).toString("base64url")),
     MFA_ENCRYPTION_KEY: keep("MFA_ENCRYPTION_KEY", () => randomBytes(32).toString("base64")),
     ABUSE_HMAC_SECRET: keep("ABUSE_HMAC_SECRET", () => randomBytes(32).toString("hex")),

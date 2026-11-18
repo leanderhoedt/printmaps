@@ -95,9 +95,12 @@ Steps, on a preview deployment with its own Neon branch:
 11. Open `/admin` as a signed-in account without a role, and as an editor before entering a code.
 12. Return to `/admin` more than 12 hours after the editor's sign-in.
 13. Run `pnpm roles reset-mfa` on the test account while it is signed in.
-14. Check that the host overwrites `x-forwarded-for` (the first entry is the client's address), and add a host rate
-    rule for `/login` posts.
+14. Check how the host sets `x-forwarded-for`. Behind one proxy that overwrites (Vercel) or appends, the last entry is
+    the client's address; behind more than one, set `CLIENT_IP_HEADER` to the platform's own client header first
+    (ticket 64 F2). Then ask for links from two networks, and once with a forged `x-forwarded-for: 1.2.3.4` header. Add
+    a host rate rule for `/login` posts.
 15. Check Neon's logging: no statement parameters logged for `atlas_app` (ADR-0008 amendment of 2026-11-07).
+16. As the enrolled editor, enter six wrong codes at `/admin/mfa` within an hour, then the right one.
 
 Pass:
 
@@ -113,14 +116,18 @@ Pass:
 - [ ] Step 11: 404 without a role; 403 and `/admin/mfa` for the editor.
 - [ ] Step 12: signed out and sent to `/login`.
 - [ ] Step 13: the session ends at once.
-- [ ] Steps 14–15: confirmed and recorded.
+- [ ] Steps 14–15: confirmed and recorded. The two networks have separate limits; the forged header changes nothing.
+- [ ] Step 16: the sixth attempt and the right code after it are refused, with when to try again (G9).
 - [ ] Results, the Better Auth version and the date recorded in docs/AUTH.md and STATUS.
 
 ### B. Mail (DP-29)
 
-Blocked: no provider chosen, and the SMTP transport is not built.
+Blocked: no provider chosen. The SMTP transport is built and tested against the local sink (ticket 66,
+`tests/integration/sign-in.test.ts` "MailTransport contract"); it has never sent through a real provider.
 
-1. The owner chooses the provider. The transport ticket lands.
+1. The owner chooses the provider and creates SMTP credentials for the atlas only. On the preview, set `SMTP_HOST`,
+   `SMTP_PORT` (587 or 465), `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM` (a deployment build refuses without them,
+   and refuses a local host).
 2. Publish SPF, DKIM and DMARC records for the `MAIL_FROM` domain.
 3. Send a sign-in link to test mailboxes at two different mail providers **[owner: which]**.
 4. Read the received headers.

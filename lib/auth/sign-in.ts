@@ -7,6 +7,7 @@ import { safeNext } from "@/lib/auth/redirect"
 import type { Db } from "@/lib/db/pool"
 import { signInLinkMail } from "@/lib/mail/templates"
 import type { MailTransport } from "@/lib/mail/transport"
+import { report } from "@/lib/monitoring"
 
 // Requesting a sign-in link (ticket 07, FR-024, FR-047, docs/05; docs/AUTH.md; ported to Better Auth in ticket 83). The
 // answer is the same whether or not the address has an account. No account exists until a link is confirmed, so a send
@@ -46,7 +47,7 @@ export async function requestSignInLink(
   if (!(await deps.captcha.verify(input.captchaToken, ip))) return { status: "check_failed", email }
   // Fail closed, and say so. The log names the step and the error for operations, never the address.
   const failed = (step: string, reason?: string) => {
-    console.error(`Sign-in link not sent (${step})${reason ? `: ${reason}` : ""}`)
+    report({ event: "sign_in_link_not_sent", step, reason })
     return { status: "send_failed", email } as const
   }
   let callback: URL

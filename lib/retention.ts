@@ -7,6 +7,7 @@ import type { MailTransport } from "@/lib/mail/transport"
 import { purgeClaimDocuments } from "@/lib/claim-documents"
 import { purgeMedia, sweepMediaOrphans } from "@/lib/media/assets"
 import { formatDate } from "@/lib/shops/capability-labels"
+import { report } from "@/lib/monitoring"
 
 // Ticket 61 (FR-051, docs/operations/RETENTION.md, TEST-SEAMS S9): the retention job. It sends the inactivity notices
 // that are due, then removes or pseudonymises everything expired (migration 0023, which owns every period). `at` is the
@@ -56,30 +57,33 @@ export async function purge(
   try {
     counts.media_drafts = await purgeMedia(db, clock)
   } catch (error) {
-    console.error(
-      "retention_purge media_drafts failed:",
-      (error as { code?: string }).code ?? "no code",
-    )
+    report({
+      event: "retention_purge_failed",
+      part: "media_drafts",
+      code: (error as { code?: string }).code ?? "no code",
+    })
     counts.media_drafts_failed = 1
   }
   // Ticket 99: media files whose record is gone (a deletion that failed after its record went), an hour old or more.
   try {
     counts.media_orphans = await sweepMediaOrphans(db)
   } catch (error) {
-    console.error(
-      "retention_purge media_orphans failed:",
-      (error as { code?: string }).code ?? "no code",
-    )
+    report({
+      event: "retention_purge_failed",
+      part: "media_orphans",
+      code: (error as { code?: string }).code ?? "no code",
+    })
     counts.media_orphans_failed = 1
   }
   // Ticket 53: claim documents 90 days after their claim's decision, with their files (the same pattern).
   try {
     counts.claim_documents = await purgeClaimDocuments(db, clock)
   } catch (error) {
-    console.error(
-      "retention_purge claim_documents failed:",
-      (error as { code?: string }).code ?? "no code",
-    )
+    report({
+      event: "retention_purge_failed",
+      part: "claim_documents",
+      code: (error as { code?: string }).code ?? "no code",
+    })
     counts.claim_documents_failed = 1
   }
   console.info("retention_purge", JSON.stringify(counts))

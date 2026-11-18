@@ -8,6 +8,7 @@ import { siteUrl } from "@/lib/site-url"
 
 import { addMedia, MEDIA_USES, readMediaInput, type MediaField } from "./assets"
 import { MAX_MEDIA_BYTES, type MediaProblem } from "./process"
+import { report } from "@/lib/monitoring"
 
 /*
  * Ticket 50: one upload as both forms send it (an owner's media page, an editor's listing page), to a Route Handler,
@@ -70,7 +71,7 @@ async function uploadMedia(
   } catch (error) {
     // The kind and code only: a database message can echo a value.
     const { name, code } = error as { name?: string; code?: string }
-    console.error("Media upload failed:", name ?? "error", code ?? "no code")
+    report({ event: "media_upload_failed", name: name ?? "error", code: code ?? "no code" })
     return { status: "failed", values }
   }
 }

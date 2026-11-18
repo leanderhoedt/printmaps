@@ -5,7 +5,8 @@ import { isDemoMode, isLocal } from "./demo-mode"
  * this at build and at `next start`; a local build (local site URL) or the labelled demo skips it, as the contact
  * check does. Each problem names a variable and what is wrong, never its value. The checks are the ones a wrong value
  * would otherwise show only in production: a plain-http site, a database without TLS, a short secret, an operator-only
- * setting on a server, a disk store on a host without a lasting disk, PDF claim evidence before ticket 100.
+ * setting on a server, a disk store on a host without a lasting disk, PDF claim evidence before ticket 100, mail
+ * without a provider.
  */
 type Env = Record<string, string | undefined>
 
@@ -72,6 +73,17 @@ export function deploymentEnvProblems(env: Env): string[] {
     problems.push(
       "MEDIA_DIR is a local disk store; a deployment uses MEDIA_STORE=r2 or no media store.",
     )
+  // Ticket 66: sign-in links and notices go by mail, through the provider's SMTP over TLS (lib/mail/transport.ts).
+  if (!env.SMTP_HOST || isLocal(`smtp://${env.SMTP_HOST}`))
+    problems.push(
+      "SMTP_HOST must be the mail provider's host (sign-in links and notices go by mail).",
+    )
+  if (env.SMTP_PORT && !/^\d{2,5}$/.test(env.SMTP_PORT))
+    problems.push("SMTP_PORT must be a port number (587 for STARTTLS or 465 for TLS).")
+  if (!env.SMTP_USER !== !env.SMTP_PASSWORD)
+    problems.push("SMTP_USER and SMTP_PASSWORD are set together or not at all.")
+  if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(env.MAIL_FROM ?? ""))
+    problems.push("MAIL_FROM must be the sender's address at the site's mail domain.")
   // D-076: a deployment takes images only until ticket 100 (a PDF normaliser in the scanner) lifts this; the
   // hand-written structural check alone is not trusted, scanner or not.
   if (env.CLAIM_PDF_EVIDENCE === "on")

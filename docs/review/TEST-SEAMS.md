@@ -30,7 +30,7 @@
 | **S8 Content & config** | `content:sync`, PREPTA config gate, demo-mode guard, local install | 003, 030–031, 037, 043–044, 050 | integration + CI script | ✓ (CI runner blocked until a remote exists) |
 | **S9 Privacy & analytics** | `recordEvent`, logger adapter, retention `purge(clock)`, export allowlists, cookies | 012, 023, 028, 032–033 (+ FR-051) | integration + e2e | ✓ |
 | **S10 Import** | `lib/imports`: `previewImport(csv, mapping)`, `approveImport`, `rollbackImport` | 036 | integration | ✓ |
-| **S11 Mail** | `MailTransport` contract: `LocalInbox` (the local stack's Mailpit) and `FakeTransport` (fail modes) | 023–025 | contract + e2e | ✓ (real SMTP is staging-only) |
+| **S11 Mail** | `MailTransport` contract: `SmtpTransport` against the local stack's Mailpit SMTP (ticket 66; `LocalInbox`, its HTTP API sender, before) and `FakeTransport` (fail modes) | 023–025 | contract + e2e | ✓ (real SMTP is staging-only) |
 
 ## 2. Fixture set — `fixtures/demo/` (labelled synthetic)
 
@@ -262,7 +262,7 @@ The layout is validated in browser renders at 844×390, 667×375 and 740×360. T
 - Possible duplicates → a row like a listing or an earlier row of the file is imported only with the editor's decision (another location, a different business), made on what the preview showed; otherwise skipped as a duplicate, or as stale when the atlas or the file now shows more (ticket 95, D-065). A row the editor skipped stays skipped. An approval sent twice, even at once, is applied once; one sent again after its batch was rolled back is refused until the file is checked again; one with columns other than the checked ones needs a new check.
 
 ### S11 Mail
-- Contract suite runs against `LocalInbox` and `FakeTransport`.
+- Contract suite runs against `SmtpTransport` (Mailpit's SMTP port) and `FakeTransport`.
 - With `FakeTransport(fail)`: the claim UI says the email could not be sent and **does not** mark it sent.
 - Magic-link e2e: request → read the latest message from the local mail catcher's HTTP API (Mailpit's HTTP API, `tests/e2e/mail.ts`) → open the link → signed in.
 

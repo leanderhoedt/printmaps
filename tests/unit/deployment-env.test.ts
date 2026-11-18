@@ -17,6 +17,11 @@ const VALID = {
   MFA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: "0x4AAA",
   TURNSTILE_SECRET_KEY: "0x4BBB",
+  SMTP_HOST: "smtp.provider.example",
+  SMTP_PORT: "587",
+  SMTP_USER: "atlas",
+  SMTP_PASSWORD: "provider-password-123",
+  MAIL_FROM: "atlas@example.org",
 }
 
 describe("deploymentEnvProblems", () => {
@@ -52,6 +57,13 @@ describe("deploymentEnvProblems", () => {
       [{ CLAIM_PDF_EVIDENCE: "on" }, "ticket 100"],
       [{ CLAIM_PDF_EVIDENCE: "on", CLAMD_URL: "tcp://scanner.internal:3310" }, "ticket 100"],
       [{ NEXT_PUBLIC_API_SECRET: "leaked-value-123" }, "NEXT_PUBLIC_API_SECRET"],
+      // Ticket 66: sign-in links and notices go by mail, through a provider over TLS.
+      [{ SMTP_HOST: undefined }, "SMTP_HOST"],
+      [{ SMTP_HOST: "127.0.0.1" }, "SMTP_HOST"],
+      [{ MAIL_FROM: undefined }, "MAIL_FROM"],
+      [{ MAIL_FROM: "not-an-address" }, "MAIL_FROM"],
+      [{ SMTP_PORT: "smtp" }, "SMTP_PORT"],
+      [{ SMTP_PASSWORD: undefined }, "SMTP_USER and SMTP_PASSWORD"],
     ]
     for (const [change, named] of cases) {
       const problems = deploymentEnvProblems({ ...VALID, ...change })

@@ -5,6 +5,7 @@ import path from "node:path"
 
 import { derivativeKey } from "./names"
 import { r2Config, r2Driver } from "./r2"
+import { report } from "@/lib/monitoring"
 
 /*
  * Tickets 50, 53 and 99: the media store. Shop media live in one private store with two areas, `private` (every upload)
@@ -82,9 +83,11 @@ function driver(): Driver | null {
     const config = r2Config()
     if (!config && !warned) {
       warned = true // the names of the settings to check, never their values
-      console.error(
-        "MEDIA_STORE=r2, but R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_MEDIA_BUCKET or R2_EVIDENCE_BUCKET is missing or malformed: uploads are off",
-      )
+      report({
+        event: "store_misconfigured",
+        detail:
+          "MEDIA_STORE=r2, but R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_MEDIA_BUCKET or R2_EVIDENCE_BUCKET is missing or malformed: uploads are off",
+      })
     }
     return config ? r2Driver(config) : null
   }

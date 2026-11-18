@@ -247,6 +247,22 @@ The hosted drill on Neon is in `LAUNCH-CHECKLIST.md` (H).
 - **Never against production:** `pnpm db:reset` and `pnpm db:env` (both refuse non-local hosts), and `pnpm db:seed`
   (it needs `--fixtures-on <host>` and is for development branches only).
 
+## Deployment checks
+
+Before any deployment is promoted (ticket 66), each of these must pass. None runs against production without the
+owner.
+
+- **The build refuses a wrong environment** (`next.config.ts`, `lib/deployment-env.ts`, tested): a non-https site URL,
+  databases without TLS or sharing a role, short secrets, operator-only settings (`DATABASE_URL_ADMIN`,
+  `DATABASE_URL_OPERATOR`, `ROLES_ACTOR`, `LOCAL_INBOX_URL`), a disk media store, `CLAIM_PDF_EVIDENCE=on` (until
+  ticket 100), missing Turnstile keys, mail without a provider (`SMTP_HOST`, `MAIL_FROM`, a local host), demo mode,
+  missing street tiles or contact address.
+- **`pnpm data:guard`** against the target database with `DEMO_MODE=false`: no demo shop, fixture place or fixture
+  account, and no position from an OpenStreetMap source while its credit is not shown (ticket 42).
+- **`pnpm auth:verify`** against the deployment (LAUNCH-CHECKLIST A).
+- **The hosted plans** in LAUNCH-CHECKLIST section 2 that the change touches, and the staging once-only checks
+  (section 3).
+
 ## Deployment rollback
 
 - Hosting is Vercel (`vercel.json`, docs/03 "Deployment"). Vercel keeps earlier deployments. Roll back with Instant
@@ -262,26 +278,28 @@ The hosted drill on Neon is in `LAUNCH-CHECKLIST.md` (H).
 
 ## Monitoring and alerting
 
-**State:** no monitoring service and no alert channel are chosen **[owner]**. The adapter is built (ticket 66,
-`lib/monitoring.ts`): every server error Next.js captures goes through it (`instrumentation.ts` `onRequestError`) as one
-redacted JSON line (e-mail, phone, IP, tokens, credentials, database URLs, query strings removed; names and postal
-addresses are not detected, so code must not put them in messages). The app's other operational lines (sign-in, mail,
-store, scanner, retention: about 25 `console.error` calls) still write plain lines and move to the adapter when a
-provider is chosen. Next.js also prints a captured error itself in production; the provider's log drain must apply the
-same rule.
+**State:** no monitoring service and no alert channel are chosen **[owner]**. The adapter is built and wired (ticket
+66, `lib/monitoring.ts`): every server error Next.js captures (`instrumentation.ts` `onRequestError`) and every
+operational event of the server (sign-in, mail, staff checks, audit, store, scanner, retention, searches, Proxy's
+checks, the database pools) goes out as one redacted JSON line on stderr with a stable `event` name (e-mail, phone,
+IP, tokens, credentials, database URLs, query strings removed; names and postal addresses are not detected, so code
+must not put them in messages). A provider's client is added in `report()` once chosen; until then the host's log
+stream carries the lines. Next.js also prints a captured error itself in production; the provider's log drain must
+apply the same rule. Only `app/error.tsx` logs in the browser.
 
 Rule for every log line and alert: no email address, IP address, token, session id, sign-in link or file content.
 
-| Signal | Where it shows today | Alert when | Level |
+| Signal | Event (`event` field) | Alert when | Level |
 |---|---|---|---|
-| Route errors | `app/error.tsx` logs the error; 5xx in the host's logs | 5xx rate above normal **[owner: threshold]** | S2 |
-| Database unreachable or slow | Proxy's 503 and "Listing status check failed", "Capability check failed", "Place check failed" (`proxy.ts`); the pools time out after 2 s to connect, per statement and per query (`lib/db/pool.ts`); Neon's monitoring | Any burst of 503s; sustained timeouts; Neon latency or connection limits | S2 |
-| Auth errors | "Sign-in link not sent (<step>)" (`lib/auth/sign-in.ts`); staff check failures and `/admin` 503 (`lib/auth/staff.ts`, D-046); "Audit event … not written" (`lib/auth/audit.ts`) | Any staff check failure; sign-in failures above normal | S2 |
-| Failed mails | "Sign-in link not sent", "Nomination acknowledgement not sent", "Report receipt not sent"; the provider's bounces and complaints (DP-29) | Any run of failures; bounce rate above normal | S2 |
-| Tiles | The browser logs the first failure once (client only, not seen by the server); the tile Worker's 5xx and CPU time; an uptime check of `/<archive>/health` (MAP-TILES.md step 7) | Health check failing; Worker 5xx | S3 |
-| Retention job | `GET /api/cron/retention` hourly at minute 17; the line `retention_purge` with counts; "Retention purge failed"; the counts `media_drafts_failed` and `claim_documents_failed` | A failure; no `retention_purge` line for more than 2 hours; a non-zero failed count | S2 |
-| Malware scanner | "Claim document scan failed", "Claim document refused by the malware scan" (`lib/claim-documents.ts`) | Any scan failure; any refusal (review it) | S2 |
-| R2 media store | "Media upload failed" (`lib/media/upload.ts`); R2 errors name the operation and status only | Any run of failures | S2 |
+| Route errors | `request_error` (instrumentation.ts); 5xx in the host's logs | 5xx rate above normal **[owner: threshold]** | S2 |
+| Database unreachable or slow | `proxy_check_failed` (Proxy's 503), `db_client_error` (a pool's idle connection failed), `db_slow` (warning: a statement over 500 ms, with its role and duration), `search_failed`; the pools give up after 2 s (`lib/db/pool.ts`); Neon's monitoring | Any burst of 503s or `db_client_error`; `db_slow` above normal; Neon latency or connection limits | S2 |
+| Auth errors | `sign_in_link_not_sent`, `staff_check_failed` (and `/admin` 503, D-046), `audit_not_written`, `owner_check_failed` | Any staff check failure; sign-in failures above normal | S2 |
+| Failed mails | `mail_failed` (every failed send, with the SMTP error code only), `sign_in_link_not_sent`, `nomination_receipt_not_sent`, `report_receipt_not_sent`; the provider's bounces and complaints (DP-29) | Any run of failures; bounce rate above normal | S2 |
+| Tiles | Not seen by the server: the browser logs the first failure once. The tile Worker's 5xx and CPU time, and an uptime check of `/<archive>/health` (MAP-TILES.md step 7), are the signals (ticket 22) | Health check failing; Worker 5xx | S3 |
+| Retention job | the info line `retention_purge` with its counts (stdout), `retention_purge_failed` (with the part) | A failure; no `retention_purge` line for more than 2 hours | S2 |
+| Malware scanner | `claim_document_scan_failed`, `claim_document_infected` (warning; review it) | Any scan failure; any refusal | S2 |
+| Media store | `media_upload_failed`, `store_unavailable`, `store_misconfigured`, `media_deletion_deferred` (warning; the sweep retries) | Any run of failures; any `store_misconfigured` | S2 |
+| Other writes | `report_not_saved`, `nomination_not_saved`, `owner_proposal_not_saved`, `import_check_failed`, `claim_document_upload_failed`, `activity_not_recorded` (warning) | Any run of failures | S3 |
 | Cost | Cloudflare billing notifications (tiles limit $10/month, MAP-TILES.md); Vercel usage; Neon consumption | Above the owner's limits | S3 |
 
 The checks that prove each alert fires are in `LAUNCH-CHECKLIST.md` (I).

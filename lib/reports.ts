@@ -15,6 +15,7 @@ import type { Outcome } from "@/lib/listings"
 import { correctionReceivedMail, removalReceivedMail } from "@/lib/mail/templates"
 import type { MailTransport } from "@/lib/mail/transport"
 import { format, messages } from "@/lib/messages"
+import { report } from "@/lib/monitoring"
 
 // Ticket 38 (FR-021, FR-035, FR-013; scenario 4): anyone suggests a correction to a published listing or reports a
 // problem with it, through migration 0016. Nothing public changes on a report: it waits for an editor, whose approval
@@ -175,7 +176,10 @@ export async function submitReport(
       ],
     )
   } catch (error) {
-    console.error("Report not saved:", error instanceof Error ? error.message : error)
+    report({
+      event: "report_not_saved",
+      detail: error instanceof Error ? error.message : String(error),
+    })
     return { status: "failed", input }
   }
   // The audit trail (TEST-SEAMS S2), best effort as for nominations: the report is in, so the visitor is never asked to
@@ -192,7 +196,7 @@ export async function submitReport(
         },
       ],
     )
-    .catch(() => console.error("Report audit event not written"))
+    .catch(() => report({ event: "audit_not_written", action: "report" }))
   if ((input.notify || removal) && email) {
     // Best effort, as the nomination receipt, and the page never claims it was sent.
     const recipient = await recipientSlot(deps.db, deps.hmacSecret, email)
@@ -205,7 +209,7 @@ export async function submitReport(
             ok: false as const,
             reason: recipient === null ? "recipient limit check" : "recipient limit",
           }
-    if (!sent.ok) console.error("Report receipt not sent:", sent.reason)
+    if (!sent.ok) report({ event: "report_receipt_not_sent", reason: sent.reason })
   }
   return { status: "received" }
 }

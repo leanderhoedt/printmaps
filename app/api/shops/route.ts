@@ -5,6 +5,7 @@ import { encodeCursor } from "@/lib/discovery/query"
 import { getFacetOptions } from "@/lib/discovery/facets"
 import { getGazetteer, searchShops, viewCityLevel, type ShopResult } from "@/lib/discovery/search"
 import { safeExternalUrl } from "@/lib/external-link"
+import { report } from "@/lib/monitoring"
 
 /*
  * Ticket 15 (FR-046, docs/03 "Search semantics / API", TEST-SEAMS S1): GET /api/shops, the same search as the Explore
@@ -40,7 +41,11 @@ export async function GET(request: NextRequest) {
       }),
     })
   } catch (error) {
-    console.error("Shop API search failed", error instanceof Error ? error.message : error)
+    report({
+      event: "search_failed",
+      route: "api_shops",
+      detail: error instanceof Error ? error.message : String(error),
+    })
     return json({ error: "unavailable" }, 503, { "retry-after": "60" })
   }
 }

@@ -4,6 +4,7 @@ import { getFacetOptions } from "@/lib/discovery/facets"
 import { collapse, isSearchText, MAX_TEXT } from "@/lib/discovery/query"
 import { getGazetteer, searchShops } from "@/lib/discovery/search"
 import { suggestNames, type Suggestion } from "@/lib/discovery/suggest"
+import { report } from "@/lib/monitoring"
 
 /*
  * Ticket 19: GET /api/search/suggest?q= answers the search box's suggestions: places, specialties, and up to four
@@ -31,7 +32,11 @@ export async function GET(request: NextRequest) {
       })),
     ])
   } catch (error) {
-    console.error("Search suggestions failed", error instanceof Error ? error.message : error)
+    report({
+      event: "search_failed",
+      route: "suggest",
+      detail: error instanceof Error ? error.message : String(error),
+    })
     return answer([], 503)
   }
 }

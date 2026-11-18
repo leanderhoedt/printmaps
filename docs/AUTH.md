@@ -54,7 +54,7 @@ Counted in Postgres (`take_sign_in_slot`), so they hold across server instances.
 
 ## Mail
 
-`MailTransport.send(mail)` resolves to `{ ok: true }` or `{ ok: false, reason }` and never throws. `LocalInbox` delivers to the local stack's Mailpit (`LOCAL_INBOX_URL`, local and tests only); `FakeTransport` is for tests. Without a configured transport every send fails truthfully; production mail waits for the SMTP provider (DP-29). Templates (`lib/mail/templates.ts`, COPY §11): one plain-text template per purpose, each ending with the PREPTA footer and nothing else of PREPTA's. Better Auth sends no mail of its own: its only mail hook hands the token to our code.
+`MailTransport.send(mail)` resolves to `{ ok: true }` or `{ ok: false, reason }` and never throws. `SmtpTransport` (nodemailer) sends through `SMTP_HOST`: locally the stack's Mailpit (no TLS), in production the provider (DP-29) with TLS 1.2+ required: implicit on 465, STARTTLS on any other port, never plain text. A failure resolves with the error's code only, and every failure is reported to monitoring (`mail_failed`, no address). `FakeTransport` is for tests. Without `SMTP_HOST` and `MAIL_FROM` every send fails truthfully, and a deployment build refuses to start (ticket 66). Templates (`lib/mail/templates.ts`, COPY §11): one plain-text template per purpose, each ending with the PREPTA footer and nothing else of PREPTA's. Better Auth sends no mail of its own: its only mail hook hands the token to our code.
 
 ## Verification (D-037 conditional acceptance)
 

@@ -9,6 +9,7 @@ import { findPlacePage, hasPublishedShop } from "@/lib/place-pages"
 import { ownerAccess } from "@/lib/owners"
 import { isClaimableSlug, isPublishedId, listingAt } from "@/lib/shops/listing-status"
 import { siteUrl } from "@/lib/site-url"
+import { report } from "@/lib/monitoring"
 
 // Profiles are partially prerendered: the static shell streams before the page runs, so the page itself can no longer
 // change the HTTP status. The status of /shops/:slug is decided here first (ADR-0007). Anything that is not a published
@@ -28,7 +29,11 @@ export async function proxy(request: NextRequest) {
     if (await isPublishedId(slug)) return NextResponse.next()
   } catch (error) {
     // Fail closed: never serve a cached profile whose status could not be checked (FR-048).
-    console.error("Listing status check failed", error instanceof Error ? error.message : error)
+    report({
+      event: "proxy_check_failed",
+      check: "listing status",
+      detail: error instanceof Error ? error.message : String(error),
+    })
     return unavailable()
   }
   return NextResponse.rewrite(new URL("/_listing-not-found", request.url))
@@ -67,7 +72,11 @@ async function routeShop(request: NextRequest, slug: string, sub: string | undef
       return response
     }
   } catch (error) {
-    console.error("Listing status check failed", error instanceof Error ? error.message : error)
+    report({
+      event: "proxy_check_failed",
+      check: "listing status",
+      detail: error instanceof Error ? error.message : String(error),
+    })
     return unavailable()
   }
   return NextResponse.rewrite(new URL("/_listing-not-found", request.url))
@@ -90,7 +99,11 @@ async function routeCapability(request: NextRequest) {
   try {
     if (await activeCapability(slug)) return NextResponse.next()
   } catch (error) {
-    console.error("Capability check failed", error instanceof Error ? error.message : error)
+    report({
+      event: "proxy_check_failed",
+      check: "capability",
+      detail: error instanceof Error ? error.message : String(error),
+    })
     return unavailable()
   }
   return NextResponse.rewrite(new URL("/_listing-not-found", request.url))
@@ -115,7 +128,11 @@ async function routePlace(request: NextRequest) {
       return NextResponse.redirect(canonical, 308)
     }
   } catch (error) {
-    console.error("Place check failed", error instanceof Error ? error.message : error)
+    report({
+      event: "proxy_check_failed",
+      check: "place",
+      detail: error instanceof Error ? error.message : String(error),
+    })
     return unavailable()
   }
   return NextResponse.rewrite(new URL("/_listing-not-found", request.url))
