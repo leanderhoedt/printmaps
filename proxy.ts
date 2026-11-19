@@ -1,5 +1,7 @@
+import { getSessionCookie } from "better-auth/cookies"
 import { NextResponse, type NextRequest } from "next/server"
 
+import { COOKIE_PREFIX } from "@/lib/auth/auth"
 import { appAuth } from "@/lib/auth/server"
 import { readStaffSession } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
@@ -47,8 +49,17 @@ export async function proxy(request: NextRequest) {
 async function routeShop(request: NextRequest, slug: string, sub: string | undefined) {
   try {
     const at = await listingAt(slug)
-    if (at?.outcome === "published" && (sub !== "claim" || (await isClaimableSlug(slug))))
+    if (at?.outcome === "published" && (sub !== "claim" || (await isClaimableSlug(slug)))) {
+      // The claim's evidence step is for a signed-in account: with no session at all, a real redirect to its sign-in step,
+      // which works without JavaScript (the page's own redirect streams after the page's shell). The page checks again.
+      if (
+        request.method === "GET" &&
+        request.nextUrl.pathname === `/shops/${slug}/claim/evidence` &&
+        !getSessionCookie(request.headers, { cookiePrefix: COOKIE_PREFIX })
+      )
+        return NextResponse.redirect(new URL(`/shops/${slug}/claim/sign-in`, request.url))
       return NextResponse.next()
+    }
     if (at?.outcome === "moved" && at.target) {
       const path = request.nextUrl.pathname
       const moved = new URL(

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import type { Page } from "@playwright/test"
 import pg from "pg"
 
-import { expect, test } from "./fixtures"
+import { expect, guardContext, test } from "./fixtures"
 import { expectAccessible, expectNoOverflow, once } from "./helpers"
 import { mailedLink, mailedText, ownClientIp } from "./mail"
 
@@ -228,4 +228,27 @@ test("a claim page of a claimed or unpublished listing, and an unknown claim, ar
   await page.goto("/login?next=/dashboard/claims/0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f")
   await signInTo(page, `stranger-${stamp}@claims-e2e.example.test`)
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page isn’t available.")
+})
+
+// Found by the audit (2026-11-19): signed out, the evidence step answered 200 with its redirect inside the stream, so a
+// browser without JavaScript stayed on an empty page. Proxy now sends a signed-out visitor to the sign-in step first.
+test("signed out, the evidence step redirects to its sign-in step, with or without JavaScript", async ({
+  request,
+  browser,
+}, info) => {
+  once(info)
+  const evidence = "/shops/demo-copy-shop-07/claim/evidence"
+  const answer = await request.get(evidence, { maxRedirects: 0 })
+  expect(answer.status()).toBe(307)
+  expect(new URL(answer.headers()["location"]!, "http://localhost").pathname).toBe(
+    "/shops/demo-copy-shop-07/claim/sign-in",
+  )
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  const check = await guardContext(context)
+  const page = await context.newPage()
+  await page.goto(evidence)
+  await expect(page).toHaveURL(/\/claim\/sign-in$/)
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Enter your work email.")
+  await context.close()
+  check()
 })
