@@ -53,7 +53,7 @@ async function routeShop(request: NextRequest, slug: string, sub: string | undef
       // The claim's evidence step is for a signed-in account: with no session at all, a real redirect to its sign-in step,
       // which works without JavaScript (the page's own redirect streams after the page's shell). The page checks again.
       if (
-        request.method === "GET" &&
+        (request.method === "GET" || request.method === "HEAD") &&
         request.nextUrl.pathname === `/shops/${slug}/claim/evidence` &&
         !getSessionCookie(request.headers, { cookiePrefix: COOKIE_PREFIX })
       )
