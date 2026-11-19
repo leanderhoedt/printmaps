@@ -45,6 +45,13 @@ test.beforeEach(async () => {
     `update public.shops set location_precision = 'exact', listing_status = 'published' where id = $1`,
     [shop],
   )
+  // Test 2's check undone, so every test starts from the same listing (also under --repeat-each).
+  await admin.query("delete from public.capability_checks where shop_id = $1", [shop])
+  await admin.query(
+    `update public.shop_capabilities set evidence_level = 'owner_declared', confirmed_at = '2026-09-01',
+       source_id = null where shop_id = $1`,
+    [shop],
+  )
 })
 
 test.afterAll(async () => {
@@ -215,8 +222,9 @@ test("overlapping changes: on one field the later one is refused, on two fields 
 
   // Two fields at the same moment: a precision change and an editor's check. Neither is lost, and the link preview
   // (which shows the capabilities' labels, not the precision) follows the check on both servers.
+  // Byte for byte: one build and its bundled fonts draw the same image in both processes.
   const before = await previews(request)
-  expect(before[1]).toBe(before[0])
+  expect(before[1], "both servers draw the same preview").toBe(before[0])
   await first.goto(`/admin/listings/${shop}`)
   await second.goto(`/admin/listings/${shop}`)
   const digital = first.getByRole("region", { name: "Capabilities" }).getByRole("listitem").filter({
@@ -234,8 +242,8 @@ test("overlapping changes: on one field the later one is refused, on two fields 
   for (const origin of ["", OTHER_SERVER])
     expect(await (await request.get(origin + PROFILE)).text()).toContain("Editor checked")
   const after = await previews(request)
-  expect(after[1]).toBe(after[0])
-  expect(after[0]).not.toBe(before[0])
+  expect(after[1], "both servers draw the same preview").toBe(after[0])
+  expect(after[0], "the preview follows the editor's check").not.toBe(before[0])
   check()
 })
 
@@ -325,4 +333,54 @@ test("a suppression holds through a change made meanwhile; the restore shows the
   })
   await page.goto(PROFILE)
   expect(await onPage(page)).toBe("city")
+})
+
+test("an editor's change, then the owner's at once: the profile shows both, on both servers", async ({
+  page,
+  browser,
+  request,
+}) => {
+  test.setTimeout(150_000)
+  const owner = await account("owner", false)
+  cleanups.push(owner.remove)
+  await admin.query(
+    "insert into public.shop_memberships (shop_id, user_id, granted_by) values ($1, $2, 'e2e')",
+    [shop, owner.id],
+  )
+  cleanups.push(() =>
+    admin.query("delete from public.shop_memberships where shop_id = $1 and user_id = $2", [
+      shop,
+      owner.id,
+    ]),
+  )
+  const context = await browser.newContext({ reducedMotion: "reduce" })
+  const check = await guardContext(context)
+  cleanups.push(() => context.close())
+  const ownerPage = await context.newPage()
+  await signInByMail(ownerPage, owner.email)
+  await ownerPage.goto(`/dashboard/shops/${shop}`)
+  await signedInEditor(page, "editor-first")
+  await page.goto(PROFILE)
+  expect(await onPage(page)).toBe("exact") // rendered before both changes
+
+  await precision(page, "city")
+  await ownerPage.getByRole("button", { name: "Confirm details are current" }).click()
+  await expect(ownerPage.getByRole("status")).toHaveText(
+    "Thanks. Your profile shows today as the date you confirmed your details.",
+  )
+  const { today, confirmed } = (
+    await admin.query<{ today: string; confirmed: string | null }>(
+      `select to_char(current_date, 'DD Mon YYYY') as today,
+              to_char(owner_confirmed_at, 'DD Mon YYYY') as confirmed
+       from public.shops where id = $1`,
+      [shop],
+    )
+  ).rows[0]!
+  expect(confirmed).toBe(today)
+  expect((await bothServeCommitted(request)).precision).toBe("city")
+  for (const origin of ["", OTHER_SERVER])
+    expect(await (await request.get(origin + PROFILE)).text(), origin).toContain(
+      `details confirmed by the owner ${today}`,
+    )
+  check()
 })

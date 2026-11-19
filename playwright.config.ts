@@ -93,6 +93,7 @@ export default defineConfig({
       url: "http://localhost:3101",
       env: {
         CLOCK_SKEW_MS: "-20000",
+        // __dirname: Playwright loads this config as CommonJS (package.json has no "type": "module").
         NODE_OPTIONS:
           `${process.env.NODE_OPTIONS ?? ""} --require "${join(__dirname, "tests/e2e/clock-skew.cjs")}"`.trim(),
       },

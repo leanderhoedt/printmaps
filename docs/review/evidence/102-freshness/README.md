@@ -99,7 +99,7 @@ this: the committed row is the reference, and the layer was identified with the 
 | Two quick sequential edits; cache cold and warm | freshness spec, test 1 (a change before any render; two changes after both servers rendered it) |
 | Two overlapping edits, slow first and fast second, same field | test 2: the first request is held until the second is done; the database refuses the first (the form sends what it saw), the second's value shows on both servers |
 | Different-field updates at once | test 2: a precision change and an editor's check together; both apply and show |
-| Editor change, then owner change | `owner-publishing.spec.ts`: an editor approves the owner's description, then the owner confirms the details (failed before the fix, passes after) |
+| Editor change, then owner change | test 5: an editor changes the precision, then the owner confirms the details at once; both show on both servers, and the database has the confirmation. The reverse order is `owner-publishing.spec.ts` (failed before the fix, passes after) |
 | Suppression, then an attempted update | test 4: a change while suppressed stays unpublished (404 on both servers); the restore shows it |
 | Privacy removal, then another mutation | `personal-detail-publishing.spec.ts`: an erased email address stays off both servers and out of the database through a later change; a whole-listing privacy removal (D-068) is Proxy's 404 at once and refuses an ordinary restore (`removal-publishing.spec.ts`, `tests/integration/privacy-lock.test.ts`) |
 | Direct load, client navigation, reload | test 1 |

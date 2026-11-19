@@ -67,5 +67,10 @@ The owner's list of 2026-11-19 ("Ticket 102 may close only when: …"), then thi
   answer's delivery is awaited; tests reset their listing; the link preview is compared on both servers after a change
   it shows; the erasure check reads the database; shared helpers; the guard follows `publicTags` and the profile read;
   ADR-0007's changed lines are marked, D-078 recorded; the cache log lines that name the stale layer are kept
-  (`cache-log-excerpt.txt`). Runs: the new and extended tests on the old loader, 6 of 6 failed; the publishing project
+  (`cache-log-excerpt.txt`). Runs: on the old loader, the new spec's 4 tests and both personal-detail tests (one extended) failed, 6 of 6; the publishing project
   on the fix, three runs in a row from fresh builds, 18 passed each (12:25–12:29 UTC).
+- **Re-review (Claude, 2026-11-19), both axes:** no critical, high or medium finding left. Fixed from it: an
+  editor-then-owner test (the owner spec runs owner then editor), the capability reset between tests, messages on the
+  byte-for-byte preview check, ADR wording (places are cached for a day). The new test failed on the old loader; the
+  publishing project then passed 19 of 19. Open by design: the late-answer test records whether the router delivered
+  or dropped the held answer (either is correct); the cause criterion waits for the owner.

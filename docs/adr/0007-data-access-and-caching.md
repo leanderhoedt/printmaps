@@ -109,7 +109,8 @@ the demonstrated problem. The 2026-11-07 amendment's last point is replaced.
   one request, the page and its metadata share one read (React's `cache`). The link preview and the share images are
   requests of their own and read live too. Data a change expires at runtime is never kept in `"use cache"`
   (`tests/unit/runtime-cache.test.ts`). What stays there is places and the taxonomy's facets: they change with a
-  deployment, a gazetteer run or a taxonomy sync, which reaches the site within the cache's hour by design (D-062).
+  deployment, a gazetteer run or a taxonomy sync, which reaches the site within its cache life by design (an hour for
+  the facets, a day for places; D-062).
 - **Tags.** Changes still expire `shop:<id>`, `shops:list` and `sitemap`: no server cache reads them now, but a tag
   expired in a Server Action also clears the visitor's router cache, and a CDN purge at deployment (64) can use them.
 - **Cost.** A profile request reads four small queries (the shop, its capabilities, its marker, its place's area)
