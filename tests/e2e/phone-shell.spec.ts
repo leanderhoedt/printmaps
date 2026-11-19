@@ -301,3 +301,38 @@ test("List stays in the link when the map moves from the strip", async ({ page }
   await expect(page).toHaveURL(/bbox=.*view=list|view=list.*bbox=/)
   await expect(shell(page)).toHaveAttribute("data-snap", "full")
 })
+
+// Ticket 101 (owner 2026-11-19: CLS ≤ 0.1 on a representative phone): the shell is laid out from the first paint as
+// it will be once the page runs (the Filters button, the map band, the plate), so loading moves nothing. Every layout
+// shift while the page loads and its map gets ready is summed, input or not; the bar is half the target.
+test("Explore and the landing load without moving: layout shifts sum under 0.05", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __shifts: { value: number; sources: string[] }[] }
+    w.__shifts = []
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as unknown as {
+        value: number
+        sources: { node?: Node; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly }[]
+      }[])
+        w.__shifts.push({
+          value: e.value,
+          sources: e.sources.map(
+            (s) =>
+              `${(s.node as Element | undefined)?.outerHTML?.slice(0, 60) ?? "?"}: ${Math.round(s.previousRect.y)} → ${Math.round(s.currentRect.y)}`,
+          ),
+        })
+    }).observe({ type: "layout-shift", buffered: true })
+  })
+  for (const path of [GHENT, "/"]) {
+    await page.goto(path)
+    await ready(page)
+    await page.waitForTimeout(1_000) // the sheet's last transition, if one ran, and late fonts
+    const shifts = await page.evaluate(
+      () => (window as unknown as { __shifts: { value: number; sources: string[] }[] }).__shifts,
+    )
+    const sum = shifts.reduce((total, s) => total + s.value, 0)
+    expect(sum, `${path}: ${JSON.stringify(shifts)}`).toBeLessThan(0.05)
+  }
+})

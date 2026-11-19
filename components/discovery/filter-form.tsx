@@ -4,7 +4,7 @@ import { SlidersHorizontalIcon } from "lucide-react"
 import Form from "next/form"
 import { useEffect, useRef, useState } from "react"
 
-import { FacetGroup, InHouseSwitch, useHydrated } from "@/components/discovery/filter-fields"
+import { FacetGroup, InHouseSwitch } from "@/components/discovery/filter-fields"
 import { FilterHint } from "@/components/discovery/filter-hint"
 import { HiddenFields } from "@/components/discovery/hidden-fields"
 import { Badge } from "@/components/ui/badge"
@@ -32,8 +32,10 @@ const messages = { explore: exploreMessages }
  * works without JavaScript; with it, applying is a client-side navigation (no full reload). From md, one disclosure per
  * group (native details, one open at a time) beside the in-house switch and Apply. On phones, once the page runs, a
  * "Filters (n)" button opens a full-height sheet with every group, Reset and "Show {n} shops", counted live by
- * /api/shops; before that, or without JavaScript, phones get the same form as wider screens. A new filter starts at the
- * first page. The page remounts this form whenever the link's filters change, so it always shows the link's state.
+ * /api/shops; without JavaScript, phones get the same form as wider screens. The button is drawn by the server and the
+ * choice made in CSS (`scripted:`, ticket 101), so the results below never move when the page starts running. A new
+ * filter starts at the first page. The page remounts this form whenever the link's filters change, so it always shows
+ * the link's state.
  */
 const m = messages.explore.filters
 const SHEET_FORM = "filter-sheet"
@@ -192,17 +194,13 @@ export function FilterForm({
   /** What the current filters list, for the phone sheet's first count. */
   total: number
 }) {
-  const hydrated = useHydrated()
   return (
     <>
       <Form
         action="/explore"
         scroll={false}
         aria-label={m.title}
-        className={cn(
-          "flex flex-wrap items-start gap-3 max-md:basis-full",
-          hydrated && "max-md:hidden land:hidden",
-        )}
+        className="flex flex-wrap items-start gap-3 max-md:basis-full scripted:max-md:hidden scripted:land:hidden"
       >
         <HiddenFields fields={keep} />
         {FILTER_KEYS.filter((key) => facets[key].length).map((key) => {
@@ -230,25 +228,22 @@ export function FilterForm({
         </Button>
         <FilterHint className="basis-full t-caption" />
       </Form>
-      {hydrated ? (
-        <div className="grid md:hidden land:grid">
-          <PhoneFilters facets={facets} query={query} keep={keep} applied={applied} total={total} />
-        </div>
-      ) : null}
+      <div className="hidden scripted:grid scripted:md:hidden scripted:land:grid">
+        <PhoneFilters facets={facets} query={query} keep={keep} applied={applied} total={total} />
+      </div>
     </>
   )
 }
 
 /**
  * Ticket 35 (COMPONENT-STATES §3a "Default"): the landing's Filters button in the phone shells, beside its search: the
- * same sheet, counted live, which shows the results in Explore. Only once the page runs (without JavaScript the landing
- * keeps its process links), and only in the shells.
+ * same sheet, counted live, which shows the results in Explore. Only with JavaScript (without it the landing keeps its
+ * process links), and only in the shells; drawn by the server so nothing moves when the page runs (ticket 101).
  */
 export function ShellFilters({ facets, total }: { facets: FacetOptions; total: number }) {
-  const hydrated = useHydrated()
-  return hydrated ? (
-    <div className="hidden sheet:grid land:grid">
+  return (
+    <div className="hidden scripted:sheet:grid scripted:land:grid">
       <PhoneFilters facets={facets} query={{}} keep={[]} applied={0} total={total} />
     </div>
-  ) : null
+  )
 }

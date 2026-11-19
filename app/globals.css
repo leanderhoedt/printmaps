@@ -40,6 +40,9 @@
   }
 }
 @custom-variant land (@media (orientation: landscape) and (max-height: 500px));
+/* Ticket 101: the browser runs scripts (true before the page has run them). What the page shows once it runs is laid out
+   from the first paint, so nothing moves when it does; without scripts the `<noscript>` layout stays. */
+@custom-variant scripted (@media (scripting: enabled));
 
 /* ---------- Tailwind theme from brand tokens ---------- */
 @theme inline {
@@ -614,13 +617,24 @@ body:has([data-slot="dialog-content"][data-state="open"])
    the zoom joins the Map | List row over the map and the scale steps aside, so the credit stays readable. When the map
    cannot load, the sheet stands near-full under the "Map unavailable" note and the switch and handle step aside. */
 @media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 501px) {
+  /* Ticket 101: the map band the half sheet leaves (results-shell.tsx bandShare: 45.5% of the screen from 812px tall,
+     40.5% below). The sheet's top edge sits there until the page measures it, which is where the page puts it whenever
+     the first card is taller than the half sheet; so the sheet and the controls riding it do not move. */
+  .results-shell {
+    --map-band: 40.5dvh;
+  }
+  @media (min-height: 812px) {
+    .results-shell {
+      --map-band: 45.5dvh;
+    }
+  }
   .results-shell
     .atlas-map
     :is(.maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left, .map-credit) {
-    bottom: var(--sheet-h, 0px);
+    bottom: var(--sheet-h, calc(100% - var(--map-band)));
     transition: bottom var(--t-base) var(--ease);
   }
-  .results-shell[data-dragging]
+  .results-shell:is([data-dragging], [data-measuring])
     .atlas-map
     :is(.maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left, .map-credit) {
     transition: none;
@@ -995,6 +1009,23 @@ body:has([data-slot="dialog-content"][data-state="open"])
   grid-row: 1;
   border-width: 0;
   border-radius: 0;
+}
+/* Ticket 101: the same from the first paint when scripts run, so the map does not jump up when the page does; the
+   `[data-snap]` rules above keep it where the browser does not know the media feature. */
+@media (max-width: 767px) and (orientation: portrait) and (scripting: enabled),
+  (max-width: 767px) and (min-height: 501px) and (scripting: enabled) {
+  .results-shell .plate-frame {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .results-shell .plate-frame > :not(.plate-map) {
+    display: none;
+  }
+  .results-shell .plate-map {
+    grid-column: 1;
+    grid-row: 1;
+    border-width: 0;
+    border-radius: 0;
+  }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   .landing-main:has(.results-shell[data-land]) {

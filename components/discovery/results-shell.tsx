@@ -159,6 +159,9 @@ export function ResultsShell({
   const split = land && hasMap
   const [landChosen, setLandChosen] = useState<LandView | null>(null)
   const [cramped, setCramped] = useState(false)
+  // Ticket 101: until the first measurement has been drawn, the sheet takes its height at once: from the server's
+  // layout to the measured one is a correction, not a move to animate.
+  const [measured, setMeasured] = useState(false)
   const wanted: LandView = landChosen ?? (listed ? "list" : "both")
   const landView: LandView = cramped && wanted === "both" ? "map" : wanted
   /** In landscape: pressing the side on show alone returns to both (unless there is no room for both). */
@@ -273,6 +276,7 @@ export function ResultsShell({
       if (at) el.style.setProperty("--sheet-h", `${sizes.current[at]}px`)
     }
     fit()
+    const frame = requestAnimationFrame(() => setMeasured(true))
     // Again on resize and rotation, and when what sits above the shell changes (the filters once the page runs, a
     // notice): those are watched rather than the page, which the shell's own height would change.
     const watch = new ResizeObserver(fit)
@@ -293,6 +297,7 @@ export function ResultsShell({
     if (main) added.observe(main, { childList: true })
     window.addEventListener("resize", fit)
     return () => {
+      cancelAnimationFrame(frame)
       watch.disconnect()
       added.disconnect()
       window.removeEventListener("resize", fit)
@@ -399,6 +404,7 @@ export function ResultsShell({
     <div
       ref={stage}
       data-snap={shell ? snap : undefined}
+      data-measuring={measured ? undefined : ""}
       data-land={split ? "" : undefined}
       data-view={split ? landView : undefined}
       data-cramped={split && cramped ? "" : undefined}
@@ -445,7 +451,7 @@ export function ResultsShell({
         className={cn(
           "md:contents",
           map &&
-            "sheet:absolute sheet:inset-x-0 sheet:bottom-0 sheet:z-(--z-sheet) sheet:flex sheet:h-[var(--sheet-h,50%)] sheet:flex-col sheet:rounded-t-xl sheet:border-t sheet:border-line sheet:bg-background sheet:pb-[env(safe-area-inset-bottom)] sheet:shadow-e1 sheet:transition-[height] sheet:duration-(--t-base) sheet:ease-atlas in-data-dragging:transition-none",
+            "sheet:absolute sheet:inset-x-0 sheet:bottom-0 sheet:z-(--z-sheet) sheet:flex sheet:h-[var(--sheet-h,calc(100%-var(--map-band)))] sheet:flex-col sheet:rounded-t-xl sheet:border-t sheet:border-line sheet:bg-background sheet:pb-[env(safe-area-inset-bottom)] sheet:shadow-e1 sheet:transition-[height] sheet:duration-(--t-base) sheet:ease-atlas in-data-dragging:transition-none in-data-measuring:transition-none",
         )}
       >
         {shell ? (
