@@ -17,8 +17,8 @@ D-025 and D-031 are complete **as approved designs**. The app has no database, s
 <!-- generated: counts -->
 | Priority | Meaning | Tickets | Sizes |
 |---|---|---|---|
-| **P0** | Every MUST requirement of spec v1.3, plus the owner's marketing essentials (D-033). Required for launch. | 88 | 21 S · 49 M · 18 L |
-| **P1** | Optional enhancements, each with a documented reason (§5) | 6 | 4 S · 2 M · 0 L |
+| **P0** | Every MUST requirement of spec v1.3, plus the owner's marketing essentials (D-033). Required for launch. | 90 | 22 S · 50 M · 18 L |
+| **P1** | Optional enhancements, each with a documented reason (§5) | 7 | 5 S · 2 M · 0 L |
 | **P2** | Post-launch, status `needs-triage`, each with a documented reason (§5) | 8 | 2 S · 4 M · 2 L |
 <!-- /generated -->
 
@@ -34,7 +34,7 @@ Checkpoints, not permission to omit requirements. A milestone is reached when al
 | B · Discoverable atlas | 08, 09, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 25, 27, 28, 34, 35, 62, 89, 90, 91 | 69, 71, 72, 96, 97 |
 | C · Organic distribution | 24, 29, 30, 40, 41, 42, 43, 44, 45, 46, 63, 99 | 70, 73 |
 | D · Shop participation | 26, 31, 32, 33, 36, 37, 38, 39, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 93, 94, 95, 98 | 75, 76, 78, 100 |
-| E · Launch readiness | 47, 59, 60, 61, 64, 65, 66, 67, 68, 92, 102 | 74, 77, 101 |
+| E · Launch readiness | 47, 59, 60, 61, 64, 65, 66, 67, 68, 92, 102, 103, 104 | 74, 77, 101, 105 |
 <!-- /generated -->
 
 - **A · Technical foundation:** database, taxonomy, gazetteer, fixtures, CI and quality gates, site chrome and message catalogue, sign-in, roles, MFA.
@@ -144,6 +144,8 @@ flowchart TD
     T68["68 Launch readiness"]
     T92["92 Remove or redact one personal…"]
     T102["102 A profile can keep showing the…"]
+    T103["103 The landscape side panel moves…"]
+    T104["104 Count the browser's street-tile…"]
   end
   T01 --> T02
   T01 --> T03
@@ -318,6 +320,8 @@ flowchart TD
   T98 --> T68
   T99 --> T68
   T102 --> T68
+  T103 --> T68
+  T104 --> T68
   T79 --> T80
   T80 --> T81
   T81 --> T82
@@ -352,7 +356,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 <!-- generated: waves -->
 | Wave | Tickets |
 |---|---|
-| 1 | 01, 79, 102 |
+| 1 | 01, 79, 102, 103, 104 |
 | 2 | 02, 03, 04, 80 |
 | 3 | 05, 07, 17, 81 |
 | 4 | 06, 10, 26, 46, 82 |
@@ -448,7 +452,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 65 | Accessibility, privacy and performance audit | E | M | blocked | 15, 18, 19, 21, 22, 27, 31, 34, 35, 36, 42, 46, 49, 51, 53, 56, 58, 60, 62, 63 |
 | 66 | Production readiness without deploying | E | M | ready-for-human | 02, 64 |
 | 67 | Real-device validation on iOS and Android browsers (human) | E | M | ready-for-human | 18, 19, 34, 35, 36 |
-| 68 | Launch readiness: licensed data and Gate C sign-offs (human) | E | L | ready-for-human | 65, 66, 67, 87, 88, 89, 90, 91, 92, 93, 94, 95, 98, 99, 102 |
+| 68 | Launch readiness: licensed data and Gate C sign-offs (human) | E | L | ready-for-human | 65, 66, 67, 87, 88, 89, 90, 91, 92, 93, 94, 95, 98, 99, 102, 103, 104 |
 | 79 | Neon migration plan, dependency inventory and ADR-0008 | A | M | done | — |
 | 80 | Local Postgres + PostGIS stack, migration runner and scripts | A | M | done | 79 |
 | 81 | Baseline schema and security model on plain Postgres | A | L | done | 80 |
@@ -468,7 +472,9 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 95 | CSV import: possible duplicates within one file | D | S | done | 57 |
 | 98 | Claim evidence: malware scan and safe handling of PDFs (release blocker) | D | M | done | 53 |
 | 99 | The R2 storage adapter, verified locally (hosted gate apart) | C | M | ready-for-human | 54 |
-| 102 | A profile can keep showing the first of two quick changes (found by the final regression) | E | M | ready-for-agent | — |
+| 102 | A profile can keep showing the first of two quick changes (found by the final regression) | E | M | ready-for-human | — |
+| 103 | The landscape side panel moves when the page starts running (CLS 0.33–0.79 on landscape phones) | E | M | ready-for-agent | — |
+| 104 | Count the browser's street-tile failures as a daily signal | E | S | ready-for-agent | — |
 <!-- /generated -->
 
 ### P1
@@ -480,7 +486,8 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 96 | Landing map and "In this view" past 50 published shops | B | S | needs-triage | — |
 | 97 | At 844×340 a first wheel over the side panel can scroll the page (dark theme) | B | S | ready-for-human | — |
 | 100 | PDF claim evidence through a normaliser in the isolated scanner | D | M | needs-triage | 98 |
-| 101 | The phone results sheet moves after load (CLS 0.735 on Explore) | E | S | ready-for-agent | — |
+| 101 | The phone results sheet moves after load (CLS 0.735 on Explore) | E | S | ready-for-human | — |
+| 105 | Signed out, the claim's evidence step was an empty page without JavaScript | E | S | done | — |
 <!-- /generated -->
 
 ### P2
@@ -514,7 +521,8 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 96 | Landing map and "In this view" past 50 published shops | nothing is wrong at pilot scale (under 50 published shops); it matters once the atlas grows, before launch at the latest. |
 | 97 | At 844×340 a first wheel over the side panel can scroll the page (dark theme) | intermittent, on landscape phones only, and the page stays usable (the panel scrolls on the next wheel); it keeps the full E2E run from being clean. |
 | 100 | PDF claim evidence through a normaliser in the isolated scanner | PDFs are off by default; claimants send photos or scans (JPEG, PNG), so launch does not wait for this. It gives claimants PDFs back safely. |
-| 101 | The phone results sheet moves after load (CLS 0.735 on Explore) | a measured miss of ticket 65's targets on phones (CLS ≤ 0.1, LCP ≤ 2.5 s); the page works, but its content jumps once after load. |
+| 101 | The phone results sheet moves after load (CLS 0.735 on Explore) | a measured miss of ticket 65's targets on phones (CLS ≤ 0.1, LCP ≤ 2.5 s); the page works, but its content jumps once after load. Treated as launch-blocking by the owner (2026-11-19); fixed on main `ecf07edc` (the owner reviews D-079, O-3). |
+| 105 | Signed out, the claim's evidence step was an empty page without JavaScript | a defect found by the audit and fixed at once; P1 because the claim works with JavaScript and the sign-in step is linked from the claim page. |
 <!-- /generated -->
 
 ## 6. Rules every ticket follows

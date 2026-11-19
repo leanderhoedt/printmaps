@@ -1,9 +1,10 @@
 # 101: The phone results sheet moves after load (CLS 0.735 on Explore)
 
-**Priority:** P1 (treated as launch-blocking, owner 2026-11-19) · **Milestone:** E · Launch readiness · **Size:** S
-**Status:** ready-for-agent (fixed on lane `t101-phone-shell-cls`; closes when it lands and the final full E2E passes)
+**Priority:** P1 · **Milestone:** E · Launch readiness · **Size:** S
+**Status:** ready-for-human
+**Open:** fixed and landed (main `ecf07edc`); the owner's review of D-079 (O-3), which amends docs/02 rule 9.
 **Blocked by:** none
-**Why P1:** a measured miss of ticket 65's targets on phones (CLS ≤ 0.1, LCP ≤ 2.5 s); the page works, but its content jumps once after load.
+**Why P1:** a measured miss of ticket 65's targets on phones (CLS ≤ 0.1, LCP ≤ 2.5 s); the page works, but its content jumps once after load. Treated as launch-blocking by the owner (2026-11-19); fixed on main `ecf07edc` (the owner reviews D-079, O-3).
 **Sources:** ticket 65 (Lighthouse, `docs/review/evidence/65-lighthouse/LIGHTHOUSE-2026-11-18.md`) · COMPONENT-STATES §3a (the phone shells) · ticket 28 (results sheet)
 
 **What to build:** On phones, Explore and the landing render the map shell and its results sheet at their final size from the server, so nothing moves when the script measures them.
@@ -19,15 +20,15 @@
   0.735 → 0.000 and 0.198 → 0.000 (`docs/review/evidence/101-cls/README.md`).
 - [x] Explore's LCP measured again: 0.92 s (three runs), its element now a line that stays (before: the filter form's
   help text, hidden once the page ran).
-- [ ] The phone-shell, landing and landscape e2e specs pass unchanged (plus a new layout-shift test in phone-shell): the
-  final full E2E on the landed tree (the targeted run in Comments was on the lane's first commit).
+- [x] The phone-shell, landing and landscape e2e specs pass unchanged (plus a new layout-shift test in phone-shell): the
+  final full E2E on the landed tree, every run (Comments).
 
 ## Verification
 - The Lighthouse runs above; standard gates (spec.md §6): `pnpm check`, the e2e at every width, two-axis `/code-review`.
 
 ## Definition of done
-- [ ] Every acceptance criterion checked, with the evidence linked under `## Comments`.
-- [ ] spec.md §6 definition of done met.
+- [x] Every acceptance criterion checked, with the evidence linked under `## Comments`.
+- [x] spec.md §6 definition of done met.
 
 ## Comments
 - **Fix (Claude, 2026-11-19):** the server draws the phone Filters button and CSS's `scripting` media feature chooses it
@@ -45,4 +46,7 @@
   a `view=list` link opens near-full from the server; a unit test keeps the CSS map band equal to `bandShare`; the
   evidence adds the scripts and the map's loading order, and states the trade-offs; docs/02 rule 9 amended. Ticket 103
   (landscape) made P0.
-
+- **Final full E2E (Claude, 2026-11-19), main `ecf07edc`, Node 24.14.1, one worker, each run from a fresh build:** the
+  phone-shell (with its layout-shift test), landing and landscape specs passed at every project that runs them, in all seven runs. Runs
+  1, 2, 5, 6 and 7 passed whole; runs 3 and 4 had failures elsewhere, after database stalls (STATUS
+  2026-11-19).

@@ -1,7 +1,8 @@
 # 102: A profile can keep showing the first of two quick changes (found by the final regression)
 
 **Priority:** P0 · **Milestone:** E · Launch readiness · **Size:** M
-**Status:** ready-for-human (fixed on lane `t102-profile-freshness`; open: the owner's acceptance of the cause criterion, the final full E2E runs)
+**Status:** ready-for-human
+**Open:** fixed and landed (main `c3701bf4`, in `ecf07edc`); the owner's acceptance of the cause criterion (O-1).
 **Blocked by:** none
 **Why P0:** FR-048 ("stale caches do not expose suppressed records") and the privacy promise: if the second change were an erasure of a personal detail, a stale profile would keep showing it. Until the cause is known, a release cannot rely on profile freshness after back-to-back changes.
 **Sources:** the full E2E of 2026-11-18 on main `db727d30` (STATUS 2026-11-18, LANE-LOG) · ADR-0007 (invalidation with `updateTag`) · FR-048 · ticket 31, 47 (corrections, erasures)
@@ -34,14 +35,16 @@ The owner's list of 2026-11-19 ("Ticket 102 may close only when: …"), then thi
   before and 3 passed after; the new tests on the old loader (Comments).
 - [x] Repeated rapid-update tests pass: the publishing project three runs in a row, each from a fresh build, 18 passed
   each (before the review fixes; again after them, Comments).
-- [ ] Public and private data boundaries remain correct: the full E2E and `pnpm test:integration` on the final tree.
+- [x] Public and private data boundaries remain correct: the full E2E and `pnpm test:integration` on the final tree
+  (Comments, final regression).
 - [x] Privacy suppression is never undone by stale state: suppression through a change, an erased address through a
   later change (page, other server and database), on both servers.
-- [ ] Browser-level profile tests pass: the full E2E on the final tree.
-- [ ] A two-axis review and re-review find no unresolved high or critical problem.
+- [x] Browser-level profile tests pass: the full E2E on the final tree (Comments, final regression).
+- [x] A two-axis review and re-review find no unresolved high or critical problem (Comments).
 - [x] A second change to a listing shows on its profile at once, also after a long-running server (simulated by the
   shifted clock); an erasure most of all.
-- [ ] The three tests pass inside a full E2E run, three runs in a row.
+- [x] The three tests pass inside a full E2E run, three runs in a row: runs 5, 6 and 7 of the final regression
+  (Comments).
 
 ## Verification
 - The full E2E; standard gates (spec.md §6), two-axis `/code-review`.
@@ -74,3 +77,12 @@ The owner's list of 2026-11-19 ("Ticket 102 may close only when: …"), then thi
   byte-for-byte preview check, ADR wording (places are cached for a day). The new test failed on the old loader; the
   publishing project then passed 19 of 19. Open by design: the late-answer test records whether the router delivered
   or dropped the held answer (either is correct); the cause criterion waits for the owner.
+- **Final regression (Claude, 2026-11-19), main `ecf07edc`, Node 24.14.1, one worker, each run from a fresh build:**
+  seven full runs, 13:25–16:56 UTC. Runs 1, 2, 5, 6 and 7 exit 0, 1,684 passed and 0 failed each, the publishing project 19 of 19
+  each; runs 5, 6 and 7 in a row. Runs 3 and 4 failed elsewhere (2 and 1 tests: the
+  Explore no-JavaScript list, the share kit's sign-in, the add-shop duplicate hint) after the database stalled: its log shows a 21-row indexed
+  lookup and the duplicate check cancelled at the 2 s statement timeout, and the app logged connections not opened within 2 s; what stalled
+  it is not established (load does not predict it). The publishing project waits for every other project,
+  so it did not run in those two; run alone on the same tree right after run 3, it passed 19 of 19 (and the failed
+  tests 10 of 10). These tests passed in every full run that reached them. `pnpm test:integration` on main `ecf07edc`
+  (17:04 UTC): exit 0, 46 files, 429 tests (STATUS 2026-11-19).

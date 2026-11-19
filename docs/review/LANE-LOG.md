@@ -2766,3 +2766,74 @@ the first, did not show on the profile (ticket 102, P0). They pass alone (14 of 
 logging): **1,673 passed, 0 failed, 1,213 skipped**, exit 0, the publishing project included. No slow statement, lock
 wait or cancellation; 1,919 new connections. It does not make run 1 a pass: ticket 102 stays open. The database
 logging settings were reset to their defaults afterwards.
+
+## Wave of 2026-11-19: ticket 102 (P0), ticket 101, N-1 to N-8
+
+Owner's instruction of 2026-11-19 ("Fix P0 correctness and mobile performance before staging"). Every lane landed with
+`but land <lane> --yes` after `but pull --check` (0 new upstream commits); before and after each land, main's commit
+count rose by exactly the lane's commits and every other lane's count against main stayed the same. Main went
+`85faf609` → `c3701bf4` (ticket 102, 3 commits, 433 → 436) → `ecf07edc` (six lanes, 16 commits, 436 → 452; main's tree
+equals the landed lanes', the working tree differs only by the records below and GitButler index artefacts with
+identical blob hashes).
+
+| Lane | Commits (main) | Checks (2026-11-19, Claude, Node 24.14.1) | Review | Landed |
+|---|---|---|---|---|
+| `t102-profile-freshness` (ticket 102, P0) | `69881df8`, `bc98387d`, `c3701bf4` | Red: the publishing project on a server with `Date.now` 20 s behind, 6 of 14 failed; the three tests of run 1 at −1.5 s, 3 failed at run 1's exact assertions. Green: the publishing project with the new spec, three runs from fresh builds, 18 passed each, then 19 passed after review; the new tests on the old loader, all failed (6 of 6; the editor-then-owner test, 1 of 1). `pnpm check` exit 0 (477 unit); integration `og`, `share-images` 19 passed | Two-axis: no critical or high on standards; on spec, the cause criterion unticked (trigger unproven) and the ticket's own criteria restored; mediums fixed (fixture rules for the second context, a whole-profile reader, the late answer awaited, an editor-then-owner test, the preview on both servers, the erasure checked in the database, D-078, ADR markers). Re-review: lows only on standards; on spec one medium (no editor-then-owner test; the owner spec runs owner then editor), fixed with a new test that fails on the old loader | `c3701bf4` |
+| `t101-phone-shell-cls` (ticket 101) | `f84b063a`, `8e4f8239`, `dd6b3081`, `b7341056`, `4be1e2ff` | Lighthouse mobile, three runs each, before/after on matching builds: Explore CLS 0.735 → 0.000, performance 77 → 100, LCP 0.92 s; landing CLS 0.198 → 0.000, performance 91 → 100, LCP 1.06 s; every layout shift in a browser at 360–430 px, light and dark, Explore 0, landing ≤ 0.011; targeted e2e (seven specs, every project) 523 passed, 9 failed on the first commit (7 the claim-evidence race, fixed by its own lane; 2 passed alone) | Two-axis: spec high (landscape worse at 844×390, ticket 103 not launch-blocking) → ticket 103 made P0; mediums fixed (the hydration fallback for browsers without the `scripting` feature, a `view=list` link near-full from the server, the measuring flag, the band and strip constants tested, the evidence's figures from the kept reports, D-079 for the owner) | `ecf07edc` stack |
+| `build-cache-off` | `4660b3ef` | A cached `next build` served the previous `app/globals.css` twice (2026-11-18, 2026-11-19); a cold build takes about 6 s | Reviewed with the wave: justified, a workaround of a Turbopack cache fault | yes |
+| `claim-evidence-signin-redirect` (ticket 105) | `4c35b50e`, `912a97c6` | claims and audit specs, every project: 238 passed, 0 failed; the no-JavaScript visitor lands on the sign-in step | Spec: outside the brief but a real defect, ticket 105 added; HEAD answered as GET | yes |
+| `n1-csp-script-attr` (N-1) | `e8c72666`, `5d0053ac`, `9baa750d` | security-headers, explore, shop-profile, sign-in specs at every width: 243 passed, 0 policy violations; the injected `onerror` handler refused (`script-src-attr`) | Test reads the violation event and fails with a reason | yes |
+| `n3-og-content-cache` (N-3) | `751f2a3b`, `33c43720` | integration `og-render` 3 passed (repeat, change, eviction, a burst of 10 draws once); the shop preview 65 → 5 ms, a burst of 50 0.80 s → 65 ms | Key and drawing from one argument; in-flight draws shared; LAUNCH-CHECKLIST J lists the image routes | yes |
+| `n7-demo-preview-titles` (N-7) | `7da10406`, `a02f1e35`, `ecf07edc` | integration `og` 10 passed; `og.spec` 5 passed; six evidence previews re-rendered, the rest byte-identical | The link's own `og:title` says Demo too; the name rule shared and from messages | yes |
+
+**Before landing the six lanes (combined tree):** `pnpm check` exit 0 (53 files, 478 unit tests); `pnpm test:integration`
+417 passed, the PDF file failing at its start (our ClamAV container answered "unexpected version"); after a restart
+(clamd started 13:08:45 by its log) the PDF file passed, 9 of 9 (that output was not kept; superseded by the run on
+main below); `pnpm test:db` PASS (68);
+`pnpm audit:deps` exit 0 (the withdrawn picomatch advisory gone; one moderate dev-only minimatch advisory left);
+`pnpm secrets:scan` no leaks.
+
+**Final regression on main `ecf07edc`** (owner's section 7; Node 24.14.1, one worker, each run from a fresh build,
+host load sampled every 30 s, a JSON report per run classified by skip reason):
+
+| Run (UTC) | Result |
+|---|---|
+| 1 (13:25–13:54), 2 (13:54–14:24) | exit 0: 1,684 passed, 0 failed, 1,237 skipped each |
+| 3 (14:24–14:53) | exit 1: 2 failed at 768 (Explore without JavaScript; the share kit's sign-in), 19 not run, 1,663 passed |
+| 4 (14:56–15:25) | exit 1: 1 failed at 390 dark (the add-shop duplicate hint), 19 not run, 1,664 passed |
+| 5 (15:25–15:55), 6 (15:55–16:26), 7 (16:26–16:56) | exit 0: 1,684 passed, 0 failed, 1,237 skipped each; the publishing project 19 of 19 in each |
+
+Runs 3 and 4: each failure follows a database stall logged by the app (`db_slow` at the 2 s budget; "Connection
+terminated due to connection timeout" before run 3's Explore failure; "timeout exceeded when trying to connect" later
+in run 4, while tests passed); the database log shows a 21-row indexed lookup and the duplicate check cancelled at
+the 2 s statement timeout. What stalled the database is not established: other work shared the machine, but load does
+not predict it (the 1-minute average peaked at 10.9 and 36.2 in runs 3 and 4, at 9.0–30.0 in the clean runs; run 7
+passed with most samples above 8). The app answered with its failure messages. A test gap seen there: in run 4 the J6
+audit's "/explore: answers 200, no violation" passed while the server logged that page's failed search; the page is
+streamed, so its status goes out before the list, and the check cannot see a list that failed to load. The 19 not run
+are the publishing project, which waits for every other project; right after run 3 it passed alone, 19 of 19, and run
+3's two failed tests passed 10 of 10 (`--repeat-each=5`). Every skip has its reason stated (29 reasons; all but one a
+test kept to the projects it is for; one an engine limit: Firefox under automation never answers a refused location
+prompt).
+
+**After the runs, main `ecf07edc`:** `pnpm test:integration` exit 0, 46 files, 429 tests, after restarting our ClamAV
+container a second time (its log shows no self-check after 15:08:59; the run before the restart failed only the PDF
+file's start);
+`pnpm check` exit 0 (53 files, 478 unit tests). The ticket checker (`check-tickets.py`) had failed on main since this
+wave's ticket edits (statuses and priorities with notes in them, tickets 103–105 without the required sections, 103
+missing from the launch gate's blockers); fixed in `records-1119`.
+
+## records-1119
+
+Content: STATUS for the wave; this log's wave section; ticket 105 done, 101 ready-for-human (O-3), 102's criteria
+from the final regression, 103–105 in the checker's format, 104 new (P0, the owner's N-5), 103 and 104 added to the
+launch gate (68), comments on 64–66; spec.md regenerated; `OWNER-DECISIONS-2026-11-19.md` (O-1 to O-7),
+`STAGING-DECISIONS-2026-11-19.md` (S-1 to S-13),
+`SECURITY-N1-N4-2026-11-19.md`; the RUNBOOK's Tiles row.
+
+| Field | Value |
+|---|---|
+| Commits | One commit; main's head once landed |
+| Checks (2026-11-19, Claude, Node 24.14.1) | `python3 docs/review/tools/check-tickets.py` passes (105 tickets; P0 90, P1 7, P2 8; 54 MUST FRs covered by P0); `pnpm format:check` exit 0; `pnpm check` exit 0 and `pnpm test:integration` exit 0 on main `ecf07edc` (above) |
+| Review | One reviewer for accuracy against the repository and the run logs. High, fixed: integration claimed on the final tree from a run made before the last three commits (rerun on main: 46 files, 429 tests); "ticket 103 blocks launch, not staging" narrowed the owner's instruction (now "not ready", O-7 for the owner). Medium, fixed: the timeouts put down to host load (now: the database stalled, cause not established); 101 done while D-079 awaits the owner (now ready-for-human, O-3); 104 made P1 against the owner's N-5 without asking (now P0). Lows fixed (projects that run a spec, which log says what, the J6 gap recorded, wording). Re-review: all fixed, nothing new at high or medium; its three lows fixed |
+| Landed | By `but land records-1119 --yes` after `but pull --check` |
