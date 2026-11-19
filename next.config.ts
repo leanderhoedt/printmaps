@@ -98,7 +98,13 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Ticket 50: Proxy buffers each request body it sees; an image upload (4 MB, lib/media) is the largest the atlas
   // takes, so nothing larger is held in memory (Next.js's default is 10 MB).
-  experimental: { proxyClientMaxBodySize: "5mb" },
+  experimental: {
+    proxyClientMaxBodySize: "5mb",
+    // A production build always starts from nothing: twice (2026-11-18 and 2026-11-19) a cached build served the
+    // previous app/globals.css with the new components' classes, so a test or a Lighthouse run measured CSS that was not
+    // the tree's. A cold build compiles in seconds here.
+    turbopackFileSystemCacheForBuild: false,
+  },
   turbopack: {
     rules: {
       "*.css": {
