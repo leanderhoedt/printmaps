@@ -102,6 +102,17 @@ describe("a city's and a capability's link preview", () => {
     expect(capabilityCardText(term, 1, true).count).toBe("1 demo shop listed with it")
   })
 
+  it("says demo in the title too, the one line a feed's thumbnail keeps (owner 2026-11-19, N-7)", () => {
+    vi.stubEnv("DEMO_MODE", "false")
+    const term = { id: "digital", label: "Digital", kind: "process" } as Parameters<
+      typeof capabilityCardText
+    >[0]
+    expect(placeCardText("Ghent", 14, true).title).toBe("Demo: print shops in Ghent")
+    expect(placeCardText("Ghent", 14, false).title).toBe("Print shops in Ghent")
+    expect(capabilityCardText(term, 6, true).title).toBe("Demo: Digital print shops")
+    expect(capabilityCardText(term, 6, false).title).toBe("Digital print shops")
+  })
+
   it("counts a capability's shops as its page does, and says so when there are none", async () => {
     vi.stubEnv("DEMO_MODE", "false")
     const term = (await activeCapability("digital"))!

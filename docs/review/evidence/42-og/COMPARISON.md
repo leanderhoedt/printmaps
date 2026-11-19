@@ -97,3 +97,12 @@ its demo label:
 `qa/sheet-thumbnails.png` shows each one in Chrome 157 at 360 px, as 315 px and 140 px square crops, and as a 140 px
 feed thumbnail. Checked by eye after the review fixes: no text overflows the card, a cut is always marked by an ellipsis, and
 nothing overlaps. Markers at the image's edges are cut, as a map's edge cuts them (intended).
+
+## Demo titles (owner 2026-11-19, N-7)
+
+"Explicitly identify demo data in previews, including titles where necessary." At a feed's 140 px thumbnail only the
+title is legible, so demo data now says so there: a place's preview reads "Demo: print shops in Ghent", a capability's
+"Demo: Digital print shops", and a demo shop whose name does not already start with "Demo" gets the same prefix. Real
+listings keep their titles. Re-rendered 2026-11-19: `place-be-ghent`, `capability-digital`, `qa/qa-approximate-several-demo`,
+`qa/qa-long-name-demo`, `qa/qa-fit-probe`, `qa/qa-shop-long-name`; every other preview came out byte-identical. The
+contact sheets (`qa/sheet-thumbnails.png`, `qa/sheet-credit-variants.png`) still show the earlier titles.

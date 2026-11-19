@@ -2,6 +2,7 @@
   "process": "Process",
   "finishing": "Finishing",
   "title": "{capability} print shops",
+  "ogDemoTitle": "Demo: {capability} print shops",
   "ogTitle": "{capability} print shops: {brand}",
   "countOne": "1 shop listed with it",
   "countMany": "{n} shops listed with it",

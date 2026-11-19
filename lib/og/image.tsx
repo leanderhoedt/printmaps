@@ -434,7 +434,8 @@ export async function homeCard() {
 export function shopCardText(shop: ShopProfile) {
   return {
     place: shop.place,
-    name: shop.name,
+    // A demo fixture's name says so where the title is all a thumbnail shows (N-7); the seed's names already start so.
+    name: shop.isDemo && !/^demo\b/i.test(shop.name) ? `Demo: ${shop.name}` : shop.name,
     demo: shop.isDemo,
     capabilities: shop.capabilities
       .filter((c) => c.provision !== "unknown")
@@ -603,7 +604,8 @@ export function placeCardText(
     // The approved design's eyebrow: the place and the gazetteer's reference point (public); no plate number.
     eyebrow: extra.point ? place : m.eyebrow,
     point: extra.point ? coordinates(extra.point) : undefined,
-    title: format(m.title, { place }),
+    // At a feed's thumbnail size only the title is legible, so demo data says so there too (owner 2026-11-19, N-7).
+    title: format(isDemo ? m.ogDemoTitle : m.title, { place }),
     // The second figure of the approved design (placeInHouseCount): shops that report offset or digital printing
     // in-house, declared by the shop or checked by an editor, never upgraded. Left out when the two would not fit the
     // figure's two lines whole.
@@ -626,7 +628,7 @@ export function capabilityCardText(
   const one = isDemo ? m.ogDemoCountOne : m.countOne
   return {
     eyebrow: term.kind === "process" ? m.process : m.finishing,
-    title: format(m.title, { capability: term.label }),
+    title: format(isDemo ? m.ogDemoTitle : m.title, { capability: term.label }),
     count: total ? format(total === 1 ? one : many, { n: total }) : m.none,
     demo: isDemo,
     markers,
