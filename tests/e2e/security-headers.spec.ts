@@ -79,18 +79,23 @@ test("every page carries the full content security policy", async ({ request }, 
 test("an injected event-handler attribute does not run", async ({ browser }, info) => {
   once(info)
   const context = await browser.newContext()
+  await context.route(
+    (url) => !["localhost", "127.0.0.1"].includes(url.hostname),
+    (route) => route.abort("blockedbyclient"),
+  )
   const page = await context.newPage()
-  const refused = page.waitForEvent("console", {
-    predicate: (m) => /script-src-attr/.test(m.text()),
-  })
   await page.goto("/about")
-  await page.evaluate(() => {
-    const img = document.createElement("img")
-    img.setAttribute("onerror", "window.__injected = true")
-    img.src = "/no-such-image.png"
-    document.body.append(img)
-  })
-  await refused
+  const directive = await page.evaluate(
+    () =>
+      new Promise<string>((resolve) => {
+        document.addEventListener("securitypolicyviolation", (e) => resolve(e.effectiveDirective))
+        const img = document.createElement("img")
+        img.setAttribute("onerror", "window.__injected = true")
+        img.src = "/no-such-image.png"
+        document.body.append(img)
+      }),
+  )
+  expect(directive).toBe("script-src-attr")
   expect(await page.evaluate(() => (window as { __injected?: boolean }).__injected)).toBeUndefined()
   await context.close()
 })
