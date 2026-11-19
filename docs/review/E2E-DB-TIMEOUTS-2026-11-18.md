@@ -30,14 +30,14 @@ them using about two CPUs at the time.
 
 | Candidate | Evidence | Verdict |
 |---|---|---|
-| Slow queries | Warm search 1.5 ms (p50). The full run of 2026-11-15 18:20 UTC with `log_min_duration_statement = 200` logged no slow statement. | Not the cause |
-| Lock contention | The same run with `log_lock_waits = on` logged no wait; the failing statements are reads under MVCC | Not the cause |
+| Slow queries | Warm search 1.5 ms (p50). The failing run's database log holds only the four cancellations, all of the normally fast search; runs with `log_min_duration_statement = 200` (2026-11-15 18:20 UTC, and both runs of 2026-11-18/19) logged no slow statement, but none of them failed | Not indicated; not logged in the failing run itself |
+| Lock contention | The failing statements are reads under MVCC, which take no conflicting lock; runs with `log_lock_waits = on` logged no wait, but none of them failed | Not indicated; not logged in the failing run itself |
 | Database initialisation cost | A new backend's first search costs about 10× a warm one (PostGIS and catalogue loading, SQL-function planning): 15–25 ms. Alone it is two orders of magnitude below 2 s | Real, but small: it is the work that gets stretched |
 | Connection-pool behaviour | `pg.Pool` closes a connection after 10 s idle (its default), so bursts after a pause open several new backends at once (the four consecutive pids), and each pays the cold cost at the same moment | An amplifier: it decides *when* cold work happens, and that it happens four at a time |
-| Test fixture interference | The failing tests read only; fixtures write through a separate admin pool; no lock wait was logged; the same tests pass alone (10 of 10, 2026-11-15) | Not the cause |
-| Host resource contention | Load near 30 on 18 host CPUs at the failure, with the Docker VM's 9 CPUs shared by other projects' containers; turning 15–25 ms into more than 2,000 ms needs about a hundredfold slowdown, which only CPU starvation of the VM explains | **The cause** |
+| Test fixture interference | The failing tests read only; fixtures write through a separate admin pool; the same tests pass alone (10 of 10, 2026-11-15). Interference that shows only inside a full run is not excluded by this | Not indicated |
+| Host resource contention | Load near 30 on 18 host CPUs at the failure, with the Docker VM's 9 CPUs shared by other projects' containers; turning 15–25 ms into more than 2,000 ms needs about a hundredfold slowdown; the probes ran at load ≤ 16 and two full runs at load ≤ 10 had no timeout | **Most likely cause, by elimination; not reproduced at the failing load** |
 
-**Conclusion:** the timeouts are CPU starvation of the shared Docker VM, hitting the moment the pool opened several
+**Conclusion (most likely, not reproduced):** the timeouts are CPU starvation of the shared Docker VM, hitting the moment the pool opened several
 cold backends at once. No query, lock or fixture is slow. No timeout was changed: the 2-second limits are the
 product's contract (ADR-0007 F8: an unreachable or stalled database must give Proxy's 503 at once).
 
@@ -79,3 +79,6 @@ passed; the three, repeated 5 times: 15 passed). See STATUS 2026-11-18 and ticke
 A second full run on the same tree (2026-11-19 09:07–09:36 UTC, host load 2.6–10.3): 1,673 passed, 0 failed; again
 no statement over 200 ms, no lock wait, no cancellation; 1,919 new connections. The logging settings were reset to
 their defaults afterwards.
+
+Run 1 opened 3,556 new connections and run 2 1,919 for the same suite; the counter includes the tests' own pools and
+every other client of the local database, and the difference is not explained.

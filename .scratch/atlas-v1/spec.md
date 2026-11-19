@@ -445,7 +445,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 62 | "Serves the trade" filter | B | S | needs-info | 13 |
 | 63 | Licensed logos and photos in share assets and social templates | C | M | done | 43, 54, 55 |
 | 64 | Security verification against the threat model | E | M | ready-for-human | 02, 15, 18, 19, 21, 22, 27, 31, 34, 35, 36, 42, 46, 49, 51, 56, 58, 59, 60, 61, 62, 63 |
-| 65 | Accessibility, privacy and performance audit | E | M | done | 15, 18, 19, 21, 22, 27, 31, 34, 35, 36, 42, 46, 49, 51, 53, 56, 58, 60, 62, 63 |
+| 65 | Accessibility, privacy and performance audit | E | M | blocked | 15, 18, 19, 21, 22, 27, 31, 34, 35, 36, 42, 46, 49, 51, 53, 56, 58, 60, 62, 63 |
 | 66 | Production readiness without deploying | E | M | ready-for-human | 02, 64 |
 | 67 | Real-device validation on iOS and Android browsers (human) | E | M | ready-for-human | 18, 19, 34, 35, 36 |
 | 68 | Launch readiness: licensed data and Gate C sign-offs (human) | E | L | ready-for-human | 65, 66, 67, 87, 88, 89, 90, 91, 92, 93, 94, 95, 98, 99, 102 |

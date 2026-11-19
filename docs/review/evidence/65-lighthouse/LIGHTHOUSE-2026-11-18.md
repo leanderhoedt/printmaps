@@ -1,10 +1,13 @@
 # Lighthouse, local production build (ticket 65, 2026-11-18)
 
 Conditions: Lighthouse 13.6.0 (`pnpm dlx lighthouse@13.6.0`, not a project dependency), mobile form factor, simulated
-throttling (the default), Google Chrome 157 headless, the production build of main's tree at the time (Next.js 16.4.5)
-served by `next start -p 3100` on this machine, the labelled demo data, no street tiles (the e2e TileJSON is not
+throttling (the default), Google Chrome 157 headless, a production build (Next.js 16.4.5) of the workspace at about
+16:44 UTC on 2026-11-18: main `19a4ca29` with the lanes `t42-og-owner-decisions`, `t64-gap-tests`,
+`deps-next-16-4-5`, `t66-smtp-monitoring` and `t65-audit` applied (all landed since, in main `db727d30`, with later
+review fixes; the map's focus-ring fix came after these runs), served by `next start -p 3100` on this machine, the labelled demo data, no street tiles (the e2e TileJSON is not
 served outside the tests, so the map draws its base sheet). Host load average 4–9 during the runs. Three runs per
-page; the median is shown, with the range where it differs.
+page; the median is shown, with the range where it differs. Only this summary is kept (the JSON reports were not
+committed).
 
 Command, per page and run:
 `pnpm dlx lighthouse@13.6.0 http://localhost:3100<page> --chrome-path=<Google Chrome> --chrome-flags=--headless=new

@@ -14,8 +14,8 @@
 - **Out:** Third-party penetration testing (owner decision).
 
 ## Acceptance criteria
-- [x] A named test exists for every threat-model row and all pass (SECURITY-VERIFICATION §1 and §6: G1–G11 added, 2026-11-18; the final full E2E, LANE-LOG).
-- [x] Scenario 7 passes on every public surface (`e/publishing.spec.ts`, with G8's capability page, suggestions and city preview).
+- [x] A named test exists for every threat-model row and all pass (SECURITY-VERIFICATION §1 and §6: G1–G11 added, 2026-11-18; the full E2E on main `db727d30`, run 2: 1,673 passed, 0 failed. In run 1, T3's test `e/report-publishing.spec.ts:36` failed with ticket 102's stale profile).
+- [ ] Scenario 7 passes on every public surface: `e/publishing.spec.ts` (with G8's capability page, suggestions and city preview) passed in both full runs, but ticket 102 (a profile keeping the first of two quick changes, FR-048) is open; ticked when 102 is fixed.
 - [ ] Dependency audit and secret scan show no high or critical issue, or documented exceptions the owner accepted.
 - [ ] Every new input is validated on the server, authorised by role and RLS, rate-limited where public, and escaped on output.
 
