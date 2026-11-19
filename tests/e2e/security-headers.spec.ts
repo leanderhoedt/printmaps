@@ -89,6 +89,7 @@ test("an injected event-handler attribute does not run", async ({ browser }, inf
     () =>
       new Promise<string>((resolve) => {
         document.addEventListener("securitypolicyviolation", (e) => resolve(e.effectiveDirective))
+        setTimeout(() => resolve("no violation within 5 s"), 5_000)
         const img = document.createElement("img")
         img.setAttribute("onerror", "window.__injected = true")
         img.src = "/no-such-image.png"
