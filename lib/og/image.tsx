@@ -431,14 +431,20 @@ export async function homeCard() {
  * whose provision is known (in-house or outsourced, not "Not confirmed"), each with its evidence wording (COPY §6).
  * Exported for the test that compares it with the database.
  */
+/**
+ * A shop's name as previews and link titles show it: a demo fixture says so where the title is all a thumbnail shows
+ * (owner 2026-11-19, N-7); the seed's fixtures are named "Demo …" already, so only another demo name gets the prefix.
+ */
+export const demoShopName = (shop: Pick<ShopProfile, "name" | "isDemo">) =>
+  shop.isDemo && !/^demo\b/i.test(shop.name)
+    ? format(messages.og.demoName, { name: shop.name })
+    : shop.name
+
 export function shopCardText(shop: ShopProfile) {
   return {
     place: shop.place,
     // A demo fixture's name says so where the title is all a thumbnail shows (N-7); the seed's names already start so.
-    name:
-      shop.isDemo && !/^demo\b/i.test(shop.name)
-        ? format(messages.og.demoName, { name: shop.name })
-        : shop.name,
+    name: demoShopName(shop),
     demo: shop.isDemo,
     capabilities: shop.capabilities
       .filter((c) => c.provision !== "unknown")

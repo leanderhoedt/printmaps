@@ -3,6 +3,7 @@
   "title": "Print shops in {place}",
   "ogDemoTitle": "Demo: print shops in {place}",
   "ogTitle": "Print shops in {place}: {brand}",
+  "ogDemoLinkTitle": "Demo: print shops in {place} · {brand}",
   "countOne": "1 print shop listed in {place}",
   "countMany": "{n} print shops listed in {place}",
   "ogInHouseOne": "1 shop reports offset or digital printing in-house",

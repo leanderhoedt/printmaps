@@ -51,7 +51,7 @@ const load = cache(async (slug: string) => {
 export async function generateMetadata({
   params,
 }: PageProps<"/capabilities/[slug]">): Promise<Metadata> {
-  const { term, approved, indexable } = await load((await params).slug)
+  const { term, results, approved, indexable } = await load((await params).slug)
   const path = `/capabilities/${term.id}`
   const title = format(m.title, { capability: term.label })
   return {
@@ -59,7 +59,11 @@ export async function generateMetadata({
     ...(approved && { description: term.definition }),
     alternates: { canonical: path },
     openGraph: {
-      title: format(m.ogTitle, { capability: term.label, brand: messages.brand.name }),
+      // N-7 (owner 2026-11-19): demo data says so in the link's own title, as in its preview.
+      title: format(
+        results.demo || isDemoMode(process.env.DEMO_MODE) ? m.ogDemoLinkTitle : m.ogTitle,
+        { capability: term.label, brand: messages.brand.name },
+      ),
       url: path,
     },
     ...(!indexable && { robots: NOT_FOR_INDEX }),

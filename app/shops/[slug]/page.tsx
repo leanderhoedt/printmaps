@@ -29,6 +29,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { safeExternalUrl } from "@/lib/external-link"
 import { format, messages } from "@/lib/messages"
+import { demoShopName } from "@/lib/og/image"
 import { evidenceLabel, formatDate } from "@/lib/shops/capability-labels"
 import { jsonLdScript, shopJsonLd } from "@/lib/shops/json-ld"
 import { sharePayload } from "@/lib/shops/share"
@@ -63,7 +64,7 @@ export async function generateMetadata({ params }: PageProps<"/shops/[slug]">): 
     description,
     alternates: { canonical: `/shops/${shop.slug}` },
     openGraph: {
-      title: `${shop.name}: ${shop.place} · ${messages.brand.name}`, // COPY §10
+      title: `${demoShopName(shop)}: ${shop.place} · ${messages.brand.name}`, // COPY §10; N-7
       description,
       url: `/shops/${shop.slug}`,
       type: "website",

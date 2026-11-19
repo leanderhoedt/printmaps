@@ -9,6 +9,7 @@ vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }))
 const {
   capabilityCardText,
   coordinates,
+  demoShopName,
   homeCard,
   listCard,
   OG_SIZE,
@@ -100,6 +101,14 @@ describe("a city's and a capability's link preview", () => {
     expect(placeCardText("Ghent", 14, true, { inHouse: 0 }).count).toBe("14 demo shops listed")
     expect(capabilityCardText(term, 6, true).count).toBe("6 demo shops listed with it")
     expect(capabilityCardText(term, 1, true).count).toBe("1 demo shop listed with it")
+  })
+
+  it("says demo in a demo shop's name where the name does not already (N-7)", () => {
+    expect(demoShopName({ name: "Drukkerij Voorbeeld", isDemo: true })).toBe(
+      "Demo: Drukkerij Voorbeeld",
+    )
+    expect(demoShopName({ name: "Demo Print House 01", isDemo: true })).toBe("Demo Print House 01")
+    expect(demoShopName({ name: "Drukkerij Voorbeeld", isDemo: false })).toBe("Drukkerij Voorbeeld")
   })
 
   it("says demo in the title too, the one line a feed's thumbnail keeps (owner 2026-11-19, N-7)", () => {

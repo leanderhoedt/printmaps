@@ -106,3 +106,8 @@ title is legible, so demo data now says so there: a place's preview reads "Demo:
 listings keep their titles. Re-rendered 2026-11-19: `place-be-ghent`, `capability-digital`, `qa/qa-approximate-several-demo`,
 `qa/qa-long-name-demo`, `qa/qa-fit-probe`, `qa/qa-shop-long-name`; every other preview came out byte-identical. The
 contact sheets (`qa/sheet-thumbnails.png`, `qa/sheet-credit-variants.png`) still show the earlier titles.
+
+The link's own title text says so too (`og:title`, which feeds print beside the thumbnail): "Demo: print shops in
+Ghent · Print Shop Atlas", "Demo: Digital print shops · Print Shop Atlas"; a demo shop's title uses the same name rule
+(`demoShopName`), which the spotlight share card also uses (the seed's shop names already start with "Demo", so today's
+share images are unchanged). Tested: `tests/e2e/og.spec.ts`, `tests/integration/og.test.ts`.

@@ -54,6 +54,13 @@ test("the pages point at their previews from the configured origin, with COPY §
   )
   expect(await meta(request, shop, "og:image:width")).toBe("1200")
   expect(await meta(request, shop, "twitter:card")).toBe("summary_large_image")
+  // N-7 (owner 2026-11-19): demo data says so in the link's own title; the e2e data are demo fixtures.
+  expect(await meta(request, "/places/be/ghent", "og:title")).toBe(
+    "Demo: print shops in Ghent · Print Shop Atlas",
+  )
+  expect(await meta(request, "/capabilities/digital", "og:title")).toBe(
+    "Demo: Digital print shops · Print Shop Atlas",
+  )
 })
 
 test("a suppressed shop's preview is the same 404 as a shop that never existed (K-11)", async ({

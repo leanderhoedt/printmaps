@@ -4,6 +4,7 @@
   "title": "{capability} print shops",
   "ogDemoTitle": "Demo: {capability} print shops",
   "ogTitle": "{capability} print shops: {brand}",
+  "ogDemoLinkTitle": "Demo: {capability} print shops · {brand}",
   "countOne": "1 shop listed with it",
   "countMany": "{n} shops listed with it",
   "none": "No published shop is listed with it yet.",
