@@ -253,7 +253,12 @@ export function FilterForm({
 export function ShellFilters({ facets, total }: { facets: FacetOptions; total: number }) {
   const hydrated = useHydrated() // the fallback where the `scripting` media feature is unknown
   return (
-    <div className={cn("hidden scripted:sheet:grid scripted:land:grid", hydrated && "sheet:grid land:grid")}>
+    <div
+      className={cn(
+        "hidden scripted:sheet:grid scripted:land:grid",
+        hydrated && "sheet:grid land:grid",
+      )}
+    >
       <PhoneFilters facets={facets} query={{}} keep={[]} applied={0} total={total} />
     </div>
   )
