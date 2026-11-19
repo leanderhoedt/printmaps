@@ -15,5 +15,5 @@ export const contentType = "image/png"
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const shop = await getPublishedShop((await params).slug)
   if (!shop) notFound()
-  return ogImage(["shop", shop], () => shopCard(shop))
+  return ogImage("shop", shop, shopCard)
 }

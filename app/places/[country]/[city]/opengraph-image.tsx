@@ -32,5 +32,5 @@ export default async function Image({
     inHouse,
     markers: plateMarkers(shops),
   })
-  return ogImage(["place", text], () => listCard(text))
+  return ogImage("place", text, listCard)
 }

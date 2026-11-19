@@ -290,6 +290,9 @@ The app caps each public query's cost but has no per-client rate limit on its pu
 - [ ] `/api/shops`: a per-IP rate rule (for example 60 requests a minute), 429 above it.
 - [ ] `/api/search/suggest`: a per-IP rule sized for typing (the box asks once per 250 ms pause).
 - [ ] `/api/activity` (the analytics beacon): a per-IP rule; the beacon's header check is not authentication.
+- [ ] The image routes (`/**/opengraph-image`, `/shops/*/share-image`): a per-IP rule (for example 30 a minute). A
+  repeated link preview is kept per process (N-3), a first drawing costs about 65 ms of CPU, and share images are drawn
+  every time.
 - [ ] `/login` posts: as in A.
 - [ ] The rules tested from outside on the preview: the 429 appears, and normal browsing never meets it.
 

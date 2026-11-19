@@ -17,5 +17,5 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   if (!term) notFound()
   const { total, demo, shops } = await capabilityShops(term)
   const text = capabilityCardText(term, total, demo, plateMarkers(shops))
-  return ogImage(["capability", text], () => listCard(text))
+  return ogImage("capability", text, listCard)
 }
