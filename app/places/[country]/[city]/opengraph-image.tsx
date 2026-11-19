@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation"
-import { ImageResponse } from "next/og"
 
 import { messages } from "@/lib/messages"
-import { listCard, OG_SIZE, ogFonts, placeCardText } from "@/lib/og/image"
+import { listCard, OG_SIZE, placeCardText } from "@/lib/og/image"
+import { ogImage } from "@/lib/og/render"
 import { placeInHouseCount, placePoint, placeShops, plateMarkers } from "@/lib/discovery/search"
 import { findPlacePage } from "@/lib/place-pages"
 
@@ -32,8 +32,5 @@ export default async function Image({
     inHouse,
     markers: plateMarkers(shops),
   })
-  return new ImageResponse(await listCard(text), {
-    ...OG_SIZE,
-    fonts: await ogFonts(),
-  })
+  return ogImage(["place", text], () => listCard(text))
 }

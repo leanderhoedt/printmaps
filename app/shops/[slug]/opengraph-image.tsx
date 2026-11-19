@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation"
-import { ImageResponse } from "next/og"
 
 import { messages } from "@/lib/messages"
-import { OG_SIZE, ogFonts, shopCard } from "@/lib/og/image"
+import { OG_SIZE, shopCard } from "@/lib/og/image"
+import { ogImage } from "@/lib/og/render"
 import { getPublishedShop } from "@/lib/shops/profile"
 
 // Ticket 29 (FR-017, FR-040, FR-049, ADR-0009): a shop's link preview, 1200×630, from its published record only. An
@@ -15,5 +15,5 @@ export const contentType = "image/png"
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const shop = await getPublishedShop((await params).slug)
   if (!shop) notFound()
-  return new ImageResponse(await shopCard(shop), { ...OG_SIZE, fonts: await ogFonts() })
+  return ogImage(["shop", shop], () => shopCard(shop))
 }
