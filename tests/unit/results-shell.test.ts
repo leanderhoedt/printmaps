@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 
-import { sheetSnaps } from "../../components/discovery/results-shell"
+import { readFileSync } from "node:fs"
+
+import { bandShare, sheetSnaps } from "../../components/discovery/results-shell"
 
 // Ticket 28 (COMPONENT-STATES §3a): the sheet's snaps on phones. At half the map band is at least 45% of a screen 812px
 // or taller and 40% of one 700px or shorter; half shows the first card whole where that leaves the band its share, and
@@ -51,5 +53,16 @@ describe("sheetSnaps", () => {
       expect(half).toBeLessThanOrEqual(full)
       expect(stage - full).toBeGreaterThanOrEqual(88)
     }
+  })
+})
+
+// Ticket 101: the server's layout puts the half sheet's top edge where the page will, so the CSS band is the same
+// share of the screen, switching at the same height.
+describe("the map band in app/globals.css", () => {
+  it("is bandShare's, below and from 812px tall", () => {
+    const css = readFileSync("app/globals.css", "utf8")
+    const [below, from] = [...css.matchAll(/--map-band: ([\d.]+)dvh/g)].map((m) => Number(m[1]))
+    expect([below, from]).toEqual([bandShare(811) * 100, bandShare(812) * 100])
+    expect(css).toMatch(/@media \(min-height: 812px\) \{\s*\.results-shell \{\s*--map-band: /)
   })
 })

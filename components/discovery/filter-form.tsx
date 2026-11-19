@@ -4,7 +4,7 @@ import { SlidersHorizontalIcon } from "lucide-react"
 import Form from "next/form"
 import { useEffect, useRef, useState } from "react"
 
-import { FacetGroup, InHouseSwitch } from "@/components/discovery/filter-fields"
+import { FacetGroup, InHouseSwitch, useHydrated } from "@/components/discovery/filter-fields"
 import { FilterHint } from "@/components/discovery/filter-hint"
 import { HiddenFields } from "@/components/discovery/hidden-fields"
 import { Badge } from "@/components/ui/badge"
@@ -33,7 +33,8 @@ const messages = { explore: exploreMessages }
  * group (native details, one open at a time) beside the in-house switch and Apply. On phones, once the page runs, a
  * "Filters (n)" button opens a full-height sheet with every group, Reset and "Show {n} shops", counted live by
  * /api/shops; without JavaScript, phones get the same form as wider screens. The button is drawn by the server and the
- * choice made in CSS (`scripted:`, ticket 101), so the results below never move when the page starts running. A new
+ * choice made in CSS (`scripted:`, ticket 101), so the results below never move when the page starts running; a browser
+ * without that media feature (Safari before 17) switches once the page runs, as before. A new
  * filter starts at the first page. The page remounts this form whenever the link's filters change, so it always shows
  * the link's state.
  */
@@ -194,13 +195,17 @@ export function FilterForm({
   /** What the current filters list, for the phone sheet's first count. */
   total: number
 }) {
+  const hydrated = useHydrated() // the fallback where the `scripting` media feature is unknown
   return (
     <>
       <Form
         action="/explore"
         scroll={false}
         aria-label={m.title}
-        className="flex flex-wrap items-start gap-3 max-md:basis-full scripted:max-md:hidden scripted:land:hidden"
+        className={cn(
+          "flex flex-wrap items-start gap-3 max-md:basis-full scripted:max-md:hidden scripted:land:hidden",
+          hydrated && "max-md:hidden land:hidden",
+        )}
       >
         <HiddenFields fields={keep} />
         {FILTER_KEYS.filter((key) => facets[key].length).map((key) => {
@@ -228,7 +233,12 @@ export function FilterForm({
         </Button>
         <FilterHint className="basis-full t-caption" />
       </Form>
-      <div className="hidden scripted:grid scripted:md:hidden scripted:land:grid">
+      <div
+        className={cn(
+          "hidden scripted:grid scripted:md:hidden scripted:land:grid",
+          hydrated && "grid md:hidden land:grid",
+        )}
+      >
         <PhoneFilters facets={facets} query={query} keep={keep} applied={applied} total={total} />
       </div>
     </>
@@ -241,8 +251,9 @@ export function FilterForm({
  * process links), and only in the shells; drawn by the server so nothing moves when the page runs (ticket 101).
  */
 export function ShellFilters({ facets, total }: { facets: FacetOptions; total: number }) {
+  const hydrated = useHydrated() // the fallback where the `scripting` media feature is unknown
   return (
-    <div className="hidden scripted:sheet:grid scripted:land:grid">
+    <div className={cn("hidden scripted:sheet:grid scripted:land:grid", hydrated && "sheet:grid land:grid")}>
       <PhoneFilters facets={facets} query={{}} keep={[]} applied={0} total={total} />
     </div>
   )

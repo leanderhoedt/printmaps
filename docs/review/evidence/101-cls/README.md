@@ -4,8 +4,9 @@ Claude, 2026-11-19. Local production build of main `c3701bf4` (before) and of th
 (after), `next start -p 3300`, the labelled demo data, no street tiles (the e2e TileJSON is not served outside the
 tests). Lighthouse 13.6.0 (`pnpm dlx`), mobile, default simulated throttling (150 ms RTT, 1.6 Mbps, 4× CPU), Moto G
 screen 412×823 at 1.75×, Google Chrome headless, three runs per page, host load average 3–4. The same conditions as
-`../65-lighthouse/LIGHTHOUSE-2026-11-18.md`. Summaries by `lighthouse-summary.mjs`; the JSON reports stayed in the
-session's scratch space.
+`../65-lighthouse/LIGHTHOUSE-2026-11-18.md`. Both builds with the e2e configuration's `NEXT_PUBLIC_SITE_URL` and
+street-tile URL (the tiles are not served, so the map draws its base sheet in both). Summaries by
+`lighthouse-summary.mjs`; the first run of each page, before and after, is kept in `lighthouse/` (gzipped JSON).
 
 ## Lighthouse, mobile (median of three; every run gave the same CLS)
 
@@ -23,6 +24,22 @@ report's 0.92 s is the lab model's projection). The landing's is its headline at
 record for Explore was not reproduced on this tree before the change (0.92 s, three runs); its JSON was not kept, so the
 difference cannot be traced.
 
+## Scripts and the map's loading order (the kept reports)
+
+| | Before, Explore | After, Explore | After, landing |
+|---|---|---|---|
+| Script boot (Lighthouse `bootup-time`, 4× CPU) | 512 ms | 488 ms | 498 ms |
+| Main-thread work | 816 ms | 762 ms | 799 ms |
+| Scripts | 17 files, 524 KB | 17 files, 524 KB | 17 files, 522 KB |
+| Map data (`/map/*.geojson`) requested | 0.32–0.36 s | 0.32–0.36 s | 0.32–0.36 s |
+| Time to interactive (simulated) | 5.7 s | 5.7 s | 5.9 s |
+
+The change moves no script and no request: the map's data and the street-tile style load after the scripts as
+before, and the largest paint is text from the server, so neither waits for them. The two largest scripts (about
+300 ms and 250 ms of evaluation under throttling) are the framework and the map; time to interactive is that work on a
+4× slower CPU. Explore also asks `/api/search/suggest?q=Ghent` at load (its search box opens on the place's name),
+a request no visitor asked for; small (1 KB) and outside this ticket.
+
 ## What moved, in a browser (`layout-shifts.mjs`, every `layout-shift` entry; `first-paint.mjs`, the server's layout with the scripts held back)
 
 Before, Explore at 412×823: the inline filter form (229 px, the no-JavaScript layout) stood above the shell until the
@@ -38,16 +55,24 @@ The change:
 - The plate's phone layout (no rulers, full bleed) applies from the first paint when scripts run.
 - The sheet takes its first measured height without the height transition.
 
-The trade-off: on a phone with JavaScript, in the moment before the page runs (under 0.1 s here unthrottled, longer on a slow phone), the Filters
-button is there but opens nothing yet, where before the inline form stood there and worked as a plain form; a browser
-without the `scripting` media feature (Safari before 17, Chrome before 120) keeps the inline form, as without
-JavaScript. docs/02 rule 9 (the form's native controls before hydration and without JavaScript) is unchanged.
+The trade-offs, recorded rather than hidden:
+- On a phone with JavaScript, in the moment before the page runs (under 0.1 s here unthrottled, longer on a slow
+  phone), the Filters button is there but opens nothing yet; before, the inline form stood there and worked as a plain
+  form. If a phone's scripts never load, its filters are unavailable (as the map and the sheet's handle already are);
+  the list, the cards and their links still work. docs/02 rule 9 is amended for this (phones before hydration).
+- A browser without the `scripting` media feature (Safari before 17, Chrome before 120) keeps the old behaviour: the
+  inline form until the page runs, then the Filters button (the hydration switch stays as the fallback), and its
+  layout shift.
+- A link that names the list (`view=list`) opens near-full from the server too (`data-list-link`); a List view kept
+  only in the session is known after the page runs, so that one case still moves once.
 
 After, every layout shift while the page loads and its map gets ready:
 
 | Size | Theme | Explore before | after | Landing before | after |
 |---|---|---|---|---|---|
 | 412×823 | light | 0.735 | **0** | 0.198 | **0** |
+| 412×823 `view=list` | light | — | **0** | | |
+| 360×780 `view=list` | dark | — | **0** | | |
 | 390×844 | light | 0.726 | **0** | 0.200 | **0** |
 | 390×844 | dark | — | **0** | — | **0** |
 | 360×780 | light | 0.761 | **0** | 0.155 | 0.008 |

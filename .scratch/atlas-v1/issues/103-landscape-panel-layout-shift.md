@@ -1,10 +1,11 @@
 # 103: The landscape side panel moves when the page starts running (CLS 0.33–0.79 on landscape phones)
 
-**Priority:** P1 · **Milestone:** E · Launch readiness · **Size:** M
+**Priority:** P0 (launch-blocking, as ticket 101: owner 2026-11-19, "a launch-blocking performance problem") · **Milestone:** E · Launch readiness · **Size:** M
 **Status:** ready-for-agent
 **Blocked by:** none
-**Why P1:** found while fixing ticket 101: on landscape phones (D-031) Explore and the landing shift once when the page
-runs, far above the 0.1 target. Portrait phones, which Lighthouse measures, are fixed (101).
+**Why P0:** found while fixing ticket 101: on landscape phones (D-031) Explore and the landing shift once when the page
+runs, far above the 0.1 target; 101's change made Explore at 844×390 worse (0.27 → 0.40). Portrait phones, which
+Lighthouse measures, are fixed (101).
 **Sources:** `docs/review/evidence/101-cls/README.md` "Not fixed here" · D-031 (and refinement 10) · ticket 34 ·
 COMPONENT-STATES §3a
 

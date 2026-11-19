@@ -622,16 +622,21 @@ body:has([data-slot="dialog-content"][data-state="open"])
      the first card is taller than the half sheet; so the sheet and the controls riding it do not move. */
   .results-shell {
     --map-band: 40.5dvh;
+    --sheet-start: calc(100% - var(--map-band));
   }
   @media (min-height: 812px) {
     .results-shell {
       --map-band: 45.5dvh;
     }
   }
+  /* A link that names the list opens near-full: the strip of map the page leaves (results-shell.tsx STRIP). */
+  .results-shell[data-list-link] {
+    --sheet-start: calc(100% - 88px);
+  }
   .results-shell
     .atlas-map
     :is(.maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left, .map-credit) {
-    bottom: var(--sheet-h, calc(100% - var(--map-band)));
+    bottom: var(--sheet-h, var(--sheet-start));
     transition: bottom var(--t-base) var(--ease);
   }
   .results-shell:is([data-dragging], [data-measuring])

@@ -52,7 +52,7 @@ const STORE = "atlas-view"
 /** A strip of map at near-full: the Map | List row and the credit stay visible above the sheet. */
 const STRIP = 88
 /** The map band's least share of the screen at half: 45% from 812px tall, 40% at 700px and below (§3a), with a margin. */
-const bandShare = (screen: number) => (screen >= 812 ? 0.455 : 0.405)
+export const bandShare = (screen: number) => (screen >= 812 ? 0.455 : 0.405) // app/globals.css --map-band too
 
 /** Where the list's first item (a card, or an empty state) sits, in px below the sheet's top, the list not scrolled. */
 export type FirstItem = { top: number; bottom: number }
@@ -276,7 +276,8 @@ export function ResultsShell({
       if (at) el.style.setProperty("--sheet-h", `${sizes.current[at]}px`)
     }
     fit()
-    const frame = requestAnimationFrame(() => setMeasured(true))
+    // No sheet to measure (wider screens, landscape, no map): nothing to animate from either.
+    const frame = media.matches && hasMap ? 0 : requestAnimationFrame(() => setMeasured(true))
     // Again on resize and rotation, and when what sits above the shell changes (the filters once the page runs, a
     // notice): those are watched rather than the page, which the shell's own height would change.
     const watch = new ResizeObserver(fit)
@@ -308,7 +309,11 @@ export function ResultsShell({
 
   useLayoutEffect(() => {
     const el = stage.current!
-    if (shell && sizes.current) el.style.setProperty("--sheet-h", `${sizes.current[snap]}px`)
+    if (!shell || !sizes.current) return
+    el.style.setProperty("--sheet-h", `${sizes.current[snap]}px`)
+    // The first measured height is drawn without the transition; later snaps animate (ticket 101).
+    const frame = requestAnimationFrame(() => setMeasured(true))
+    return () => cancelAnimationFrame(frame)
   }, [shell, snap])
 
   // A marker tapped on the map (atlas-map.tsx): at least half, its card at the top of the list (in landscape, the
@@ -405,6 +410,8 @@ export function ResultsShell({
       ref={stage}
       data-snap={shell ? snap : undefined}
       data-measuring={measured ? undefined : ""}
+      // A link that names the list opens the sheet near-full: the server lays it out so (ticket 101).
+      data-list-link={view === "list" && persist ? "" : undefined}
       data-land={split ? "" : undefined}
       data-view={split ? landView : undefined}
       data-cramped={split && cramped ? "" : undefined}
@@ -451,7 +458,7 @@ export function ResultsShell({
         className={cn(
           "md:contents",
           map &&
-            "sheet:absolute sheet:inset-x-0 sheet:bottom-0 sheet:z-(--z-sheet) sheet:flex sheet:h-[var(--sheet-h,calc(100%-var(--map-band)))] sheet:flex-col sheet:rounded-t-xl sheet:border-t sheet:border-line sheet:bg-background sheet:pb-[env(safe-area-inset-bottom)] sheet:shadow-e1 sheet:transition-[height] sheet:duration-(--t-base) sheet:ease-atlas in-data-dragging:transition-none in-data-measuring:transition-none",
+            "sheet:absolute sheet:inset-x-0 sheet:bottom-0 sheet:z-(--z-sheet) sheet:flex sheet:h-[var(--sheet-h,var(--sheet-start))] sheet:flex-col sheet:rounded-t-xl sheet:border-t sheet:border-line sheet:bg-background sheet:pb-[env(safe-area-inset-bottom)] sheet:shadow-e1 sheet:transition-[height] sheet:duration-(--t-base) sheet:ease-atlas in-data-dragging:transition-none in-data-measuring:transition-none",
         )}
       >
         {shell ? (
