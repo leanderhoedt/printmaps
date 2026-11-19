@@ -435,7 +435,10 @@ export function shopCardText(shop: ShopProfile) {
   return {
     place: shop.place,
     // A demo fixture's name says so where the title is all a thumbnail shows (N-7); the seed's names already start so.
-    name: shop.isDemo && !/^demo\b/i.test(shop.name) ? `Demo: ${shop.name}` : shop.name,
+    name:
+      shop.isDemo && !/^demo\b/i.test(shop.name)
+        ? format(messages.og.demoName, { name: shop.name })
+        : shop.name,
     demo: shop.isDemo,
     capabilities: shop.capabilities
       .filter((c) => c.provision !== "unknown")

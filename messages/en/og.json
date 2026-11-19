@@ -9,5 +9,6 @@
   "homePromise": "Find print shops by place, process and craft.",
   "demoStamp": "Illustrative · demo data",
   "demoData": "Demo data",
+  "demoName": "Demo: {name}",
   "demoCounts": "Counts from demo fixtures"
 }
