@@ -7,7 +7,7 @@ import { enrol, staffAccounts } from "./staff"
 
 // Ticket 25 (FR-019, FR-034, FR-035, FR-048, FR-049; TEST-SEAMS S2, S6; demo: "publish D17 and see it in search;
 // suppress D01 and open its profile (404); restore it"). An editor signs in, enters a code and changes listings through
-// /admin/listings; every public surface follows within the same request cycle: profile (Proxy and the cached page),
+// /admin/listings; every public surface follows within the same request cycle: profile (Proxy and the live read),
 // Explore, the API. This project runs alone after every other one (playwright.config.ts), because it changes what they
 // read, and it puts every listing back as it found it.
 const DOMAIN = "publishing-e2e.example.test"
@@ -106,7 +106,7 @@ test("an editor publishes D17, suppresses and restores D01, and changes a precis
   })
   await expect(page.locator(`[data-shop-id="${D(17)}"]`)).toHaveCount(1) // on the map too
 
-  // Suppress D01 after its profile was served (and cached): it answers exactly as a listing that never existed.
+  // Suppress D01 after its profile was served: it answers exactly as a listing that never existed.
   const unknown = await request.get("/shops/no-such-listing-anywhere")
   const unknownImage = await request.get("/shops/no-such-listing-anywhere/opengraph-image")
   expect((await request.get("/shops/demo-print-house-01")).status()).toBe(200)
@@ -171,7 +171,7 @@ test("an editor publishes D17, suppresses and restores D01, and changes a precis
   expect([await suggested(), await capability()]).toEqual([true, true])
   expect(await ghentImage()).toBe(imageBefore)
 
-  // Precision: the cached profile shows the city-level line at once (its tag was expired), and back.
+  // Precision: the profile shows the city-level line at once, and back.
   await page.goto("/shops/demo-print-house-01")
   await expect(page.getByRole("main")).not.toContainText("Shown at city level")
   await page.goto(`/admin/listings/${D(1)}`)

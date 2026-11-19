@@ -73,6 +73,21 @@ test("one personal detail removed on request: the listing stays, the address goe
   expect(api.ok()).toBe(true)
   expect(await api.text()).toContain(SLUG)
   expect(await api.text()).not.toContain(ADDRESS)
+
+  // Ticket 102: the other server instance (playwright.config.ts) drops it too, and a later change to the listing shows
+  // on both without bringing the address back.
+  await page.goto(`/admin/listings/${shop}`)
+  const precision = page.getByRole("region", { name: "Map precision" })
+  await precision.getByLabel("Show this listing at").selectOption({ label: "Not on the map" })
+  await precision.getByLabel("Reason").fill("A later change after the erasure")
+  await precision.getByRole("button", { name: "Change precision" }).click()
+  await expect(page.getByRole("status")).toHaveText("Precision changed.")
+  for (const origin of ["", "http://localhost:3100"]) {
+    const text = await (await page.request.get(`${origin}/shops/${SLUG}`)).text()
+    expect(text, origin).toContain("The exact address isn't public.")
+    expect(text, origin).not.toContain("Shown at city level")
+    expect(text, origin).not.toContain(ADDRESS)
+  }
 })
 
 // D-059: other personal data. A listing at a home's exact point, with a person's name in its description: the editor

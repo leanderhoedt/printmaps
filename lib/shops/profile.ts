@@ -1,11 +1,10 @@
 import "server-only"
 
-import { cacheLife, cacheTag } from "next/cache"
+import { cache } from "react"
 
 import { publicDb } from "@/lib/db/pool"
 import type { Enum } from "@/lib/db/types"
 
-import { SHOPS_LIST_TAG, shopSlugTag, shopTag } from "./cache-tags"
 import type { CapabilityEvidence, Provision } from "./capability-labels"
 
 /** A row of the public_shops projection (db/migrations/0001_baseline.sql). */
@@ -109,14 +108,16 @@ export function toShopCapability(r: CapabilityRow): ShopCapability {
 
 /**
  * The public profile of a published shop, or null. Reads only the published projections, so unknown, unpublished and
- * suppressed slugs all return null and look the same to visitors (FR-019). Cached per slug and per shop; the publishing
- * service invalidates these tags (ticket 25, FR-048).
+ * suppressed slugs all return null and look the same to visitors (FR-019).
+ *
+ * Read on every request (ticket 102, ADR-0007 amendment), shared within one request (page, metadata, images) by React's
+ * `cache`. Not `"use cache"`: that store lives in each server instance, so an erased detail would stay on the others,
+ * and Next.js 16.4.5 compares its entries' times with tag expirations written on another clock (its file-system cache
+ * stamps them with `Date.now`), so a change could be missed by one instance too.
  */
-export async function getPublishedShop(slug: string): Promise<ShopProfile | null> {
-  "use cache"
-  cacheLife("hours")
-  cacheTag(SHOPS_LIST_TAG, shopSlugTag(slug))
-
+export const getPublishedShop = cache(async function getPublishedShop(
+  slug: string,
+): Promise<ShopProfile | null> {
   const db = publicDb()
   let shop: PublicShopRow | undefined
   let rows: CapabilityRow[]
@@ -163,7 +164,6 @@ export async function getPublishedShop(slug: string): Promise<ShopProfile | null
     !shop.claim_status
   )
     throw new Error("Incomplete public_shops row")
-  cacheTag(shopTag(shop.id))
   const capabilities = rows.map(toShopCapability)
 
   return {
@@ -190,7 +190,7 @@ export async function getPublishedShop(slug: string): Promise<ShopProfile | null
     marker,
     placeKm2,
   }
-}
+})
 
 /**
  * Ticket 54 and ADR-0011 (owner, 2026-11-15: a takedown must take effect at once): the images a profile may show, read

@@ -1,7 +1,7 @@
-// Cache tags shared by public reads and the publishing service (TEST-SEAMS S6 names `shop:<id>`, `shops:list` and
-// `sitemap`). A slug tag also covers "not found" results, so publishing a new listing can invalidate them.
+// Tags the publishing service expires with every listing change (TEST-SEAMS S6 names `shop:<id>`, `shops:list` and
+// `sitemap`). No `"use cache"` read carries them since ticket 102 (profiles read live, ADR-0007 amendment): expiring them
+// still clears the visitor's router cache after a Server Action, and they are kept for a CDN purge at deployment (64).
 export const shopTag = (id: string) => `shop:${id}`
-export const shopSlugTag = (slug: string) => `shop-slug:${slug}`
 export const SHOPS_LIST_TAG = "shops:list"
 /**
  * Expired with every listing change (TEST-SEAMS S6: "the invalidation adapter recorded tags shop:D01, shops:list,

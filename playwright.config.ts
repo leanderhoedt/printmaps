@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs"
+import { resolve } from "node:path"
 
 import { defineConfig, devices, type PlaywrightTestConfig } from "@playwright/test"
 
@@ -75,19 +76,39 @@ export default defineConfig({
   outputDir: "test-results",
   reporter: "list",
   use: { baseURL: "http://localhost:3100" },
-  webServer: {
-    command: "pnpm build && pnpm start --port 3100",
-    url: "http://localhost:3100",
-    reuseExistingServer: false,
-    timeout: 240_000,
-  },
+  webServer: [
+    {
+      command: "pnpm build && pnpm start --port 3100",
+      url: "http://localhost:3100",
+      reuseExistingServer: false,
+      timeout: 240_000,
+    },
+    // Ticket 102: the publishing project's server, from the same build (Playwright starts it after the first). Its wall
+    // clock runs 20 s behind its monotonic clock (tests/e2e/clock-skew.cjs), so a cache that mixes the two fails every
+    // publishing test at once. It is a second instance too: a change made through one server (an emailed link opens
+    // :3100) must show on the other, as on a host that runs several.
+    {
+      command: "pnpm start --port 3101",
+      url: "http://localhost:3101",
+      env: {
+        CLOCK_SKEW_MS: "-20000",
+        NODE_OPTIONS: `--require ${resolve("tests/e2e/clock-skew.cjs")}`,
+      },
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+  ],
   projects: [
     ...projects,
     {
       name: "publishing",
       testMatch: PUBLISHING,
       dependencies: projects.map((p) => p.name!),
-      use: { channel: "chrome", viewport: { width: 1440, height: 900 } },
+      use: {
+        baseURL: "http://localhost:3101",
+        channel: "chrome",
+        viewport: { width: 1440, height: 900 },
+      },
     },
   ],
 })

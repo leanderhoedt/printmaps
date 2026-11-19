@@ -160,7 +160,7 @@ export async function changeListing(form: FormData) {
 /**
  * Ticket 49 (FR-028, FR-025): an editor ends an ownership in a dispute, or transfers it to another account, with a
  * reason. The database checks the role and the stepped-up session again; the former owner is emailed the reason (never
- * an internal note: there is none), a new owner is told, and the profile's cache expires, since "Owner claimed" may
+ * an internal note: there is none), a new owner is told, and the listing's tags expire, since "Owner claimed" may
  * change.
  */
 export async function changeOwnershipAction(form: FormData) {

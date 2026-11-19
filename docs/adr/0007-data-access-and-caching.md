@@ -85,3 +85,36 @@ The owner asked for a focused security review before ADR-0007 becomes the patter
 - **Invalidation.** A done change calls `updateTag` for the listing's tag (`shop:<id>`) and the collection tag (`shops:list`), which also covers every cached slug lookup, so a newly published listing's earlier "not found" expires too. The next request waits for fresh data.
 - **What stays uncached, on purpose.** The Explore search, the map's markers and `/api/shops` read the database on every request (`no-store` for the API). They have no Proxy check in front of them, and `"use cache"` lives in each server instance, so an invalidation on one instance would not reach a cached list on another; a suppressed listing must never stay in a list (FR-048). The profile stays cached because Proxy checks its status live on every request (§4). Revisit with a shared cache handler, with the search's keys bounded first.
 
+
+## Amendment — 2026-11-19: profiles read live (ticket 102)
+
+The owner's acceptance condition "Do not reopen this architecture without a demonstrated problem" is met: ticket 102 is
+the demonstrated problem. The 2026-11-07 amendment's last point is replaced.
+
+- **Problem, shown.** The profile's `"use cache"` entry could outlive a change. Next.js 16.4.5's default `"use cache"`
+  handler (`server/lib/cache-handlers/default.js`) stamps entries and its own tag expirations with
+  `performance.timeOrigin + performance.now()`, but the same Server Action's file-system cache
+  (`incremental-cache/file-system-cache.js`, `revalidateTag`) then writes the same tags' expirations into the same
+  shared map (`tags-manifest.external.js`) with `Date.now()`. When the wall clock and the monotonic clock of a
+  long-running process drift apart, an entry written up to the drift before a change is never expired (wall clock
+  behind), or every change takes effect only after the drift (wall clock ahead). Reproduced on every change by
+  shifting `Date.now` 20 or 30 s in either direction (6 of 14 publishing tests failed, among them an erased email
+  address still on the profile); evidence in `docs/review/evidence/102-freshness/`.
+- **And the reason the profile stayed cached does not hold for every change.** Proxy's live status check covers a
+  suppressed, closed or renamed listing, but not a change to a published one: an erased contact detail, a correction,
+  an owner's confirmation, an editor's check. `"use cache"` lives in each server instance, so on a host that runs
+  several, those reached only the instance that made them.
+- **Decision.** `getPublishedShop` (`lib/shops/profile.ts`) reads the published projections on every request, shared
+  within one request (page, metadata, link previews, share images) by React's `cache`. Data a change expires at
+  runtime is never kept in `"use cache"`; `tests/unit/runtime-cache.test.ts` enforces it. What stays in `"use cache"`
+  (places and the taxonomy's facets) changes only with a deployment or a gazetteer run.
+- **Tags.** Changes still expire `shop:<id>`, `shops:list` and `sitemap`: no server cache reads them now, but a tag
+  expired in a Server Action also clears the visitor's router cache, and a CDN purge at deployment (64) can use them.
+- **Cost.** One request reads the profile's four small queries (the shop, its capabilities, its marker, its place's
+  area) besides Proxy's status check and the media read that were already live; measured in the evidence above.
+- **Tested.** The publishing project runs on its own server (:3101) whose wall clock runs 20 s behind its monotonic
+  clock (`tests/e2e/clock-skew.cjs`), and it reads the other e2e server (:3100) as a second instance;
+  `tests/e2e/profile-freshness-publishing.spec.ts` holds every profile to the database's committed state.
+- **Revisit** with a shared cache handler that keeps one clock for its entries and its tags, and coordinates tags across
+  instances (Next.js `cacheHandlers`), if profile traffic ever needs it. Report the clock mix upstream (text in the
+  evidence; not filed by Claude).

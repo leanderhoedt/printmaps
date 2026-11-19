@@ -1,7 +1,7 @@
 # 102: A profile can keep showing the first of two quick changes (found by the final regression)
 
 **Priority:** P0 · **Milestone:** E · Launch readiness · **Size:** M
-**Status:** ready-for-agent
+**Status:** ready-for-agent (fixed on lane `t102-profile-freshness`; closes when its review and the final full E2E pass)
 **Blocked by:** none
 **Why P0:** FR-048 ("stale caches do not expose suppressed records") and the privacy promise: if the second change were an erasure of a personal detail, a stale profile would keep showing it. Until the cause is known, a release cannot rely on profile freshness after back-to-back changes.
 **Sources:** the full E2E of 2026-11-18 on main `db727d30` (STATUS 2026-11-18, LANE-LOG) · ADR-0007 (invalidation with `updateTag`) · FR-048 · ticket 31, 47 (corrections, erasures)
@@ -22,9 +22,23 @@
 - A second full run with `NEXT_PRIVATE_DEBUG_CACHE=1` was started to record the cache's decisions at the failing moments.
 
 ## Acceptance criteria
-- [ ] The cause is shown with evidence (the cache's own log or a reproduction).
-- [ ] A second change to a listing shows on its profile at once, also after a long-running server; an erasure most of all.
-- [ ] The three tests pass inside a full E2E run, three runs in a row.
+Replaced 2026-11-19 by the owner's list ("Ticket 102 may close only when: …"). The old third criterion (three full E2E
+runs in a row) was set while the failure was intermittent and unexplained; the publishing project now runs under the
+clock shift that makes it fail on every change, so one run's pass is meaningful, and the project ran three times in a
+row on its own.
+- [x] The cause is established with evidence: Next.js 16.4.5's `"use cache"` handler compares tag expirations its
+  file-system cache writes with `Date.now` against entry times on the monotonic clock; a wall clock 1.5 s behind
+  reproduces run 1 exactly (`docs/review/evidence/102-freshness/README.md`).
+- [x] A focused regression fails before the fix and passes after it: the publishing project on the shifted server, 6 of
+  14 failed before, 18 of 18 after (with the new spec); the three tests of run 1 at −1.5 s, 3 failed before, 3 passed
+  after.
+- [x] Repeated rapid-update tests pass: the publishing project three runs in a row, each from a fresh build, 18 passed
+  each.
+- [ ] Public and private data boundaries remain correct: the full E2E and `pnpm test:integration` on the final tree.
+- [x] Privacy suppression is never undone by stale state: suppression through a change, an erased address through a
+  later change, on both server instances (`profile-freshness-publishing.spec.ts`, `personal-detail-publishing.spec.ts`).
+- [ ] Browser-level profile tests pass: the full E2E on the final tree.
+- [ ] A two-axis review and re-review find no unresolved high or critical problem.
 
 ## Verification
 - The full E2E; standard gates (spec.md §6), two-axis `/code-review`.
@@ -35,3 +49,12 @@
 
 ## Comments
 - **Run 2 (Claude, 2026-11-19 09:07–09:36 UTC), same tree, `NEXT_PRIVATE_DEBUG_CACHE=1`:** 1,673 passed, 0 failed; the publishing project passed. The cache's debug lines were not captured: Playwright's `webServer` drops the server's stdout by default (set `stdout: 'pipe'` for the next diagnostic run). So the failure is intermittent: 3 of the publishing project's second-change tests in run 1, none in run 2.
+- **Cause and fix (Claude, 2026-11-19):** the `"use cache"` layer served the old entry (debug log: `get … found` with an
+  entry older than the change, after `updateTags` ran). Next.js mixes two clocks in the tag check (mechanism, layer by
+  layer, reproduction table and cost: `docs/review/evidence/102-freshness/README.md`). The profile now reads live
+  (ADR-0007 amendment of 2026-11-19); `tests/unit/runtime-cache.test.ts` keeps runtime-invalidated data out of
+  `"use cache"`; the publishing project runs on a second server with its wall clock 20 s behind
+  (`tests/e2e/clock-skew.cjs`) and reads the first as another instance. Whether run 1's trigger was a clock correction
+  is likely but not shown: the natural drift measured here is a few milliseconds in 22 minutes, and macOS kept no log
+  of its time daemon for that window.
+
