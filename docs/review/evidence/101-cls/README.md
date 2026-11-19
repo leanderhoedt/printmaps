@@ -28,13 +28,13 @@ difference cannot be traced.
 
 | | Before, Explore | After, Explore | After, landing |
 |---|---|---|---|
-| Script boot (Lighthouse `bootup-time`, 4× CPU) | 512 ms | 488 ms | 498 ms |
-| Main-thread work | 816 ms | 762 ms | 799 ms |
-| Scripts | 17 files, 524 KB | 17 files, 524 KB | 17 files, 522 KB |
-| Map data (`/map/*.geojson`) requested | 0.32–0.36 s | 0.32–0.36 s | 0.32–0.36 s |
-| Time to interactive (simulated) | 5.7 s | 5.7 s | 5.9 s |
+| Script boot (Lighthouse `bootup-time`, 4× CPU) | 512 ms | 522 ms | 584 ms |
+| Main-thread work | 816 ms | 812 ms | 964 ms |
+| Scripts | 17 files, 524 KB | 17 files, 525 KB | 17 files, 523 KB |
+| Map data (`/map/*.geojson`) requested | 0.32–0.36 s | 0.32–0.36 s | 0.33–0.38 s |
+| Time to interactive (simulated) | 5.7 s | 5.7 s | 6.0 s |
 
-The change moves no script and no request: the map's data and the street-tile style load after the scripts as
+From the first run of each, the reports in `lighthouse/`. The change moves no script and no request: the map's data and the street-tile style load after the scripts as
 before, and the largest paint is text from the server, so neither waits for them. The two largest scripts (about
 300 ms and 250 ms of evaluation under throttling) are the framework and the map; time to interactive is that work on a
 4× slower CPU. Explore also asks `/api/search/suggest?q=Ghent` at load (its search box opens on the place's name),

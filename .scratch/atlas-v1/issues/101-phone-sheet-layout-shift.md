@@ -19,8 +19,8 @@
   0.735 → 0.000 and 0.198 → 0.000 (`docs/review/evidence/101-cls/README.md`).
 - [x] Explore's LCP measured again: 0.92 s (three runs), its element now a line that stays (before: the filter form's
   help text, hidden once the page ran).
-- [x] The phone-shell, landing and landscape e2e specs pass unchanged (plus a new layout-shift test in phone-shell): see
-  Comments.
+- [ ] The phone-shell, landing and landscape e2e specs pass unchanged (plus a new layout-shift test in phone-shell): the
+  final full E2E on the landed tree (the targeted run in Comments was on the lane's first commit).
 
 ## Verification
 - The Lighthouse runs above; standard gates (spec.md §6): `pnpm check`, the e2e at every width, two-axis `/code-review`.
