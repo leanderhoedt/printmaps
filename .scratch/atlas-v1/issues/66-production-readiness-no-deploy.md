@@ -1,7 +1,7 @@
 # 66: Production readiness without deploying
 
 **Priority:** P0 · **Milestone:** E · Launch readiness · **Size:** M
-**Status:** ready-for-agent
+**Status:** ready-for-human
 **Blocked by:** 02 (Offline setup, CI and quality gates), 64 (Security verification)
 **Sources:** FR-050, FR-047 · docs/06 (CI matrix, monitoring and incident response, launch sequence steps 3–5) · docs/03 config and environment · docs/05 go-live sign-offs 3–4 · IMPLEMENTATION-PATH §3 (provider blockers)
 
@@ -51,3 +51,4 @@
   - **Done (Claude, 2026-11-15)** for what can be done without production; the hosted plans A–J in LAUNCH-CHECKLIST stay the owner's (Gate C, ticket 68).
 - **Not built from the In list (Claude, 2026-11-15, records review):** monitoring of auth errors, database latency, tile errors and failed mails: the adapter exists, but 29 `console.error` sites in `lib`, `app` and `components` are not routed through it yet, and that wiring waits for a provider; rate limits are platform rules (LAUNCH-CHECKLIST J). The ticket was started before its blocker 64 was done. The acceptance criteria are met; these stay launch items in STATUS.
 - **Status back to ready-for-agent (Claude, 2026-11-15, records review):** the acceptance criteria are met, but the In list's monitoring of auth errors, database latency, tile errors and failed mails is not built (above), and blocker 64 is not done. Left for Claude: route those through `lib/monitoring.ts`. Left for the owner: the monitoring provider and the platform rate rules (LAUNCH-CHECKLIST I, J), or a scope cut that moves them to the launch checklist.
+- **SMTP, monitoring and hosted steps (Claude, 2026-11-18), lanes `deps-next-16-4-5` and `t66-smtp-monitoring`, main `db727d30`:** the SMTP transport (nodemailer 10.3.1, TLS required to any provider, tested against Mailpit's SMTP: delivery, refusal without STARTTLS, a hanging server, a list recipient); every failed send and every server operational event go through the redacting monitoring adapter (errors by name, code and kind, never the message); the database pools report idle-connection errors and statements over 500 ms; a deployment build refuses mail without a provider; RUNBOOK (monitoring by event, deployment checks, migrations, restore, rollback) and LAUNCH-CHECKLIST (A with the client address and the MFA attempt limit, B for SMTP, C, D, F, G, I) with exact steps, every hosted box unticked. **For the owner:** N-5 (tile errors observed at the tile host, not collected from browsers) closes the In list's last item. **Hosted, still open:** every check in LAUNCH-CHECKLIST section 2.

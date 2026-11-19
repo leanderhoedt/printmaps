@@ -6,3 +6,5 @@
 4a055c242d6b62143ff44481b76225c469fffac3:tests/integration/sign-in.test.ts:generic-api-key:249
 # The tile Worker's test compares an R2 object name ("ghent-z12.pmtiles"), not a secret (reviewed 2026-11-09).
 e2c6507414a5fc75226231d86cd4722118c79aa4:tests/unit/tile-worker.test.ts:generic-api-key:21
+# Ticket 64 G9 (2026-11-18): a made-up HMAC key for the staff-code limiter test, not a secret.
+242a7f277cf41bff32d4759bcf50d174d800f9f3:tests/integration/staff-mfa.test.ts:generic-api-key:217

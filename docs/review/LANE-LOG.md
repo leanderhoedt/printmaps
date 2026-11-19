@@ -2734,3 +2734,35 @@ not; local builds keep the scanner flow. Ticket 100 lifts the lock and puts back
 Pre-land checks of `t64-security-headers` and `t42-og-design` (before their land): the affected specs `og`,
 `security-headers`, `design-system`, `places`, `capabilities`, `seo`: 156 passed, 0 failed (see the 18:20 UTC paragraph
 above); their per-spec counts in the table come from the final full E2E, which ran after the land.
+
+## Wave of 2026-11-18: OG decisions, tickets 64–66, the Next.js patch
+
+Owner's instruction of 2026-11-18 ("Final OG decisions and continued release hardening"). Every lane below landed
+with `but land <lane> --yes` (the stack with `--whole-stack`) after `but pull --check` (0 new upstream commits). Every
+other lane's commit count against main was checked before and after each land and changed only for the lane landed.
+After the last land, the working tree's committed files equal main's (`git diff gb-local/main` shows only GitButler
+index artefacts; the one file it names has the same blob hash on disk and on main).
+
+| Lane | Commits (main) | Checks (2026-11-18, Claude, Node 24.14.1) | Review | Landed |
+|---|---|---|---|---|
+| `t42-og-owner-decisions` (ticket 42: the owner's OG decisions) | `848df273`, `c4e2bb11`, `97c919d2` | integration `og` 8; `social`, `share-images` 7; evidence renders and Chrome thumbnail sheets (`docs/review/evidence/42-og/qa/`) | Standards and spec: no critical or high; mediums fixed (S1 pin size, the env stubs, a structured eyebrow, the long-name overflow, the in-house figure counting imported claims, the social evidence not re-rendered, claims sized to the evidence); a verification review: two mediums fixed (an ellipsis cut at a character claimed as never mid-word; the Foil definition cut without an ellipsis) | main `97c919d2` |
+| `t64-gap-tests` (ticket 64: G1–G11, F2, F3, the CSP) | `242a7f27`, `250115e4`, `6dd88c38`, `5fe020c7`, `0ca4c539` | unit `egress`, `route-inventory`, `client-ip`, `env-example`; integration G2, G3, G7, G9; e2e G1, G6, G8, G10, G11 and the CSP fixture on every page | Standards and spec: no critical or high; mediums fixed (G3, G5, G10 could not fail; the R-CSP record missing; the nonce decision unrecorded; CSP coverage overclaimed; F2's single-proxy assumption; tile hosts); a verification review: one medium fixed (docs pointed at the wrong checklist step), lows fixed | main `0ca4c539` |
+| `t65-audit` (ticket 65: J5–J9, the map's focus ring) | `bda3d2bf`, `e99f5e0c`, `e9e80527` | `audit.spec`: 234 passed, 0 failed across the projects | Two-axis: 1 high fixed (an audited claim route was a 404), mediums fixed (J5's chain, the focus-ring check, J8's visibility, J9's sheet) | main `e9e80527` |
+| `deps-next-16-4-5` + `t66-smtp-monitoring` (one stack; the Next.js security patch, ticket 66) | `35afee69`; `1c75b0b9`, `9d09afd5`, `ef2117e5`, `7204d319`, `db727d30` | unit 475 passed; integration `sign-in` (SMTP against Mailpit), `db-monitoring`; the full integration suite 424 passed | Deps: no critical or high. t66, standards and spec: no critical or high; mediums fixed (error messages in reports, statement timing missed transactions and Better Auth, no send deadline, docs); a verification review: 1 high fixed (two unit files did not load: the `server-only` alias), one medium fixed (request errors carried their message) | main `db727d30` |
+
+**Before landing (combined tree):** `pnpm check` exit 0 (52 files, 475 unit tests); `pnpm test:integration` exit 0
+(45 files, 424 tests) after one run with 2 failures was fixed (the STARTTLS test's host; a report left by an earlier
+timed-out admin test, removed with its 6 sibling rows after a backup); `pnpm test:db` PASS (68); a full E2E with two
+workers on the combined tree: 1,626 passed, 3 failed (two axe sweeps over their time limit under load, both pass alone;
+J9 fixed), 1,213 skipped, 14 did not run. `pnpm secrets:scan` exit 0 after allow-listing G9's made-up key in
+`.gitleaksignore`; `pnpm audit:deps` exit 1 (picomatch high, no fixed release; owner decision N-4).
+
+**Final full E2E on main `db727d30`** (one worker, 17:01–17:30 UTC, host load 3.2–6.8, slow-statement and lock-wait
+logging on): **1,670 passed, 3 failed, 1,213 skipped** by the projects' guards; exit 1. No database timeout, slow
+statement or lock wait. The 3 failures are all in the publishing project: a second change to one listing, seconds after
+the first, did not show on the profile (ticket 102, P0). They pass alone (14 of 14; repeated 5 times, 15 of 15).
+
+**Second full E2E on main `db727d30`** (one worker, 2026-11-19 09:07–09:36 UTC, host load 2.6–10.3, the same
+logging): **1,673 passed, 0 failed, 1,213 skipped**, exit 0, the publishing project included. No slow statement, lock
+wait or cancellation; 1,919 new connections. It does not make run 1 a pass: ticket 102 stays open. The database
+logging settings were reset to their defaults afterwards.

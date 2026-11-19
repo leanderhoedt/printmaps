@@ -1,7 +1,7 @@
 # 64: Security verification against the threat model
 
 **Priority:** P0 · **Milestone:** E · Launch readiness · **Size:** M
-**Status:** ready-for-agent
+**Status:** ready-for-human
 **Blocked by:** 02 (Offline setup, CI and quality gates), 15 (Pagination, sort, API limits), 18 (Map completeness), 19 (Unified specialty search), 21 (Profile mini-map), 22 (Production basemap), 27 (Use my location), 31 (Renames, merges, archive), 34 (Landscape side panel), 35 (Landing map-first on phones), 36 (Add-a-shop entry points), 42 (Link previews: city and capability), 46 (Press kit), 49 (Unclaim, delete, disputes), 51 (Owner capability edits), 56 (PREPTA owner panel), 58 (Reporting and stale queue), 59 (Personal-data export), 60 (Contact, privacy, terms), 61 (Retention purge), 62 ("Serves the trade" filter), 63 (Licensed media in share assets)
 **Sources:** FR-049, FR-053, FR-024, FR-019 · docs/05 abuse threat model and minimum security controls · docs/03 authorization and security · spec §8 scenarios 5 and 7 · docs/06 CI (dependency and security)
 
@@ -14,8 +14,8 @@
 - **Out:** Third-party penetration testing (owner decision).
 
 ## Acceptance criteria
-- [ ] A named test exists for every threat-model row and all pass.
-- [ ] Scenario 7 passes on every public surface.
+- [x] A named test exists for every threat-model row and all pass (SECURITY-VERIFICATION §1 and §6: G1–G11 added, 2026-11-18; the final full E2E, LANE-LOG).
+- [x] Scenario 7 passes on every public surface (`e/publishing.spec.ts`, with G8's capability page, suggestions and city preview).
 - [ ] Dependency audit and secret scan show no high or critical issue, or documented exceptions the owner accepted.
 - [ ] Every new input is validated on the server, authorised by role and RLS, rate-limited where public, and escaped on output.
 
@@ -33,3 +33,4 @@
 - **Hand-off from ticket 19 (Claude, 2026-11-10):** `GET /api/search/suggest` is public in the same way (one name search capped at four rows per call; the box asks once per 250 ms pause in typing and aborts the previous request, which does not stop the server's work). Put it under the same platform rule as `/api/shops` and verify it on staging.
 - **Hand-off from ticket 50 (Claude, 2026-11-13):** check the upload Route Handlers (`/dashboard/shops/[id]/media/upload`, `/admin/media/upload`: same-origin, Content-Length before the body, Proxy buffering 5 MB) and the private file routes' headers in the hosted environment. Also: the CSV import form (`components/admin/import-preview.tsx`) has no `method`, so before JavaScript loads a submit is a GET that puts the source fields in the URL; give it `method="post"` (as the media form now has).
 - **Progress (Claude, 2026-11-15):** `docs/review/SECURITY-VERIFICATION-2026-11-15.md`: a threat-to-test matrix (25 rows: 17 covered, 8 partial, 0 gap after the headers), the hand-offs (all 5 open: staging checks, platform rate rules H2, H3, H5, hosted upload checks), `pnpm audit:deps` exit 0 (0 critical, 0 high; 1 moderate, 1 low, tooling), `pnpm secrets:scan` exit 0. Fixed: F1 (medium) site-wide security headers (main `c153207e`, `aa79e94c`; `tests/e2e/security-headers.spec.ts`). **Still open:** the gap tests G1–G10 listed there, F2–F5 (lows: X-Forwarded-For trust, the CSV form's method, the beacon's header check, image routes' rate), a script policy with nonces, the platform rate rules (LAUNCH-CHECKLIST J). Status unchanged.
+- **Gap tests, findings and CSP (Claude, 2026-11-18), lane `t64-gap-tests`, main `db727d30` (with the lanes after it):** G1–G11 added and passing (SECURITY-VERIFICATION §6, per test); F2 fixed (`CLIENT_IP_HEADER` or the last `x-forwarded-for` entry), F3 fixed (the CSV form posts); F4 and F5 written as bounded risks for the owner; the full content security policy set (D-077), with every e2e page failing on a violation; SRI tried and recorded; Next.js 16.4.3 → 16.4.5 for two moderate advisories (lane `deps-next-16-4-5`). `pnpm secrets:scan` exit 0 after allow-listing G9's made-up key; `pnpm audit:deps` exit 1 on the picomatch high (no fixed release; tooling only). **For the owner** (`docs/review/OWNER-DECISIONS-2026-11-18.md` N-1 to N-4): accept R-CSP, F4, F5 and the picomatch exception; then the third criterion can be ticked. **Hosted, still open:** the platform rate rules (H2, H3, H5; LAUNCH-CHECKLIST J) and the staging once-only checks (H1, H4a); the fourth criterion's rate limits depend on them.
