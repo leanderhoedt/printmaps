@@ -50,7 +50,7 @@ const SNAPS = ["peek", "half", "full"] as const
 type Snap = (typeof SNAPS)[number]
 const STORE = "atlas-view"
 /** A strip of map at near-full: the Map | List row and the credit stay visible above the sheet. */
-const STRIP = 88
+export const STRIP = 88 // app/globals.css [data-list-link] too
 /** The map band's least share of the screen at half: 45% from 812px tall, 40% at 700px and below (§3a), with a margin. */
 export const bandShare = (screen: number) => (screen >= 812 ? 0.455 : 0.405) // app/globals.css --map-band too
 
