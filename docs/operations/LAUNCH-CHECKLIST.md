@@ -210,7 +210,7 @@ Pass:
 
 - [ ] The production widget allows only the production hostname.
 - [ ] Step 2 fails the check.
-- [ ] The widget renders and passes under the Content Security Policy (next.config.ts allows `challenges.cloudflare.com` for scripts and frames): no violation in the browser console. The e2e suite cannot check this (no site key, no network).
+- [ ] The widget renders and passes under the Content Security Policy (next.config.ts allows `challenges.cloudflare.com` for scripts and frames, and refuses inline event handlers with `script-src-attr 'none'`, N-1 of 2026-11-19): no violation in the browser console, on `/login`, `/add-shop` and a report form. The e2e suite cannot check this (no site key, no network).
 - [ ] The privacy notice names Cloudflare Turnstile (ticket 60).
 - [ ] A's Turnstile steps passed.
 

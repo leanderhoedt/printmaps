@@ -60,6 +60,7 @@ test("every page carries the full content security policy", async ({ request }, 
     for (const directive of [
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
+      "script-src-attr 'none'", // N-1 (2026-11-19): no inline event handlers
       "connect-src 'self'",
       "frame-src https://challenges.cloudflare.com",
       "worker-src 'self' blob:",
@@ -70,4 +71,26 @@ test("every page carries the full content security policy", async ({ request }, 
       expect(csp, path).toContain(directive)
     expect(csp, path).not.toContain("unsafe-eval")
   }
+})
+
+// N-1 (owner 2026-11-19, "do not accept broad unsafe inline execution without a concrete and bounded justification"):
+// the policy refuses event-handler attributes, the commonest shape of injected markup. Injected here on purpose, in a
+// context of its own (the fixtures fail a test on any violation; here one is the expected answer).
+test("an injected event-handler attribute does not run", async ({ browser }, info) => {
+  once(info)
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  const refused = page.waitForEvent("console", {
+    predicate: (m) => /script-src-attr/.test(m.text()),
+  })
+  await page.goto("/about")
+  await page.evaluate(() => {
+    const img = document.createElement("img")
+    img.setAttribute("onerror", "window.__injected = true")
+    img.src = "/no-such-image.png"
+    document.body.append(img)
+  })
+  await refused
+  expect(await page.evaluate(() => (window as { __injected?: boolean }).__injected)).toBeUndefined()
+  await context.close()
 })

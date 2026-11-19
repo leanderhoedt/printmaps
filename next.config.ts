@@ -27,8 +27,9 @@ if (deploymentProblems.length)
 // here: LAUNCH-CHECKLIST C); MapLibre's worker from a blob. Inline scripts stay allowed ('unsafe-inline'): Next.js's
 // inline bootstrap needs that or a per-request nonce, and nonces require dynamic rendering of every page, which gives up
 // Partial Prerendering (cacheComponents); SRI covers only the script files (tested, R-CSP). So script-src does not stop
-// an injected inline script: React's escaping does. The residual risk is R-CSP in
-// docs/review/SECURITY-VERIFICATION-2026-11-15.md, for the owner's acceptance.
+// an injected inline script element: React's escaping does. Event-handler attributes are refused outright
+// (`script-src-attr 'none'`, N-1 of 2026-11-19): React never writes them, so an injected `onerror=` cannot run. The
+// options compared and the residual risk: docs/review/evidence/64-csp/CSP-OPTIONS-2026-11-19.md.
 const originOf = (url: string | undefined) => {
   try {
     return url ? new URL(url).origin : null
@@ -44,6 +45,7 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   // React's development build evaluates code; production never does.
   `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} ${TURNSTILE}`,
+  "script-src-attr 'none'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
