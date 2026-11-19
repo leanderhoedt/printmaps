@@ -1,4 +1,4 @@
-import { test as base } from "@playwright/test"
+import { test as base, type BrowserContext } from "@playwright/test"
 
 // TEST-SEAMS ground rules: no ambient network. Every browser request may go to the local server only; anything else is
 // aborted, and the test fails listing it. Specs import `test` and `expect` from here, not from @playwright/test (ESLint
@@ -20,40 +20,76 @@ const tileJson = JSON.stringify({
   maxzoom: 15,
 })
 
+/** Ticket 22: answers the street tiles locally, empty, so the style loads and the credit shows; a test can route
+ * E2E_TILES again to simulate an outage (a later route wins). */
+async function streetTilesFor(context: BrowserContext) {
+  if (TILES_URL.includes("/e2e-tiles/"))
+    await context.route(E2E_TILES, (route) =>
+      route.request().url().endsWith("/streets.json")
+        ? route.fulfill({ contentType: "application/json", body: tileJson })
+        : route.fulfill({ contentType: "application/x-protobuf", body: Buffer.alloc(0) }),
+    )
+}
+
+/** Ticket 64 (owner 2026-11-18, "Finalize CSP"): collects every content security policy violation in the context. */
+async function cspViolationsIn(context: BrowserContext) {
+  const violations: string[] = []
+  await context.exposeBinding("__cspViolation", (source, text: string) =>
+    violations.push(`${source.page?.url() ?? ""}: ${text}`),
+  )
+  await context.addInitScript(() =>
+    document.addEventListener("securitypolicyviolation", (e) =>
+      (window as unknown as { __cspViolation: (t: string) => void }).__cspViolation(
+        `${e.effectiveDirective} ${e.blockedURI}`,
+      ),
+    ),
+  )
+  return violations
+}
+
+/** Aborts and collects every request outside localhost. */
+async function outsideRequestsIn(context: BrowserContext) {
+  const outside: string[] = []
+  await context.route(
+    (url) => !["localhost", "127.0.0.1"].includes(url.hostname),
+    (route) => {
+      outside.push(route.request().url())
+      return route.abort("blockedbyclient")
+    },
+  )
+  return outside
+}
+
+/**
+ * The same rules for a context a test opens itself (a second signed-in account): returns the check to run at its end.
+ */
+export async function guardContext(context: BrowserContext) {
+  await streetTilesFor(context)
+  const violations = await cspViolationsIn(context)
+  const outside = await outsideRequestsIn(context)
+  return () => {
+    base.expect(violations, "content security policy violations").toEqual([])
+    base.expect(outside, "requests outside localhost").toEqual([])
+  }
+}
+
 export const test = base.extend<{
   noAmbientNetwork: void
   streetTiles: void
   noCspViolation: void
 }>({
-  // Ticket 22: answers the street tiles locally, empty, so the style loads and the credit shows; a test can route
-  // E2E_TILES again to simulate an outage (a later route wins).
   streetTiles: [
     async ({ context }, use) => {
-      if (TILES_URL.includes("/e2e-tiles/"))
-        await context.route(E2E_TILES, (route) =>
-          route.request().url().endsWith("/streets.json")
-            ? route.fulfill({ contentType: "application/json", body: tileJson })
-            : route.fulfill({ contentType: "application/x-protobuf", body: Buffer.alloc(0) }),
-        )
+      await streetTilesFor(context)
       await use()
     },
     { auto: true },
   ],
-  // Ticket 64 (owner 2026-11-18, "Finalize CSP"): every page any test opens runs under the content security policy
-  // without a violation, staff and owner pages, the map and the forms included; one fails its test.
+  // Every page any test opens runs under the content security policy without a violation, staff and owner pages, the
+  // map and the forms included; one fails its test.
   noCspViolation: [
     async ({ context }, use) => {
-      const violations: string[] = []
-      await context.exposeBinding("__cspViolation", (source, text: string) =>
-        violations.push(`${source.page?.url() ?? ""}: ${text}`),
-      )
-      await context.addInitScript(() =>
-        document.addEventListener("securitypolicyviolation", (e) =>
-          (window as unknown as { __cspViolation: (t: string) => void }).__cspViolation(
-            `${e.effectiveDirective} ${e.blockedURI}`,
-          ),
-        ),
-      )
+      const violations = await cspViolationsIn(context)
       await use()
       base.expect(violations, "content security policy violations").toEqual([])
     },
@@ -61,14 +97,7 @@ export const test = base.extend<{
   ],
   noAmbientNetwork: [
     async ({ context }, use) => {
-      const outside: string[] = []
-      await context.route(
-        (url) => !["localhost", "127.0.0.1"].includes(url.hostname),
-        (route) => {
-          outside.push(route.request().url())
-          return route.abort("blockedbyclient")
-        },
-      )
+      const outside = await outsideRequestsIn(context)
       await use()
       base.expect(outside, "requests outside localhost").toEqual([])
     },

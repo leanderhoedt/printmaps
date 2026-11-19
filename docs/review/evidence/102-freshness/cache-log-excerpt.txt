@@ -1,0 +1,32 @@
+# Ticket 102: Next.js cache debug log (NEXT_PRIVATE_DEBUG_CACHE=1), server with Date.now shifted -30 s, before the fix
+# report-publishing.spec: an editor approves a correction to Demo Screen Print 08 (seed id d...08); the next profile request.
+# Excerpt of server-skew-minus.log, lines 7264-7310, unchanged except repeated init lines removed. No personal data: demo ids and timestamps only.
+DefaultCacheHandler: updateTags {
+  tags: [
+    'shop:d0000000-0000-4000-8000-000000000008',
+    'shops:list',
+    'sitemap'
+  ],
+  timestamp: 1795088779440
+}
+FileSystemCache: revalidateTag [
+  'shop:d0000000-0000-4000-8000-000000000008',
+  'shops:list',
+  'sitemap'
+] undefined
+FileSystemCache: get /route-cache/APP_PAGE/c7658fef79dcd1d2d5f360a63767d72467bc2c0a64a9dd491a93a111b8222991/$/admin/reports/[id] APP_PAGE true
+FileSystemCache: get /route-cache/APP_PAGE/26e15cce43d6b69750c737654ceecb87dc8564adb4b9288cd704ff3dffe5b7d9/$/shops/[slug] APP_PAGE true
+'use cache' Resume Data Cache entry not found ["c00f51030d2893112db666131a1074c2f251e09bbf",["demo-screen-print-08"],["y3CT96K5cDTIB_S1y7V1-"]] (0 entries)
+'use cache' registering as intra-request invocation leader ["c00f51030d2893112db666131a1074c2f251e09bbf",["demo-screen-print-08"],["y3CT96K5cDTIB_S1y7V1-"]]
+'use cache' registering as cross-request invocation leader ["c00f51030d2893112db666131a1074c2f251e09bbf",["demo-screen-print-08"],["y3CT96K5cDTIB_S1y7V1-"]]
+DefaultCacheHandler: get ["c00f51030d2893112db666131a1074c2f251e09bbf",["demo-screen-print-08"],["y3CT96K5cDTIB_S1y7V1-"]] found {
+  tags: [
+    'shops:list',
+    'shop-slug:demo-screen-print-08',
+    'shop:d0000000-0000-4000-8000-000000000008'
+  ],
+  timestamp: 1795088776165.0442,
+  expire: 86400,
+  revalidate: 3600,
+  stale: 300
+}

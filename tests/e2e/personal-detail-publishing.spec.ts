@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures"
+import { OTHER_SERVER, sendPrecision } from "./helpers"
 import { mailedText, ownClientIp, signInByMail } from "./mail"
 import { enrol, staffAccounts } from "./staff"
 
@@ -74,15 +75,17 @@ test("one personal detail removed on request: the listing stays, the address goe
   expect(await api.text()).toContain(SLUG)
   expect(await api.text()).not.toContain(ADDRESS)
 
-  // Ticket 102: the other server instance (playwright.config.ts) drops it too, and a later change to the listing shows
-  // on both without bringing the address back.
+  // Ticket 102: the other e2e server drops it too, and a later change to the listing shows on both without bringing
+  // the address back; the database holds no address either.
   await page.goto(`/admin/listings/${shop}`)
-  const precision = page.getByRole("region", { name: "Map precision" })
-  await precision.getByLabel("Show this listing at").selectOption({ label: "Not on the map" })
-  await precision.getByLabel("Reason").fill("A later change after the erasure")
-  await precision.getByRole("button", { name: "Change precision" }).click()
+  await sendPrecision(page, "hidden", "A later change after the erasure")
   await expect(page.getByRole("status")).toHaveText("Precision changed.")
-  for (const origin of ["", "http://localhost:3100"]) {
+  const stored = await admin.query<{ email: string | null; precision: string }>(
+    "select public_email as email, location_precision as precision from public.shops where id = $1",
+    [shop],
+  )
+  expect(stored.rows[0]).toEqual({ email: null, precision: "hidden" })
+  for (const origin of ["", OTHER_SERVER]) {
     const text = await (await page.request.get(`${origin}/shops/${SLUG}`)).text()
     expect(text, origin).toContain("The exact address isn't public.")
     expect(text, origin).not.toContain("Shown at city level")

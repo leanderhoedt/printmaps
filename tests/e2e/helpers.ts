@@ -71,3 +71,24 @@ export function pointIn(text: string, [lng, lat]: [number, number]): number[][] 
     n !== undefined && Math.abs(n - value) < 1e-6
   return numbers.flatMap((n, i) => (near(n, lng) && near(numbers[i + 1], lat) ? [[n, lat]] : []))
 }
+
+/**
+ * Ticket 102: the main e2e server, as a second instance beside the publishing project's own (:3101,
+ * playwright.config.ts): a change made through one must show on the other.
+ */
+export const OTHER_SERVER = "http://localhost:3100"
+
+/** The listing's map precision, as an editor changes it on its admin page (open already). */
+export const PRECISION_LABEL = {
+  exact: "Exact address",
+  city: "City level",
+  hidden: "Not on the map",
+} as const
+
+/** Fills the admin page's precision form and sends it, without waiting for the answer. */
+export async function sendPrecision(page: Page, to: keyof typeof PRECISION_LABEL, reason: string) {
+  const form = page.getByRole("region", { name: "Map precision" })
+  await form.getByLabel("Show this listing at").selectOption({ label: PRECISION_LABEL[to] })
+  await form.getByLabel("Reason").fill(reason)
+  await form.getByRole("button", { name: "Change precision" }).click()
+}

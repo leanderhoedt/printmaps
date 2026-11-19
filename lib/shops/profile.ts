@@ -110,10 +110,9 @@ export function toShopCapability(r: CapabilityRow): ShopCapability {
  * The public profile of a published shop, or null. Reads only the published projections, so unknown, unpublished and
  * suppressed slugs all return null and look the same to visitors (FR-019).
  *
- * Read on every request (ticket 102, ADR-0007 amendment), shared within one request (page, metadata, images) by React's
- * `cache`. Not `"use cache"`: that store lives in each server instance, so an erased detail would stay on the others,
- * and Next.js 16.4.5 compares its entries' times with tag expirations written on another clock (its file-system cache
- * stamps them with `Date.now`), so a change could be missed by one instance too.
+ * Read on every request, never from `"use cache"` (ticket 102, D-078, ADR-0007 amendment of 2026-11-19: that store is
+ * per server process and Next.js 16.4.5 checks it against tag expirations on another clock, so a change could be
+ * missed). React's `cache` shares one read between a page and its metadata.
  */
 export const getPublishedShop = cache(async function getPublishedShop(
   slug: string,

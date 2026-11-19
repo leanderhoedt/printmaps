@@ -1,7 +1,7 @@
 # 102: A profile can keep showing the first of two quick changes (found by the final regression)
 
 **Priority:** P0 · **Milestone:** E · Launch readiness · **Size:** M
-**Status:** ready-for-agent (fixed on lane `t102-profile-freshness`; closes when its review and the final full E2E pass)
+**Status:** ready-for-human (fixed on lane `t102-profile-freshness`; open: the owner's acceptance of the cause criterion, the final full E2E runs)
 **Blocked by:** none
 **Why P0:** FR-048 ("stale caches do not expose suppressed records") and the privacy promise: if the second change were an erasure of a personal detail, a stale profile would keep showing it. Until the cause is known, a release cannot rely on profile freshness after back-to-back changes.
 **Sources:** the full E2E of 2026-11-18 on main `db727d30` (STATUS 2026-11-18, LANE-LOG) · ADR-0007 (invalidation with `updateTag`) · FR-048 · ticket 31, 47 (corrections, erasures)
@@ -22,23 +22,26 @@
 - A second full run with `NEXT_PRIVATE_DEBUG_CACHE=1` was started to record the cache's decisions at the failing moments.
 
 ## Acceptance criteria
-Replaced 2026-11-19 by the owner's list ("Ticket 102 may close only when: …"). The old third criterion (three full E2E
-runs in a row) was set while the failure was intermittent and unexplained; the publishing project now runs under the
-clock shift that makes it fail on every change, so one run's pass is meaningful, and the project ran three times in a
-row on its own.
-- [x] The cause is established with evidence: Next.js 16.4.5's `"use cache"` handler compares tag expirations its
-  file-system cache writes with `Date.now` against entry times on the monotonic clock; a wall clock 1.5 s behind
-  reproduces run 1 exactly (`docs/review/evidence/102-freshness/README.md`).
-- [x] A focused regression fails before the fix and passes after it: the publishing project on the shifted server, 6 of
-  14 failed before, 18 of 18 after (with the new spec); the three tests of run 1 at −1.5 s, 3 failed before, 3 passed
-  after.
+The owner's list of 2026-11-19 ("Ticket 102 may close only when: …"), then this ticket's own.
+- [ ] **The cause is established with evidence. For the owner:** the mechanism is shown and reproduced (Next.js
+  16.4.5's `"use cache"` handler checks entry times on the monotonic clock against tag expirations its file-system cache
+  writes with `Date.now`; the cache's own log shows the stale entry served after the invalidation; a wall clock 1.5 s
+  behind reproduces run 1's three failures at its three assertions). What triggered it in run 1 is not shown: it needs a
+  clock correction of about a second or more, and the natural drift measured here is 4 ms in 22 minutes. The fix
+  removes the layer either way. `docs/review/evidence/102-freshness/README.md`.
+- [x] A focused regression fails before the fix and passes after it: the publishing project on the shifted server, 6
+  of 14 failed before and 18 of 18 passed after (with the new spec); the three tests of run 1 at −1.5 s, 3 failed
+  before and 3 passed after; the new tests on the old loader (Comments).
 - [x] Repeated rapid-update tests pass: the publishing project three runs in a row, each from a fresh build, 18 passed
-  each.
+  each (before the review fixes; again after them, Comments).
 - [ ] Public and private data boundaries remain correct: the full E2E and `pnpm test:integration` on the final tree.
 - [x] Privacy suppression is never undone by stale state: suppression through a change, an erased address through a
-  later change, on both server instances (`profile-freshness-publishing.spec.ts`, `personal-detail-publishing.spec.ts`).
+  later change (page, other server and database), on both servers.
 - [ ] Browser-level profile tests pass: the full E2E on the final tree.
 - [ ] A two-axis review and re-review find no unresolved high or critical problem.
+- [x] A second change to a listing shows on its profile at once, also after a long-running server (simulated by the
+  shifted clock); an erasure most of all.
+- [ ] The three tests pass inside a full E2E run, three runs in a row.
 
 ## Verification
 - The full E2E; standard gates (spec.md §6), two-axis `/code-review`.
@@ -58,3 +61,11 @@ row on its own.
   is likely but not shown: the natural drift measured here is a few milliseconds in 22 minutes, and macOS kept no log
   of its time daemon for that window.
 
+- **Review round 1 (Claude, 2026-11-19), both axes:** no critical or high finding on standards; on spec, the cause
+  criterion was unticked (trigger unproven) and this ticket's own criteria restored. Fixed: the extra browser context
+  gets the fixtures' rules (`guardContext`); the profile is read as "exact" only when the whole profile is in; the late
+  answer's delivery is awaited; tests reset their listing; the link preview is compared on both servers after a change
+  it shows; the erasure check reads the database; shared helpers; the guard follows `publicTags` and the profile read;
+  ADR-0007's changed lines are marked, D-078 recorded; the cache log lines that name the stale layer are kept
+  (`cache-log-excerpt.txt`). Runs: the new and extended tests on the old loader, 6 of 6 failed; the publishing project
+  on the fix, three runs in a row from fresh builds, 18 passed each (12:25–12:29 UTC).

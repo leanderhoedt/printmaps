@@ -30,6 +30,7 @@ const TEST_ONLY = new Set([
   "CHROME_EVIDENCE",
   "LANDING_EVIDENCE",
   "LANDSCAPE_EVIDENCE",
+  "NODE_OPTIONS", // playwright.config.ts keeps the shell's own Node options for the publishing server (ticket 102)
 ]) // Playwright evidence screenshot switches
 const sources = [
   ...["app", "components", "lib", "scripts", "tests"].flatMap((dir) =>

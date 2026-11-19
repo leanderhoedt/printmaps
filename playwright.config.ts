@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs"
-import { resolve } from "node:path"
+import { join } from "node:path"
 
 import { defineConfig, devices, type PlaywrightTestConfig } from "@playwright/test"
 
@@ -83,16 +83,18 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 240_000,
     },
-    // Ticket 102: the publishing project's server, from the same build (Playwright starts it after the first). Its wall
-    // clock runs 20 s behind its monotonic clock (tests/e2e/clock-skew.cjs), so a cache that mixes the two fails every
-    // publishing test at once. It is a second instance too: a change made through one server (an emailed link opens
-    // :3100) must show on the other, as on a host that runs several.
+    // Ticket 102 (ADR-0007 amendment of 2026-11-19): the publishing project's server, a second process from the same
+    // build, started after the first. Its wall clock runs 20 s behind its monotonic clock (tests/e2e/clock-skew.cjs),
+    // so a cache that compares the two keeps a profile rendered up to 20 s before a change; and a change made through
+    // :3100 (an emailed link opens there) must show here, as across the instances of a host. Sign-in codes allow a step
+    // either way (lib/auth/totp.ts); expiry times are tested on the true clock in the other projects.
     {
       command: "pnpm start --port 3101",
       url: "http://localhost:3101",
       env: {
         CLOCK_SKEW_MS: "-20000",
-        NODE_OPTIONS: `--require ${resolve("tests/e2e/clock-skew.cjs")}`,
+        NODE_OPTIONS:
+          `${process.env.NODE_OPTIONS ?? ""} --require "${join(__dirname, "tests/e2e/clock-skew.cjs")}"`.trim(),
       },
       reuseExistingServer: false,
       timeout: 60_000,

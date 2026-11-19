@@ -12,7 +12,7 @@
 ## Decision
 1. **Typed `supabase-js`, server-side only.** Public reads use a server-only client with the public anon key, so every query has exactly an anonymous visitor's rights: the published projections and public reference data, nothing else (§2). Types are generated from the local schema (`pnpm db:types`, committed). Complex public reads (search, ranking, geospatial) become further projections or SQL functions in migrations; owner and editor workflows use the caller's session with RLS on the base tables. The service-role key is reserved for server-only system jobs (import, purge) and is never used for public pages. No ORM.
 2. **Published projections, not base tables.** Visitors (anon and authenticated keys) cannot select from the listing tables at all (TEST-SEAMS S4). They read `public_shops` and `public_shop_capabilities`: views with an allowlist of columns and the published filter, run with their owner's rights with `security_barrier`. A stored point is not in them, so city-level privacy holds even for direct REST calls with the public key (D-028). The listing tables keep RLS with no public policy; places, the active taxonomy and source attribution stay public reference data. Enums for the closed value sets keep the generated types exact. The Supabase advisor flags such owner-rights views (lint 0010, "security definer view"); here that is intentional, because the views are the allowlist and the published filter.
-3. **Keep `cacheComponents` and `partialPrefetching`.** They are the framework defaults and become mandatory in the next major version. Public data reads use `"use cache"` with `cacheLife` and `cacheTag` (per listing, per slug and per collection). The publishing service invalidates those tags on publish, suppress, restore and edits (ticket 25, FR-048).
+3. **Keep `cacheComponents` and `partialPrefetching`.** They are the framework defaults and become mandatory in the next major version. Public data reads use `"use cache"` with `cacheLife` and `cacheTag` (per listing, per slug and per collection). The publishing service invalidates those tags on publish, suppress, restore and edits (ticket 25, FR-048). *(Changed by D-078, 2026-11-19: profiles, lists and the API read live; what stays in `"use cache"` is places and the taxonomy's facets, see the amendment of that date.)*
 4. **HTTP status comes from Proxy.** With Cache Components a dynamic page builds as a partial prerender: its static shell streams before the page runs, so `notFound()` in the page can no longer turn the response into a 404 (verified in ticket 01: an unknown slug returned 200). `proxy.ts` therefore decides the status of `/shops/:slug` with one indexed lookup before rendering. Anything that is not a published listing is rewritten to a path with no route, so Next.js answers with its 404 page and status, identical for every non-public slug. Ticket 31 adds 308 (slug history) and 410 (archived) in the same place. The page still calls `notFound()` as defence in depth and exports `instant = false`, because it resolves the listing before rendering instead of serving a shared App Shell. If the lookup fails, Proxy fails closed with a 503 and logs the error, so a cached profile whose status was not checked is never served (FR-048). No request header can skip the check: Next.js hides its prefetch headers from Proxy, and trusting one would let a crafted request bypass the status (review finding, regression-tested).
 
 ## Consequences
@@ -83,10 +83,10 @@ The owner asked for a focused security review before ADR-0007 becomes the patter
 
 - **Writes.** Publishing, suppressing, restoring and precision changes run through `security definer` functions owned by `listing_publisher` (migration 0009, docs/ROLES.md), called from one Server Action that checks the staff decision first. `atlas_app` gains execute on those functions only, no table privilege.
 - **Invalidation.** A done change calls `updateTag` for the listing's tag (`shop:<id>`) and the collection tag (`shops:list`), which also covers every cached slug lookup, so a newly published listing's earlier "not found" expires too. The next request waits for fresh data.
-- **What stays uncached, on purpose.** The Explore search, the map's markers and `/api/shops` read the database on every request (`no-store` for the API). They have no Proxy check in front of them, and `"use cache"` lives in each server instance, so an invalidation on one instance would not reach a cached list on another; a suppressed listing must never stay in a list (FR-048). The profile stays cached because Proxy checks its status live on every request (§4). Revisit with a shared cache handler, with the search's keys bounded first.
+- **What stays uncached, on purpose.** The Explore search, the map's markers and `/api/shops` read the database on every request (`no-store` for the API). They have no Proxy check in front of them, and `"use cache"` lives in each server instance, so an invalidation on one instance would not reach a cached list on another; a suppressed listing must never stay in a list (FR-048). The profile stays cached because Proxy checks its status live on every request (§4). Revisit with a shared cache handler, with the search's keys bounded first. *(Changed by D-078, 2026-11-19: the profile reads live too.)*
 
 
-## Amendment — 2026-11-19: profiles read live (ticket 102)
+## Amendment — 2026-11-19: profiles read live (ticket 102, D-078)
 
 The owner's acceptance condition "Do not reopen this architecture without a demonstrated problem" is met: ticket 102 is
 the demonstrated problem. The 2026-11-07 amendment's last point is replaced.
@@ -95,26 +95,29 @@ the demonstrated problem. The 2026-11-07 amendment's last point is replaced.
   handler (`server/lib/cache-handlers/default.js`) stamps entries and its own tag expirations with
   `performance.timeOrigin + performance.now()`, but the same Server Action's file-system cache
   (`incremental-cache/file-system-cache.js`, `revalidateTag`) then writes the same tags' expirations into the same
-  shared map (`tags-manifest.external.js`) with `Date.now()`. When the wall clock and the monotonic clock of a
-  long-running process drift apart, an entry written up to the drift before a change is never expired (wall clock
-  behind), or every change takes effect only after the drift (wall clock ahead). Reproduced on every change by
-  shifting `Date.now` 20 or 30 s in either direction (6 of 14 publishing tests failed, among them an erased email
-  address still on the profile); evidence in `docs/review/evidence/102-freshness/`.
+  shared map (`tags-manifest.external.js`) with `Date.now()`. When a long-running process's wall clock falls behind its
+  monotonic clock by d, an entry written less than d before a change is not expired by it (it stays until its own
+  `revalidate` time, an hour for `cacheLife("hours")`); when it runs ahead, every change takes effect d late.
+  Reproduced deterministically by shifting `Date.now` (with −20 s, 6 of 14 publishing tests failed, among them an
+  erased email address still on the profile; with −1.5 s, exactly the three failures of the full run of 2026-11-18).
+  Whether that run's trigger was a clock correction is not shown; evidence in `docs/review/evidence/102-freshness/`.
 - **And the reason the profile stayed cached does not hold for every change.** Proxy's live status check covers a
   suppressed, closed or renamed listing, but not a change to a published one: an erased contact detail, a correction,
-  an owner's confirmation, an editor's check. `"use cache"` lives in each server instance, so on a host that runs
-  several, those reached only the instance that made them.
-- **Decision.** `getPublishedShop` (`lib/shops/profile.ts`) reads the published projections on every request, shared
-  within one request (page, metadata, link previews, share images) by React's `cache`. Data a change expires at
-  runtime is never kept in `"use cache"`; `tests/unit/runtime-cache.test.ts` enforces it. What stays in `"use cache"`
-  (places and the taxonomy's facets) changes only with a deployment or a gazetteer run.
+  an owner's confirmation, an editor's check. `"use cache"` lives in each server process, so on a host that runs
+  several, those reached only the process that made them.
+- **Decision.** `getPublishedShop` (`lib/shops/profile.ts`) reads the published projections on every request; within
+  one request, the page and its metadata share one read (React's `cache`). The link preview and the share images are
+  requests of their own and read live too. Data a change expires at runtime is never kept in `"use cache"`
+  (`tests/unit/runtime-cache.test.ts`). What stays there is places and the taxonomy's facets: they change with a
+  deployment, a gazetteer run or a taxonomy sync, which reaches the site within the cache's hour by design (D-062).
 - **Tags.** Changes still expire `shop:<id>`, `shops:list` and `sitemap`: no server cache reads them now, but a tag
   expired in a Server Action also clears the visitor's router cache, and a CDN purge at deployment (64) can use them.
-- **Cost.** One request reads the profile's four small queries (the shop, its capabilities, its marker, its place's
-  area) besides Proxy's status check and the media read that were already live; measured in the evidence above.
-- **Tested.** The publishing project runs on its own server (:3101) whose wall clock runs 20 s behind its monotonic
-  clock (`tests/e2e/clock-skew.cjs`), and it reads the other e2e server (:3100) as a second instance;
-  `tests/e2e/profile-freshness-publishing.spec.ts` holds every profile to the database's committed state.
-- **Revisit** with a shared cache handler that keeps one clock for its entries and its tags, and coordinates tags across
-  instances (Next.js `cacheHandlers`), if profile traffic ever needs it. Report the clock mix upstream (text in the
-  evidence; not filed by Claude).
+- **Cost.** A profile request reads four small queries (the shop, its capabilities, its marker, its place's area)
+  besides Proxy's status check and the media read that were already live: +1.1 ms at the median locally (evidence).
+- **Tested.** The publishing project runs on its own server process (:3101) whose wall clock runs 20 s behind its
+  monotonic clock (`tests/e2e/clock-skew.cjs`), and reads the main e2e server (:3100) as a second process (the two
+  share the build's disk caches; their memory is their own). `tests/e2e/profile-freshness-publishing.spec.ts` holds
+  every profile to the database's committed state.
+- **Revisit** with a shared cache handler that keeps one clock for its entries and its tags and coordinates tags across
+  instances (Next.js `cacheHandlers`), if profile traffic ever needs it. The clock mix is worth reporting upstream (text
+  in the evidence; not filed by Claude).

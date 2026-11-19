@@ -1,28 +1,24 @@
 import type { APIRequestContext, Browser, Page, Route } from "@playwright/test"
 
-import { expect, test } from "./fixtures"
-import { ownClientIp, signInByMail } from "./mail"
+import { expect, guardContext, test } from "./fixtures"
+import { OTHER_SERVER, sendPrecision as send } from "./helpers"
+import { signInByMail } from "./mail"
 import { enrol, staffAccounts } from "./staff"
 
 // Ticket 102 (FR-048, the privacy promise; owner 2026-11-19: "Reproduce deterministically"): a change to a listing shows
-// on its profile at once, on every server, however a visitor arrives. This project's server (:3101) runs with its wall
-// clock 20 s behind its monotonic clock (playwright.config.ts), the condition that made Next.js's "use cache" keep the
-// first of two quick changes; :3100 is a second instance of the same build, as a host running several would have. Every
-// check compares the profile with what the database committed, never with the success message.
+// on its profile at once, on both e2e servers, however a visitor arrives. This project's server (:3101) runs with its
+// wall clock behind its monotonic clock (playwright.config.ts; why: ADR-0007 amendment of 2026-11-19); :3100 is a
+// second server process with its own memory. Every check compares the profile with what the database committed.
 const DOMAIN = "freshness-e2e.example.test"
 const { admin, account, end } = staffAccounts(DOMAIN)
-const OTHER = "http://localhost:3100"
 const stamp = Date.now()
 const NAME = `Demo Freshness ${stamp}`
 const SLUG = NAME.toLowerCase().replace(/\W+/g, "-")
 const PROFILE = `/shops/${SLUG}`
 type Precision = "exact" | "city" | "hidden"
-const LABEL: Record<Precision, string> = {
-  exact: "Exact address",
-  city: "City level",
-  hidden: "Not on the map",
-}
 const CONFLICT = "Someone changed this listing a moment ago."
+/** The profile's last section: once it is in, the whole profile is (one streamed part). */
+const END = "Share this profile"
 let shop = ""
 const cleanups: (() => Promise<unknown>)[] = []
 test.use({ contextOptions: { reducedMotion: "reduce" } })
@@ -44,6 +40,13 @@ test.beforeAll(async () => {
   cleanups.push(() => admin.query("delete from public.shops where id = $1", [shop]))
 })
 
+test.beforeEach(async () => {
+  await admin.query(
+    `update public.shops set location_precision = 'exact', listing_status = 'published' where id = $1`,
+    [shop],
+  )
+})
+
 test.afterAll(async () => {
   for (const cleanup of cleanups.reverse()) await cleanup()
   await end()
@@ -61,18 +64,20 @@ const committed = async () =>
     )
   ).rows[0]!
 
-/** The precision a profile's text shows. */
-const shown = (text: string): Precision =>
-  text.includes("Shown at city level")
+/** The precision a whole profile's text shows; a profile that is not all there is an error, never "exact". */
+function shown(text: string): Precision {
+  if (!text.includes(NAME) || !text.includes(END)) throw new Error("not the whole profile")
+  return text.includes("Shown at city level")
     ? "city"
     : text.includes("The exact address isn't public.")
       ? "hidden"
       : "exact"
+}
 
-/** The profile as each server answers it now: this project's (:3101) and the other instance (:3100). */
+/** The profile as each server answers it now: this project's (:3101) and the other (:3100). */
 async function served(request: APIRequestContext) {
   const out: (Precision | number)[] = []
-  for (const origin of ["", OTHER]) {
+  for (const origin of ["", OTHER_SERVER]) {
     const response = await request.get(origin + PROFILE)
     out.push(response.status() === 200 ? shown(await response.text()) : response.status())
   }
@@ -88,28 +93,32 @@ async function bothServeCommitted(request: APIRequestContext) {
   return now
 }
 
-/** What the browser shows on the profile it has open, once its content is in. */
+/** What the browser shows on the profile it has open, once all of it is in. */
 async function onPage(page: Page) {
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(NAME)
+  await expect(page.getByRole("heading", { name: END })).toBeVisible()
   return shown(await page.getByRole("main").innerText())
+}
+
+/** The link preview's image, as both servers draw it now. */
+async function previews(request: APIRequestContext) {
+  const out: string[] = []
+  for (const origin of ["", OTHER_SERVER]) {
+    const response = await request.get(`${origin}${PROFILE}/opengraph-image`)
+    expect(response.status()).toBe(200)
+    out.push(Buffer.from(await response.body()).toString("base64"))
+  }
+  return out
 }
 
 async function signedInEditor(page: Page, name: string) {
   const editor = await account(name)
   cleanups.push(editor.remove)
-  await ownClientIp(page)
   await signInByMail(page, editor.email)
   await page.goto("/admin/mfa")
   await enrol(page)
 }
 
-/** Fills the precision form on the listing's admin page (open already) and sends it. */
-async function sendPrecision(page: Page, to: Precision) {
-  const form = page.getByRole("region", { name: "Map precision" })
-  await form.getByLabel("Show this listing at").selectOption({ label: LABEL[to] })
-  await form.getByLabel("Reason").fill(`Freshness check: ${to}`)
-  await form.getByRole("button", { name: "Change precision" }).click()
-}
+const sendPrecision = (page: Page, to: Precision) => send(page, to, `Freshness check: ${to}`)
 
 async function precision(page: Page, to: Precision) {
   await page.goto(`/admin/listings/${shop}`)
@@ -117,13 +126,15 @@ async function precision(page: Page, to: Precision) {
   await expect(page.getByRole("status")).toHaveText("Precision changed.")
 }
 
-async function editorPage(browser: Browser, name: string) {
+/** A second signed-in editor in a context of its own, under the same rules as the test's (fixtures.ts). */
+async function secondEditor(browser: Browser) {
   const context = await browser.newContext({ reducedMotion: "reduce" })
+  const check = await guardContext(context)
   cleanups.push(() => context.close())
   const page = await context.newPage()
-  await signedInEditor(page, name)
+  await signedInEditor(page, "second")
   await page.goto(`/admin/listings/${shop}`)
-  return page
+  return { page, check }
 }
 
 test("two quick changes show at once on both servers: cold, warm, direct load, link, reload, Back and Forward", async ({
@@ -174,12 +185,14 @@ test("two quick changes show at once on both servers: cold, warm, direct load, l
 })
 
 test("overlapping changes: on one field the later one is refused, on two fields both apply; the profile shows the result", async ({
+  page: first,
   browser,
   request,
 }) => {
   test.setTimeout(180_000)
-  await admin.query("update public.shops set location_precision = 'exact' where id = $1", [shop])
-  const [first, second] = [await editorPage(browser, "slow"), await editorPage(browser, "fast")]
+  await signedInEditor(first, "first")
+  await first.goto(`/admin/listings/${shop}`)
+  const { page: second, check } = await secondEditor(browser)
 
   // Same field, the slow request first: both editors saw "exact". The first's request reaches the server only after the
   // second's change is done, so the database refuses it (the form says what it saw) and the second's value stays.
@@ -200,7 +213,10 @@ test("overlapping changes: on one field the later one is refused, on two fields 
   expect((await bothServeCommitted(request)).precision).toBe("hidden")
   await first.unrouteAll()
 
-  // Two fields at the same moment: a precision change and an editor's check. Neither is lost.
+  // Two fields at the same moment: a precision change and an editor's check. Neither is lost, and the link preview
+  // (which shows the capabilities' labels, not the precision) follows the check on both servers.
+  const before = await previews(request)
+  expect(before[1]).toBe(before[0])
   await first.goto(`/admin/listings/${shop}`)
   await second.goto(`/admin/listings/${shop}`)
   const digital = first.getByRole("region", { name: "Capabilities" }).getByRole("listitem").filter({
@@ -215,34 +231,41 @@ test("overlapping changes: on one field the later one is refused, on two fields 
   await expect(second.getByRole("status")).toHaveText("Precision changed.")
   const now = await bothServeCommitted(request)
   expect(now).toMatchObject({ precision: "city", checked: true })
-  for (const origin of ["", OTHER])
+  for (const origin of ["", OTHER_SERVER])
     expect(await (await request.get(origin + PROFILE)).text()).toContain("Editor checked")
+  const after = await previews(request)
+  expect(after[1]).toBe(after[0])
+  expect(after[0]).not.toBe(before[0])
+  check()
 })
 
-test("a late, older response never replaces a newer page", async ({ browser }) => {
+test("a late, older response never replaces a newer page", async ({ page }) => {
   test.setTimeout(150_000)
-  await admin.query("update public.shops set location_precision = 'exact' where id = $1", [shop])
-  const page = await editorPage(browser, "visitor")
+  await signedInEditor(page, "visitor")
+  await page.goto(`/admin/listings/${shop}`)
   const other = await page.context().newPage()
-  await other.goto(`/admin/listings/${shop}`)
 
   // The first navigation to the profile is rendered at once (still "exact") and its answer held back.
   let release = () => {}
   const held = new Promise<void>((resolve) => (release = resolve))
   let rendered = () => {}
   const fetched = new Promise<void>((resolve) => (rendered = resolve))
+  let landed: (outcome: string) => void = () => {}
+  const late = new Promise<string>((resolve) => (landed = resolve))
   let first = true
-  await page.route(
-    (url) => url.pathname === PROFILE && url.searchParams.has("_rsc"),
-    async (route: Route) => {
-      if (!first || route.request().headers()["next-router-prefetch"]) return route.continue()
-      first = false
-      const response = await route.fetch()
-      rendered()
-      await held
-      await route.fulfill({ response })
-    },
-  )
+  const isProfileData = (url: URL) => url.pathname === PROFILE && url.searchParams.has("_rsc")
+  await page.route(isProfileData, async (route: Route) => {
+    if (!first || route.request().headers()["next-router-prefetch"]) return route.continue()
+    first = false
+    const response = await route.fetch()
+    rendered()
+    await held
+    // The router may have dropped the request by now: then nothing late arrives, which is as good.
+    await route.fulfill({ response }).then(
+      () => landed("delivered"),
+      () => landed("dropped by the router"),
+    )
+  })
   await page.getByRole("link", { name: "View the public profile" }).click()
   await fetched
 
@@ -256,10 +279,14 @@ test("a late, older response never replaces a newer page", async ({ browser }) =
   await expect(page).toHaveURL(new RegExp(`${PROFILE}$`))
   expect(await onPage(page)).toBe("city")
 
-  // The held, older answer arrives last and changes nothing.
+  // The held, older answer arrives last and changes nothing. A page that took it would change within a frame or two of
+  // its arrival; half a second is many.
   release()
-  await page.waitForTimeout(1_000)
+  const outcome = await late
+  test.info().annotations.push({ type: "The older answer", description: outcome })
+  await page.waitForTimeout(500)
   expect(await onPage(page)).toBe("city")
+  await page.unroute(isProfileData)
 })
 
 test("a suppression holds through a change made meanwhile; the restore shows the latest", async ({
@@ -267,7 +294,6 @@ test("a suppression holds through a change made meanwhile; the restore shows the
   request,
 }) => {
   test.setTimeout(150_000)
-  await admin.query("update public.shops set location_precision = 'exact' where id = $1", [shop])
   await signedInEditor(page, "suppress")
   await page.goto(PROFILE)
   expect(await onPage(page)).toBe("exact")
