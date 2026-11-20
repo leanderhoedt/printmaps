@@ -72,6 +72,11 @@ const streets = (): Streets | undefined =>
         locale: document.documentElement.lang,
       }
     : undefined
+/**
+ * Ticket 104: whether this visit (the tab, until a reload) has counted a street-tile failure. Explore makes a new map for
+ * each search, so a flag kept with the map would count one outage again on every search.
+ */
+let tileFailureCounted = false
 /** List and map side by side (the lg breakpoint, app/explore/page.tsx). */
 const SIDE_BY_SIDE = "(min-width: 1024px)"
 /** A map narrower than this is a phone's: controls sit low and a selection is centred. */
@@ -425,12 +430,13 @@ export function AtlasMap({
       // list (ticket 22).
       if (source === STREET_SOURCE) {
         // Once per map, for operations (docs/06: tile provider errors are collected): the sheet carries on. Ticket 104:
-        // counted once per map too (a retry, more tiles failing or a new style keep this flag), with its kind only; an
-        // aborted request is not counted.
+        // counted once per visit (retries, more tiles failing, a new style, another search's map), with its kind only;
+        // an aborted request is not counted.
         const kind = tileFailure(e.error)
         if (!kind) return
-        if (!streetsDown) {
-          console.warn("Street tiles failed:", e.error?.message)
+        if (!streetsDown) console.warn("Street tiles failed:", e.error?.message)
+        if (!tileFailureCounted) {
+          tileFailureCounted = true
           sendActivity(["map_tiles_failed", kind])
         }
         streetsDown = true

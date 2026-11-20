@@ -97,7 +97,7 @@ test("a street-tile outage keeps the map and the list: the sheet stays underneat
   await expect.poll(() => failures).toEqual([{ event: "map_tiles_failed", dimension: "network" }])
 })
 
-test.describe("street-tile failures are counted once per map (ticket 104)", () => {
+test.describe("street-tile failures are counted once per visit (ticket 104)", () => {
   test.beforeEach(({}, info) => once(info))
 
   test("tiles that load send nothing", async ({ page }) => {
@@ -113,7 +113,7 @@ test.describe("street-tile failures are counted once per map (ticket 104)", () =
     expect(failures).toEqual([])
   })
 
-  test("an error status: one beacon however many tiles fail, after zooming and a new style too; the map and the list work", async ({
+  test("an error status: one beacon however many tiles fail, after zooming, a new style and another map; the map and the list work", async ({
     page,
   }) => {
     const failures = tileBeacons(page)
@@ -136,14 +136,23 @@ test.describe("street-tile failures are counted once per map (ticket 104)", () =
     await page.waitForTimeout(1_000)
     expect(failures).toHaveLength(1)
     await expect(page.locator(".atlas-map")).toHaveAttribute("data-state", "ready")
-    await expect(
-      page.getByRole("link", { name: "View profile of Demo Print House 01" }),
-    ).toBeVisible()
+    // Another map in the same visit (the profile's, by a link: no reload), its tiles failing too: still one.
+    const shown = answered.length
+    await page.getByRole("link", { name: "View profile of Demo Print House 01" }).click()
+    await expect(page).toHaveURL(/\/shops\/demo-print-house-01/)
+    await expect.poll(() => answered.length).toBeGreaterThan(shown)
+    await page.waitForTimeout(1_000)
+    expect(failures).toHaveLength(1)
   })
 
   test("tiles the map no longer needs are cancelled, not counted", async ({ page }) => {
     const failures = tileBeacons(page)
     const held: Route[] = []
+    let cancelled = 0
+    page.on("requestfailed", (request) => {
+      if (isTile(request.url()) && /ABORTED|cancel/i.test(request.failure()?.errorText ?? ""))
+        cancelled++
+    })
     // Every tile waits until released; meanwhile the camera moves on, so the map cancels the ones it no longer needs.
     await tilesAnswer(page, async (route) => void held.push(route))
     await page.goto(STREET_VIEW)
@@ -157,6 +166,7 @@ test.describe("street-tile failures are counted once per map (ticket 104)", () =
         .catch(() => undefined) // cancelled by the page already
     await ready(page)
     await page.waitForTimeout(1_000)
+    expect(cancelled, "tiles the map cancelled").toBeGreaterThan(0)
     expect(failures).toEqual([])
   })
 

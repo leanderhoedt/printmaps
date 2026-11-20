@@ -39,9 +39,9 @@ export async function recordEvent<E extends ActivityEvent>(
  * so a flood of beacons cannot flood the log. The database's daily counts are the record.
  */
 const TILE_REPORT_MS = 60_000
-let tileCounts: Record<string, number> = {}
+let tileCounts: Partial<Record<Dimension<"map_tiles_failed">, number>> = {}
 let tileReportedAt = -Infinity
-export function reportTileFailure(kind: string, now = Date.now()) {
+export function reportTileFailure(kind: Dimension<"map_tiles_failed">, now = Date.now()) {
   tileCounts[kind] = (tileCounts[kind] ?? 0) + 1
   // ponytail: counts after the last line wait for the next failure; a timer would flush them if an alert needs it.
   if (now - tileReportedAt < TILE_REPORT_MS) return
