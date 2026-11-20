@@ -6,18 +6,29 @@ site and street-tile URLs (the tiles are not served here, so the map draws its b
 
 ## Every layout shift while the page loads (`land.mjs`; isMobile, 3× pixels)
 
-| Size | Explore before → after | Landing before → after |
-|---|---|---|
-| 932×430 | 0.392 → **0** | 0.282 → **0** |
-| 844×390 | 0.395 → **0** | 0.333 → **0** |
-| 844×340 | 0.381 → **0** | 0.320 → **0** (cramped: the full map) |
-| 740×360 | 0.786 → **0** | 0.347 → **0** |
-| 667×375 | 0.795 → **0** | 0.350 → **0** |
-| 667×325, 740×304, 568×270 (browser chrome) | 0.71–0.76 → **0** (the full map) | not measured before → **0** (the full map) |
+Before (main), with the demo ribbon:
 
-The same in light and dark (identical values). Before, each page had exactly one shift: the switch from the plain
-layout, which the server drew, to the side panel once the page ran (at 844×390 the shell from y 229 to 77, the map from
-full width below the count to the right of the panel, the search row and Filters into the panel).
+| Size | Explore | Landing |
+|---|---|---|
+| 932×430 | 0.392 | 0.282 |
+| 844×390 | 0.395 | 0.333 |
+| 844×340 | 0.381 | 0.320 (cramped: the full map) |
+| 740×360 | 0.786 | 0.347 |
+| 667×375 | 0.795 | 0.350 |
+| 667×325, 740×304, 568×270 (browser chrome) | 0.71–0.76 (the full map) | not measured |
+
+The same in light and dark. Each page had exactly one shift: the switch from the plain layout, which the server drew, to
+the side panel once the page ran (at 844×390 the shell from y 229 to 77, the map from full width below the count to
+the right of the panel, the search row and Filters into the panel). The spec review (2026-11-20) found two more on the
+first version of the change: "Use my location" (two notes over the list make the head taller, so the page opens the
+full map on taller screens than the shell's height suggests: 0.26–0.30, main 0.64–1.09) and a notched phone's bottom
+safe area (21px: 0.31).
+
+After (the map under the shell), **every case 0.0000**: 240 cases, three pages (`/`, `/explore?place=ghent`, and
+`/explore?bbox=…&near=1`, the "Use my location" view with its two notes), ten sizes (932×430, 844×390, 844×360,
+844×340, 812×320, 740×360, 667×375, 667×325, 740×304, 568×270), light and dark, each with the demo ribbon and with the
+production chrome (`noribbon`: the header only), each with and without a 21px bottom safe area (`inset`). Many of the
+short ones open the full map once the page runs (`cramped=true` in the output): the panel goes, nothing moves.
 
 ## Lighthouse 13.6.0, mobile, default simulated throttling, landscape screen emulation (`lh-pair.sh`)
 
@@ -40,22 +51,26 @@ had TBT around 750 ms and are not used; at normal speed it gave the same results
 in every run). Kept: the first pair of 844×390 (both pages) and of 667×375 Explore, gzipped; every run's start time
 and host load in `lighthouse/runs.txt`; the summary in `lighthouse/summary.txt`.
 
-## What changed (`app/globals.css`, `components/discovery/results-shell.tsx`)
+## What changed (`app/globals.css`, `components/discovery/results-shell.tsx`, `components/discovery/atlas-map.tsx`; D-080)
 
 - The side panel's CSS applies from the first paint whenever scripts run and the shell has a map: the server marks the
-  shell (`data-has-map`), and "scripts run" is that the page has no `noscript > style` (the no-JavaScript layout's,
-  already on both pages): a `<noscript>`'s content is only elements when scripts are off. No inline script, and no
-  dependence on the `scripting` media feature (older Safari has none). Without JavaScript the plain layout stays
-  (`edges.mjs`: grid columns none, the search row in flow).
-- What the page measures, CSS now knows first: the shell's height from what sits above it (the header, 49px, and the
-  demo ribbon, fixed at 28px in landscape: `--chrome-h`); the panel's top from the search row (64px; on the landing
-  68px plus the compact headline's two lines, `2.24 × min(--fs-h3, 2.3vw)`, as measured at 568–932px: 97–113px).
-- The cramped rule (D-031 refinement 10) by a container query on the shell's height, measured with `cramp.mjs`:
-  Explore opens the full map below a 256px shell at every width (the map's 150px), the landing below
-  `229.6px + 2.24 × min(--fs-h3, 2.3vw)` (its first card under the headline; 258–274px at 568–932px wide).
+  shell (`data-has-map`), and "scripts run" is that the page's main has no `noscript > style` (the no-JavaScript
+  layout's, on both pages): a `<noscript>`'s content is elements only when scripts are off. No inline script, and no
+  dependence on the `scripting` media feature, which Safari before 17 lacks. Without JavaScript the plain layout stays
+  (`landscape.spec.ts` checks it; `edges.mjs`).
+- **The map lies under the whole shell and the panel over its left side** (after the spec review of 2026-11-20; the
+  first version moved the map beside the panel and guessed the page's decisions from the shell's height). The map
+  frames its markers beside the panel (`--map-cover-left`, which the desktop landing already used) and recomputes
+  that when the view changes. So a change of view (the panel, the full map, the list) shows or hides the panel and
+  never moves the map: whatever the page decides after it runs (a taller head, safe-area insets, the landing's
+  headline, a List view kept in the session), nothing moves. The look of D-031 is unchanged.
+- What the page measures, CSS knows first: the shell's height from what sits above it (the header, 49px, and in demo
+  builds the ribbon, one 28px line: `--chrome-h`, `--ribbon-h`); the panel's top from the search row (64px; on the
+  landing 68px plus the compact headline's two lines, `2.24 × min(--fs-h3, 2.3vw)`: 97–113px at 568–932px).
+- Below a 256px shell the page always opens the full map (the map's 150px clear: `cramp.mjs` found the limit at every
+  width), so a container query hides the panel there from the first paint; above it the page may still open the full
+  map, which hides the panel and moves nothing.
 - A link naming the list (`view=list`) opens the list from the server, as on portrait phones (ticket 101).
-- The page's own measurements still decide (`data-land`, `data-view`, `data-cramped`, `--shell-h`, `--panel-top`); they
-  now find what is already drawn.
 
 ## Screenshots (`screenshots/`, `shots.mjs`: scripts held back for the first paint, then the page run and the map ready)
 

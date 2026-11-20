@@ -7,6 +7,7 @@ import { expectAccessible, expectNoOverflow, JOURNEY, recordShifts, shiftsSoFar 
 // left and the live map on the right, as the validated prototype. One project per engine runs it (the viewports are set
 // here); screenshots go to docs/review/evidence/34-landscape/ in the evidence run.
 const EXPLORE = "/explore?place=ghent"
+const NEAR_ME = "/explore?bbox=3.65,51.0,3.8,51.1&near=1"
 const SPLIT = [
   [844, 390],
   [667, 375],
@@ -58,10 +59,21 @@ test.describe("landscape side panel", () => {
           await expect(shell(page)).toHaveAttribute("data-land", "")
           await expect(shell(page)).toHaveAttribute("data-view", "both")
           const list = await box(page.locator("[data-shell-list]"))
-          const map = await box(page.locator("[data-shell-map]"))
+          const region = await box(page.locator("[data-shell-map]"))
+          // Ticket 103: the map lies under the whole shell and the panel over its left side; what shows is the rest.
+          const map = {
+            ...region,
+            x: list.x + list.width,
+            width: region.x + region.width - (list.x + list.width),
+          }
           expect(list.width).toBeGreaterThanOrEqual(247)
           expect(list.width).toBeLessThanOrEqual(321)
           expect(map.width / w).toBeGreaterThanOrEqual(0.6)
+          // The panel covers that side: nothing of the map's own controls under it.
+          for (const control of [".maplibregl-ctrl-group", ".maplibregl-ctrl-attrib"])
+            expect((await box(page.locator(control).first())).x, control).toBeGreaterThanOrEqual(
+              map.x,
+            )
           // The search row heads the panel; Filters and the switch sit on the map beside it, clear of the zoom.
           const search = await box(
             page.locator("[data-shell-search] input:not([type=hidden])").first(),
@@ -148,12 +160,25 @@ test.describe("landscape side panel", () => {
         page,
       }) => {
         await recordShifts(page)
-        for (const url of [EXPLORE, "/"]) {
-          await open(page, w, h, url)
-          await page.waitForTimeout(1_000) // a late font or the map's first frame
-          const { sum, moved } = await shiftsSoFar(page)
-          expect(sum, `${url}: ${moved}`).toBeLessThan(0.05)
+        const loads = async (label: string) => {
+          // "Use my location" adds two notes over the list: a taller head, which the page may find too tall.
+          for (const url of [EXPLORE, "/", NEAR_ME]) {
+            await open(page, w, h, url)
+            await page.waitForTimeout(1_000) // a late font or the map's first frame
+            const { sum, moved } = await shiftsSoFar(page)
+            expect(sum, `${label} ${url}: ${moved}`).toBeLessThan(0.05)
+          }
         }
+        await loads("")
+        // A notched phone's bottom safe area (21px), there from the first paint as on the phone.
+        await page.addInitScript(() =>
+          new MutationObserver((_, observer) => {
+            if (!document.documentElement) return
+            document.documentElement.style.setProperty("--inset-b", "21px")
+            observer.disconnect()
+          }).observe(document, { childList: true, subtree: true }),
+        )
+        await loads("with a 21px bottom inset:")
       })
     })
 

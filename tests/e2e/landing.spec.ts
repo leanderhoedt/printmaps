@@ -274,11 +274,12 @@ test(
       const h1 = (await page.getByRole("heading", { level: 1 }).boundingBox())!
       const count = (await page.locator("[data-shell-head] [role=status]").boundingBox())!
       const list = (await page.locator("[data-shell-list]").boundingBox())!
-      const map = (await page.locator("[data-shell-map]").boundingBox())!
+      const region = (await page.locator("[data-shell-map]").boundingBox())!
       expect(search.y + search.height).toBeLessThanOrEqual(h1.y + 1)
       expect(h1.y + h1.height).toBeLessThanOrEqual(count.y + 1)
       expect(h1.x + h1.width).toBeLessThanOrEqual(list.x + list.width + 1)
-      expect(map.width / w).toBeGreaterThanOrEqual(0.6)
+      // Ticket 103: the map lies under the whole shell, the panel over its left side; what shows is the rest.
+      expect((region.x + region.width - (list.x + list.width)) / w).toBeGreaterThanOrEqual(0.6)
       await expectNoOverflow(page)
       await howTitle(page).scrollIntoViewIfNeeded()
       await expect(howTitle(page)).toBeInViewport()

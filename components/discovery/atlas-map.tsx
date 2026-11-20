@@ -328,7 +328,8 @@ export function AtlasMap({
     let map: MapLibreMap
     // The phone shell's sheet at half (results-shell.tsx sets it before the map loads); 0 elsewhere. The shell always
     // has the narrow layout, whatever its width, so the credit never meets the zoom in the switch row. The landscape
-    // panel (ticket 34) sits beside the map, never over it. Measured again on a rotation, the map kept (§3a).
+    // panel (ticket 34) lies over the map's left side (ticket 103: the map never moves when the view changes), which
+    // the cover keeps clear. Measured again on a rotation and when the view changes, the map kept (§3a).
     const shellOf = () => {
       const sheet = parseFloat(getComputedStyle(root).getPropertyValue(SHEET_HALF)) || 0
       const land = root.closest("[data-land]") !== null
@@ -484,8 +485,15 @@ export function AtlasMap({
       })
     }
     window.addEventListener("resize", onResize)
+    // Ticket 103: a landscape view change (the panel shown or hidden) or the page taking the panel over changes the
+    // cover over the map, not the map's size, so no resize tells the map.
+    const shellEl = root.closest(".results-shell")
+    const viewChange = new MutationObserver(onResize)
+    if (shellEl)
+      viewChange.observe(shellEl, { attributes: true, attributeFilter: ["data-view", "data-land"] })
 
     return () => {
+      viewChange.disconnect()
       abort.abort()
       scheme.removeEventListener("change", repaint)
       window.removeEventListener("popstate", onTraverse)

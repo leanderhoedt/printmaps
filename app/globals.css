@@ -825,7 +825,7 @@ body:has([data-slot="dialog-content"][data-state="open"])
       padding-block: 0;
       /* The search row's height until the page measures it (`--band-top`, `--panel-top`): its padding and the input;
          on the landing the compact headline's two lines below them (t-h1-land: min(--fs-h3, 2.3vw) at a 1.12
-         line-height, 4px above). The cramped container queries below repeat it with --fs-h3's value. */
+         line-height, 4px above). */
       --search-h: 64px;
       &.landing-main {
         --search-h: calc(68px + 2.24 * min(var(--fs-h3), 2.3vw));
@@ -907,6 +907,18 @@ body:has([data-slot="dialog-content"][data-state="open"])
     .results-shell[data-has-map] [data-sheet] {
       display: contents;
     }
+    /* Ticket 103: the map lies under the whole shell and the panel over its left side, so changing views shows or hides
+       the panel and never moves the map (no layout shift, whatever the page then decides); the map frames its markers
+       beside the panel (`--map-cover-left`, read by atlas-map.tsx). */
+    .results-shell[data-has-map] :is([data-shell-head], [data-shell-list]) {
+      position: relative;
+      z-index: 1;
+      background: var(--background);
+    }
+    .results-shell[data-has-map]:is([data-view="both"], :not([data-view], [data-list-link]))
+      .atlas-map {
+      --map-cover-left: var(--panel-col);
+    }
     .results-shell[data-has-map] [data-shell-head] {
       grid-area: head;
       padding: calc(var(--panel-top, var(--search-h)) + 4px) 8px 4px calc(12px + var(--inset-l));
@@ -921,8 +933,10 @@ body:has([data-slot="dialog-content"][data-state="open"])
       border-right: var(--bw-hair) solid var(--line);
     }
     .results-shell[data-has-map] [data-shell-map] {
-      grid-area: map;
+      grid-column: 1 / -1;
+      grid-row: 1 / -1;
       position: relative;
+      z-index: 0; /* the map's own layers stay under the panel */
       top: auto;
       height: auto;
       align-self: stretch; /* from lg the map region starts at the top (lg:self-start): here it fills the row */
@@ -1000,32 +1014,12 @@ body:has([data-slot="dialog-content"][data-state="open"])
       visibility: visible;
     }
     /* Cramped (D-031 refinement 10): the page opens the full map when the map would keep less than 150px clear (a
-       shell under 256px: results-shell.tsx fitLand, 150 + the switch's 54, a marker's 28, the credit's 20 and 4) or, on
-       the landing, when the panel cannot show the first card below the headline. Until the page has measured it
-       (`data-view`), the same from the shell's height: the map over both columns, the panel hidden as in Map.
-       Safe-area insets and a wrapped credit are left to the page's measurement. */
+       shell under 256px: results-shell.tsx fitLand, 150 + the switch's 54, a marker's 28, the credit's 20 and 4) or
+       when the panel cannot show the first card. Below 256px the page always opens it, so the panel is hidden from the
+       first paint there; above, a taller head, the safe-area insets or the landing's headline may still make the page
+       open it, which hides the panel and moves nothing (the map is under the whole shell). */
     @container shell (height < 256px) {
       .results-shell[data-has-map]:not([data-view], [data-list-link]) {
-        & [data-shell-map] {
-          grid-column: 1 / -1;
-        }
-        & :is([data-shell-head], [data-shell-list]) {
-          overflow: hidden;
-          clip-path: inset(50%);
-          visibility: hidden;
-        }
-        & [data-shell-head] [role="status"] {
-          visibility: visible;
-        }
-      }
-    }
-    /* The landing: its search row and headline (--search-h, with --fs-h3's value: a query cannot read a variable)
-       and 161.6px for the count and the first card, the page's own rule as measured at 568–932px (cramp.mjs). */
-    @container shell (height < calc(229.6px + 2.24 * min(clamp(20px, 1.8vw, 26px), 2.3vw))) {
-      &.landing-main .results-shell[data-has-map]:not([data-view]) {
-        & [data-shell-map] {
-          grid-column: 1 / -1;
-        }
         & :is([data-shell-head], [data-shell-list]) {
           overflow: hidden;
           clip-path: inset(50%);
