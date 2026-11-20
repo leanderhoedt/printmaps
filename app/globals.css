@@ -40,6 +40,14 @@
   }
 }
 @custom-variant land (@media (orientation: landscape) and (max-height: 500px));
+/* The width of a panel lying over the map's left side, read by atlas-map.tsx as pixels (framing, popovers, markers
+   under it). Registered as a length so its computed value is one: the landscape panel sets it from a calc() (ticket
+   103), which an unregistered property would hand over as text. */
+@property --map-cover-left {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
 /* Ticket 101: the browser runs scripts (true before the page has run them). What the page shows once it runs is laid out
    from the first paint, so nothing moves when it does; without scripts the `<noscript>` layout stays. */
 @custom-variant scripted (@media (scripting: enabled));
@@ -578,6 +586,10 @@ body:has([data-slot="dialog-content"][data-state="open"])
     right: 0;
     left: auto;
   }
+}
+/* Ticket 103: markers and clusters under a panel lying over the map step aside (atlas-map.tsx underPanel). */
+.atlas-map [data-under-panel] {
+  visibility: hidden;
 }
 .atlas-map[data-state="loading"] .maplibregl-ctrl-attrib {
   visibility: hidden;

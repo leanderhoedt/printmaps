@@ -889,15 +889,38 @@ export function AtlasMap({
     for (const type of ["mouseover", "focusin"]) document.addEventListener(type, over)
     for (const type of ["mouseout", "focusout"]) document.addEventListener(type, out)
 
+    // Ticket 103: a panel lying over the map (the landscape panel, the landing's In this view) hides what is under it,
+    // so the markers and clusters there step aside: neither a pointer nor the keyboard reaches a button no one can see
+    // (WCAG 2.4.11, 2.5.8). They are outside the view the map counts too (the cover is in its padding).
+    const underPanel = () => {
+      const left = root.getBoundingClientRect().left
+      const edge = left + (parseFloat(getComputedStyle(root).getPropertyValue(COVER_LEFT)) || 0)
+      for (const el of root.querySelectorAll<HTMLElement>(".map-marker, .map-cluster"))
+        el.toggleAttribute(
+          "data-under-panel",
+          edge > left && el.getBoundingClientRect().left < edge,
+        )
+    }
+    const panelChange = new MutationObserver(underPanel)
+    const shellEl = root.closest(".results-shell")
+    if (shellEl)
+      panelChange.observe(shellEl, {
+        attributes: true,
+        attributeFilter: ["data-view", "data-land"],
+      })
+
     const onMapClick = () => select(null, "map")
     const onZoomEnd = () => {
       relayout()
+      underPanel()
       cover()
     }
     map.on("click", onMapClick)
     map.on("zoomend", onZoomEnd)
     map.on("resize", relayout)
     map.on("moveend", cover)
+    map.on("move", underPanel)
+    underPanel()
 
     return () => {
       const active = document.activeElement
@@ -917,6 +940,8 @@ export function AtlasMap({
       map.off("zoomend", onZoomEnd)
       map.off("resize", relayout)
       map.off("moveend", cover)
+      map.off("move", underPanel)
+      panelChange.disconnect()
       for (const type of ["mouseover", "focusin"]) document.removeEventListener(type, over)
       for (const type of ["mouseout", "focusout"]) document.removeEventListener(type, out)
       root.removeEventListener("keydown", onKey)
