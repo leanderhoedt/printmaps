@@ -96,6 +96,10 @@ describe("a caught error in a report", () => {
       event: "scope_counts_failed",
       error: new Error("Scope counts failed: timeout exceeded when trying to connect"),
     })
+    report({
+      event: "search_failed",
+      error: new Error("Search failed: Connection terminated due to connection timeout"),
+    })
     spy.mockRestore()
     expect(JSON.parse(lines[0]!)).toMatchObject({
       event: "owner_proposal_not_saved",
@@ -110,6 +114,7 @@ describe("a caught error in a report", () => {
       timeoutStage: "statement",
       errorCode: null,
     })
-    expect(JSON.parse(lines[2]!)).toMatchObject({ errorKind: "timeout", timeoutStage: "connect" })
+    expect(JSON.parse(lines[2]!)).toMatchObject({ errorKind: "timeout", timeoutStage: "pool" })
+    expect(JSON.parse(lines[3]!)).toMatchObject({ errorKind: "timeout", timeoutStage: "connect" })
   })
 })
