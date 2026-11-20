@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest"
 // it so: any way of turning a string into markup or code fails here, except the three JSON-LD blocks, whose JSON is
 // escaped by jsonLdScript (lib/shops/json-ld.ts). A new sink needs a security review and an entry in that record.
 const SINK =
-  /dangerouslySetInnerHTML|\.innerHTML\b|\.outerHTML\b|insertAdjacentHTML|document\.write|new Function\(|\beval\(|createContextualFragment/
+  /dangerouslySetInnerHTML|\.innerHTML\b|\.outerHTML\b|insertAdjacentHTML|document\.write|new Function\(|\beval\(|createContextualFragment|setHTMLUnsafe|\bsrcdoc\b|DOMParser|createElement\(\s*["'`]script/
 const ALLOWED = /dangerouslySetInnerHTML=\{\{ __html: jsonLdScript\(/
 
 const sinksIn = (text: string) =>
@@ -26,6 +26,7 @@ const files = (dir: string): string[] =>
 describe("no HTML from data", () => {
   it("finds a sink when there is one", () => {
     expect(sinksIn("el.innerHTML = name")).toHaveLength(1)
+    expect(sinksIn('const s = document.createElement("script")')).toHaveLength(1)
     expect(sinksIn("<div dangerouslySetInnerHTML={{ __html: text }} />")).toHaveLength(1)
     expect(sinksIn("<script dangerouslySetInnerHTML={{ __html: jsonLdScript(data) }} />")).toEqual(
       [],
@@ -33,11 +34,13 @@ describe("no HTML from data", () => {
   })
 
   it("the app, its components and libraries write no HTML from data but escaped JSON-LD", () => {
-    const found = ["app", "components", "lib"]
-      .flatMap((dir) => files(dir))
-      .flatMap((file) =>
-        sinksIn(readFileSync(file, "utf8")).map((line) => `${file}: ${line.trim()}`),
-      )
+    const found = [
+      ...["app", "components", "lib"].flatMap((dir) => files(dir)),
+      "proxy.ts",
+      "instrumentation.ts",
+    ].flatMap((file) =>
+      sinksIn(readFileSync(file, "utf8")).map((line) => `${file}: ${line.trim()}`),
+    )
     expect(found).toEqual([])
   })
 })
