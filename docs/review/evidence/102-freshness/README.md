@@ -57,7 +57,8 @@ after an editor's check), `owner-publishing.spec.ts:64` (the owner's confirmatio
 
 The full logs stayed in the session's scratch space; the counts above are copied from them, and `cache-log-excerpt.txt` keeps the lines that name the stale layer. The −1.5 s value was chosen to match run 1 (−3 s fails the capability test one step earlier), so it shows that a small shift is enough, not what the shift in run 1 was.
 
-**Was run 1 a clock shift?** Most likely, not proven. A wall clock about 1.5 s behind the monotonic clock reproduces
+**Was run 1 a clock shift?** The best-supported explanation (accepted as such by the owner, O-1 of 2026-11-19), not
+confirmed. A wall clock about 1.5 s behind the monotonic clock reproduces
 run 1 exactly (the same three tests, the same three assertions, and the first change of each still showing). The
 natural drift of a Node process on this Mac is small: `clock-drift.mjs` measured −1.1 ms at start and +3.9 ms after
 22 minutes. So run 1 needs a correction of the system clock by a second or more during the run. macOS kept no log of
@@ -120,3 +121,12 @@ this: the committed row is the reference, and the layer was identified with the 
 > invalidation is delayed by d. Reproduce: preload `Date.now = () => realNow() - 2000` into `next start`, cache a
 > function with `cacheTag("t")`, render it, call `updateTag("t")` in an action within 2 s, render again: the old entry is
 > served. Expected: one clock for entries and expirations (or separate manifests per cache).
+
+## The owner's ruling (O-1, 2026-11-19)
+
+Accepted with a qualification. **Confirmed:** the original failure was reproducible; shifting the clock reproduced the
+stale profile; in that condition the old cache served data after the invalidation; reading the committed database state
+removed the reproduced failures. **Not confirmed:** the event that caused the clock difference in the original run.
+D-078 accepted (+1.1 ms per profile); no caching layer is added to these profiles without an equal correctness
+guarantee. The cache layers checked at closing (CDN, server, previews, the browser's router, with the Back and Forward
+residual): ticket 102's last comment.

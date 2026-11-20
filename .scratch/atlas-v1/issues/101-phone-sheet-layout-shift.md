@@ -1,8 +1,7 @@
 # 101: The phone results sheet moves after load (CLS 0.735 on Explore)
 
 **Priority:** P1 · **Milestone:** E · Launch readiness · **Size:** S
-**Status:** ready-for-human
-**Open:** fixed and landed (main `ecf07edc`); the owner's review of D-079 (O-3), which amends docs/02 rule 9.
+**Status:** done
 **Blocked by:** none
 **Why P1:** a measured miss of ticket 65's targets on phones (CLS ≤ 0.1, LCP ≤ 2.5 s); the page works, but its content jumps once after load. Treated as launch-blocking by the owner (2026-11-19); fixed on main `ecf07edc` (the owner reviews D-079, O-3).
 **Sources:** ticket 65 (Lighthouse, `docs/review/evidence/65-lighthouse/LIGHTHOUSE-2026-11-18.md`) · COMPONENT-STATES §3a (the phone shells) · ticket 28 (results sheet)
@@ -50,3 +49,7 @@
   phone-shell (with its layout-shift test), landing and landscape specs passed at every project that runs them, in all seven runs. Runs
   1, 2, 5, 6 and 7 passed whole; runs 3 and 4 had failures elsewhere, after database stalls (STATUS
   2026-11-19).
+- **Closed (Claude, 2026-11-20), after the owner's O-3 of 2026-11-19:** D-079 approved (docs/02 rule 9's note now says
+  so), on conditions. The phone shells' look, with their search row, is for a person to judge: `landing.spec.ts` takes screenshots light and dark and the evidence run keeps them; no test compares them. Held by tests at 360 and 390, light and dark, in every full run: the button's name,
+  its sheet's keyboard use (Escape) and axe (`filters.spec.ts` "phones"); no jump when the page runs
+  (`phone-shell.spec.ts` "load without moving", sum under 0.05). Landscape phones: ticket 103.

@@ -6,6 +6,7 @@ for (const tag of ["before", "after"])
   for (const size of ["844x390", "667x375", "844x340"])
     for (const name of ["landing", "explore"]) {
       const files = readdirSync(dir).filter((f) => f.startsWith(`${tag}-${size}-${name}-`) && f.endsWith(".json"))
+      if (!files.length) continue // a series with one build only (the final tree)
       const runs = files.map((f) => JSON.parse(readFileSync(`${dir}/${f}`, "utf8")))
       const v = (r, id) => r.audits[id]?.numericValue
       const rows = runs.map((r) => ({ perf: Math.round(r.categories.performance.score * 100), lcp: v(r, "largest-contentful-paint"), cls: v(r, "cumulative-layout-shift"), tbt: v(r, "total-blocking-time"), err: r.runtimeError?.code, warn: r.runWarnings?.length ?? 0, vp: `${r.configSettings.screenEmulation.width}x${r.configSettings.screenEmulation.height}`, time: r.fetchTime.slice(11, 19) }))

@@ -34,3 +34,6 @@
 - **2026-11-19 (Claude):** the phone Lighthouse misses are fixed for portrait (ticket 101: Explore CLS 0.735 → 0,
   performance 77 → 100; landing CLS 0.198 → 0, 91 → 100; LCP 0.92 s and 1.06 s). Landscape phones still shift when the
   page runs: ticket 103 (P0). Still blocked by 62.
+- **2026-11-20 (Claude):** landscape phones fixed (ticket 103: CLS 0 at 568–932px, light and dark, with and without
+  a bottom safe area; Lighthouse landscape 99–100, medians 100). The J6 audit now checks each route's data, not only its status, and a
+  failed backend shows the accessible error page (owner's section 11). Still blocked by 62; real devices are 67's.

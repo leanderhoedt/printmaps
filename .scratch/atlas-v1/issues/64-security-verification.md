@@ -40,3 +40,10 @@
   kept by content (never stale), the image routes added to LAUNCH-CHECKLIST J; N-4 closed (advisory withdrawn, audit
   exit 0). Decisions left: `OWNER-DECISIONS-2026-11-19.md` O-4 to O-6. Ticket 102 (this ticket's second criterion) is
   fixed on main `c3701bf4`; the final full E2E is recorded in STATUS.
+- **2026-11-20 (Claude), the owner's rulings of 2026-11-19:** O-4 not approved: the bounded risk recommendation for
+  the owner's explicit decision before public launch, with the effective policy and the threat model, is
+  `docs/review/CSP-RISK-2026-11-20.md` (open); a unit guard keeps the code free of HTML from data
+  (`tests/unit/html-sinks.test.ts`). O-5 and O-6 conditions met where the code can meet them
+  (`docs/review/SECURITY-O5-O6-2026-11-20.md`: images drawn per request are bounded per server process, strictly per module instance); the hosted rate
+  rules stay pending (LAUNCH-CHECKLIST J). Ticket 102 closed. Every e2e test now also fails on an error page (owner's
+  section 11).

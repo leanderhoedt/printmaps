@@ -1,7 +1,6 @@
 # Ticket 103: landscape phones moved when the page started running; measured before and after
 
-Claude, 2026-11-19 and 20. Production builds of main `4f52e11c` (before, served on :3301 from a `git archive` copy) and
-of lane `t103-landscape-first-paint` (after, :3300), `next start`, the labelled demo data, the e2e configuration's
+Claude, 2026-11-19 and 20. Production builds of main `4f52e11c` (before, served on :3301 from a `git archive` copy) and of lane `t103-landscape-first-paint` (after, :3300; the tables below were measured on the lane before its last four commits), then again on the final tree (main `a16211a5` with lane `t104-caveat-once-per-visit`, "On the final tree" below), `next start`, the labelled demo data, the e2e configuration's
 site and street-tile URLs (the tiles are not served here, so the map draws its base sheet in both). Google Chrome.
 
 ## Every layout shift while the page loads (`land.mjs`; isMobile, 3× pixels)
@@ -29,6 +28,20 @@ After (the map under the shell), **every case 0.0000**: 240 cases, three pages (
 844×340, 812×320, 740×360, 667×375, 667×325, 740×304, 568×270), light and dark, each with the demo ribbon and with the
 production chrome (`noribbon`: the header only), each with and without a 21px bottom safe area (`inset`). Many of the
 short ones open the full map once the page runs (`cramped=true` in the output): the panel goes, nothing moves.
+
+## On the final tree (2026-11-20, 11:58–12:16 UTC, `final-tree/`)
+
+The lane's last four commits (`1978d125`, `f32e1d7c`, `c3d37c35`, `5fb6b398`: the loading credit, the failure note,
+the cover reaching the map as a registered length, markers under the panel on landscape only) came after the tables
+here, so both measurements ran again on the production build of the final tree (main `a16211a5` with lane
+`t104-caveat-once-per-visit`, the build of that run's e2e), host load 4–11:
+
+- `land.mjs`, the same 240 cases (ten sizes, three pages, light and dark, demo and production chrome, with and without
+  the 21px inset): **every case 0.0000**, no layout shift at all (`final-tree/land-*.txt`; 132 of them open the full
+  map once the page runs, which moves nothing).
+- Lighthouse, three runs per page and size at 844×390, 667×375 and 844×340 (only the final build; CPU benchmark
+  4,276–4,536): **performance 100 in all 18 runs, CLS 0.000**, LCP 1.06 s (landing) and 0.91–0.92 s (Explore), TBT
+  51–56 ms (`final-tree/lighthouse-summary.txt`, `final-tree/runs.txt`).
 
 ## Lighthouse 13.6.0, mobile, default simulated throttling, landscape screen emulation (`lh-pair.sh`)
 
@@ -85,7 +98,7 @@ the page finds its head too tall, the map where it was).
 |---|---|---|
 | A notice above the panel (a malformed link: 0.017; an unknown place: 0.023) | under 0.03 | The notice's height is known only once drawn; the panel's head moves down by it once. Its text is never clipped to avoid this. |
 | A list link on a cramped screen (667×325) | 0.057 | The compact cards of a cramped screen apply when the page has measured it. |
-| A **List view kept only in the session**, on a full load of a link without `view=list` | **0.30** (844×390); 0 at 667×325 | Only the browser knows it (the atlas sets no cookie); the page opens at both views, then widens the list over the map. The page keeps the view in its link, so a reload or Back opens it from the server without a shift; the case is a new full load in a tab that chose List before. Above the 0.1 target: recorded for the owner. |
+| A **List view kept only in the session**, on a full load of a link without `view=list` | **0.30** (844×390); 0 at 667×325 | Only the browser knows it (the atlas sets no cookie); the page opens at both views, then widens the list over the map. The page keeps the view in its link, so a reload or Back opens it from the server without a shift; the case is a new full load in a tab that chose List before. Above the 0.1 target: the owner's decision R-103 (`docs/review/OWNER-DECISIONS-2026-11-19.md`). |
 | The page opening the full map on a screen above 256px (a taller head, a safe-area inset, the landing's headline) | 0 | The panel goes, the map stays: a visible change before the page has run, not a layout shift (screenshot `after-near-me-…`). |
 | Safari 15.4–16 (`:has()` but no `scripting` media feature) | one shift of the filter controls | The panel is drawn from the first paint; the phone filter controls (ticket 101, D-079) wait for the `scripting` feature or the page. |
 | A browser without `:has()` (Safari before 15.4, Chrome before 105, Firefox before 121) | none | It keeps the plain layout (before: a partly applied panel, which also used `:has()`). |

@@ -472,9 +472,9 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 95 | CSV import: possible duplicates within one file | D | S | done | 57 |
 | 98 | Claim evidence: malware scan and safe handling of PDFs (release blocker) | D | M | done | 53 |
 | 99 | The R2 storage adapter, verified locally (hosted gate apart) | C | M | ready-for-human | 54 |
-| 102 | A profile can keep showing the first of two quick changes (found by the final regression) | E | M | ready-for-human | — |
-| 103 | The landscape side panel moves when the page starts running (CLS 0.33–0.79 on landscape phones) | E | M | ready-for-agent | — |
-| 104 | Count the browser's street-tile failures as a daily signal | E | S | ready-for-agent | — |
+| 102 | A profile can keep showing the first of two quick changes (found by the final regression) | E | M | done | — |
+| 103 | The landscape side panel moves when the page starts running (CLS 0.33–0.79 on landscape phones) | E | M | done | — |
+| 104 | Count the browser's street-tile failures as a daily signal | E | S | done | — |
 <!-- /generated -->
 
 ### P1
@@ -486,7 +486,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 96 | Landing map and "In this view" past 50 published shops | B | S | needs-triage | — |
 | 97 | At 844×340 a first wheel over the side panel can scroll the page (dark theme) | B | S | ready-for-human | — |
 | 100 | PDF claim evidence through a normaliser in the isolated scanner | D | M | needs-triage | 98 |
-| 101 | The phone results sheet moves after load (CLS 0.735 on Explore) | E | S | ready-for-human | — |
+| 101 | The phone results sheet moves after load (CLS 0.735 on Explore) | E | S | done | — |
 | 105 | Signed out, the claim's evidence step was an empty page without JavaScript | E | S | done | — |
 <!-- /generated -->
 

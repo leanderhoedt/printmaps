@@ -1,0 +1,24 @@
+start 11:58:52 load 10.90 8.97 9.81
+land plain done 12:02:32 load 10.66 9.29 9.71
+land noribbon done 12:06:12 load 8.69 9.27 9.63
+land inset done 12:09:53 load 6.47 8.13 9.07
+land inset,noribbon done 12:13:32 load 4.31 6.27 8.06
+lh 844x390 landing 1 12:13:32 load 4.31 6.27 8.06
+lh 844x390 landing 2 12:13:43 load 4.93 6.34 8.06
+lh 844x390 landing 3 12:13:53 load 5.17 6.32 8.02
+lh 844x390 explore 1 12:14:04 load 4.84 6.21 7.97
+lh 844x390 explore 2 12:14:14 load 4.63 6.12 7.91
+lh 844x390 explore 3 12:14:24 load 4.53 6.05 7.87
+lh 667x375 landing 1 12:14:35 load 4.38 5.97 7.81
+lh 667x375 landing 2 12:14:45 load 4.31 5.90 7.77
+lh 667x375 landing 3 12:14:55 load 4.34 5.86 7.73
+lh 667x375 explore 1 12:15:06 load 4.28 5.79 7.69
+lh 667x375 explore 2 12:15:16 load 5.13 5.93 7.71
+lh 667x375 explore 3 12:15:27 load 5.24 5.93 7.69
+lh 844x340 landing 1 12:15:37 load 5.44 5.95 7.68
+lh 844x340 landing 2 12:15:47 load 5.52 5.95 7.66
+lh 844x340 landing 3 12:15:58 load 5.59 5.95 7.64
+lh 844x340 explore 1 12:16:08 load 5.94 6.02 7.64
+lh 844x340 explore 2 12:16:18 load 5.64 5.95 7.60
+lh 844x340 explore 3 12:16:29 load 5.62 5.94 7.56
+end 12:16:39

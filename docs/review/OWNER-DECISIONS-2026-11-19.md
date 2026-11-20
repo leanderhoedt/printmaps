@@ -21,3 +21,24 @@ is `STAGING-DECISIONS-2026-11-19.md`.
 
 New launch blockers, work rather than decisions: ticket 103 (P0, landscape phones still shift when the page runs) and
 ticket 104 (P0, the browser's tile failures counted, N-5).
+
+## The owner's rulings (second instruction of 2026-11-19), and what is still open
+
+| # | Ruling | Now |
+|---|---|---|
+| O-1 | Accepted with a qualification: confirmed what was reproduced, not the original event that shifted the clock | Ticket 102 closed; D-078 and the evidence say so |
+| O-2 | Settled by O-1 ("I accept D-078") | D-078 accepted; no caching layer on profiles without an equal guarantee |
+| O-3 | **Approved**, on conditions (the Printed Atlas look, the compact search row, an accessible button, no jump, light and dark) | D-079 and docs/02 rule 9 say so; ticket 101 closed |
+| O-4 | **Not approved**; a bounded risk recommendation asked for | `CSP-RISK-2026-11-20.md`: **open, for the owner's explicit decision before public launch** |
+| O-5 | Conditionally approved | `SECURITY-O5-O6-2026-11-20.md`: conditions met; the hosted rate rule on staging pending |
+| O-6 | Conditionally approved; protection asked for | Bounded drawing per server process, strictly per module instance (`SECURITY-O5-O6-2026-11-20.md`); the hosted per-IP rule pending |
+| O-7 | Staging blocked until ticket 103 is fixed (and 104 done) | Both on main (`a16211a5`); the final regression and ticket 103's measurements on that tree: STATUS 2026-11-20; staging still needs the explicit authorisation and the accounts of `STAGING-DECISIONS-2026-11-20.md` |
+
+**R-103 (new, 2026-11-20, for the owner's decision; not accepted on the owner's behalf).** One case stays above ticket
+103's 0.1 target. A List view kept only in the tab's session, on a new full load of a link without `view=list`,
+shifts 0.30 at 844×390 (0 at 667×325): the server draws both sides, then the page widens the list over the map.
+Reload, Back and any link with `view=list` open from the server without a shift; the representative matrix (240
+cases) is 0. Options: (a) accept it as a bounded residual; (b) on a full load, follow the link and drop the session's
+view (one condition in `components/discovery/results-shell.tsx`; the session's view then holds across client
+navigation only); (c) a cookie so the server draws the view (the atlas sets no cookie today: an ADR). Claude
+recommends (b); it changes an existing behaviour, so it waits for the owner.

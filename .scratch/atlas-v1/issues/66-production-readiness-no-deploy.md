@@ -56,3 +56,7 @@
   requests and status codes, an uptime check, latency, the tested fallback, the browser's failures), the last to be
   counted per day by ticket 104. The staging dependencies, costs and cost controls: `docs/review/STAGING-DECISIONS-2026-11-19.md`.
   Builds now start without Turbopack's cache (a cached build had served stale CSS twice).
+- **2026-11-20 (Claude):** ticket 104 counts the browser's tile failures (the RUNBOOK's Tiles row says what to verify
+  on the hosted Worker); database timeouts now say which kind they were and how full the pool was (owner's section
+  12); the staging pack corrected to the existing Neon project's branch and Vercel's plan terms:
+  `docs/review/STAGING-DECISIONS-2026-11-20.md` (nothing provisioned). Hosted checks A–J still pending.

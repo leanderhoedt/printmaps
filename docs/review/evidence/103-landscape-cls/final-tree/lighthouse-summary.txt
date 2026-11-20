@@ -1,0 +1,6 @@
+after  844x390 landing perf 100/100/100 (med 100) | LCP 1.06 s | CLS 0.000/0.000/0.000 | TBT 56 ms | vp 844x390 | errors -,-,- warnings 0,0,0 | at 12:13:35,12:13:45,12:13:56 | LCP el "undefined"
+after  844x390 explore perf 100/100/100 (med 100) | LCP 0.92 s | CLS 0.000/0.000/0.000 | TBT 51 ms | vp 844x390 | errors -,-,- warnings 0,0,0 | at 12:14:06,12:14:16,12:14:26 | LCP el "undefined"
+after  667x375 landing perf 100/100/100 (med 100) | LCP 1.06 s | CLS 0.000/0.000/0.000 | TBT 55 ms | vp 667x375 | errors -,-,- warnings 0,0,0 | at 12:14:37,12:14:47,12:14:58 | LCP el "undefined"
+after  667x375 explore perf 100/100/100 (med 100) | LCP 0.92 s | CLS 0.000/0.000/0.000 | TBT 54 ms | vp 667x375 | errors -,-,- warnings 0,0,0 | at 12:15:08,12:15:18,12:15:29 | LCP el "undefined"
+after  844x340 landing perf 100/100/100 (med 100) | LCP 1.06 s | CLS 0.000/0.000/0.000 | TBT 55 ms | vp 844x340 | errors -,-,- warnings 0,0,0 | at 12:15:39,12:15:49,12:16:00 | LCP el "undefined"
+after  844x340 explore perf 100/100/100 (med 100) | LCP 0.91 s | CLS 0.000/0.000/0.000 | TBT 56 ms | vp 844x340 | errors -,-,- warnings 0,0,0 | at 12:16:10,12:16:20,12:16:31 | LCP el "undefined"

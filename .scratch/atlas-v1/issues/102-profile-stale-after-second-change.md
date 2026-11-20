@@ -1,8 +1,7 @@
 # 102: A profile can keep showing the first of two quick changes (found by the final regression)
 
 **Priority:** P0 · **Milestone:** E · Launch readiness · **Size:** M
-**Status:** ready-for-human
-**Open:** fixed and landed (main `c3701bf4`, in `ecf07edc`); the owner's acceptance of the cause criterion (O-1).
+**Status:** done
 **Blocked by:** none
 **Why P0:** FR-048 ("stale caches do not expose suppressed records") and the privacy promise: if the second change were an erasure of a personal detail, a stale profile would keep showing it. Until the cause is known, a release cannot rely on profile freshness after back-to-back changes.
 **Sources:** the full E2E of 2026-11-18 on main `db727d30` (STATUS 2026-11-18, LANE-LOG) · ADR-0007 (invalidation with `updateTag`) · FR-048 · ticket 31, 47 (corrections, erasures)
@@ -24,12 +23,11 @@
 
 ## Acceptance criteria
 The owner's list of 2026-11-19 ("Ticket 102 may close only when: …"), then this ticket's own.
-- [ ] **The cause is established with evidence. For the owner:** the mechanism is shown and reproduced (Next.js
-  16.4.5's `"use cache"` handler checks entry times on the monotonic clock against tag expirations its file-system cache
-  writes with `Date.now`; the cache's own log shows the stale entry served after the invalidation; a wall clock 1.5 s
-  behind reproduces run 1's three failures at its three assertions). What triggered it in run 1 is not shown: it needs a
-  clock correction of about a second or more, and the natural drift measured here is 4 ms in 22 minutes. The fix
-  removes the layer either way. `docs/review/evidence/102-freshness/README.md`.
+- [x] **The cause is established with evidence** (owner O-1, 2026-11-19: accepted with this qualification).
+  **Confirmed:** the original failure was reproducible (run 1's three tests at its three assertions); shifting the wall
+  clock reproduced the stale profile; in that condition the old `"use cache"` entry was served after the invalidation
+  (the cache's own log); reading the committed database state removed the reproduced failures. **Not confirmed:** the
+  event that put the clocks apart in the original run; it is not claimed. `docs/review/evidence/102-freshness/README.md`.
 - [x] A focused regression fails before the fix and passes after it: the publishing project on the shifted server, 6
   of 14 failed before and 18 of 18 passed after (with the new spec); the three tests of run 1 at −1.5 s, 3 failed
   before and 3 passed after; the new tests on the old loader (Comments).
@@ -50,8 +48,8 @@ The owner's list of 2026-11-19 ("Ticket 102 may close only when: …"), then thi
 - The full E2E; standard gates (spec.md §6), two-axis `/code-review`.
 
 ## Definition of done
-- [ ] Every acceptance criterion checked, with the evidence linked under `## Comments`.
-- [ ] spec.md §6 definition of done met.
+- [x] Every acceptance criterion checked, with the evidence linked under `## Comments`.
+- [x] spec.md §6 definition of done met.
 
 ## Comments
 - **Run 2 (Claude, 2026-11-19 09:07–09:36 UTC), same tree, `NEXT_PRIVATE_DEBUG_CACHE=1`:** 1,673 passed, 0 failed; the publishing project passed. The cache's debug lines were not captured: Playwright's `webServer` drops the server's stdout by default (set `stdout: 'pipe'` for the next diagnostic run). So the failure is intermittent: 3 of the publishing project's second-change tests in run 1, none in run 2.
@@ -86,3 +84,22 @@ The owner's list of 2026-11-19 ("Ticket 102 may close only when: …"), then thi
   so it did not run in those two; run alone on the same tree right after run 3, it passed 19 of 19 (and the failed
   tests 10 of 10). These tests passed in every full run that reached them. `pnpm test:integration` on main `ecf07edc`
   (17:04 UTC): exit 0, 46 files, 429 tests (STATUS 2026-11-19).
+- **Closed (Claude, 2026-11-20), after the owner's O-1 and O-2 of 2026-11-19** (D-078 accepted; the cause accepted with
+  the qualification above). The caching layers, checked so that none brings back an earlier profile:
+  - **CDN and browser HTTP cache:** a profile answers `Cache-Control: private, no-cache, no-store, max-age=0,
+    must-revalidate` (production build, 2026-11-20), so no shared or browser cache keeps it. Seen on the local build only: the hosted platform's own cache is to be checked on staging (STAGING-DECISIONS S-13, ticket 102's freshness checks against two function instances).
+  - **Next.js on the server:** no `"use cache"` for profiles (`tests/unit/runtime-cache.test.ts` fails if one comes
+    back); the profile renders per request; the prerendered shell `.next/server/app/shops/[slug].html` holds no shop
+    data (no shop name in it).
+  - **Link previews:** `public, max-age=0, must-revalidate`; the in-process copies are keyed by the drawn content, so a
+    changed or withdrawn profile gives another key (N-3).
+  - **The browser's router:** a navigation to a profile fetches it (Next.js 16: "Pages are not cached by default");
+    tested by link, reload and direct load on both servers. **Residual, recorded:** Back or Forward within one tab
+    shows the profile as that tab last showed it, until a reload or a new navigation (Next.js: pages "are reused during
+    browser back/forward navigation"); the freshness test records it ("Forward after a change in another tab": the
+    earlier state). Never older than what that tab already displayed, never another tab or visitor.
+  - Regression coverage kept, in the publishing project of every full run: quick consecutive and overlapping changes,
+    a late older answer, suppression and erasure through a change (`profile-freshness-publishing.spec.ts`,
+    `personal-detail-publishing.spec.ts`), renames and merges (`listing-history-publishing.spec.ts`: the old
+    addresses answer 308 and 410 at once), owner then editor and editor then owner, direct loads, client navigation,
+    cold and warmed caches, on two servers with different clocks.

@@ -290,7 +290,7 @@ The app caps each public query's cost but has no per-client rate limit on its pu
 - [ ] `/api/shops`: a per-IP rate rule (for example 60 requests a minute), 429 above it.
 - [ ] `/api/search/suggest`: a per-IP rule sized for typing (the box asks once per 250 ms pause).
 - [ ] `/api/activity` (the analytics beacon): a per-IP rule; the beacon's header check is not authentication.
-- [ ] The image routes (`/**/opengraph-image`, `/shops/*/share-image`): a per-IP rule (for example 30 a minute). A
+- [ ] The image routes (`/**/opengraph-image`, `/shops/*/share-image`): a per-IP rule (for example 30 a minute; the app already bounds them per process, O-6). A
   repeated link preview is kept per process (N-3), a first drawing costs about 65 ms of CPU, and share images are drawn
   every time.
 - [ ] `/login` posts: as in A.
@@ -360,7 +360,7 @@ On the production build on the hosted stack, with synthetic data only (docs/revi
 | Decision | Record | Blocks |
 |---|---|---|
 | Name, domain, trademark clearance | D-001, Gate C | Site URL, tiles domain, mail domain, launch |
-| Hosting: Vercel project, plan (hourly crons), function region | DP-28 (with counsel) | Deployment, retention schedule |
+| Hosting: Vercel project, plan (hourly crons; Cron Jobs run on production only), function region | DP-28 (with counsel) | Deployment, retention schedule |
 | Hosting access-log retention | ticket 61, docs/AUTH.md | Launch |
 | Mail provider and DNS | DP-29 | Sign-in, notices (B) |
 | An authorised Cloudflare account | D-057, D-067 | Tiles (C), R2 (D), Turnstile (F) |
@@ -376,6 +376,9 @@ On the production build on the hosted stack, with synthetic data only (docs/revi
 | Licensed data | D-009 | Launch |
 | PREPTA URL and assets | D-008 | Optional link |
 | Git remote | IMPLEMENTATION-PATH §3 | CI |
+| The script policy's residual risk (`script-src 'unsafe-inline'` under Partial Prerendering), accept or narrow | O-4, `docs/review/CSP-RISK-2026-11-20.md` | Public launch (not a protected staging) |
+| Ticket 103's one case above 0.1 (a List view kept only in the session, 0.30): accept, or follow the link on a full load | R-103, `docs/review/OWNER-DECISIONS-2026-11-19.md` | — (ticket 103 closed for the matrix) |
+| Staging: the existing Neon project's `staging` branch, Vercel Pro and its protection, the testers | `docs/review/STAGING-DECISIONS-2026-11-20.md` | Staging |
 
 ## 6. Launch sign-off
 
