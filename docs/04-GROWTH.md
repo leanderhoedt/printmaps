@@ -89,7 +89,7 @@ Only send transactional messages justified by direct participation or other lawf
 | `listing_claim_approved` | Owner affiliation approved | Evidence docs |
 | `social_export_created` | Valid downloaded asset | Source upload internals |
 | `prepta_resource_opened` | User intentionally chooses labeled CTA | Identifying multi-site behavior |
-| `map_tiles_failed` | A map's street tiles fail in the visitor's browser, once per map (ticket 104) | The tile, its coordinates, the page, the search, the visitor |
+| `map_tiles_failed` | A map's street tiles fail in the visitor's browser, once per visit (ticket 104) | The tile, its coordinates, the page, the search, the visitor |
 
 Build measurement only in a privacy-consistent way and review legal requirements for analytics/cookies. Report numeric outcomes after traffic; targets in spec are hypotheses.
 

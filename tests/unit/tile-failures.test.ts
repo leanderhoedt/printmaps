@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { isActivity, reportTileFailure } from "@/lib/activity"
 import { tileFailure } from "@/lib/map/tile-failure"
 
-// Ticket 104 (owner's N-5): a street-tile failure in a visitor's browser is counted once per map with its kind, and
+// Ticket 104 (owner's N-5): a street-tile failure in a visitor's browser is counted once per visit with its kind, and
 // logged for alerting at most once a minute per server process. These are the classification, the event list and the
 // log's bound; the browser's single beacon is tests/e2e/basemap.spec.ts.
 

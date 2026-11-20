@@ -403,7 +403,7 @@
     "linkBody": "What people do on the atlas, counted by day: searches, filters, profile opens, website clicks and more.",
     "title": "Activity",
     "lede": "Counts by day (UTC). No cookies and nothing about any visitor: each number below is all that is stored.",
-    "caveat": "Browsers send these counts, so they show trends, not an exact audience. Map tile failures are counted once per map, by the browser that saw them.",
+    "caveat": "Browsers send these counts, so they show trends, not an exact audience. Map tile failures are counted once per visit, by the browser that saw them.",
     "weekTitle": "Last 7 days",
     "previous": "7 days before: {n}",
     "dailyTitle": "By day, last 14 days",
