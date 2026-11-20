@@ -92,3 +92,30 @@ export async function sendPrecision(page: Page, to: keyof typeof PRECISION_LABEL
   await form.getByLabel("Reason").fill(reason)
   await form.getByRole("button", { name: "Change precision" }).click()
 }
+
+type Shift = { value: number; sources: string[] }
+/** Tickets 101 and 103: records every layout shift of each page this page loads from now on (call before `goto`). */
+export const recordShifts = (page: Page) =>
+  page.addInitScript(() => {
+    const w = window as unknown as { __shifts: Shift[] }
+    w.__shifts = []
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as unknown as {
+        value: number
+        sources: { node?: Node; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly }[]
+      }[])
+        w.__shifts.push({
+          value: e.value,
+          sources: e.sources.map(
+            (s) =>
+              `${(s.node as Element | undefined)?.outerHTML?.slice(0, 60) ?? "?"}: ${Math.round(s.previousRect.x)},${Math.round(s.previousRect.y)} → ${Math.round(s.currentRect.x)},${Math.round(s.currentRect.y)}`,
+          ),
+        })
+    }).observe({ type: "layout-shift", buffered: true })
+  })
+
+/** The layout shifts of the current page so far: their sum, and what moved (for the failure message). */
+export async function shiftsSoFar(page: Page) {
+  const shifts = await page.evaluate(() => (window as unknown as { __shifts: Shift[] }).__shifts)
+  return { sum: shifts.reduce((total, s) => total + s.value, 0), moved: JSON.stringify(shifts) }
+}

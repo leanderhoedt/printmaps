@@ -31,6 +31,7 @@ export function DemoRibbon() {
   if (!isDemoMode(process.env.DEMO_MODE)) return null
   return (
     <aside
+      data-demo-ribbon
       aria-label={messages.chrome.demoNotice}
       className="t-label bg-ink px-(--margin) py-1.5 text-center text-paper"
     >

@@ -412,6 +412,9 @@ export function ResultsShell({
       data-measuring={measured ? undefined : ""}
       // A link that names the list opens the sheet near-full: the server lays it out so (ticket 101).
       data-list-link={view === "list" && persist ? "" : undefined}
+      // Ticket 103: the server marks a shell with a map, so globals.css lays out the landscape panel from the first paint
+      // whenever scripts run; `data-land` says the page has taken it over.
+      data-has-map={hasMap ? "" : undefined}
       data-land={split ? "" : undefined}
       data-view={split ? landView : undefined}
       data-cramped={split && cramped ? "" : undefined}

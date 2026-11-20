@@ -1,7 +1,14 @@
 import type { Page } from "@playwright/test"
 
 import { expect, test } from "./fixtures"
-import { expectAccessible, expectNoOverflow, isPhone, JOURNEY } from "./helpers"
+import {
+  expectAccessible,
+  expectNoOverflow,
+  isPhone,
+  JOURNEY,
+  recordShifts,
+  shiftsSoFar,
+} from "./helpers"
 
 // Ticket 28 (FR-005, D-026, COMPONENT-STATES §3a, TEST-SEAMS J2 and J10 portrait): on phones /explore opens on the live
 // map with the results sheet at half. The sheet snaps (peek, half, near-full) by drag, flick or the "Resize results"
@@ -308,31 +315,12 @@ test("List stays in the link when the map moves from the strip", async ({ page }
 test("Explore and the landing load without moving: layout shifts sum under 0.05", async ({
   page,
 }) => {
-  await page.addInitScript(() => {
-    const w = window as unknown as { __shifts: { value: number; sources: string[] }[] }
-    w.__shifts = []
-    new PerformanceObserver((list) => {
-      for (const e of list.getEntries() as unknown as {
-        value: number
-        sources: { node?: Node; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly }[]
-      }[])
-        w.__shifts.push({
-          value: e.value,
-          sources: e.sources.map(
-            (s) =>
-              `${(s.node as Element | undefined)?.outerHTML?.slice(0, 60) ?? "?"}: ${Math.round(s.previousRect.y)} → ${Math.round(s.currentRect.y)}`,
-          ),
-        })
-    }).observe({ type: "layout-shift", buffered: true })
-  })
+  await recordShifts(page)
   for (const path of [GHENT, "/"]) {
     await page.goto(path)
     await ready(page)
     await page.waitForTimeout(1_000) // the sheet's last transition, if one ran, and late fonts
-    const shifts = await page.evaluate(
-      () => (window as unknown as { __shifts: { value: number; sources: string[] }[] }).__shifts,
-    )
-    const sum = shifts.reduce((total, s) => total + s.value, 0)
-    expect(sum, `${path}: ${JSON.stringify(shifts)}`).toBeLessThan(0.05)
+    const { sum, moved } = await shiftsSoFar(page)
+    expect(sum, `${path}: ${moved}`).toBeLessThan(0.05)
   }
 })

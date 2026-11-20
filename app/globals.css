@@ -793,6 +793,19 @@ body:has([data-slot="dialog-content"][data-state="open"])
   :root {
     --panel-w: clamp(248px, 34vw, 320px);
     --panel-col: calc(var(--panel-w) + var(--inset-l));
+    /* Ticket 103: what sits above the shell, so its height is known before the page measures it: the header (48px
+       and its rule), and the demo ribbon where there is one, one line of fixed height here. */
+    --chrome-h: 49px;
+  }
+  :root:has([data-demo-ribbon]) {
+    --chrome-h: 77px;
+  }
+  [data-demo-ribbon] {
+    height: 28px;
+    overflow: hidden;
+    padding-block: 0;
+    line-height: 28px;
+    white-space: nowrap;
   }
   [data-slot="sheet-content"] {
     padding-inline: var(--inset-l) var(--inset-r); /* the Filters sheet clears the notch */
@@ -801,202 +814,284 @@ body:has([data-slot="dialog-content"][data-state="open"])
     min-height: 48px;
     padding-inline: calc(16px + var(--inset-l)) calc(16px + var(--inset-r));
   }
-  :is(.explore-main, .landing-main):has(.results-shell[data-land]) {
-    position: relative;
-    padding-block: 0;
-  }
-  /* The search row heads the panel; Filters (its icon, named "Filters") rides the map beside it. */
-  :is(.explore-main, .landing-main):has(.results-shell[data-land]) [data-shell-search] {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: calc(var(--z-map-controls) + 2);
-    width: var(--panel-col);
-    flex-wrap: nowrap;
-    margin: 0;
-    padding: 8px 8px 8px calc(8px + var(--inset-l));
-    background: var(--background);
-  }
-  :is(.explore-main, .landing-main):has(.results-shell[data-land])
-    [data-shell-search]
-    [data-filters-trigger] {
-    position: absolute;
-    top: 10px;
-    left: calc(100% + 12px);
-    width: 44px;
-    min-width: 44px;
-    padding: 0;
-    box-shadow: var(--e-1);
-  }
-  :is(.explore-main, .landing-main):has(.results-shell[data-land])
-    [data-shell-search]
-    [data-filters-label] {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  :is(.explore-main, .landing-main):has(.results-shell[data-land])
-    [data-shell-search]
-    [data-filters-pills] {
-    display: none; /* the Filters badge counts them; the sheet lists them */
-  }
-  :is(.explore-main, .landing-main):has(.results-shell[data-land]) > section {
-    margin-top: 0;
-  }
-  /* A notice (a place read from the text, suggestions, a malformed link) heads the panel below the search row; the
-     full map leaves it to the list (results-shell.tsx measures both for the panel's top). */
-  :is(.explore-main, .landing-main):has(.results-shell[data-land]) > [data-notice-band] {
-    position: absolute;
-    top: var(--band-top, 64px);
-    left: 0;
-    z-index: calc(
-      var(--z-map-controls) + 1
-    ); /* under the search row, so its suggestions open over the band */
-    width: var(--panel-col);
-    max-width: none;
-    margin: 0;
-    border-radius: 0;
-    padding-left: calc(12px + var(--inset-l));
-  }
-  :is(.explore-main, .landing-main):has(.results-shell[data-view="map"]) > [data-notice-band] {
-    display: none;
-  }
-  /* Filters: the icon, its count as a badge (§3a); the label stays the button's name. */
-  :is(.explore-main, .landing-main):has(.results-shell[data-land])
-    [data-shell-search]
-    [data-filters-badge] {
-    display: inline-flex;
-    position: absolute;
-    top: -6px;
-    right: -6px;
-  }
-  .results-shell[data-land] {
-    display: grid;
-    grid-template-columns: var(--panel-col) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    grid-template-areas:
-      "head map"
-      "list map";
-    gap: 0;
-    height: var(--shell-h, calc(100dvh - 3rem));
-    margin-inline: calc(-1 * var(--margin));
-    overflow: hidden;
-  }
-  .results-shell[data-land] [data-sheet] {
-    display: contents;
-  }
-  .results-shell[data-land] [data-shell-head] {
-    grid-area: head;
-    padding: calc(var(--panel-top, 64px) + 4px) 8px 4px calc(12px + var(--inset-l));
-    border-right: var(--bw-hair) solid var(--line);
-  }
-  .results-shell[data-land] [data-shell-list] {
-    grid-area: list;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 8px 8px calc(8px + var(--inset-b)) calc(8px + var(--inset-l));
-    border-right: var(--bw-hair) solid var(--line);
-  }
-  .results-shell[data-land] [data-shell-map] {
-    grid-area: map;
-    position: relative;
-    top: auto;
-    height: auto;
-    align-self: stretch; /* from lg the map region starts at the top (lg:self-start): here it fills the row */
-    border-width: 0;
-    border-radius: 0;
-  }
-  .results-shell[data-land] [data-view-switch] {
-    position: absolute;
-    top: 10px;
-    left: calc(var(--panel-col) + 64px);
-    z-index: calc(var(--z-map-controls) + 1);
-  }
-  .results-shell[data-land] .atlas-map .maplibregl-ctrl-top-right {
-    right: var(--inset-r);
-  }
-  .results-shell[data-land] .atlas-map :is(.maplibregl-ctrl-bottom-right, .map-credit) {
-    right: var(--inset-r);
-    bottom: var(--inset-b);
-  }
-  .results-shell[data-land] .atlas-map .maplibregl-ctrl-scale {
-    display: none; /* the scale steps aside; the credit stays wherever the map placed it */
-  }
-  /* Compact cards in the split view and in a cramped screen's full list, as the prototype: a narrower marker column; name
-     and place one line each; the first capability (cut with an ellipsis) and its provision on one line, its evidence
-     label below (FR-006); a city-level shop keeps its note (D-028); the actions closer. A roomy List shows whole
-     cards. */
-  .results-shell[data-land]:is([data-view="both"], [data-cramped]) [data-shop-card] {
-    grid-template-columns: 30px minmax(0, 1fr);
-    column-gap: 8px;
-    padding: 10px 10px 10px 8px;
-  }
-  .results-shell[data-land]:is([data-view="both"], [data-cramped])
-    [data-shop-card]
-    :is(h3, h3 + p) {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-  .results-shell[data-land]:is([data-view="both"], [data-cramped]) [data-capabilities] {
-    margin-top: 4px;
-  }
-  .results-shell[data-land]:is([data-view="both"], [data-cramped])
-    [data-capabilities]
-    > li:nth-child(n + 2) {
-    display: none;
-  }
-  .results-shell[data-land]:is([data-view="both"], [data-cramped])
-    [data-capabilities]
-    > li
-    > :first-child {
-    flex-wrap: nowrap;
-  }
-  .results-shell[data-land]:is([data-view="both"], [data-cramped])
-    [data-capabilities]
-    > li
-    > :first-child
-    > :first-child {
-    flex: 1 1 0;
-    min-width: 0;
-    max-width: max-content;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-  .results-shell[data-land]:is([data-view="both"], [data-cramped]) [data-card-actions] {
-    margin-top: 6px;
-    column-gap: 16px;
-  }
-  /* Map: the panel goes, its live count stays for screen readers and the rest leaves the keyboard order (hidden, not
-     removed, so the list keeps its scroll for the way back); List: the panel covers the map, cards in columns. */
-  .results-shell[data-land][data-view="map"] {
-    grid-template-columns: 0 minmax(0, 1fr);
-  }
-  .results-shell[data-land][data-view="map"] :is([data-shell-head], [data-shell-list]) {
-    overflow: hidden;
-    clip-path: inset(50%);
-    visibility: hidden;
-  }
-  .results-shell[data-land][data-view="map"] [data-shell-head] [role="status"] {
-    visibility: visible;
-  }
-  .results-shell[data-land][data-view="list"] {
-    grid-template-columns: minmax(0, 1fr) 0;
-  }
-  .results-shell[data-land][data-view="list"] [data-shell-map] {
-    visibility: hidden; /* kept, never made again (§3a) */
-  }
-  .results-shell[data-land][data-view="list"] [data-shell-list] [data-results] {
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  }
-  .results-shell[data-land][data-view="list"] [data-view-switch] {
-    left: auto;
-    right: calc(12px + var(--inset-r));
+  /* Ticket 103: the panel from the first paint whenever scripts run (the no-JavaScript layout's `<noscript>` style is
+     not in the page) and the shell has a map (`data-has-map`, from the server); the page's own measurements then
+     take over (`data-land`, `data-view`, `--shell-h`, `--panel-top`), finding what these defaults already drew. */
+  :where(main:not(:has(noscript > style))) {
+    &:is(.explore-main, .landing-main):has(.results-shell[data-has-map]) {
+      position: relative;
+      padding-block: 0;
+      /* The search row's height until the page measures it (`--band-top`, `--panel-top`): its padding and the input;
+         on the landing the compact headline's two lines below them (t-h1-land, 1.12 line-height, 4px above). */
+      --search-h: 64px;
+    }
+    &.landing-main:has(.results-shell[data-has-map]) {
+      --search-h: calc(68px + 2.24 * min(var(--fs-h3), 2.3vw));
+    }
+    /* The search row heads the panel; Filters (its icon, named "Filters") rides the map beside it. */
+    &:is(.explore-main, .landing-main):has(.results-shell[data-has-map]) [data-shell-search] {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: calc(var(--z-map-controls) + 2);
+      width: var(--panel-col);
+      flex-wrap: nowrap;
+      margin: 0;
+      padding: 8px 8px 8px calc(8px + var(--inset-l));
+      background: var(--background);
+    }
+    &:is(.explore-main, .landing-main):has(.results-shell[data-has-map])
+      [data-shell-search]
+      [data-filters-trigger] {
+      position: absolute;
+      top: 10px;
+      left: calc(100% + 12px);
+      width: 44px;
+      min-width: 44px;
+      padding: 0;
+      box-shadow: var(--e-1);
+    }
+    &:is(.explore-main, .landing-main):has(.results-shell[data-has-map])
+      [data-shell-search]
+      [data-filters-label] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    &:is(.explore-main, .landing-main):has(.results-shell[data-has-map])
+      [data-shell-search]
+      [data-filters-pills] {
+      display: none; /* the Filters badge counts them; the sheet lists them */
+    }
+    &:is(.explore-main, .landing-main):has(.results-shell[data-has-map]) > section {
+      margin-top: 0;
+    }
+    /* A notice (a place read from the text, suggestions, a malformed link) heads the panel below the search row; the
+       full map leaves it to the list (results-shell.tsx measures both for the panel's top). */
+    &:is(.explore-main, .landing-main):has(.results-shell[data-has-map]) > [data-notice-band] {
+      position: absolute;
+      top: var(--band-top, var(--search-h));
+      left: 0;
+      z-index: calc(
+        var(--z-map-controls) + 1
+      ); /* under the search row, so its suggestions open over the band */
+      width: var(--panel-col);
+      max-width: none;
+      margin: 0;
+      border-radius: 0;
+      padding-left: calc(12px + var(--inset-l));
+    }
+    &:is(.explore-main, .landing-main):has(.results-shell[data-view="map"]) > [data-notice-band] {
+      display: none;
+    }
+    /* Filters: the icon, its count as a badge (§3a); the label stays the button's name. */
+    &:is(.explore-main, .landing-main):has(.results-shell[data-has-map])
+      [data-shell-search]
+      [data-filters-badge] {
+      display: inline-flex;
+      position: absolute;
+      top: -6px;
+      right: -6px;
+    }
+    .results-shell[data-has-map] {
+      display: grid;
+      grid-template-columns: var(--panel-col) minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      grid-template-areas:
+        "head map"
+        "list map";
+      gap: 0;
+      height: var(--shell-h, max(200px, calc(100dvh - var(--chrome-h))));
+      container: shell / size; /* the cramped rule below asks its height */
+      margin-inline: calc(-1 * var(--margin));
+      overflow: hidden;
+    }
+    .results-shell[data-has-map] [data-sheet] {
+      display: contents;
+    }
+    .results-shell[data-has-map] [data-shell-head] {
+      grid-area: head;
+      padding: calc(var(--panel-top, var(--search-h)) + 4px) 8px 4px calc(12px + var(--inset-l));
+      border-right: var(--bw-hair) solid var(--line);
+    }
+    .results-shell[data-has-map] [data-shell-list] {
+      grid-area: list;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 8px 8px calc(8px + var(--inset-b)) calc(8px + var(--inset-l));
+      border-right: var(--bw-hair) solid var(--line);
+    }
+    .results-shell[data-has-map] [data-shell-map] {
+      grid-area: map;
+      position: relative;
+      top: auto;
+      height: auto;
+      align-self: stretch; /* from lg the map region starts at the top (lg:self-start): here it fills the row */
+      border-width: 0;
+      border-radius: 0;
+    }
+    .results-shell[data-has-map] [data-view-switch] {
+      position: absolute;
+      top: 10px;
+      left: calc(var(--panel-col) + 64px);
+      z-index: calc(var(--z-map-controls) + 1);
+    }
+    .results-shell[data-has-map] .atlas-map .maplibregl-ctrl-top-right {
+      right: var(--inset-r);
+    }
+    .results-shell[data-has-map] .atlas-map :is(.maplibregl-ctrl-bottom-right, .map-credit) {
+      right: var(--inset-r);
+      bottom: var(--inset-b);
+    }
+    .results-shell[data-has-map] .atlas-map .maplibregl-ctrl-scale {
+      display: none; /* the scale steps aside; the credit stays wherever the map placed it */
+    }
+    /* Compact cards in the split view and in a cramped screen's full list, as the prototype: a narrower marker column; name
+       and place one line each; the first capability (cut with an ellipsis) and its provision on one line, its evidence
+       label below (FR-006); a city-level shop keeps its note (D-028); the actions closer. A roomy List shows whole
+       cards. */
+    .results-shell[data-has-map]:is(
+        [data-view="both"],
+        [data-cramped],
+        :not([data-view], [data-list-link])
+      )
+      [data-shop-card] {
+      grid-template-columns: 30px minmax(0, 1fr);
+      column-gap: 8px;
+      padding: 10px 10px 10px 8px;
+    }
+    .results-shell[data-has-map]:is(
+        [data-view="both"],
+        [data-cramped],
+        :not([data-view], [data-list-link])
+      )
+      [data-shop-card]
+      :is(h3, h3 + p) {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .results-shell[data-has-map]:is(
+        [data-view="both"],
+        [data-cramped],
+        :not([data-view], [data-list-link])
+      )
+      [data-capabilities] {
+      margin-top: 4px;
+    }
+    .results-shell[data-has-map]:is(
+        [data-view="both"],
+        [data-cramped],
+        :not([data-view], [data-list-link])
+      )
+      [data-capabilities]
+      > li:nth-child(n + 2) {
+      display: none;
+    }
+    .results-shell[data-has-map]:is(
+        [data-view="both"],
+        [data-cramped],
+        :not([data-view], [data-list-link])
+      )
+      [data-capabilities]
+      > li
+      > :first-child {
+      flex-wrap: nowrap;
+    }
+    .results-shell[data-has-map]:is(
+        [data-view="both"],
+        [data-cramped],
+        :not([data-view], [data-list-link])
+      )
+      [data-capabilities]
+      > li
+      > :first-child
+      > :first-child {
+      flex: 1 1 0;
+      min-width: 0;
+      max-width: max-content;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .results-shell[data-has-map]:is(
+        [data-view="both"],
+        [data-cramped],
+        :not([data-view], [data-list-link])
+      )
+      [data-card-actions] {
+      margin-top: 6px;
+      column-gap: 16px;
+    }
+    /* Map: the panel goes, its live count stays for screen readers and the rest leaves the keyboard order (hidden, not
+       removed, so the list keeps its scroll for the way back); List: the panel covers the map, cards in columns. */
+    .results-shell[data-has-map][data-view="map"] {
+      grid-template-columns: 0 minmax(0, 1fr);
+    }
+    .results-shell[data-has-map][data-view="map"] :is([data-shell-head], [data-shell-list]) {
+      overflow: hidden;
+      clip-path: inset(50%);
+      visibility: hidden;
+    }
+    .results-shell[data-has-map][data-view="map"] [data-shell-head] [role="status"] {
+      visibility: visible;
+    }
+    /* Cramped (D-031 refinement 10): the page opens the full map when the map would keep less than 150px clear (a shell
+       under 256px) or, on the landing, when the panel cannot show the first card below the headline. Until the page has
+       measured it (`data-view`), the same from the shell's height: the map over both columns, the panel hidden as in
+       Map. Safe-area insets and a wrapped credit are left to the page's measurement. */
+    @container shell (height < 256px) {
+      .results-shell[data-has-map]:not([data-view], [data-list-link]) {
+        & [data-shell-map] {
+          grid-column: 1 / -1;
+        }
+        & :is([data-shell-head], [data-shell-list]) {
+          overflow: hidden;
+          clip-path: inset(50%);
+          visibility: hidden;
+        }
+        & [data-shell-head] [role="status"] {
+          visibility: visible;
+        }
+      }
+    }
+    /* The landing: the search row and headline (--search-h) and about 162px for the count and the first card. */
+    @container shell (height < calc(229.6px + 2.24 * min(clamp(20px, 1.8vw, 26px), 2.3vw))) {
+      &.landing-main .results-shell[data-has-map]:not([data-view]) {
+        & [data-shell-map] {
+          grid-column: 1 / -1;
+        }
+        & :is([data-shell-head], [data-shell-list]) {
+          overflow: hidden;
+          clip-path: inset(50%);
+          visibility: hidden;
+        }
+        & [data-shell-head] [role="status"] {
+          visibility: visible;
+        }
+      }
+    }
+    .results-shell[data-has-map]:is([data-view="list"], [data-list-link]:not([data-view])) {
+      grid-template-columns: minmax(0, 1fr) 0;
+    }
+    .results-shell[data-has-map]:is([data-view="list"], [data-list-link]:not([data-view]))
+      [data-shell-map] {
+      visibility: hidden; /* kept, never made again (§3a) */
+    }
+    .results-shell[data-has-map]:is([data-view="list"], [data-list-link]:not([data-view]))
+      [data-shell-list]
+      [data-results] {
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    }
+    .results-shell[data-has-map]:is([data-view="list"], [data-list-link]:not([data-view]))
+      [data-view-switch] {
+      left: auto;
+      right: calc(12px + var(--inset-r));
+    }
   }
 }
 
@@ -1033,36 +1128,35 @@ body:has([data-slot="dialog-content"][data-state="open"])
   }
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  .landing-main:has(.results-shell[data-land]) {
-    display: block;
-  }
-  .landing-main:has(.results-shell[data-land]) [data-shell-search] {
-    max-width: none;
-  }
-  .landing-main .results-shell[data-land] {
-    margin-inline: 0; /* its section has no side padding here */
-  }
-  .landing-main .results-shell[data-land] [data-shell-head] {
-    padding-top: calc(
-      var(--panel-top, 112px) + 4px
-    ); /* until the shell measures it: the search row and a two-line H1 */
-  }
-  /* The hero and the map's section give their padding and place to the panel; the hero's contour steps aside (it would
-     spread over the content below the shell, and the prototype hides it in both shells). */
-  .landing-main:has(.results-shell[data-land]) > :is([data-landing-hero], [data-landing-map]) {
-    position: static;
-    padding: 0;
-  }
-  .results-shell[data-land] .plate-frame {
-    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  }
-  .results-shell[data-land] .plate-frame > :not(.plate-map) {
-    display: none;
-  }
-  .results-shell[data-land] .plate-map {
-    grid-column: 1;
-    grid-row: 1;
-    border-width: 0;
-    border-radius: 0;
+  /* As the panel above: from the first paint whenever scripts run (ticket 103). */
+  :where(main:not(:has(noscript > style))) {
+    &.landing-main:has(.results-shell[data-has-map]) {
+      display: block;
+    }
+    &.landing-main:has(.results-shell[data-has-map]) [data-shell-search] {
+      max-width: none;
+    }
+    &.landing-main .results-shell[data-has-map] {
+      margin-inline: 0; /* its section has no side padding here */
+    }
+    /* The hero and the map's section give their padding and place to the panel; the hero's contour steps aside (it
+       would spread over the content below the shell, and the prototype hides it in both shells). */
+    &.landing-main:has(.results-shell[data-has-map])
+      > :is([data-landing-hero], [data-landing-map]) {
+      position: static;
+      padding: 0;
+    }
+    .results-shell[data-has-map] .plate-frame {
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    }
+    .results-shell[data-has-map] .plate-frame > :not(.plate-map) {
+      display: none;
+    }
+    .results-shell[data-has-map] .plate-map {
+      grid-column: 1;
+      grid-row: 1;
+      border-width: 0;
+      border-radius: 0;
+    }
   }
 }

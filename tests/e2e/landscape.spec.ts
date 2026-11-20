@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test"
 
 import { expect, test } from "./fixtures"
-import { expectAccessible, expectNoOverflow, JOURNEY } from "./helpers"
+import { expectAccessible, expectNoOverflow, JOURNEY, recordShifts, shiftsSoFar } from "./helpers"
 
 // Ticket 34 (FR-005, D-031; COMPONENT-STATES §3a; TEST-SEAMS J10 landscape): landscape phones get the side panel on the
 // left and the live map on the right, as the validated prototype. One project per engine runs it (the viewports are set
@@ -137,6 +137,24 @@ test.describe("landscape side panel", () => {
             })
         },
       )
+    })
+
+  // Ticket 103: the panel (or, where it is cramped, the full map) is there from the first paint; nothing moves when the
+  // page starts running or its map gets ready.
+  for (const [w, h] of [...SPLIT, ...CHROME])
+    test.describe(`${w}×${h}, loading`, () => {
+      test.use({ viewport: { width: w, height: h } })
+      test("Explore and the landing load without moving: layout shifts sum under 0.05", async ({
+        page,
+      }) => {
+        await recordShifts(page)
+        for (const url of [EXPLORE, "/"]) {
+          await open(page, w, h, url)
+          await page.waitForTimeout(1_000) // a late font or the map's first frame
+          const { sum, moved } = await shiftsSoFar(page)
+          expect(sum, `${url}: ${moved}`).toBeLessThan(0.05)
+        }
+      })
     })
 
   for (const [w, h] of CHROME)
