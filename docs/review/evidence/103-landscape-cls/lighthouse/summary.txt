@@ -1,0 +1,12 @@
+before 844x390 landing perf 83/84/84 (med 84) | LCP 1.06 s | CLS 0.332/0.332/0.332 | TBT 57 ms | vp 844x390 | errors -,-,- warnings 0,0,0 | at 08:32:18,08:32:39,08:33:00
+before 844x390 explore perf 82/82/82 (med 82) | LCP 0.92 s | CLS 0.395/0.395/0.395 | TBT 59 ms | vp 844x390 | errors -,-,- warnings 0,0,0 | at 08:33:21,08:33:42,08:34:03
+before 667x375 landing perf 83/83/83 (med 83) | LCP 1.06 s | CLS 0.350/0.350/0.350 | TBT 56 ms | vp 667x375 | errors -,-,- warnings 0,0,0 | at 08:34:24,08:34:45,08:35:06
+before 667x375 explore perf 63/63/63 (med 63) | LCP 4.06 s | CLS 0.795/0.795/0.795 | TBT 62 ms | vp 667x375 | errors -,-,- warnings 0,0,0 | at 08:35:27,08:35:48,08:36:09
+before 844x340 landing perf 84/84/84 (med 84) | LCP 1.06 s | CLS 0.320/0.320/0.320 | TBT 60 ms | vp 844x340 | errors -,-,- warnings 0,0,0 | at 08:36:30,08:36:51,08:37:12
+before 844x340 explore perf 82/82/82 (med 82) | LCP 0.92 s | CLS 0.381/0.381/0.381 | TBT 62 ms | vp 844x340 | errors -,-,- warnings 0,0,0 | at 08:37:33,08:37:54,08:38:17
+after  844x390 landing perf 100/100/100 (med 100) | LCP 1.06 s | CLS 0.000/0.000/0.000 | TBT 54 ms | vp 844x390 | errors -,-,- warnings 0,0,0 | at 08:32:29,08:32:50,08:33:11
+after  844x390 explore perf 100/100/100 (med 100) | LCP 0.92 s | CLS 0.000/0.000/0.000 | TBT 57 ms | vp 844x390 | errors -,-,- warnings 0,0,0 | at 08:33:31,08:33:52,08:34:13
+after  667x375 landing perf 100/100/100 (med 100) | LCP 1.06 s | CLS 0.000/0.000/0.000 | TBT 55 ms | vp 667x375 | errors -,-,- warnings 0,0,0 | at 08:34:35,08:34:55,08:35:16
+after  667x375 explore perf 100/100/100 (med 100) | LCP 0.92 s | CLS 0.000/0.000/0.000 | TBT 63 ms | vp 667x375 | errors -,-,- warnings 0,0,0 | at 08:35:37,08:35:58,08:36:19
+after  844x340 landing perf 100/100/100 (med 100) | LCP 1.06 s | CLS 0.000/0.000/0.000 | TBT 63 ms | vp 844x340 | errors -,-,- warnings 0,0,0 | at 08:36:41,08:37:02,08:37:22
+after  844x340 explore perf 100/99/100 (med 100) | LCP 0.92 s | CLS 0.000/0.000/0.000 | TBT 58 ms | vp 844x340 | errors -,-,- warnings 0,0,0 | at 08:37:43,08:38:05,08:38:27

@@ -36,10 +36,21 @@ under 0.1, and the panel, its views and the cramped rule behave as before.
   touches both.
 
 ## Acceptance criteria
-- [ ] Every layout shift while Explore and the landing load sums under 0.1 at 844×390 and 740×360, light and dark
-  (`docs/review/evidence/101-cls/layout-shifts.mjs`), recorded before and after.
-- [ ] `landscape.spec.ts`, `phone-shell.spec.ts` and `landing.spec.ts` pass; a landscape layout-shift test like
+The owner's of 2026-11-19 (section 4, "highest priority"), then this ticket's own.
+- [x] CLS ≤ 0.1, preferably near zero, in representative landscape tests at 844×340, 844×390, 667×375 and the other
+  short landscape sizes of the test matrix, light and dark: 0 at every size (Comments).
+- [x] The shift's sources found with browser instrumentation on production builds (one shift per page: the plain layout
+  replaced by the panel when the page ran; Comments).
+- [x] Stable first-paint CSS and reserved geometry rather than correction after the page runs.
+- [x] The panel's behaviour, map-first intent, accessible controls, map and list in step, touch scrolling, no horizontal
+  overflow, no clipped controls kept: `landscape.spec.ts` on its three projects and the shell specs on every project.
+- [x] Lighthouse CLS, LCP and performance before and after; screenshots and layout-shift evidence.
+- [ ] Repeated production-build measurements and a two-axis review (then this ticket closes).
+- [x] Every layout shift while Explore and the landing load sums under 0.1 at 844×390 and 740×360, light and dark,
+  recorded before and after.
+- [x] `landscape.spec.ts`, `phone-shell.spec.ts` and `landing.spec.ts` pass; a landscape layout-shift test like
   phone-shell's joins them.
+- Not claimed: real phones (ticket 67).
 
 ## Verification
 - The measurements above; standard gates (spec.md §6), the e2e at every width, two-axis `/code-review`.
@@ -49,3 +60,12 @@ under 0.1, and the panel, its views and the cramped rule behave as before.
 - [ ] spec.md §6 definition of done met.
 
 ## Comments
+- **Fix (Claude, 2026-11-19 and 20), lane `t103-landscape-first-paint`:** the side panel's CSS applies from the first
+  paint whenever scripts run (the page has no `noscript > style`) and the shell has a map (`data-has-map`, from the
+  server); the shell's height, the panel's top and the cramped full map are known to CSS before the page measures them
+  (a container query on the shell's height for the cramped rule). Every shift at 568–932px landscape, light and dark,
+  Explore and the landing: 0.28–0.80 → 0. Lighthouse mobile in landscape, before and after alternating: performance
+  63–84 → 100, CLS 0.320–0.795 → 0.000, Explore's LCP at 667×375 4.06 → 0.92 s, TBT unchanged. Left and recorded: a
+  notice above the panel 0.017–0.023, a list link on a cramped screen 0.057, a session-only List view, insets.
+  Evidence: `docs/review/evidence/103-landscape-cls/README.md`. Tests: the new landscape test red 7 of 7 before, green
+  after; the landscape spec 47 passed; the shell specs on every project 817 passed, 0 failed.

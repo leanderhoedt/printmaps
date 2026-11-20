@@ -39,9 +39,9 @@ const messages = { explore: exploreMessages }
  * to at least half and brings its card to the top of the list. Without JavaScript phones get the plain list (the page's
  * <noscript> style), and when the map fails the sheet stands near-full under the "Map unavailable" note (globals.css).
  *
- * Landscape phones (D-031, ticket 34): the side panel instead, laid out by globals.css (`data-land`): the results on the
- * left, the live map on the right, the same map instance as in portrait, so a rotation keeps the camera, the selection,
- * the filters and the search. The Map | List switch expands either side, and pressing it again returns to both. When
+ * Landscape phones (D-031, ticket 34): the side panel instead, laid out by globals.css from the first paint (ticket
+ * 103): the results on the left, the live map on the right, the same map instance as in portrait, so a rotation keeps
+ * the camera, the selection, the filters and the search. The Map | List switch expands either side, and pressing it again returns to both. When
  * the panel cannot show the count and the first card down to its capability and provision, or the map would keep less
  * than 150px clear, it opens the full map and the switch moves between full views (D-031 refinement 10).
  */

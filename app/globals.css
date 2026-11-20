@@ -781,9 +781,9 @@ body:has([data-slot="dialog-content"][data-state="open"])
    667–844px); the search row heads the panel, Filters and the Map | List switch sit on the map beside it. Map | List
    expands either view and the other press returns to both; when the panel cannot show the count and the first card down
    to its capability, or the map would keep less than 150px, the shell opens the full map and the switch moves between
-   full views (results-shell.tsx sets `data-land` and `data-view`). The panel waits for the page to run: before that, and
-   without JavaScript, the page keeps its plain layout, whose filter form and static plate need the width. The safe-area
-   insets are variables so a test can emulate them. */
+   full views (results-shell.tsx sets `data-land` and `data-view`). Ticket 103: the panel is drawn from the first paint
+   whenever scripts run (below); without JavaScript the page keeps its plain layout, whose filter form and static plate
+   need the width. The safe-area insets are variables so a test can emulate them. */
 :root {
   --inset-l: env(safe-area-inset-left, 0px);
   --inset-r: env(safe-area-inset-right, 0px);
