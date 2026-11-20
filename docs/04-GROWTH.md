@@ -89,13 +89,14 @@ Only send transactional messages justified by direct participation or other lawf
 | `listing_claim_approved` | Owner affiliation approved | Evidence docs |
 | `social_export_created` | Valid downloaded asset | Source upload internals |
 | `prepta_resource_opened` | User intentionally chooses labeled CTA | Identifying multi-site behavior |
+| `map_tiles_failed` | A map's street tiles fail in the visitor's browser, once per map (ticket 104) | The tile, its coordinates, the page, the search, the visitor |
 
 Build measurement only in a privacy-consistent way and review legal requirements for analytics/cookies. Report numeric outcomes after traffic; targets in spec are hypotheses.
 
 ### Measurement definitions (ticket 44, 2026-11-08; Claude's definitions, the owner may change them)
 - **Stored:** a count per UTC day, event and dimension (`activity_counts`, migration 0015), nothing else: no IP, query text, place, coordinates, session, referrer or visitor. The allowed dimensions live in `lib/activity-events.ts` and in the table's own check.
 - **How counted:** in the browser, by a same-origin `sendBeacon` to `/api/activity` (no cookie), so cached pages count and link prefetches do not; website, share-image download and owner-panel PREPTA links are counted by one listener (`data-activity`, `data-export`, `data-prepta`); a nomination counts on the server. Within one page, a pair counts once per context (the searched place, the profile), so changing a filter does not count the search again and Back or Forward does not count a page twice; a full reload is a new visit.
-- **Dimensions:** `search_performed` results or none (a place search, recognised or not); `filter_applied` the facet (process, product, finishing, region, in_house), once per facet added; `profile_opened` search (reached from Explore, worked out in the tab's memory) or direct; `external_shop_click` card (Explore), map (the map's popover), list (a place or capability page) or profile.
+- **Dimensions:** `search_performed` results or none (a place search, recognised or not); `filter_applied` the facet (process, product, finishing, region, in_house), once per facet added; `profile_opened` search (reached from Explore, worked out in the tab's memory) or direct; `external_shop_click` card (Explore), map (the map's popover), list (a place or capability page) or profile; `map_tiles_failed` http (the tile host answered an error), network (no answer) or other (a tile the map could not use), an aborted tile not counted (ticket 104, owner's N-5: one signal among several, RUNBOOK "Tiles").
 - **North-star proxy (spec §1):** profiles opened from a search, plus website clicks on Explore cards and the map: a search leading to a shop. Shown in `/admin/activity` by day and for the last 7 days against the 7 before.
 - **Limits:** the counts are indicative. The beacon has no per-address limit (that would mean keeping addresses) and drops counts when the app's database pool is busy; an edge rate rule is ticket 64's. Bots without JavaScript are not counted; scripted inflation is possible.
 
