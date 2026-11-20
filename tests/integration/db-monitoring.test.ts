@@ -19,6 +19,10 @@ describe("database monitoring", () => {
     const event = JSON.parse(lines[0]!)
     expect(event).toMatchObject({ event: "db_slow", level: "warning", role: "DATABASE_URL_PUBLIC" })
     expect(event.ms).toBeGreaterThanOrEqual(600)
+    // How full the pool was, as counts (owner 2026-11-19 section 12): this statement held one of its connections.
+    expect(event).toMatchObject({ waiting: 0 })
+    expect(event.open).toBeGreaterThanOrEqual(1)
+    expect(event.idle).toBeGreaterThanOrEqual(0)
     expect(lines[0]).not.toMatch(/pg_sleep|value-xyz|secret_value/)
   })
 

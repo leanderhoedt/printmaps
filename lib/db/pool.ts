@@ -34,7 +34,8 @@ const SLOW_MS = 500
  * Ticket 66: the database's health to monitoring. An idle client's error (the server restarted, the network dropped)
  * is reported instead of crashing the process. Every statement on every connection of the pool (the pool's own
  * queries, a transaction's client, Better Auth's Kysely) is timed from send to answer, and one over SLOW_MS is reported
- * with its pool's role and its duration, never its text or its values. A submittable (a cursor) passes through untimed.
+ * with its pool's role, its duration and how full the pool was, never its text or its values. A submittable (a cursor)
+ * passes through untimed.
  */
 function watch(pool: pg.Pool, role: PoolUrl) {
   pool.on("error", (error) => report({ event: "db_client_error", role, error }))
@@ -45,7 +46,17 @@ function watch(pool: pg.Pool, role: PoolUrl) {
       const started = performance.now()
       const timed = () => {
         const ms = performance.now() - started
-        if (ms > SLOW_MS) report({ event: "db_slow", level: "warning", role, ms: Math.round(ms) })
+        if (ms > SLOW_MS)
+          report({
+            event: "db_slow",
+            level: "warning",
+            role,
+            ms: Math.round(ms),
+            // How full the pool was (owner 2026-11-19 section 12): open, idle, and requests waiting for one.
+            open: pool.totalCount,
+            idle: pool.idleCount,
+            waiting: pool.waitingCount,
+          })
       }
       // The pool's own query() calls this with a callback; Kysely and transactions use the promise.
       const callback = args.at(-1)

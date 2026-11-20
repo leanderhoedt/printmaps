@@ -92,6 +92,10 @@ describe("a caught error in a report", () => {
     )
     report({ event: "owner_proposal_not_saved", error: pgError })
     report({ event: "search_failed", error: new Error("Search failed: Query read timeout") })
+    report({
+      event: "scope_counts_failed",
+      error: new Error("Scope counts failed: timeout exceeded when trying to connect"),
+    })
     spy.mockRestore()
     expect(JSON.parse(lines[0]!)).toMatchObject({
       event: "owner_proposal_not_saved",
@@ -100,6 +104,12 @@ describe("a caught error in a report", () => {
       errorKind: "other",
     })
     expect(lines[0]).not.toMatch(/9000|Gent|51\.05|3\.72/)
-    expect(JSON.parse(lines[1]!)).toMatchObject({ errorKind: "timeout", errorCode: null })
+    // Owner 2026-11-19 section 12: which timeout it was, a connection not opened in time or a statement cut off.
+    expect(JSON.parse(lines[1]!)).toMatchObject({
+      errorKind: "timeout",
+      timeoutStage: "statement",
+      errorCode: null,
+    })
+    expect(JSON.parse(lines[2]!)).toMatchObject({ errorKind: "timeout", timeoutStage: "connect" })
   })
 })

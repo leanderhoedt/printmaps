@@ -85,6 +85,9 @@ export function errorFields(error: unknown) {
     errorName: typeof name === "string" ? name : "unknown",
     errorCode: typeof code === "string" || typeof code === "number" ? String(code) : null,
     errorKind: kind,
+    // Owner 2026-11-19 section 12: a database timeout says which it was, no connection within the pool's 2 s or a
+    // statement cut off at 2 s (with db_slow's pool counts, a full pool tells from a stalled database).
+    ...(kind === "timeout" && { timeoutStage: /connect/i.test(message) ? "connect" : "statement" }),
   }
 }
 
