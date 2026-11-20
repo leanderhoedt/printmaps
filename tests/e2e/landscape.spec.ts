@@ -196,6 +196,24 @@ test.describe("landscape side panel", () => {
       await expect(popover).toBeVisible()
       expect((await box(popover)).x).toBeGreaterThanOrEqual(panel.x + panel.width)
     })
+    test("while the map loads, its credit shows beside the panel (ticket 18), at 667×375 too", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 667, height: 375 })
+      // The page's scripts held back: the server's layout with the loading credit.
+      let release = () => {}
+      const held = new Promise<void>((resolve) => (release = resolve))
+      await page.route("**/_next/static/chunks/*.js", async (route) => {
+        await held
+        await route.continue()
+      })
+      await page.goto(EXPLORE, { waitUntil: "domcontentloaded" })
+      const credit = page.locator(".map-credit")
+      await expect(credit).toBeVisible()
+      const panel = await box(page.locator("[data-shell-list]"))
+      expect((await box(credit)).x).toBeGreaterThanOrEqual(panel.x + panel.width)
+      release()
+    })
     test("when the map cannot load, its note shows beside the panel", async ({ page }) => {
       // Fail the chunk that carries MapLibre, as a blocker or a broken CDN would (map.spec.ts).
       await page.route("**/_next/static/chunks/*.js", async (route) => {

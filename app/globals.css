@@ -960,9 +960,12 @@ body:has([data-slot="dialog-content"][data-state="open"])
     .results-shell[data-has-map] .atlas-map .maplibregl-ctrl-top-right {
       right: var(--inset-r);
     }
+    /* Bottom right at every width, so the credit, the loading one too (ticket 18: attribution in every state), is
+       never under the panel. */
     .results-shell[data-has-map] .atlas-map :is(.maplibregl-ctrl-bottom-right, .map-credit) {
       right: var(--inset-r);
       bottom: var(--inset-b);
+      left: auto;
     }
     .results-shell[data-has-map] .atlas-map .maplibregl-ctrl-scale {
       display: none; /* the scale steps aside; the credit stays wherever the map placed it */
