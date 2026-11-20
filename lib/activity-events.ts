@@ -9,7 +9,7 @@ export const EVENTS = {
   listing_claim_approved: [""],
   social_export_created: [""],
   prepta_resource_opened: [""],
-  // Ticket 104 (owner's N-5): a map's street tiles failed in a visitor's browser, once per map: the tile host answered
+  // Ticket 104 (owner's N-5): a map's street tiles failed in a visitor's browser, once per visit: the tile host answered
   // with an error ("http"), gave no answer ("network": offline, refused, timed out), or the tile could not be used
   // ("other"). Never the tile, its place, the page or anything about the visitor.
   map_tiles_failed: ["http", "network", "other"],
