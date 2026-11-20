@@ -182,6 +182,37 @@ test.describe("landscape side panel", () => {
       })
     })
 
+  // Ticket 103: the map lies under the whole shell, so what opens on it keeps clear of the panel.
+  test.describe("844×390, over the map", () => {
+    test.use({ viewport: { width: 844, height: 390 } })
+    test("a marker's popover opens beside the panel, never under it", async ({ page }) => {
+      await open(page, 844, 390)
+      const panel = await box(page.locator("[data-shell-list]"))
+      const markers = await page.locator(".map-marker:visible").all()
+      const xs = await Promise.all(markers.map(async (m) => (await box(m)).x))
+      // The marker nearest the panel: its popover has the least room.
+      await markers[xs.indexOf(Math.min(...xs))]!.click()
+      const popover = page.locator(".maplibregl-popup")
+      await expect(popover).toBeVisible()
+      expect((await box(popover)).x).toBeGreaterThanOrEqual(panel.x + panel.width)
+    })
+    test("when the map cannot load, its note shows beside the panel", async ({ page }) => {
+      // Fail the chunk that carries MapLibre, as a blocker or a broken CDN would (map.spec.ts).
+      await page.route("**/_next/static/chunks/*.js", async (route) => {
+        const response = await route.fetch()
+        const body = await response.text()
+        if (body.includes("maplibregl-marker")) return route.abort()
+        return route.fulfill({ response, body })
+      })
+      await page.goto(EXPLORE)
+      const note = page.locator("[data-map-unavailable]")
+      await expect(note).toContainText("Map unavailable right now.")
+      const panel = await box(page.locator("[data-shell-list]"))
+      expect((await box(note)).x).toBeGreaterThanOrEqual(panel.x + panel.width)
+      await expect(page.locator("[data-shop-card]").first()).toBeVisible()
+    })
+  })
+
   // Ticket 103: the panel's CSS knows scripts run from the page (no `<noscript>` style in its main): without them the
   // plain layout stays, its search row in the page and its filter form whole.
   test.describe("844×390 without JavaScript", () => {

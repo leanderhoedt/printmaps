@@ -915,9 +915,17 @@ body:has([data-slot="dialog-content"][data-state="open"])
       z-index: 1;
       background: var(--background);
     }
-    .results-shell[data-has-map]:is([data-view="both"], :not([data-view], [data-list-link]))
-      .atlas-map {
-      --map-cover-left: var(--panel-col);
+    .results-shell[data-has-map]:is([data-view="both"], :not([data-view], [data-list-link])) {
+      & .atlas-map {
+        --map-cover-left: var(--panel-col);
+      }
+      /* What lies on the map stays beside the panel: the credit, and the note when the map could not load. */
+      & .atlas-map .maplibregl-ctrl-bottom-right {
+        max-width: calc(100% - var(--panel-col) - 8px);
+      }
+      & [data-map-unavailable] {
+        left: calc(var(--panel-col) + 16px);
+      }
     }
     .results-shell[data-has-map] [data-shell-head] {
       grid-area: head;

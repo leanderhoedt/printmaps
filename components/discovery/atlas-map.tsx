@@ -611,11 +611,14 @@ export function AtlasMap({
         })
       const up: Offset = [0, -above]
       const down: Offset = [0, above]
+      // A panel over the map's left side (the landscape panel, the landing's In this view): the popover keeps clear.
+      const coverLeft = parseFloat(getComputedStyle(root).getPropertyValue(COVER_LEFT)) || 0
       const own = new Popup({
         closeButton: true,
         closeOnClick: false,
         focusAfterOpen: false,
-        maxWidth: `${Math.min(300, root.clientWidth - 32)}px`, // never wider than a phone's map, so it fits
+        maxWidth: `${Math.min(300, root.clientWidth - coverLeft - 32)}px`, // never wider than the map shown, so it fits
+        padding: { top: 0, right: 0, bottom: 0, left: coverLeft },
         anchor: narrow ? "bottom" : undefined,
         offset: {
           center: [0, 0],

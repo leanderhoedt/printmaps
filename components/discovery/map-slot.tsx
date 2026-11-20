@@ -46,7 +46,10 @@ export function MapSlot({
       {/* The plate's credit while the live map loads (ticket 18: attribution in every state); then the map's own. */}
       {state === "loading" ? <p className="map-credit">{t.attribution}</p> : null}
       {state === "failed" ? (
-        <div className={cn(panel, "absolute inset-x-4 top-4 z-10 p-4 text-(length:--fs-small)")}>
+        <div
+          data-map-unavailable
+          className={cn(panel, "absolute inset-x-4 top-4 z-10 p-4 text-(length:--fs-small)")}
+        >
           <p className="font-medium">{t.unavailableTitle}</p>
           {unavailableBody ? <p className="text-muted-foreground">{unavailableBody}</p> : null}
           <p className="mt-2 t-caption">{t.attribution}</p>

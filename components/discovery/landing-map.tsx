@@ -57,7 +57,8 @@ export function LandingMap({ shops, demo }: { shops: MapShop[]; demo: boolean })
   const seen = view ? shops.filter((s) => inView(s, view)) : shops
   return (
     // 336 px: the panel's w-72 and left-4, and 32 px of air (xl and up, where the panel shows).
-    // Not in the landscape panel (a short screen however wide): the panel lists the shops there.
+    // Not in the landscape panel (a short screen however wide): the panel lists the shops there, and globals.css covers
+    // the map beside it (ticket 103).
     <MapSlot
       count={shops.length}
       className="xl:[--map-cover-left:336px] land:[--map-cover-left:0px]"
