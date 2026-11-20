@@ -157,6 +157,31 @@ test.describe("landscape side panel", () => {
       })
     })
 
+  // Ticket 103: the panel's CSS knows scripts run from the page (no `<noscript>` style in its main): without them the
+  // plain layout stays, its search row in the page and its filter form whole.
+  test.describe("844×390 without JavaScript", () => {
+    test.use({ viewport: { width: 844, height: 390 }, javaScriptEnabled: false })
+    test("Explore and the landing keep the plain layout: no side panel, nothing overflowing", async ({
+      page,
+    }) => {
+      for (const url of [EXPLORE, "/"]) {
+        await page.goto(url)
+        expect(
+          await page.locator("[data-shell-search]").evaluate((el) => getComputedStyle(el).position),
+          url,
+        ).not.toBe("absolute")
+        expect(
+          await shell(page).evaluate((el) => getComputedStyle(el).gridTemplateAreas),
+          url,
+        ).not.toContain("list map")
+        await expectNoOverflow(page)
+      }
+      await page.goto(EXPLORE)
+      await expect(page.getByRole("form", { name: "Filters" })).toBeVisible()
+      await expect(page.locator("[data-shop-card]").first()).toBeVisible()
+    })
+  })
+
   for (const [w, h] of CHROME)
     test(`${w}×${h} (browser chrome): the full map, Map | List between full views, never "0 shops"`, async ({
       page,

@@ -795,16 +795,15 @@ body:has([data-slot="dialog-content"][data-state="open"])
     --panel-col: calc(var(--panel-w) + var(--inset-l));
     /* Ticket 103: what sits above the shell, so its height is known before the page measures it: the header (48px
        and its rule), and the demo ribbon where there is one, one line of fixed height here. */
-    --chrome-h: 49px;
+    --chrome-h: calc(49px + var(--ribbon-h, 0px));
   }
   :root:has([data-demo-ribbon]) {
-    --chrome-h: 77px;
+    --ribbon-h: 28px;
   }
+  /* One line as tall as its line-height, whatever the text size (larger text overflows it rather than being cut). */
   [data-demo-ribbon] {
-    height: 28px;
-    overflow: hidden;
     padding-block: 0;
-    line-height: 28px;
+    line-height: var(--ribbon-h);
     white-space: nowrap;
   }
   [data-slot="sheet-content"] {
@@ -814,87 +813,83 @@ body:has([data-slot="dialog-content"][data-state="open"])
     min-height: 48px;
     padding-inline: calc(16px + var(--inset-l)) calc(16px + var(--inset-r));
   }
-  /* Ticket 103: the panel from the first paint whenever scripts run (the no-JavaScript layout's `<noscript>` style is
-     not in the page) and the shell has a map (`data-has-map`, from the server); the page's own measurements then
-     take over (`data-land`, `data-view`, `--shell-h`, `--panel-top`), finding what these defaults already drew. */
+  /* Ticket 103: the panel from the first paint whenever scripts run and the shell has a map (`data-has-map`, from the
+     server); the page's own measurements then take over (`data-land`, `data-view`, `--shell-h`, `--panel-top`), finding
+     what these defaults already drew. "Scripts run" is read from the page, not from the `scripting` media feature
+     (the `scripted:` variant, ticket 101), which Safari before 17 lacks: the landing and Explore both render the
+     no-JavaScript layout's `<noscript><style>` in their main, and a `<noscript>`'s content is elements only when
+     scripts are off (landscape.spec.ts checks the plain layout without JavaScript). */
   :where(main:not(:has(noscript > style))) {
     &:is(.explore-main, .landing-main):has(.results-shell[data-has-map]) {
       position: relative;
       padding-block: 0;
       /* The search row's height until the page measures it (`--band-top`, `--panel-top`): its padding and the input;
-         on the landing the compact headline's two lines below them (t-h1-land, 1.12 line-height, 4px above). */
+         on the landing the compact headline's two lines below them (t-h1-land: min(--fs-h3, 2.3vw) at a 1.12
+         line-height, 4px above). The cramped container queries below repeat it with --fs-h3's value. */
       --search-h: 64px;
-    }
-    &.landing-main:has(.results-shell[data-has-map]) {
-      --search-h: calc(68px + 2.24 * min(var(--fs-h3), 2.3vw));
-    }
-    /* The search row heads the panel; Filters (its icon, named "Filters") rides the map beside it. */
-    &:is(.explore-main, .landing-main):has(.results-shell[data-has-map]) [data-shell-search] {
-      position: absolute;
-      top: 0;
-      left: 0;
-      z-index: calc(var(--z-map-controls) + 2);
-      width: var(--panel-col);
-      flex-wrap: nowrap;
-      margin: 0;
-      padding: 8px 8px 8px calc(8px + var(--inset-l));
-      background: var(--background);
-    }
-    &:is(.explore-main, .landing-main):has(.results-shell[data-has-map])
-      [data-shell-search]
-      [data-filters-trigger] {
-      position: absolute;
-      top: 10px;
-      left: calc(100% + 12px);
-      width: 44px;
-      min-width: 44px;
-      padding: 0;
-      box-shadow: var(--e-1);
-    }
-    &:is(.explore-main, .landing-main):has(.results-shell[data-has-map])
-      [data-shell-search]
-      [data-filters-label] {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-    &:is(.explore-main, .landing-main):has(.results-shell[data-has-map])
-      [data-shell-search]
-      [data-filters-pills] {
-      display: none; /* the Filters badge counts them; the sheet lists them */
-    }
-    &:is(.explore-main, .landing-main):has(.results-shell[data-has-map]) > section {
-      margin-top: 0;
-    }
-    /* A notice (a place read from the text, suggestions, a malformed link) heads the panel below the search row; the
-       full map leaves it to the list (results-shell.tsx measures both for the panel's top). */
-    &:is(.explore-main, .landing-main):has(.results-shell[data-has-map]) > [data-notice-band] {
-      position: absolute;
-      top: var(--band-top, var(--search-h));
-      left: 0;
-      z-index: calc(
-        var(--z-map-controls) + 1
-      ); /* under the search row, so its suggestions open over the band */
-      width: var(--panel-col);
-      max-width: none;
-      margin: 0;
-      border-radius: 0;
-      padding-left: calc(12px + var(--inset-l));
+      &.landing-main {
+        --search-h: calc(68px + 2.24 * min(var(--fs-h3), 2.3vw));
+      }
+      /* The search row heads the panel; Filters (its icon, named "Filters") rides the map beside it. */
+      & [data-shell-search] {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: calc(var(--z-map-controls) + 2);
+        width: var(--panel-col);
+        flex-wrap: nowrap;
+        margin: 0;
+        padding: 8px 8px 8px calc(8px + var(--inset-l));
+        background: var(--background);
+      }
+      & [data-shell-search] [data-filters-trigger] {
+        position: absolute;
+        top: 10px;
+        left: calc(100% + 12px);
+        width: 44px;
+        min-width: 44px;
+        padding: 0;
+        box-shadow: var(--e-1);
+      }
+      & [data-shell-search] [data-filters-label] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      & [data-shell-search] [data-filters-pills] {
+        display: none; /* the Filters badge counts them; the sheet lists them */
+      }
+      /* Filters: the icon, its count as a badge (§3a); the label stays the button's name. */
+      & [data-shell-search] [data-filters-badge] {
+        display: inline-flex;
+        position: absolute;
+        top: -6px;
+        right: -6px;
+      }
+      & > section {
+        margin-top: 0;
+      }
+      /* A notice (a place read from the text, suggestions, a malformed link) heads the panel below the search row; the
+         full map leaves it to the list (results-shell.tsx measures both for the panel's top). */
+      & > [data-notice-band] {
+        position: absolute;
+        top: var(--band-top, var(--search-h));
+        left: 0;
+        z-index: calc(
+          var(--z-map-controls) + 1
+        ); /* under the search row, so its suggestions open over the band */
+        width: var(--panel-col);
+        max-width: none;
+        margin: 0;
+        border-radius: 0;
+        padding-left: calc(12px + var(--inset-l));
+      }
     }
     &:is(.explore-main, .landing-main):has(.results-shell[data-view="map"]) > [data-notice-band] {
       display: none;
-    }
-    /* Filters: the icon, its count as a badge (§3a); the label stays the button's name. */
-    &:is(.explore-main, .landing-main):has(.results-shell[data-has-map])
-      [data-shell-search]
-      [data-filters-badge] {
-      display: inline-flex;
-      position: absolute;
-      top: -6px;
-      right: -6px;
     }
     .results-shell[data-has-map] {
       display: grid;
@@ -950,82 +945,46 @@ body:has([data-slot="dialog-content"][data-state="open"])
     .results-shell[data-has-map] .atlas-map .maplibregl-ctrl-scale {
       display: none; /* the scale steps aside; the credit stays wherever the map placed it */
     }
-    /* Compact cards in the split view and in a cramped screen's full list, as the prototype: a narrower marker column; name
-       and place one line each; the first capability (cut with an ellipsis) and its provision on one line, its evidence
-       label below (FR-006); a city-level shop keeps its note (D-028); the actions closer. A roomy List shows whole
-       cards. */
+    /* Compact cards in the split view (and before the page has measured, which draws the split view) and in a cramped
+       screen's full list, as the prototype: a narrower marker column; name and place one line each; the first
+       capability (cut with an ellipsis) and its provision on one line, its evidence label below (FR-006); a city-level
+       shop keeps its note (D-028); the actions closer. A roomy List shows whole cards. */
     .results-shell[data-has-map]:is(
         [data-view="both"],
         [data-cramped],
         :not([data-view], [data-list-link])
-      )
-      [data-shop-card] {
-      grid-template-columns: 30px minmax(0, 1fr);
-      column-gap: 8px;
-      padding: 10px 10px 10px 8px;
-    }
-    .results-shell[data-has-map]:is(
-        [data-view="both"],
-        [data-cramped],
-        :not([data-view], [data-list-link])
-      )
-      [data-shop-card]
-      :is(h3, h3 + p) {
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-    }
-    .results-shell[data-has-map]:is(
-        [data-view="both"],
-        [data-cramped],
-        :not([data-view], [data-list-link])
-      )
-      [data-capabilities] {
-      margin-top: 4px;
-    }
-    .results-shell[data-has-map]:is(
-        [data-view="both"],
-        [data-cramped],
-        :not([data-view], [data-list-link])
-      )
-      [data-capabilities]
-      > li:nth-child(n + 2) {
-      display: none;
-    }
-    .results-shell[data-has-map]:is(
-        [data-view="both"],
-        [data-cramped],
-        :not([data-view], [data-list-link])
-      )
-      [data-capabilities]
-      > li
-      > :first-child {
-      flex-wrap: nowrap;
-    }
-    .results-shell[data-has-map]:is(
-        [data-view="both"],
-        [data-cramped],
-        :not([data-view], [data-list-link])
-      )
-      [data-capabilities]
-      > li
-      > :first-child
-      > :first-child {
-      flex: 1 1 0;
-      min-width: 0;
-      max-width: max-content;
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-    }
-    .results-shell[data-has-map]:is(
-        [data-view="both"],
-        [data-cramped],
-        :not([data-view], [data-list-link])
-      )
-      [data-card-actions] {
-      margin-top: 6px;
-      column-gap: 16px;
+      ) {
+      & [data-shop-card] {
+        grid-template-columns: 30px minmax(0, 1fr);
+        column-gap: 8px;
+        padding: 10px 10px 10px 8px;
+      }
+      & [data-shop-card] :is(h3, h3 + p) {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      & [data-capabilities] {
+        margin-top: 4px;
+      }
+      & [data-capabilities] > li:nth-child(n + 2) {
+        display: none;
+      }
+      & [data-capabilities] > li > :first-child {
+        flex-wrap: nowrap;
+      }
+      & [data-capabilities] > li > :first-child > :first-child {
+        flex: 1 1 0;
+        min-width: 0;
+        max-width: max-content;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      & [data-card-actions] {
+        margin-top: 6px;
+        column-gap: 16px;
+      }
     }
     /* Map: the panel goes, its live count stays for screen readers and the rest leaves the keyboard order (hidden, not
        removed, so the list keeps its scroll for the way back); List: the panel covers the map, cards in columns. */
@@ -1040,10 +999,11 @@ body:has([data-slot="dialog-content"][data-state="open"])
     .results-shell[data-has-map][data-view="map"] [data-shell-head] [role="status"] {
       visibility: visible;
     }
-    /* Cramped (D-031 refinement 10): the page opens the full map when the map would keep less than 150px clear (a shell
-       under 256px) or, on the landing, when the panel cannot show the first card below the headline. Until the page has
-       measured it (`data-view`), the same from the shell's height: the map over both columns, the panel hidden as in
-       Map. Safe-area insets and a wrapped credit are left to the page's measurement. */
+    /* Cramped (D-031 refinement 10): the page opens the full map when the map would keep less than 150px clear (a
+       shell under 256px: results-shell.tsx fitLand, 150 + the switch's 54, a marker's 28, the credit's 20 and 4) or, on
+       the landing, when the panel cannot show the first card below the headline. Until the page has measured it
+       (`data-view`), the same from the shell's height: the map over both columns, the panel hidden as in Map.
+       Safe-area insets and a wrapped credit are left to the page's measurement. */
     @container shell (height < 256px) {
       .results-shell[data-has-map]:not([data-view], [data-list-link]) {
         & [data-shell-map] {
@@ -1059,7 +1019,8 @@ body:has([data-slot="dialog-content"][data-state="open"])
         }
       }
     }
-    /* The landing: the search row and headline (--search-h) and about 162px for the count and the first card. */
+    /* The landing: its search row and headline (--search-h, with --fs-h3's value: a query cannot read a variable)
+       and 161.6px for the count and the first card, the page's own rule as measured at 568–932px (cramp.mjs). */
     @container shell (height < calc(229.6px + 2.24 * min(clamp(20px, 1.8vw, 26px), 2.3vw))) {
       &.landing-main .results-shell[data-has-map]:not([data-view]) {
         & [data-shell-map] {

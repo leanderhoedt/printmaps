@@ -41,9 +41,10 @@ const messages = { explore: exploreMessages }
  *
  * Landscape phones (D-031, ticket 34): the side panel instead, laid out by globals.css from the first paint (ticket
  * 103): the results on the left, the live map on the right, the same map instance as in portrait, so a rotation keeps
- * the camera, the selection, the filters and the search. The Map | List switch expands either side, and pressing it again returns to both. When
- * the panel cannot show the count and the first card down to its capability and provision, or the map would keep less
- * than 150px clear, it opens the full map and the switch moves between full views (D-031 refinement 10).
+ * the camera, the selection, the filters and the search. The Map | List switch expands either side, and pressing it
+ * again returns to both. When the panel cannot show the count and the first card down to its capability and provision,
+ * or the map would keep less than 150px clear, it opens the full map and the switch moves between full views (D-031
+ * refinement 10).
  */
 const m = messages.explore
 const SNAPS = ["peek", "half", "full"] as const
@@ -233,6 +234,7 @@ export function ResultsShell({
         (credit?.offsetHeight || 20) -
         insetB -
         4
+      // globals.css repeats these sums for the first paint (the cramped @container queries): keep them together.
       // A notice is left out, as the prototype's: it shows only beside the panel's list, so counting it would flip the
       // view each time the full map hides it.
       setCramped(height - searchH - dims.head - 16 - insetB < dims.card || mapBox < 150)
@@ -412,8 +414,8 @@ export function ResultsShell({
       data-measuring={measured ? undefined : ""}
       // A link that names the list opens the sheet near-full: the server lays it out so (ticket 101).
       data-list-link={view === "list" && persist ? "" : undefined}
-      // Ticket 103: the server marks a shell with a map, so globals.css lays out the landscape panel from the first paint
-      // whenever scripts run; `data-land` says the page has taken it over.
+      // Ticket 103: the server marks a shell with a map, so globals.css lays out the landscape panel from the first
+      // paint whenever scripts run; `data-land` says the page has taken it over.
       data-has-map={hasMap ? "" : undefined}
       data-land={split ? "" : undefined}
       data-view={split ? landView : undefined}
