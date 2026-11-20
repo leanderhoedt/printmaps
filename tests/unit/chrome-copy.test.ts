@@ -38,6 +38,7 @@ const FILES = [
 const TECHNICAL = new Set([
   "className",
   "events", // ActivityBeacon: event names and dimensions (ticket 44), never shown
+  "kind", // SystemPage: which system page it is, for the e2e guard (owner 2026-11-19, section 11), never shown
   "data-activity", // where a website click was (ticket 44), never shown
   "href",
   "id",
