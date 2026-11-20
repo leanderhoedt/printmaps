@@ -1,5 +1,5 @@
 import { shopCard } from "@/lib/og/image"
-import { drawPng, unlessBusy } from "@/lib/og/render"
+import { pngResponse } from "@/lib/og/render"
 import { getPublishedShop } from "@/lib/shops/profile"
 import { shareCard, SIZES } from "@/lib/social/cards"
 import { shopMarker } from "@/lib/social/data"
@@ -22,28 +22,24 @@ export async function GET(request: Request, { params }: RouteContext<"/shops/[sl
   const shop = await getPublishedShop(slug)
   if (!shop) return NOT_FOUND()
   const { width, height } = SIZES[size]
-  // The first whose credit shows whole at this size; none, and the card is as before.
-  const first =
-    size === "link"
-      ? undefined
-      : (await shareMedia(shop.id)).find((m) => creditFits(m.credit, INSET[size]))
-  const image = first ? await shareImage(first) : null
-  // O-6: drawn on every request (an image with a licensed photo is never kept), so within the per-process bound.
-  const png = await drawPng(
-    async () =>
-      size === "link"
-        ? shopCard(shop)
-        : shareCard(shop, await shopMarker(shop), size, image),
+  // O-6: drawn on every request (an image with a licensed photo is never kept), so within the per-process bound, the
+  // licensed image's reading and resizing included.
+  let licensed = false
+  return pngResponse(
+    async () => {
+      if (size === "link") return shopCard(shop)
+      // The first whose credit shows whole at this size; none, and the card is as before.
+      const first = (await shareMedia(shop.id)).find((m) => creditFits(m.credit, INSET[size]))
+      const image = first ? await shareImage(first) : null
+      licensed = image !== null
+      return shareCard(shop, await shopMarker(shop), size, image)
+    },
     { width, height },
-  ).catch(unlessBusy)
-  if (png instanceof Response) return png
-  return new Response(png, {
-    headers: {
-      "content-type": "image/png",
-      "cache-control": image ? "private, no-store" : "public, max-age=0, must-revalidate",
+    () => ({
+      "cache-control": licensed ? "private, no-store" : "public, max-age=0, must-revalidate",
       ...(url.searchParams.get("download") === "1" && {
         "content-disposition": `attachment; filename="${shop.slug}-${width}x${height}.png"`,
       }),
-    },
-  })
+    }),
+  )
 }

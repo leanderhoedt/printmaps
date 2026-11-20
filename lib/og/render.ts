@@ -4,14 +4,17 @@ import { createHash } from "node:crypto"
 import { ImageResponse } from "next/og"
 import type { ReactElement } from "react"
 
-import { Busy, busy, drawing } from "./drawing"
+import { Busy, drawing, turnedAway } from "./drawing"
 import { OG_SIZE, ogFonts } from "./image"
 
 /**
  * An image drawn to PNG bytes, within the per-process bound (O-6, ./drawing.ts): the whole drawing happens here, not
  * later while a response streams, so the bound covers it.
  */
-export const drawPng = (element: () => Promise<ReactElement>, size: { width: number; height: number }) =>
+export const drawPng = (
+  element: () => Promise<ReactElement>,
+  size: { width: number; height: number },
+) =>
   drawing(
     async () =>
       new Uint8Array(
@@ -20,9 +23,24 @@ export const drawPng = (element: () => Promise<ReactElement>, size: { width: num
   )
 
 /** An image route's answer when it was turned away (Busy); anything else is rethrown to Next.js's error handling. */
-export const unlessBusy = (error: unknown) => {
-  if (error instanceof Busy) return busy()
+const unlessBusy = (error: unknown) => {
+  if (error instanceof Busy) return turnedAway()
   throw error
+}
+
+/**
+ * A PNG answer drawn within the bound, or the turned-away answer. Everything heavy goes in `element` (a licensed image's
+ * decoding and resizing too), so a request turned away has done none of it; `headers` are read once it is drawn.
+ */
+export async function pngResponse(
+  element: () => Promise<ReactElement>,
+  size: { width: number; height: number },
+  headers: () => Record<string, string> = () => ({}),
+) {
+  const png = await drawPng(element, size).catch(unlessBusy)
+  return png instanceof Response
+    ? png
+    : new Response(png, { headers: { "content-type": "image/png", ...headers() } })
 }
 
 // N-3 (owner 2026-11-19; docs/review/SECURITY-N1-N4-2026-11-19.md): a link preview takes about 65 ms to draw and one

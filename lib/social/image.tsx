@@ -3,7 +3,7 @@ import "server-only"
 import type { ReactElement } from "react"
 import { z } from "zod"
 
-import { drawPng, unlessBusy } from "@/lib/og/render"
+import { pngResponse } from "@/lib/og/render"
 import { SLUG } from "@/lib/shops/listing-status"
 import { getPublishedShop } from "@/lib/shops/profile"
 
@@ -121,8 +121,9 @@ export async function socialImage(
   if (!element) return "empty"
   if (element === "media" || element === "credit") return element
   // O-6: within the per-process bound, as every image drawn per request.
-  const png = await drawPng(async () => element, SIZES[q.size]).catch(unlessBusy)
-  return png instanceof Response
-    ? png
-    : new Response(png, { headers: { "content-type": "image/png", ...headers } })
+  return pngResponse(
+    async () => element,
+    SIZES[q.size],
+    () => headers,
+  )
 }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import { Busy, drawing } from "@/lib/og/drawing"
 
@@ -37,7 +37,16 @@ describe("drawing", () => {
     const hold = () => drawing(() => gate.promise)
     const running = [hold(), hold()]
     const queued = Array.from({ length: 16 }, hold)
+    const lines: string[] = []
+    const spy = vi
+      .spyOn(console, "error")
+      .mockImplementation((line: string) => void lines.push(line))
     await expect(drawing(async () => 1)).rejects.toBeInstanceOf(Busy)
+    await expect(drawing(async () => 1)).rejects.toBeInstanceOf(Busy)
+    spy.mockRestore()
+    // The log hears of it once a minute at most, with a count, never per request.
+    expect(lines).toHaveLength(1)
+    expect(JSON.parse(lines[0]!)).toMatchObject({ event: "image_drawing_refused", count: 1 })
     gate.done()
     await Promise.all([...running, ...queued])
 
