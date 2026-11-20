@@ -68,6 +68,18 @@ describe("proxy status check", () => {
     },
   )
 
+  it("writes the address it offers to try again as text, whatever the link carried", async () => {
+    const res = await statusCheck(
+      closedDatabase,
+      '/shops/demo-print-house-01?q="><script>alert(1)</script>&x=1',
+    )
+    expect(res.status).toBe(503)
+    const page = await res.text()
+    expect(page).not.toContain("<script") // the address comes percent-encoded…
+    expect(page).toContain("%3Cscript%3E")
+    expect(page).toContain("&#38;x=1") // …and what it keeps as is, escaped
+  })
+
   // [case, database, elapsed ms at least, below]: refused fails at once, a silent database at the 2 s timeout.
   it.each([
     ["refuses connections", () => closedDatabase, 0, 1_000],
@@ -83,9 +95,16 @@ describe("proxy status check", () => {
       expect(res.status).toBe(503)
       expect(res.headers.get("retry-after")).toBe("60")
       expect(res.headers.get("cache-control")).toBe("no-store")
-      expect(await res.text()).toBe(
-        "Print Shop Atlas is temporarily unavailable. Please try again in a minute.",
+      // An accessible page of its own (owner 2026-11-19, section 11), with nothing internal in it and no script.
+      expect(res.headers.get("content-type")).toBe("text/html; charset=utf-8")
+      const page = await res.text()
+      expect(page).toContain('<html lang="en">')
+      expect(page).toContain("<h1>Something went wrong on our side.</h1>")
+      expect(page).toContain(
+        "<p>Print Shop Atlas is temporarily unavailable. Please try again in a minute.</p>",
       )
+      expect(page).toContain('<a href="/shops/demo-print-house-01">Try again</a>')
+      expect(page).not.toMatch(/<script|timeout|ECONN|postgres/i)
     },
   )
 

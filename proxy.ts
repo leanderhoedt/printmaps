@@ -36,7 +36,7 @@ export async function proxy(request: NextRequest) {
       check: "listing status",
       error,
     })
-    return unavailable()
+    return unavailable(request)
   }
   return NextResponse.rewrite(new URL("/_listing-not-found", request.url))
 }
@@ -88,21 +88,32 @@ async function routeShop(request: NextRequest, slug: string, sub: string | undef
       check: "listing status",
       error,
     })
-    return unavailable()
+    return unavailable(request)
   }
   return NextResponse.rewrite(new URL("/_listing-not-found", request.url))
 }
 
-/** The answer when a status cannot be checked: an outage, never a page that might be wrong. */
-const unavailable = () =>
-  new NextResponse(messages.system.unavailable, {
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+
+/**
+ * The answer when a status cannot be checked: an outage, never a page that might be wrong. A small page of its own
+ * (owner 2026-11-19, section 11: a failed backend shows an accessible error state, not a bare line): the page's
+ * language, a heading, what happened and a link to try again; no script, and the system's colours in light and dark
+ * (the site's stylesheet is not needed to read it). Still 503, Retry-After, never stored.
+ */
+const unavailable = (request: NextRequest) => {
+  const { system } = messages
+  const again = escapeHtml(request.nextUrl.pathname + request.nextUrl.search)
+  const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${escapeHtml(system.errorTitle)}</title><style>:root{color-scheme:light dark}body{margin:0 auto;max-width:40rem;padding:4rem 1rem;font:1rem/1.5 system-ui,sans-serif;background:Canvas;color:CanvasText}a{color:LinkText}</style></head><body><main data-system-page="error"><h1>${escapeHtml(system.errorTitle)}</h1><p>${escapeHtml(system.unavailable)}</p><p><a href="${again}">${escapeHtml(system.errorAction)}</a></p></main></body></html>`
+  return new NextResponse(body, {
     status: 503,
     headers: {
       "retry-after": "60",
       "cache-control": "no-store",
-      "content-type": "text/plain; charset=utf-8",
+      "content-type": "text/html; charset=utf-8",
     },
   })
+}
 
 /** Ticket 41 (FR-039): a capability page exists only for an active process or finishing; anything else is the 404. */
 async function routeCapability(request: NextRequest) {
@@ -115,7 +126,7 @@ async function routeCapability(request: NextRequest) {
       check: "capability",
       error,
     })
-    return unavailable()
+    return unavailable(request)
   }
   return NextResponse.rewrite(new URL("/_listing-not-found", request.url))
 }
@@ -144,7 +155,7 @@ async function routePlace(request: NextRequest) {
       check: "place",
       error,
     })
-    return unavailable()
+    return unavailable(request)
   }
   return NextResponse.rewrite(new URL("/_listing-not-found", request.url))
 }
@@ -161,15 +172,7 @@ async function routePlace(request: NextRequest) {
 async function guardAdmin(request: NextRequest) {
   const path = request.nextUrl.pathname
   const { access } = await readStaffSession(appAuth(), appDb(), request.headers)
-  if (access.status === "unavailable")
-    return new NextResponse(messages.system.unavailable, {
-      status: 503,
-      headers: {
-        "retry-after": "60",
-        "cache-control": "no-store",
-        "content-type": "text/plain; charset=utf-8",
-      },
-    })
+  if (access.status === "unavailable") return unavailable(request)
   // Ticket 59: access requests are an admin's alone (FR-052.6): to an editor they are a missing page too.
   const adminOnly = path === "/admin/privacy" || path.startsWith("/admin/privacy/")
   if (
@@ -207,7 +210,7 @@ async function guardOwner(request: NextRequest) {
   const path = request.nextUrl.pathname
   const [, , , shop = ""] = path.split("/")
   const access = await ownerAccess(appAuth(), appDb(), request.headers, shop)
-  if (access === "unavailable") return unavailable()
+  if (access === "unavailable") return unavailable(request)
   let response: NextResponse
   if (access === "signed_out") {
     const login = new URL("/login", request.url)

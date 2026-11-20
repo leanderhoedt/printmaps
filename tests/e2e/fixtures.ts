@@ -99,16 +99,17 @@ export const test = base.extend<{
   noAmbientNetwork: void
   streetTiles: void
   noCspViolation: void
-  noErrorPage: void
+  /** The pages on which the error page showed; none, unless the test expects it (owner 2026-11-19, section 11). */
+  errorPagesShown: string[]
   /** A test that checks the error page itself (backend-failure.spec.ts). */
   errorPageExpected: boolean
 }>({
   errorPageExpected: [false, { option: true }],
   // No test passes on a page whose content failed after the response began (owner 2026-11-19, section 11).
-  noErrorPage: [
+  errorPagesShown: [
     async ({ context, errorPageExpected }, use) => {
       const shown = await errorPagesIn(context)
-      await use()
+      await use(shown)
       if (!errorPageExpected) base.expect(shown, "pages that showed the error page").toEqual([])
     },
     { auto: true },

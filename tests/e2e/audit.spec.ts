@@ -10,7 +10,7 @@ import { expectAccessible, once, settle } from "./helpers"
 /**
  * Every public route, the status it must answer and, where it shows data, what proves the data arrived: the result cards
  * ("cards") or the listing's name. A streamed page answers before its data (owner 2026-11-19, section 11), so the status
- * alone says nothing; the fixtures also fail any test on which the error page shows (fixtures.ts noErrorPage).
+ * alone says nothing; the fixtures also fail any test on which the error page shows (fixtures.ts errorPagesShown).
  */
 const PUBLIC: [string, number, ("cards" | string)?][] = [
   ["/", 200, "cards"],
