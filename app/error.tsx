@@ -17,6 +17,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
 
   return (
     <SystemPage
+      kind="error"
       eyebrow={messages.system.errorEyebrow}
       title={messages.system.errorTitle}
       lede={messages.system.errorLede}

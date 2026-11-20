@@ -7,16 +7,20 @@ import { expectAccessible, once, settle } from "./helpers"
 // landscape accessibility"): the final pass over every public route. J6 runs at every project (360, 390, 768, 1280 and
 // 1440 wide, light and dark); J5, J7 and J9 run once, in desktop Chrome; J8 at 1440 and 360. Landscape phones are
 // landscape.spec's (it runs axe there too).
-/** Every public route and the status it must answer: a route that quietly fails is not audited as if it worked. */
-const PUBLIC: [string, number][] = [
-  ["/", 200],
-  ["/explore", 200],
-  ["/explore?place=ghent", 200],
-  ["/explore?place=ghent&view=list", 200],
-  ["/shops/demo-print-house-01", 200],
-  ["/shops/demo-quick-print-10", 200], // a city-level listing
-  ["/places/be/ghent", 200],
-  ["/capabilities/digital", 200],
+/**
+ * Every public route, the status it must answer and, where it shows data, what proves the data arrived: the result cards
+ * ("cards") or the listing's name. A streamed page answers before its data (owner 2026-11-19, section 11), so the status
+ * alone says nothing; the fixtures also fail any test on which the error page shows (fixtures.ts noErrorPage).
+ */
+const PUBLIC: [string, number, ("cards" | string)?][] = [
+  ["/", 200, "cards"],
+  ["/explore", 200, "cards"],
+  ["/explore?place=ghent", 200, "cards"],
+  ["/explore?place=ghent&view=list", 200, "cards"],
+  ["/shops/demo-print-house-01", 200, "Demo Print House 01"],
+  ["/shops/demo-quick-print-10", 200, "Demo Quick Print 10"], // a city-level listing
+  ["/places/be/ghent", 200, "cards"],
+  ["/capabilities/digital", 200, "cards"],
   ["/add-shop", 200],
   ["/about", 200],
   ["/methodology", 200],
@@ -26,10 +30,10 @@ const PUBLIC: [string, number][] = [
   ["/contact", 200],
   ["/removal", 200],
   ["/login", 200],
-  ["/report/d0000000-0000-4000-8000-000000000008", 200],
-  ["/shops/demo-copy-shop-07/claim", 200], // an unclaimed listing's claim steps
-  ["/shops/demo-copy-shop-07/claim/sign-in", 200],
-  ["/shops/demo-copy-shop-07/claim/evidence", 200],
+  ["/report/d0000000-0000-4000-8000-000000000008", 200, "Demo Screen Print 08"],
+  ["/shops/demo-copy-shop-07/claim", 200, "Demo Copy Shop 07"], // an unclaimed listing's claim steps
+  ["/shops/demo-copy-shop-07/claim/sign-in", 200, "Demo Copy Shop 07"],
+  ["/shops/demo-copy-shop-07/claim/evidence", 200, "Demo Copy Shop 07"],
   ["/no-longer-listed", 200],
   ["/shops/no-such-shop", 404],
 ]
@@ -45,11 +49,16 @@ async function ready(page: Page) {
 }
 
 test.describe("J6: axe on every public route", () => {
-  for (const [path, status] of PUBLIC)
-    test(`${path}: answers ${status}, no violation`, async ({ page }) => {
+  for (const [path, status, content] of PUBLIC)
+    test(`${path}: answers ${status}${content ? ", shows its data" : ""}, no violation`, async ({
+      page,
+    }) => {
       const response = await page.goto(path)
       expect(response!.status(), path).toBe(status)
       await ready(page)
+      // The landing shows its cards only in the phone shells; from md its map has the shops.
+      if (content === "cards") await expect(page.locator("[data-shop-card]").first()).toBeAttached()
+      else if (content) await expect(page.getByRole("main")).toContainText(content)
       await expectAccessible(page)
     })
 })

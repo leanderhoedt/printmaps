@@ -100,6 +100,19 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 60_000,
     },
+    // Owner 2026-11-19, section 11: a third process from the same build whose database never answers (a closed local
+    // port), for what a visitor gets when the backend fails after a streamed page has begun (backend-failure.spec.ts).
+    {
+      command: "pnpm start --port 3102",
+      url: "http://localhost:3102/about",
+      env: Object.fromEntries(
+        ["DATABASE_URL", "DATABASE_URL_PUBLIC", "DATABASE_URL_APP", "DATABASE_URL_AUTH"].map(
+          (name) => [name, "postgres://atlas_unreachable:none@127.0.0.1:9/atlas"],
+        ),
+      ),
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
   ],
   projects: [
     ...projects,

@@ -47,6 +47,26 @@ async function cspViolationsIn(context: BrowserContext) {
   return violations
 }
 
+/**
+ * Owner 2026-11-19, section 11: every page on which the error page showed. A streamed page has answered 200 before a
+ * part of it fails, so a status says nothing; the error boundary's page (`data-system-page="error"`) is what a visitor
+ * sees instead of the content.
+ */
+async function errorPagesIn(context: BrowserContext) {
+  const shown: string[] = []
+  await context.exposeBinding("__errorPage", (source) => void shown.push(source.page?.url() ?? "?"))
+  await context.addInitScript(() => {
+    const report = () => {
+      if (!document.querySelector('[data-system-page="error"]')) return
+      observer.disconnect()
+      void (window as unknown as { __errorPage: () => Promise<void> }).__errorPage()
+    }
+    const observer = new MutationObserver(report)
+    observer.observe(document, { childList: true, subtree: true })
+  })
+  return shown
+}
+
 /** Aborts and collects every request outside localhost. */
 async function outsideRequestsIn(context: BrowserContext) {
   const outside: string[] = []
@@ -67,9 +87,11 @@ export async function guardContext(context: BrowserContext) {
   await streetTilesFor(context)
   const violations = await cspViolationsIn(context)
   const outside = await outsideRequestsIn(context)
+  const errorPages = await errorPagesIn(context)
   return () => {
     base.expect(violations, "content security policy violations").toEqual([])
     base.expect(outside, "requests outside localhost").toEqual([])
+    base.expect(errorPages, "pages that showed the error page").toEqual([])
   }
 }
 
@@ -77,7 +99,20 @@ export const test = base.extend<{
   noAmbientNetwork: void
   streetTiles: void
   noCspViolation: void
+  noErrorPage: void
+  /** A test that checks the error page itself (backend-failure.spec.ts). */
+  errorPageExpected: boolean
 }>({
+  errorPageExpected: [false, { option: true }],
+  // No test passes on a page whose content failed after the response began (owner 2026-11-19, section 11).
+  noErrorPage: [
+    async ({ context, errorPageExpected }, use) => {
+      const shown = await errorPagesIn(context)
+      await use()
+      if (!errorPageExpected) base.expect(shown, "pages that showed the error page").toEqual([])
+    },
+    { auto: true },
+  ],
   streetTiles: [
     async ({ context }, use) => {
       await streetTilesFor(context)
