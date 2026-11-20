@@ -32,24 +32,23 @@ short ones open the full map once the page runs (`cramped=true` in the output): 
 
 ## Lighthouse 13.6.0, mobile, default simulated throttling, landscape screen emulation (`lh-pair.sh`)
 
-Before and after alternating run by run on the same host (CPU benchmark 4,147–4,593 in every run), three pairs per
-page and size; median.
+Before (main) and after (the map under the shell) alternating run by run on the same host (CPU benchmark 3,955–4,533 in
+every run), three pairs per page and size; median. A first paired series on the first version gave the same after
+values (100, CLS 0.000).
 
 | Size | Page | Performance before → after | CLS before → after | LCP before → after | TBT before / after |
 |---|---|---|---|---|---|
-| 844×390 | landing | 84 → **100** | 0.332 → **0.000** | 1.06 → 1.06 s | 57 / 54 ms |
-| 844×390 | Explore | 82 → **100** | 0.395 → **0.000** | 0.92 → 0.92 s | 59 / 57 ms |
-| 667×375 | landing | 83 → **100** | 0.350 → **0.000** | 1.06 → 1.06 s | 56 / 55 ms |
-| 667×375 | Explore | 63 → **100** | 0.795 → **0.000** | 4.06 → **0.92 s** | 62 / 63 ms |
-| 844×340 | landing | 84 → **100** | 0.320 → **0.000** | 1.06 → 1.06 s | 60 / 63 ms |
-| 844×340 | Explore | 82 → **100** | 0.381 → **0.000** | 0.92 → 0.92 s | 62 / 58 ms |
+| 844×390 | landing | 83 → **100** | 0.332 → **0.000** | 1.07 → 1.06 s | 66 / 57 ms |
+| 844×390 | Explore | 81 → **100** | 0.395 → **0.000** | 0.92 → 0.92 s | 65 / 60 ms |
+| 667×375 | landing | 83 → **100** | 0.350 → **0.000** | 1.06 → 1.07 s | 59 / 57 ms |
+| 667×375 | Explore | 63 → **100** | 0.795 → **0.000** | 4.06 → **0.92 s** | 54 / 55 ms |
+| 844×340 | landing | 84 → **100** | 0.320 → **0.000** | 1.06 → 1.06 s | 54 / 54 ms |
+| 844×340 | Explore | 82 → **100** | 0.381 → **0.000** | 0.92 → 0.92 s | 53 / 54 ms |
 
 Explore's largest paint is the results head ("14 shops within 15 km of Ghent"), from the server, in both builds; at
-667×375 it was painted again after the page ran, which the lab model put at 4.06 s. Script work is unchanged (TBT). An
-earlier series, not paired, ran partly while the host was about four times slower (benchmark about 1,200): its slow runs
-had TBT around 750 ms and are not used; at normal speed it gave the same results as the paired series (CLS 0.000 after
-in every run). Kept: the first pair of 844×390 (both pages) and of 667×375 Explore, gzipped; every run's start time
-and host load in `lighthouse/runs.txt`; the summary in `lighthouse/summary.txt`.
+667×375 it was painted again after the page ran, which the lab model put at 4.06 s. Script work is unchanged (TBT).
+Lighthouse ran in the light scheme; the layout probes above ran light and dark. Kept: the first pair of 844×390 (both
+pages) and of 667×375 Explore, gzipped; every run's start time and host load (`lighthouse/runs.txt`); the summary.
 
 ## What changed (`app/globals.css`, `components/discovery/results-shell.tsx`, `components/discovery/atlas-map.tsx`; D-080)
 
@@ -74,27 +73,28 @@ and host load in `lighthouse/runs.txt`; the summary in `lighthouse/summary.txt`.
 
 ## Screenshots (`screenshots/`, `shots.mjs`: scripts held back for the first paint, then the page run and the map ready)
 
-`before-…-1-first-paint` shows the plain layout (search row, count, the map below) that moved; `after-…-1-first-paint`
-the panel, the search row, Filters on the map and the first card where they stay; the Map | List switch and the zoom
+`before-…-1-first-paint`: the plain layout (search row, count, the map below) that moved. `after-…-1-first-paint`: the
+panel, the search row, Filters on the map and the first card where they stay; the Map | List switch and the zoom
 controls appear when the page runs, without moving anything. 844×390 light (both pages, both builds), 667×375 dark
-(Explore) and 844×340 light (the landing's full map), after.
+(Explore), 844×340 light (the landing's full map; and `after-near-me-…`: the panel at the first paint, the full map once
+the page finds its head too tall, the map where it was).
 
-## Left, recorded rather than hidden (`edges.mjs`, 844×390 unless stated)
+## Left, recorded rather than hidden (`edges.mjs`, 844×390 unless stated, demo ribbon)
 
 | Case | Shift | Why |
 |---|---|---|
-| A notice above the panel (a malformed link, an unknown place) | 0.017–0.023 | The notice's height is known only once drawn; the panel's head moves down by it once. Its text is never clipped to avoid this. |
+| A notice above the panel (a malformed link: 0.017; an unknown place: 0.023) | under 0.03 | The notice's height is known only once drawn; the panel's head moves down by it once. Its text is never clipped to avoid this. |
 | A list link on a cramped screen (667×325) | 0.057 | The compact cards of a cramped screen apply when the page has measured it. |
-| A List view kept only in the session | one shift | Known to the page only, as on portrait phones (ticket 101). |
-| Safe-area insets, a wrapped map credit | one shift where they change the cramped decision | Left to the page's measurement (CSS queries cannot read `env()`). |
-| A browser without `:has()` (Safari before 15.4, Chrome before 105, Firefox before 121) | as before | The landscape panel already needed `:has()`. |
+| A **List view kept only in the session**, on a full load of a link without `view=list` | **0.30** (844×390); 0 at 667×325 | Only the browser knows it (the atlas sets no cookie); the page opens at both views, then widens the list over the map. The page keeps the view in its link, so a reload or Back opens it from the server without a shift; the case is a new full load in a tab that chose List before. Above the 0.1 target: recorded for the owner. |
+| The page opening the full map on a screen above 256px (a taller head, a safe-area inset, the landing's headline) | 0 | The panel goes, the map stays: a visible change before the page has run, not a layout shift (screenshot `after-near-me-…`). |
+| Safari 15.4–16 (`:has()` but no `scripting` media feature) | one shift of the filter controls | The panel is drawn from the first paint; the phone filter controls (ticket 101, D-079) wait for the `scripting` feature or the page. |
+| A browser without `:has()` (Safari before 15.4, Chrome before 105, Firefox before 121) | none | It keeps the plain layout (before: a partly applied panel, which also used `:has()`). |
 
-All are under the 0.1 target. Real phones (iOS and Android browsers, notches, browser chrome that comes and goes) are
-ticket 67's.
+Real phones (iOS and Android browsers, notches, browser chrome that comes and goes) are ticket 67's.
 
 ## Checks
 
-`landscape.spec.ts` "Explore and the landing load without moving" at seven landscape sizes (sum of every shift under
-0.05): red 7 of 7 before the change, green after; the landscape spec on its three projects 47 passed; the shell's specs
-on every project (phone-shell, landing, explore, filters, unified-search, audit, chrome, results-first, locate, map,
-map-results, map-select, basemap) 817 passed, 0 failed.
+`landscape.spec.ts` "Explore and the landing load without moving" at seven landscape sizes, now with the "Use my
+location" view and a 21px bottom safe area too (sum of every shift under 0.05): red 7 of 7 before the change; the plain
+layout without JavaScript; the side-by-side tests measure the map shown beside the panel. Results of the runs on the
+final tree: ticket 103's comments.
