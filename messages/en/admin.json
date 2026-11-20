@@ -403,6 +403,7 @@
     "linkBody": "What people do on the atlas, counted by day: searches, filters, profile opens, website clicks and more.",
     "title": "Activity",
     "lede": "Counts by day (UTC). No cookies and nothing about any visitor: each number below is all that is stored.",
+    "caveat": "Browsers send these counts, so they show trends, not an exact audience. Map tile failures are counted once per map, by the browser that saw them.",
     "weekTitle": "Last 7 days",
     "previous": "7 days before: {n}",
     "dailyTitle": "By day, last 14 days",
@@ -415,7 +416,8 @@
       "nomination_submitted": "Nominations",
       "listing_claim_approved": "Claims approved",
       "social_export_created": "Share images",
-      "prepta_resource_opened": "PREPTA resource opens"
+      "prepta_resource_opened": "PREPTA resource opens",
+      "map_tiles_failed": "Map tile failures"
     },
     "northStar": "From a search to a shop",
     "northStarHelp": "Profiles opened from Explore, plus website clicks on result cards: the north-star proxy (spec §1).",

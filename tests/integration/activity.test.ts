@@ -65,6 +65,18 @@ describe("activity (S9)", () => {
     ).toEqual(before)
   })
 
+  it("counts a street-tile failure by its kind only (ticket 104); the database refuses any other detail", async () => {
+    const before = await today("map_tiles_failed", "network")
+    await recordEvent(app, "map_tiles_failed", "network")
+    expect(await today("map_tiles_failed", "network")).toBe(before + 1)
+    await expect(
+      db.asApp("select public.record_activity('map_tiles_failed', '14/8392/5460')"),
+    ).rejects.toMatchObject({ code: "22023" })
+    await expect(
+      db.asApp("select public.record_activity('map_tiles_failed', '')"),
+    ).rejects.toMatchObject({ code: "22023" })
+  })
+
   it("only staff with a stepped-up session read the counts; the app role reaches the table only through the functions", async () => {
     await recordEvent(app, "search_performed", "results")
     const rows = (await staffActivity(app, editor, 1))!

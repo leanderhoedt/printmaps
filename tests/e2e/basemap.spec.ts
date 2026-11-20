@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test"
+import type { Page, Route } from "@playwright/test"
 
 import { E2E_TILES, expect, isTile, test } from "./fixtures"
 import { once } from "./helpers"
@@ -56,9 +56,30 @@ test("Belgium's sheet loads no street tile", async ({ page }, info) => {
   )
 })
 
+/** Ticket 104: the street-tile failures this page reports (its activity beacons for them, as their JSON bodies). */
+function tileBeacons(page: Page) {
+  const sent: unknown[] = []
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname !== "/api/activity") return
+    const body = request.postDataJSON() as { event?: string }
+    if (body.event === "map_tiles_failed") sent.push(body)
+  })
+  return sent
+}
+/** Tiles answered by `answer`; the TileJSON as the fixtures serve it. */
+const tilesAnswer = (page: Page, answer: (route: Route, n: number) => Promise<void>) => {
+  let n = 0
+  return page
+    .context()
+    .route(E2E_TILES, (route) =>
+      route.request().url().endsWith("/streets.json") ? route.fallback() : answer(route, n++),
+    )
+}
+
 test("a street-tile outage keeps the map and the list: the sheet stays underneath", async ({
   page,
 }) => {
+  const failures = tileBeacons(page)
   await page.context().route(E2E_TILES, (route) => route.abort("connectionrefused"))
   await page.goto(STREET_VIEW)
   await ready(page)
@@ -72,4 +93,89 @@ test("a street-tile outage keeps the map and the list: the sheet stays underneat
   await expect(map(page).locator(".maplibregl-ctrl-attrib")).toContainText(
     "Base map: Natural Earth (public domain)",
   )
+  // Ticket 104: counted once, as no answer, and nothing else in the beacon.
+  await expect.poll(() => failures).toEqual([{ event: "map_tiles_failed", dimension: "network" }])
+})
+
+test.describe("street-tile failures are counted once per map (ticket 104)", () => {
+  test.beforeEach(({}, info) => once(info))
+
+  test("tiles that load send nothing", async ({ page }) => {
+    const failures = tileBeacons(page)
+    const tiles: string[] = []
+    page.on("requestfinished", (r) => {
+      if (isTile(r.url())) tiles.push(r.url())
+    })
+    await page.goto(STREET_VIEW)
+    await ready(page)
+    await expect.poll(() => tiles.length).toBeGreaterThan(0)
+    await page.waitForTimeout(1_500)
+    expect(failures).toEqual([])
+  })
+
+  test("an error status: one beacon however many tiles fail, after zooming and a new style too; the map and the list work", async ({
+    page,
+  }) => {
+    const failures = tileBeacons(page)
+    const answered: number[] = []
+    // Partly failing: every other tile answers 503.
+    await tilesAnswer(page, (route, n) => {
+      answered.push(n)
+      return n % 2
+        ? route.fulfill({ status: 503, body: "" })
+        : route.fulfill({ contentType: "application/x-protobuf", body: Buffer.alloc(0) })
+    })
+    await page.goto(STREET_VIEW)
+    await ready(page)
+    await expect.poll(() => failures).toEqual([{ event: "map_tiles_failed", dimension: "http" }])
+    const before = answered.length
+    await map(page).getByRole("button", { name: "Zoom in" }).click()
+    // Dark mode repaints the base map with a new style: the street source comes again, and fails again.
+    await page.emulateMedia({ colorScheme: "dark" })
+    await expect.poll(() => answered.length).toBeGreaterThan(before + 2)
+    await page.waitForTimeout(1_000)
+    expect(failures).toHaveLength(1)
+    await expect(page.locator(".atlas-map")).toHaveAttribute("data-state", "ready")
+    await expect(
+      page.getByRole("link", { name: "View profile of Demo Print House 01" }),
+    ).toBeVisible()
+  })
+
+  test("tiles the map no longer needs are cancelled, not counted", async ({ page }) => {
+    const failures = tileBeacons(page)
+    const held: Route[] = []
+    // Every tile waits until released; meanwhile the camera moves on, so the map cancels the ones it no longer needs.
+    await tilesAnswer(page, async (route) => void held.push(route))
+    await page.goto(STREET_VIEW)
+    // Not `ready`: the map's first complete frame waits for these tiles.
+    await expect.poll(() => held.length).toBeGreaterThan(0)
+    for (let i = 0; i < 3; i++) await map(page).getByRole("button", { name: "Zoom out" }).click()
+    await page.waitForTimeout(500)
+    for (const route of held)
+      await route
+        .fulfill({ contentType: "application/x-protobuf", body: Buffer.alloc(0) })
+        .catch(() => undefined) // cancelled by the page already
+    await ready(page)
+    await page.waitForTimeout(1_000)
+    expect(failures).toEqual([])
+  })
+
+  test("with the activity endpoint down, a tile failure still leaves the map and the list working", async ({
+    page,
+  }) => {
+    const errors: string[] = []
+    page.on("pageerror", (e) => errors.push(e.message))
+    const failures = tileBeacons(page)
+    await page.context().route("**/api/activity", (route) => route.abort("connectionrefused"))
+    await tilesAnswer(page, (route) => route.fulfill({ status: 500, body: "" }))
+    await page.goto(STREET_VIEW)
+    await ready(page)
+    await expect.poll(() => failures).toHaveLength(1)
+    await map(page).getByRole("button", { name: "Zoom in" }).click()
+    await expect(page.locator(".atlas-map")).toHaveAttribute("data-state", "ready")
+    await expect(
+      page.getByRole("link", { name: "View profile of Demo Print House 01" }),
+    ).toBeVisible()
+    expect(errors).toEqual([])
+  })
 })

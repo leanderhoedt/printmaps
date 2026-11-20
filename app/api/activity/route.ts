@@ -1,4 +1,4 @@
-import { isActivity, recordEvent } from "@/lib/activity"
+import { isActivity, recordEvent, reportTileFailure } from "@/lib/activity"
 import { appDb } from "@/lib/db/pool"
 
 // Ticket 44 (FR-033; J7): the browser's activity beacon (`navigator.sendBeacon`), same-origin only. It reads an event
@@ -19,7 +19,10 @@ export async function POST(request: Request) {
       event?: unknown
       dimension?: unknown
     }
-    if (isActivity(event, dimension)) await recordEvent(db, event, String(dimension ?? "") as never)
+    if (isActivity(event, dimension)) {
+      await recordEvent(db, event, String(dimension ?? "") as never)
+      if (event === "map_tiles_failed") reportTileFailure(String(dimension))
+    }
   } catch {
     // not JSON: ignored
   }

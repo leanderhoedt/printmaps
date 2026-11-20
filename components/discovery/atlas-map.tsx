@@ -29,8 +29,10 @@ import {
   type MapTokens,
   type Streets,
 } from "@/lib/map/atlas-style"
+import { sendActivity } from "@/components/activity/activity-beacon"
 import { boxKm2, CITY_LEVEL_SHARE, MAX_BOX_DEG2, outwardBox, type Box } from "@/lib/discovery/query"
 import { groupMarkers } from "@/lib/map/clusters"
+import { tileFailure } from "@/lib/map/tile-failure"
 import { COVER_LEFT, replaceParam, SELECT_EVENT, SHEET_HALF } from "@/lib/map/shell"
 import type { MapShop } from "@/lib/map/shops"
 import { format } from "@/lib/message-format"
@@ -422,8 +424,15 @@ export function AtlasMap({
       // Street tiles that fail (an outage, a missing tile) leave the sheet underneath: the map stays, and so does the
       // list (ticket 22).
       if (source === STREET_SOURCE) {
-        // Once per map, for operations (docs/06: tile provider errors are collected): the sheet carries on.
-        if (!streetsDown) console.warn("Street tiles failed:", e.error?.message)
+        // Once per map, for operations (docs/06: tile provider errors are collected): the sheet carries on. Ticket 104:
+        // counted once per map too (a retry, more tiles failing or a new style keep this flag), with its kind only; an
+        // aborted request is not counted.
+        const kind = tileFailure(e.error)
+        if (!kind) return
+        if (!streetsDown) {
+          console.warn("Street tiles failed:", e.error?.message)
+          sendActivity(["map_tiles_failed", kind])
+        }
         streetsDown = true
         streetNames()
         return

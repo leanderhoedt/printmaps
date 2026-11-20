@@ -78,6 +78,8 @@ export default async function ActivityPage() {
       </Link>
       <h1 className="t-h1 mt-4">{m.title}</h1>
       <p className="mt-4 max-w-reading">{m.lede}</p>
+      {/* O-5 (owner 2026-11-19): staff read the counts as indicative, not as audience measurement. */}
+      <p className="mt-2 max-w-reading text-muted-foreground">{m.caveat}</p>
 
       <section aria-labelledby="week" className="mt-12">
         <h2 id="week" className="t-h2">

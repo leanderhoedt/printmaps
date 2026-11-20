@@ -33,6 +33,23 @@ export async function recordEvent<E extends ActivityEvent>(
   }
 }
 
+/**
+ * Ticket 104: street-tile failures seen in browsers go to the log as well (lib/monitoring), where an alert can watch
+ * them: the first at once, then at most one line a minute per server process with the counts by kind since the last,
+ * so a flood of beacons cannot flood the log. The database's daily counts are the record.
+ */
+const TILE_REPORT_MS = 60_000
+let tileCounts: Record<string, number> = {}
+let tileReportedAt = -Infinity
+export function reportTileFailure(kind: string, now = Date.now()) {
+  tileCounts[kind] = (tileCounts[kind] ?? 0) + 1
+  // ponytail: counts after the last line wait for the next failure; a timer would flush them if an alert needs it.
+  if (now - tileReportedAt < TILE_REPORT_MS) return
+  report({ event: "map_tiles_failed", level: "warning", counts: tileCounts })
+  tileCounts = {}
+  tileReportedAt = now
+}
+
 export type ActivityRow = { day: string; event: ActivityEvent; dimension: string; count: number }
 
 /** The counts of the last `days` days, for staff; null when the actor is not staff with a step-up. */
