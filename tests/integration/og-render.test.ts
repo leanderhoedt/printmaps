@@ -40,4 +40,25 @@ describe("link previews kept by what they are drawn from (N-3)", () => {
     await Promise.all(Array.from({ length: 10 }, () => ogImage("burst", "same", slow)))
     expect(slow).toHaveBeenCalledTimes(1)
   })
+
+  it("past the per-process bound (O-6), a request gets 503 with Retry-After, never stored, and the preview is not kept", async () => {
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const held = vi.fn(async (text: string) => {
+      await gate
+      return createElement("div", { style: { display: "flex", fontSize: 40 } }, text)
+    })
+    // Two drawing and sixteen waiting, each a different preview, fill the bound.
+    const filling = Array.from({ length: 18 }, (_, i) => ogImage("bound", `held ${i}`, held))
+    await new Promise((r) => setTimeout(r, 20))
+    const turnedAway = await ogImage("bound", "one more", card())
+    expect(turnedAway.status).toBe(503)
+    expect(turnedAway.headers.get("retry-after")).toBe("10")
+    expect(turnedAway.headers.get("cache-control")).toBe("no-store")
+    release()
+    expect((await Promise.all(filling)).every((r) => r.status === 200)).toBe(true)
+    const again = card()
+    expect((await ogImage("bound", "one more", again)).status).toBe(200)
+    expect(again).toHaveBeenCalledTimes(1) // the refusal was not kept
+  })
 })

@@ -1,10 +1,9 @@
 import "server-only"
 
-import { ImageResponse } from "next/og"
 import type { ReactElement } from "react"
 import { z } from "zod"
 
-import { ogFonts } from "@/lib/og/image"
+import { drawPng, unlessBusy } from "@/lib/og/render"
 import { SLUG } from "@/lib/shops/listing-status"
 import { getPublishedShop } from "@/lib/shops/profile"
 
@@ -117,9 +116,13 @@ export const socialCard = (q: SocialQuery) => TEMPLATES[q.template].card(q, q.he
 export async function socialImage(
   q: SocialQuery,
   headers: Record<string, string> = {},
-): Promise<ImageResponse | "empty" | "media" | "credit"> {
+): Promise<Response | "empty" | "media" | "credit"> {
   const element = await socialCard(q)
   if (!element) return "empty"
   if (element === "media" || element === "credit") return element
-  return new ImageResponse(element, { ...SIZES[q.size], fonts: await ogFonts(), headers })
+  // O-6: within the per-process bound, as every image drawn per request.
+  const png = await drawPng(async () => element, SIZES[q.size]).catch(unlessBusy)
+  return png instanceof Response
+    ? png
+    : new Response(png, { headers: { "content-type": "image/png", ...headers } })
 }

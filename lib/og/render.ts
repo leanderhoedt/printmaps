@@ -4,7 +4,26 @@ import { createHash } from "node:crypto"
 import { ImageResponse } from "next/og"
 import type { ReactElement } from "react"
 
+import { Busy, busy, drawing } from "./drawing"
 import { OG_SIZE, ogFonts } from "./image"
+
+/**
+ * An image drawn to PNG bytes, within the per-process bound (O-6, ./drawing.ts): the whole drawing happens here, not
+ * later while a response streams, so the bound covers it.
+ */
+export const drawPng = (element: () => Promise<ReactElement>, size: { width: number; height: number }) =>
+  drawing(
+    async () =>
+      new Uint8Array(
+        await new ImageResponse(await element(), { ...size, fonts: await ogFonts() }).arrayBuffer(),
+      ),
+  )
+
+/** An image route's answer when it was turned away (Busy); anything else is rethrown to Next.js's error handling. */
+export const unlessBusy = (error: unknown) => {
+  if (error instanceof Busy) return busy()
+  throw error
+}
 
 // N-3 (owner 2026-11-19; docs/review/SECURITY-N1-N4-2026-11-19.md): a link preview takes about 65 ms to draw and one
 // process draws about 60 a second. Its data is read live on every request (ticket 102), so the PNG is kept under a
@@ -23,20 +42,16 @@ export async function ogImage<T>(kind: string, data: T, draw: (data: T) => Promi
   let png = kept.get(key)
   if (png)
     kept.delete(key) // moved to the end below: the least recently used leaves first
-  else
-    png = (async () =>
-      new Uint8Array(
-        await new ImageResponse(await draw(data), {
-          ...OG_SIZE,
-          fonts: await ogFonts(),
-        }).arrayBuffer(),
-      ))()
+  else png = drawPng(() => draw(data), OG_SIZE)
   kept.set(key, png)
   if (kept.size > KEEP) kept.delete(kept.keys().next().value!)
-  const bytes = await png.catch((error: unknown) => {
-    if (kept.get(key) === png) kept.delete(key) // a failed drawing is not kept
-    throw error
-  })
+  let bytes: Uint8Array<ArrayBuffer>
+  try {
+    bytes = await png
+  } catch (error) {
+    if (kept.get(key) === png) kept.delete(key) // a failed or turned-away drawing is not kept
+    return unlessBusy(error)
+  }
   // Revalidated on every use, as Next.js answers a dynamic image: a suppression reaches every preview at once.
   return new Response(bytes, {
     headers: { "content-type": "image/png", "cache-control": "public, max-age=0, must-revalidate" },

@@ -1,6 +1,5 @@
-import { ImageResponse } from "next/og"
-
-import { ogFonts, shopCard } from "@/lib/og/image"
+import { shopCard } from "@/lib/og/image"
+import { drawPng, unlessBusy } from "@/lib/og/render"
 import { getPublishedShop } from "@/lib/shops/profile"
 import { shareCard, SIZES } from "@/lib/social/cards"
 import { shopMarker } from "@/lib/social/data"
@@ -29,15 +28,18 @@ export async function GET(request: Request, { params }: RouteContext<"/shops/[sl
       ? undefined
       : (await shareMedia(shop.id)).find((m) => creditFits(m.credit, INSET[size]))
   const image = first ? await shareImage(first) : null
-  const element =
-    size === "link"
-      ? await shopCard(shop)
-      : await shareCard(shop, await shopMarker(shop), size, image)
-  return new ImageResponse(element, {
-    width,
-    height,
-    fonts: await ogFonts(),
+  // O-6: drawn on every request (an image with a licensed photo is never kept), so within the per-process bound.
+  const png = await drawPng(
+    async () =>
+      size === "link"
+        ? shopCard(shop)
+        : shareCard(shop, await shopMarker(shop), size, image),
+    { width, height },
+  ).catch(unlessBusy)
+  if (png instanceof Response) return png
+  return new Response(png, {
     headers: {
+      "content-type": "image/png",
       "cache-control": image ? "private, no-store" : "public, max-age=0, must-revalidate",
       ...(url.searchParams.get("download") === "1" && {
         "content-disposition": `attachment; filename="${shop.slug}-${width}x${height}.png"`,
