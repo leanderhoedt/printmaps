@@ -2,8 +2,11 @@ import { expect, test } from "./fixtures"
 import { expectAccessible } from "./helpers"
 
 // Owner 2026-11-19, section 11: a streamed page answers 200 before its data arrives, so a status proves nothing. On a
-// server whose database never answers (:3102, playwright.config.ts), the pages that read data show the error page,
+// server whose database never answers (:3102, playwright.config.ts), the pages that read data show an error page,
 // accessible and with a way to try again: never a page that looks like it worked but lists nothing, nor "not found".
+// The landing and Explore stream and fail into the app's error boundary; a profile, a place and a capability page are
+// answered first by Proxy, whose status check finds the database down (its outage page). A database lost between that
+// check and the page's own read is not reproduced here; that page fails into the same error boundary.
 // The guard that no other test passes on an error page is tests/e2e/fixtures.ts (errorPagesShown); here it must see it.
 const DOWN = "http://localhost:3102"
 const DATA_PAGES = [
