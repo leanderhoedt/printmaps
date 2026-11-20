@@ -892,13 +892,20 @@ export function AtlasMap({
     // Ticket 103: a panel lying over the map (the landscape panel, the landing's In this view) hides what is under it,
     // so the markers and clusters there step aside: neither a pointer nor the keyboard reaches a button no one can see
     // (WCAG 2.4.11, 2.5.8). They are outside the view the map counts too (the cover is in its padding).
+    // Only under the landscape panel, which covers the map's whole height (the landing's In this view, from 1280px, is
+    // shorter than the map). Never the selected marker or the one a popover points at (focus returns to them).
     const underPanel = () => {
       const left = root.getBoundingClientRect().left
-      const edge = left + (parseFloat(getComputedStyle(root).getPropertyValue(COVER_LEFT)) || 0)
+      const edge = root.closest("[data-land]")
+        ? left + (parseFloat(getComputedStyle(root).getPropertyValue(COVER_LEFT)) || 0)
+        : left
       for (const el of root.querySelectorAll<HTMLElement>(".map-marker, .map-cluster"))
         el.toggleAttribute(
           "data-under-panel",
-          edge > left && el.getBoundingClientRect().left < edge,
+          edge > left &&
+            el !== anchor &&
+            el.getAttribute("aria-pressed") !== "true" &&
+            el.getBoundingClientRect().left < edge,
         )
     }
     const panelChange = new MutationObserver(underPanel)
@@ -917,7 +924,12 @@ export function AtlasMap({
     }
     map.on("click", onMapClick)
     map.on("zoomend", onZoomEnd)
-    map.on("resize", relayout)
+    // A resize moves the map before it lays the clusters out again: look again after that.
+    const onResize = () => {
+      relayout()
+      underPanel()
+    }
+    map.on("resize", onResize)
     map.on("moveend", cover)
     map.on("move", underPanel)
     underPanel()
@@ -938,7 +950,7 @@ export function AtlasMap({
       for (const { marker } of markers.values()) marker.remove()
       map.off("click", onMapClick)
       map.off("zoomend", onZoomEnd)
-      map.off("resize", relayout)
+      map.off("resize", onResize)
       map.off("moveend", cover)
       map.off("move", underPanel)
       panelChange.disconnect()
