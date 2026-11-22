@@ -2907,3 +2907,14 @@ OWNER-DECISIONS R-103 resolved; CSP-RISK status; LAUNCH-CHECKLIST §5; tickets 1
 | Commits | One commit; main's head once landed |
 | Checks (2026-11-22, Claude, Node 24.14.1) | `python3 docs/review/tools/check-tickets.py` passes (105 tickets; P0 90, P1 7, P2 8; 54 MUST FRs covered by P0); `pnpm format:check` exit 0 |
 | Landed | By `but land records-1122 --yes` after `but pull --check` |
+
+## Final verification and staging isolation, 2026-11-22 (later)
+
+| Lane | Commits (main) | Checks (2026-11-22, Claude, Node 24.14.1) | Review | Landed |
+|---|---|---|---|---|
+| `guard-operator-pin` | the lane's one commit | `tests/unit/deployment-env.test.ts` passes with the new row; `pnpm check` exit 0 (488 unit) | A test row only; it passes because the guard already refuses the variable | yes |
+| `records-1122b` | the lane's one commit | `check-tickets.py` passes; `pnpm format:check` exit 0 | The reviewer agent stopped on a network error (ENOTFOUND) before reporting. Checked by script instead: the five definitions equal the YAML and the 2026-11-15 table, counts and exclusions too (one paraphrase fixed); no staging secret value in either lane's diff; each figure against the run logs | yes |
+
+Before landing, on the tree of main `9cf8cede`: full e2e 1724 passed, 0 failed (3135 tests, one worker); the
+suggestion test 10 of 10; integration 432 of 432 after our ClamAV container's restart; pgTAP 74 PASS; secrets scan
+clean; audit exit 0 (one moderate); a deployment-mode build of main against staging's database passes the guard.

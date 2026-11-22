@@ -1,0 +1,36 @@
+Final verification of main 9cf8cede (tree identical apart from this lane), 2026-11-22, Claude, Node 24.14.1, sleep blocked (caffeinate).
+
+pnpm check: exit 0 (56 files, 488 unit tests; contrast pairs pass)
+pnpm secrets:scan: exit 0, 496 commits, no leaks
+pnpm audit:deps: exit 0 (threshold high); 1 moderate: minimatch 10.2.6 (GHSA-g3hv-75wg-m249) via shadcn > ts-morph > @ts-morph/common, CLI tooling, no runtime patterns
+
+Full e2e (pnpm exec playwright test --workers=1, fresh build, 13 projects), 22:21:11–22:56:34 UTC:
+  1411 skipped
+  1724 passed (35.4m)
+  0 failed, 0 flaky; 0 db_slow lines
+Desktop suggestion test (unified-search 'suggestions: arrows choose', failed once on 2026-11-22 at two workers): 10 repeats on two workers, 10 passed (22.8s)
+
+pnpm test:integration: 45 files, 423 passed; claim-documents.test.ts (9) skipped then failed its ClamAV precheck ('unexpected version': our scanner container had stopped answering, an environment fault seen before). After 'docker compose --profile scanner restart scanner' (ours only): 9 passed. All 432 pass.
+pnpm test:db: exit 0, Files=8, Tests=74, Result: PASS
+
+Deployment-mode build: git archive main into an ignored folder, next build with NEXT_PUBLIC_SITE_URL=https://print-shop-atlas-staging.vercel.app, staging's app database URLs and secrets (no admin or operator URL), DEMO_MODE=false, and placeholders for the missing providers (Cloudflare's documented Turnstile test keys, smtp.resend.com with a dummy password, a placeholder tiles URL and contact address). The guard accepted it; exit 0, 56 pages. Its 53 client files hold none of the staging passwords, secrets, the database host or the placeholder secrets. The folder was deleted.
+(A first attempt with MAIL_FROM='Name <address>' was refused: the guard takes a bare address.)
+
+Restore drill on staging, pgTAP afterwards:
+/tests/activity_check.test.sql ...... ok
+/tests/discovery.test.sql ........... 
+# Failed test 6: "the fixtures hold capabilities of unpublished shops, so the next check means something"
+/tests/listing_publisher.test.sql ... ok
+/tests/profile_projection.test.sql .. 
+/tests/public_access.test.sql ....... 
+/tests/roles.test.sql ............... 
+/tests/sign_in.test.sql ............. ok
+/tests/staff_factors.test.sql ....... 
+/tests/discovery.test.sql         (Wstat: 0 Tests: 7 Failed: 1)
+  Failed test:  6
+/tests/profile_projection.test.sql (Wstat: 768 (exited 3) Tests: 0 Failed: 0)
+/tests/public_access.test.sql     (Wstat: 768 (exited 3) Tests: 10 Failed: 0)
+/tests/roles.test.sql             (Wstat: 768 (exited 3) Tests: 5 Failed: 0)
+/tests/staff_factors.test.sql     (Wstat: 768 (exited 3) Tests: 0 Failed: 0)
+Files=8, Tests=38,  5 wallclock secs ( 0.03 usr  0.02 sys +  0.24 cusr  0.06 csys =  0.35 CPU)
+Result: FAIL

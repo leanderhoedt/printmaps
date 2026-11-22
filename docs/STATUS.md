@@ -839,3 +839,35 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
   token, the Cloudflare account and tokens, and the mail credentials, Claude can configure, deploy and run the checks
   (STAGING-CONFIG §6). Without approved definitions staging has no capabilities; without a mail domain, one tester.
 - **Unknown files:** `yline-mockup.png`, `yline-mockup_1.png` still untouched and uncommitted.
+
+### 2026-11-22 (later) — Final verification, Neon isolation, staging blocked on accounts (lanes `guard-operator-pin`, `records-1122b`)
+
+- **Owner's instruction of 2026-11-22** ("Final staging preparation and controlled deployment"): protected staging
+  authorised once account access and paid-plan approvals are explicitly in place; no purchase, public deployment or
+  production. Main `9cf8cede` (485) at the start; the working tree equal to it (only the two `yline-mockup` images).
+- **Final verification of the current tree** (`docs/review/evidence/staging-2026-11-22/verification.txt`):
+  - Full e2e, Node 24.14.1, one worker, fresh build, 13 projects: **1724 passed, 0 failed, 0 flaky**, 1411 skipped
+    (3135 tests, 35.4 min, no `db_slow`). This replaces the 2026-11-20 runs as the verification of the current tree.
+  - The desktop suggestion test that failed once: 10 of 10 on two workers, and passed in the full run.
+  - `pnpm test:integration`: 432 of 432, after restarting our ClamAV container (its precheck said "unexpected
+    version": the environment fault seen before, not the code). `pnpm test:db` 74 PASS. `pnpm check` exit 0.
+  - `pnpm secrets:scan` no leaks (496 commits). `pnpm audit:deps` exit 0; one moderate (`minimatch` via the shadcn
+    CLI's tooling, no runtime use).
+  - A deployment-mode build of a clean export of main against staging's database, with placeholders for the missing
+    providers: the guard accepts the staging configuration, exit 0, and no secret or database host reaches the client
+    files.
+- **Neon isolation (STAGING-CONFIG §1):** organisation, project and branch confirmed; 47 migrations with main's
+  checksums; Neon's operation log shows nothing on `dev` since 2026-11-20 and only a storage unarchive on `main`
+  (no compute, no SQL); `.env.staging.local` ignored, mode 600, staging endpoint only; the operator URL refused in an
+  app environment (now pinned by a test). **Restore drill:** `staging` restored to 21:20 UTC from its own history in
+  seconds, then checked (47 migrations, logins, pgTAP); the preserved state stays as `staging`'s parent
+  (`staging-pre-drill`), 4 of 10 branches.
+- **Accounts (read-only checks):** the Vercel account's only team is Hobby and holds PREPTA's and an Ella project,
+  so staging needs a new Pro team: a new $20 a month charge awaiting approval. No Cloudflare account for the atlas
+  exists (Ella's is never used); no Resend account; no `CONTACT_EMAIL`. **Nothing was provisioned or deployed.**
+- **Staging data:** no places and no taxonomy, so no shop can exist on staging (a shop needs a place). The
+  architecture cannot isolate a staging-only taxonomy fixture today, so the taxonomy stays empty; a bounded
+  staging-only test seed is proposed for the owner (STAGING-CONFIG §7). The five definitions:
+  `docs/review/TAXONOMY-FIVE-APPROVAL-2026-11-22.md`.
+- **Hosted integration tests:** none run; they need the deployment. Not claimed.
+- **Unknown files:** `yline-mockup.png`, `yline-mockup_1.png` still untouched and uncommitted.

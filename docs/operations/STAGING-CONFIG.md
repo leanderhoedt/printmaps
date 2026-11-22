@@ -34,12 +34,38 @@ LAUNCH-CHECKLIST G, run on `staging` (its boxes stay for the production branch):
 pass; step 5 as above; step 7 refused (unapproved definitions); step 8 at the Vercel step; step 9 needs the
 deployment. H (the restore drill) is still open.
 
+**Verified again on 2026-11-22 (second pass, read-only unless stated):**
+
+- Project `orange-unit-66879651` in organisation `org-weathered-leaf-88167306` (Prepta), Free plan; branch `staging`
+  `br-young-forest-b9vl2c7g`.
+- 47 migrations applied, each with the same SHA-256 as main's file (0 mismatches, 0 missing). No shops, places,
+  users or taxonomy terms.
+- Neon's operation log: `dev` has had nothing since it was archived on 2026-11-20. `main` had one storage
+  `timeline_unarchive` at 21:15 UTC (branching from it needs that) and no compute start, so no SQL ran on it.
+  Everything else is on `staging`.
+- `.env.staging.local`: gitignored (`.env.*.local`), never in any commit, mode 600. Every database URL points at
+  the staging endpoint `ep-misty-frog-b931ed8w` (direct or pooler); no other environment's credentials. It holds the
+  operator's `DATABASE_URL_ADMIN` and `DATABASE_URL_OPERATOR`, which the deployment guard refuses in an app
+  environment (now pinned by `tests/unit/deployment-env.test.ts`); no runtime code reads the operator URL.
+- **Restore drill** (the rollback path of section 6): `neon branches restore staging ^self@2026-11-22T21:20:00Z
+  --preserve-under-name staging-pre-drill`. The request took about a second and the branch was ready within
+  seconds; afterwards 47 migrations, the four logins work with their staging passwords, and pgTAP gives the same
+  result as before. Neon keeps the preserved state as `staging`'s parent, so `staging-pre-drill`
+  (`br-quiet-leaf-b9ls5x3l`) can only be deleted together with `staging`: 4 of the 10 free branches. The erasure
+  replay of LAUNCH-CHECKLIST H needs data, so it waits (section 7).
+
 To start again: `neon branches reset staging --parent --project-id orange-unit-66879651`, then migrate and set the
 passwords again. To end staging: `neon branches delete staging --project-id orange-unit-66879651`.
 
 ## 2. Vercel (needs the owner's team)
 
-- **Plan and project:** Pro team (not PREPTA's), one project `print-shop-atlas`, framework Next.js, Node.js 24.
+- **The account today (read 2026-11-22):** one team, "Leander Hoedt's projects", on **Hobby**. It also holds PREPTA's
+  `prepta-web` and `prepta-marketing`, an Ella project (`ella-ui`) and personal projects. Hobby is for personal,
+  non-commercial use and has no custom environments, so it cannot host this staging, and upgrading it would change
+  the plan of every project in it. Vercel's spend management is per team, so a dedicated team also gives the atlas
+  its own budget and pause.
+- **Plan and project:** a new Pro team for the atlas only ($20 a month, the owner's purchase), one project
+  `print-shop-atlas`, framework Next.js, Node.js 24.
   Functions in Frankfurt: `vercel.json` `"regions": ["fra1"]` (in the repository). It applies to every deployment of
   the project, a later production one included; for production, DP-28 (EU region, owner and counsel) still confirms
   it.
@@ -122,10 +148,10 @@ Worker. Resources, all with the suffix `-staging`:
   edit, Workers scripts edit, Turnstile sites edit and account analytics read (the exact names as Cloudflare's token
   editor shows them; MAP-TILES.md's table). No zone or DNS rights; billing stays the owner's.
 
-## 4. Mail (needs the owner's provider and, for more than one tester, a domain)
+## 4. Mail (needs the owner's Resend account and, for more than one tester, a domain)
 
-SMTP with TLS: `SMTP_HOST`, `SMTP_PORT` 587 (STARTTLS) or 465, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`. Resend or
-Postmark (DP-29). Both send to other people only from a domain the owner has verified with SPF, DKIM and DMARC
+SMTP with TLS: `SMTP_HOST`, `SMTP_PORT` 587 (STARTTLS) or 465, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`. The owner
+chose Resend Free (2026-11-22) with the app's existing SMTP transport. Both send to other people only from a domain the owner has verified with SPF, DKIM and DMARC
 (STAGING-DECISIONS S-7). Without one, sign-in links reach only the provider account's own address, so staging has one
 tester. LAUNCH-CHECKLIST B.
 
@@ -140,7 +166,10 @@ tester. LAUNCH-CHECKLIST B.
   alert time ("[owner: time]" in I).
 - Ticket 104: tile-failure counts on `/admin/activity` and the `map_tiles_failed` log lines.
 - Neon's monitoring page for the branch, and the Cloudflare Worker's metrics (5xx, CPU) and R2 operations.
-- The error tracker is decided before public launch (S-8), not needed for staging.
+- No paid error tracker (the owner, 2026-11-22: only if shown to be necessary).
+- **Indexing:** every page carries `noindex, nofollow` until the release gate (`lib/seo.ts` `SITE_ROBOTS`), and
+  `robots.txt` disallows the private routes; behind Vercel Authentication no crawler reaches a page anyway. The smoke
+  run reads the robots meta on a staging page.
 
 ## 6. Deploy, check, roll back
 
@@ -162,3 +191,24 @@ tester. LAUNCH-CHECKLIST B.
    - A leaked secret: rotate it at once (RUNBOOK "Secret management"), then redeploy.
 5. **End:** remove the staging environment and its variables, delete the Neon branch, the R2 buckets and the Worker,
    and revoke the tokens.
+
+## 7. Staging data: a limitation (for the owner)
+
+Staging has no places and no taxonomy terms. A shop needs a place (`shops.place_id` is required), so no shop, not
+even a synthetic one entered through the staff flows, can exist there yet. The data paths of the hosted plan
+(publishing, profiles, quick successive edits, privacy removal, markers on the map, the restore drill's erasure
+replay) need them.
+
+- **Places:** the only gazetteer in the repository is the labelled local fixture set (five municipalities, "local
+  only"); the real one is D-009 (a licensed gazetteer).
+- **Taxonomy (the owner's §7):** the architecture cannot isolate a staging-only fixture safely today. Draft terms go
+  live only in demo mode, which by design writes only to a local database, and a deployment refuses demo mode (D-035,
+  `lib/deployment-env.ts`). The existing hosted seed (`pnpm db:seed --fixtures-on <host>`, used on `dev`) brings
+  terms with real labels and no test marking, plus fixture staff accounts, so on a non-demo staging site they would
+  not read as test data. So the taxonomy stays empty, as instructed.
+- **A bounded option, for the owner's go-ahead (not built):** a staging-only seed, `--staging-test-on <host>` like
+  the existing `--fixtures-on`, refusing any other host. It would add a source "Staging test data", a few clearly
+  named test places and test terms ("Test capability A (staging test)", definition "Synthetic staging term, not a
+  real capability"), and no accounts. `pnpm data:guard` would flag all of it, so a production check fails if any of it
+  were ever present. It never touches `content/taxonomy/` or ticket 03's approvals, and production is a separate
+  branch made from `main`, so nothing flows there. Size: one script and its tests, one lane.
