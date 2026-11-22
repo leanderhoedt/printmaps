@@ -6,6 +6,10 @@ the plan chosen on its terms. **Nothing is provisioned, deployed or bought; no D
 Cloudflare account, never PREPTA's application database or other infrastructure. Vendor facts checked on the vendors'
 pages on 2026-11-19 (sources at the end). The step-by-step checks stay `docs/operations/LAUNCH-CHECKLIST.md` A–J.
 
+**2026-11-22:** S-3 is done: the Neon branch `staging` exists, migrated, with its own login passwords (free plan, no
+cost). The configuration to apply is `docs/operations/STAGING-CONFIG.md`, and the owner's remaining steps are in
+`STAGING-OWNER-CHECKLIST-2026-11-22.md`. Costs below: Neon is confirmed on the Free plan, so $0.
+
 ## Decisions and accounts
 
 | # | Dependency | Proposal | Who |

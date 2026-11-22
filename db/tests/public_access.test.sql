@@ -1,6 +1,8 @@
 -- TEST-SEAMS S4, database part, on the Neon schema (ticket 81, ADR-0008, D-034): what each login role and each owner
 -- role may read, write and execute in schemas public and auth. A new grant changes these allowlists on purpose, in the
--- same lane as its review. Everything runs in one transaction that is rolled back. Run: `pnpm test:db`.
+-- same lane as its review. Everything runs in one transaction that is rolled back. Run: `pnpm test:db`. The catalogue
+-- checks compare as bags (every row, any order): the order of text depends on the database's collation, en_US locally
+-- and C.UTF-8 on Neon (found on the staging branch, 2026-11-22).
 begin;
 -- The checks switch roles. On Neon the migration owner is not a superuser, so it takes membership for this
 -- transaction only (rolled back).
@@ -26,7 +28,7 @@ select is_empty($$
          or not coalesce(c.reloptions @> array['security_barrier=true'], false)) $$,
   'every view is owned by its least-privilege owner and has security_barrier');
 
-select results_eq($$
+select bag_eq($$
   select rolname::text collate "default", row(rolcanlogin, rolsuper, rolbypassrls, rolcreaterole, rolcreatedb, rolinherit,
                              has_schema_privilege(rolname, 'public', 'CREATE'))::text
   from pg_roles where rolname in ('atlas_public', 'atlas_app', 'atlas_auth', 'atlas_operator', 'projection_reader', 'ranking_reader', 'staff_registrar', 'catalogue_importer')
@@ -40,7 +42,7 @@ select ok(not exists (select from pg_auth_members m join pg_roles r on r.oid = m
                       where r.rolname in ('atlas_public', 'atlas_app', 'atlas_auth', 'atlas_operator')),
   'no login role is a member of another role');
 
-select results_eq($$
+select bag_eq($$
   select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(a.attname::text, ',' order by a.attname) collate "default"
   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
   join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
@@ -210,7 +212,7 @@ select results_eq($$
     ('staff_registrar', 'public.staff_factors', 'id,registered_at,user_id') $$,
   'each role reads exactly its allowlisted columns');
 
-select results_eq($$
+select bag_eq($$
   select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(p.priv, ',' order by p.priv)
   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
   cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('data_exporter'), ('duplicate_finder'), ('listing_curator'), ('slug_resolver'), ('capability_keeper'), ('staff_registrar'), ('catalogue_importer'), ('media_keeper'), ('atlas_reporter')) r(role)
@@ -304,7 +306,7 @@ select results_eq($$
     ('staff_registrar', 'public.staff_factors', 'UPDATE') $$,
   'each role writes exactly its allowlisted tables (no TRUNCATE, REFERENCES or TRIGGER for anyone)');
 
-select results_eq($$
+select bag_eq($$
   select r.role, p.oid::regprocedure::text collate "default" from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('staff_registrar')) r(role)
   where n.nspname = 'public' and has_function_privilege(r.role, p.oid, 'EXECUTE') order by 1, 2 $$,
@@ -409,7 +411,7 @@ select is_empty($$
   where n.nspname in ('public', 'auth') and p.prosecdef and (r.rolbypassrls or r.rolsuper) $$,
   'no security definer function belongs to a role that bypasses RLS');
 
-select results_eq($$
+select bag_eq($$
   select a.attname::text collate "default" from pg_attribute a
   where a.attrelid = 'auth."user"'::regclass and a.attnum > 0 and not a.attisdropped
     and has_column_privilege('atlas_auth', a.attrelid, a.attnum, 'UPDATE') order by 1 $$,

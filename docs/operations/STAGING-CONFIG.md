@@ -1,0 +1,140 @@
+# Protected staging: the configuration to apply
+
+Written 2026-11-22 for the owner's "Final staging preparation". The decisions behind it:
+`docs/review/STAGING-DECISIONS-2026-11-20.md` (S-1 to S-13). The owner's steps:
+`docs/review/STAGING-OWNER-CHECKLIST-2026-11-22.md`. The checks after a deployment: `LAUNCH-CHECKLIST.md` A–J.
+
+**Nothing here is deployed, bought or pointed at DNS.** Only the Neon `staging` branch exists (free plan, below). Never
+Ella's Cloudflare account, organisation or projects; never PREPTA's application database or other infrastructure.
+Synthetic data only. Secrets are never committed, printed or pasted: the operator's copy is `.env.staging.local`
+(gitignored, mode 600, on the owner's machine), and the app's values go only into Vercel's `staging` environment.
+
+## 1. Neon: done on 2026-11-22
+
+| Setting | Value |
+|---|---|
+| Project | `print-maps`, `orange-unit-66879651`, organisation Prepta (`org-weathered-leaf-88167306`), AWS Frankfurt (`aws-eu-central-1`), Postgres 18 |
+| Plan | Free (`free_v3`): 10 branches, 6 hours of history, branches up to 1 GB; no cost for the branch |
+| Branch | `staging`, `br-young-forest-b9vl2c7g`, from `main` (empty), no expiry (`neon.ts`: a branch made with `neon branches create` keeps the defaults) |
+| Compute | `ep-misty-frog-b931ed8w`, 0.25 CU, scales to zero (project default) |
+| Schema | All 47 migrations (`pnpm db:migrate`); no fixtures, no demo data (`pnpm data:guard`: "No demo data") |
+| Logins | `atlas_public`, `atlas_app`, `atlas_auth`, `atlas_operator`: each a new random password set on `staging` only (`pnpm db:passwords`), so none is development's |
+| Hosts | App roles through the pooler (`ep-misty-frog-b931ed8w-pooler.c-7.eu-central-1.aws.neon.tech`), the owner and operator direct; `sslmode=verify-full`; TLS 1.3 with a verified certificate (checked from the client) |
+| Taxonomy | **Not synced.** `pnpm content:sync` refuses outside demo mode: the five active terms' definitions are not approved (D-035, D-074). Until the owner approves them, staging has no capabilities and no capability pages |
+| Still to do | `neondb_owner` still has `main`'s password (the CLI cannot reset it). Reset it on `staging` in the Neon console (Branches → staging → Roles → neondb_owner → Reset password), or with a Neon key for this project, then update `DATABASE_URL_ADMIN` in `.env.staging.local`. Operator-only: it never goes into Vercel |
+
+Checks run on `staging` (`docs/review/evidence/staging-2026-11-22/pgtap.txt`): pgTAP, the 38 tests that run without
+fixtures: all pass, except discovery test 6, which checks that the fixtures exist. The other 36 need the labelled
+fixtures, which staging never gets; they pass locally (74 of 74). This includes row-level security everywhere, the role
+attributes, and each role's exact columns, tables and functions. The run found a test defect, not a grant defect:
+`public_access.test.sql` listed rows in the local collation's order (en_US; Neon's is C.UTF-8). It now compares them
+as bags.
+
+To start again: `neon branches reset staging --parent --project-id orange-unit-66879651`, then migrate and set the
+passwords again. To end staging: `neon branches delete staging --project-id orange-unit-66879651`.
+
+## 2. Vercel (needs the owner's team)
+
+- **Plan and project:** Pro team (not PREPTA's), one project `print-shop-atlas`, framework Next.js, Node.js 24.
+  Functions in Frankfurt: `vercel.json` `"regions": ["fra1"]` (in the repository).
+- **Environment:** the custom environment `staging` (Pro). The repository has no Git remote, so deployments come from
+  the CLI. Each one uploads an export of one main commit, so local files never travel (`.env.local`, test output):
+  `git archive <commit> | tar -x -C <dir>`, then `vercel deploy --environment=staging` in `<dir>`. Nothing is ever
+  deployed with `--prod`, so the production environment stays empty, and Vercel Cron Jobs (production only) never run.
+- **Protection:** Vercel Authentication, Standard Protection (every domain except production's). Testers are members
+  of the team or get a Shareable Link. Create Protection Bypass for Automation for the smoke checks.
+- **Spend:** spend management at $50 a month, notifications at 50, 75 and 100%.
+- **Environment variables, `staging` only** (names as `.env.example`; the build's guard `lib/deployment-env.ts`
+  refuses a wrong combination):
+
+| Variable | Staging value | From |
+|---|---|---|
+| `NEXT_PUBLIC_SITE_URL` | `https://print-shop-atlas-staging.vercel.app` (or the free `vercel.app` name Vercel accepts), added to the project and assigned to the `staging` environment: CLI deployments have no branch URL, and the build needs one fixed origin. A `vercel.app` name needs no DNS | Claude, once the team exists |
+| `DATABASE_URL_PUBLIC`, `DATABASE_URL_APP`, `DATABASE_URL_AUTH` | From `.env.staging.local` (pooler host, `verify-full`) | Done |
+| `BETTER_AUTH_SECRET`, `MFA_ENCRYPTION_KEY`, `ABUSE_HMAC_SECRET`, `CRON_SECRET` | From `.env.staging.local` (new random values, staging only) | Done |
+| `DEMO_MODE` | `false` | Fixed |
+| `CONTACT_EMAIL` | A monitored address the owner gives (the build fails without one) | Owner |
+| `NEXT_PUBLIC_MAP_TILES_URL` | `https://print-shop-atlas-tiles-staging.<account subdomain>.workers.dev/belgium-<YYYYMMDD>.json` | Section 3 |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | The staging widget's pair | Section 3 |
+| `SMTP_HOST`, `SMTP_PORT` (587 or 465), `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | The provider's values | Section 4 |
+| `MEDIA_STORE`, `R2_*` | Empty at first (uploads unavailable). After LAUNCH-CHECKLIST D: `r2`, `auto`, the two staging buckets and their token | Section 3 |
+| `NEXT_PUBLIC_MAP_STYLE_URL`, `NEXT_PUBLIC_PREPTA_URL`, `NEXT_PUBLIC_PREPTA_DISPLAY_NAME`, `OWNER_AUTOPUBLISH_FIELDS`, `GEOCODER_API_KEY`, `NEXT_PUBLIC_ANALYTICS_KEY`, `CLAMD_URL`, `CLAIM_PDF_EVIDENCE`, `CLIENT_IP_HEADER`, `MEDIA_DIR` | Empty or unset | Fixed |
+| `DATABASE_URL_ADMIN`, `DATABASE_URL_OPERATOR`, `ROLES_ACTOR`, `LOCAL_INBOX_URL`, `AUTH_VERIFY_URL` | **Never** (the build refuses the first four) | — |
+
+## 3. Cloudflare (needs the owner's new account)
+
+A new account the owner holds, with two-factor sign-in. Not Ella's account. Workers Paid ($5 a month) for the tile
+Worker. Resources, all with the suffix `-staging`:
+
+- **R2:** `print-shop-atlas-tiles-staging` (the basemap archive, `belgium-<YYYYMMDD>.pmtiles`, about 1.3 GB, uploaded
+  in parts through R2's S3 API), `print-shop-atlas-media-staging` and `print-shop-atlas-evidence-staging` (private;
+  one API token scoped to these two, Object Read & Write; PDF evidence stays off, ticket 100).
+- **Tile Worker:** `workers/tiles/index.ts` (tests: `tests/unit/tile-worker.test.ts`), on `workers.dev`, with no route
+  and no DNS. The `cf` CLI's configuration, added to `workers/tiles/` with `cf` as a pinned dev dependency once the
+  account exists (MAP-TILES.md step 4). Validate it with `cf deploy --dry-run` before the real deploy. The format is
+  Cloudflare's documented `cloudflare.config.ts` (a release candidate, so check it again then):
+
+  ```ts
+  import { bindings, defineConfig } from "cf/config"
+
+  export default defineConfig({
+    worker: {
+      name: "print-shop-atlas-tiles-staging",
+      entrypoint: "./index.ts",
+      compatibilityDate: "2026-10-26",
+      workersDev: true,
+      observability: { enabled: false, logs: { enabled: false } }, // nothing about a visitor is logged
+      env: {
+        TILES: bindings.r2({ name: "print-shop-atlas-tiles-staging" }),
+        ALLOWED_ORIGINS: bindings.text("https://<the staging domain>"),
+      },
+    },
+  })
+  ```
+
+  Then check: the TileJSON and a tile from the staging origin, `x-tile-cache: hit` on a repeat, 403 from another
+  origin, `/<archive>/health` (MAP-TILES.md steps 6 and 7, LAUNCH-CHECKLIST C). The site's content policy allows the
+  tile origin by itself: `next.config.ts` adds the origin of `NEXT_PUBLIC_MAP_TILES_URL` to `connect-src`.
+- **Turnstile:** one widget, "Managed", hostname the staging domain only; its site key and secret go to Vercel
+  (LAUNCH-CHECKLIST F). The content policy already allows `challenges.cloudflare.com`.
+- **Token for Claude:** one custom API token scoped to this account only, with account settings read, R2 storage
+  edit, Workers scripts edit, Turnstile sites edit and account analytics read (the exact names as Cloudflare's token
+  editor shows them; MAP-TILES.md's table). No zone or DNS rights; billing stays the owner's.
+
+## 4. Mail (needs the owner's provider and, for more than one tester, a domain)
+
+SMTP with TLS: `SMTP_HOST`, `SMTP_PORT` 587 (STARTTLS) or 465, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`. Resend or
+Postmark (DP-29). Both send to other people only from a domain the owner has verified with SPF, DKIM and DMARC
+(STAGING-DECISIONS S-7). Without one, sign-in links reach only the provider account's own address, so staging has one
+tester. LAUNCH-CHECKLIST B.
+
+## 5. Monitoring (staging)
+
+- The app writes redacted JSON lines (`instrumentation.ts`) to Vercel's runtime logs. Read them with `vercel logs` or
+  the dashboard.
+- Uptime: the Worker's `/<archive>/health` is public and live. The site itself sits behind the protection, so an
+  uptime checker must send the `x-vercel-protection-bypass` header; otherwise the smoke run below covers it.
+- Ticket 104: tile-failure counts on `/admin/activity` and the `map_tiles_failed` log lines.
+- Neon's monitoring page for the branch, and the Cloudflare Worker's metrics (5xx, CPU) and R2 operations.
+- The error tracker is decided before public launch (S-8), not needed for staging.
+
+## 6. Deploy, check, roll back
+
+1. **Deploy** (once authorised and section 2 is set): export the main commit, then `vercel deploy
+   --environment=staging`. Record the deployment URL and the commit in STATUS.
+2. **Protection first:** `curl -sI <staging URL>` without the header gets no page (401, or a redirect to Vercel's
+   sign-in), and with `x-vercel-protection-bypass` 200. Stop if the page answers without the header, on the
+   `vercel.app` name and on the deployment's own URL.
+3. **Smoke:** `AUTH_VERIFY_URL=<staging URL> VERCEL_AUTOMATION_BYPASS_SECRET=… pnpm auth:verify` (13 checks; the
+   script sends the bypass as a header). Then LAUNCH-CHECKLIST A–J in the S-13 order, the retention job by hand
+   (`curl` with `Authorization: Bearer $CRON_SECRET`), and ticket 102's freshness checks.
+4. **Roll back:**
+   - The app: `vercel redeploy <the last good staging deployment URL> --environment=staging`, or deploy the previous
+     good commit's export. `vercel rollback` and Instant Rollback act on production only.
+   - A bad environment variable: correct it, then redeploy.
+   - The database: a new forward migration (the repository's rule). Or restore `staging` to a time within the free
+     plan's 6-hour history (`neon branches restore`). Or, as staging holds only synthetic data, reset the branch
+     from `main` and migrate again.
+   - A leaked secret: rotate it at once (RUNBOOK "Secret management"), then redeploy.
+5. **End:** remove the staging environment and its variables, delete the Neon branch, the R2 buckets and the Worker,
+   and revoke the tokens.

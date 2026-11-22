@@ -1,8 +1,16 @@
 // `pnpm auth:verify` (D-037, ticket 86, ADR-0008): probes a running site from outside, as an attacker would, and checks
 // that no authentication or database endpoint is served, that opening a sign-in link spends nothing, and that public
 // pages set no session. Locally against `pnpm dev` or `pnpm start`; for the hosted check (ticket 88), set
-// AUTH_VERIFY_URL to the deployment's origin. It only reads; it never creates an account or sends mail.
+// AUTH_VERIFY_URL to the deployment's origin. It only reads; it never creates an account or sends mail. Behind Vercel's
+// deployment protection (staging), VERCEL_AUTOMATION_BYPASS_SECRET passes it: sent in a header, never in a link.
 const target = new URL(process.env.AUTH_VERIFY_URL || "http://localhost:3000")
+const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET
+const probe = (path: string, init: RequestInit = {}) =>
+  fetch(new URL(path, target), {
+    redirect: "manual",
+    ...init,
+    headers: { ...init.headers, ...(bypass ? { "x-vercel-protection-bypass": bypass } : {}) },
+  })
 const results: { check: string; ok: boolean; detail: string }[] = []
 const record = (check: string, ok: boolean, detail: string) => results.push({ check, ok, detail })
 const sessionCookie = (res: Response) =>
@@ -19,11 +27,10 @@ for (const [method, path] of [
   ["POST", "/auth/v1/otp"],
   ["POST", "/graphql/v1"],
 ] as const) {
-  const res = await fetch(new URL(path, target), {
+  const res = await probe(path, {
     method,
     headers: { "content-type": "application/json" },
     body: method === "POST" ? JSON.stringify({ email: "probe@example.test" }) : undefined,
-    redirect: "manual",
   })
   record(
     `${method} ${path} is not served`,
@@ -33,12 +40,7 @@ for (const [method, path] of [
 }
 
 // Opening a link (a mail scanner's GET) shows the confirm page and spends nothing.
-const callback = await fetch(
-  new URL("/auth/callback?token=probeprobeprobeprobe&email=probe%40example.test", target),
-  {
-    redirect: "manual",
-  },
-)
+const callback = await probe("/auth/callback?token=probeprobeprobeprobe&email=probe%40example.test")
 record(
   "GET /auth/callback signs nobody in",
   callback.status === 200 && !sessionCookie(callback),
@@ -47,12 +49,12 @@ record(
 
 // Public pages and the sign-in page set no session for a visitor.
 for (const path of ["/", "/explore", "/login"]) {
-  const res = await fetch(new URL(path, target), { redirect: "manual" })
+  const res = await probe(path)
   record(`GET ${path} sets no session`, res.status === 200 && !sessionCookie(res), `${res.status}`)
 }
 
 // The admin area reveals nothing to a visitor.
-const adminRes = await fetch(new URL("/admin", target), { redirect: "manual" })
+const adminRes = await probe("/admin")
 record("GET /admin answers a visitor 404", adminRes.status === 404, `${adminRes.status}`)
 
 for (const r of results) console.log(`${r.ok ? "ok  " : "FAIL"} ${r.check} (${r.detail})`)

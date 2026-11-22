@@ -1,0 +1,21 @@
+pgTAP (db/tests/*.sql, with public_access.test.sql's catalogue checks as bags) against the Neon branch `staging`
+(br-young-forest-b9vl2c7g), as neondb_owner, sslmode=verify-full, 2026-11-22. Staging holds no fixtures by design, so
+the tests that insert or count fixtures stop there (profile_projection, staff_factors, roles after test 5,
+public_access after test 10, discovery test 6). Every test that ran without fixtures passed. Locally: 74 of 74.
+
+/tests/activity_check.test.sql ...... ok
+/tests/discovery.test.sql ........... 
+# Failed test 6: "the fixtures hold capabilities of unpublished shops, so the next check means something"
+/tests/listing_publisher.test.sql ... ok
+/tests/profile_projection.test.sql .. 
+/tests/public_access.test.sql ....... 
+/tests/roles.test.sql ............... 
+/tests/sign_in.test.sql ............. ok
+/tests/staff_factors.test.sql ....... 
+/tests/discovery.test.sql         (Wstat: 0 Tests: 7 Failed: 1)
+  Failed test:  6
+/tests/profile_projection.test.sql (Wstat: 768 (exited 3) Tests: 0 Failed: 0)
+/tests/public_access.test.sql     (Wstat: 768 (exited 3) Tests: 10 Failed: 0)
+/tests/roles.test.sql             (Wstat: 768 (exited 3) Tests: 5 Failed: 0)
+/tests/staff_factors.test.sql     (Wstat: 768 (exited 3) Tests: 0 Failed: 0)
+Result: FAIL
