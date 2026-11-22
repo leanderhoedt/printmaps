@@ -61,6 +61,8 @@ describe("deploymentEnvProblems", () => {
       [{ MFA_ENCRYPTION_KEY: "not-32-bytes" }, "MFA_ENCRYPTION_KEY"],
       [{ TURNSTILE_SECRET_KEY: undefined }, "TURNSTILE_SECRET_KEY"],
       [{ DATABASE_URL_ADMIN: db("postgres") }, "DATABASE_URL_ADMIN"],
+      // The operator's role grants and revokes staff roles: never the running app's (staging, 2026-11-22).
+      [{ DATABASE_URL_OPERATOR: db("atlas_operator") }, "DATABASE_URL_OPERATOR"],
       [{ ROLES_ACTOR: "someone" }, "ROLES_ACTOR"],
       [{ MEDIA_DIR: "/tmp/media" }, "MEDIA_DIR"],
       [{ CLAIM_PDF_EVIDENCE: "on" }, "ticket 100"],
