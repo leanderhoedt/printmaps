@@ -2,15 +2,16 @@
 // that no authentication or database endpoint is served, that opening a sign-in link spends nothing, and that public
 // pages set no session. Locally against `pnpm dev` or `pnpm start`; for the hosted check (ticket 88), set
 // AUTH_VERIFY_URL to the deployment's origin. It only reads; it never creates an account or sends mail. Behind Vercel's
-// deployment protection (staging), VERCEL_AUTOMATION_BYPASS_SECRET passes it: sent in a header, never in a link.
+// deployment protection (staging), VERCEL_AUTOMATION_BYPASS_SECRET passes it: sent in a header, never in a link, and
+// only to an https origin.
 const target = new URL(process.env.AUTH_VERIFY_URL || "http://localhost:3000")
-const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET
-const probe = (path: string, init: RequestInit = {}) =>
-  fetch(new URL(path, target), {
-    redirect: "manual",
-    ...init,
-    headers: { ...init.headers, ...(bypass ? { "x-vercel-protection-bypass": bypass } : {}) },
-  })
+const bypass =
+  target.protocol === "https:" ? process.env.VERCEL_AUTOMATION_BYPASS_SECRET : undefined
+const probe = (path: string, init: RequestInit = {}) => {
+  const headers = new Headers(init.headers)
+  if (bypass) headers.set("x-vercel-protection-bypass", bypass)
+  return fetch(new URL(path, target), { redirect: "manual", ...init, headers })
+}
 const results: { check: string; ok: boolean; detail: string }[] = []
 const record = (check: string, ok: boolean, detail: string) => results.push({ check, ok, detail })
 const sessionCookie = (res: Response) =>

@@ -312,7 +312,9 @@ The checks that prove each alert fires are in `LAUNCH-CHECKLIST.md` (I).
   preview apart. Server-only values never get a `NEXT_PUBLIC_` prefix. The e2e bundle scan checks the database URLs
   and server keys.
 - **Operator-only values** (`DATABASE_URL_ADMIN`, `DATABASE_URL_OPERATOR`, `ROLES_ACTOR`, `AUTH_VERIFY_URL`) live
-  only in the operator's shell for one command. Never in the app's environment, CI secrets or the repository.
+  only in the operator's shell for one command. Never in the app's environment, CI secrets or the repository. So does
+  the operator's copy of `VERCEL_AUTOMATION_BYPASS_SECRET` (`pnpm auth:verify` on a protected staging); Vercel gives
+  deployments that variable itself, and it is never set by hand.
 - **Local** values live in `.env.local`, which is never committed. `pnpm secrets:scan` checks the git history.
 - **Backups** of `BETTER_AUTH_SECRET` and `MFA_ENCRYPTION_KEY`: **[owner: location]**.
 

@@ -30,19 +30,35 @@ attributes, and each role's exact columns, tables and functions. The run found a
 `public_access.test.sql` listed rows in the local collation's order (en_US; Neon's is C.UTF-8). It now compares them
 as bags.
 
+LAUNCH-CHECKLIST G, run on `staging` (its boxes stay for the production branch): step 2 no changes; steps 3, 4 and 6
+pass; step 5 as above; step 7 refused (unapproved definitions); step 8 at the Vercel step; step 9 needs the
+deployment. H (the restore drill) is still open.
+
 To start again: `neon branches reset staging --parent --project-id orange-unit-66879651`, then migrate and set the
 passwords again. To end staging: `neon branches delete staging --project-id orange-unit-66879651`.
 
 ## 2. Vercel (needs the owner's team)
 
 - **Plan and project:** Pro team (not PREPTA's), one project `print-shop-atlas`, framework Next.js, Node.js 24.
-  Functions in Frankfurt: `vercel.json` `"regions": ["fra1"]` (in the repository).
+  Functions in Frankfurt: `vercel.json` `"regions": ["fra1"]` (in the repository). It applies to every deployment of
+  the project, a later production one included; for production, DP-28 (EU region, owner and counsel) still confirms
+  it.
 - **Environment:** the custom environment `staging` (Pro). The repository has no Git remote, so deployments come from
   the CLI. Each one uploads an export of one main commit, so local files never travel (`.env.local`, test output):
-  `git archive <commit> | tar -x -C <dir>`, then `vercel deploy --environment=staging` in `<dir>`. Nothing is ever
-  deployed with `--prod`, so the production environment stays empty, and Vercel Cron Jobs (production only) never run.
-- **Protection:** Vercel Authentication, Standard Protection (every domain except production's). Testers are members
-  of the team or get a Shareable Link. Create Protection Bypass for Automation for the smoke checks.
+  `git archive <commit> | tar -x -C <dir>`, then `vercel deploy --target=staging` in `<dir>` (the installed CLI,
+  59.11.7, takes `--target`; newer releases also take `--environment`). Nothing is ever deployed with `--prod`, so the
+  production environment stays empty, and Vercel Cron Jobs (production only) never run. This replaces S-1's Git
+  `staging` branch: the repository has no Git remote.
+- **Protection:** Vercel Authentication, Standard Protection (every domain except production's). Testers: a free
+  Viewer seat if a Viewer passes the protection (to confirm on the team, S-1a), otherwise a Shareable Link; a paid
+  member seat ($20 a month) only if the owner chooses one. Create Protection Bypass for Automation for the smoke
+  checks.
+- **Firewall (LAUNCH-CHECKLIST J), proposed for the owner's approval:** custom rules with a per-IP rate limit and a
+  429 above it: `/api/shops` 60 a minute; `/api/search/suggest` 120 a minute (the box asks once per 250 ms pause);
+  `/api/activity` 60 a minute; the image routes (`/**/opengraph-image`, `/shops/*/share-image`) 30 a minute; `/login`
+  posts 10 a minute (the app's own limits stay: 5 links per address and 20 per IP an hour). Whether Pro includes
+  rate-limit rules, and at what cost, is checked on the dashboard before relying on them (S-12). Then the 429 is
+  tested from outside, and ordinary browsing must never meet it (J).
 - **Spend:** spend management at $50 a month, notifications at 50, 75 and 100%.
 - **Environment variables, `staging` only** (names as `.env.example`; the build's guard `lib/deployment-env.ts`
   refuses a wrong combination):
@@ -60,6 +76,7 @@ passwords again. To end staging: `neon branches delete staging --project-id oran
 | `MEDIA_STORE`, `R2_*` | Empty at first (uploads unavailable). After LAUNCH-CHECKLIST D: `r2`, `auto`, the two staging buckets and their token | Section 3 |
 | `NEXT_PUBLIC_MAP_STYLE_URL`, `NEXT_PUBLIC_PREPTA_URL`, `NEXT_PUBLIC_PREPTA_DISPLAY_NAME`, `OWNER_AUTOPUBLISH_FIELDS`, `GEOCODER_API_KEY`, `NEXT_PUBLIC_ANALYTICS_KEY`, `CLAMD_URL`, `CLAIM_PDF_EVIDENCE`, `CLIENT_IP_HEADER`, `MEDIA_DIR` | Empty or unset | Fixed |
 | `DATABASE_URL_ADMIN`, `DATABASE_URL_OPERATOR`, `ROLES_ACTOR`, `LOCAL_INBOX_URL`, `AUTH_VERIFY_URL` | **Never** (the build refuses the first four) | — |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | Never set by hand: Vercel gives it to deployments itself once the bypass exists. The operator's copy lives only in the shell, for `pnpm auth:verify` | Vercel |
 
 ## 3. Cloudflare (needs the owner's new account)
 
@@ -67,8 +84,10 @@ A new account the owner holds, with two-factor sign-in. Not Ella's account. Work
 Worker. Resources, all with the suffix `-staging`:
 
 - **R2:** `print-shop-atlas-tiles-staging` (the basemap archive, `belgium-<YYYYMMDD>.pmtiles`, about 1.3 GB, uploaded
-  in parts through R2's S3 API), `print-shop-atlas-media-staging` and `print-shop-atlas-evidence-staging` (private;
-  one API token scoped to these two, Object Read & Write; PDF evidence stays off, ticket 100).
+  in parts through R2's S3 API with its own token), `print-shop-atlas-media-staging` and
+  `print-shop-atlas-evidence-staging` (private). The app reads one key pair (`R2_ACCESS_KEY_ID`), so one R2 API token,
+  Object Read & Write, scoped to those two buckets only. This replaces S-4's "one token per bucket", which the app
+  cannot use. The owner creates the R2 tokens in the dashboard. PDF evidence stays off (ticket 100).
 - **Tile Worker:** `workers/tiles/index.ts` (tests: `tests/unit/tile-worker.test.ts`), on `workers.dev`, with no route
   and no DNS. The `cf` CLI's configuration, added to `workers/tiles/` with `cf` as a pinned dev dependency once the
   account exists (MAP-TILES.md step 4). Validate it with `cf deploy --dry-run` before the real deploy. The format is
@@ -93,7 +112,9 @@ Worker. Resources, all with the suffix `-staging`:
   ```
 
   Then check: the TileJSON and a tile from the staging origin, `x-tile-cache: hit` on a repeat, 403 from another
-  origin, `/<archive>/health` (MAP-TILES.md steps 6 and 7, LAUNCH-CHECKLIST C). The site's content policy allows the
+  origin, `/<archive>/health` (MAP-TILES.md steps 6 and 7, LAUNCH-CHECKLIST C). MAP-TILES step 5's per-client rate
+  rule needs the tiles domain, so staging's Worker on `workers.dev` runs without one: its traffic is the testers', and
+  the billing notifications and the cost check (C) watch it. The site's content policy allows the
   tile origin by itself: `next.config.ts` adds the origin of `NEXT_PUBLIC_MAP_TILES_URL` to `connect-src`.
 - **Turnstile:** one widget, "Managed", hostname the staging domain only; its site key and secret go to Vercel
   (LAUNCH-CHECKLIST F). The content policy already allows `challenges.cloudflare.com`.
@@ -112,8 +133,11 @@ tester. LAUNCH-CHECKLIST B.
 
 - The app writes redacted JSON lines (`instrumentation.ts`) to Vercel's runtime logs. Read them with `vercel logs` or
   the dashboard.
-- Uptime: the Worker's `/<archive>/health` is public and live. The site itself sits behind the protection, so an
-  uptime checker must send the `x-vercel-protection-bypass` header; otherwise the smoke run below covers it.
+- **Uptime and alerts, proposed for the owner's choice (LAUNCH-CHECKLIST I is blocked on it):** an uptime checker
+  that can send a request header, every 5 minutes, on two URLs: the Worker's `/<archive>/health` once the Worker
+  exists (public; a live read from the bucket), and the site's `/` with the `x-vercel-protection-bypass` header
+  (the site sits behind the protection). Alerts by email to `CONTACT_EMAIL`. The owner picks the service and the
+  alert time ("[owner: time]" in I).
 - Ticket 104: tile-failure counts on `/admin/activity` and the `map_tiles_failed` log lines.
 - Neon's monitoring page for the branch, and the Cloudflare Worker's metrics (5xx, CPU) and R2 operations.
 - The error tracker is decided before public launch (S-8), not needed for staging.
@@ -121,7 +145,7 @@ tester. LAUNCH-CHECKLIST B.
 ## 6. Deploy, check, roll back
 
 1. **Deploy** (once authorised and section 2 is set): export the main commit, then `vercel deploy
-   --environment=staging`. Record the deployment URL and the commit in STATUS.
+   --target=staging`. Record the deployment URL and the commit in STATUS.
 2. **Protection first:** `curl -sI <staging URL>` without the header gets no page (401, or a redirect to Vercel's
    sign-in), and with `x-vercel-protection-bypass` 200. Stop if the page answers without the header, on the
    `vercel.app` name and on the deployment's own URL.
@@ -129,8 +153,8 @@ tester. LAUNCH-CHECKLIST B.
    script sends the bypass as a header). Then LAUNCH-CHECKLIST A–J in the S-13 order, the retention job by hand
    (`curl` with `Authorization: Bearer $CRON_SECRET`), and ticket 102's freshness checks.
 4. **Roll back:**
-   - The app: `vercel redeploy <the last good staging deployment URL> --environment=staging`, or deploy the previous
-     good commit's export. `vercel rollback` and Instant Rollback act on production only.
+   - The app: `vercel redeploy <the last good staging deployment URL> --target=staging`, or deploy the previous good
+     commit's export. `vercel rollback` and Instant Rollback act on production only.
    - A bad environment variable: correct it, then redeploy.
    - The database: a new forward migration (the repository's rule). Or restore `staging` to a time within the free
      plan's 6-hour history (`neon branches restore`). Or, as staging holds only synthetic data, reset the branch

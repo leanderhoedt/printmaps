@@ -8,7 +8,10 @@ pages on 2026-11-19 (sources at the end). The step-by-step checks stay `docs/ope
 
 **2026-11-22:** S-3 is done: the Neon branch `staging` exists, migrated, with its own login passwords (free plan, no
 cost). The configuration to apply is `docs/operations/STAGING-CONFIG.md`, and the owner's remaining steps are in
-`STAGING-OWNER-CHECKLIST-2026-11-22.md`. Costs below: Neon is confirmed on the Free plan, so $0.
+`STAGING-OWNER-CHECKLIST-2026-11-22.md`. Superseded there: deployments are CLI uploads to the `staging` environment
+(the repository has no Git remote), not a Git `staging` branch (S-1, step 2); one R2 token for the two app buckets
+(the app reads one key pair), not one per bucket (S-4); the uptime check goes to the Worker's health URL, and to the
+site only with the bypass header (S-8); Neon is on the Free plan, so $0, and the total is $25–41 ($30–50 with VAT).
 
 ## Decisions and accounts
 

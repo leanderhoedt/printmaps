@@ -52,6 +52,7 @@ any secret-looking `NEXT_PUBLIC_` variable. A local site URL skips these checks 
 | [ ] | `BETTER_AUTH_SECRET` | Required | Yes | Operator generates | A long random value per environment; backed up (RUNBOOK). |
 | [ ] | `MFA_ENCRYPTION_KEY` | Required | Yes | Operator generates | 32 random bytes, base64; backed up (RUNBOOK). |
 | [ ] | `AUTH_VERIFY_URL` | **Never** (operator's shell) | No | Operator | The deployment's origin, for `pnpm auth:verify`. |
+| [ ] | `VERCEL_AUTOMATION_BYPASS_SECRET` | Vercel's own (never set by hand) | Yes | Vercel (Protection Bypass for Automation) | The operator's copy only in the shell, for `pnpm auth:verify` behind deployment protection. |
 | [ ] | `CONTACT_EMAIL` | Required (the build fails without it) | No (public) | Owner (D-010) | A real, monitored address. |
 | [ ] | `CRON_SECRET` | Required | Yes | Operator generates | A long random value. |
 | [ ] | `NEXT_PUBLIC_PREPTA_URL` | Optional | No (public) | Owner (D-008) | Only the URL the owner supplies, https. Never invented. |
@@ -82,7 +83,8 @@ any secret-looking `NEXT_PUBLIC_` variable. A local site URL skips these checks 
 Steps, on a preview deployment with its own Neon branch:
 
 1. Set the variables of section 1, with a Turnstile widget that allows the deployment's own hostname.
-2. Run `AUTH_VERIFY_URL=<deployment origin> pnpm auth:verify`.
+2. Run `AUTH_VERIFY_URL=<deployment origin> pnpm auth:verify` (behind deployment protection, with
+   `VERCEL_AUTOMATION_BYPASS_SECRET` set: the script sends it as a header).
 3. Sign in as a new owner address through `/login`, over the production SMTP transport and the real widget. Open the
    link. Press Sign in.
 4. Repeat with an existing owner address.

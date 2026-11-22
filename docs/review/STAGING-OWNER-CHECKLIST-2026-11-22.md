@@ -1,7 +1,8 @@
 # Protected staging: the owner's checklist (2026-11-22)
 
 What staging still needs from the owner. The configuration itself: `docs/operations/STAGING-CONFIG.md`. The decisions:
-`STAGING-DECISIONS-2026-11-20.md`. Nothing is deployed, bought or pointed at DNS. Never Ella's or PREPTA's accounts.
+`STAGING-DECISIONS-2026-11-20.md`. Nothing is deployed, bought or pointed at DNS. Never Ella's accounts, and never
+PREPTA's application infrastructure (the Neon project is the atlas's own, in the Prepta organisation: D-048).
 
 ## Access
 
@@ -16,10 +17,10 @@ What staging still needs from the owner. The configuration itself: `docs/operati
 
 | Item | Plan | Cost |
 |---|---|---|
-| Vercel | Pro, one deploying seat, functions in `fra1` | $20 (includes $20 of usage) |
+| Vercel | Pro, one deploying seat, functions in `fra1`; testers as free Viewers or Shareable Links | $20 (includes $20 of usage; each extra member seat $20) |
 | Neon | Free (`free_v3`, confirmed 2026-11-22), branch `staging` | $0 |
 | Cloudflare | Workers Paid (tile Worker); R2 and Turnstile within their free allowances | $5 |
-| Mail | Resend free (3,000 a month, 100 a day) or Postmark Basic | $0 or $15 |
+| Mail | Proposed: Resend Free (3,000 a month, 100 a day); or Postmark Basic | $0 (or $15) |
 | Domain for mail | Only if bought for it (D-001) | about $1 |
 | **Total** | | **$25–41**; about **$30–50** with Belgian VAT at 21% and no VAT ID |
 
@@ -33,15 +34,18 @@ What staging still needs from the owner. The configuration itself: `docs/operati
 4. **Mail:** choose the provider and create the SMTP credentials. For more than one tester, add a domain with SPF,
    DKIM and DMARC records (a DNS change, yours). Without one, sign-in works only for one tester.
 5. **Give** `CONTACT_EMAIL` (a monitored address; the build needs it) and the list of testers.
-6. **Taxonomy:** approve the five active definitions (Digital, Offset (sheetfed), Foil, Die cutting, Binding;
+6. **Monitoring:** choose the uptime checker and the alert time (proposal: STAGING-CONFIG §5; alerts by email).
+7. **Firewall:** approve the rate rules (STAGING-CONFIG §2, check J).
+8. **Taxonomy:** approve the five active definitions (Digital, Offset (sheetfed), Foil, Die cutting, Binding;
    D-035, D-074). Otherwise staging runs without capabilities. No approval is assumed.
-7. **Neon:** reset `neondb_owner`'s password on `staging` (console: Branches → staging → Roles), because it is still
+9. **Neon:** reset `neondb_owner`'s password on `staging` (console: Branches → staging → Roles), because it is still
    `main`'s. This is operator-only and does not block a deployment.
 
 ## What Claude does once access exists
 
 - Vercel: the project, the `staging` environment, its `vercel.app` name, Vercel Authentication with Standard
-  Protection, the automation bypass, the variables (STAGING-CONFIG §2), the deployment and the smoke checks.
+  Protection, the automation bypass, the variables (STAGING-CONFIG §2), the Firewall rules once approved, the
+  deployment and the smoke checks.
 - Cloudflare: the three buckets, the basemap extract and its upload, the tile Worker (its config, a dry run, then the
   deploy), the Turnstile widget.
 - Neon: already done (the branch, 47 migrations, new role passwords, the demo-data guard, pgTAP). Can be reset and
@@ -62,7 +66,8 @@ What staging still needs from the owner. The configuration itself: `docs/operati
 ## Still open, not claimed
 
 - Hosted rate rules (LAUNCH-CHECKLIST J), the R2 storage gate (D), staff MFA and sign-in in the browser (A, F),
-  mail (B), tiles (C), monitoring (I): open until verified on staging.
+  mail (B), tiles (C), monitoring (I), the restore drill (H), and G's steps 5, 7, 8 and 9: open until verified on
+  staging.
 - O-4 (`'unsafe-inline'` scripts): for protected staging the policy stays as it is, under the owner's 2026-11-22
   ruling (synthetic data, deployment authentication). It remains a residual risk, and accepting it for public launch
   is still pending.

@@ -70,7 +70,7 @@ The owner accepts "a documented low-severity residual account-enumeration risk w
 8. **Privileged functions stay on the server:** Better Auth's API is callable only from server code; the operator's functions need `atlas_operator`, a connection the app never has.
 
 **Hosted: PENDING** (ticket 88, needs the Neon project and a deployment). Before the production authentication release gate, on the deployment:
-- [ ] `AUTH_VERIFY_URL=<deployment origin> pnpm auth:verify` exits 0 with 0 failed.
+- [ ] `AUTH_VERIFY_URL=<deployment origin> pnpm auth:verify` exits 0 with 0 failed (behind deployment protection, with `VERCEL_AUTOMATION_BYPASS_SECRET` in the shell).
 - [ ] One new owner and one existing owner sign in end to end through `/login`, with the production SMTP transport and the real Turnstile widget.
 - [ ] Submit one `/login` request twice with the same Turnstile token (devtools replay): the second says "The security check didn't go through."
 - [ ] An editor enrols with a set-up code, signs out, signs in again and enters a code; a reset with `pnpm roles reset-mfa` ends the session at once.
