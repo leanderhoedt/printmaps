@@ -12,7 +12,7 @@ import {
 
 // Ticket 28 (FR-005, D-026, COMPONENT-STATES §3a, TEST-SEAMS J2 and J10 portrait): on phones /explore opens on the live
 // map with the results sheet at half. The sheet snaps (peek, half, near-full) by drag, flick or the "Resize results"
-// handle; Map | List keeps the same map; the view goes in the link and the session; the list scrolls without moving
+// handle; Map | List keeps the same map; the view goes in the link and the visit's memory; the list scrolls without moving
 // the map or the page; a marker raises the sheet to its card.
 const GHENT = "/explore?place=ghent"
 const ready = (page: Page) =>
@@ -167,13 +167,13 @@ test(
   },
 )
 
-// R-103 (owner 2026-11-22): the view on show lasts while the visitor moves on from it (a search, a suggestion, a sort);
-// a fresh link without a view opens on the map, as the server lays it out, never switching after its first paint; a
-// link that names its view wins.
+// R-103 (owner 2026-11-22): the view on show lasts while the visitor moves on from it (a search, a suggestion, a
+// profile and Back); a fresh link without a view opens on the map, as the server lays it out, never switching after its
+// first paint; a link that names its view wins.
 test(
   "List lasts through the next search and suggestion; a fresh link opens on the map without moving; a link that names its view wins",
   JOURNEY,
-  async ({ page }) => {
+  async ({ page, browserName }) => {
     await recordShifts(page)
     await page.goto(GHENT)
     await ready(page)
@@ -194,19 +194,31 @@ test(
     await search.press("Enter")
     await expect(page).toHaveURL(/place=ghent.*view=list/)
     await expect(shell(page)).toHaveAttribute("data-snap", "full")
-    // Back and Forward come back to the view each entry had.
+    // Back and Forward keep the view on show, and so does a profile opened from the list and left with Back.
     await page.goBack()
     await expect(page).toHaveURL(/q=antwerp.*view=list/)
     await expect(shell(page)).toHaveAttribute("data-snap", "full")
     await page.goForward()
     await expect(page).toHaveURL(/place=ghent.*view=list/)
     await expect(shell(page)).toHaveAttribute("data-snap", "full")
+    await page
+      .locator("#results-list")
+      .getByRole("link", { name: /^View profile of / })
+      .first()
+      .click()
+    await page.waitForURL(/\/shops\//)
+    await page.goBack()
+    await expect(page).toHaveURL(/place=ghent.*view=list/)
+    await expect(shell(page)).toHaveAttribute("data-snap", "full")
     await page.goto("/explore?place=antwerp")
     await ready(page)
     await expect(shell(page)).toHaveAttribute("data-snap", "half")
-    await page.waitForTimeout(1_000)
-    const { sum, moved } = await shiftsSoFar(page)
-    expect(sum, moved).toBeLessThan(0.05)
+    // Only Chromium reports layout shifts (elsewhere the sum is 0 by construction); a second for the sheet's settling.
+    if (browserName === "chromium") {
+      await page.waitForTimeout(1_000)
+      const { sum, moved } = await shiftsSoFar(page)
+      expect(sum, moved).toBeLessThan(0.05)
+    }
     await page.goto("/explore?place=antwerp&view=list")
     await ready(page)
     await expect(shell(page)).toHaveAttribute("data-snap", "full")

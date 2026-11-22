@@ -75,7 +75,7 @@ pages) and of 667×375 Explore, gzipped; every run's start time and host load (`
   frames its markers beside the panel (`--map-cover-left`, which the desktop landing already used) and recomputes
   that when the view changes. So a change of view (the panel, the full map, the list) shows or hides the panel and
   never moves the map: whatever the page decides after it runs (a taller head, safe-area insets, the landing's
-  headline, a List view kept in the session), nothing moves. The look of D-031 is unchanged.
+  headline, a List view kept from earlier in the visit), nothing moves. The look of D-031 is unchanged.
 - What the page measures, CSS knows first: the shell's height from what sits above it (the header, 49px, and in demo
   builds the ribbon, one 28px line: `--chrome-h`, `--ribbon-h`); the panel's top from the search row (64px; on the
   landing 68px plus the compact headline's two lines, `2.24 × min(--fs-h3, 2.3vw)`: 97–113px at 568–932px).
@@ -98,7 +98,7 @@ the page finds its head too tall, the map where it was).
 |---|---|---|
 | A notice above the panel (a malformed link: 0.017; an unknown place: 0.023) | under 0.03 | The notice's height is known only once drawn; the panel's head moves down by it once. Its text is never clipped to avoid this. |
 | A list link on a cramped screen (667×325) | 0.057 | The compact cards of a cramped screen apply when the page has measured it. |
-| A **List view kept only in the session**, on a full load of a link without `view=list` | **0.30** (844×390); 0 at 667×325 | Only the browser knows it (the atlas sets no cookie); the page opens at both views, then widens the list over the map. The page keeps the view in its link, so a reload or Back opens it from the server without a shift; the case is a new full load in a tab that chose List before. Above the 0.1 target: the owner's decision R-103 (`docs/review/OWNER-DECISIONS-2026-11-19.md`). |
+| ~~A List view kept only in the session, on a full load of a link without `view=list`~~ **Fixed (R-103, 2026-11-22)** | was 0.27–0.43 on split landscape sizes and 0.17–0.21 in portrait; now 0 | The owner ruled that a fresh link without a view opens map-first. The view is now kept in the page's memory for the visit, not the session's storage, so a page load starts as the server draws it; the search carries a List view in its link. Measured with `r103.mjs` on main `1a465849` (`r103/before.txt`) and on the fix (`r103/after.txt`): 12 sizes, light and dark. Lighthouse on the fix: `r103/lighthouse-summary.txt`. |
 | The page opening the full map on a screen above 256px (a taller head, a safe-area inset, the landing's headline) | 0 | The panel goes, the map stays: a visible change before the page has run, not a layout shift (screenshot `after-near-me-…`). |
 | Safari 15.4–16 (`:has()` but no `scripting` media feature) | one shift of the filter controls | The panel is drawn from the first paint; the phone filter controls (ticket 101, D-079) wait for the `scripting` feature or the page. |
 | A browser without `:has()` (Safari before 15.4, Chrome before 105, Firefox before 121) | none | It keeps the plain layout (before: a partly applied panel, which also used `:has()`). |

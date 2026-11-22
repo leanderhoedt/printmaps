@@ -13,6 +13,8 @@ import {
 import { SegmentedControl } from "@/components/brand/segmented-control"
 import type { DiscoveryQuery, View } from "@/lib/discovery/query"
 import {
+  keepView,
+  keptView,
   LANDSCAPE,
   PHONE,
   replaceParam,
@@ -34,11 +36,12 @@ const messages = { explore: exploreMessages }
  * first card's edge; half, the default: one card; near-full, over a strip of map). The handle and the sheet's head drag
  * it, a flick going on to the next snap; the handle "Resize results" also cycles on tap, Enter or Space and moves with
  * the arrow keys. The Map | List switch floats on the map: List raises the sheet to near-full, Map brings it back to
- * half. The view goes in the link (`view=list`) and in the page's memory, so the visit's next navigations keep it (a
- * link naming its view overrides it); a page load starts from its link alone, so the server's layout is the one that
- * stays (R-103). The map is never made again. The list scrolls without moving the map or the page. A marker tapped on the map raises the sheet
- * to at least half and brings its card to the top of the list. Without JavaScript phones get the plain list (the page's
- * <noscript> style), and when the map fails the sheet stands near-full under the "Map unavailable" note (globals.css).
+ * half. The view goes in the link (`view=list`) and in the visit's memory (`keptView`), so the next navigations keep
+ * it unless their link names a view; a page load starts from its link alone, so the server's layout stays (R-103). The
+ * map is never made again. The list scrolls without moving the map or the page. A marker tapped on the map raises the
+ * sheet to at least half and brings its card to the top of the list. Without JavaScript phones get the plain list (the
+ * page's <noscript> style), and when the map fails the sheet stands near-full under the "Map unavailable" note
+ * (globals.css).
  *
  * Landscape phones (D-031, ticket 34): the side panel instead, laid out by globals.css from the first paint (ticket
  * 103): the results on the left, the live map on the right, the same map instance as in portrait, so a rotation keeps
@@ -81,16 +84,6 @@ const onLand = watchMedia(LANDSCAPE)
 /** The landscape views: both sides (the split), the full map or the full list. */
 type LandView = "both" | "map" | "list"
 const noSubscription = () => () => {}
-/**
- * The view on show, for the visit's next client navigations (ticket 91). Page memory, not the session's storage: a page
- * load (a fresh link, a reload, a new tab) starts empty, as the server's layout does, so nothing switches after the
- * first paint (R-103). A full-page search keeps the view through its link (search-form.tsx).
- */
-let keptView: View | null = null
-const readKept = () => keptView
-const remember = (view: View) => {
-  keptView = view
-}
 
 /** A pointer drag on the handle or the head: where it started and its last few positions, for the flick. */
 type Drag = {
@@ -144,13 +137,13 @@ export function ResultsShell({
   // (COMPONENT-STATES §3a). The landing always opens at half (ticket 35): its view stays on the page, never in its link
   // or the memory Explore reads.
   const persist = layout === "explore"
-  const kept = useSyncExternalStore(noSubscription, readKept, () => null)
+  const kept = useSyncExternalStore(noSubscription, keptView, () => null)
   const [chosen, setChosen] = useState<Snap | null>(null)
   const listed = persist && (view === "list" || (!view && kept === "list"))
   /** Puts the view in the link and the page's memory (Explore only). */
   const keep = (asList: boolean) => {
     if (!persist) return
-    remember(asList ? "list" : "map")
+    keepView(asList ? "list" : "map")
     replaceParam("view", asList ? "list" : null)
   }
   const snap: Snap = chosen ?? (listed ? "full" : "half")
@@ -184,7 +177,7 @@ export function ResultsShell({
     if (!persist || !(split || shell)) return
     const asList = split ? landView === "list" : snap === "full"
     replaceParam("view", asList ? "list" : null)
-    remember(asList ? "list" : "map")
+    keepView(asList ? "list" : "map")
   }, [persist, query, shell, snap, split, landView])
 
   // Phones: the shell fills the screen below where it starts; the snaps follow its height and the first card.

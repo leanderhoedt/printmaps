@@ -1,6 +1,8 @@
 // The phone shell's contract between the results sheet (components/discovery/results-shell.tsx) and the live map
 // (components/discovery/atlas-map.tsx) and its slot (explore-map.tsx), ticket 28.
 
+import type { View } from "@/lib/discovery/query"
+
 /**
  * Phones in portrait (below md, and not a short landscape screen): the map-first shell with the results sheet
  * (COMPONENT-STATES §3a). The CSS variant `sheet:` is the same query (app/globals.css).
@@ -14,6 +16,17 @@ export const PHONE =
 export const LANDSCAPE = "(orientation: landscape) and (max-height: 500px)"
 /** Either map-first shell: there the map fills the screen and the results always follow it. */
 export const MAP_FIRST = `${PHONE}, ${LANDSCAPE}`
+/**
+ * The Explore view on show in this visit (ticket 91): the shell keeps it, a client navigation's new shell and the search
+ * read it. Page memory, not the session's storage: a page load (a fresh link, a reload, a new tab) starts without one,
+ * as the server's layout does, so nothing switches after the first paint (R-103). Written only in effects and handlers,
+ * never while rendering, so a server never holds one.
+ */
+let visitView: View | null = null
+export const keptView = () => visitView
+export const keepView = (view: View) => {
+  visitView = view
+}
 /** The results list's id: the handle controls it. */
 export const RESULTS_LIST = "results-list"
 /** Sent by the map when a marker is tapped, with the shop's id: the sheet rises to its card. */

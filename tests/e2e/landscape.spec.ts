@@ -302,11 +302,11 @@ test.describe("landscape side panel", () => {
   })
 
   // R-103 (owner 2026-11-22): a List view chosen earlier in the tab no longer switches a fresh Explore link after its
-  // first paint (it moved 0.30): a link without a view opens both sides, as the server lays it out.
+  // first paint (it moved 0.27–0.43): a link without a view opens both sides, as the server lays it out.
   test(
     "List chosen earlier: a search keeps it, a fresh link without a view opens both sides without moving",
     JOURNEY,
-    async ({ page }) => {
+    async ({ page, browserName }) => {
       await recordShifts(page)
       await open(page, 844, 390)
       const views = page.locator("[data-view-switch]")
@@ -321,9 +321,12 @@ test.describe("landscape side panel", () => {
       await expect(shell(page)).toHaveAttribute("data-view", "list")
       await open(page, 844, 390)
       await expect(shell(page)).toHaveAttribute("data-view", "both")
-      await page.waitForTimeout(1_000)
-      const { sum, moved } = await shiftsSoFar(page)
-      expect(sum, moved).toBeLessThan(0.05)
+      // Only Chromium reports layout shifts (elsewhere the sum is 0 by construction); a second for a late font.
+      if (browserName === "chromium") {
+        await page.waitForTimeout(1_000)
+        const { sum, moved } = await shiftsSoFar(page)
+        expect(sum, moved).toBeLessThan(0.05)
+      }
     },
   )
 

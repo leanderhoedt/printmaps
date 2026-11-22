@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/command"
 import { Label } from "@/components/ui/label"
 import type { Suggestion } from "@/lib/discovery/suggest"
+import { keptView } from "@/lib/map/shell"
 import exploreMessages from "@/messages/en/explore.json"
 import { cn } from "@/lib/utils"
 
@@ -66,13 +67,11 @@ export function SearchForm({
     window.addEventListener("pageshow", reset)
     return () => window.removeEventListener("pageshow", reset)
   }, [])
-  // On Explore the search keeps the view on show (ticket 91): the shell keeps it in the link, and the search loads a
-  // page, which starts from its own link (R-103).
+  // The search keeps the visit's List view (ticket 91): it loads a page, which starts from its own link alone (R-103).
   useEffect(() => {
     const el = form.current!
     const carry = (e: FormDataEvent) => {
-      const view = new URLSearchParams(location.search).get("view")
-      if (view && location.pathname === "/explore") e.formData.set("view", view)
+      if (keptView() === "list") e.formData.set("view", "list")
     }
     el.addEventListener("formdata", carry)
     return () => el.removeEventListener("formdata", carry)

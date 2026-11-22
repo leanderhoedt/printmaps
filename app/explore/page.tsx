@@ -116,7 +116,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   const [places, facets] = await Promise.all([getGazetteer(), getFacetOptions()])
   const parsed = parseQuery(await searchParams, places, facets)
   // Ticket 28: the view is the phone shell's, not the search's. Links are built without it (the shell keeps the link's
-  // view up to date, and the session carries it to the next search), so no link brings back an old one.
+  // view up to date, and the visit's memory carries it to the next search, R-103), so no link brings back an old one.
   const shownAs = parsed.query.view
   delete parsed.query.view
   // Ticket 18 (FR-008, K-11): likewise the selection, which the map reads from the link itself and applies only to a
