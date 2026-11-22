@@ -3,8 +3,8 @@ import { readFileSync, readdirSync } from "node:fs"
 const [dir] = process.argv.slice(2)
 const med = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)]
 for (const tag of ["before", "after"])
-  for (const size of ["844x390", "667x375", "844x340"])
-    for (const name of ["landing", "explore"]) {
+  for (const size of ["844x390", "667x375", "844x340", "667x325", "390x844"])
+    for (const name of ["landing", "explore", "listlink"]) {
       const files = readdirSync(dir).filter((f) => f.startsWith(`${tag}-${size}-${name}-`) && f.endsWith(".json"))
       if (!files.length) continue // a series with one build only (the final tree)
       const runs = files.map((f) => JSON.parse(readFileSync(`${dir}/${f}`, "utf8")))

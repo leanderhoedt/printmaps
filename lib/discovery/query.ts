@@ -173,7 +173,7 @@ export type DiscoveryQuery = {
   inHouse?: true
   bbox?: Box // the map's view when results follow it (ticket 20)
   near?: true // ticket 27: the view is around the visitor's rounded position (only with a view; no coordinates)
-  view?: View // phones: the Map | List switch (ticket 28); absent means the session's last view, else map
+  view?: View // phones: the Map | List switch (ticket 28); absent: the view on show before a client navigation, else map
   select?: string // the shop selected on the map (ticket 18, FR-008): a listing id
 }
 

@@ -301,6 +301,32 @@ test.describe("landscape side panel", () => {
     await expect(page.locator("[data-shell-head]").getByRole("status")).toHaveCount(1)
   })
 
+  // R-103 (owner 2026-11-22): a List view chosen earlier in the tab no longer switches a fresh Explore link after its
+  // first paint (it moved 0.30): a link without a view opens both sides, as the server lays it out.
+  test(
+    "List chosen earlier: a search keeps it, a fresh link without a view opens both sides without moving",
+    JOURNEY,
+    async ({ page }) => {
+      await recordShifts(page)
+      await open(page, 844, 390)
+      const views = page.locator("[data-view-switch]")
+      await views.getByRole("button", { name: "List", exact: true }).click()
+      await expect(shell(page)).toHaveAttribute("data-view", "list")
+      // The next search keeps the view on show: it goes in the search's link.
+      const search = page.getByRole("combobox", { name: "Shop name, city or postal code" })
+      await search.fill("antwerp")
+      await search.press("Enter")
+      await page.waitForURL((url) => url.searchParams.get("q") === "antwerp")
+      await expect(page).toHaveURL(/view=list/)
+      await expect(shell(page)).toHaveAttribute("data-view", "list")
+      await open(page, 844, 390)
+      await expect(shell(page)).toHaveAttribute("data-view", "both")
+      await page.waitForTimeout(1_000)
+      const { sum, moved } = await shiftsSoFar(page)
+      expect(sum, moved).toBeLessThan(0.05)
+    },
+  )
+
   test("with 47/47/21 safe-area insets the controls, the logo and the Filters sheet stay clear", async ({
     page,
   }) => {

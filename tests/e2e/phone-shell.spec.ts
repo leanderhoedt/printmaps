@@ -167,17 +167,54 @@ test(
   },
 )
 
-test("the session remembers List; a link that names its view wins", async ({ page }) => {
-  await page.goto(GHENT)
-  await ready(page)
-  await view(page, "List").click()
-  await page.goto("/explore?place=antwerp")
-  await ready(page)
-  await expect(shell(page)).toHaveAttribute("data-snap", "full")
-  await page.goto("/explore?place=antwerp&view=map")
-  await ready(page)
-  await expect(shell(page)).toHaveAttribute("data-snap", "half")
-})
+// R-103 (owner 2026-11-22): the view on show lasts while the visitor moves on from it (a search, a suggestion, a sort);
+// a fresh link without a view opens on the map, as the server lays it out, never switching after its first paint; a
+// link that names its view wins.
+test(
+  "List lasts through the next search and suggestion; a fresh link opens on the map without moving; a link that names its view wins",
+  JOURNEY,
+  async ({ page }) => {
+    await recordShifts(page)
+    await page.goto(GHENT)
+    await ready(page)
+    await view(page, "List").click()
+    const search = page.getByRole("combobox", { name: "Shop name, city or postal code" })
+    await search.fill("antwerp")
+    await search.press("Enter")
+    await page.waitForURL((url) => url.searchParams.get("q") === "antwerp")
+    await expect(page).toHaveURL(/view=list/)
+    await expect(shell(page)).toHaveAttribute("data-snap", "full")
+    // A suggestion's link has no view: the page keeps the one on show.
+    await search.fill("Gen")
+    await expect(page.getByRole("option", { name: /^Ghent\s*Place$/ })).toBeVisible()
+    for (let step = 0; step < 8; step++) {
+      await search.press("ArrowDown")
+      if (await page.getByRole("option", { name: /^Ghent/, selected: true }).count()) break
+    }
+    await search.press("Enter")
+    await expect(page).toHaveURL(/place=ghent.*view=list/)
+    await expect(shell(page)).toHaveAttribute("data-snap", "full")
+    // Back and Forward come back to the view each entry had.
+    await page.goBack()
+    await expect(page).toHaveURL(/q=antwerp.*view=list/)
+    await expect(shell(page)).toHaveAttribute("data-snap", "full")
+    await page.goForward()
+    await expect(page).toHaveURL(/place=ghent.*view=list/)
+    await expect(shell(page)).toHaveAttribute("data-snap", "full")
+    await page.goto("/explore?place=antwerp")
+    await ready(page)
+    await expect(shell(page)).toHaveAttribute("data-snap", "half")
+    await page.waitForTimeout(1_000)
+    const { sum, moved } = await shiftsSoFar(page)
+    expect(sum, moved).toBeLessThan(0.05)
+    await page.goto("/explore?place=antwerp&view=list")
+    await ready(page)
+    await expect(shell(page)).toHaveAttribute("data-snap", "full")
+    await page.goto("/explore?place=antwerp&view=map")
+    await ready(page)
+    await expect(shell(page)).toHaveAttribute("data-snap", "half")
+  },
+)
 
 test("a touch scroll on the list moves neither the map nor the page", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" }) // the sheet is at near-full before the test reads it

@@ -34,8 +34,9 @@ const messages = { explore: exploreMessages }
  * first card's edge; half, the default: one card; near-full, over a strip of map). The handle and the sheet's head drag
  * it, a flick going on to the next snap; the handle "Resize results" also cycles on tap, Enter or Space and moves with
  * the arrow keys. The Map | List switch floats on the map: List raises the sheet to near-full, Map brings it back to
- * half. The view goes in the link (`view=list`) and in session memory, which a link naming its view overrides; the map
- * is never made again. The list scrolls without moving the map or the page. A marker tapped on the map raises the sheet
+ * half. The view goes in the link (`view=list`) and in the page's memory, so the visit's next navigations keep it (a
+ * link naming its view overrides it); a page load starts from its link alone, so the server's layout is the one that
+ * stays (R-103). The map is never made again. The list scrolls without moving the map or the page. A marker tapped on the map raises the sheet
  * to at least half and brings its card to the top of the list. Without JavaScript phones get the plain list (the page's
  * <noscript> style), and when the map fails the sheet stands near-full under the "Map unavailable" note (globals.css).
  *
@@ -49,7 +50,6 @@ const messages = { explore: exploreMessages }
 const m = messages.explore
 const SNAPS = ["peek", "half", "full"] as const
 type Snap = (typeof SNAPS)[number]
-const STORE = "atlas-view"
 /** A strip of map at near-full: the Map | List row and the credit stay visible above the sheet. */
 export const STRIP = 88 // app/globals.css [data-list-link] too
 /** The map band's least share of the screen at half: 45% from 812px tall, 40% at 700px and below (§3a), with a margin. */
@@ -81,17 +81,15 @@ const onLand = watchMedia(LANDSCAPE)
 /** The landscape views: both sides (the split), the full map or the full list. */
 type LandView = "both" | "map" | "list"
 const noSubscription = () => () => {}
-const readKept = () => {
-  try {
-    return sessionStorage.getItem(STORE)
-  } catch {
-    return null
-  }
-}
+/**
+ * The view on show, for the visit's next client navigations (ticket 91). Page memory, not the session's storage: a page
+ * load (a fresh link, a reload, a new tab) starts empty, as the server's layout does, so nothing switches after the
+ * first paint (R-103). A full-page search keeps the view through its link (search-form.tsx).
+ */
+let keptView: View | null = null
+const readKept = () => keptView
 const remember = (view: View) => {
-  try {
-    sessionStorage.setItem(STORE, view)
-  } catch {} // private mode: the link still holds it
+  keptView = view
 }
 
 /** A pointer drag on the handle or the head: where it started and its last few positions, for the flick. */
@@ -142,13 +140,14 @@ export function ResultsShell({
     () => window.matchMedia(LANDSCAPE).matches,
     () => false,
   )
-  // The view: the visitor's choice, else the link's, else the session's last (COMPONENT-STATES §3a). The landing always
-  // opens at half (ticket 35): its view stays on the page, never in its link or the session Explore reads.
+  // The view: the visitor's choice, else the link's, else the one on show before this client navigation
+  // (COMPONENT-STATES §3a). The landing always opens at half (ticket 35): its view stays on the page, never in its link
+  // or the memory Explore reads.
   const persist = layout === "explore"
   const kept = useSyncExternalStore(noSubscription, readKept, () => null)
   const [chosen, setChosen] = useState<Snap | null>(null)
   const listed = persist && (view === "list" || (!view && kept === "list"))
-  /** Puts the view in the link and the session (Explore only). */
+  /** Puts the view in the link and the page's memory (Explore only). */
   const keep = (asList: boolean) => {
     if (!persist) return
     remember(asList ? "list" : "map")
@@ -172,15 +171,15 @@ export function ResultsShell({
     keep(target === "list")
   }
 
-  /** Moves the sheet; at near-full the view is the list, in the link and the session. */
+  /** Moves the sheet; at near-full the view is the list, in the link and the page's memory. */
   const settle = (next: Snap) => {
     setChosen(next)
     keep(next === "full")
   }
 
   // The page builds its links without the view (so none brings back an old one); after each navigation (a pan, a sort,
-  // a page) and a view restored from the session, the link gets the view on screen. The session keeps it too, a view a
-  // link named included, so Show more and the next search keep it (ticket 91).
+  // a page) and a view kept from the last one, the link gets the view on screen. The page's memory keeps it too, a view
+  // a link named included, so Show more and the next search keep it (ticket 91).
   useEffect(() => {
     if (!persist || !(split || shell)) return
     const asList = split ? landView === "list" : snap === "full"

@@ -66,6 +66,17 @@ export function SearchForm({
     window.addEventListener("pageshow", reset)
     return () => window.removeEventListener("pageshow", reset)
   }, [])
+  // On Explore the search keeps the view on show (ticket 91): the shell keeps it in the link, and the search loads a
+  // page, which starts from its own link (R-103).
+  useEffect(() => {
+    const el = form.current!
+    const carry = (e: FormDataEvent) => {
+      const view = new URLSearchParams(location.search).get("view")
+      if (view && location.pathname === "/explore") e.formData.set("view", view)
+    }
+    el.addEventListener("formdata", carry)
+    return () => el.removeEventListener("formdata", carry)
+  }, [])
   // The server suggests; nothing is filtered or ranked here.
   useEffect(() => {
     const query = text.trim()
