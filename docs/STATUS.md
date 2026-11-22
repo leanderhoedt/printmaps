@@ -806,3 +806,36 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
 - **Next steps:** the owner's O-4 decision, R-103 (ticket 103's session-kept List view), and the staging authorisation and accounts (`STAGING-DECISIONS-2026-11-20.md` "The owner's actions"); then LAUNCH-CHECKLIST section 2 on staging; ticket 67 on real devices.
 - **Unknown files:** `yline-mockup.png`, `yline-mockup_1.png` still untouched and uncommitted.
 
+
+### 2026-11-22 — R-103 resolved, protected staging prepared (lanes `r103-view-per-visit`, `staging-prep`, `records-1122`)
+
+- **Owner's instruction of 2026-11-22** ("Final staging preparation"). Main `1a465849` (480) → `2078ca0a` (482) →
+  `8b48d812` (484), then the records lane. The two unapplied lanes keep theirs (`d068-safeguards` 3,
+  `t53-claim-evidence` 1).
+- **R-103 (D-081):** a List view chosen earlier no longer switches a fresh Explore link after its first paint. The
+  view is kept for the visit in the page's memory (`lib/map/shell.ts`), not `sessionStorage`; the search carries
+  `view=list` in its link; a link naming its view wins. `r103.mjs`, 12 sizes, light and dark: before (main
+  `1a465849`) 0.27–0.43 on split landscape sizes and 0.17–0.21 in portrait; after 0 everywhere. Lighthouse (30 runs):
+  fresh landing and Explore links CLS 0.000 in all 21, performance 100 in 20 (a cold first run 78 from blocking
+  time); list links CLS 0.000, 0.057 at 667×325. Left: a list link on a cramped screen, 0.012–0.057. PRODUCT-SPEC
+  FR-005 "Switching" and COMPONENT-STATES §3a amended with the ruling.
+- **Tests:** red first (`landscape.spec.ts`, `phone-shell.spec.ts`). Focused e2e (ten specs: the shell, landscape,
+  Explore, search, results, map, filters, landing, locate) on five Chrome projects, WebKit and Firefox: 324 passed and
+  1 failed (unified-search's suggestion test, desktop Chrome, at two workers: not reproduced in 5 repeats alone or a
+  second parallel run of the four suggestion-heavy specs, 156 passed; the change does not touch it); the local
+  WebKit and Firefox browsers had to be reinstalled first (`playwright install`, the cache was gone). `pnpm check`
+  exit 0 (488 unit). `pnpm test:db` 74 PASS.
+- **Staging (STAGING-CONFIG, the owner's checklist):** Neon branch `staging` (`br-young-forest-b9vl2c7g`) in
+  `print-maps` (Free plan, $0): 47 migrations, new passwords for the four login roles, `data:guard` passes, policy
+  plan no changes, TLS 1.3 verified, pgTAP: every test that runs without fixtures passes (staging has none by
+  design). `content:sync` refuses: five active definitions await the owner (D-035, D-074). `neondb_owner` still has
+  `main`'s password (operator-only; the owner resets it). The operator's settings: `.env.staging.local` (gitignored,
+  600). `vercel.json` functions in `fra1`; `pnpm auth:verify` passes Vercel's protection with the bypass header (13
+  of 13 locally, header on every request). The pgTAP run found a test defect: the catalogue checks depended on the
+  collation (now bags). Nothing deployed, bought or pointed at DNS.
+- **Security:** O-4 stays a documented residual risk; the owner allowed the policy for protected staging only
+  (D-077, CSP-RISK). Hosted rate rules, storage, staff MFA and sign-in stay open until verified.
+- **Can protected staging be deployed once the inputs come?** Yes: after the authorisation, the Vercel team and
+  token, the Cloudflare account and tokens, and the mail credentials, Claude can configure, deploy and run the checks
+  (STAGING-CONFIG §6). Without approved definitions staging has no capabilities; without a mail domain, one tester.
+- **Unknown files:** `yline-mockup.png`, `yline-mockup_1.png` still untouched and uncommitted.

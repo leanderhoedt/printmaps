@@ -2885,3 +2885,25 @@ Tiles and database rows; LAUNCH-CHECKLIST (O-4, R-103 and staging in the open de
 | Review | One reviewer for accuracy against the repository, the run logs and the owner's constraints (read-only). High, fixed: the staff caveat, the GROWTH dictionary, the RUNBOOK and the O-5 record said a tile failure counts "once per map" (the code: once per visit; lane `t104-caveat-once-per-visit`); ticket 101 called screenshots a test (no test compares them: for a person to judge); ticket 103 closed with a 0.30 case "recorded for the owner" but not listed as a decision (now R-103 in OWNER-DECISIONS, LAUNCH-CHECKLIST section 5 and STATUS, not accepted on the owner's behalf); ticket 103's 240 cases and Lighthouse were measured before the lane's last four commits (both measured again on the final tree: all 0, 18 runs at 100). Medium, fixed: O-7 called met before the final runs (now after them); "the four job routes" (there is one, `/api/cron/retention`; LAUNCH-CHECKLIST I, not G); the before range without the near-me view (0.64–1.09). Low, fixed: Lighthouse 100 vs 99–100; the re-review count; "per process" without the module-instance caveat; the decision rows' missing fifth cell and D-077 without the O-4 ruling; ticket 104's filing-time wording; the staging pack's proposals read as done; ticket 102 without the hosted cache check (S-13). Verified correct: the code constants, timeout stages, test and commit counts, P0 79 of 90, O-1's confirmed/not-confirmed split, O-4 not accepted, the Neon project, ticket 62 and 67 pending, runs 3 and 4 of 2026-11-19 kept. |
 | Landed | By `but land records-1120 --yes` after `but pull --check` |
 
+
+## Wave of 2026-11-22: R-103 and protected staging preparation
+
+Owner's instruction of 2026-11-22 ("Final staging preparation"). Each lane landed with `but land <lane> --yes` after
+`but pull --check` (up to date); main's count rose by exactly each lane's commits; `d068-safeguards` (3) and
+`t53-claim-evidence` (1) kept theirs. Main `1a465849` (480) → `2078ca0a` (482) → `8b48d812` (484).
+
+| Lane | Commits (main) | Checks (2026-11-22, Claude, Node 24.14.1) | Review | Landed |
+|---|---|---|---|---|
+| `r103-view-per-visit` (R-103, D-081) | `8df3db61`, `2078ca0a` | Red: the new landscape and portrait tests failed before (List kept, then the shift). `r103.mjs` before/after (0.27–0.43 and 0.17–0.21 → 0); Lighthouse 30 runs; focused e2e 324 passed, 1 transient failure not reproduced (5 repeats, then 156 passed); WebKit and Firefox journeys passed; `pnpm check` exit 0 | Two-axis. Standards: no hard violation; medium fixed (the shift check only where the browser reports shifts), lows fixed (the module memory in `lib/map/shell.ts`, the hard-coded `/explore`, comments). Spec: no high; medium fixed (PRODUCT-SPEC FR-005); lows fixed (the landing's search keeps the view, a profile then Back, stale text, a real before run) | yes |
+| `staging-prep` | `dff222ac`, `8b48d812` | Neon `staging` migrated (47), passwords set, `data:guard` passes, policy plan no changes, pgTAP on staging (every fixture-free test passes); `pnpm test:db` 74 PASS; `auth:verify` 13/13 locally and the bypass header on 13 of 13 requests; `pnpm check` exit 0 | Two-axis. Standards: no high; mediums fixed (`--target=staging` for the installed CLI, `fra1` also binds production per DP-28, the bypass variable in RUNBOOK, LAUNCH-CHECKLIST and AUTH), lows fixed (`Headers`, https only, the workers.dev rate rule). Spec: no high; mediums fixed (the uptime and alert proposal, the Firewall rules for J), lows fixed (G and H status, testers' seats, one R2 token superseding S-4, PREPTA wording, evidence) | yes |
+
+## records-1122
+
+Content: STATUS for the wave; this log; D-081 (R-103), D-080 and D-077's cells (the owner's O-4 ruling for staging);
+OWNER-DECISIONS R-103 resolved; CSP-RISK status; LAUNCH-CHECKLIST §5; tickets 103 and 91 commented.
+
+| Field | |
+|---|---|
+| Commits | One commit; main's head once landed |
+| Checks (2026-11-22, Claude, Node 24.14.1) | `python3 docs/review/tools/check-tickets.py` passes (105 tickets; P0 90, P1 7, P2 8; 54 MUST FRs covered by P0); `pnpm format:check` exit 0 |
+| Landed | By `but land records-1122 --yes` after `but pull --check` |

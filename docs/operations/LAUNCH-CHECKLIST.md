@@ -378,8 +378,8 @@ On the production build on the hosted stack, with synthetic data only (docs/revi
 | Licensed data | D-009 | Launch |
 | PREPTA URL and assets | D-008 | Optional link |
 | Git remote | IMPLEMENTATION-PATH §3 | CI |
-| The script policy's residual risk (`script-src 'unsafe-inline'` under Partial Prerendering), accept or narrow | O-4, `docs/review/CSP-RISK-2026-11-20.md` | Public launch (not a protected staging) |
-| Ticket 103's one case above 0.1 (a List view kept only in the session, 0.30): accept, or follow the link on a full load | R-103, `docs/review/OWNER-DECISIONS-2026-11-19.md` | — (ticket 103 closed for the matrix) |
+| The script policy's residual risk (`script-src 'unsafe-inline'` under Partial Prerendering), accept or narrow | O-4, `docs/review/CSP-RISK-2026-11-20.md`; the owner allowed it for protected staging only (2026-11-22) | Public launch |
+| ~~Ticket 103's one case above 0.1 (a List view kept only in the session)~~ Resolved 2026-11-22: the owner ruled, now 0 | R-103, D-081 | — |
 | Staging: the existing Neon project's `staging` branch, Vercel Pro and its protection, the testers | `docs/review/STAGING-DECISIONS-2026-11-20.md` | Staging |
 
 ## 6. Launch sign-off

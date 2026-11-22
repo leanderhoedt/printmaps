@@ -77,3 +77,17 @@ The owner's of 2026-11-19 (section 4, "highest priority"), then this ticket's ow
   fixed: the camera is not re-framed after Map → both; a 180° rotation's side inset; the cooperative-gesture message
   is centred on the whole map.
 - **Runs on the final tree** (main `a16211a5` with lane `t104-caveat-once-per-visit`, 2026-11-20): the 240 cases again, all 0; Lighthouse in landscape, 18 runs, performance 100 and CLS 0.000 in each (evidence README "On the final tree"). Full e2e on main `a16211a5` (STATUS 2026-11-20): run 2 1720 passed, 0 failed, with the landscape, phone-shell and landing specs; run 1's three timeouts came during the Mac's idle sleep, one of them this ticket's 568×270 loading test (recorded, not erased).
+
+## Comment (Claude, 2026-11-22): R-103 resolved
+
+- **The owner's ruling:** "Explicit URL view selection wins. A fresh Explore link without a view parameter uses the
+  approved mobile map-first default. User-selected view state remains consistent during active navigation." (D-081)
+- **Change** (lane `r103-view-per-visit`, main `2078ca0a`): the view is kept in the page's memory for the visit
+  (`lib/map/shell.ts`), not `sessionStorage`, so a page load starts from its link as the server draws it; the search
+  carries a List view in its link. Red tests first: `landscape.spec.ts` and `phone-shell.spec.ts` (a search, a
+  suggestion, Back and Forward, a profile then Back, a fresh link, links that name the view).
+- **Measured** (`docs/review/evidence/103-landscape-cls/r103/`, 12 sizes, light and dark): a fresh link after List,
+  before 0.27–0.43 on split landscape sizes and 0.17–0.21 in portrait (wider than the 0.30 recorded), after 0
+  everywhere. Lighthouse after (30 runs): the landing and Explore at 844×390, 667×375 and 844×340, CLS 0.000 in all
+  21 and performance 100 in 20 (one cold first run 78: blocking time 933 ms); list links 100, CLS 0.000 at 844×390
+  and 390×844, 0.057 at 667×325. Left: a link naming the list on a cramped screen, 0.012–0.057.

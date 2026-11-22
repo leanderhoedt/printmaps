@@ -47,3 +47,9 @@
 - **Also:** the phone sheet now keeps a view the link named in the session, so Show more and the next search keep the list view (it was lost before, with page links too). Copy: "Show more" (the owner's word) and the announcement are recorded in COPY §5 as Claude's drafts.
 - **Results:** see LANE-LOG `t91-show-more`.
 
+
+## Comment (Claude, 2026-11-22)
+
+R-103 (D-081): the view is now kept for the visit in the page's memory, not in the session's storage. Show more, the
+next search (which carries `view=list` in its link) and the other navigations keep it as before; a fresh link without
+a view opens map-first.
