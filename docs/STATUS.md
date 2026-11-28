@@ -888,3 +888,18 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
     300-credit hard stop.
 - The owner pushed the repository to GitHub (`origin`) and imported it as Vercel project `printmaps` (Hobby team). It
   has no deployment; a build there fails at the deployment guard and the hourly cron.
+
+### 2026-11-28 (later) — The owner's $0 set-up: Hobby, Cloudflare free, Porkbun, Resend (D-082)
+
+- **Landed on GitHub `origin/main`:** `03c763f8` (`hobby-vercel-config`: Git pushes never deploy; the retention job
+  becomes a Vercel Schedule every 30 minutes, which Hobby allows), `57a41544` (`hosting-cost-review`), then
+  `staging-test-seed` and `records-1128`. The Vercel project `printmaps` has no deployment.
+- **Not deployed:** the owner first clarifies Vercel's Hobby terms for this project (STAGING-OWNER-CHECKLIST step 1).
+- **Built:** the staging test data (`pnpm db:seed --staging-test-on <host>`; STAGING-CONFIG §7). Unit 493, integration
+  438, pgTAP 74: all pass. An independent review found no critical or high issue; its five findings are fixed.
+- **Documented:** STAGING-CONFIG §2–6 for Hobby Preview deployments, Cloudflare free plans on `workers.dev`, Resend on
+  `mail.printshopsmap.com` with the Porkbun records; MAP-TILES with Workers Free and the CPU gate; the owner's
+  checklist ($0); `docs/review/BRAND-RENAME-INVENTORY-2026-11-28.md`.
+- **To check at the first deployment:** Shareable Links on Hobby, a Schedule's runs through the protection, the alias
+  name, the proxy's region, the tile Worker's CPU against 10 ms.
+- GitButler now works in single-branch mode after `but land`; new lanes still start with `but commit -b`.

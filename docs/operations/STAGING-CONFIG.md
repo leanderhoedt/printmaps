@@ -1,13 +1,15 @@
 # Protected staging: the configuration to apply
 
-Written 2026-11-22 for the owner's "Final staging preparation". The decisions behind it:
-`docs/review/STAGING-DECISIONS-2026-11-20.md` (S-1 to S-13). The owner's steps:
-`docs/review/STAGING-OWNER-CHECKLIST-2026-11-22.md`. The checks after a deployment: `LAUNCH-CHECKLIST.md` A–J.
+Written 2026-11-22 for the owner's "Final staging preparation"; sections 2–6 rewritten on 2026-11-28 for the owner's
+$0 set-up (D-082: Vercel Hobby, Cloudflare free plans, DNS at Porkbun, Resend Free). The decisions behind it:
+`docs/review/STAGING-DECISIONS-2026-11-20.md` (S-1 to S-13; D-082 replaces S-1's plan and S-5's Workers Paid). The
+owner's steps: `docs/review/STAGING-OWNER-CHECKLIST-2026-11-22.md`. The checks after a deployment:
+`LAUNCH-CHECKLIST.md` A–J.
 
 **Nothing here is deployed, bought or pointed at DNS.** Only the Neon `staging` branch exists (free plan, below). Never
 Ella's Cloudflare account, organisation or projects; never PREPTA's application database or other infrastructure.
 Synthetic data only. Secrets are never committed, printed or pasted: the operator's copy is `.env.staging.local`
-(gitignored, mode 600, on the owner's machine), and the app's values go only into Vercel's `staging` environment.
+(gitignored, mode 600, on the owner's machine), and the app's values go only into Vercel's Preview environment.
 
 ## 1. Neon: done on 2026-11-22
 
@@ -57,63 +59,82 @@ deployment. H (the restore drill) is still open.
 To start again: `neon branches reset staging --parent --project-id orange-unit-66879651`, then migrate and set the
 passwords again. To end staging: `neon branches delete staging --project-id orange-unit-66879651`.
 
-## 2. Vercel (needs the owner's team)
+## 2. Vercel: Hobby, private testing only (owner 2026-11-28, D-082)
 
-- **The account today (read 2026-11-22):** one team, "Leander Hoedt's projects", on **Hobby**. It also holds PREPTA's
-  `prepta-web` and `prepta-marketing`, an Ella project (`ella-ui`) and personal projects. Hobby is for personal,
-  non-commercial use and has no custom environments, so it cannot host this staging, and upgrading it would change
-  the plan of every project in it. Vercel's spend management is per team, so a dedicated team also gives the atlas
-  its own budget and pause.
-- **Plan and project:** a new Pro team for the atlas only ($20 a month, the owner's purchase), one project
-  `print-shop-atlas`, framework Next.js, Node.js 24.
-  Functions in Frankfurt: `vercel.json` `"regions": ["fra1"]` (in the repository). It applies to every deployment of
-  the project, a later production one included; for production, DP-28 (EU region, owner and counsel) still confirms
-  it.
-- **Environment:** the custom environment `staging` (Pro). The repository has no Git remote, so deployments come from
-  the CLI. Each one uploads an export of one main commit, so local files never travel (`.env.local`, test output):
-  `git archive <commit> | tar -x -C <dir>`, then `vercel deploy --target=staging` in `<dir>` (the installed CLI,
-  59.11.7, takes `--target`; newer releases also take `--environment`). Nothing is ever deployed with `--prod`, so the
-  production environment stays empty, and Vercel Cron Jobs (production only) never run. This replaces S-1's Git
-  `staging` branch: the repository has no Git remote.
-- **Protection:** Vercel Authentication, Standard Protection (every domain except production's). Testers: a free
-  Viewer seat if a Viewer passes the protection (to confirm on the team, S-1a), otherwise a Shareable Link; a paid
-  member seat ($20 a month) only if the owner chooses one. Create Protection Bypass for Automation for the smoke
-  checks.
-- **Firewall (LAUNCH-CHECKLIST J), proposed for the owner's approval:** custom rules with a per-IP rate limit and a
-  429 above it: `/api/shops` 60 a minute; `/api/search/suggest` 120 a minute (the box asks once per 250 ms pause);
-  `/api/activity` 60 a minute; the image routes (`/**/opengraph-image`, `/shops/*/share-image`) 30 a minute; `/login`
-  posts 10 a minute (the app's own limits stay: 5 links per address and 20 per IP an hour). Whether Pro includes
-  rate-limit rules, and at what cost, is checked on the dashboard before relying on them (S-12). Then the 429 is
-  tested from outside, and ordinary browsing must never meet it (J).
-- **Spend:** spend management at $50 a month, notifications at 50, 75 and 100%.
-- **Environment variables, `staging` only** (names as `.env.example`; the build's guard `lib/deployment-env.ts`
+- **Project:** `printmaps` (`prj_4lD2eIpBf2hCLQMBo5vF0fG2fp8E`), imported by the owner from GitHub
+  `leanderhoedt/printmaps` into the Hobby team "Leander Hoedt's projects". That team also holds PREPTA's and Ella's
+  projects; nothing here touches them.
+- **Terms first:** Hobby's terms allow "personal or non-commercial use" only. Technical compatibility (this section)
+  is not permission. **No deployment until the owner has clarified the terms for this project** with Vercel. Private
+  testing of a PREPTA project, or a free public directory, is not assumed to be allowed.
+- **Git never deploys:** `vercel.json` `git.deploymentEnabled: false` (landed in `03c763f8`). Neither of the first two
+  pushes to `origin/main` created a deployment (checked on the project). Whether the import linked the repository
+  at all is not shown; the setting stops Git deployments either way. Optional, for certainty: the owner disconnects
+  the repository (project Settings → Git → Disconnect); CLI deployments still work.
+- **Node.js:** set 24.x in the project's settings (it shows 26.x; `engines` `^22.12 || ^24` decides anyway).
+- **Staging is Preview:** Hobby has no custom environments. Each deployment is a CLI upload of an export of one main
+  commit: `git archive <commit> | tar -x -C <dir>`, then `vercel deploy` in `<dir>` (a Preview deployment; never
+  `--prod`). Use Vercel CLI 65.11 or later (`pnpm dlx vercel@68.0.0`), which knows `vercel.json` `schedules`; the
+  installed 59.11.7 is older. The variables go into the **Preview** environment. Production's stay empty, so a
+  production build fails at the deployment guard.
+- **One fixed address:** the build needs one origin (Better Auth, sign-in links, Turnstile). After each deployment:
+  `vercel alias set <deployment URL> printmaps-staging.vercel.app`, and `NEXT_PUBLIC_SITE_URL` is that address.
+  Whether Hobby accepts the name is checked at the first deployment; any free `*.vercel.app` name works the same.
+  Testers use only that address: Turnstile knows no other hostname.
+- **Protection:** Vercel Authentication, Standard Protection, is on (`all_except_custom_domains`: every deployment
+  URL and the `vercel.app` alias). Hobby has one member, the owner. Other testers get a Shareable Link (to confirm on
+  Hobby at the first deployment). Password Protection is not on Hobby. Protection Bypass for Automation, available on
+  all plans, serves the smoke checks and the uptime check.
+- **Retention:** the `retention` Schedule (RETENTION.md). In Preview it starts inactive; for CLI deployments:
+  `vercel schedules enable retention --user <owner's user id>`. Check that its runs pass the protection:
+  `vercel schedules executions list retention --user <id>` and the run's count line in the logs. If they do not, run it
+  by hand while testing (synthetic data): `curl` with the bypass header and `Authorization: Bearer $CRON_SECRET`.
+- **Hobby limits, a month** (HOSTING-COST-REVIEW): 1 million function invocations, 4 hours of Active CPU, 360 GB-hours
+  of memory, 100 GB of transfer, 10 GB of origin transfer, 1 million CDN requests, 5,000 image transformations;
+  300 s per function; 4.5 MB per request body. Over a limit, Hobby pauses instead of billing. A pause can reach the
+  whole team, PREPTA's and Ella's projects included, so watch the Usage page. Private testing uses a small part.
+  - Images: `next/image` serves only the press kit's logo downloads. Uploads go through `sharp` in Server Actions
+    (4 MiB at most, under the 4.5 MB limit). OG images are rendered by functions (`next/og`, fonts from `app/fonts`).
+    Both count as invocations and CPU, not as image transformations.
+  - The proxy: on Hobby, Routing Middleware runs in fewer regions. `proxy.ts` queries Neon (Frankfurt) on profile,
+    place, capability, report and admin requests. At the first deployment, read `x-vercel-id` and the latency of a
+    profile; a distant region costs latency, not correctness.
+- **Firewall (LAUNCH-CHECKLIST J):** Hobby allows 3 custom rules, 1 of them a rate limit. Behind the protection no
+  rule is needed; the app's own limits stay (5 sign-in links per address and 20 per IP an hour, the abuse limits).
+  The five rules proposed on 2026-11-22 need Pro (40 rules), or the owner picks one.
+- **Spend:** Hobby cannot be billed: $0.
+- **Upgrading to Pro later:** no code change. Move the project to a Pro team or upgrade the team. Then: a custom
+  environment `staging` (optional), Schedule jitter down to 1 minute, the five rate rules, seats.
+- **Environment variables, Preview only** (names as `.env.example`; the build's guard `lib/deployment-env.ts`
   refuses a wrong combination):
 
-| Variable | Staging value | From |
+| Variable | Value | From |
 |---|---|---|
-| `NEXT_PUBLIC_SITE_URL` | `https://print-shop-atlas-staging.vercel.app` (or the free `vercel.app` name Vercel accepts), added to the project and assigned to the `staging` environment: CLI deployments have no branch URL, and the build needs one fixed origin. A `vercel.app` name needs no DNS | Claude, once the team exists |
+| `NEXT_PUBLIC_SITE_URL` | `https://printmaps-staging.vercel.app` (the alias above) | Claude, at the first deployment |
 | `DATABASE_URL_PUBLIC`, `DATABASE_URL_APP`, `DATABASE_URL_AUTH` | From `.env.staging.local` (pooler host, `verify-full`) | Done |
 | `BETTER_AUTH_SECRET`, `MFA_ENCRYPTION_KEY`, `ABUSE_HMAC_SECRET`, `CRON_SECRET` | From `.env.staging.local` (new random values, staging only) | Done |
 | `DEMO_MODE` | `false` | Fixed |
 | `CONTACT_EMAIL` | A monitored address the owner gives (the build fails without one) | Owner |
-| `NEXT_PUBLIC_MAP_TILES_URL` | `https://print-shop-atlas-tiles-staging.<account subdomain>.workers.dev/belgium-<YYYYMMDD>.json` | Section 3 |
+| `NEXT_PUBLIC_MAP_TILES_URL` | `https://<tile Worker>.<account subdomain>.workers.dev/belgium-<YYYYMMDD>.json` | Section 3 |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | The staging widget's pair | Section 3 |
-| `SMTP_HOST`, `SMTP_PORT` (587 or 465), `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | The provider's values | Section 4 |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | `smtp.resend.com`, `465`, `resend`, a Resend API key, a bare address at `mail.printshopsmap.com` | Section 4 |
 | `MEDIA_STORE`, `R2_*` | Empty at first (uploads unavailable). After LAUNCH-CHECKLIST D: `r2`, `auto`, the two staging buckets and their token | Section 3 |
 | `NEXT_PUBLIC_MAP_STYLE_URL`, `NEXT_PUBLIC_PREPTA_URL`, `NEXT_PUBLIC_PREPTA_DISPLAY_NAME`, `OWNER_AUTOPUBLISH_FIELDS`, `GEOCODER_API_KEY`, `NEXT_PUBLIC_ANALYTICS_KEY`, `CLAMD_URL`, `CLAIM_PDF_EVIDENCE`, `CLIENT_IP_HEADER`, `MEDIA_DIR` | Empty or unset | Fixed |
 | `DATABASE_URL_ADMIN`, `DATABASE_URL_OPERATOR`, `ROLES_ACTOR`, `LOCAL_INBOX_URL`, `AUTH_VERIFY_URL` | **Never** (the build refuses the first four) | — |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | Never set by hand: Vercel gives it to deployments itself once the bypass exists. The operator's copy lives only in the shell, for `pnpm auth:verify` | Vercel |
 
-## 3. Cloudflare (needs the owner's new account)
+## 3. Cloudflare: free plans (needs the owner's new account)
 
-A new account the owner holds, with two-factor sign-in. Not Ella's account. Workers Paid ($5 a month) for the tile
-Worker. Resources, all with the suffix `-staging`:
+A new account the owner holds, with two-factor sign-in. Not Ella's account. **Workers Free, the R2 free tier and
+Turnstile Free** (owner 2026-11-28, D-082). Workers Paid only if MAP-TILES step 6's CPU gate shows it is needed and
+the owner approves. R2 bills usage above its free tier without a cap: a budget alert at $1. DNS stays at Porkbun, so
+nothing here has a zone: the tile Worker stays on `workers.dev`, and R2 has no custom domain. Resources, all with the
+suffix `-staging` (their names follow the brand decision: BRAND-RENAME-INVENTORY, before they are created):
 
-- **R2:** `print-shop-atlas-tiles-staging` (the basemap archive, `belgium-<YYYYMMDD>.pmtiles`, about 1.3 GB, uploaded
-  in parts through R2's S3 API with its own token), `print-shop-atlas-media-staging` and
-  `print-shop-atlas-evidence-staging` (private). The app reads one key pair (`R2_ACCESS_KEY_ID`), so one R2 API token,
-  Object Read & Write, scoped to those two buckets only. This replaces S-4's "one token per bucket", which the app
-  cannot use. The owner creates the R2 tokens in the dashboard. PDF evidence stays off (ticket 100).
+- **R2:** the tile bucket (the basemap archive, `belgium-<YYYYMMDD>.pmtiles`, about 1.3 GB, uploaded in parts through
+  R2's S3 API with its own token), the media bucket and the evidence bucket (private). The app reads one key pair
+  (`R2_ACCESS_KEY_ID`), so one R2 API token, Object Read & Write, scoped to those two buckets only. The owner creates
+  the R2 tokens in the dashboard. PDF evidence stays off (ticket 100).
 - **Tile Worker:** `workers/tiles/index.ts` (tests: `tests/unit/tile-worker.test.ts`), on `workers.dev`, with no route
   and no DNS. The `cf` CLI's configuration, added to `workers/tiles/` with `cf` as a pinned dev dependency once the
   account exists (MAP-TILES.md step 4). Validate it with `cf deploy --dry-run` before the real deploy. The format is
@@ -124,48 +145,67 @@ Worker. Resources, all with the suffix `-staging`:
 
   export default defineConfig({
     worker: {
-      name: "print-shop-atlas-tiles-staging",
+      name: "<tile Worker>-staging",
       entrypoint: "./index.ts",
       compatibilityDate: "2026-10-26",
       workersDev: true,
       observability: { enabled: false, logs: { enabled: false } }, // nothing about a visitor is logged
       env: {
-        TILES: bindings.r2({ name: "print-shop-atlas-tiles-staging" }),
-        ALLOWED_ORIGINS: bindings.text("https://<the staging domain>"),
+        TILES: bindings.r2({ name: "<tile bucket>-staging" }),
+        ALLOWED_ORIGINS: bindings.text("https://printmaps-staging.vercel.app"),
       },
     },
   })
   ```
 
-  Then check: the TileJSON and a tile from the staging origin, `x-tile-cache: hit` on a repeat, 403 from another
-  origin, `/<archive>/health` (MAP-TILES.md steps 6 and 7, LAUNCH-CHECKLIST C). MAP-TILES step 5's per-client rate
-  rule needs the tiles domain, so staging's Worker on `workers.dev` runs without one: its traffic is the testers', and
-  the billing notifications and the cost check (C) watch it. The site's content policy allows the
-  tile origin by itself: `next.config.ts` adds the origin of `NEXT_PUBLIC_MAP_TILES_URL` to `connect-src`.
-- **Turnstile:** one widget, "Managed", hostname the staging domain only; its site key and secret go to Vercel
-  (LAUNCH-CHECKLIST F). The content policy already allows `challenges.cloudflare.com`.
+  Then check: the TileJSON and a tile from the staging origin, 403 from another origin, `/<archive>/health`
+  (MAP-TILES.md steps 6 and 7, LAUNCH-CHECKLIST C), and **the CPU gate** (step 6: p99 and the maximum under 10 ms).
+  The edge cache does nothing on `workers.dev`, so `x-tile-cache` always says `miss` there. Workers Free's 100,000
+  requests a day cap the traffic; beyond them the map loses its tiles and the list keeps working. The site's content
+  policy allows the tile origin by itself: `next.config.ts` adds the origin of `NEXT_PUBLIC_MAP_TILES_URL` to
+  `connect-src`.
+- **Turnstile:** one widget, "Managed", hostname `printmaps-staging.vercel.app` only; its site key and secret go to
+  Vercel (LAUNCH-CHECKLIST F). The content policy already allows `challenges.cloudflare.com`.
 - **Token for Claude:** one custom API token scoped to this account only, with account settings read, R2 storage
   edit, Workers scripts edit, Turnstile sites edit and account analytics read (the exact names as Cloudflare's token
   editor shows them; MAP-TILES.md's table). No zone or DNS rights; billing stays the owner's.
 
-## 4. Mail (needs the owner's Resend account and, for more than one tester, a domain)
+## 4. Mail: Resend Free, `mail.printshopsmap.com` (owner 2026-11-28, D-082)
 
-SMTP with TLS: `SMTP_HOST`, `SMTP_PORT` 587 (STARTTLS) or 465, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`. The owner
-chose Resend Free (2026-11-22) with the app's existing SMTP transport. Both send to other people only from a domain the owner has verified with SPF, DKIM and DMARC
-(STAGING-DECISIONS S-7). Without one, sign-in links reach only the provider account's own address, so staging has one
-tester. LAUNCH-CHECKLIST B.
+Resend Free: 3,000 mails a month, 100 a day, up to 3 domains; once the domain is verified, transactional mail goes to
+any address. The app's SMTP transport, with TLS:
 
-## 5. Monitoring (staging)
+- **Resend:** add the domain `mail.printshopsmap.com`, region **Ireland (eu-west-1)** (the region is chosen when the
+  domain is added; changing it means adding the domain again). Resend keeps account data in the United States
+  (privacy notice, counsel: DP-28). Create an API key with "Sending access" restricted to that domain.
+- **Porkbun DNS** (the Host field is relative to `printshopsmap.com`; copy each value exactly from Resend's dashboard):
+
+| Type | Host | Value |
+|---|---|---|
+| MX | `send.mail` | The `feedback-smtp.<region>.amazonses.com` host Resend shows, priority 10 |
+| TXT | `send.mail` | `v=spf1 include:amazonses.com ~all` |
+| TXT | `resend._domainkey.mail` | The DKIM key Resend shows (`p=…`) |
+| TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:<a monitored address>;` (covers the subdomain; tighten later) |
+
+- **Variables:** `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=465` (implicit TLS; 587 for STARTTLS), `SMTP_USER=resend`,
+  `SMTP_PASSWORD=<the API key>`, `MAIL_FROM=<name>@mail.printshopsmap.com` (a bare address: the guard refuses a
+  display name).
+- `CONTACT_EMAIL` needs an inbox somebody reads. `mail.printshopsmap.com` only sends. Porkbun's mail forwarding on
+  the main domain can provide one: the owner's choice.
+- Then LAUNCH-CHECKLIST B: a sign-in link to two testers' addresses, and SPF, DKIM and DMARC "pass" in the received
+  headers.
+
+## 5. Monitoring (staging, $0)
 
 - The app writes redacted JSON lines (`instrumentation.ts`) to Vercel's runtime logs. Read them with `vercel logs` or
   the dashboard.
-- **Uptime and alerts, proposed for the owner's choice (LAUNCH-CHECKLIST I is blocked on it):** an uptime checker
-  that can send a request header, every 5 minutes, on two URLs: the Worker's `/<archive>/health` once the Worker
-  exists (public; a live read from the bucket), and the site's `/` with the `x-vercel-protection-bypass` header
-  (the site sits behind the protection). Alerts by email to `CONTACT_EMAIL`. The owner picks the service and the
-  alert time ("[owner: time]" in I).
+- **Uptime and alerts, for the owner's choice (LAUNCH-CHECKLIST I is blocked on it):** a free uptime checker that can
+  send a request header, every 5 minutes, on two URLs: the Worker's `/<archive>/health` (public; a live read from the
+  bucket), and the site's `/` with the `x-vercel-protection-bypass` header (the site sits behind the protection).
+  Alerts by email to `CONTACT_EMAIL`. The owner picks the service and the alert time ("[owner: time]" in I).
 - Ticket 104: tile-failure counts on `/admin/activity` and the `map_tiles_failed` log lines.
-- Neon's monitoring page for the branch, and the Cloudflare Worker's metrics (5xx, CPU) and R2 operations.
+- Neon's monitoring page for the branch; the Worker's metrics (5xx, CPU, the daily request count) and R2 operations;
+  Vercel's Usage page against the Hobby limits.
 - No paid error tracker (the owner, 2026-11-22: only if shown to be necessary).
 - **Indexing:** every page carries `noindex, nofollow` until the release gate (`lib/seo.ts` `SITE_ROBOTS`), and
   `robots.txt` disallows the private routes; behind Vercel Authentication no crawler reaches a page anyway. The smoke
@@ -173,24 +213,27 @@ tester. LAUNCH-CHECKLIST B.
 
 ## 6. Deploy, check, roll back
 
-1. **Deploy** (once authorised and section 2 is set): export the main commit, then `vercel deploy
-   --target=staging`. Record the deployment URL and the commit in STATUS.
-2. **Protection first:** `curl -sI <staging URL>` without the header gets no page (401, or a redirect to Vercel's
-   sign-in), and with `x-vercel-protection-bypass` 200. Stop if the page answers without the header, on the
-   `vercel.app` name and on the deployment's own URL.
-3. **Smoke:** `AUTH_VERIFY_URL=<staging URL> VERCEL_AUTOMATION_BYPASS_SECRET=… pnpm auth:verify` (13 checks; the
-   script sends the bypass as a header). Then LAUNCH-CHECKLIST A–J in the S-13 order, the retention job by hand
-   (`curl` with `Authorization: Bearer $CRON_SECRET`), and ticket 102's freshness checks.
+1. **Deploy** (once the owner has clarified Hobby's terms and section 2 is set): export the main commit, `vercel
+   deploy` (Preview), then `vercel alias set <deployment URL> printmaps-staging.vercel.app`. Record the deployment URL
+   and the commit in STATUS.
+2. **Protection first:** `curl -sI <alias>` without the header gets no page (401, or a redirect to Vercel's sign-in),
+   and with `x-vercel-protection-bypass` 200. Stop if the page answers without the header, on the alias and on the
+   deployment's own URL.
+3. **Smoke:** `AUTH_VERIFY_URL=<alias> VERCEL_AUTOMATION_BYPASS_SECRET=… pnpm auth:verify` (13 checks; the script
+   sends the bypass as a header). Then LAUNCH-CHECKLIST A–J in the S-13 order, the retention Schedule (section 2), and
+   ticket 102's freshness checks. The staging test data: `pnpm db:seed --staging-test-on <staging host>`, and
+   `pnpm data:guard --staging-test-on <staging host>` (section 7).
 4. **Roll back:**
-   - The app: `vercel redeploy <the last good staging deployment URL> --target=staging`, or deploy the previous good
-     commit's export. `vercel rollback` and Instant Rollback act on production only.
+   - The app: point the alias back at the last good deployment (`vercel alias set <that URL>
+     printmaps-staging.vercel.app`), or deploy the previous good commit's export. `vercel rollback` acts on production
+     only.
    - A bad environment variable: correct it, then redeploy.
    - The database: a new forward migration (the repository's rule). Or restore `staging` to a time within the free
      plan's 6-hour history (`neon branches restore`). Or, as staging holds only synthetic data, reset the branch
-     from `main` and migrate again.
+     from its parent and migrate again.
    - A leaked secret: rotate it at once (RUNBOOK "Secret management"), then redeploy.
-5. **End:** remove the staging environment and its variables, delete the Neon branch, the R2 buckets and the Worker,
-   and revoke the tokens.
+5. **End:** remove the alias and the Preview variables, delete the Neon branch, the R2 buckets and the Worker, and
+   revoke the tokens.
 
 ## 7. Staging data
 

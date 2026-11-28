@@ -1,78 +1,77 @@
-# Protected staging: the owner's checklist (2026-11-22)
+# Protected staging: the owner's checklist (2026-11-22, updated 2026-11-28)
 
-What staging still needs from the owner. The configuration itself: `docs/operations/STAGING-CONFIG.md`. The decisions:
-`STAGING-DECISIONS-2026-11-20.md`. Nothing is deployed, bought or pointed at DNS. Never Ella's accounts, and never
+What staging still needs from the owner, for the $0 set-up of D-082 (2026-11-28). The configuration itself:
+`docs/operations/STAGING-CONFIG.md`. Nothing is deployed, bought or pointed at DNS. Never Ella's accounts, and never
 PREPTA's application infrastructure (the Neon project is the atlas's own, in the Prepta organisation: D-048).
 
-## Access
-
-| Service | What Claude needs |
-|---|---|
-| Vercel | A **new Pro team the owner holds**, for the atlas only, and a token for that team. The account's only team today is the Hobby personal team, which also holds PREPTA's and an Ella project: not usable (STAGING-CONFIG §2) |
-| Cloudflare | A **new account the owner holds**, with two-factor sign-in. One API token for that account only (permissions: STAGING-CONFIG §3). R2 S3 credentials for the tiles bucket upload (the archive is about 1.3 GB) |
-| Neon | Nothing more: this machine's Neon CLI already reaches project `print-maps` (Prepta). The claude.ai Neon connector now reaches only another organisation; it is not needed |
-| Mail | A Resend Free account (the owner's choice) and its SMTP credentials |
-
-## Plans and costs (USD a month, before VAT)
+## Cost: $0 a month
 
 | Item | Plan | Cost |
 |---|---|---|
-| Vercel | Pro, one deploying seat, functions in `fra1`; testers as free Viewers or Shareable Links | $20 (includes $20 of usage; each extra member seat $20) |
-| Neon | Free (`free_v3`, confirmed 2026-11-22), branch `staging` | $0 |
-| Cloudflare | Workers Paid (tile Worker); R2 and Turnstile within their free allowances | $5 |
+| Vercel | Hobby, the existing team, project `printmaps` | $0 (cannot be billed; over a limit it pauses) |
+| Neon | Free (`free_v3`), branch `staging` | $0 |
+| Cloudflare | Workers Free, R2 free tier, Turnstile Free | $0 (R2 bills above its free tier: the $1 alert) |
 | Mail | Resend Free (3,000 a month, 100 a day) | $0 |
-| Domain for mail | Only if bought for it (D-001) | about $1 |
-| **Total** | | **about $25**, or $26 with a domain bought for mail; about **$30–32** with Belgian VAT at 21% and no VAT ID. Vercel Pro and Workers Paid are both new charges |
+| Domain | `printshopsmap.com` at Porkbun (already registered) | the registration only |
 
-## The owner's actions
+## The owner's actions, in order
 
-1. **Authorise** the protected staging deployment. (Done 2026-11-22, once access and the paid plans are approved.)
-2. **Vercel:** approve the charge of a new Pro team for the atlas ($20 a month; the existing team is Hobby and holds
-   PREPTA's and Ella's projects), create it, accept the data processing terms (with counsel, DP-28), set spend management to
-   $50 with notifications, and create the token.
-3. **Cloudflare:** approve the Workers Paid charge ($5 a month), create the account (not Ella's), subscribe, set
-   billing notifications, and create the token and the R2 credentials.
-4. **Mail:** create the Resend Free account and its SMTP credentials. For more than one tester, add a domain with SPF,
-   DKIM and DMARC records (a DNS change, yours). Without one, sign-in works only for one tester.
-5. **Give** `CONTACT_EMAIL` (a monitored address; the build needs it) and the list of testers.
-6. **Monitoring:** choose the uptime checker and the alert time (proposal: STAGING-CONFIG §5; alerts by email).
-7. **Firewall:** approve the rate rules (STAGING-CONFIG §2, check J).
-8. **Taxonomy:** answer the compact pack `TAXONOMY-FIVE-APPROVAL-2026-11-22.md` (Digital, Offset (sheetfed), Foil,
-   Die cutting, Binding; D-035, D-074). Otherwise staging runs without capabilities. No approval is assumed.
-9. **Neon:** reset `neondb_owner`'s password on `staging` (console: Branches → staging → Roles), because it is still
-   `main`'s. This is operator-only and does not block a deployment.
-10. **Staging data:** decide whether to allow the bounded staging-only test seed (STAGING-CONFIG §7). Without it
-    staging cannot hold a shop, so the hosted data tests (publishing, profiles, privacy removal, map markers, the
-    erasure replay) cannot run.
+1. **Vercel's terms (blocks the first deployment):** ask Vercel whether this project may run on Hobby. A question that
+   states the facts: "A free public directory of print shops, built and published by a company (PREPTA) as a
+   marketing channel, currently tested privately behind Vercel Authentication with synthetic data. Is this permitted
+   on a Hobby team, for private testing and for a later public pilot?" Record the answer (and its date) in STATUS.
+2. **Vercel project `printmaps`:** set Node.js 24.x (Settings → General). Optional: disconnect the Git repository
+   (Settings → Git); `vercel.json` already stops Git deployments. Create Protection Bypass for Automation (Settings →
+   Deployment Protection). Give Claude a Vercel token scoped to this team (or run the deploy commands yourself).
+3. **Cloudflare:** create a new account (two-factor sign-in; not Ella's) on the free plan. Enable R2 (it may ask for a
+   payment method), and set a budget alert at $1 (Billing → Budget alerts). Create the API token of STAGING-CONFIG §3
+   and the R2 credentials (one token for the tile bucket's upload, one for the two app buckets). Do not subscribe to
+   Workers Paid.
+4. **Resend:** create the account (Free), add `mail.printshopsmap.com` with region Ireland (eu-west-1), and create an
+   API key with sending access to that domain only.
+5. **Porkbun DNS:** add the four records Resend shows (STAGING-CONFIG §4: MX and TXT on `send.mail`, the DKIM TXT on
+   `resend._domainkey.mail`, DMARC on `_dmarc`). No nameserver change.
+6. **Give** `CONTACT_EMAIL` (an inbox somebody reads; Porkbun's mail forwarding can provide one) and the testers'
+   addresses (more than one tester needs Shareable Links on Hobby).
+7. **Brand:** decide the rename's scope from `BRAND-RENAME-INVENTORY-2026-11-28.md`, at least the names of the
+   Cloudflare resources before they are created.
+8. **Monitoring:** choose a free uptime checker that can send a request header, and the alert time (STAGING-CONFIG §5).
+9. **Taxonomy:** answer `TAXONOMY-FIVE-APPROVAL-2026-11-22.md`. Staging no longer waits for it: the staging test
+   terms stand in (STAGING-CONFIG §7).
+10. **Neon:** reset `neondb_owner`'s password on `staging` (console: Branches → staging → Roles). Operator-only; does
+    not block a deployment.
 
-## What Claude does once access exists
+## What Claude does once access exists (and step 1 allows it)
 
-- Vercel: the project, the `staging` environment, its `vercel.app` name, Vercel Authentication with Standard
-  Protection, the automation bypass, the variables (STAGING-CONFIG §2), the Firewall rules once approved, the
-  deployment and the smoke checks.
-- Cloudflare: the three buckets, the basemap extract and its upload, the tile Worker (its config, a dry run, then the
-  deploy), the Turnstile widget.
-- Neon: already done (the branch, 47 migrations, new role passwords, the demo-data guard, pgTAP). Can be reset and
-  redone at any time.
+- Vercel: the Preview variables (STAGING-CONFIG §2), the export and `vercel deploy`, the alias
+  `printmaps-staging.vercel.app`, the protection check, the retention Schedule, the smoke checks.
+- Cloudflare: the three buckets, the basemap extract and its upload, the tile Worker (its config, a dry run, the
+  deploy on `workers.dev`), the Turnstile widget, and **the tile Worker's CPU measurement** against Workers Free's 10 ms
+  (MAP-TILES step 6). If it fails, the numbers go to the owner; Workers Paid only with the owner's approval.
+- Neon: the staging test data (`pnpm db:seed --staging-test-on <host>`), then `pnpm data:guard --staging-test-on
+  <host>`.
 - LAUNCH-CHECKLIST A–J on staging, each result recorded in STATUS with its evidence.
 
 ## Protection and rollback (STAGING-CONFIG §6)
 
-- **Protection:** Vercel Authentication on every non-production domain. Only team members and Shareable Links get in;
-  the smoke checks use the automation bypass header. Before anything else, the first check confirms a request
+- **Protection:** Vercel Authentication on every deployment URL and the alias. Only the owner and Shareable Links get
+  in; the smoke checks use the automation bypass header. Before anything else, the first check confirms a request
   without it gets no page.
-- **No production deployment:** deployments are CLI uploads to the `staging` environment only; nothing uses `--prod`,
-  so Cron Jobs never run.
-- **Rollback:** redeploy the last good staging deployment, or the previous commit. The database moves forward by
-  migration, by a restore within the 6-hour history, or by a reset of the branch (synthetic data only). A leaked
-  secret is rotated at once.
+- **No production deployment:** Git pushes never deploy (`vercel.json`), deployments are CLI Preview uploads, and
+  nothing uses `--prod`.
+- **Rollback:** point the alias back at the last good deployment. The database moves forward by migration, by a
+  restore within the 6-hour history, or by a reset of the branch (synthetic data only). A leaked secret is rotated at
+  once.
 
 ## Still open, not claimed
 
-- Hosted rate rules (LAUNCH-CHECKLIST J), the R2 storage gate (D), staff MFA and sign-in in the browser (A, F),
-  mail (B), tiles (C), monitoring (I), the restore drill (H), and G's steps 5, 7, 8 and 9: open until verified on
-  staging.
+- Vercel's answer on Hobby's terms (step 1). Until then, nothing is deployed.
+- On Hobby, at the first deployment: Shareable Links, a Schedule's runs through the protection, the alias name, the
+  proxy's region (STAGING-CONFIG §2).
+- Hosted rate rules (LAUNCH-CHECKLIST J; Hobby has one rate rule), the R2 storage gate (D), staff MFA and sign-in in
+  the browser (A, F), mail (B), tiles and the CPU gate (C), monitoring (I), the restore drill (H), and G's steps 5, 7,
+  8 and 9: open until verified on staging.
 - O-4 (`'unsafe-inline'` scripts): for protected staging the policy stays as it is, under the owner's 2026-11-22
   ruling (synthetic data, deployment authentication). It remains a residual risk, and accepting it for public launch
   is still pending.
-- Real devices (ticket 67), legal approvals, the domain (D-001).
+- Real devices (ticket 67), legal approvals, the public name and its clearance (PRODUCT-SPEC §0.1).

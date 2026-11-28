@@ -2918,3 +2918,15 @@ OWNER-DECISIONS R-103 resolved; CSP-RISK status; LAUNCH-CHECKLIST §5; tickets 1
 Before landing, on the tree of main `9cf8cede`: full e2e 1724 passed, 0 failed (3135 tests, one worker); the
 suggestion test 10 of 10; integration 432 of 432 after our ClamAV container's restart; pgTAP 74 PASS; secrets scan
 clean; audit exit 0 (one moderate); a deployment-mode build of main against staging's database passes the guard.
+
+## Hobby set-up and the staging test data, 2026-11-28
+
+The first lanes landed on GitHub `origin/main` (GitButler's push remote set to `origin`, the owner's repository), after
+`git.deploymentEnabled: false` reached it first. The Vercel project `printmaps` showed no deployment after either push.
+
+| Lane | Commits (main) | Checks (2026-11-28, Claude, Node 24.14.1) | Review | Landed |
+|---|---|---|---|---|
+| `hobby-vercel-config` | `03c763f8` | `pnpm format:check`, `typecheck`, `lint` exit 0; unit 491 passed (the new `vercel-config.test.ts` pins Git off, `fra1`, the Schedule and no Cron Jobs) | Self-reviewed: a config change; the Schedule's path target and `CRON_SECRET` from Vercel's Schedules guide, `git.deploymentEnabled` from Vercel's Git configuration docs | yes, alone, so the head of `main` carried it |
+| `hosting-cost-review` | `57a41544` | `pnpm format:check` exit 0 | Provider facts from three research agents, each quoting official pages; a note records D-082's supersession | yes |
+| `staging-test-seed` | the lane's one commit | format, typecheck, lint exit 0; unit 493 passed; integration 438 passed (6 new, the commands themselves among them); pgTAP 74 PASS; the seed and `data:guard` run by hand against the local database, then removed | Independent reviewer agent: no critical or high. Fixed on the lane: the seed's arguments are matched exactly (a typo or a stray `--` fell through to the fixtures' hint); the commands and the guard's failure decision (`guardFailures`) are now tested; an empty host name never excuses the test data; the test places have postal codes 0901–0903 (a shop's code must be its place's); RUNBOOK and STAGING-CONFIG name `--staging-test-on` for staging's check | yes |
+| `records-1128` | the lane's one commit | `pnpm format:check` exit 0; `check-tickets.py` passes | Docs only | yes |

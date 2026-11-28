@@ -93,22 +93,32 @@ signs the CLI in to the Print Shop Atlas account (`! cf auth login`, then `cf au
 scoped API token for it:
 
 1. Check the account's name, and that no `print-shop-atlas-tiles` bucket or Worker exists; never reuse or overwrite one.
-2. Subscribe the account to Workers Paid ($5/month) unless it is already; set billing notifications where Cloudflare
-   offers them (they warn; they do not cap spending). Expected total: about $5/month (below).
+2. The account stays on **Workers Free** (owner 2026-11-28, D-082): no Workers Paid unless step 6's measurements
+   show it is needed and the owner approves it. R2 free tier: set a budget alert at $1 (R2 bills usage above the free
+   tier and has no cap). Expected total: $0 (below).
 3. Create the bucket `print-shop-atlas-tiles`; upload `belgium-<YYYYMMDD>.pmtiles` (about 1.3 GB: a multipart upload
    through R2's S3 API, since `cf r2 objects put` stops at 300 MB).
 4. Create the Worker's configuration with the cf CLI (`cloudflare.config.ts` in `workers/tiles`, `cf` as a pinned dev
    dependency then; the repository does not carry them before an account exists): name `print-shop-atlas-tiles`,
    entrypoint `index.ts`, compatibility date 2026-10-26 (or the date it is deployed), the R2 binding `TILES` to the
-   bucket, the text binding `ALLOWED_ORIGINS` (the site's origins; without it every page is refused), Workers Logs off. Deploy with workers.dev on for a preview (the TileJSON and a tile), then
-   on `tiles.<domain>` once the domain is decided, with workers.dev off (production DNS needs the owner's separate
-   approval).
-5. On the tiles domain: a rate-limiting rule per client IP for the Worker's routes (the plan's smallest period, 10
+   bucket, the text binding `ALLOWED_ORIGINS` (the site's origins; without it every page is refused), Workers Logs off.
+   Deploy on workers.dev. The domain `printshopsmap.com` keeps its DNS at Porkbun (owner 2026-11-28, D-082), and a
+   Worker route or custom domain needs a Cloudflare zone, so the Worker stays on workers.dev; moving the nameservers
+   needs the owner's decision.
+5. Not on workers.dev (a rule needs a zone): Workers Free's 100,000 requests a day are the cap instead; beyond them
+   the Worker answers error 1027 and the map loses its tiles while the list keeps working. With a tiles zone later:
+   a rate-limiting rule per client IP for the Worker's routes (the plan's smallest period, 10
    seconds on the free plan, at a rate far above a person panning a map), so one client cannot run up requests. It
    limits each client, not the total: nothing caps the bill, and the billing notifications only warn; the owner's limit
    ($10/month) is watched there. Keep bot-protection features that set cookies off for the tiles hostname.
-6. Verify on the tiles domain: a repeated request answers `x-tile-cache: hit`; p50 and p95 of a modelled session, cold
-   and warm; the map at zoom 12–16 in both themes. Record the numbers in TILE-OPTIONS.md.
+6. Verify on workers.dev: p50 and p95 of a modelled session, cold and warm; the map at zoom 12–16 in both themes.
+   The edge cache does nothing on workers.dev (Protomaps: "the worker must be assigned a zone on your own domain"), so
+   every tile runs the Worker and reads R2; browsers keep each tile a year. **The CPU gate (owner 2026-11-28):** after
+   a modelled session load and a day of testing, read the Worker's CPU time (dashboard: Workers & Pages → the Worker →
+   Metrics; or the GraphQL Analytics API, `workersInvocationsAdaptive`, the `cpuTime` quantiles) and its errors.
+   It passes when p99 and the maximum stay under Workers Free's 10 ms and no request ended for exceeding CPU.
+   Otherwise report the numbers to the owner: Workers Paid only with the owner's approval. Record the numbers in
+   TILE-OPTIONS.md.
 7. Watch: an uptime check of `/<archive>/health` (a live read from the bucket, never cached); the Worker's 5xx and
    CPU time in its metrics; R2 operations against the free allowance.
 
@@ -137,15 +147,16 @@ production configuration change and needs the owner's approval.
 
 ### Cost (USD a month, before VAT)
 
-- Workers Paid: **$5**, which Protomaps' Cloudflare deployment typically needs (owner correction of 2026-11-09). It
-  includes 10 million requests; a modelled session is about 50, so about 200,000 sessions a month fit.
-- R2: the archive (about 1.3 GB) fits the 10 GB of free storage; reads happen only on cache misses (10 million a month
-  free); egress is free.
-- CPU: Workers Paid includes 30 million CPU-milliseconds a month; only a cache miss does work (a ranged read and the
-  tile's decompression, a few milliseconds), so a cached map costs almost none. To be measured at step 6.
-- Expected: **about $5/month** in total up to roughly 200,000 map sessions, within the owner's limit of $10/month;
-  more needs the owner's approval. Requests beyond those included: $0.30 per million; the rate-limiting rule (step 5)
-  limits what one client can run up.
+- Workers Free (owner 2026-11-28, D-082): **$0**. 100,000 requests a day and 10 ms of CPU per request. A modelled
+  session is about 50 tiles, so about 2,000 map sessions a day fit. Protomaps prices its Cloudflare deployment with
+  Workers Paid but never says Free fails; "Workers Paid is needed" (2026-11-09) was a cost assumption. Above the
+  daily limit tiles stop until the next day: no charge.
+- R2: the archive (about 1.3 GB) fits the 10 GB of free storage; on workers.dev every tile is a read (Class B, 10
+  million a month free); egress is free. Above the free tier R2 bills without a cap: the $1 budget alert of step 2.
+- CPU: a tile is a ranged read, the tile's gzip decompression (native) and a directory lookup (cached per isolate):
+  plausibly well under 10 ms, not yet measured. Step 6's gate decides.
+- Expected: **$0/month** for the pilot. Workers Paid ($5, 10 million requests) only if step 6 shows a need and the
+  owner approves.
 
 ### Refresh
 
