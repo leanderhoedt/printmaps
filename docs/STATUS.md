@@ -903,3 +903,21 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
 - **To check at the first deployment:** Shareable Links on Hobby, a Schedule's runs through the protection, the alias
   name, the proxy's region, the tile Worker's CPU against 10 ms.
 - GitButler now works in single-branch mode after `but land`; new lanes still start with `but commit -b`.
+
+### 2026-11-29 — Vercel configured, Node 26, CI on GitHub (lanes `node-26`, `e2e-timing-races`, `ci-check-local-site`, `records-1129`)
+
+- **Vercel `printmaps` (Hobby), configured by Claude with the owner's go-ahead:** Node.js 26.x; ten Preview variables
+  (the seven secrets as Sensitive, from `.env.staging.local` through the CLI's stdin, never printed; production has
+  none); Protection Bypass for Automation. Still no deployment: Vercel's answer on Hobby's terms comes first.
+- **Node 26** (the owner's request; ADR-0006 amendment): `.nvmrc` 26, `engines` `^24 || ^26`. On 26.13.1:
+  `pnpm check` exit 0 (unit 493), integration 438, pgTAP PASS, e2e in parallel: 1704 passed, 1 failed (claims, intermittent on 24 too), 19 not run, the same figures as Node 24 (1704, 1 failed: the suggestion test, 19).
+  - The Node 26 runs exposed three timing races in the tests, each passing alone: the attribution test's `goto`, the
+    prefetch test's start page, the map Back test's click. Fixed; the two latter 90 of 90 on repeat.
+  - Intermittent under parallel workers on Node 24 and 26 alike (shared database, map timing): claims "nothing
+    public changes", explore "Show all 17 shops" twice, and the suggestion test of 2026-11-22. The 19 tests "did not
+    run" are the same on both versions. Not fixed yet.
+  - A one-worker run on 26 was stopped: it was disturbed (`.env.local` moved aside for a few seconds by mistake, a
+    13.8-minute stall).
+- **CI on GitHub:** the first run failed at `pnpm check` (no `.env.local` before the bootstrap, so the deployment
+  guard applied). The check step now names the local site. The later steps had never run on GitHub; the next push
+  shows them.

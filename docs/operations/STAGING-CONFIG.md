@@ -71,7 +71,12 @@ passwords again. To end staging: `neon branches delete staging --project-id oran
   pushes to `origin/main` created a deployment (checked on the project). Whether the import linked the repository
   at all is not shown; the setting stops Git deployments either way. Optional, for certainty: the owner disconnects
   the repository (project Settings → Git → Disconnect); CLI deployments still work.
-- **Node.js:** set 24.x in the project's settings (it shows 26.x; `engines` `^22.12 || ^24` decides anyway).
+- **Node.js:** 26.x in the project's settings (owner 2026-11-28); `engines` `^24 || ^26` allows it (ADR-0006
+  amendment). Node 26 ships without Corepack: `ENABLE_EXPERIMENTAL_COREPACK=1` (Preview) asks Vercel to use the pinned
+  pnpm 11.21.0. Check in the first build's log that pnpm 11.21.0 and Node 26 ran.
+- **Configured on 2026-11-28 (by Claude, with the owner's go-ahead):** the Preview variables marked "Set" below (the
+  seven secrets as Sensitive; production has none) and Protection Bypass for Automation (note "Staging smoke checks
+  and uptime"; its secret was never printed: read it in Settings → Deployment Protection, or let `vercel curl` use it).
 - **Staging is Preview:** Hobby has no custom environments. Each deployment is a CLI upload of an export of one main
   commit: `git archive <commit> | tar -x -C <dir>`, then `vercel deploy` in `<dir>` (a Preview deployment; never
   `--prod`). Use Vercel CLI 65.11 or later (`pnpm dlx vercel@68.0.0`), which knows `vercel.json` `schedules`; the
@@ -110,10 +115,11 @@ passwords again. To end staging: `neon branches delete staging --project-id oran
 
 | Variable | Value | From |
 |---|---|---|
-| `NEXT_PUBLIC_SITE_URL` | `https://printmaps-staging.vercel.app` (the alias above) | Claude, at the first deployment |
-| `DATABASE_URL_PUBLIC`, `DATABASE_URL_APP`, `DATABASE_URL_AUTH` | From `.env.staging.local` (pooler host, `verify-full`) | Done |
-| `BETTER_AUTH_SECRET`, `MFA_ENCRYPTION_KEY`, `ABUSE_HMAC_SECRET`, `CRON_SECRET` | From `.env.staging.local` (new random values, staging only) | Done |
-| `DEMO_MODE` | `false` | Fixed |
+| `NEXT_PUBLIC_SITE_URL` | `https://printmaps-staging.vercel.app` (the alias above) | Set 2026-11-28 |
+| `ENABLE_EXPERIMENTAL_COREPACK` | `1` (pnpm from `packageManager`) | Set 2026-11-28 |
+| `DATABASE_URL_PUBLIC`, `DATABASE_URL_APP`, `DATABASE_URL_AUTH` | From `.env.staging.local` (pooler host, `verify-full`) | Set 2026-11-28 (Sensitive) |
+| `BETTER_AUTH_SECRET`, `MFA_ENCRYPTION_KEY`, `ABUSE_HMAC_SECRET`, `CRON_SECRET` | From `.env.staging.local` (new random values, staging only) | Set 2026-11-28 (Sensitive) |
+| `DEMO_MODE` | `false` | Set 2026-11-28 |
 | `CONTACT_EMAIL` | A monitored address the owner gives (the build fails without one) | Owner |
 | `NEXT_PUBLIC_MAP_TILES_URL` | `https://<tile Worker>.<account subdomain>.workers.dev/belgium-<YYYYMMDD>.json` | Section 3 |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | The staging widget's pair | Section 3 |

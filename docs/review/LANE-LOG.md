@@ -2930,3 +2930,12 @@ The first lanes landed on GitHub `origin/main` (GitButler's push remote set to `
 | `hosting-cost-review` | `57a41544` | `pnpm format:check` exit 0 | Provider facts from three research agents, each quoting official pages; a note records D-082's supersession | yes |
 | `staging-test-seed` | the lane's one commit | format, typecheck, lint exit 0; unit 493 passed; integration 438 passed (6 new, the commands themselves among them); pgTAP 74 PASS; the seed and `data:guard` run by hand against the local database, then removed | Independent reviewer agent: no critical or high. Fixed on the lane: the seed's arguments are matched exactly (a typo or a stray `--` fell through to the fixtures' hint); the commands and the guard's failure decision (`guardFailures`) are now tested; an empty host name never excuses the test data; the test places have postal codes 0901–0903 (a shop's code must be its place's); RUNBOOK and STAGING-CONFIG name `--staging-test-on` for staging's check | yes |
 | `records-1128` | the lane's one commit | `pnpm format:check` exit 0; `check-tickets.py` passes | Docs only | yes |
+
+## Vercel set-up, Node 26 and CI, 2026-11-29
+
+| Lane | Checks (Claude) | Review | Landed |
+|---|---|---|---|
+| `node-26` | On Node 26.13.1: `pnpm install --frozen-lockfile` clean; `pnpm check` exit 0 (unit 493); integration 438; pgTAP PASS; e2e in parallel 1704 passed, 1 failed (claims; intermittent on 24 too), 19 not run: the same as on Node 24 | Self-reviewed: version files and docs; every pinned dependency's `engines` read | yes |
+| `e2e-timing-races` | The three tests repeated on Node 26 (90 of 90 for the two latter) | Self-reviewed: test-only; each fix pins what the test means (the document, a page without listing links, the marker read) | yes |
+| `ci-check-local-site` | Reproduced in a clean export: `pnpm check` exit 1 without the site URL, 0 with it | Self-reviewed: one step's environment | yes |
+| `records-1129` | `pnpm format:check` exit 0 | Docs only | yes |

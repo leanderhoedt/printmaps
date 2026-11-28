@@ -20,9 +20,9 @@ PREPTA's application infrastructure (the Neon project is the atlas's own, in the
    states the facts: "A free public directory of print shops, built and published by a company (PREPTA) as a
    marketing channel, currently tested privately behind Vercel Authentication with synthetic data. Is this permitted
    on a Hobby team, for private testing and for a later public pilot?" Record the answer (and its date) in STATUS.
-2. **Vercel project `printmaps`:** set Node.js 24.x (Settings → General). Optional: disconnect the Git repository
-   (Settings → Git); `vercel.json` already stops Git deployments. Create Protection Bypass for Automation (Settings →
-   Deployment Protection). Give Claude a Vercel token scoped to this team (or run the deploy commands yourself).
+2. **Vercel project `printmaps`: done 2026-11-28.** Node.js 26.x (the owner's choice; ADR-0006 amendment), the
+   Preview variables that exist so far, and Protection Bypass for Automation, set by Claude through the CLI. Optional:
+   disconnect the Git repository (Settings → Git); `vercel.json` already stops Git deployments.
 3. **Cloudflare:** create a new account (two-factor sign-in; not Ella's) on the free plan. Enable R2 (it may ask for a
    payment method), and set a budget alert at $1 (Billing → Budget alerts). Create the API token of STAGING-CONFIG §3
    and the R2 credentials (one token for the tile bucket's upload, one for the two app buckets). Do not subscribe to
