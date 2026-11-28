@@ -17,7 +17,7 @@ Synthetic data only. Secrets are never committed, printed or pasted: the operato
 | Plan | Free (`free_v3`): 10 branches, 6 hours of history, branches up to 1 GB; no cost for the branch |
 | Branch | `staging`, `br-young-forest-b9vl2c7g`, from `main` (empty), no expiry (`neon.ts`: a branch made with `neon branches create` keeps the defaults) |
 | Compute | `ep-misty-frog-b931ed8w`, 0.25 CU, scales to zero (project default) |
-| Schema | All 47 migrations (`pnpm db:migrate`); no fixtures, no demo data (`pnpm data:guard`: "No demo data") |
+| Schema | All 47 migrations (`pnpm db:migrate`); no fixtures, no demo data (`pnpm data:guard`: "No demo data", 2026-11-22). With the staging test data loaded (section 7), the check is `pnpm data:guard --staging-test-on <host>` |
 | Logins | `atlas_public`, `atlas_app`, `atlas_auth`, `atlas_operator`: each a new random password set on `staging` only (`pnpm db:passwords`), so none is development's |
 | Hosts | App roles through the pooler (`ep-misty-frog-b931ed8w-pooler.c-7.eu-central-1.aws.neon.tech`), the owner and operator direct; `sslmode=verify-full`; TLS 1.3 with a verified certificate (checked from the client) |
 | Taxonomy | **Not synced.** `pnpm content:sync` refuses outside demo mode: the five active terms' definitions are not approved (D-035, D-074). Until the owner approves them, staging has no capabilities and no capability pages |
@@ -192,23 +192,27 @@ tester. LAUNCH-CHECKLIST B.
 5. **End:** remove the staging environment and its variables, delete the Neon branch, the R2 buckets and the Worker,
    and revoke the tokens.
 
-## 7. Staging data: a limitation (for the owner)
+## 7. Staging data
 
-Staging has no places and no taxonomy terms. A shop needs a place (`shops.place_id` is required), so no shop, not
-even a synthetic one entered through the staff flows, can exist there yet. The data paths of the hosted plan
-(publishing, profiles, quick successive edits, privacy removal, markers on the map, the restore drill's erasure
-replay) need them.
+Migrated alone, staging has no places and no taxonomy terms. A shop needs a place (`shops.place_id` is required), so
+no shop, not even a synthetic one entered through the staff flows, could exist there. The data paths of the hosted
+plan (publishing, profiles, quick successive edits, privacy removal, markers on the map, the restore drill's erasure
+replay) need them: hence the staging test data below.
 
 - **Places:** the only gazetteer in the repository is the labelled local fixture set (five municipalities, "local
   only"); the real one is D-009 (a licensed gazetteer).
-- **Taxonomy (the owner's §7):** the architecture cannot isolate a staging-only fixture safely today. Draft terms go
-  live only in demo mode, which by design writes only to a local database, and a deployment refuses demo mode (D-035,
-  `lib/deployment-env.ts`). The existing hosted seed (`pnpm db:seed --fixtures-on <host>`, used on `dev`) brings
-  terms with real labels and no test marking, plus fixture staff accounts, so on a non-demo staging site they would
-  not read as test data. So the taxonomy stays empty, as instructed.
-- **A bounded option, for the owner's go-ahead (not built):** a staging-only seed, `--staging-test-on <host>` like
-  the existing `--fixtures-on`, refusing any other host. It would add a source "Staging test data", a few clearly
-  named test places and test terms ("Test capability A (staging test)", definition "Synthetic staging term, not a
-  real capability"), and no accounts. `pnpm data:guard` would flag all of it, so a production check fails if any of it
-  were ever present. It never touches `content/taxonomy/` or ticket 03's approvals, and production is a separate
-  branch made from `main`, so nothing flows there. Size: one script and its tests, one lane.
+- **Taxonomy (the owner's §7):** the real terms stay out until approved. Draft terms go live only in demo mode, which
+  writes only to a local database, and a deployment refuses demo mode (D-035, `lib/deployment-env.ts`). The fixture
+  seed (`pnpm db:seed --fixtures-on <host>`, used on `dev`) brings terms with real labels and fixture staff accounts,
+  so it is not for staging. The staging test terms below are synthetic and say so.
+- **The staging test data (built 2026-11-28, owner D-082):** `pnpm db:seed --staging-test-on <host>` loads
+  `db/staging-test.sql` into the named host and refuses any other. It adds a source "Staging test data", three test
+  places in Belgium (`staging-test-town-a` to `-c`, every name marked "(staging test)", approximate points) and three
+  active test terms (`staging_test_capability_a`, `_b`, `staging_test_finishing_c`: "Test capability A (staging
+  test)", defined as "Synthetic staging term, not a real capability"). No accounts and no shops: the shops for the
+  hosted data tests are entered through the staff flows. Each insert is idempotent. It never touches
+  `content/taxonomy/` or a real term's approval; `pnpm content:sync` leaves the `staging_test_` ids alone and refuses
+  them in `content/taxonomy`. `pnpm data:guard` lists all of it as a problem, except with `--staging-test-on <host>`
+  for that host, so a production check fails if any of it ever got there. Production is a separate branch made from
+  `main`, so nothing flows there. Remove it by resetting the branch. Tests: `tests/unit/staging-test-seed.test.ts`,
+  `tests/integration/staging-test-seed.test.ts`.

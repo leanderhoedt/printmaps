@@ -14,8 +14,9 @@ approves it (docs/06 steps 3–5).
 `max_enrolled_factors`, `supabase/seed.sql`, `supabase_auth_admin`). ADR-0008 replaced Supabase with Neon and
 self-hosted Better Auth. Their equivalents: no auth endpoint is served (`pnpm auth:verify`); links expire after 60
 minutes; our own limits are 5 links per address and 20 per IP an hour; one staff factor per account
-(`staff_factors`); fixtures reach a database only through `pnpm db:seed --fixtures-on <host>`, and `pnpm data:guard`
-must pass.
+(`staff_factors`); fixtures reach a database only through `pnpm db:seed --fixtures-on <host>`, the staging test data
+only through `pnpm db:seed --staging-test-on <host>`, and `pnpm data:guard` must pass (on staging:
+`pnpm data:guard --staging-test-on <host>`; on production without the flag).
 
 ## 1. Environment variables
 

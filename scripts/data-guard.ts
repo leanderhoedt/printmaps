@@ -1,12 +1,14 @@
 // `pnpm data:guard` (ticket 06, FR-050, FR-049): outside demo mode the database holds no published demo shop, no place
 // from the labelled fixture gazetteer and no fixture account (db/seed.sql); and (ticket 42) no position from an
-// OpenStreetMap source while its credit is not shown. Run it against a database before any deployment (ticket 66). It
+// OpenStreetMap source while its credit is not shown; and no synthetic staging test data except on the host named with
+// `--staging-test-on <host>` (STAGING-CONFIG §7). Run it against a database before any deployment (ticket 66). It
 // reads with the service role and writes nothing.
 import { realpathSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import pg from "pg"
 
-import { demoModeProblem, isDemoMode, isLocal } from "../lib/demo-mode.ts"
+import { demoModeProblem, isDemoMode, isLocal, targetHost } from "../lib/demo-mode.ts"
+import { STAGING_TEST_SOURCE, STAGING_TEST_TERM_PREFIX } from "../lib/staging-test.ts"
 
 export const FIXTURE_GAZETTEER_SOURCE = "b0000000-0000-4000-8000-000000000002"
 export const FIXTURE_ACCOUNT_DOMAIN = "fixtures.example.test"
@@ -44,6 +46,39 @@ export async function demoDataProblems(db: pg.Pool | pg.Client): Promise<string[
     ...accounts.rows.map((u) => `fixture account "${u.email}"`),
   ]
 }
+
+/**
+ * The synthetic staging test data (db/staging-test.sql, STAGING-CONFIG §7): its source, places and terms. Outside the
+ * staging host they are problems, like demo data, so a production check fails if any of it ever got there.
+ */
+export async function stagingTestItems(db: pg.Pool | pg.Client): Promise<string[]> {
+  const { rows } = await db
+    .query<{ item: string }>(
+      `select 'source "' || name || '"' as item from public.sources where id = $1
+       union all
+       select 'place "' || slug || '"' from public.places where source_id = $1
+       union all
+       select 'term "' || id || '"' from public.taxonomy_terms where starts_with(id, $2)
+       order by 1`,
+      [STAGING_TEST_SOURCE, STAGING_TEST_TERM_PREFIX],
+    )
+    .catch((error: Error) => {
+      throw new Error(`Reading the database failed: ${error.message}`)
+    })
+  return rows.map((r) => `staging test ${r.item}`)
+}
+
+/** Whether staging test data is expected: only in the database whose single host the caller named. */
+export const stagingTestExpected = (url: string, confirmedHost: string | undefined) => {
+  const host = targetHost(url)
+  return !!host && host === confirmedHost
+}
+
+/** What fails the check, by kind: staging test data only where it is not expected. */
+export const guardFailures = (
+  found: { demo: string[]; osm: string[]; staging: string[] },
+  stagingExpected: boolean,
+) => ({ demo: found.demo, staging: stagingExpected ? [] : found.staging, osm: found.osm })
 
 /**
  * Positions that come from an OpenStreetMap source (owner 2026-11-18, ticket 42): the map and the link previews would
@@ -87,15 +122,29 @@ if (
   }
   const db = new pg.Client({ connectionString: url })
   await db.connect()
-  const [problems, osm] = await Promise.all([demoDataProblems(db), osmCreditProblems(db)]).finally(
-    () => db.end(),
-  )
-  if (problems.length)
-    console.error(`Demo data outside demo mode (ticket 06):\n- ${problems.join("\n- ")}`)
-  if (osm.length)
+  const [demo, osm, staging] = await Promise.all([
+    demoDataProblems(db),
+    osmCreditProblems(db),
+    stagingTestItems(db),
+  ]).finally(() => db.end())
+  // `--staging-test-on <host>`: the staging branch, where the test data belongs (STAGING-CONFIG §7).
+  const flag = process.argv.indexOf("--staging-test-on")
+  const expected = stagingTestExpected(url, flag > 0 ? process.argv[flag + 1] : undefined)
+  if (expected && staging.length)
+    console.log(`Staging test data, expected on this host: ${staging.length} items.`)
+  const failed = guardFailures({ demo, osm, staging }, expected)
+  if (failed.demo.length)
+    console.error(`Demo data outside demo mode (ticket 06):\n- ${failed.demo.join("\n- ")}`)
+  if (failed.staging.length)
     console.error(
-      `OpenStreetMap data without its credit on the map and link previews (ticket 42):\n- ${osm.join("\n- ")}`,
+      `Staging test data outside the named staging host (STAGING-CONFIG §7):\n- ${failed.staging.join("\n- ")}`,
     )
-  if (problems.length || osm.length) process.exit(1)
-  console.log("No demo data, and no OpenStreetMap data shown without its credit.")
+  if (failed.osm.length)
+    console.error(
+      `OpenStreetMap data without its credit on the map and link previews (ticket 42):\n- ${failed.osm.join("\n- ")}`,
+    )
+  if (Object.values(failed).some((list) => list.length)) process.exit(1)
+  console.log(
+    "No demo data, no misplaced staging test data, and no OpenStreetMap data shown without its credit.",
+  )
 }

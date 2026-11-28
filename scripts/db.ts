@@ -97,14 +97,23 @@ async function reset(url: string) {
  * The labelled fixtures on a hosted development branch (ticket 88). Never implied: the caller names the target's host
  * (`--fixtures-on <host>`), so a production URL in the environment cannot receive fixtures by accident.
  */
-/** The host fixtures may go to: the URL's single host, and only when the caller named it. */
-export function seedTarget(url: string, confirmedHost: string | undefined) {
+/** The host fixtures may go to: the URL's single host, and only when the caller named it with `flag`. */
+export function seedTarget(url: string, confirmedHost: string | undefined, flag = "--fixtures-on") {
   const host = targetHost(url)
   if (!host)
     throw new Error("Refusing: the URL has no single host (a host parameter would redirect it).")
   if (confirmedHost !== host)
-    throw new Error(`Refusing: pass --fixtures-on ${host} to seed fixtures into that database.`)
+    throw new Error(`Refusing: pass ${flag} ${host} to seed into that database.`)
   return host
+}
+
+/**
+ * The synthetic staging test data (STAGING-CONFIG §7, D-082): labelled test places and terms, no accounts, into the host
+ * the caller names (`--staging-test-on <host>`) and no other. `pnpm data:guard` reports it everywhere else.
+ */
+async function seedStagingTest(url: string, confirmedHost: string | undefined) {
+  seedTarget(url, confirmedHost, "--staging-test-on")
+  await run(url, readFileSync("db/staging-test.sql", "utf8"))
 }
 
 async function seed(url: string, confirmedHost: string | undefined) {
@@ -235,8 +244,20 @@ if (
         process.exitCode = 1
       }
     } else if (command === "seed") {
-      await seed(url, process.argv[3] === "--fixtures-on" ? process.argv[4] : undefined)
-      console.log(`Seeded the labelled fixtures into ${new URL(url).hostname}.`)
+      // Exactly one flag and its host: anything else (a typo, a stray argument) is refused before any write, so it
+      // never falls through to the fixtures. pnpm may pass a `--` through.
+      const [flag, host, ...rest] = process.argv.slice(3).filter((arg) => arg !== "--")
+      if (rest.length || (flag !== "--fixtures-on" && flag !== "--staging-test-on"))
+        throw new Error(
+          "Usage: pnpm db:seed --fixtures-on <host> (development branches) or --staging-test-on <host> (staging).",
+        )
+      if (flag === "--staging-test-on") {
+        await seedStagingTest(url, host)
+        console.log(`Seeded the staging test data into ${new URL(url).hostname}.`)
+      } else {
+        await seed(url, flag === "--fixtures-on" ? host : undefined)
+        console.log(`Seeded the labelled fixtures into ${new URL(url).hostname}.`)
+      }
     } else if (command === "test") testDb()
     else {
       console.error("Usage: node scripts/db.ts migrate|reset|env|passwords|seed|test")

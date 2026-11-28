@@ -235,7 +235,7 @@ The hosted drill on Neon is in `LAUNCH-CHECKLIST.md` (H).
   4. Run `pnpm db:migrate` against production.
   5. If the migration adds a login role, run `pnpm db:passwords` (each role gets the password its `DATABASE_URL_*`
      carries).
-  6. Run `pnpm data:guard` with `DEMO_MODE=false`. It must pass.
+  6. Run `pnpm data:guard` with `DEMO_MODE=false` (never `--staging-test-on` against production). It must pass.
   7. If the taxonomy changed, run `pnpm content:sync` (no `--demo-on`; it fails on an active draft).
   8. Deploy the build that needs the change. The running build must keep working against the migrated schema until
      then.
@@ -245,7 +245,8 @@ The hosted drill on Neon is in `LAUNCH-CHECKLIST.md` (H).
   files, checked 2026-11-15). Undo means a new forward migration. Restoring the branch to the restore point is the
   last resort: rows written since are lost unless exported first (NEON-CUTOVER §6), and the privacy replay applies.
 - **Never against production:** `pnpm db:reset` and `pnpm db:env` (both refuse non-local hosts), and `pnpm db:seed`
-  (it needs `--fixtures-on <host>` and is for development branches only).
+  (it needs `--fixtures-on <host>` and is for development branches only, or `--staging-test-on <host>` for the
+  staging branch's synthetic test data, STAGING-CONFIG §7). `pnpm data:guard` fails on either anywhere else.
 
 ## Deployment checks
 
@@ -258,7 +259,8 @@ owner.
   ticket 100), missing Turnstile keys, mail without a provider (`SMTP_HOST`, `MAIL_FROM`, a local host), demo mode,
   missing street tiles or contact address.
 - **`pnpm data:guard`** against the target database with `DEMO_MODE=false`: no demo shop, fixture place or fixture
-  account, and no position from an OpenStreetMap source while its credit is not shown (ticket 42).
+  account, no staging test data, and no position from an OpenStreetMap source while its credit is not shown (ticket
+  42). On the staging branch, with its test data: `pnpm data:guard --staging-test-on <staging host>`.
 - **`pnpm auth:verify`** against the deployment (LAUNCH-CHECKLIST A).
 - **The hosted plans** in LAUNCH-CHECKLIST section 2 that the change touches, and the staging once-only checks
   (section 3).

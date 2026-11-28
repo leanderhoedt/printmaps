@@ -15,6 +15,7 @@ import { parse } from "yaml"
 import type { Enum } from "../lib/db/types.ts"
 import { isLocal, targetHost } from "../lib/demo-mode.ts"
 import { normalize, placeNames } from "../lib/places.ts"
+import { isStagingTestTerm, STAGING_TEST_TERM_PREFIX } from "../lib/staging-test.ts"
 
 type Kind = Enum<"taxonomy_kind">
 type Group = { id: string; kind: Kind; label: string }
@@ -163,6 +164,11 @@ export function readTaxonomy(sources: Record<string, string>, { demo }: { demo: 
       const record = check(`${file}, entry ${i + 1}`, t, TERM_RULES, problems)
       if (!record) return []
       const where = `${file}, entry ${i + 1} (${String(record.id)})`
+      // Reserved for the synthetic staging test terms (db/staging-test.sql), which this sync leaves alone.
+      if (isStagingTestTerm(String(record.id)))
+        problems.push(
+          `${where}: ids starting with ${STAGING_TEST_TERM_PREFIX} are reserved for staging test data`,
+        )
       if (
         record.group !== undefined &&
         !groups.some((g) => g.id === record.group && g.kind === kind)
@@ -279,7 +285,12 @@ export async function syncTaxonomy(
     throw new Error(`Reading the taxonomy or the places failed: ${error.message}`)
   })
   const groupPlan = plan("group", storedGroups.rows, groups)
-  const termPlan = plan("term", storedTerms.rows, terms)
+  // The staging test terms are not content: they stay as the staging seed wrote them (STAGING-CONFIG §7).
+  const termPlan = plan(
+    "term",
+    storedTerms.rows.filter((row) => !isStagingTestTerm(row.id)),
+    terms,
+  )
   const problems = [...groupPlan.problems, ...termPlan.problems]
   const placeOf = new Map(
     places.rows.flatMap((p) => placeNames(p).map((name) => [name, p.slug] as const)),
