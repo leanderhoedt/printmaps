@@ -20,7 +20,7 @@ Owner clarification, 2026-10-30. It is not a redesign: the approved brand and th
 | Packages | **pnpm**, exact versions, committed `pnpm-lock.yaml` | pnpm 11.21.0 |
 | Tests | **Vitest + Playwright**, with axe for accessibility | vitest 5.0.5, @playwright/test 1.64.1, @axe-core/playwright 4.14.0 |
 | Formatting | Prettier, `pnpm format:check` (docs/06) | prettier 3.9.10 |
-| Node | `^22.12 || ^24` (the Vitest and axe engine ranges), `.nvmrc` = 24 | run on 24.14.1 and 25.9.0 |
+| Node | `^24 || ^26` (owner 2026-11-28: the current LTS; Vitest's range `^22.12 || ^24 || >=26`, axe `>=22.12`), `.nvmrc` = 26 | run on 26.13.1 and 24.14.1 |
 
 **Rules**
 1. **shadcn/ui is mandatory and real.** Add controls with the official CLI, pinned in the repo (`pnpm exec shadcn add <name>`), keep the generated source in `components/ui/` and customise it in place. Use it for buttons, forms, inputs, dialogs, dropdown menus, selects, tabs, sheets, popovers, tooltips, tables, notifications and other accessible interactive controls. Do not hand-write look-alikes. Do not re-run `shadcn init` or `shadcn apply`: they overwrite `app/globals.css`.

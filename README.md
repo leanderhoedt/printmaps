@@ -6,7 +6,7 @@ This repository started as a starter pack of **planning documents and Claude pro
 
 ## Local development (the application)
 
-Needs Node 24 (`.nvmrc`), pnpm 11 (`packageManager`), Docker (the local Postgres + PostGIS + pgTAP and Mailpit stack, `compose.yaml`) and Google Chrome (the e2e tests use the installed Chrome). From a fresh clone:
+Needs Node 26 (`.nvmrc`; 24 still works), pnpm 11 (`packageManager`), Docker (the local Postgres + PostGIS + pgTAP and Mailpit stack, `compose.yaml`) and Google Chrome (the e2e tests use the installed Chrome). From a fresh clone:
 
 ```bash
 pnpm install --frozen-lockfile
