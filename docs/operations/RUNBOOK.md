@@ -336,7 +336,7 @@ The checks that prove each alert fires are in `LAUNCH-CHECKLIST.md` (I).
 
 | Service | Used for | State (2026-11-15) |
 |---|---|---|
-| Vercel | Hosting, the retention cron | No project. Plan **[owner]**: hourly crons need a plan that allows them (RETENTION.md). Function region **[owner + counsel, DP-28]**. |
+| Vercel | Hosting, the retention Schedule | Project `printmaps` on the owner's Hobby team (owner 2026-11-28, D-082), no deployment yet; Git deployments off (`vercel.json`). The retention job is a Vercel Schedule every 30 minutes (RETENTION.md), which Hobby and Pro both run. Function region **[owner + counsel, DP-28]**. |
 | Neon | Postgres + PostGIS | Project `print-maps`, AWS Frankfurt; the `dev` branch verified 2026-11-06. No production branch. |
 | Cloudflare | Turnstile, R2 media and evidence, the tile Worker | No authorised Print Shop Atlas account **[owner]**. |
 | Mail provider | Sign-in links and notices | Not chosen (DP-29). The SMTP transport is not built yet: no code reads `SMTP_*`. |

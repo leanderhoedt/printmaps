@@ -11,8 +11,9 @@ import { siteUrl } from "@/lib/site-url"
 import { report } from "@/lib/monitoring"
 
 /*
- * Ticket 61 (FR-051): the retention job, run hourly by the scheduler (vercel.json `crons`, activated on hosting by ticket
- * 66). Only a request carrying `Authorization: Bearer $CRON_SECRET` runs it; without a configured secret it never runs.
+ * Ticket 61 (FR-051): the retention job, run every 30 minutes by the scheduler (vercel.json `schedules`, a Vercel
+ * Schedule that requests this path: Hobby allows Cron Jobs once a day only, D-082). Only a request carrying
+ * `Authorization: Bearer $CRON_SECRET` runs it; without a configured secret it never runs.
  * The answer and the log hold counts only. A listing whose last owner it released loses "Owner claimed": its public pages
  * expire at once (a route cannot use updateTag; `expire: 0` is the same, ADR-0007 amendment of ticket 25).
  */

@@ -283,7 +283,7 @@ Pass:
 - [ ] No alert or log line holds an email address, IP address, token, session id or sign-in link (the adapter's
   redaction test passes).
 - [ ] The missed-run alert for the retention job fires.
-- [ ] Hourly crons run on the chosen Vercel plan. One run's counts are checked in the logs.
+- [ ] The `retention` Schedule (every 30 minutes, RETENTION.md) is enabled where the site runs and has run: one run's counts are checked in the logs and in `vercel schedules executions list retention`.
 - [ ] Access-log retention is set at the host (sign-in links carry an address until spent).
 
 ### J. Platform rate rules (ticket 64 hand-offs H2, H3, H5)
@@ -362,7 +362,7 @@ On the production build on the hosted stack, with synthetic data only (docs/revi
 | Decision | Record | Blocks |
 |---|---|---|
 | Name, domain, trademark clearance | D-001, Gate C | Site URL, tiles domain, mail domain, launch |
-| Hosting: Vercel project, plan (hourly crons; Cron Jobs run on production only), function region | DP-28 (with counsel) | Deployment, retention schedule |
+| Hosting: Vercel project, plan (Hobby for private testing, owner 2026-11-28, D-082: Hobby's terms still to be clarified; the retention Schedule runs on both plans), function region | DP-28 (with counsel) | Deployment, retention schedule |
 | Hosting access-log retention | ticket 61, docs/AUTH.md | Launch |
 | Mail provider and DNS | DP-29 | Sign-in, notices (B) |
 | An authorised Cloudflare account | D-057, D-067 | Tiles (C), R2 (D), Turnstile (F) |

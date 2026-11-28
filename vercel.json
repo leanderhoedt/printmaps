@@ -1,5 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["fra1"],
-  "crons": [{ "path": "/api/cron/retention", "schedule": "17 * * * *" }]
+  "git": { "deploymentEnabled": false },
+  "schedules": {
+    "retention": {
+      "schedule": "17,47 * * * *",
+      "path": "/api/cron/retention",
+      "requestMethod": "GET"
+    }
+  }
 }

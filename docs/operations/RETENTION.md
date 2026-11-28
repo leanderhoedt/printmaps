@@ -15,10 +15,14 @@ notice: D-010.
   always dated by the database, never by the caller.
 - It logs and answers counts per class only: never an address, an id or a value. The listings whose last owner it
   released go back to the route alone, which expires their public pages (`revalidateTag(…, { expire: 0 })`).
-- Schedule: `GET /api/cron/retention`, hourly at minute 17 (`vercel.json` `crons`), only with
-  `Authorization: Bearer $CRON_SECRET`; without the secret it never runs. Activating it on the hosting is ticket 66.
-  Vercel's Hobby plan allows crons at most once a day, so the hourly schedule needs a plan with hourly crons or
-  another scheduler; a daily run would let a fingerprint live up to 25 hours.
+- Schedule: `GET /api/cron/retention` at minutes 17 and 47 of every hour (`vercel.json` `schedules`, a Vercel
+  Schedule with a path target), only with `Authorization: Bearer $CRON_SECRET`; without the secret it never runs.
+  Activating it on the hosting is ticket 66. Why not a Cron Job (owner 2026-11-28, D-082): Vercel's Hobby plan allows
+  Cron Jobs once a day only, which would let a fingerprint live up to about 48 hours. Schedules may run hourly or more often
+  on Hobby, but always up to 15 minutes late (jitter). Every 30 minutes, a fingerprint lives at most 24 h 45 min,
+  under the 25 h an hourly Cron Job allowed. The same file works on Pro. A Schedule in a Preview deployment starts
+  inactive: `vercel schedules enable retention --user <id>` for the CLI's deployments (STAGING-CONFIG §2). A run can
+  repeat after an outage; `purge` is idempotent. Test: `tests/unit/vercel-config.test.ts`.
 - Tests: `tests/integration/retention.test.ts` (each class at its period − 1 s and + 1 s, the inactivity notice and a
   returning owner, an operator's name, a second run, the log, the roles), `tests/unit/retention-route.test.ts` (the
   secret, the answer, the cache), `tests/e2e/retention.spec.ts` (the route refuses without the secret).
