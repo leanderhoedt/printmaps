@@ -178,7 +178,8 @@ test("attribution shows while the map loads, when it is ready, and when it fails
     if (body.includes("maplibregl-marker")) await held
     return route.fulfill({ response, body })
   })
-  await page.goto(GHENT)
+  // Not the load event: under load the browser can ask for the held chunk before it fires, and then never fires it.
+  await page.goto(GHENT, { waitUntil: "domcontentloaded" })
   await expect(page.locator(".atlas-map")).toHaveAttribute("data-state", "loading")
   await expect(map(page).getByText("Base map: Natural Earth (public domain)")).toBeVisible()
   release()
@@ -275,9 +276,12 @@ test("Back brings back the selection that entry had, not the one on screen", asy
   await page.mouse.move(box.x + 60, box.y + box.height - 60, { steps: 4 })
   await page.mouse.up()
   await expect(page).toHaveURL(/bbox=/)
-  const other = map(page).locator(`.map-marker:visible:not([data-shop-id="${first}"])`).first()
-  const second = (await other.getAttribute("data-shop-id"))!
-  await other.click()
+  const second = (await map(page)
+    .locator(`.map-marker:visible:not([data-shop-id="${first}"])`)
+    .first()
+    .getAttribute("data-shop-id"))!
+  // The marker whose id was read: the results can refresh after the pan, and `.first()` would then be another one.
+  await map(page).locator(`.map-marker[data-shop-id="${second}"]`).click()
   await expect(page).toHaveURL(new RegExp(`select=${second}`))
   await page.goBack()
   await expect(page).not.toHaveURL(/bbox=/)

@@ -238,9 +238,10 @@ test.describe("shop profile: in the browser (S7)", () => {
     JOURNEY,
     async ({ page }, info) => {
       oncePerEngine(info)
-      // Start on another route: from a listing page the shared App Shell of /shops/[slug] is already cached, so a
-      // prefetch sends nothing (Partial Prefetching carries no URL-specific data in the shell).
-      await page.goto("/")
+      // Start on a route with no listing links: once the shared App Shell of /shops/[slug] is cached (a listing page, or
+      // a link to one that the browser prefetched first), a prefetch sends nothing (Partial Prefetching carries no
+      // URL-specific data in the shell). "/" shows listing links, so whether its own prefetch came first was a race.
+      await page.goto("/about")
       // window.next.router is the App Router's debugging handle; links to listings arrive with the list (ticket 08).
       type NextWindow = {
         next: { router: { prefetch(href: string): void; push(href: string): void } }
