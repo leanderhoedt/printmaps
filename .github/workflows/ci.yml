@@ -1,5 +1,5 @@
-# docs/06 CI acceptance matrix (ticket 02). It cannot run until the repository has a forge remote (owner input,
-# IMPLEMENTATION-PATH §3); every step also runs locally through the same pnpm script. The database is the disposable
+# docs/06 CI acceptance matrix (ticket 02). It runs on GitHub (the owner's repository, since 2026-11-28); every step
+# also runs locally through the same pnpm script. The database is the disposable
 # Docker stack inside the runner (Postgres + PostGIS + pgTAP, Mailpit; ADR-0008), never a hosted project. Actions are
 # pinned to commit SHAs.
 name: CI
@@ -37,6 +37,10 @@ jobs:
 
       - name: Format, lint, types, unit tests, contrast
         run: pnpm check
+        env:
+          # A local build: `next typegen` loads next.config.ts, whose deployment guard (CONTACT_EMAIL, tiles, secrets)
+          # applies to any site that is not local. .env.local, which says so locally, comes only with the bootstrap.
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
       - name: Dependency audit (fails on high or critical)
         run: pnpm audit:deps
       - name: Secret scan (git history)
