@@ -871,3 +871,20 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
   `docs/review/TAXONOMY-FIVE-APPROVAL-2026-11-22.md`.
 - **Hosted integration tests:** none run; they need the deployment. Not claimed.
 - **Unknown files:** `yline-mockup.png`, `yline-mockup_1.png` still untouched and uncommitted.
+
+### 2026-11-28 — Hosting cost review (lane `hosting-cost-review`)
+
+- The owner asked for $0 a month at first. Review: `docs/review/HOSTING-COST-REVIEW-2026-11-28.md`, from official
+  provider pages of 2026-11-28. Nothing provisioned, deployed, bought or migrated; no code changed.
+- Proposal, awaiting the owner:
+  - Cloudflare Workers Free + R2 free for tiles and media ($0, was $5). The tile Worker's CPU is to be measured at
+    MAP-TILES step 6.
+  - A Vercel Pro trial (14 days, a new atlas-only team) for the hosted staging checks.
+  - Vercel Pro ($20 a month) only when the pilot goes public.
+- Rejected:
+  - Vercel Hobby: its terms allow personal or non-commercial use only; an hourly cron fails there; it would share
+    pause risk with PREPTA's and Ella's projects.
+  - Netlify Free: functions in Ohio, no protected staging, `proxy.ts` on Deno edge functions with `pg` unproven, and a
+    300-credit hard stop.
+- The owner pushed the repository to GitHub (`origin`) and imported it as Vercel project `printmaps` (Hobby team). It
+  has no deployment; a build there fails at the deployment guard and the hourly cron.
