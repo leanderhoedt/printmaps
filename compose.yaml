@@ -30,16 +30,25 @@ services:
   # Ticket 99: an S3-compatible store standing in for Cloudflare R2 in development and tests (isolated: its own
   # container and data, nothing shared). Opt-in: `docker compose --profile storage up -d storage`. Local only: the
   # credentials below are not secrets. Passing here is not proof of hosted R2 behaviour (ticket 66's gate).
+  # SeaweedFS (Apache-2.0) in its single-process `mini` mode, since 2026-11-29: MinIO's images are no longer published.
+  # The two variables make the only S3 identity, so unsigned or wrongly signed requests are refused. Telemetry is off.
   storage:
-    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
+    image: chrislusf/seaweedfs:4.53
     profiles: ["storage"]
-    command: ["server", "/data"]
+    command:
+      [
+        "mini",
+        "-master.telemetry=false",
+        "-admin.ui=false",
+        "-s3.port.iceberg=0",
+        "-s3.port.lance=0",
+      ]
     environment:
-      MINIO_ROOT_USER: atlas-local
-      MINIO_ROOT_PASSWORD: atlas-local-only-not-a-secret
-    ports: ["127.0.0.1:55900:9000"]
+      AWS_ACCESS_KEY_ID: atlas-local
+      AWS_SECRET_ACCESS_KEY: atlas-local-only-not-a-secret
+    ports: ["127.0.0.1:55900:8333"]
     healthcheck:
-      test: ["CMD", "curl", "-fs", "http://127.0.0.1:9000/minio/health/live"]
+      test: ["CMD", "curl", "-fs", "http://127.0.0.1:8333/healthz"]
       interval: 2s
       timeout: 3s
       retries: 30
