@@ -12,27 +12,25 @@ PREPTA's application infrastructure (the Neon project is the atlas's own, in the
 | Neon | Free (`free_v3`), branch `staging` | $0 |
 | Cloudflare | Workers Free, R2 free tier, Turnstile Free | $0 (R2 bills above its free tier: the $1 alert) |
 | Mail | Resend Free (3,000 a month, 100 a day) | $0 |
-| Domain | `printshopsmap.com` at Porkbun (already registered) | the registration only |
+| Domain | `printshopmap.com` at Porkbun (already registered) | the registration only |
 
 ## The owner's actions, in order
 
-1. **Vercel's terms (blocks the first deployment):** ask Vercel whether this project may run on Hobby. A question that
-   states the facts: "A free public directory of print shops, built and published by a company (PREPTA) as a
-   marketing channel, currently tested privately behind Vercel Authentication with synthetic data. Is this permitted
-   on a Hobby team, for private testing and for a later public pilot?" Record the answer (and its date) in STATUS.
+1. **Vercel's terms: answered 2026-11-29.** The owner: the project may run on Hobby. The first deployment no longer
+   waits for it.
 2. **Vercel project `printmaps`: done 2026-11-28.** Node.js 26.x (the owner's choice; ADR-0006 amendment), the
    Preview variables that exist so far, and Protection Bypass for Automation, set by Claude through the CLI. Optional:
    disconnect the Git repository (Settings → Git); `vercel.json` already stops Git deployments.
-3. **Cloudflare:** create a new account (two-factor sign-in; not Ella's) on the free plan. Enable R2 (it may ask for a
-   payment method), and set a budget alert at $1 (Billing → Budget alerts). Create the API token of STAGING-CONFIG §3
-   and the R2 credentials (one token for the tile bucket's upload, one for the two app buckets). Do not subscribe to
-   Workers Paid.
-4. **Resend:** create the account (Free), add `mail.printshopsmap.com` with region Ireland (eu-west-1), and create an
-   API key with sending access to that domain only.
-5. **Porkbun DNS:** add the four records Resend shows (STAGING-CONFIG §4: MX and TXT on `send.mail`, the DKIM TXT on
-   `resend._domainkey.mail`, DMARC on `_dmarc`). No nameserver change.
-6. **Give** `CONTACT_EMAIL` (an inbox somebody reads; Porkbun's mail forwarding can provide one) and the testers'
-   addresses (more than one tester needs Shareable Links on Hobby).
+3. **Cloudflare:** the owner's own account exists (2026-11-29; not Ella's). Still to do: two-factor sign-in, the free
+   plan, R2 enabled (it may ask for a payment method), a budget alert at $1 (Billing → Budget alerts), and the API
+   token of STAGING-CONFIG §3 and the R2 credentials (one token for the tile bucket's upload, one for the two app
+   buckets), or a CLI sign-in for Claude. Do not subscribe to Workers Paid.
+4. **Resend: done 2026-11-29** (the owner), `mail.printshopmap.com`. Still needed: the API key (sending access to that
+   domain only) as `SMTP_PASSWORD` in `.env.staging.local`, for Claude to set in Vercel.
+5. **Porkbun DNS: done 2026-11-29** (the owner). The records are in public DNS (STAGING-CONFIG §4). No nameserver
+   change.
+6. **`CONTACT_EMAIL`: given 2026-11-29**, set in Vercel. Still needed: the testers' addresses (more than one tester
+   needs Shareable Links on Hobby).
 7. **Brand:** decide the rename's scope from `BRAND-RENAME-INVENTORY-2026-11-28.md`, at least the names of the
    Cloudflare resources before they are created.
 8. **Monitoring:** choose a free uptime checker that can send a request header, and the alert time (STAGING-CONFIG §5).
@@ -65,7 +63,6 @@ PREPTA's application infrastructure (the Neon project is the atlas's own, in the
 
 ## Still open, not claimed
 
-- Vercel's answer on Hobby's terms (step 1). Until then, nothing is deployed.
 - On Hobby, at the first deployment: Shareable Links, a Schedule's runs through the protection, the alias name, the
   proxy's region (STAGING-CONFIG §2).
 - Hosted rate rules (LAUNCH-CHECKLIST J; Hobby has one rate rule), the R2 storage gate (D), staff MFA and sign-in in

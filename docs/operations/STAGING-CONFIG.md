@@ -120,10 +120,10 @@ passwords again. To end staging: `neon branches delete staging --project-id oran
 | `DATABASE_URL_PUBLIC`, `DATABASE_URL_APP`, `DATABASE_URL_AUTH` | From `.env.staging.local` (pooler host, `verify-full`) | Set 2026-11-28 (Sensitive) |
 | `BETTER_AUTH_SECRET`, `MFA_ENCRYPTION_KEY`, `ABUSE_HMAC_SECRET`, `CRON_SECRET` | From `.env.staging.local` (new random values, staging only) | Set 2026-11-28 (Sensitive) |
 | `DEMO_MODE` | `false` | Set 2026-11-28 |
-| `CONTACT_EMAIL` | A monitored address the owner gives (the build fails without one) | Owner |
+| `CONTACT_EMAIL` | A monitored address the owner gives (the build fails without one) | Set 2026-11-29 (the owner's address, for now) |
 | `NEXT_PUBLIC_MAP_TILES_URL` | `https://<tile Worker>.<account subdomain>.workers.dev/belgium-<YYYYMMDD>.json` | Section 3 |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | The staging widget's pair | Section 3 |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | `smtp.resend.com`, `465`, `resend`, a Resend API key, a bare address at `mail.printshopsmap.com` | Section 4 |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | `smtp.resend.com`, `465`, `resend`, a Resend API key, a bare address at `mail.printshopmap.com` | Section 4 |
 | `MEDIA_STORE`, `R2_*` | Empty at first (uploads unavailable). After LAUNCH-CHECKLIST D: `r2`, `auto`, the two staging buckets and their token | Section 3 |
 | `NEXT_PUBLIC_MAP_STYLE_URL`, `NEXT_PUBLIC_PREPTA_URL`, `NEXT_PUBLIC_PREPTA_DISPLAY_NAME`, `OWNER_AUTOPUBLISH_FIELDS`, `GEOCODER_API_KEY`, `NEXT_PUBLIC_ANALYTICS_KEY`, `CLAMD_URL`, `CLAIM_PDF_EVIDENCE`, `CLIENT_IP_HEADER`, `MEDIA_DIR` | Empty or unset | Fixed |
 | `DATABASE_URL_ADMIN`, `DATABASE_URL_OPERATOR`, `ROLES_ACTOR`, `LOCAL_INBOX_URL`, `AUTH_VERIFY_URL` | **Never** (the build refuses the first four) | — |
@@ -176,27 +176,27 @@ suffix `-staging` (their names follow the brand decision: BRAND-RENAME-INVENTORY
   edit, Workers scripts edit, Turnstile sites edit and account analytics read (the exact names as Cloudflare's token
   editor shows them; MAP-TILES.md's table). No zone or DNS rights; billing stays the owner's.
 
-## 4. Mail: Resend Free, `mail.printshopsmap.com` (owner 2026-11-28, D-082)
+## 4. Mail: Resend Free, `mail.printshopmap.com` (owner 2026-11-28, D-082)
 
 Resend Free: 3,000 mails a month, 100 a day, up to 3 domains; once the domain is verified, transactional mail goes to
 any address. The app's SMTP transport, with TLS:
 
-- **Resend:** add the domain `mail.printshopsmap.com`, region **Ireland (eu-west-1)** (the region is chosen when the
+- **Resend:** add the domain `mail.printshopmap.com`, region **Ireland (eu-west-1)** (the region is chosen when the
   domain is added; changing it means adding the domain again). Resend keeps account data in the United States
   (privacy notice, counsel: DP-28). Create an API key with "Sending access" restricted to that domain.
-- **Porkbun DNS** (the Host field is relative to `printshopsmap.com`; copy each value exactly from Resend's dashboard):
+- **Porkbun DNS** (the Host field is relative to `printshopmap.com`; copy each value exactly from Resend's dashboard).
+  Added by the owner; in public DNS on 2026-11-29 (Resend's dashboard shows whether it counts them as verified):
 
 | Type | Host | Value |
 |---|---|---|
-| MX | `send.mail` | The `feedback-smtp.<region>.amazonses.com` host Resend shows, priority 10 |
-| TXT | `send.mail` | `v=spf1 include:amazonses.com ~all` |
+| CNAME | `send.mail` | `send.forge.rmta.net` (Resend's: it carries the bounce MX and the SPF record) |
 | TXT | `resend._domainkey.mail` | The DKIM key Resend shows (`p=…`) |
-| TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:<a monitored address>;` (covers the subdomain; tighten later) |
+| TXT | `_dmarc` | `v=DMARC1; p=none;` (covers the subdomain; add `rua=` and tighten later) |
 
 - **Variables:** `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=465` (implicit TLS; 587 for STARTTLS), `SMTP_USER=resend`,
-  `SMTP_PASSWORD=<the API key>`, `MAIL_FROM=<name>@mail.printshopsmap.com` (a bare address: the guard refuses a
+  `SMTP_PASSWORD=<the API key>`, `MAIL_FROM=<name>@mail.printshopmap.com` (a bare address: the guard refuses a
   display name).
-- `CONTACT_EMAIL` needs an inbox somebody reads. `mail.printshopsmap.com` only sends. Porkbun's mail forwarding on
+- `CONTACT_EMAIL` needs an inbox somebody reads. `mail.printshopmap.com` only sends. Porkbun's mail forwarding on
   the main domain can provide one: the owner's choice.
 - Then LAUNCH-CHECKLIST B: a sign-in link to two testers' addresses, and SPF, DKIM and DMARC "pass" in the received
   headers.

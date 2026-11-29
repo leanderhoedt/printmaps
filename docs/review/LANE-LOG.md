@@ -2940,3 +2940,5 @@ The first lanes landed on GitHub `origin/main` (GitButler's push remote set to `
 | `ci-check-local-site` | Reproduced in a clean export: `pnpm check` exit 1 without the site URL, 0 with it | Self-reviewed: one step's environment | yes |
 | `records-1129` | `pnpm format:check` exit 0 | Docs only | yes |
 | `history-shas` | `pnpm format:check` exit 0; every changed token is a hash, and every new hash is a commit on `main`; gitleaks on `main` (as CI): 494 commits, no leaks | Self-reviewed: a mechanical mapping through filter-repo's commit-map (a token is replaced only if it is a unique prefix of one old commit); the owner's identity rewrite in STATUS | yes |
+| `seaweedfs-storage` | SeaweedFS probed with aws4fetch (auth, conditional put, copy, list pages, delete); `r2-store` and `privacy-export` 13 passed; gitleaks on the lane: no leaks | Self-reviewed: one compose service; the owner chose SeaweedFS | yes |
+| `owner-answers-1129` | `pnpm format:check` exit 0 | Docs only: the owner's answers, the domain's spelling (checked in WHOIS and DNS), Resend's records as found | yes |

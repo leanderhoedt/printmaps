@@ -898,7 +898,7 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
 - **Built:** the staging test data (`pnpm db:seed --staging-test-on <host>`; STAGING-CONFIG §7). Unit 493, integration
   438, pgTAP 74: all pass. An independent review found no critical or high issue; its five findings are fixed.
 - **Documented:** STAGING-CONFIG §2–6 for Hobby Preview deployments, Cloudflare free plans on `workers.dev`, Resend on
-  `mail.printshopsmap.com` with the Porkbun records; MAP-TILES with Workers Free and the CPU gate; the owner's
+  `mail.printshopmap.com` with the Porkbun records; MAP-TILES with Workers Free and the CPU gate; the owner's
   checklist ($0); `docs/review/BRAND-RENAME-INVENTORY-2026-11-28.md`.
 - **To check at the first deployment:** Shareable Links on Hobby, a Schedule's runs through the protection, the alias
   name, the proxy's region, the tile Worker's CPU against 10 ms.
@@ -936,3 +936,20 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
   `d068-safeguards` and `t53-claim-evidence`, and four `refs/t3` checkpoints. Until they are removed, a local `pnpm
   secrets:scan` (all refs) finds the five test fixtures in those commits under their old fingerprints. GitHub can
   serve the old commits by hash until its garbage collection; GitHub Support can purge them.
+
+### 2026-11-29 — The owner's answers; SeaweedFS for the local S3 store (lanes `seaweedfs-storage`, `owner-answers-1129`)
+
+- **CI on GitHub** got past the secret scan, then failed at the bootstrap: MinIO's images are gone from Docker Hub and
+  quay.io (`pull access denied for minio/minio`). The owner: no MinIO; SeaweedFS instead. `compose.yaml`'s `storage`
+  is now SeaweedFS 4.53 (Apache-2.0, `mini` mode; same port and credentials, telemetry off). Probed first: unsigned
+  and wrongly signed requests 403, `If-None-Match: *` 412, copy, paginated list, a missing key's delete 204.
+  `r2-store` and `privacy-export`: 13 passed. Production stays Cloudflare R2 (the same S3 API): Cloudflare's local
+  emulator serves R2 only to Workers, not over S3, and real R2 stays the hosted gate (R2-STORAGE.md), not every push.
+- **The owner's answers:** Vercel Hobby is allowed for this project (checklist step 1: the first deployment no longer
+  waits for it); the owner's own Cloudflare account exists (not Ella's); Resend and the Porkbun records are done;
+  `CONTACT_EMAIL` is given, the owner's address for now, set as a Preview variable by Claude.
+- **The domain is `printshopmap.com`**, not `printshopsmap.com` (the .com registry has no such name; `printshopmap.com`
+  was registered at Porkbun on 2026-11-28 and carries the Resend records). Corrected in the documents. Resend's records
+  as found in DNS: a CNAME `send.mail` → `send.forge.rmta.net`, the DKIM TXT, DMARC `p=none` (STAGING-CONFIG §4).
+- **Still needed for the first deployment:** the Resend API key (`SMTP_PASSWORD`) and `MAIL_FROM`, the Cloudflare
+  sign-in or tokens (R2 buckets, Turnstile, the tile Worker), the brand's resource names, the testers' addresses.

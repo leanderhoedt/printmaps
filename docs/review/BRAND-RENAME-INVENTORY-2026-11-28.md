@@ -1,6 +1,6 @@
 # Renaming to "Print Shops Map": what it touches (inventory, 2026-11-28)
 
-The owner's decision (D-082): the public brand will be **Print Shops Map**, at `printshopsmap.com`. Nothing is
+The owner's decision (D-082): the public brand will be **Print Shops Map**, at `printshopmap.com`. Nothing is
 renamed yet; this lists what a rename would change, from a search of the repository on 2026-11-28 ("Print Shop Atlas",
 "print-shop-atlas", any case). PRODUCT-SPEC §0.1 calls "Print Shop Atlas" a working name and asks for trademark and
 domain clearance before the first public deployment. The approved identity (ADR-0003) is named for the atlas, so a new
@@ -18,7 +18,7 @@ name and wordmark are a brand change for the owner's approval (CLAUDE.md).
 | Link previews | `lib/og/*`, `lib/social/cards.tsx` (text from `og.json` and `social.json`) | They follow the messages |
 | Authenticator apps | `app/admin/mfa/actions.ts`: the TOTP issuer is `brand.name` | Factors already registered keep the old label (cosmetic) |
 | Downloads and links | `lib/privacy-export.ts` (file name `print-shop-atlas-personal-data-…`), `lib/prepta.ts` (`utm_source=print-shop-atlas`) | A changed `utm_source` splits PREPTA's statistics |
-| Domain and mail | `NEXT_PUBLIC_SITE_URL`, `MAIL_FROM`, `CONTACT_EMAIL` | Configuration only: `printshopsmap.com`, `mail.printshopsmap.com` |
+| Domain and mail | `NEXT_PUBLIC_SITE_URL`, `MAIL_FROM`, `CONTACT_EMAIL` | Configuration only: `printshopmap.com`, `mail.printshopmap.com` |
 
 ## Not seen by visitors (rename optional)
 

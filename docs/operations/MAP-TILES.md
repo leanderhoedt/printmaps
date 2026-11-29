@@ -102,7 +102,7 @@ scoped API token for it:
    dependency then; the repository does not carry them before an account exists): name `print-shop-atlas-tiles`,
    entrypoint `index.ts`, compatibility date 2026-10-26 (or the date it is deployed), the R2 binding `TILES` to the
    bucket, the text binding `ALLOWED_ORIGINS` (the site's origins; without it every page is refused), Workers Logs off.
-   Deploy on workers.dev. The domain `printshopsmap.com` keeps its DNS at Porkbun (owner 2026-11-28, D-082), and a
+   Deploy on workers.dev. The domain `printshopmap.com` keeps its DNS at Porkbun (owner 2026-11-28, D-082), and a
    Worker route or custom domain needs a Cloudflare zone, so the Worker stays on workers.dev; moving the nameservers
    needs the owner's decision.
 5. Not on workers.dev (a rule needs a zone): Workers Free's 100,000 requests a day are the cap instead; beyond them
