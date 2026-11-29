@@ -1,6 +1,6 @@
 # Ticket 101: the phone shell moved after load; measured before and after
 
-Claude, 2026-11-19. Local production build of main `c3701bf4` (before) and of the lane `t101-phone-shell-cls` on it
+Claude, 2026-11-19. Local production build of main `69fac5c6` (before) and of the lane `t101-phone-shell-cls` on it
 (after), `next start -p 3300`, the labelled demo data, no street tiles (the e2e TileJSON is not served outside the
 tests). Lighthouse 13.6.0 (`pnpm dlx`), mobile, default simulated throttling (150 ms RTT, 1.6 Mbps, 4× CPU), Moto G
 screen 412×823 at 1.75×, Google Chrome headless, three runs per page, host load average 3–4. The same conditions as

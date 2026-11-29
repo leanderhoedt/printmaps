@@ -4,7 +4,7 @@ Owner's request of 2026-11-18: "Determine why fresh database connections were en
 statement timeouts. Distinguish host resource contention, database initialization cost, connection-pool behavior,
 slow queries, lock contention and test fixture interference. Do not increase global timeouts blindly."
 
-## The symptom (full E2E on main `867e70fb`, 2026-11-15, 19:34–20:02 UTC)
+## The symptom (full E2E on main `c930880d`, 2026-11-15, 19:34–20:02 UTC)
 
 Two tests failed with no shop cards. The server log had `Scope counts failed: Connection terminated due to
 connection timeout` and `Search failed: Query read timeout`. The database log had four `canceling statement due to
@@ -53,7 +53,7 @@ product's contract (ADR-0007 F8: an unreachable or stalled database must give Pr
 - **Isolation:** the PREPTA and Ella containers were not touched. The final regression ran when host load was lowest,
   with one worker, with slow-statement and lock-wait logging on and the host load sampled; its results follow.
 
-## The final regression's diagnostics (main `db727d30`, 2026-11-18 17:01–17:30 UTC, one worker)
+## The final regression's diagnostics (main `3f22ee93`, 2026-11-18 17:01–17:30 UTC, one worker)
 
 Settings for the run: `log_min_duration_statement = 200`, `log_lock_waits = on`; the host's load average sampled every
 15 s (196 samples) and the three busiest containers every minute.

@@ -35,5 +35,5 @@ page without JavaScript.
 - [x] spec.md §6 definition of done met.
 
 ## Comments
-- **Final full E2E (Claude, 2026-11-19), main `ecf07edc`:** the claims and audit specs passed at every project that
+- **Final full E2E (Claude, 2026-11-19), main `c192e4d7`:** the claims and audit specs passed at every project that
   runs them, in all seven runs; runs 1, 2, 5, 6 and 7 passed whole (STATUS 2026-11-19).

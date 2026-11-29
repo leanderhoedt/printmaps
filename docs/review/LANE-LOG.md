@@ -7,11 +7,11 @@ One entry per lane: what it contains, how it was verified and reviewed, which fi
 | Field | Value |
 |---|---|
 | Content | Owner-provided starter pack, verbatim (spec, brand, architecture, growth, trust, quality docs, prompts, glossary, ADR-0001), plus owner-approved setup output (`docs/agents/*`, CLAUDE.md § Agent skills, § Version control as first written) |
-| Commit | `383949f` "Import starter spec pack and agent workflow setup" |
+| Commit | `2bb1410` "Import starter spec pack and agent workflow setup" |
 | Tickets | none (pre-ticket phase) |
 | Checks | No code. Nothing to lint, typecheck or build. |
 | Review basis | Owner approvals in session ("write as-is"; GitButler setup; lane rule). Both Gate A reviewers read these files as their standards and spec sources. The issues they found in them (CLAUDE.md skill-flow contradiction) are fixed in `gate-a-review`. |
-| Landed | `383949f` on `gb-local/main`, 2026-10-29 (`but land starter-pack-import --yes`, after `but pull --check` was ok) |
+| Landed | `2bb1410` on `gb-local/main`, 2026-10-29 (`but land starter-pack-import --yes`, after `but pull --check` was ok) |
 | History note | It first shared a lane with the Gate A commit. The standards reviewer flagged that as a breach of "one change per lane", so it was split into its own stacked branch (`but branch new starter-pack-import --below nvw`) and lands first. |
 
 ## gate-a-review
@@ -19,11 +19,11 @@ One entry per lane: what it contains, how it was verified and reviewed, which fi
 | Field | Value |
 |---|---|
 | Content | Prompt 01 outputs: `docs/review/*`, `docs/brand/*` (concepts, prototypes, screenshots, marks, decision, screen review, tools), ADR-0002, DECISIONS/STATUS/GLOSSARY updates |
-| Commits | `e673a41` "Gate A: spec audit, …" + the review-fix commit (this log is part of it) |
+| Commits | `a1d6950` "Gate A: spec audit, …" + the review-fix commit (this log is part of it) |
 | Tickets | none (pre-ticket phase) |
 | Checks (2026-10-29) | `node docs/brand/tools/contrast.mjs` exit 0 · `node docs/brand/tools/axe-check.mjs` (both prototypes, 32 views) exit 0 · same harness on `docs/brand/marks/index.html` exit 0 · PNG signature/dimension script: all screenshots valid, IG covers 1080×1350 |
-| Review | Matt Pocock `/code-review`, two axes in parallel sub-agents, fixed point `383949f` |
-| Landed | `e673a41` + `d14c4b9` on `gb-local/main`, 2026-10-29 (`but land gate-a-review --yes`) |
+| Review | Matt Pocock `/code-review`, two axes in parallel sub-agents, fixed point `2bb1410` |
+| Landed | `a1d6950` + `ba9539e` on `gb-local/main`, 2026-10-29 (`but land gate-a-review --yes`) |
 
 ### Findings and resolutions
 
@@ -67,11 +67,11 @@ Content: the owner's Gate A decisions, recorded and applied.
 
 | Field | Value |
 |---|---|
-| Commits | `5aa69fb` + `f55b9c3` (review fixes) |
+| Commits | `bda1bd6` + `d6e260f` (review fixes) |
 | Tickets | none (pre-ticket phase) |
 | Checks (2026-10-30) | `python3 docs/review/tools/check-fr-coverage.py` exit 0 (54/54) · `node docs/brand/tools/contrast.mjs` exit 0 (including the "Approved A" light/dark pairs) · stale-term grep (STATUS handoff log) clean except intentional history notes |
-| Review | Two-axis `/code-review` on `d14c4b9...gate-a-decisions`; findings below |
-| Landed | `5aa69fb` + `f55b9c3` on `gb-local/main`, 2026-10-30 (`but land gate-a-decisions --yes`) |
+| Review | Two-axis `/code-review` on `ba9539e...gate-a-decisions`; findings below |
+| Landed | `bda1bd6` + `d6e260f` on `gb-local/main`, 2026-10-30 (`but land gate-a-decisions --yes`) |
 
 ### Findings and resolutions: spec axis
 
@@ -123,11 +123,11 @@ Content: the Direction A validation set the owner requested (ADR-0003 §6).
 
 | Field | Value |
 |---|---|
-| Commits | `58966ae` + `ce1ecd7` (review fixes) |
+| Commits | `9e2510c` + `9bc1b2c` (review fixes) |
 | Tickets | none (pre-ticket phase) |
 | Checks (2026-10-30, after review fixes, run by Claude) | `landing-interaction-check.mjs` exit 0 (24/24) · `axe-check.mjs`: 18 product pages × 7 distinct views = 126/126 ok, review boards 6/6 desktop · `contrast.mjs` exit 0 · `check-fr-coverage.py` exit 0 · 115 PNGs valid, social sizes exact · `logo/export-png.mjs` exit 0 (builder) |
-| Review | Two-axis `/code-review` on `f55b9c3...brand-system-validation`; findings below |
-| Landed | `58966ae` + `ce1ecd7` on `gb-local/main`, 2026-10-30 |
+| Review | Two-axis `/code-review` on `d6e260f...brand-system-validation`; findings below |
+| Landed | `9e2510c` + `9bc1b2c` on `gb-local/main`, 2026-10-30 |
 
 ### Findings and resolutions (both axes, condensed)
 
@@ -159,7 +159,7 @@ Content: the owner's 2026-10-30 approvals recorded.
 |---|---|
 | Checks | `check-fr-coverage.py` exit 0 · `expected-distance.py` self-check ok · `contrast.mjs` exit 0 |
 | Review | Two-axis `/code-review`; findings below |
-| Landed | `7fa481d` + `c22973a` on `gb-local/main`, 2026-10-30 (recorded by `visual-review-d025`) |
+| Landed | `75a98f3` + `614dcb7` on `gb-local/main`, 2026-10-30 (recorded by `visual-review-d025`) |
 
 ### Findings and resolutions
 
@@ -191,11 +191,11 @@ Content: the consolidated critical visual review the owner asked for before deci
 
 | Field | Value |
 |---|---|
-| Commit | `0a76790` |
+| Commit | `ee7a584` |
 | Tickets | none (pre-ticket phase) |
 | Checks (2026-10-30) | `landing-interaction-check.mjs` exit 0 (24/24) · `axe-check.mjs` over the validation pages, 0 violations (`review/axe-results.txt` in that commit) |
-| Review | Two-axis `/code-review` over the whole D-025 stack (`c22973a...71a2761`, 2026-10-30). Findings C1–C17 are under `d025-approval-records`. |
-| Landed | **yes**, 2026-10-30: `but land visual-review-d025 --yes` (fast-forward) → `0a76790`, `5d2af8c`. `but pull --check` up to date before the stack landed |
+| Review | Two-axis `/code-review` over the whole D-025 stack (`614dcb7...71a2761`, 2026-10-30). Findings C1–C17 are under `d025-approval-records`. |
+| Landed | **yes**, 2026-10-30: `but land visual-review-d025 --yes` (fast-forward) → `ee7a584`, `c47667e`. `but pull --check` up to date before the stack landed |
 
 ## d025-p1-revision *(stacked on `visual-review-d025`)*
 
@@ -218,7 +218,7 @@ Content: the owner-approved P1 round (D-025 Option 1), the Ghent basemap (D-030)
 | Tickets | none (pre-ticket phase) |
 | Checks (2026-10-30, run by Claude) | `landing-interaction-check.mjs` exit 0 (54/54) · `axe-check.mjs` 125/125 views + board 3/3, 0 violations · `contrast.mjs` exit 0 · `check-fr-coverage.py` 54/54 · `expected-distance.py` ok · `logo/export-png.mjs` exit 0 · `logo/favicon-compare.mjs` exit 0 · `review/capture.mjs` exit 0 (123 PNGs) · 392 PNGs valid, social sizes exact |
 | Review | Independent design review of the live pages (round 2) with a fix pass, then a targeted re-verification (round 3) with a final small pass (findings R1–R12 below). Two-axis `/code-review` over the stack: findings C1–C17 under `d025-approval-records`, fixed in this lane's commit `ylq` and the top lane. |
-| Landed | **yes**, 2026-10-30: `but land d025-p1-revision --yes` → `578f612`, `b363aef`, `5735eb4` |
+| Landed | **yes**, 2026-10-30: `but land d025-p1-revision --yes` → `8e0af01`, `662597b`, `6ab046d` |
 
 ### Findings and resolutions (independent design review)
 
@@ -251,8 +251,8 @@ Records: DECISIONS, ADR-0003, ADR-0005, spec v1.3 (FR-005, FR-009, FR-011), TEST
 | Field | Value |
 |---|---|
 | Checks | `check-fr-coverage.py` exit 0 (54/54) · `contrast.mjs` exit 0 · after the review fixes: interaction 55/55, axe 125/125 (`d025-p1-revision` commit `ylq`) |
-| Review | Two-axis `/code-review` over the D-025 stack `c22973a...71a2761` (2026-10-30); findings below |
-| Landed | **yes**, 2026-10-30: `but land d025-approval-records --yes` → `b8cfb98`, `c122241`, `1b43bbc` |
+| Review | Two-axis `/code-review` over the D-025 stack `614dcb7...71a2761` (2026-10-30); findings below |
+| Landed | **yes**, 2026-10-30: `but land d025-approval-records --yes` → `4025503`, `43d769c`, `3da8826` |
 
 ### Findings and resolutions (two-axis code review of the D-025 stack)
 
@@ -289,8 +289,8 @@ Content: the D-031 landscape side panel, built in the landing and `/explore` val
 | Field | Value |
 |---|---|
 | Checks (2026-10-30, Claude) | First pass: `landing-interaction-check.mjs` exit 0, 62/62. After the review fixes (pass 3 + P11), run by Claude: `landing-interaction-check.mjs` exit 0, **73/73**. Landscape at all three sizes: panel present, map ≥ 60% of the width (66.0 / 62.8 / 66.0%), no overlap, panel scroll keeps the map centre, one-finger pan, Map \| List in four states, rotation keeps camera, selection, filters, query and map instance, compact cards with evidence labels and city-level notes, focus-ring contrast, safe-area hook, full views at 844×340 / 667×325 / 740×304 / 568×270, map failure, session view, no-JS; axe on two live landscape states. · `axe-check.mjs` 125/125, 0 violations · `capture.mjs` exit 0 (128 PNGs, 8.75 MB) · board axe 3/3 · 397 PNGs valid |
-| Review | Two-axis `/code-review` of this lane (5f81c25 + the focus fix 5735eb4): no critical or high findings. Ten Standards and ten Spec findings, fixed in pass 3 (below). Claude verified the fixes with the checks above and renders; they had no separate re-review. Claude also added P11 and a guard against no-op `replaceState` calls on resize (Safari throws after 100 calls in 10 s) |
-| Landed | **yes**, 2026-10-30: `but land d031-landscape-validation --yes` → `5f81c25`, `fc0b40f` (main at `fc0b40f`) |
+| Review | Two-axis `/code-review` of this lane (297fc75 + the focus fix 6ab046d): no critical or high findings. Ten Standards and ten Spec findings, fixed in pass 3 (below). Claude verified the fixes with the checks above and renders; they had no separate re-review. Claude also added P11 and a guard against no-op `replaceState` calls on resize (Safari throws after 100 calls in 10 s) |
+| Landed | **yes**, 2026-10-30: `but land d031-landscape-validation --yes` → `297fc75`, `9e110a2` (main at `9e110a2`) |
 
 ### Findings and resolutions (two-axis code review of d031)
 
@@ -332,16 +332,16 @@ A Sonnet subagent built it at the owner's request; Claude reviewed, rebased and 
 
 | Field | Value |
 |---|---|
-| Commits (after the rebase onto `fc0b40f`) | `c32b355` scaffold (generated) · `04b8f55` brand the stack · `1275e2c` ADR-0006 and docs · `fd2c58d` shadcn add `native-select` `toggle` (generated) · `c97af5a`, `9e651c2`, `4ee44b7` review fixes · then the records commit (D-032, STATUS, this entry, COMPONENT-STATES §1, IMPLEMENTATION-PATH, 02 split-state note) |
+| Commits (after the rebase onto `9e110a2`) | `84aa31e` scaffold (generated) · `61aed2a` brand the stack · `326d861` ADR-0006 and docs · `e08abeb` shadcn add `native-select` `toggle` (generated) · `6b18ad9`, `63de091`, `1414406` review fixes · then the records commit (D-032, STATUS, this entry, COMPONENT-STATES §1, IMPLEMENTATION-PATH, 02 split-state note) |
 | Checks (2026-10-30, Claude, Node 24.14.1, after the rebase) | `pnpm install --frozen-lockfile` 0 · `pnpm check` 0 (format:check, typecheck, lint, 35 unit tests, contrast) · `pnpm build` 0 · `pnpm test:e2e` 0 (88 = 11 tests × 8 projects). Before the rebase the subagent also ran `test:e2e:evidence` 0 (44 PNGs in `docs/review/stack-validation/`) |
-| Review | Two-axis `/code-review` (`c22973a..222b027`): Standards 2 high, 4 medium, 3 low + smells; Spec 0 high, 2 medium, 9 low. Findings below |
-| Landed | **yes**, 2026-10-30: `but land arch-stack-nextjs-shadcn --yes` after `but pull --check` (up to date) → `c32b355`, `04b8f55`, `1275e2c`, `fd2c58d`, `c97af5a`, `9e651c2`, `4ee44b7`, `bd16f73` (records commit). Main at `bd16f73` |
+| Review | Two-axis `/code-review` (`614dcb7..222b027`): Standards 2 high, 4 medium, 3 low + smells; Spec 0 high, 2 medium, 9 low. Findings below |
+| Landed | **yes**, 2026-10-30: `but land arch-stack-nextjs-shadcn --yes` after `but pull --check` (up to date) → `84aa31e`, `61aed2a`, `326d861`, `e08abeb`, `6b18ad9`, `63de091`, `1414406`, `0d89a35` (records commit). Main at `0d89a35` |
 
 ### Findings and resolutions (two-axis code review of the stack lane)
 
 | # | Finding | Severity | Resolution |
 |---|---|---|---|
-| A1 | Hidden dependency on the unlanded D-025 lanes: `tokens.css` ink clusters, the `public/brand` favicon files and the tickless rule in `logo.tsx` came from `d025-p1-revision` | High (standards) | Resolved by order: the D-025 stack landed first, then this lane was rebased onto `fc0b40f`. The `public/brand` files are byte-identical to `docs/brand/logo/`, and the token parity test passes |
+| A1 | Hidden dependency on the unlanded D-025 lanes: `tokens.css` ink clusters, the `public/brand` favicon files and the tickless rule in `logo.tsx` came from `d025-p1-revision` | High (standards) | Resolved by order: the D-025 stack landed first, then this lane was rebased onto `9e110a2`. The `public/brand` files are byte-identical to `docs/brand/logo/`, and the token parity test passes |
 | A2 | Segmented-tab focus ring inside the ink-filled active tab: about 2.7:1 light, 1.5:1 dark | High (standards) | Ring outside the control (3px, 2px offset), with a page-coloured halo on joined segments. A test measures ten control types in both themes (≥ 3:1). It also caught `transition-colors` fading the ring in. The prototype's `.segmented` got the same fix (C18) |
 | A3 | COMPONENT-STATES breaches: segmented control as a Radix tablist; Sort as a Radix Select; `disabled` without reason text; Sonner default toasts | Medium | `aria-pressed` buttons from shadcn `toggle`. Sort is shadcn `native-select`. `aria-disabled` + reason text, activation blocked. `lib/toast.tsx` is the only toast API (5 s, errors persist, `status`/`alert` roles); ESLint blocks direct `sonner` imports |
 | A4 | Arbitrary colours and shadows in `button.tsx` and `input.tsx` | Medium | Derived tokens in `app/tokens.css`. `token-hygiene.test.ts` fails on raw or arbitrary values |
@@ -370,8 +370,8 @@ Content: the ticket backlog from `/to-tickets` (owner-invoked), after the owner 
 |---|---|
 | Owner revisions applied | Every MUST in P0 (draft 52–58 and 61 moved, split into baselines where useful); analytics and the PREPTA owner panel in P0; landing, share assets and the editor generator no longer wait for the phone sheet or the media pipeline; the map-to-profile journey is the early slice 11; incremental gates from 02 in every ticket; milestones A–E |
 | Checks (2026-10-30, Claude) | `python3 docs/review/tools/check-tickets.py` exit 0 (78 tickets: P0 68, P1 2, P2 8; 54/54 MUST FRs in P0; launch gate depends on every P0 ticket; generated sections current). Negative tests on a scratch copy, each exit 1 with the expected error: a bare-number blocker pointing at a later ticket; a renamed ticket with a stale spec.md; a launch gate that skips P0 tickets (47 reported); a P2 ticket set to ready-for-agent. `python3 docs/review/tools/check-fr-coverage.py` exit 0 |
-| Review | Two-axis `/code-review` of `bd16f73...aa87667`: Standards 1 high, 8 medium, 5 low; Spec 2 high, 9 medium, several low. All high and medium findings fixed (below). Both reviewers re-verified the fixes on `7379c4f`: every finding resolved, no new high or medium. Their new lows were fixed before landing: nomination review after publishing; the claim-approved event wired by the owner dashboard (shorter path); WebKit/Firefox/budget lines only once 02 has landed; the D-033 resolution marked as vetoable; docs/06 step 3; TEST-SEAMS, docs/03 and IMPLEMENTATION-PATH preview paths; a status pointer in triage-labels; STATUS ticket range; FR references and title of the P1 polish ticket |
-| Landed | **yes**, 2026-10-30: `but land tickets-atlas-v1 --yes` after `but pull --check` (up to date) → `037270c` |
+| Review | Two-axis `/code-review` of `0d89a35...aa87667`: Standards 1 high, 8 medium, 5 low; Spec 2 high, 9 medium, several low. All high and medium findings fixed (below). Both reviewers re-verified the fixes on `7379c4f`: every finding resolved, no new high or medium. Their new lows were fixed before landing: nomination review after publishing; the claim-approved event wired by the owner dashboard (shorter path); WebKit/Firefox/budget lines only once 02 has landed; the D-033 resolution marked as vetoable; docs/06 step 3; TEST-SEAMS, docs/03 and IMPLEMENTATION-PATH preview paths; a status pointer in triage-labels; STATUS ticket range; FR references and title of the P1 polish ticket |
+| Landed | **yes**, 2026-10-30: `but land tickets-atlas-v1 --yes` after `but pull --check` (up to date) → `68ab49d` |
 
 ### Findings and resolutions (two-axis code review of the backlog)
 
@@ -410,7 +410,7 @@ Content: ticket 01 (`.scratch/atlas-v1/issues/01-walking-skeleton.md`).
 | Field | Value |
 |---|---|
 | Checks (2026-10-30, Claude, Node 24.14.1) | First commit: `pnpm check` exit 0 · `pnpm test:integration` exit 0 (4) · `pnpm test:e2e` exit 0 (107). After the review fixes: `pnpm typecheck` and `pnpm lint` exit 0 (no warnings) · `pnpm test` exit 0 (40) · `pnpm test:integration` exit 0 (4) · `PROFILE_EVIDENCE=1 pnpm test:e2e` exit 0 (123 passed, 8 projects; screenshots in `docs/review/evidence/01-walking-skeleton/`) · `check-tickets.py` exit 0. After the re-check fixes: `pnpm check` exit 0 (40 unit) · `pnpm test:integration` exit 0 (4) · `pnpm test:e2e` exit 0 (123 passed) |
-| Review | Two-axis `/code-review` of `037270c...657ea40`: Standards 1 high, 5 medium, 6 low; Spec 1 high, 3 medium, 7 low. All fixed (below). Both reviewers re-checked `99066be`: every finding resolved, except one new medium they both found: the Proxy prefetch skip was dead code for real prefetches (Next hides the header) and a bypass for crafted requests. Fixed by removing it, with a regression test. Their lows were fixed too: one overflow helper, a shared system-page layout, accurate ADR-0007 §1 and client wording with the intentional owner-rights views noted (Supabase lint 0010), docs/03, COPY §13 drafts marked, STATUS counts |
+| Review | Two-axis `/code-review` of `68ab49d...657ea40`: Standards 1 high, 5 medium, 6 low; Spec 1 high, 3 medium, 7 low. All fixed (below). Both reviewers re-checked `99066be`: every finding resolved, except one new medium they both found: the Proxy prefetch skip was dead code for real prefetches (Next hides the header) and a bypass for crafted requests. Fixed by removing it, with a regression test. Their lows were fixed too: one overflow helper, a shared system-page layout, accurate ADR-0007 §1 and client wording with the intentional owner-rights views noted (Supabase lint 0010), docs/03, COPY §13 drafts marked, STATUS counts |
 | Landed | **yes**, 2026-10-30: `but land t01-walking-skeleton --yes` after `but pull --check` (up to date). The commit is listed in STATUS |
 
 ### Findings and resolutions (two-axis code review of ticket 01)
@@ -440,7 +440,7 @@ Content: the owner-requested security review of ADR-0007 before it becomes the p
 | Field | Value |
 |---|---|
 | Checks (2026-10-31, Claude, Node 24.14.1) | First commit (security-invoker draft): `pnpm check` exit 0 (43 unit) · `pnpm test:integration` exit 0 (14) · `pnpm test:db` PASS (6) · `pnpm test:e2e` exit 0 (126 passed). After the review fixes (definer views owned by `projection_reader`): `pnpm check` exit 0 (40 unit) · `pnpm test:integration` exit 0 (15) · `pnpm test:db` PASS (13) · `pnpm db:advisors` exit 0 (two evaluated lint-0010 exceptions) · `pnpm test:e2e` exit 0 (126 passed, 42 skipped server-only duplicates) · the client navigation test 120/120 over 12 repeats · `check-tickets.py` exit 0. Red check: the first privilege tests failed on the ticket 01 schema for F1–F3; the final suite is red there too but aborts once `projection_reader` is missing, so its count is not evidence; the function tripwires caught a deliberately bad function in a rolled-back transaction |
-| Review | Two-axis `/code-review` of `9d7ba6b...c85fbea`. Standards: 5 medium, 5 low, plus judgement smells. Spec: 3 medium, 5 low. Both re-checked `f851447`. Spec: 1 new medium (F9, SQL functions) and 2 lows. Standards: every earlier finding resolved, 8 new lows (R1–R8). All fixed (below) |
+| Review | Two-axis `/code-review` of `0cb4e02...c85fbea`. Standards: 5 medium, 5 low, plus judgement smells. Spec: 3 medium, 5 low. Both re-checked `f851447`. Spec: 1 new medium (F9, SQL functions) and 2 lows. Standards: every earlier finding resolved, 8 new lows (R1–R8). All fixed (below) |
 | Landed | **yes**, 2026-10-31: `but land adr-0007-security-review --yes` after `but pull --check` (up to date). The next lane records the landed commit in STATUS |
 
 ### Findings and resolutions (two-axis code review of the security lane)
@@ -473,7 +473,7 @@ Content: ticket 02 (`.scratch/atlas-v1/issues/02-offline-setup-ci-quality-gates.
 | Field | Value |
 |---|---|
 | Checks (2026-10-31, Claude, Node 24.14.1) | First commit: `pnpm check` exit 0 (43 unit) · `pnpm test:e2e` exit 0 (134; the first run caught the font family names, fixed) · fresh clone all exit 0. After the review fixes: `pnpm check` exit 0 (43) · `pnpm budget` exit 0 (5 routes) · `pnpm test:e2e` exit 0 (134 passed, no outside requests) · `actionlint` exit 0 · Linux `unshare --net` build exit 0 · README commands in a fresh clone, all exit 0 (STATUS). Red checks: `.env.example` with two variables removed fails its test; a lowered baseline and a route without a baseline both exit 1; actionlint flags a broken workflow; a spec fetching example.com fails the network guard; a build with loopback denied fails, which is why loopback stays on |
-| Review | Two-axis `/code-review` of `70ef0ad...d7471d8`. Standards: 1 high, 1 medium, 5 low. Spec: 4 medium, 9 low. All fixed (below). Both re-checked `efb3521`: every finding resolved except 2 partial; new: 1 latent medium (the budget would count route handlers and metadata routes) and lows, all fixed (R rows below) |
+| Review | Two-axis `/code-review` of `f3cf412...d7471d8`. Standards: 1 high, 1 medium, 5 low. Spec: 4 medium, 9 low. All fixed (below). Both re-checked `efb3521`: every finding resolved except 2 partial; new: 1 latent medium (the budget would count route handlers and metadata routes) and lows, all fixed (R rows below) |
 | Landed | **yes**, 2026-10-31: `but land t02-offline-setup-ci --yes` after `but pull --check`. The next lane records the commit in STATUS |
 
 ### Findings and resolutions (two-axis code review of ticket 02)
@@ -503,7 +503,7 @@ Content: ticket 03 (`.scratch/atlas-v1/issues/03-taxonomy-content-sync.md`).
 | Field | Value |
 |---|---|
 | Checks (2026-10-31, Claude, Node 24.14.1) | First commit: `pnpm check` 0 · `pnpm test:integration` 0 (25) · `pnpm test:db` PASS (13) · `pnpm test:e2e` 0 (134). After the review fixes: `pnpm check` 0 (43 unit) · `pnpm test:integration` 0 (31) · `pnpm test:db` PASS (13) · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (134) · `pnpm budget` 0 · `pnpm content:sync` twice, the second run "No change (35 rows)" · `DEMO_MODE=false`: exit 1 listing the active drafts · a remote `NEXT_PUBLIC_SUPABASE_URL` with demo mode: exit 1 · the script on Node 22.12.0: exit 0 |
-| Review | Two-axis `/code-review` of `d322284...0ef688f`. Standards: 1 high, 4 medium, 6 low. Spec: 3 medium, 5 low. All fixed or recorded (below). Both re-checked `c04085d`: all resolved; new lows fixed (an `in` check accepted keys like `constructor`; the demo test now builds an explicit draft; the YAML error is matched exactly; deploy order documented). Spec's remaining medium, landing with AC 1 open, is answered by the basis under Landed |
+| Review | Two-axis `/code-review` of `d6dfc52...0ef688f`. Standards: 1 high, 4 medium, 6 low. Spec: 3 medium, 5 low. All fixed or recorded (below). Both re-checked `c04085d`: all resolved; new lows fixed (an `in` check accepted keys like `constructor`; the demo test now builds an explicit draft; the YAML error is matched exactly; deploy order documented). Spec's remaining medium, landing with AC 1 open, is answered by the basis under Landed |
 | Landed | By `but land t03-taxonomy-content-sync --yes` right after this commit and `but pull --check`; the next lane records the landed commit in STATUS. **Basis for landing with AC 1 open:** its engineering half passes (every term exists; outside demo mode the sync fails on an active unapproved term, tested). The rest is the owner's approval of definitions, an owner input: the owner's instruction (D-033) says such inputs are documented as blockers and "should not prevent independent implementation work from progressing", and spec.md §6 says owner-dependent inputs block production verification only. Ticket status `blocked` until the owner approves |
 
 ### Findings and resolutions (two-axis code review of ticket 03)
@@ -532,7 +532,7 @@ Content: ticket 04 (`.scratch/atlas-v1/issues/04-site-chrome-message-catalogue.m
 | Field | Value |
 |---|---|
 | Checks (2026-10-31, Claude, Node 24.14.1) | First commit: `pnpm check` 0 (50) · `pnpm test:e2e` 0 (173). After the review fixes: `pnpm check` 0 (58 unit and render) · `CHROME_EVIDENCE=1 pnpm test:e2e` 0 (211; one hydration race found and fixed, the menu test then 55/55 over 5 repeats) · `pnpm budget` 0, page routes 179.8 → 187.5 kB gzip for the client navigation, baseline re-recorded (`--update-all`). Red checks: the previous `site-chrome.tsx` fails the copy test, whose self-test covers each string form. Probe builds with a live nav item: with and without the Suspense boundary both pass today (the only dynamic route has `instant = false`) |
-| Review | Two-axis `/code-review` of `6c416ee...a2fa6f9`. Standards: 1 high, 4 medium, 7 low. Spec: 3 medium, 5 low. All fixed or recorded (below). Both re-checked `552d915`. Spec: all nine resolved, four lows. Standards: all resolved but one medium: the AST copy test still missed ternary and `&&` children, string props on custom components, constants and default parameters. Fixed: every string is classified by where it renders (child, copy attribute, call argument, elsewhere), and the self-test covers each case. Lows fixed: footer stacks below 1024 px as in the prototype; the crawl asserts it found links; no empty nav when only the owner button is set; the layout description comes from the catalogue and the layout is scanned; `OWNER_CTA` exported for ticket 07; ticket 09 now carries the profile-copy hand-off; ticket 06 notes that `DEMO_MODE` is build-time. Kept: the click-until-open retry (the menu needs hydration, like the prototype's script-driven menu) |
+| Review | Two-axis `/code-review` of `fdc9c8e...a2fa6f9`. Standards: 1 high, 4 medium, 7 low. Spec: 3 medium, 5 low. All fixed or recorded (below). Both re-checked `552d915`. Spec: all nine resolved, four lows. Standards: all resolved but one medium: the AST copy test still missed ternary and `&&` children, string props on custom components, constants and default parameters. Fixed: every string is classified by where it renders (child, copy attribute, call argument, elsewhere), and the self-test covers each case. Lows fixed: footer stacks below 1024 px as in the prototype; the crawl asserts it found links; no empty nav when only the owner button is set; the layout description comes from the catalogue and the layout is scanned; `OWNER_CTA` exported for ticket 07; ticket 09 now carries the profile-copy hand-off; ticket 06 notes that `DEMO_MODE` is build-time. Kept: the click-until-open retry (the menu needs hydration, like the prototype's script-driven menu) |
 | Landed | By `but land t04-site-chrome --yes` right after this commit and `but pull --check`; the next lane records the landed commit in STATUS |
 
 ### Findings and resolutions (two-axis code review of ticket 04)
@@ -555,7 +555,7 @@ Unresolved critical/high findings: **none**.
 
 Content: the owner's rulings of 2026-10-31 and the git index investigation. No code.
 - DECISIONS and ADR-0007: D-034 accepted with conditions. D-035: five concepts approved for development and demo use; the definitions are not approved. D-036 approved with requirements. Spec §8 and ticket 03 now name the decision pack as the owner input.
-- STATUS records `8fa45c7` (ticket 04); ticket 03 gets the D-035 comment.
+- STATUS records `74d3465` (ticket 04); ticket 03 gets the D-035 comment.
 - `docs/review/GIT-INDEX.md`: why `git status` differs from `but status`.
 - `docs/review/TAXONOMY-DECISION-PACK.md` (D-035): every one of the 34 terms with labels, definition, aliases, kind, scope, overlaps and open questions, plus a critical review and 12 owner decisions. Nothing in it is approved, and no YAML changed.
 
@@ -589,7 +589,7 @@ Content: ticket 17 (`.scratch/atlas-v1/issues/17-about-methodology.md`).
 | Field | Value |
 |---|---|
 | Checks (2026-10-31, Claude, Node 24.14.1) | First commit: `pnpm check` 0 (66) · `pnpm test:e2e` 0 (265) · `pnpm budget` 0. After the review fixes: `pnpm check` 0 (69 unit) · `pnpm test:e2e` 0 (265 passed, 83 skipped) · `pnpm budget` 0, both routes 187.5 kB (baselines added with `--update`; `marked` runs on the server only). One e2e run failed with 503s because Docker had stopped. It was discarded and rerun after restarting the local stack |
-| Review | Two-axis `/code-review` of `8fa45c7...eeecfec`. Standards: 3 medium, 4 low. Spec: 4 medium, 8 low. Fixed or recorded (below). Both reviewers re-checked `1a73279`: every finding resolved, no new critical, high or medium. New lows, all fixed: removal priority scoped to removal and privacy requests (FR-052.2); owner edits "reviewed the same way" (FR-026); the launch hand-off written into ticket 66; escapes in titles and headings unescaped (tested); output tracing of `content/pages/*.md` verified in `.next/server/app/*/page.js.nft.json` |
+| Review | Two-axis `/code-review` of `74d3465...eeecfec`. Standards: 3 medium, 4 low. Spec: 4 medium, 8 low. Fixed or recorded (below). Both reviewers re-checked `1a73279`: every finding resolved, no new critical, high or medium. New lows, all fixed: removal priority scoped to removal and privacy requests (FR-052.2); owner edits "reviewed the same way" (FR-026); the launch hand-off written into ticket 66; escapes in titles and headings unescaped (tested); output tracing of `content/pages/*.md` verified in `.next/server/app/*/page.js.nft.json` |
 | Landed | By `but land t17-about-methodology --yes` after `but pull --check`; the next lane records the landed commit in STATUS |
 
 ### Findings and resolutions (two-axis code review of ticket 17)
@@ -620,7 +620,7 @@ Content: ticket 05 (`.scratch/atlas-v1/issues/05-place-gazetteer.md`).
 | Field | Value |
 |---|---|
 | Checks (2026-10-31, Claude, Node 24.14.1) | First commit `e94a7b6`: `pnpm check` 0 (73 unit) · `pnpm test:integration` 0 (43) · `pnpm test:db` PASS (13) · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (265) · `pnpm budget` 0. After the review fixes (database and tests only): `pnpm db:reset` · `pnpm test:integration` 0 (57, including ticket 07's work in progress in the worktree) · `pnpm test:db` PASS · `pnpm db:advisors` 0 · `pnpm check` 0 (73). The e2e run is not repeated: the fixes change no page. The rollback was dry-run in a rolled-back transaction |
-| Review | Two-axis `/code-review` of `96bc9c7...e94a7b6`. Standards: 1 medium, 5 low. Spec: 2 medium, 7 low. All fixed or recorded (below). Re-checked on both axes at `b666fad`: every finding resolved, nothing new at medium or above (one cosmetic comment wrap, fixed) |
+| Review | Two-axis `/code-review` of `0fecb54...e94a7b6`. Standards: 1 medium, 5 low. Spec: 2 medium, 7 low. All fixed or recorded (below). Re-checked on both axes at `b666fad`: every finding resolved, nothing new at medium or above (one cosmetic comment wrap, fixed) |
 | Landed | By `but land t05-place-gazetteer --yes` after `but pull --check`; the next lane records the landed commit in STATUS |
 
 ### Findings and resolutions (two-axis code review of ticket 05)
@@ -654,7 +654,7 @@ Content: ticket 07 (`.scratch/atlas-v1/issues/07-magic-link-sign-in.md`).
 | Field | Value |
 |---|---|
 | Checks (2026-10-31, Claude, Node 24.14.1) | First commit `8d498fa`: `pnpm check` 0 (80) · `pnpm test:integration` 0 (57) · `pnpm test:db` PASS · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (307) · `pnpm budget` 0. After the review fixes: `pnpm check` 0 (81 unit) · `pnpm test:integration` 0 (62) · `pnpm test:db` PASS (17) · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (337) · `pnpm budget` 0 (baselines added for `/login` and `/auth/callback`). The sign-in e2e passed 216/216 over 3 repeats; one earlier repeat showed a truthful "couldn't send" on WebKit under 36 parallel journeys, cause not reproduced, so failures are now logged by step |
-| Review | Two-axis `/code-review` of `39bbece...8d498fa`. Standards (security focus): 2 medium, 6 low. Spec: 1 high, 6 medium, 5 low. Fixed or recorded (below). Spec re-check of `91e144a`: the high is resolved for landing (residual recorded); new: 1 medium (ticket 66 did not list the D-037 CAPTCHA as a launch blocker; fixed) and 2 lows (the address in the link URL, documented and handed to tickets 61 and 66; the unexplained WebKit send failure, now logged by step and listed in STATUS next actions). Standards re-check of `91e144a`: all eight resolved; a hung Auth server can still hold a refresh for about 30 s through auth-js retries (low, kept). New lows, fixed: only an account created by this request is deleted after a failed send; the address in the link URL is documented and handed to tickets 61 and 66 |
+| Review | Two-axis `/code-review` of `e7f3ca8...8d498fa`. Standards (security focus): 2 medium, 6 low. Spec: 1 high, 6 medium, 5 low. Fixed or recorded (below). Spec re-check of `91e144a`: the high is resolved for landing (residual recorded); new: 1 medium (ticket 66 did not list the D-037 CAPTCHA as a launch blocker; fixed) and 2 lows (the address in the link URL, documented and handed to tickets 61 and 66; the unexplained WebKit send failure, now logged by step and listed in STATUS next actions). Standards re-check of `91e144a`: all eight resolved; a hung Auth server can still hold a refresh for about 30 s through auth-js retries (low, kept). New lows, fixed: only an account created by this request is deleted after a failed send; the address in the link URL is documented and handed to tickets 61 and 66 |
 | Landed | By `but land t07-magic-link-sign-in --yes` after `but pull --check`; the next lane records the landed commit in STATUS |
 
 ### Findings and resolutions (two-axis code review of ticket 07)
@@ -690,7 +690,7 @@ Unresolved critical/high findings: **none** (P1 fixed; its residual is an owner 
 Content: the owner's 2026-10-31 rulings on content and the taxonomy (one e2e test changed with the About text).
 - About's PREPTA description (D-038; COPY §9).
 - `docs/review/TAXONOMY-DECISIONS-SUMMARY.md` (D-035, 12 decisions).
-- STATUS records `4a055c2` (ticket 07).
+- STATUS records `0a465d7` (ticket 07).
 
 | Field | Value |
 |---|---|
@@ -725,7 +725,7 @@ Content: D-037 (owner direction 2026-10-31).
 | Field | Value |
 |---|---|
 | Checks (2026-10-31, Claude, Node 24.14.1) | First commit: `pnpm check` 0 (84) · `pnpm test:integration` 0 (66) · `pnpm test:e2e` 0 (337). Final, after the review fixes, on this lane's tree alone (the ticket 06 lane unapplied with `but unapply`, the database reset to this lane): `pnpm check` 0 (89 unit) · `pnpm test:integration` 0 (68) · `pnpm test:db` PASS (17) · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (337) · `pnpm budget` 0. The local stack was restarted with `[auth.captcha]` and Cloudflare's test secret; GoTrue's behaviour was probed by hand and in integration tests. The link-cap fix after the last re-check is unit-tested (6 template tests) |
-| Review | Two-axis `/code-review` of `19f0991...dab1c2c`. Spec: 2 high, 4 medium, 5 low. Standards (security focus): 3 medium, 3 low (two overlap with the spec's). All fixed or recorded (below) |
+| Review | Two-axis `/code-review` of `137268b...dab1c2c`. Spec: 2 high, 4 medium, 5 low. Standards (security focus): 3 medium, 3 low (two overlap with the spec's). All fixed or recorded (below) |
 | Landed | By `but land d037-auth-turnstile-mail --yes` after `but pull --check`; the next lane records the landed commit in STATUS |
 
 ### Findings and resolutions (two-axis code review of D-037)
@@ -762,7 +762,7 @@ Content: ticket 06 (`.scratch/atlas-v1/issues/06-demo-fixtures-visibility-guard.
 | Field | Value |
 |---|---|
 | Checks (2026-10-31, Claude, Node 24.14.1) | Final, after the review fixes, on this lane's tree (ticket 10's work kept out of the worktree) with the database reset to it: `pnpm check` 0 (92 unit) · `pnpm test:integration` 0 (75) · `pnpm test:db` PASS (17) · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (337; the 404 identity now compares every header but the date) · `pnpm budget` 0. Real runs: `next build` and `next start` with `DEMO_MODE=true` and a public site URL exit 1; `pnpm data:guard` exits 1 outside the local demo |
-| Review | Two-axis `/code-review` of `333cbfe...df3fdaf`. Spec: 1 high, 5 medium, 3 low. Standards: 1 high (the same), 1 medium, 2 low. All fixed or recorded (below) |
+| Review | Two-axis `/code-review` of `67a6dbf...df3fdaf`. Spec: 1 high, 5 medium, 3 low. Standards: 1 high (the same), 1 medium, 2 low. All fixed or recorded (below) |
 | Landed | By `but land t06-demo-fixtures-guard --yes` after `but pull --check`; the next lane records the landed commit in STATUS |
 
 ### Findings and resolutions (two-axis code review of ticket 06)
@@ -795,8 +795,8 @@ Content: ticket 10 (`.scratch/atlas-v1/issues/10-roles-rls-authorization.md`).
 
 | Field | Value |
 |---|---|
-| Checks (2026-10-31, Claude, Node 24.14.1) | Final, after the review fixes, database reset to this lane: `pnpm check` 0 (93 unit) · `pnpm test:integration` 0 (88) · `pnpm test:db` PASS (22) · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (337) · `pnpm budget` 0 · `pnpm audit:deps` 1 low and 1 moderate, both in development tooling, as before · `pnpm secrets:scan` 0. **Process gap found and fixed:** `secrets:scan` had not been run for t07, D-037 or t06. Its first run here found 3 false positives from t07's commit `4a055c2`: a deliberately forged token and a fake attacker password in sign-in tests. They are listed in `.gitleaksignore`, and the current lines carry `gitleaks:allow`. The scan now passes, and it is run for every lane from here on |
-| Review | Two-axis `/code-review` of `164a122...61b9083`. Spec: 2 medium, 7 low. Standards (security focus): 2 medium, 7 low. All fixed or recorded (below) |
+| Checks (2026-10-31, Claude, Node 24.14.1) | Final, after the review fixes, database reset to this lane: `pnpm check` 0 (93 unit) · `pnpm test:integration` 0 (88) · `pnpm test:db` PASS (22) · `pnpm db:advisors` 0 · `pnpm test:e2e` 0 (337) · `pnpm budget` 0 · `pnpm audit:deps` 1 low and 1 moderate, both in development tooling, as before · `pnpm secrets:scan` 0. **Process gap found and fixed:** `secrets:scan` had not been run for t07, D-037 or t06. Its first run here found 3 false positives from t07's commit `0a465d7`: a deliberately forged token and a fake attacker password in sign-in tests. They are listed in `.gitleaksignore`, and the current lines carry `gitleaks:allow`. The scan now passes, and it is run for every lane from here on |
+| Review | Two-axis `/code-review` of `e250974...61b9083`. Spec: 2 medium, 7 low. Standards (security focus): 2 medium, 7 low. All fixed or recorded (below) |
 | Landed | By `but land t10-roles-rls --yes` after `but pull --check`; the next lane records the landed commit in STATUS |
 
 ### Findings and resolutions (two-axis code review of ticket 10)
@@ -902,7 +902,7 @@ Content: ticket 46 (`.scratch/atlas-v1/issues/46-press-kit.md`).
 
 ## wave-3-close
 
-Content: STATUS records for the landed wave (t46's landed commit `d4c8b1f`, next tickets, blockers). Markdown only.
+Content: STATUS records for the landed wave (t46's landed commit `987e457`, next tickets, blockers). Markdown only.
 
 | Field | Value |
 |---|---|
@@ -1121,11 +1121,11 @@ Content: tickets 79–84, 86 and 87 (`.scratch/atlas-v1/issues/79-…87-*.md`), 
 
 | Field | Value |
 |---|---|
-| Commits | `54db20a` (79) · `da19fd4` (80) · `7dab28b` (81) · `a129acd` (82) · `0f08319` (83, 84) · `4abb9a4` (86) · `772ee12` (87, 88 runbook, 85 on hold) · review fixes (this entry's last commit) |
+| Commits | `bc0291b` (79) · `3ac02ee` (80) · `90b9663` (81) · `abd26ec` (82) · `ee3d945` (83, 84) · `ba092ab` (86) · `e7fc337` (87, 88 runbook, 85 on hold) · review fixes (this entry's last commit) |
 | Checks (2026-11-01, Claude, Node 24.14.1, workspace with only this lane applied; the owner's uncommitted `neon.ts` makes `format:check` and `typecheck` report that one file) | `pnpm db:reset` 0 · `pnpm test:db` PASS (51 pgTAP) · `prettier --check` only `neon.ts` · `pnpm typecheck` 0 errors outside `neon.ts` · `pnpm lint` 0 · `pnpm test` 0 (253 unit) · `pnpm contrast` 0 · `pnpm test:integration` 0 (108, incl. the link-expiry test added after the run of the other gates) · `pnpm test:e2e` 0 (564 passed, 136 skipped, as E2E-SKIPS) · `pnpm secrets:scan` 0 · `pnpm budget` 0 · `pnpm auth:verify` against a local production build 13/13 (before the review fixes, ticket 86) |
 | Fresh copy (ticket 86) | The lane's files without `neon.ts`, `node_modules`, `.next` or `.env.local`, in an empty directory: `pnpm install --frozen-lockfile` 0 · `pnpm bootstrap` 0 · `pnpm check` 0 · `pnpm test:integration` 0 · `pnpm test:db` 0 · `pnpm test:e2e` 0 · `pnpm budget` 0; `gitleaks dir` hits only Next's per-build keys in `.next/` and the generated `.env.local` (untracked) |
 | Hosted | **None run.** Neon project, hosted pgTAP, `auth:verify` on a deployment, SMTP and Turnstile: PENDING (ticket 88, docs/review/NEON-CUTOVER.md, docs/AUTH.md "Verification") |
-| Review | Two-axis `/code-review` (`8a81d92...772ee12`, parallel Standards and Spec agents); findings below. One high (Standards), fixed; no critical. Re-checked after the fixes with the full gates above |
+| Review | Two-axis `/code-review` (`e36d6af...e7fc337`, parallel Standards and Spec agents); findings below. One high (Standards), fixed; no critical. Re-checked after the fixes with the full gates above |
 | Landed | By `but land neon-migration --yes` after `but pull --check` |
 
 | Finding | Axis | Severity | Outcome |
@@ -1162,7 +1162,7 @@ Content: owner ruling 2026-11-06 §4 (Neon dependencies) and §1 (organisation, 
 
 | Field | Value |
 |---|---|
-| Commits | `104ec63`, `8b0d90a` |
+| Commits | `f99f629`, `419cc64` |
 | Checks | Final tree, below (`neon-tooling`, `auth-db-role` and `t88-neon-dev` applied together): `pnpm db:reset` 0 · `pnpm check` 0 (format, typecheck, lint, 254 unit, contrast) · `pnpm test:db` PASS (58) · `pnpm test:integration` 111/111 · `pnpm test:e2e` 0 (564 passed, 136 skipped as E2E-SKIPS; two earlier full runs each had one load-related timeout, fixed without changing an assertion) · `pnpm budget` 0 · `pnpm auth:verify` 13/13 against a local production build · `pnpm secrets:scan` 0 (71 commits) · `pnpm audit:deps` 0 (1 low, 1 moderate advisory; the gate fails on high) |
 | Review | Two passes (one agent, both axes, with `auth-db-role`). First pass: "high" that the runbook named the Prepta organisation against D-044 — the review predated the owner's ruling; resolved by recording it (D-048) and rewriting the scope; lows: neon.ts never applied by the runbook (now step 1 and 4), project name, Postgres major. Second pass: no finding |
 | Landed | By `but land neon-tooling --yes` after `but pull --check` |
@@ -1213,7 +1213,7 @@ Content: ticket 89 (`.scratch/atlas-v1/issues/89-place-search-scope.md`), owner 
 
 | Field | Value |
 |---|---|
-| Commits | `d59c39c`, `8f5f13b`, and the second-review commit (this entry) |
+| Commits | `554e06c`, `ace7b02`, and the second-review commit (this entry) |
 | Checks (2026-11-06, Claude, Node 24.14.1, Postgres 18.6) | `pnpm db:reset` 0 · `pnpm check` 0 (format, typecheck, lint, 256 unit, contrast) · `pnpm test:db` PASS (58) · `pnpm test:integration` 117/117 · `pnpm test:e2e` 0 (586 passed, 136 skipped as E2E-SKIPS) · `pnpm budget` 0 · `pnpm secrets:scan` 0 |
 | Review | Two passes, each one agent reporting Standards and Spec separately (a mid-size lane); no critical or high in either |
 | Landed | By `but land t89-place-search-scope --yes` after `but pull --check` |
@@ -1247,7 +1247,7 @@ Content: ticket 11 (`.scratch/atlas-v1/issues/11-map-to-profile-tracer.md`) and 
 
 | Field | Value |
 |---|---|
-| Commits | `4ba230c`, `11d6dc8` (first review), the second-review commit and this records commit |
+| Commits | `c249727`, `b873f91` (first review), the second-review commit and this records commit |
 | Checks (2026-11-07, Claude, Node 24.14.1, Postgres 18.6) | `pnpm db:reset` 0; `pnpm check` 0 (267 unit); `pnpm test:db` 0 (58 pgTAP); `pnpm test:integration` 0 (119); `pnpm exec playwright test --workers=4|3` (rebuilds, :3100): 643 passed, 171 skipped (classified in E2E-SKIPS), 0 failed; `pnpm budget` 0 (/explore 199.2 kB gzip, limit 211.5 kB); `pnpm secrets:scan` no leaks. Two earlier full runs were discarded, not counted: one with 1 failure (axe colour contrast on the scale bar at 390, read mid fade-in; fixed: only the canvas fades now), one with 26 failures that were all server-side DB timeouts (2 s pool limit) while the machine's load average passed 30 from other projects' containers; the e2e rerun after both had no DB timeout in the server log |
 | Visual QA | Screenshots at 1440 and 390 in light and dark, before and after a selection (not committed; described here). Good: the S1 ink markers, ink clusters, vermilion selection with ink ring and halo, the warm land and dashed rail read as the Printed Atlas, not a MapLibre demo; dark mode repaints from the tokens. Weak, recorded: the development base map is empty at street zoom (production tiles, ticket 22); on a 390px phone the map is a 320px band and the credit can sit over a marker after centring (ticket 28); every city-level shop of a town shares one point, so they always cluster and open as a list |
 | Review | Two passes, two axes each (Standards and Spec agents in parallel); first pass: two highs (missing halo, 11px credit) and mediums, all fixed; second pass: no critical or high, two mediums (keyboard focus lost after a list choice and after a cluster zoom), fixed with tests that fail without the fix |
@@ -1273,8 +1273,8 @@ Content: ticket 15 (`.scratch/atlas-v1/issues/15-pagination-sort-api-limits.md`)
 
 | Field | Value |
 |---|---|
-| Commits | `80f0934` (SQL), `52ef760` (Explore), `337ff02` (API), `c6a89ee` (docs), `c003082` (review fixes) and this records commit |
-| Checks (2026-11-07, Claude, Node 24.14.1, Postgres 18.6) | On `c003082`: `pnpm db:reset` 0; `pnpm check` 0 (276 unit); `pnpm test:db` 0 (58 pgTAP); `pnpm test:integration` 0 (126); `pnpm exec playwright test --workers=3` (rebuilds, :3100): 667 passed, 261 skipped (classified in E2E-SKIPS), 0 failed, no DB timeout in the server log; `pnpm budget` 0 (/explore 200.9 kB gzip, limit 211.5 kB); `pnpm secrets:scan` no leaks. After the last low fixes (a hidden-input key, docs): `pnpm check` 0 (276) and `tests/e2e/pages.spec.ts` on all 12 projects, 19 passed, 45 skipped, 0 failed |
+| Commits | `77e7a94` (SQL), `f16ddc2` (Explore), `d5b620e` (API), `c232b47` (docs), `61370f4` (review fixes) and this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1, Postgres 18.6) | On `61370f4`: `pnpm db:reset` 0; `pnpm check` 0 (276 unit); `pnpm test:db` 0 (58 pgTAP); `pnpm test:integration` 0 (126); `pnpm exec playwright test --workers=3` (rebuilds, :3100): 667 passed, 261 skipped (classified in E2E-SKIPS), 0 failed, no DB timeout in the server log; `pnpm budget` 0 (/explore 200.9 kB gzip, limit 211.5 kB); `pnpm secrets:scan` no leaks. After the last low fixes (a hidden-input key, docs): `pnpm check` 0 (276) and `tests/e2e/pages.spec.ts` on all 12 projects, 19 passed, 45 skipped, 0 failed |
 | Scale | `docs/review/evidence/15-pagination/search-scale.md`: the default 15 km search 21 ms at 5,000 synthetic shops and 82 ms at 20,000 (240 ms before the degree-box cut); everywhere by name 72 / 287 ms; a box 5 / 17 ms; rolled back, nothing kept |
 | Visual QA | Page 2 at 1440 light and 390 dark (not committed): the Sort control sits under the count in the brand's compact select; numbering, map markers and the ordered list's `start` continue from 6; the page links follow the cards. Weak, recorded: the page links replace the list rather than append to it (owner draft, COPY §5) |
 | Review | Two axes, then a re-review of the fix commit. First pass: Standards one high (the route's hand-written validation instead of zod, docs/03), mediums (inherited names such as `constructor` passed as known; the route duplicating the link parser with a different place cap); Spec one high (widening from a later page kept the cursor), mediums (a page past the end reported total 0; GIST and EXPLAIN baseline not met or recorded; zod). All fixed with tests. Re-review: no critical, high or medium on either axis |
@@ -1302,8 +1302,8 @@ Content: ticket 25 (`.scratch/atlas-v1/issues/25-publish-suppress-restore.md`) a
 
 | Field | Value |
 |---|---|
-| Commits | `e037e02` (database), `2b1a36e` (admin pages, action, e2e, docs), `997af19` (first review), `265a50c` (re-review) and this records commit |
-| Checks (2026-11-07, Claude, Node 24.14.1, Postgres 18.6) | On `265a50c`: `pnpm db:reset` 0; `pnpm check` 0 (281 unit); `pnpm test:db` 0 (65 pgTAP); `pnpm test:integration` 0 (133); `pnpm exec playwright test --workers=3` (rebuilds, :3100): 668 passed (the `publishing` project last), 261 skipped (classified in E2E-SKIPS), 0 failed, no DB timeout in the server log; `pnpm budget` 0 (`/admin/listings` 197.5 kB and `/admin/listings/[id]` 199.5 kB gzip, recorded with `pnpm budget --update`, which adds new routes and keeps every other baseline; `/explore` 202.6 kB, limit 211.5 kB); `pnpm secrets:scan` no leaks. The run on `997af19` had `pnpm test:db` 1 (the function allowlist still named the old signatures), fixed in `265a50c` |
+| Commits | `97878e8` (database), `5ad848e` (admin pages, action, e2e, docs), `95c825f` (first review), `4184ba6` (re-review) and this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1, Postgres 18.6) | On `4184ba6`: `pnpm db:reset` 0; `pnpm check` 0 (281 unit); `pnpm test:db` 0 (65 pgTAP); `pnpm test:integration` 0 (133); `pnpm exec playwright test --workers=3` (rebuilds, :3100): 668 passed (the `publishing` project last), 261 skipped (classified in E2E-SKIPS), 0 failed, no DB timeout in the server log; `pnpm budget` 0 (`/admin/listings` 197.5 kB and `/admin/listings/[id]` 199.5 kB gzip, recorded with `pnpm budget --update`, which adds new routes and keeps every other baseline; `/explore` 202.6 kB, limit 211.5 kB); `pnpm secrets:scan` no leaks. The run on `95c825f` had `pnpm test:db` 1 (the function allowlist still named the old signatures), fixed in `4184ba6` |
 | Visual QA | `/admin/listings` and a listing's page at 1440 light and 390 dark (not committed): cards stack on phones without sideways scroll; the suppress button is the danger style; the error banner is the shared AlertBanner after review. Badges and the confirmation are on `/design-system` |
 | Review | Two axes, a re-review and a confirmation pass. First pass: Standards one high (the app role could read step-up ids and call the functions as an editor; the database check skipped expiry and the 12-hour limit), mediums (no confirmation before suppressing, no status badge, `in` over prototype keys); Spec mediums (a precision change overwrote the suppression reason; the stored-point test too narrow; no test of the expired tags). Re-review: Standards mediums (no pgTAP pin on the new `auth.session` read; the confirmation could drop its submission under reduced motion), Spec medium (badge not shadcn). All fixed with tests; the confirmation pass found nothing above low on either axis |
 | Landed | By `but land t25-publishing --yes` after `but pull --check` |
@@ -1326,12 +1326,12 @@ Changed tests: new `tests/integration/listings.test.ts` (7), `tests/unit/listing
 
 ## milestone-b-review
 
-Content: the owner's milestone B request of 2026-11-07, after tickets 11, 14, 15 and 25 landed. 40 screenshots of the geographic discovery journey at 1440×900 and 390×844 in light and dark, from a production build of `0a3dbcf` (`docs/review/evidence/milestone-b-discovery/`), the capture script kept as text, and a critical UX review (`REVIEW.md`) that hands each issue to a ticket (comments in 18, 22 and 28; new ticket 90, needs triage) or to the owner as copy. Docs and images only: no code, migration or test changed.
+Content: the owner's milestone B request of 2026-11-07, after tickets 11, 14, 15 and 25 landed. 40 screenshots of the geographic discovery journey at 1440×900 and 390×844 in light and dark, from a production build of `e3eaa7c` (`docs/review/evidence/milestone-b-discovery/`), the capture script kept as text, and a critical UX review (`REVIEW.md`) that hands each issue to a ticket (comments in 18, 22 and 28; new ticket 90, needs triage) or to the owner as copy. Docs and images only: no code, migration or test changed.
 
 | Field | Value |
 |---|---|
 | Commits | `yzn`, `vtm` and this fix commit on the lane (docs only) |
-| Checks (2026-11-07, Claude) | `pnpm format:check` 0. The e2e figures the review cites come from ticket 25's run on `265a50c` (668 passed, 0 failed, 261 skipped); `0a3dbcf` differs from it in docs only |
+| Checks (2026-11-07, Claude) | `pnpm format:check` 0. The e2e figures the review cites come from ticket 25's run on `4184ba6` (668 passed, 0 failed, 261 skipped); `e3eaa7c` differs from it in docs only |
 | Review | One reviewer on both axes, as the change is documentation (accuracy against the images, and the repo's documentation standards), then two confirmation passes. First pass: one high (the desktop figure read off a downscaled image: results start at about 680 px, not 330), mediums (the phone figure counted the map band twice; a missed issue in the scope line; tickets that did not fit; no hand-offs, so the table read as a second tracker). Second pass: ticket 69 was the wrong home (now ticket 90), plus three lows. All fixed |
 | Landed | By `but land milestone-b-review --yes` after `but pull --check` |
 
@@ -1341,8 +1341,8 @@ Content: ticket 13 (`.scratch/atlas-v1/issues/13-capability-filters.md`), the fi
 
 | Field | Value |
 |---|---|
-| Commits | SQL (`lvu`), UI and API (`rwp`), format (`ylw`), docs (`okv`, `c93bd7b`), first review (`0a53c99`), re-review (`1d99700`), confirmation lows and this records commit |
-| Checks (2026-11-07, Claude, Node 24.14.1, Postgres 18.6) | On `1d99700`: `pnpm db:reset` 0; `pnpm check` 0 (288 unit); `pnpm test:db` 0 (67 pgTAP); `pnpm test:integration` 0 (140); `pnpm exec playwright test --workers=3`: 706 passed, 311 skipped (classified in E2E-SKIPS), 0 failed, no DB timeout; `pnpm budget` 0 (`/explore` 207.4 kB, limit 211.5 kB; `/design-system` 219.0 kB); `pnpm secrets:scan` no leaks. After the confirmation-pass lows (the sheet's close path and an aborted late count, `filter-form.tsx` only): `pnpm check` steps 0 (288 unit), `tests/e2e/filters.spec.ts` on all 12 projects 37 passed, 41 skipped, 0 failed, `pnpm budget` 0 (`/explore` 207.5 kB). Earlier runs, superseded: on `c93bd7b` the budget failed (`/explore` 235.6 kB: zod reached the client through `query.ts`) and three `pages.spec.ts` no-JS tests failed ("Apply" also matched "Apply filters") |
+| Commits | SQL (`lvu`), UI and API (`rwp`), format (`ylw`), docs (`okv`, `8fd792d`), first review (`762eb7f`), re-review (`c508d7f`), confirmation lows and this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1, Postgres 18.6) | On `c508d7f`: `pnpm db:reset` 0; `pnpm check` 0 (288 unit); `pnpm test:db` 0 (67 pgTAP); `pnpm test:integration` 0 (140); `pnpm exec playwright test --workers=3`: 706 passed, 311 skipped (classified in E2E-SKIPS), 0 failed, no DB timeout; `pnpm budget` 0 (`/explore` 207.4 kB, limit 211.5 kB; `/design-system` 219.0 kB); `pnpm secrets:scan` no leaks. After the confirmation-pass lows (the sheet's close path and an aborted late count, `filter-form.tsx` only): `pnpm check` steps 0 (288 unit), `tests/e2e/filters.spec.ts` on all 12 projects 37 passed, 41 skipped, 0 failed, `pnpm budget` 0 (`/explore` 207.5 kB). Earlier runs, superseded: on `8fd792d` the budget failed (`/explore` 235.6 kB: zod reached the client through `query.ts`) and three `pages.spec.ts` no-JS tests failed ("Apply" also matched "Apply filters") |
 | Visual QA | Filters at 1440 light (the Process disclosure open beside the switch and Apply) and 390 dark (the sheet with every group, the switch, Reset and "Show 1 shop"); not committed |
 | Review | Two axes, a re-review and a confirmation pass. First pass: Spec two highs (member term ids such as `process=offset_sheetfed` were dropped, against TEST-SEAMS S1 and J4; native controls instead of the ticket's shadcn controls without an ADR), Standards one high (the same governance gap, with two false claims in rule 9) and a cross-axis high (the uncontrolled form went stale after removing a pill or Back); mediums (no phone J2, no keyboard path, arbitrary sizes, the live count on the submit button, groups without legends). Re-review: two mediums (Reset leaked into the next opening of the sheet; a wider scope left the sheet's count stale). All fixed with tests; the confirmation pass left lows only, two of them fixed (the close path, an aborted late count) |
 | Landed | By `but land t13-filters --yes` after `but pull --check` |
@@ -1368,8 +1368,8 @@ Content: ticket 20 (`.scratch/atlas-v1/issues/20-map-driven-results-url-camera.m
 
 | Field | Value |
 |---|---|
-| Commits | `eec3dc8`, `5e80327`, `d1f8a51` (build); `cadbc91`, `13a3413` (first review); `5d08f88` (re-review); `f8e9006` (confirmation); this records commit |
-| Checks (2026-11-07, Claude, Node 24.14.1, Postgres 18.6) | On `f8e9006`: `pnpm db:reset` 0; `pnpm check` 0 (293 unit); `pnpm test:db` PASS (67); `pnpm test:integration` 0 (146); `pnpm exec playwright test --workers=3`: 762 passed, 417 skipped (classified in E2E-SKIPS), 0 failed; `pnpm budget` 0 (`/explore` 209.0 kB of 211.5 kB); `pnpm secrets:scan` no leaks; `pnpm audit:deps` 0 (1 low, 1 moderate, below the gate). An earlier full run on `5d08f88` (761 passed, 408 skipped) is superseded by the confirmation fixes |
+| Commits | `b45fa84`, `dbdf19c`, `f428f78` (build); `8bc0ec3`, `2e730fc` (first review); `8f03f55` (re-review); `ca03c62` (confirmation); this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1, Postgres 18.6) | On `ca03c62`: `pnpm db:reset` 0; `pnpm check` 0 (293 unit); `pnpm test:db` PASS (67); `pnpm test:integration` 0 (146); `pnpm exec playwright test --workers=3`: 762 passed, 417 skipped (classified in E2E-SKIPS), 0 failed; `pnpm budget` 0 (`/explore` 209.0 kB of 211.5 kB); `pnpm secrets:scan` no leaks; `pnpm audit:deps` 0 (1 low, 1 moderate, below the gate). An earlier full run on `8f03f55` (761 passed, 408 skipped) is superseded by the confirmation fixes |
 | Evidence | `docs/review/evidence/20-map-results/`: `box-plan.{sql,md}` (plans as the definer at 20,000 shops, before and after on ticket 15's fixture), 8 screens at 1440 light and 390 dark (`capture.spec.ts.txt`) |
 | Review | Two axes, a re-review of both, and a confirmation pass. First pass: Standards three highs (an empty view unmounted the map; a view past 25 square degrees came back malformed and the map snapped back; a view from the link interrupted a gesture), Spec two highs (the empty view; no view-centre order). Re-review: Spec one high (the quiet cluster zoom left a city-level marker on a street block and a stale count). Confirmation: no critical or high; three mediums fixed |
 | Landed | By `but land t20-map-results --yes` after `but pull --check` |
@@ -1398,8 +1398,8 @@ Content: ticket 28 (`.scratch/atlas-v1/issues/28-phone-map-first-shell.md`), the
 
 | Field | Value |
 |---|---|
-| Commits | `6630a62` (build); `c9aa7a9` (review); `3576b3e` (confirmation); this records commit |
-| Checks (2026-11-07, Claude, Node 24.14.1) | On `3576b3e`: `pnpm check` 0 (298 unit); `pnpm test:db` PASS (67); `pnpm test:integration` 0 (146); `pnpm exec playwright test --workers=3`: 814 passed, 501 skipped (classified in E2E-SKIPS), 0 failed; `pnpm budget` 0; `pnpm secrets:scan` no leaks. Earlier full runs on `6630a62` (792 passed) and `c9aa7a9` (806 passed), both 0 failed, are superseded |
+| Commits | `2f21254` (build); `a9ef389` (review); `45d83f7` (confirmation); this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1) | On `45d83f7`: `pnpm check` 0 (298 unit); `pnpm test:db` PASS (67); `pnpm test:integration` 0 (146); `pnpm exec playwright test --workers=3`: 814 passed, 501 skipped (classified in E2E-SKIPS), 0 failed; `pnpm budget` 0; `pnpm secrets:scan` no leaks. Earlier full runs on `2f21254` (792 passed) and `a9ef389` (806 passed), both 0 failed, are superseded |
 | JS budget (docs/06) | `/explore` re-baselined on purpose, from 196,855 to 216,903 bytes (211.8 kB gzip, limit 233.0 kB); only this route; no other baseline touched. Why: the phone shell is interactive on first load (snaps, drag, the handle, the switch, session memory), about 2.8 kB. The same entry absorbs about 17 kB that tickets 11, 13, 15 and 20 added within the old 10% tolerance (192.2 → 209.0 kB): the map slot, the filters with their phone sheet, the sort select, results following the map. The card scroll moved into the lazily loaded map chunk first; it saved 0.1 kB, not enough |
 | Evidence | `docs/review/evidence/28-phone-shell/`: 12 screens at 390 light and 360 dark (half, peek, List, a marker and its card, an empty view, the map unavailable), `capture.spec.ts.txt` |
 | Review | Two axes, then a confirmation pass. First pass: Spec one high (map unavailable: the sheet over a dead plate, the note over the switch); Standards one high (the touch guard trapped page scroll with no map). Confirmation: one high introduced by the fix (an empty view's half fell to peek and hid its actions), fixed and tested; no critical or high left |
@@ -1432,8 +1432,8 @@ Content: ticket 18 (`.scratch/atlas-v1/issues/18-map-complete-accessible-selecti
 
 | Field | Value |
 |---|---|
-| Commits | `3cdce71` (build); `5c879c2` (review); this records commit |
-| Checks (2026-11-07, Claude, Node 24.14.1) | On `5c879c2`: `pnpm check` 0 (299 unit); `pnpm test:db` PASS (67); `pnpm test:integration` 0 (146); `pnpm exec playwright test --workers=3`: 873 passed, 536 skipped (classified in E2E-SKIPS), 0 failed; `pnpm budget` 0 (`/explore` 212.4 kB of 233.0 kB); `pnpm secrets:scan` no leaks. An earlier full run on `3cdce71` (857 passed, 0 failed) is superseded |
+| Commits | `995bbd5` (build); `f252027` (review); this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1) | On `f252027`: `pnpm check` 0 (299 unit); `pnpm test:db` PASS (67); `pnpm test:integration` 0 (146); `pnpm exec playwright test --workers=3`: 873 passed, 536 skipped (classified in E2E-SKIPS), 0 failed; `pnpm budget` 0 (`/explore` 212.4 kB of 233.0 kB); `pnpm secrets:scan` no leaks. An earlier full run on `995bbd5` (857 passed, 0 failed) is superseded |
 | Review | Two axes in one pass: one high (Esc in a cluster's list dropped focus to the page, a regression from taking focus into the list), mediums (the × lost focus; Back did not bring an entry's selection back; the card-focus recentring ignored the phone's sheet). All fixed with tests; K-11 confirmed, then tested on the wire |
 | Landed | By `but land t18-map-select --yes` after `but pull --check` |
 
@@ -1460,8 +1460,8 @@ Content: ticket 29 (`.scratch/atlas-v1/issues/29-og-images-home-shop.md`), the o
 
 | Field | Value |
 |---|---|
-| Commits | `5cde288` (build); `e6921e8` (review); this records commit |
-| Checks (2026-11-07, Claude, Node 24.14.1) | On `e6921e8`: `pnpm check` 0 (301 unit); `pnpm test:integration` 0 (148); `pnpm budget` 0; `pnpm secrets:scan` no leaks. **First full e2e run, at 3 workers under load:** 872 passed, 563 skipped, 3 failed, all timeouts in tests this lane did not touch (a test timeout, a `page.goto` timeout, a map still loading after 30 s; the run took 11.3 min against about 5). That run does not count. **Second full run, at 1 worker** (the `--last-failed` rerun ran the whole suite, as the `publishing` project depends on all others): 876 passed, 563 skipped (classified), 0 failed. An earlier run on `5cde288` was 876 passed, 0 failed |
+| Commits | `8d34317` (build); `b74dbeb` (review); this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1) | On `b74dbeb`: `pnpm check` 0 (301 unit); `pnpm test:integration` 0 (148); `pnpm budget` 0; `pnpm secrets:scan` no leaks. **First full e2e run, at 3 workers under load:** 872 passed, 563 skipped, 3 failed, all timeouts in tests this lane did not touch (a test timeout, a `page.goto` timeout, a map still loading after 30 s; the run took 11.3 min against about 5). That run does not count. **Second full run, at 1 worker** (the `--last-failed` rerun ran the whole suite, as the `publishing` project depends on all others): 876 passed, 563 skipped (classified), 0 failed. An earlier run on `8d34317` was 876 passed, 0 failed |
 | Evidence | `docs/review/evidence/29-og-images/` (README): home, D01, a city-level shop, and three synthetic hard cases |
 | Review | Two axes in one pass. One high: a long name wrapped to three or four lines and pushed the maker credit off the card. Mediums: the demo stamp collided with the place; long words and labels overflowed; the credit was too large for the brand's 40% rule; inputs were read on every request. All fixed and re-rendered; no critical or high left |
 | Landed | By `but land t29-og-images --yes` after `but pull --check` |
@@ -1489,8 +1489,8 @@ Content: ticket 30 (`.scratch/atlas-v1/issues/30-sitemap-robots.md`), the first 
 
 | Field | Value |
 |---|---|
-| Commits | `36a36d9` (build); `5f13d46` (review); this records commit |
-| Checks (2026-11-07, Claude, Node 24.14.1) | On `5f13d46`: `pnpm check` 0 (303 unit); `pnpm test:integration` 0 (148); `pnpm exec playwright test --workers=3`: 879 passed, 590 skipped (classified), 0 failed; `pnpm budget` 0; `pnpm secrets:scan` no leaks. An earlier full run on `36a36d9` (879 passed, 0 failed) is superseded |
+| Commits | `a9055fd` (build); `f398714` (review); this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1) | On `f398714`: `pnpm check` 0 (303 unit); `pnpm test:integration` 0 (148); `pnpm exec playwright test --workers=3`: 879 passed, 590 skipped (classified), 0 failed; `pnpm budget` 0; `pnpm secrets:scan` no leaks. An earlier full run on `a9055fd` (879 passed, 0 failed) is superseded |
 | Review | Two axes in one pass. One high: the sitemap's list was cached per instance, so a suppression expired it only where it happened, and another instance kept a suppressed shop listed for up to an hour (ADR-0007 amendment). Mediums: noindex on tracking and presentation parameters; noindex assertions that could not fail before launch. All fixed |
 | Landed | By `but land t30-sitemap-robots --yes` after `but pull --check` |
 
@@ -1518,8 +1518,8 @@ Content: ticket 40 (`.scratch/atlas-v1/issues/40-city-pages.md`), the "SEO pages
 
 | Field | Value |
 |---|---|
-| Commits | `39fc752` (build); `af92465` (review); this records commit |
-| Checks (2026-11-07, Claude, Node 24.14.1) | On `af92465`: `pnpm check` 0 (308 unit); `pnpm test:integration` 0 (150); `pnpm exec playwright test --workers=3`: 902 passed, 617 skipped (classified), 0 failed; `pnpm budget` 0; `pnpm secrets:scan` no leaks. An earlier full run on `39fc752` (902 passed, 0 failed) is superseded |
+| Commits | `1661fc3` (build); `af7c723` (review); this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1) | On `af7c723`: `pnpm check` 0 (308 unit); `pnpm test:integration` 0 (150); `pnpm exec playwright test --workers=3`: 902 passed, 617 skipped (classified), 0 failed; `pnpm budget` 0; `pnpm secrets:scan` no leaks. An earlier full run on `1661fc3` (902 passed, 0 failed) is superseded |
 | JS budget (docs/06) | `/places/[country]/[city]` is a new route: its baseline was recorded with `pnpm budget --update`, which adds routes without one and changes none (203,888 bytes, 199.1 kB gzip) |
 | Review | Two axes in one pass: no critical or high. Mediums fixed: an ambiguous name redirected permanently to an arbitrary place; the unmet criterion was not recorded as waiting on the owner; no integration test of the Proxy for places; a list past 50 overstated; duplicated place lookup and two loads per request; a malformed intro broke the page and the sitemap |
 | Landed | By `but land t40-place-pages --yes` after `but pull --check`; the ticket stays open for the owner's approval of the Ghent intro |
@@ -1549,8 +1549,8 @@ Content: ticket 41 (`.scratch/atlas-v1/issues/41-capability-pages.md`), the "SEO
 
 | Field | Value |
 |---|---|
-| Commits | `e8e3ce8` (build); `5daa199` (review fixes); this records commit |
-| Checks (2026-11-07, Claude, Node 24.14.1) | On `5daa199`: `pnpm check` 0 (312 unit); `pnpm test:integration` 0 (153); `pnpm exec playwright test --workers=3`: 916 passed, 653 skipped (classified), 0 failed; `pnpm budget` 0; `pnpm secrets:scan` no leaks. The full run on `e8e3ce8` (914 passed, 0 failed) is superseded |
+| Commits | `d3b9716` (build); `d77ca97` (review fixes); this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1) | On `d77ca97`: `pnpm check` 0 (312 unit); `pnpm test:integration` 0 (153); `pnpm exec playwright test --workers=3`: 916 passed, 653 skipped (classified), 0 failed; `pnpm budget` 0; `pnpm secrets:scan` no leaks. The full run on `d3b9716` (914 passed, 0 failed) is superseded |
 | JS budget (docs/06) | `/capabilities/[slug]` is a new route: its baseline was recorded with `pnpm budget --update`, which adds routes without one and changes none (203,985 bytes, 199.2 kB gzip) |
 | Dependencies | `yaml` 2.9.1 moved from devDependencies to dependencies (the page reads the taxonomy files at runtime); no new package |
 | Review | Two axes in one pass: one high, no critical; the high and every medium fixed, and the lows below |
@@ -1579,8 +1579,8 @@ Content: ticket 32 (`.scratch/atlas-v1/issues/32-nomination-review.md`), the "cl
 
 | Field | Value |
 |---|---|
-| Commits | `71d3b71` (build); `8de3ef4` (review fixes); this records commit |
-| Checks (2026-11-07, Claude, Node 24.14.1) | On `71d3b71`: full e2e 917 passed, 653 skipped, 0 failed. On `8de3ef4`: `pnpm check` 0 (313 unit); `pnpm test:integration` 0 (160); `pnpm test:db` PASS; `pnpm budget` 0; `pnpm secrets:scan` no leaks. Full e2e on `8de3ef4`: 864 passed, 52 failed, 652 skipped, 2 did not run, in 4.6 h, on a machine loaded by other projects' containers and a stray `gs` process (load average 10–15; none of it ours, left alone). The 52 were timeouts across untouched areas (map, design system, sign-in, phone shell). Rerun on the same commit: `--last-failed --no-deps` 53 passed, 1 skipped (1.1 min), and the `publishing` project alone 2 passed. So every test passed in one of the two runs; no test changed between them |
+| Commits | `f6eb95f` (build); `e12191b` (review fixes); this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1) | On `f6eb95f`: full e2e 917 passed, 653 skipped, 0 failed. On `e12191b`: `pnpm check` 0 (313 unit); `pnpm test:integration` 0 (160); `pnpm test:db` PASS; `pnpm budget` 0; `pnpm secrets:scan` no leaks. Full e2e on `e12191b`: 864 passed, 52 failed, 652 skipped, 2 did not run, in 4.6 h, on a machine loaded by other projects' containers and a stray `gs` process (load average 10–15; none of it ours, left alone). The 52 were timeouts across untouched areas (map, design system, sign-in, phone shell). Rerun on the same commit: `--last-failed --no-deps` 53 passed, 1 skipped (1.1 min), and the `publishing` project alone 2 passed. So every test passed in one of the two runs; no test changed between them |
 | JS budget (docs/06) | `/admin/nominations` and `/admin/nominations/[id]` are new routes: baselines recorded with `pnpm budget --update` (204,197 and 204,758 bytes) |
 | Review | Two axes, one pass: no critical or high. Mediums fixed or recorded: the queue's order was not guaranteed and its test could not fail; the reviewer role copied the staff check's reads of every session token; the notice is marked told before sending (recorded: at most once); no `sources` row for the draft (recorded) |
 | Landed | By `but land t32-nomination-review --yes` after `but pull --check` |
@@ -1609,8 +1609,8 @@ Content: ticket 33 (`.scratch/atlas-v1/issues/33-request-a-claim.md`), the "clai
 
 | Field | Value |
 |---|---|
-| Commits | `2316059` (build); `896f3ae` (review fixes); this records commit |
-| Checks (2026-11-07, Claude, Node 24.14.1) | On `896f3ae`: `pnpm check` 0 (313 unit); `pnpm test:integration` 0 (168); `pnpm test:db` PASS; `pnpm budget` 0; `pnpm secrets:scan` no leaks. Full e2e: 915 passed, 3 failed, 680 skipped, 2 did not run (9.9 min, load average up to 16 from other projects' containers and a stray `gs`). The 3 were timing failures outside this lane: the filters keyboard test (1440 dark, 1280 light) and Firefox's scenario 16 sign-in wait. Rerun on the same commit, `--last-failed --no-deps`: those 3 and the `publishing` project's 2 passed. The full run on `2316059` had the same pattern (3 timing failures, all passing on rerun) |
+| Commits | `d46ba5e` (build); `3dd6f70` (review fixes); this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1) | On `3dd6f70`: `pnpm check` 0 (313 unit); `pnpm test:integration` 0 (168); `pnpm test:db` PASS; `pnpm budget` 0; `pnpm secrets:scan` no leaks. Full e2e: 915 passed, 3 failed, 680 skipped, 2 did not run (9.9 min, load average up to 16 from other projects' containers and a stray `gs`). The 3 were timing failures outside this lane: the filters keyboard test (1440 dark, 1280 light) and Firefox's scenario 16 sign-in wait. Rerun on the same commit, `--last-failed --no-deps`: those 3 and the `publishing` project's 2 passed. The full run on `d46ba5e` had the same pattern (3 timing failures, all passing on rerun) |
 | JS budget (docs/06) | Four new routes, baselines recorded with `pnpm budget --update`: `/shops/[slug]/claim`, `/shops/[slug]/claim/sign-in`, `/shops/[slug]/claim/evidence`, `/dashboard/claims/[id]` |
 | Review | Two axes, one pass: no critical or high. Mediums fixed: the required consent existed only in zod; the sign-in step did not match the approved design; the status page and keyboard path were unchecked at every width |
 | Follow-up | `filters.spec.ts` "keyboard: open a group…" failed in two consecutive full runs under load and passed alone: it presses Enter before the disclosure is interactive. A test fix (wait for the disclosure) is its own small lane |
@@ -1635,7 +1635,7 @@ Content: a test fix, the follow-up recorded under t33-request-a-claim. `tests/e2
 
 | Field | Value |
 |---|---|
-| Commits | `353b6f6` (first wait); the review fix and this record in the next commit |
+| Commits | `0f7877c` (first wait); the review fix and this record in the next commit |
 | Checks (2026-11-07, Claude) | `pnpm lint` and `pnpm typecheck` 0; the test at 1440 light, 1440 dark and 1280 light, `--repeat-each=3`: 9 passed, after the review fix |
 | Review | Two axes (one reviewer, test-only diff): high: the first wait (`switch` visible) matched the no-JavaScript input too, so it did not wait for hydration; medium: its comment said the same. Both fixed |
 | Landed | By `but land fix-filters-keyboard-flake --yes` after `but pull --check` |
@@ -1654,8 +1654,8 @@ Content: ticket 39 (`.scratch/atlas-v1/issues/39-claim-decisions.md`), the "clai
 
 | Field | Value |
 |---|---|
-| Commits | `f3d4bf2` (build); `64429e2` (review fixes); this records commit |
-| Checks (2026-11-07, Claude, Node 24.14.1) | On `64429e2`: `pnpm check` 0 (313 unit); `pnpm test:integration` 0 (175, and the new file passed a second run without a reset); `pnpm test:db` PASS; full e2e 921 passed, 680 skipped (classified), 0 failed (10.4 min); `pnpm budget` 0; `pnpm secrets:scan` no leaks. The full run on `f3d4bf2` had 2 failures, both in this lane's new tests (a locator matching the route announcer; the admin sweep's timeout too short for its scans), fixed in `64429e2` |
+| Commits | `caa802f` (build); `fbc2e3e` (review fixes); this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1) | On `fbc2e3e`: `pnpm check` 0 (313 unit); `pnpm test:integration` 0 (175, and the new file passed a second run without a reset); `pnpm test:db` PASS; full e2e 921 passed, 680 skipped (classified), 0 failed (10.4 min); `pnpm budget` 0; `pnpm secrets:scan` no leaks. The full run on `caa802f` had 2 failures, both in this lane's new tests (a locator matching the route announcer; the admin sweep's timeout too short for its scans), fixed in `fbc2e3e` |
 | JS budget (docs/06) | `/admin/claims` and `/admin/claims/[id]` are new routes: baselines recorded with `pnpm budget --update` |
 | Review | Two axes, one pass: no critical or high. Mediums fixed: an override left the old owner's page saying "You manage" and told them nothing; a rejection showed a success tick; an editor could approve their own claim; the audit test failed on a rerun |
 | Landed | By `but land t39-claim-decisions --yes` after `but pull --check` |
@@ -1688,8 +1688,8 @@ Content: ticket 43 (`.scratch/atlas-v1/issues/43-editor-social-generator.md`), t
 
 | Field | Value |
 |---|---|
-| Commits | `9f38743` (build); `b376e2a` (review fixes); this records commit |
-| Checks (2026-11-07, Claude, Node 24.14.1) | On `b376e2a`: `pnpm check` 0 (313 unit); `pnpm test:integration` 0 (179); full e2e 921 passed, 680 skipped (classified), 0 failed (10.6 min); `pnpm budget` 0; `pnpm secrets:scan` no leaks. The full run on `9f38743` was also green (921 passed, 0 failed) |
+| Commits | `7e7cb0d` (build); `0be1dd0` (review fixes); this records commit |
+| Checks (2026-11-07, Claude, Node 24.14.1) | On `0be1dd0`: `pnpm check` 0 (313 unit); `pnpm test:integration` 0 (179); full e2e 921 passed, 680 skipped (classified), 0 failed (10.6 min); `pnpm budget` 0; `pnpm secrets:scan` no leaks. The full run on `7e7cb0d` was also green (921 passed, 0 failed) |
 | JS budget (docs/06) | `/admin/social` is a new route: baseline recorded with `pnpm budget --update` |
 | Visual review | `docs/review/evidence/43-social/` (10 renders, with and without the longest headline), its README lists each deviation from the designs |
 | Review | Two axes, one pass: one high, fixed: a custom headline pushed the story and link layouts off the sheet. Mediums fixed: four template switches; Finishing Finder overflowing at 4 shops; figures in headlines; spotlights without permission; rank-like numbers; the in-house line without a qualifier; disclosures under 26px |
@@ -1723,8 +1723,8 @@ Content: ticket 44 (`.scratch/atlas-v1/issues/44-privacy-safe-analytics.md`), th
 
 | Field | Value |
 |---|---|
-| Commits | `0a63c5a` (build); `ac74e42` (review fixes); `9fd9678` (one delegated listener, to keep the profile within its budget); this records commit |
-| Checks (2026-11-08, Claude, Node 24.14.1) | On `9fd9678`: `pnpm check` 0 (313 unit); full e2e 923 passed, 698 skipped (classified), 0 failed (6.3 min); `pnpm budget` 0. On `ac74e42`: `pnpm test:integration` 0 (183), `pnpm test:db` PASS, e2e 923 passed, 0 failed; `pnpm secrets:scan` no leaks. The first full run on `0a63c5a` ran 2.1 h under a load average up to 28 (other projects' workloads): 35 e2e timeouts, a unit timeout (press kit) and one integration failure (`staff-mfa`, an RLS error that passed 3 of 3 runs alone afterwards); all superseded by the runs above |
+| Commits | `4690c50` (build); `d64e2b6` (review fixes); `00f2afc` (one delegated listener, to keep the profile within its budget); this records commit |
+| Checks (2026-11-08, Claude, Node 24.14.1) | On `00f2afc`: `pnpm check` 0 (313 unit); full e2e 923 passed, 698 skipped (classified), 0 failed (6.3 min); `pnpm budget` 0. On `d64e2b6`: `pnpm test:integration` 0 (183), `pnpm test:db` PASS, e2e 923 passed, 0 failed; `pnpm secrets:scan` no leaks. The first full run on `4690c50` ran 2.1 h under a load average up to 28 (other projects' workloads): 35 e2e timeouts, a unit timeout (press kit) and one integration failure (`staff-mfa`, an RLS error that passed 3 of 3 runs alone afterwards); all superseded by the runs above |
 | JS budget (docs/06) | `/admin/activity` baseline recorded with `pnpm budget --update`. `/shops/[slug]` is at its limit (206.2 kB of 206.2 kB): the per-link client component first pushed it 0.1 kB over, and was replaced by one listener in the layout. The next profile growth needs a justified re-baseline |
 | Review | Two axes, one pass: no critical or high. Mediums fixed: the unthrottled beacon could exhaust the app's pool; filter changes and Back/Forward re-counted; the map's and lists' website clicks were missed or miscounted; the admin numbers and the beacon's payloads were untested |
 | Landed | By `but land t44-activity --yes` after `but pull --check` |
@@ -1753,8 +1753,8 @@ Content: ticket 45 (`.scratch/atlas-v1/issues/45-share-images-public-data.md`), 
 
 | Field | Value |
 |---|---|
-| Commits | `8602619` (build); `9da9702` (review fixes); this records commit |
-| Checks (2026-11-08, Claude, Node 24.14.1) | On `9da9702`: `pnpm check` 0 (313 unit); `pnpm test:integration` 0 (186); `pnpm budget` 0; `pnpm secrets:scan` no leaks. Full e2e: 912 passed, 10 failed, 706 skipped, 3 did not run, in 26 min under a load average up to 43 (other workloads); the 10 were timeouts in map, admin-sweep, sign-in-limit, add-shop-limit, favicon and toast tests that this lane does not touch. Rerun on the same commit, `--last-failed --no-deps --workers=1`: 12 passed, 1 skipped by its project rule, with the `publishing` project. The full run on `8602619` was green (924 passed, 0 failed) |
+| Commits | `879beda` (build); `73c8dde` (review fixes); this records commit |
+| Checks (2026-11-08, Claude, Node 24.14.1) | On `73c8dde`: `pnpm check` 0 (313 unit); `pnpm test:integration` 0 (186); `pnpm budget` 0; `pnpm secrets:scan` no leaks. Full e2e: 912 passed, 10 failed, 706 skipped, 3 did not run, in 26 min under a load average up to 43 (other workloads); the 10 were timeouts in map, admin-sweep, sign-in-limit, add-shop-limit, favicon and toast tests that this lane does not touch. Rerun on the same commit, `--last-failed --no-deps --workers=1`: 12 passed, 1 skipped by its project rule, with the `publishing` project. The full run on `879beda` was green (924 passed, 0 failed) |
 | JS budget (docs/06) | `/shops/[slug]` re-baselined by hand, this route only, from 191,986 to 211,311 bytes (206.4 kB gzip; the old limit was 206.2 kB). Why: the message catalogue (`messages/en.json`) is bundled whole into every client component that reads it, and grew with the copy of tickets 32–45 (about 11.7 kB gzip of the profile's 19.3 kB growth since ticket 09); the rest is the share buttons (24), the claim card (33) and the activity tracker (44), each within tolerance when it landed. Follow-up: split the catalogue by namespace so client bundles carry only their own strings; `/design-system` (0.4 kB headroom), `/login` (1.5 kB) and `/` (3.1 kB) are next to reach their limits |
 | Visual review | `docs/review/evidence/45-share/` (6 renders, with a long record), its README lists the differences from the designs |
 | Review | Two axes, one pass: one high, fixed: a long label or source pushed the plate off the story. Mediums fixed: the server-side count could be inflated (HEAD, crawlers, cross-site); a 50-shop ceiling on the marker; the download links' names; the design's content (postal code, "Prints in-house", the signals, the foot); "{shown} of {n}"; deferred hand-offs unrecorded; the image text untested |
@@ -1790,8 +1790,8 @@ Content: ticket 38 (`.scratch/atlas-v1/issues/38-corrections-problem-reports.md`
 
 | Field | Value |
 |---|---|
-| Commits | `4f834ec` (build); `9c2aac8` (C-XSS at the form, no read on reports); `d17b893` (review fixes); `374ea40` (budget, test fixes, ticket record); this records commit |
-| Checks (2026-11-09, Claude, Node 24.14.1) | On `374ea40`: `pnpm format:check`, `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0 (313 unit); `pnpm test:integration` 0 (202, on `d17b893`; the reports file 16 of 16 again on `374ea40`); `pnpm test:db` PASS (67); `pnpm budget` 0 after the baselines below; `pnpm secrets:scan` no leaks. Full e2e (`pnpm test:e2e`, 4.9 min): 962 passed, 1 failed, 707 skipped, 4 did not run (the `publishing` project, which waits for every other project). The failure was `phone-shell.spec.ts:106` at 390×844 dark (a flick's velocity, under a load average of about 35 from other workloads), which this lane does not touch. It failed once more in a `--last-failed --no-deps --workers=1` rerun, then passed 9 of 9 (`--repeat-each=3` at 390 light and dark and 360 dark) when the load fell. The `publishing` project then passed 4 of 4 with `--no-deps`. Earlier, on `4f834ec`: 953 passed and 10 failed (the problem-report resubmit at every width: the select reset, fixed in `d17b893`) |
+| Commits | `9ffe7da` (build); `892301a` (C-XSS at the form, no read on reports); `a4dc961` (review fixes); `e814c51` (budget, test fixes, ticket record); this records commit |
+| Checks (2026-11-09, Claude, Node 24.14.1) | On `e814c51`: `pnpm format:check`, `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0 (313 unit); `pnpm test:integration` 0 (202, on `a4dc961`; the reports file 16 of 16 again on `e814c51`); `pnpm test:db` PASS (67); `pnpm budget` 0 after the baselines below; `pnpm secrets:scan` no leaks. Full e2e (`pnpm test:e2e`, 4.9 min): 962 passed, 1 failed, 707 skipped, 4 did not run (the `publishing` project, which waits for every other project). The failure was `phone-shell.spec.ts:106` at 390×844 dark (a flick's velocity, under a load average of about 35 from other workloads), which this lane does not touch. It failed once more in a `--last-failed --no-deps --workers=1` rerun, then passed 9 of 9 (`--repeat-each=3` at 390 light and dark and 360 dark) when the load fell. The `publishing` project then passed 4 of 4 with `--no-deps`. Earlier, on `9ffe7da`: 953 passed and 10 failed (the problem-report resubmit at every width: the select reset, fixed in `a4dc961`) |
 | JS budget (docs/06) | Three new routes recorded with `--update`: `/report/[shopId]` 214,145 (the form, the one client component), `/admin/reports` 209,195, `/admin/reports/[id]` 209,756. `/design-system` re-baselined by hand, this route only, from 208,753 to 230,407 bytes (225.0 kB gzip; limit was 224.2 kB). It is a QA page until ticket 65. It grew with the controls added to it since its baseline, and with the message catalogue, which is bundled whole into every client component that reads it (13.5 kB gzip now). `/login` has 0.3 kB of headroom left. **Next lane: split the catalogue so client bundles carry only their own strings**, before ticket 48 adds more copy |
 | Review | Two axes, one pass, no critical or high. Mediums fixed: internal hosts accepted as a website or evidence (docs/05 SSRF); the visitor's email stored with no use after the receipt; C-XSS not tested on the public profile; no route from a report to the listing page. Lows fixed: the place trigger ran on every correction; a failed audit insert read as a failed report; app/DB URL rules disagreed; ROLES.md; repeated class strings; the receipt block duplicated; `reportTarget` queried twice. Recorded, not built: per-listing revision history on `/admin/listings/[id]`; applying capability corrections (48/51); the receipt's "correction" wording for problem reports (owner copy call) |
 | Landed | By `but land t38-corrections --yes` after `but pull --check` |
@@ -1822,8 +1822,8 @@ Content: the follow-up recorded by tickets 45 and 38 (their "JS budget" rows): t
 
 | Field | Value |
 |---|---|
-| Commits | `ab64d68` (split); `9425c9a` (guard via the compiler, capability labels, ticket 74 hand-off); this records commit |
-| Checks (2026-11-09, Claude, Node 24.14.1) | On the final commit: `pnpm format:check`, `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0 (367 unit, the new guard 34); `pnpm test:integration` 0 (202); `pnpm test:db` PASS; `pnpm budget` 0; `pnpm secrets:scan` no leaks. Full e2e, 5.2 min, under a load average up to 49 from other workloads: 951 passed, 12 failed, 707 skipped, 4 did not run (`publishing`). The 12 fell in one burst of database connection and query timeouts in the server log (explore, filters, map, add-shop, chrome, capabilities, the admin sweep), at 1280 light, with one at 1440 light and one in Firefox. Rerun `--last-failed --no-deps --workers=1`: 16 passed (the 12 and the 4 `publishing` tests). The run on `ab64d68` before the fixes was 961 passed and 2 failed (a query timeout in the admin sweep and the phone-shell flick, both under load) |
+| Commits | `7f7ad93` (split); `6e4ef85` (guard via the compiler, capability labels, ticket 74 hand-off); this records commit |
+| Checks (2026-11-09, Claude, Node 24.14.1) | On the final commit: `pnpm format:check`, `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0 (367 unit, the new guard 34); `pnpm test:integration` 0 (202); `pnpm test:db` PASS; `pnpm budget` 0; `pnpm secrets:scan` no leaks. Full e2e, 5.2 min, under a load average up to 49 from other workloads: 951 passed, 12 failed, 707 skipped, 4 did not run (`publishing`). The 12 fell in one burst of database connection and query timeouts in the server log (explore, filters, map, add-shop, chrome, capabilities, the admin sweep), at 1280 light, with one at 1440 light and one in Firefox. Rerun `--last-failed --no-deps --workers=1`: 16 passed (the 12 and the 4 `publishing` tests). The run on `7f7ad93` before the fixes was 961 passed and 2 failed (a query timeout in the admin sweep and the phone-shell flick, both under load) |
 | JS budget (docs/06) | First-load JavaScript fell on every route: about 11 kB gzip on most (`/` 204.3 → 193.2 kB, `/login` 209.2 → 198.8, `/shops/[slug]` 207.5 → 196.7, `/explore` 218.0 → 208.9, `/design-system` 225.0 → 213.9). Each route's baseline is the smaller of its old one and its new size: 22 routes are lowered to the new size, so the tolerance now guards the smaller bundles. Nine keep their old, smaller baseline, because their size today still carries growth from earlier tickets within tolerance: `/`, `/_not-found`, `/about`, `/methodology`, `/auth/callback`, `/login`, `/add-shop`, `/press` and `/admin/mfa`. A re-baseline that raised them would absorb that growth (review finding) |
 | Review | One combined pass (a refactor with no ticket spec; the goal is the recorded follow-up). No critical or high. Fixed: the guard missed relative imports, re-exports and `import()` (medium; now resolved by the compiler, which found the capability-labels leak); `--update-all` raised nine baselines and absorbed earlier drift (medium; each route keeps the smaller of its old and new baseline). Recorded: the locale is now named in 18 client-side modules (ticket 74 hand-off); `/admin/mfa` ships all of `admin.json` and the report form all of `nominate.json` for one string (low, kept) |
 | Landed | By `but land messages-split --yes` after `but pull --check` |
@@ -1848,8 +1848,8 @@ Content: ticket 48 (`.scratch/atlas-v1/issues/48-owner-dashboard-reviewed-edits.
 
 | Field | Value |
 |---|---|
-| Commits | `52464fa` (build); `bb0e85d` (axe link names, test fixes, budget); `df69493` (review fixes, docs); this records commit |
-| Checks (2026-11-09, Claude, Node 24.14.1) | On `df69493`: `pnpm format:check`, `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0 (369 unit); `pnpm test:integration` 0 (214, the owner file 12); `pnpm test:db` PASS (67); `pnpm budget` 0; `pnpm secrets:scan` no leaks. Full e2e on `bb0e85d` (`pnpm test:e2e`, 6.7 min): 1000 passed, 707 skipped, 0 failed, with the `publishing` project. After the review fixes, on `df69493`, the affected specs on every project (`dashboard`, `admin` sweep, `report`, `sign-in`; `--no-deps`): 152 passed, 36 skipped by their project rules; the `publishing` project 5 of 5 |
+| Commits | `0ec21d1` (build); `0d52a4e` (axe link names, test fixes, budget); `4b8241b` (review fixes, docs); this records commit |
+| Checks (2026-11-09, Claude, Node 24.14.1) | On `4b8241b`: `pnpm format:check`, `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0 (369 unit); `pnpm test:integration` 0 (214, the owner file 12); `pnpm test:db` PASS (67); `pnpm budget` 0; `pnpm secrets:scan` no leaks. Full e2e on `0d52a4e` (`pnpm test:e2e`, 6.7 min): 1000 passed, 707 skipped, 0 failed, with the `publishing` project. After the review fixes, on `4b8241b`, the affected specs on every project (`dashboard`, `admin` sweep, `report`, `sign-in`; `--no-deps`): 152 passed, 36 skipped by their project rules; the `publishing` project 5 of 5 |
 | JS budget (docs/06) | Three new routes recorded with `--update`: `/dashboard/shops/[id]` 197.8 kB gzip (the proposal form, the one new client component), `/dashboard` and `/dashboard/forbidden` 194.0 kB. `/login` 199.6 kB (the "Your shops" link), within tolerance |
 | Review | Two axes, one pass. One high, fixed: a former owner's proposals outlived an ownership override. The new owner saw and replaced them under the old author, and an editor could approve them as the shop's permission. Now an owner sees and replaces only their own, and a proposal whose author no longer manages the listing answers "stale". Mediums fixed: one permission and source cover both contact details (D-042), so approving one could publish a detail the owner never gave, rewrite another source's provenance, or (in the first draft) delete the other; now the pair applies together or "needs both", and nothing is deleted. Lows fixed: two concurrent proposals could both be waiting (unique index); the permission was dated at approval (now when sent); the database's refusal of a value read as "try again"; a misleading refusal message; unused owner reads (claimed and decided dates, the slug; values stored without permission are no longer returned); rollback text; duplicated badge variants and contact checks; an untyped allowlist. Recorded: an owner cannot yet withdraw a contact detail (with FR-028's requests, 49); `/dashboard` itself answers a database outage with the error page, not 503 (the shop pages get 503 from Proxy); an action posted to another path is refused by the database, not by a 403 |
 | Landed | By `but land t48-owner-dashboard --yes` after `but pull --check` |
@@ -1884,8 +1884,8 @@ Content: ticket 55 (`.scratch/atlas-v1/issues/55-owner-share-kit.md`), the owner
 
 | Field | Value |
 |---|---|
-| Commits | `2683632` (build); `fce33bd` (layout, budget); `8975a46` (review fixes); this records commit |
-| Checks (2026-11-09, Claude, Node 24.14.1) | After the review fixes: `pnpm format:check`, `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0 (369 unit, the token hygiene rule included); `pnpm test:integration` for owners and reports 0 (28); `pnpm budget` 0. E2E for the share kit, dashboard, share images and share specs on every project (`--no-deps`): 87 passed, 9 skipped by their project rules. Full e2e on `fce33bd` (`pnpm test:e2e`, 5.1 min): 1022 passed, 0 failed. Since then: the grid's breakpoints, the shared link and owner preamble, copy and tests, all covered by the specs above |
+| Commits | `ffff8b3` (build); `4ad665d` (layout, budget); `81a8b65` (review fixes); this records commit |
+| Checks (2026-11-09, Claude, Node 24.14.1) | After the review fixes: `pnpm format:check`, `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0 (369 unit, the token hygiene rule included); `pnpm test:integration` for owners and reports 0 (28); `pnpm budget` 0. E2E for the share kit, dashboard, share images and share specs on every project (`--no-deps`): 87 passed, 9 skipped by their project rules. Full e2e on `4ad665d` (`pnpm test:e2e`, 5.1 min): 1022 passed, 0 failed. Since then: the grid's breakpoints, the shared link and owner preamble, copy and tests, all covered by the specs above |
 | JS budget (docs/06) | `/dashboard/shops/[id]/share` recorded with `--update` (195.1 kB gzip; no client code of its own) |
 | Review | Two axes, one pass. One high, fixed: `sm:` is not a brand breakpoint, so the "two columns" fix generated nothing and the token hygiene test would fail (my unit run came before that edit); now one column, two from md, three from xl. Medium fixed: the unpublished, signed-out and keyboard states were untested. Lows fixed: "yet" for a suppressed listing; the copy-failure toast's "select it below" (the link is now below and selectable); the beacon assertion counted other projects' exports (now this click's request body); the download link duplicated from the profile (shared `ShareImageLink`); a size label read three times; the copied owner-page preamble (`requireOwnerShop`); heading styles; terse names; COPY entries. Kept: `max-h-[60vh]` as on the admin social preview |
 | Landed | By `but land t55-share-kit --yes` after `but pull --check` |
@@ -1911,8 +1911,8 @@ Content: ticket 56 (`.scratch/atlas-v1/issues/56-prepta-owner-panel.md`), the ow
 
 | Field | Value |
 |---|---|
-| Commits | `12e6ea8` (build); the review fixes and records commit |
-| Checks (2026-11-09, Claude, Node 24.14.1) | After the review fixes: `pnpm format:check`, `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0 (374 unit, the S8 gate 4). Full e2e on `12e6ea8` (`pnpm test:e2e`, 8.6 min, load average up to 49 from other workloads): 1027 passed, 1 failed, 5 did not run (`publishing`). The failure was the admin width sweep's 300 s timeout; its cleanup then met a closed pool, and its own rows from that run (2 reports on D2, 4 accounts, 2 nominations) were deleted by hand. Rerun with `--no-deps --workers=1` at a load of about 8: the sweep and the new placement spec passed, and the `publishing` project 5 of 5. `pnpm budget` 0 |
+| Commits | `97b8e3f` (build); the review fixes and records commit |
+| Checks (2026-11-09, Claude, Node 24.14.1) | After the review fixes: `pnpm format:check`, `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0 (374 unit, the S8 gate 4). Full e2e on `97b8e3f` (`pnpm test:e2e`, 8.6 min, load average up to 49 from other workloads): 1027 passed, 1 failed, 5 did not run (`publishing`). The failure was the admin width sweep's 300 s timeout; its cleanup then met a closed pool, and its own rows from that run (2 reports on D2, 4 accounts, 2 nominations) were deleted by hand. Rerun with `--no-deps --workers=1` at a load of about 8: the sweep and the new placement spec passed, and the `publishing` project 5 of 5. `pnpm budget` 0 |
 | JS budget | No route changed beyond tolerance; the panel is server-rendered |
 | Review | Two axes, one pass, no critical or high. Medium fixed: a malformed claim file broke the owner page (now hidden and logged). Low fixed: a literal byte-order mark in the parser's regex (the escape is back); the link's colour (`text-link`); the duplicated file reader and type aliases (`readApprovedText`, `ApprovedText`, `PreptaResource`); the misleading `PREPTA_UTM` comment; the map step of the placement test could pass without testing (it now checks every same-origin data response Explore loads); docs/04's listener list. Recorded for the owner (D-050): the claim text, the URL (D-008), whether the panel should link to a separate preflight page, and the `owner-panel` campaign. Recorded gap: the panel's present state is verified by a server-render unit test, not a page-level axe pass, until a build has the URL and the approved claim; approval is not bound to the text (as for place intros) |
 | Landed | By `but land t56-prepta-panel --yes` after `but pull --check` |
@@ -1937,8 +1937,8 @@ Content: ticket 49 (`.scratch/atlas-v1/issues/49-unclaim-delete-disputes.md`), t
 
 | Field | Value |
 |---|---|
-| Commits | `99ac5a1` (build); `4c0c2b7` (review fixes, docs); `d0fd62f` (owner_shops and fieldless requests); this records commit |
-| Checks (2026-11-09, Claude, Node 24.14.1) | On `d0fd62f`: `pnpm format:check`, `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0 (374 unit); `pnpm test:integration` 0 (222, the unclaim file 8); `pnpm test:db` PASS; full e2e (`pnpm test:e2e`, 4.4 min) 1034 passed, 707 skipped, 0 failed, with the `publishing` project; `pnpm budget` 0. The build commit's full run was 1034 passed and 0 failed too |
+| Commits | `49b1ac9` (build); `4d28dc8` (review fixes, docs); `09e78ad` (owner_shops and fieldless requests); this records commit |
+| Checks (2026-11-09, Claude, Node 24.14.1) | On `09e78ad`: `pnpm format:check`, `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0 (374 unit); `pnpm test:integration` 0 (222, the unclaim file 8); `pnpm test:db` PASS; full e2e (`pnpm test:e2e`, 4.4 min) 1034 passed, 707 skipped, 0 failed, with the `publishing` project; `pnpm budget` 0. The build commit's full run was 1034 passed and 0 failed too |
 | JS budget | No route beyond tolerance; the new controls are server-rendered (the confirmation is the existing `ConfirmSubmit`) |
 | Review | Two axes, one pass, no critical or high. Mediums fixed: a transfer was impossible in a real dispute (a claimed listing takes no claims), so `transfer_ownership` gives it to an account by its address; an owner's removal request was anonymous (now marked as theirs); a lock-order deadlock between stepping back and an editor's decision (every release locks the listing first, which also stops two releases leaving the label with no owner); the reason, emailed to the former owner, was labelled staff-only; the claimant's page said "gave the listing to another account" after any ending. Lows fixed: a step back that released nothing still audited; a former owner's waiting proposals could apply after a return (closed now); the confirmation promised a claim that may be unavailable; the shared component's doc reference; the result type (a union, no `!`); mail template names. Found by e2e: `owner_shops` failed on a waiting request with no field (null key) |
 | Landed | By `but land t49-unclaim-disputes --yes` after `but pull --check` |
@@ -1965,8 +1965,8 @@ Content: ticket 47 (`.scratch/atlas-v1/issues/47-removal-privacy-requests.md`), 
 
 | Field | Value |
 |---|---|
-| Commits | `56d28c4` (build); `222fed0` (footer link in COPY §4); `60e6811` (review fixes); `fdda83e` (tests, budget, docs); this records commit |
-| Checks (2026-11-09, Claude, Node 24.14.1) | On `fdda83e`: `pnpm format:check`, `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0 (374 unit); `pnpm test:integration` 0 (230, the removal file 8); `pnpm test:db` PASS; `pnpm budget` 0 (`/removal` recorded with `--update`, 194.0 kB). Full e2e (`pnpm test:e2e`, 7.0 min, load average up to 74 from other workloads): 1045 passed, 5 failed, 7 did not run. The 5 were timeouts under load, none in this lane's code: the admin MFA journey (whose cleanup then met a closed pool; its one leftover account was deleted by hand), map-select K-11 (streamed lines), two map-abort waits and a sign-in journey. Rerun at a load of about 13, `--last-failed --no-deps --workers=1`: 12 passed (the 5 and the 7 `publishing` tests), then `publishing` alone 7 of 7. The build commit's run had 1048 passed and 2 Firefox timeouts |
+| Commits | `934076a` (build); `b003cca` (footer link in COPY §4); `3673153` (review fixes); `3811905` (tests, budget, docs); this records commit |
+| Checks (2026-11-09, Claude, Node 24.14.1) | On `3811905`: `pnpm format:check`, `pnpm typecheck`, `pnpm lint` 0; `pnpm test` 0 (374 unit); `pnpm test:integration` 0 (230, the removal file 8); `pnpm test:db` PASS; `pnpm budget` 0 (`/removal` recorded with `--update`, 194.0 kB). Full e2e (`pnpm test:e2e`, 7.0 min, load average up to 74 from other workloads): 1045 passed, 5 failed, 7 did not run. The 5 were timeouts under load, none in this lane's code: the admin MFA journey (whose cleanup then met a closed pool; its one leftover account was deleted by hand), map-select K-11 (streamed lines), two map-abort waits and a sign-in journey. Rerun at a load of about 13, `--last-failed --no-deps --workers=1`: 12 passed (the 5 and the 7 `publishing` tests), then `publishing` alone 7 of 7. The build commit's run had 1048 passed and 2 Firefox timeouts |
 | Review | Two axes, one pass. One high, found by both, fixed: rejecting a request could re-publish a listing that something else had hidden. A "conflict" hide was recorded, and the action restored on rejection. Now hiding and the decision's hide or restore happen in the database, in one transaction each, and restore only what the request hid. Mediums fixed: the decision and the listing change were not atomic, and the change's outcome was ignored; the shop came from a form field; a failed notice could not be resent; the owner's removal request was not a removal request; the restore and approve-without-hide branches were untested (both are now integration tests). Lows fixed: decided removals sorted above newer decisions; the 7-day target was not shown; a dead "wants notice" column; stale copy (the page title, the queue lede, the details label, the action comment); the kind list in four places; only removal requests may hold an address (a table check); the address purge handed to 61 |
 | Landed | By `but land t47-removal-privacy --yes` after `but pull --check` |
 
@@ -2006,7 +2006,7 @@ Content: ticket 12 (`.scratch/atlas-v1/issues/12-text-search-ranking.md`), disco
 
 | Field | Value |
 |---|---|
-| Commits | `540ffa4` (build); `66ceb59` (bundle, cursor test); review fixes; this records commit |
+| Commits | `93ee44d` (build); `9846165` (bundle, cursor test); review fixes; this records commit |
 | Checks (2026-11-09, Claude, Node 24.14.1) | After the review fixes: `pnpm typecheck`, `pnpm lint`, `pnpm format:check` 0; `pnpm test` 0 (386 unit); `pnpm test:integration` 0 (238, 25 files); `pnpm test:db` PASS (67); `pnpm budget` 0 (`/explore` 209.9 kB against 208.9, limit 229.8; the first attempt put the parser in the shared bundle, +0.4 kB on every route, fixed). E2E subset (explore, api, pages, filters, editorial) on every project: 230 passed, 184 skipped by project rules, 0 failed; the first run's one failure was ticket 15's hand-made cursor in the old five-key format, updated. The full suite runs once for the wave (see STATUS). |
 | Review | Two axes, parallel. No critical or high. Mediums fixed: the API read `q=Ghent` as name text while Explore read it as the place (one `readText` now); no timing evidence (search-scale.md); the word-start tier changed a trust-critical rule without a decision record (D-056, FR-011 note); duplicated suggestion markup (one component). Lows fixed: spaces collapsed on the page only; the 0022 header overstated what the app rejects; `name_key` named like a column (`fold_text`); the text folded per row (once per search now); the empty state's body spoke of filters; the beacon's context left the text out; no test of an exact alias or of place aliases through `q`; the methodology e2e did not check the new step; the methodology example would go stale with ticket 19. Not changed (judgement): the text test stays in three functions rather than in `listing_matches`, whose signature takes a shop id; two order booleans instead of one argument. |
 | Landed | By `but land t12-text-search --yes` after `but pull --check` |
@@ -2241,10 +2241,10 @@ Content: ticket 37 (FR-022, FR-020, FR-049; TEST-SEAMS S2): migration 0028 (`dup
 
 | Field | Value |
 |---|---|
-| Commits | `943682e` (build), `8c2320e` (review fixes), `e16f7a9` (evidence) |
+| Commits | `196c9d7` (build), `00adf79` (review fixes), `18c4cbb` (evidence) |
 | Checks (2026-11-10, Claude, Node 24.14.1, on the workspace with lane t19 applied) | `pnpm typecheck`, `pnpm lint`, `pnpm format:check` 0; `pnpm test` 418 passed, 1 failed in lane t19's file (fixed there, then 28/28); `pnpm test:integration` 278 passed; `tests/integration/duplicates.test.ts` 9 passed after the review fixes; `pnpm test:db` PASS; e2e add-shop and admin (with explore, filters, design-system, api, unified-search) at 1440 light, 390 light, 360 dark plus the WebKit and Firefox journeys: 131 passed, 51 skipped (projects without `@journey`), 1 failed (lane t19's WebKit journey, not this lane's); `pnpm secrets:scan` no leaks, **run right after landing, not before** (259 commits scanned) |
 | Review | Two axes, no critical or high. Mediums fixed: dotted legal forms ("B.V.") missed; the nomination's candidates untested and the editor's row checked only by its heading. Proximity on the editor's page is written down as a limit (a nomination has no point or postal code). Lows fixed: volatility, one end-anchored legal-form list, shared hosts at any subdomain, user parts in hosts, the hint's name match in the same place, the step-up redirect, stale comments, the SSRF hand-off to ticket 64; the per-call scan carries a `ponytail:` note for ticket 52. |
-| Landed | By `but land t37-duplicates --yes` after `but pull --check` (up to date); main `e16f7a9` |
+| Landed | By `but land t37-duplicates --yes` after `but pull --check` (up to date); main `18c4cbb` |
 
 ## t19-unified-search
 
@@ -2252,10 +2252,10 @@ Content: ticket 19 (FR-006 AM-16, FR-037; TEST-SEAMS S1): one search box reads a
 
 | Field | Value |
 |---|---|
-| Commits | `b8f63c6`, `7f48f9d`, `cc372be` (build), `36c6d32` (review fixes), `d56f105` (hydration), `1266e59` (re-review fixes) |
+| Commits | `e8b19e6`, `d73072a`, `30d5ae9` (build), `8919655` (review fixes), `0ee82a6` (hydration), `3cd04ce` (re-review fixes) |
 | Checks (2026-11-10, Claude, Node 24.14.1) | `pnpm typecheck`, `pnpm lint`, `pnpm format:check` 0; `pnpm test` 419 passed; `pnpm test:integration` 281 passed; `pnpm test:db` PASS; `pnpm secrets:scan` no leaks (before landing); e2e unified-search, explore, filters, design-system, seo and pages at 1440 light and dark, 390 light, 360 dark plus the WebKit and Firefox journeys: 147 passed, 66 skipped (once-per-run and journey-only tests), 3 failed in a new test step that did not wait for suggestions (the test fixed, then unified-search 12 passed, 4 skipped, on 1440, 390, WebKit and Firefox). Not run for this lane: 768 and 1280 wide (the wave's full regression) |
 | Review | Two axes, twice. Round 1, three highs fixed: long text read without a cap (CPU); a 101-character `q` naming a place answered 200, not 400; `aria-expanded` always true (cmdk). Its mediums fixed (name match lost on Clear all, words consumed wrongly, suggestions dropping the place, keyboard, label and empty state, aliases no longer stored for D-059, Q6 not documented, acceptance tests without explicit activation). Round 2: the highs confirmed fixed, no critical or high; its mediums fixed (the Search button inside cmdk's keys, joining words next to a read part, a stuck loading state, the chips departure recorded as D-060). |
-| Landed | By `but land t19-unified-search --yes` after `but pull --check`; main `1266e59` |
+| Landed | By `but land t19-unified-search --yes` after `but pull --check`; main `3cd04ce` |
 | Open | D-060 waits for the owner; NL/FR aliases and the screen-print and risograph searches wait for Q6, Q5 and D-035 approvals (no alias is reviewed, no definition approved) |
 
 ## t31-renames-merges
@@ -2264,10 +2264,10 @@ Content: ticket 31 (FR-019, FR-035; TEST-SEAMS S6 D16 and D20, S2 merge): migrat
 
 | Field | Value |
 |---|---|
-| Commits | `f9656b3` (build), `b8546cf` (review fixes), `f002f2e` (re-review fixes), `1a2cb28` (test cleanup), `16db23b` (status) |
+| Commits | `ccde325` (build), `95198ec` (review fixes), `30fe712` (re-review fixes), `63c79ae` (test cleanup), `ecb83b8` (status) |
 | Checks (2026-11-10, Claude, Node 24.14.1, workspace with lane t51's work in progress applied) | `pnpm typecheck`, `pnpm lint`, `pnpm format:check` 0; `pnpm test` 423 passed; `pnpm test:integration` 306 passed (one run first failed on a listing my own earlier failed run had left behind; deleted, the test fixed to keep its prefix); `pnpm test:db` PASS; 0030 applied from the file in a rolled-back transaction; `pnpm secrets:scan` no leaks; e2e: listing-history, admin, profile, seo, api at 1440 light and dark, 390 light, 360 dark, 768 light plus WebKit and Firefox journeys 61 passed (before the review fixes); after them, single worker: listing-history, admin, publishing and removal journeys 12 passed, 1 failed (admin: the proxy's 503 when a staff-session query timed out, load average about 11), the admin spec rerun alone 3 passed; the publishing project 10 passed (before the fixes). Two earlier runs failed on database timeouts during the build and the publishing journeys (`Query read timeout`), not on assertions. Not run for this lane: 1280 wide and the full e2e suite (the wave's full regression) |
 | Review | Two axes, twice. Round 1: one high fixed (a merged duplicate of a suppressed listing answered 410, telling it apart from an unknown slug: it now answers as its canonical listing); mediums fixed (merge chains, removal requests on closed listings, restore republishing a closed shop, the approved 410 copy, cached 308s, a loopback fetch, session grants the curator did not need). Round 2: no critical or high; its medium fixed (a closed listing suppressed since could be kept in a merge) and most lows. |
-| Landed | By `but land t31-renames-merges --yes` after `but pull --check`; main `16db23b` |
+| Landed | By `but land t31-renames-merges --yes` after `but pull --check`; main `ecb83b8` |
 | Open | D-061 waits for the owner |
 
 ## t51-owner-capabilities
@@ -2276,10 +2276,10 @@ Content: ticket 51 (FR-026, FR-029, FR-015; spec §8 scenario 6; D-016): migrati
 
 | Field | Value |
 |---|---|
-| Commits | `6347886` (build), `da21e9a` (review fixes), `5b78d3f` (re-review fixes), `fb50e01` (evidence) |
+| Commits | `5dec07c` (build), `106fefd` (review fixes), `b9419c7` (re-review fixes), `96e0f90` (evidence) |
 | Checks (2026-11-10, Claude, Node 24.14.1) | `pnpm check` 0 (423 unit, contrast); `pnpm test:integration` 311 passed; `pnpm test:db` PASS; 0031 applied from the file in a rolled-back transaction; `pnpm secrets:scan` no leaks (before landing); e2e capability journey, owner journey, dashboard, admin and profile at 1440 light and 390 dark plus the publishing project: 22 passed, 3 skipped (once-per-run tests), 0 failed. Earlier runs failed on two test bugs (the journey did not sign the owner out; the dashboard counted four review notes, now five), fixed. Not run for this lane: the other widths (the wave's full regression) |
 | Review | Two axes, twice. Round 1: one high fixed (an ex-owner's pending update could be approved), mediums fixed (a replaced update kept its id; a check did not name the provision seen; checks stayed behind on a merged duplicate; the personal-data export missed the updates). Round 2: no critical or high; its medium fixed (an ended ownership left the update pending) and its lows. |
-| Landed | By `but land t51-owner-capabilities --yes` after `but pull --check`; main `fb50e01` |
+| Landed | By `but land t51-owner-capabilities --yes` after `but pull --check`; main `96e0f90` |
 
 ## t31-profile-404-test
 
@@ -2287,10 +2287,10 @@ Content: two ticket 31 follow-ups the wave's full regression found: `tests/e2e/s
 
 | Field | Value |
 |---|---|
-| Commits | `c56c9d5` (test), `8f32e3b` (budget baseline) |
-| Checks (2026-11-10, Claude, Node 24.14.1) | The full e2e suite on main `dc3bbab` plus this lane: 1200 passed, 0 failed, 833 skipped (once-per-run and journey-only guards); `pnpm budget` 0 after the baseline (41 routes); `pnpm secrets:scan` no leaks (272 commits) |
+| Commits | `b5f2456` (test), `8d0e115` (budget baseline) |
+| Checks (2026-11-10, Claude, Node 24.14.1) | The full e2e suite on main `41fc7e8` plus this lane: 1200 passed, 0 failed, 833 skipped (once-per-run and journey-only guards); `pnpm budget` 0 after the baseline (41 routes); `pnpm secrets:scan` no leaks (272 commits) |
 | Review | One reviewer: correct, no weakening (FR-019's identical-404 rule covers suppressed and unknown slugs, which stay; D16 and D20 keep their own tests). Two lows noted: never-published closed or merged listings are tested at resolver level only; the comment's first line is qualified by its second. |
-| Landed | By `but land t31-profile-404-test --yes` after `but pull --check`; main `8f32e3b` |
+| Landed | By `but land t31-profile-404-test --yes` after `but pull --check`; main `8d0e115` |
 
 ## alias-activation
 
@@ -2298,10 +2298,10 @@ Content: ticket 03's Q6 follow-up (owner ruling 2026-11-10, D-062): NL and FR al
 
 | Field | Value |
 |---|---|
-| Commits | `4d9746f` (build), `48be6bc` (review fixes), `6c178ca` (re-review lows) |
+| Commits | `9fad49c` (build), `f8df26f` (review fixes), `aec9801` (re-review lows) |
 | Checks (2026-11-10, Claude, Node 25.9: the shell's default, outside the supported ^22.12 or ^24) | `pnpm check` 0; `tests/integration/taxonomy-sync.test.ts` and `unified-search.test.ts` 22 passed; unit facet and query tests 47 passed; `pnpm test:db` PASS (67); 0033 applied from the file in a rolled-back transaction; `pnpm secrets:scan` no leaks (286 commits), run after landing |
 | Review | Two axes, twice. Round 1: two highs fixed (nested lists were accepted; a sign-off without lists covered aliases added later), mediums and lows fixed (rollback note, the subset constraint, empty and repeated lists, the duplicated check). Round 2: no critical, high or medium; its lows fixed (a malformed review no longer throws; reviews count per language; a direct write outside the aliases is refused, tested). |
-| Landed | By `but land alias-activation --yes` after `but pull --check`; main `6c178ca` |
+| Landed | By `but land alias-activation --yes` after `but pull --check`; main `aec9801` |
 
 ## taxonomy-rulings-1110
 
@@ -2309,10 +2309,10 @@ Content: the owner's rulings of 2026-11-10 (D-062, Q1–Q6; D-060 and D-061 appr
 
 | Field | Value |
 |---|---|
-| Commits | `b6a0142` (build), `41c0205` (review fixes), `9cd0684`, `8a84e6d` (re-review fixes), `921fdc7` (docs follow the per-alias activation) |
+| Commits | `536f830` (build), `b621b76` (review fixes), `a7acee9`, `10d672f` (re-review fixes), `9368a57` (docs follow the per-alias activation) |
 | Checks (2026-11-10, Claude, Node 25.9: the shell's default, outside the supported ^22.12 or ^24) | `pnpm check` 0; unit query tests; `tests/integration/taxonomy-sync.test.ts` passed; e2e `unified-search.spec.ts` and `capabilities.spec.ts` at every width, light and dark, plus WebKit and Firefox journeys: one run failed only on the suggestions journey's race (typing before the `?q=` page's new box), fixed in lane t90-results-first and rerun green (28 passed); `pnpm secrets:scan` no leaks, run after landing |
-| Review | Two axes, twice; the approval document checked by script against the files (one wording per term). Round 2's fixes are in `8a84e6d`. |
-| Landed | By `but land taxonomy-rulings-1110 --yes` after `but pull --check`; main `921fdc7` |
+| Review | Two axes, twice; the approval document checked by script against the files (one wording per term). Round 2's fixes are in `10d672f`. |
+| Landed | By `but land taxonomy-rulings-1110 --yes` after `but pull --check`; main `9368a57` |
 | Open | Every definition waits for the owner's approval (the approval document); NL/FR aliases wait for a native reviewer; ticket 03 stays open |
 
 ## t90-results-first
@@ -2321,10 +2321,10 @@ Content: ticket 90 (FR-005, D-025): once a place, text or filter search is activ
 
 | Field | Value |
 |---|---|
-| Commits | `4dbcba8` (build), `86f5a29` (review fixes), `700d57f` (re-review fix), `311eaac` (journey wait) |
+| Commits | `0289233` (build), `71df531` (review fixes), `6b5b654` (re-review fix), `8a8b709` (journey wait) |
 | Checks (2026-11-10, Claude, Node 25.9: the shell's default, outside the supported ^22.12 or ^24) | `pnpm check` 0; e2e `results-first`, `explore`, `unified-search`, `capabilities` at 360/390/768/1280/1440 light and dark plus WebKit and Firefox journeys: 173 passed with 2 failures (the suggestions race, then fixed), then `unified-search` + `results-first` 50 passed, then `unified-search` 28 passed, exit 0; `pnpm test:db` PASS (67, with 0032's row); `pnpm secrets:scan` no leaks, run after landing |
 | Review | Two axes, three rounds. Round 1: one high fixed (the plate's crop could cut the mark off) and the lows (vacuous assertions, `mapFrame`, a view in "search active", the Firefox skip, a cursor page's lookup). Round 2: one high fixed (the sort note had moved after the cards, against COPY §5; it is back in the header). Round 3: no critical or high; its low fixed (the journey waits for each page by its count on every engine). |
-| Landed | By `but land t90-results-first --yes` after `but pull --check`; main `311eaac` |
+| Landed | By `but land t90-results-first --yes` after `but pull --check`; main `8a8b709` |
 | Open | Claude read "a map view" out of "search active" (recorded in the ticket, for the owner); COPY §5's phone ⓘ "How results are sorted" is not in ticket 28's shell yet |
 
 ## t52-import-preview
@@ -2333,10 +2333,10 @@ Content: ticket 52 (FR-036, FR-054.3, FR-022, D-052, D-059; TEST-SEAMS S10): `/a
 
 | Field | Value |
 |---|---|
-| Commits | `769980a` (build), `d0187c6` (review fixes), `fc40249` (re-review fixes) |
-| Checks (2026-11-10, Claude, Node 24.14.1) | Full e2e on main `311eaac` plus this lane at `d0187c6`: 1211 passed, 1 failed (this lane's own count, moved by parallel specs), 870 skipped, 11 not run behind it (the publishing project). On `fc40249` (the re-review fixes, `/admin/imports` only): `imports.spec.ts` at every width passed; the publishing project with `--no-deps` 11 passed; `pnpm check` 0 (438 unit, contrast); `pnpm test:integration` 318 passed (33 files); `pnpm test:db` PASS (67); `pnpm budget` 0 after recording `/admin/imports` (214.5 kB gzip, a new route); `pnpm secrets:scan` no leaks (289 commits); `pnpm audit:deps` 0 (one low, one moderate, unchanged). 0034 applied from the file after its undo; the batch at 5,000 rows against 5,000 extra listings: 257 ms (`docs/review/evidence/52-import/batch-scale.md`) |
+| Commits | `12934e6` (build), `733081f` (review fixes), `69f99c7` (re-review fixes) |
+| Checks (2026-11-10, Claude, Node 24.14.1) | Full e2e on main `8a8b709` plus this lane at `733081f`: 1211 passed, 1 failed (this lane's own count, moved by parallel specs), 870 skipped, 11 not run behind it (the publishing project). On `69f99c7` (the re-review fixes, `/admin/imports` only): `imports.spec.ts` at every width passed; the publishing project with `--no-deps` 11 passed; `pnpm check` 0 (438 unit, contrast); `pnpm test:integration` 318 passed (33 files); `pnpm test:db` PASS (67); `pnpm budget` 0 after recording `/admin/imports` (214.5 kB gzip, a new route); `pnpm secrets:scan` no leaks (289 commits); `pnpm audit:deps` 0 (one low, one moderate, unchanged). 0034 applied from the file after its undo; the batch at 5,000 rows against 5,000 extra listings: 257 ms (`docs/review/evidence/52-import/batch-scale.md`) |
 | Review | Two axes, twice. Round 1: one high fixed (one `duplicate_candidates` call per row would not fit the 2-second statement limit; now set-based, with parity tests against `duplicate_candidates` and a shop write); mediums fixed (formula payloads with a sign before a digit, a column cap, zod for the form, the shared FormField, every mapped value shown, the file's SHA-256 for 57); lows fixed. Round 2: no critical or high; its medium fixed (a file of blank lines threw) and lows. Kept: the postal-code and point rules repeat `check_shop_place`, guarded by the parity test. |
-| Landed | By `but land t52-import-preview --yes` after `but pull --check`; main `fc40249` |
+| Landed | By `but land t52-import-preview --yes` after `but pull --check`; main `69f99c7` |
 | Open | Ticket 57's decisions in its hand-off: duplicates per row, imported contact details (D-042) |
 
 ## records-1110-wave2
@@ -2345,10 +2345,10 @@ Content: LANE-LOG for alias-activation, taxonomy-rulings-1110, t90-results-first
 
 | Field | Value |
 |---|---|
-| Commits | `901b411`, `14cd5cb` (records), `0d50bdf` (review fixes) |
+| Commits | `25996ab`, `cf37fcb` (records), `239dae4` (review fixes) |
 | Checks (2026-11-10, Claude, Node 25.9) | `python3 docs/review/tools/check-tickets.py` passes (94 tickets then; 54 MUST FRs covered by P0); `prettier --check` on the files 0 |
 | Review | One reviewer for accuracy against the repository: no high; mediums fixed (each run names the tree it ran on; the CLI login covers tile steps 1 and 4–7 only); lows fixed (next P0 split into ready now and after blockers; the copy list counted as rows; the sort note's draft variants named; an erased value inside a description tested in lane t57). SHAs, migrations, P0 counts, code claims and the copy document's approved rows checked. |
-| Landed | By `but land records-1110-wave2 --yes` after `but pull --check`; main `0d50bdf` |
+| Landed | By `but land records-1110-wave2 --yes` after `but pull --check`; main `239dae4` |
 
 ## e2e-suggest-refill
 
@@ -2356,10 +2356,10 @@ Content: the suggestions journey (`tests/e2e/unified-search.spec.ts`) clears the
 
 | Field | Value |
 |---|---|
-| Commits | `252e3a4` (fix), `22a044c` (comment) |
+| Commits | `0994849` (fix), `1087697` (comment) |
 | Checks (2026-11-10, Claude, Node 24.14.1) | `unified-search.spec.ts` on 1440x900-light, webkit-iphone-13 and firefox-1280x800: 10 passed |
 | Review | One reviewer: sound, no weakening (Enter alone and the Search button still tested); its note on the mechanism fixed in the comment. |
-| Landed | By `but land e2e-suggest-refill --yes` after `but pull --check`; main `22a044c` |
+| Landed | By `but land e2e-suggest-refill --yes` after `but pull --check`; main `1087697` |
 
 ## t57-import-apply
 
@@ -2367,10 +2367,10 @@ Content: ticket 57 (FR-036, FR-022, D-052, D-059, D-042): approving a checked CS
 
 | Field | Value |
 |---|---|
-| Commits | `cbc63d3` (build), `483ed6a` (review fixes), `1e1a3a8` (re-review fixes) |
-| Checks (2026-11-10, Claude, Node 24.14.1) | A full e2e run on the first build (main `0d50bdf` plus this lane at `cbc63d3`): 1211 passed, 1 failed (the suggestions journey, fixed in lane e2e-suggest-refill), 870 skipped, 1 not run behind it (this lane's journey; a file filter limited the publishing project to it, while the width projects ran in full as its dependencies). After round 1: `pnpm check` 0; `pnpm test:integration` 324 passed (34 files); the dry run and admin pages at 1440 passed. On the final tree: the import tests 13 passed; `pnpm test:db` PASS; the journey in the publishing project at every width, light and dark, passed; `pnpm check` 0; `pnpm secrets:scan` no leaks (296 commits). Batch size: `docs/review/evidence/57-import/batch-scale.md` (apply 5,000 new rows 0.8 s idle, 1.8–2.1 s under load; rollback of 5,000 drafts 2.4 s under load) |
+| Commits | `8b84530` (build), `4e10bb1` (review fixes), `27e64aa` (re-review fixes) |
+| Checks (2026-11-10, Claude, Node 24.14.1) | A full e2e run on the first build (main `239dae4` plus this lane at `8b84530`): 1211 passed, 1 failed (the suggestions journey, fixed in lane e2e-suggest-refill), 870 skipped, 1 not run behind it (this lane's journey; a file filter limited the publishing project to it, while the width projects ran in full as its dependencies). After round 1: `pnpm check` 0; `pnpm test:integration` 324 passed (34 files); the dry run and admin pages at 1440 passed. On the final tree: the import tests 13 passed; `pnpm test:db` PASS; the journey in the publishing project at every width, light and dark, passed; `pnpm check` 0; `pnpm secrets:scan` no leaks (296 commits). Batch size: `docs/review/evidence/57-import/batch-scale.md` (apply 5,000 new rows 0.8 s idle, 1.8–2.1 s under load; rollback of 5,000 drafts 2.4 s under load) |
 | Review | Two axes, twice. Round 1: two highs fixed (publishing bumps `updated_at`, so a rollback never suppressed a published listing, and the test had faked the publish; a quadratic jsonb append put 5,000 rows over the time limit); mediums fixed (the rollback policy pinned to suppression, error states without a preview, the deletion recorded as ADR-0010 and D-063, apply-side tests for erased values and town-only points, the slug loop's subtransactions, missing foreign-key indexes). Round 2: no critical or high; lows fixed; the standards medium (duplicates within one file) became ticket 95, P0, before gate 68. |
-| Landed | By `but land t57-import-apply --yes` after `but pull --check`; main `1e1a3a8` |
+| Landed | By `but land t57-import-apply --yes` after `but pull --check`; main `27e64aa` |
 | Open | D-063 (deleting never-public drafts) and the hidden imported contact details (D-042) for the owner; ticket 95 |
 
 ## t23-landing
@@ -2379,10 +2379,10 @@ Content: ticket 23 (FR-001, FR-003, FR-030; COPY §3; D-025): the landing replac
 
 | Field | Value |
 |---|---|
-| Commits | `e29e23b` (build), `4d64933` (review fixes), `4f0ab4e` (re-review fixes) |
+| Commits | `aa7916c` (build), `6204fbe` (review fixes), `e905bca` (re-review fixes) |
 | Checks (2026-11-12/13, Claude, Node 24.14.1) | Targeted e2e on the working tree: `landing`, `chrome`, `explore`, `design-system`, legal, press, add-shop, sign-in and removal specs at every width, 484 passed, 0 failed, 118 skipped (once-per-run guards); after the review fixes `landing`, `explore`, `places`, `map-results` and `phone-shell` at every width, 260 passed, 0 failed, 276 skipped. `pnpm check` 0; `pnpm budget` 0 after recording "/" at 216,017 bytes (was 191,986: the landing now loads the map leaf, dynamically, as Explore does). The full e2e runs: `docs/STATUS.md` |
 | Review | Two axes, twice. Round 1: the hero clipped the search's suggestions (high, fixed: the size container wraps the eyebrow and headline only, and an e2e checks nothing covers a suggestion); mediums fixed (the headline size a brand utility, `t-h1-fit`; chips, places and count rendered with the page, tested without JavaScript; one shared `MapSlot` for the map's loading and failure states; one chip base; "In this view" from 1280 px; "Explore the map" covering no marker; the "How the atlas works" band); lows fixed (`placePath`, spoken counts, the count line unit-tested). Round 2 fixes: "In this view" counts a city-level shop as Explore does (D-028) and shows the demo label and Show all; Belgium framed from 1024 px; process counts cover Belgium, as the count line; no open critical or high |
-| Landed | By `but land t23-landing --yes` after `but pull --check`; main `4f0ab4e` |
+| Landed | By `but land t23-landing --yes` after `but pull --check`; main `e905bca` |
 
 ## e2e-activity-isolation
 
@@ -2390,10 +2390,10 @@ Content: the admin activity test (`tests/e2e/admin.spec.ts`, ticket 44) empties 
 
 | Field | Value |
 |---|---|
-| Commits | `ebbde6f` (two days), `3dc2fda` (every day read back, exact match) |
+| Commits | `0a416a7` (two days), `6ab0ea1` (every day read back, exact match) |
 | Checks (2026-11-13, Claude, Node 24.14.1) | `admin.spec.ts` and `claims.spec.ts` on 1440x900-light: 6 passed; `pnpm lint`, `pnpm typecheck`, `pnpm test` (445) 0 on the workspace |
-| Review | One reviewer: the first commit cleared only the two seeded days while the week-before total sums days 7 to 13 (high, fixed in `3dc2fda`; `/7 days before: 5$/` no longer passes for 52). The test only touches the local stack's synthetic counts |
-| Landed | By `but land e2e-activity-isolation --yes` after `but pull --check`; main `3dc2fda` |
+| Review | One reviewer: the first commit cleared only the two seeded days while the week-before total sums days 7 to 13 (high, fixed in `6ab0ea1`; `/7 days before: 5$/` no longer passes for 52). The test only touches the local stack's synthetic counts |
+| Landed | By `but land e2e-activity-isolation --yes` after `but pull --check`; main `6ab0ea1` |
 
 ## t95-import-decisions
 
@@ -2401,10 +2401,10 @@ Content: ticket 95 (FR-036, FR-022; the owner's rulings of 2026-11-12: D-063, D-
 
 | Field | Value |
 |---|---|
-| Commits | `aecb801` (build), `e9a05ce` (review fixes), `f6f302e` (re-review fixes); migration 0036 |
+| Commits | `a0b44f5` (build), `3348615` (review fixes), `7aa2757` (re-review fixes); migration 0036 |
 | Checks (2026-11-13, Claude, Node 24.14.1) | `tests/integration/import-*.test.ts` 20 passed; `imports.spec.ts` (1440x900-light) and `imports-publishing.spec.ts` (publishing, `--no-deps`) passed on the final tree, with `claims.spec.ts`: 5 passed; `pnpm lint`, `pnpm typecheck` 0; `pnpm test` 447 passed; `pnpm test:db` with 0036: the new contact-column check passed, and the three allowlist checks listed only migration 0037's grants (uncommitted then; lane t50-media regenerates them, PASS 68). Scale: `docs/review/evidence/95-import/file-matches-scale.md` (5,000 rows sharing one website 116 ms; the remaining one-point ceiling recorded). 0035's rollback-record rewrite checked by hand in a rolled-back transaction |
 | Review | Two axes, then a re-review. Spec: no critical or high. Standards: two highs fixed (the decisions as two fields per row could pass the 1 MB action limit, now one compact field with 16-hex `seen`; 0035's rollback records would break the batch list, now rewritten to ids); mediums fixed (the file-matches function staff only and capped, a window for shared keys; the rollback locks its listings before reading; an explicit skip honoured; `staff_import_batches` uses the key index). Re-review: no high; a decision could carry over to a new check (medium, fixed: rows keyed by the check); lows fixed (the columns kept after "changed", D-064 help text, comments, a multi-item hash test, a pgTAP check) |
-| Landed | By `but land t95-import-decisions --yes` after `but pull --check`; main `f6f302e` |
+| Landed | By `but land t95-import-decisions --yes` after `but pull --check`; main `7aa2757` |
 | Open | D-064's contact storage (its own lane); D-066 was recorded on this lane (one decision row, ticket 90's) |
 
 ## copy-accuracy-1113
@@ -2413,10 +2413,10 @@ Content: the owner's 2026-11-12 instruction to fix demonstrably inaccurate copy 
 
 | Field | Value |
 |---|---|
-| Commits | `fec0702` (fixes), `e45fcf5` (review fixes) |
+| Commits | `a4e53a3` (fixes), `52f8f6e` (review fixes) |
 | Checks (2026-11-13, Claude, Node 24.14.1) | `claims.spec.ts` (1440x900-light) 3 passed, with the import specs; `pnpm test` (mail templates, content lint, chrome copy among them) passed; prettier 0 on the changed files |
 | Review | One reviewer against the code: no critical or high. Mediums fixed: the removal mail promised the listing stays out of public view while an editor can still restore it; "none imported yet" is fixed text (ticket 66's launch check removes it at the first batch); PR-9's removal was credited to the owner (now to Claude, for the owner to confirm); the "still yours" list was incomplete. Lows fixed (sources named per capability, the editor's message, the privacy notice's word "proposes", a stale comment, the approval list's attribution of F-1/S-1). Kept: the claim's `news` field in the database and `lib/claims.ts` (always false now; no migration) |
-| Landed | By `but land copy-accuracy-1113 --yes` after `but pull --check`; main `e45fcf5` |
+| Landed | By `but land copy-accuracy-1113 --yes` after `but pull --check`; main `52f8f6e` |
 
 ## t50-media
 
@@ -2424,10 +2424,10 @@ Content: ticket 50 (FR-016, FR-034, FR-051; scenario 11; TEST-SEAMS S5, S9; D-05
 
 | Field | Value |
 |---|---|
-| Commits | `189bb0d` (build), `9ff46bd` (e2e isolation), `fa4f296` (review fixes), `ed68f0b` (re-review fixes); migration 0037 |
+| Commits | `93ad34d` (build), `23635cb` (e2e isolation), `43ade74` (review fixes), `c9f7c71` (re-review fixes); migration 0037 |
 | Checks (2026-11-13, Claude, Node 24.14.1) | `tests/integration/media.test.ts` 20, with `privacy-export` and `retention`: 35 passed; `pnpm test:db` PASS (68; allowlists with media_keeper, data_exporter and the new functions); `pnpm lint`, `pnpm typecheck`, `pnpm format:check` 0; `pnpm test` 447 passed; e2e `media.spec.ts` at every width and theme, WebKit and Firefox, with `retention.spec.ts`: 14 passed, 18 skipped (once-per-run guards); earlier on the lane with `admin`, `dashboard`, `privacy-export`: 51 passed; `pnpm budget` 0 after recording the two new routes (`/dashboard/shops/[id]/media` 207.8 kB, `/admin/media` 200.1 kB gzip). The full e2e runs: `docs/STATUS.md` |
 | Review | Two axes, then a re-review. Round 1: no critical or high; mediums fixed (an import rollback could delete a draft with images and orphan the files: drafts now take none; the export lacked images; an erasure after upload could reach an approval: re-checked; a failed media purge hid the job's cache refresh; the hourly limit counted live rows after decoding: now the trail, asked first, locked); lows fixed (the 5 MB Server Action limit for every action replaced by Route Handlers; publish undone on a failed commit; a short approval reason crashed; the form kept a sent file; copy; pgTAP coverage; animated WebP and APNG tests). Re-review: one high fixed (the export wrapper's new owner needed CREATE on the schema for a non-superuser migrator); the request boundary, concurrency and failed-purge paths tested; Proxy buffering capped at 5 MB |
-| Landed | By `but land t50-media --yes` after `but pull --check`; main `ed68f0b` |
+| Landed | By `but land t50-media --yes` after `but pull --check`; main `c9f7c71` |
 | Open | Ticket 54 (profile display and the production store, the owner's approval); an erasure does not yet rewrite a stored image's text (approval re-checks; ticket 54's render must too); the CSV import form's pre-hydration GET (a hand-off in ticket 64) |
 
 ## e2e-forward-poll
@@ -2436,10 +2436,10 @@ Content: the panning journey (`tests/e2e/map-results.spec.ts`) waits, after Forw
 
 | Field | Value |
 |---|---|
-| Commits | `c50a08b` |
+| Commits | `e1894cd` |
 | Checks (2026-11-13, Claude, Node 24.14.1) | `map-results.spec.ts` with `--repeat-each=4` on firefox-1280x800 and 1440x900-light: 60 passed |
 | Review | One reviewer: no finding above low; not weaker (the exact list is kept and the count line is checked too); it hides no product bug (a list that never follows, or follows wrongly, still fails) |
-| Landed | By `but land e2e-forward-poll --yes` after `but pull --check`; main `c50a08b` |
+| Landed | By `but land e2e-forward-poll --yes` after `but pull --check`; main `e1894cd` |
 
 ## t50-followup
 
@@ -2447,10 +2447,10 @@ Content: from the full integration run after ticket 50 landed: `lib/db/types.ts`
 
 | Field | Value |
 |---|---|
-| Commits | `4a1b166` |
+| Commits | `da5b437` |
 | Checks (2026-11-13, Claude, Node 24.14.1) | `pnpm test:integration` 351 passed (35 files); `pnpm test:db` PASS; `pnpm test` 447 passed; lint, typecheck, format 0 |
 | Review | One reviewer: no finding above low (the staff-session helper still writes a placeholder factor when the fixture admin's row is missing and moves its `registered_at`, which nothing reads; noted, unchanged) |
-| Landed | By `but land t50-followup --yes` after `but pull --check`; main `4a1b166` |
+| Landed | By `but land t50-followup --yes` after `but pull --check`; main `da5b437` |
 
 ## t50-queue-widths
 
@@ -2458,10 +2458,10 @@ Content: the media queue's e2e (`tests/e2e/media.spec.ts`, an editor approves a 
 
 | Field | Value |
 |---|---|
-| Commits | `bc6011e` |
+| Commits | `2a952c6` |
 | Checks (2026-11-13, Claude, Node 24.14.1) | `media.spec.ts`: 22 passed (the owner's journey on every project, the queue on the ten width projects) |
 | Review | One reviewer: no finding above low; no interference between projects (each finds, approves and deletes only its own image). Lows left for a follow-up: assert the file is absent from the public area before approval (the integration test does), set up inside the `try`, the comment's "(Chrome)" |
-| Landed | By `but land t50-queue-widths --yes` after `but pull --check`; main `bc6011e` |
+| Landed | By `but land t50-queue-widths --yes` after `but pull --check`; main `2a952c6` |
 
 ## test-isolation
 
@@ -2469,10 +2469,10 @@ Content: the owner's ruling of 2026-11-13: tests never modify the seeded admin's
 
 | Field | Value |
 |---|---|
-| Commits | `84d6619`, `1c4e561`, `1819f8e` |
+| Commits | `7dd48b6`, `f44fee9`, `5021e5a` |
 | Checks (2026-11-13, Claude, Node 24.14.1) | `pnpm test:integration` passed after each round (364 passed, 37 files, with D-068 on top); `pnpm test:db` PASS; `pnpm test` 447 passed; lint, typecheck, format 0 |
 | Review | Two rounds; fixed: staff-mfa's admin with its own sealed factor, proxy-unavailable's cleanup in a finally. Noted, not changed: local databases keep leftovers from runs before the fix (sessions and step-ups on the seeded admin and stranger), reported to the owner; one intermittent staff-mfa "code works once" failure seen before this lane (clock skew suspected) |
-| Landed | By `but land test-isolation --yes` after `but pull --check`; main `1819f8e` |
+| Landed | By `but land test-isolation --yes` after `but pull --check`; main `5021e5a` |
 
 ## privacy-removal-lock
 
@@ -2480,10 +2480,10 @@ Content: D-068 (owner, 2026-11-13): an approved privacy removal is not restorabl
 
 | Field | Value |
 |---|---|
-| Commits | `f6005b4`, `ac1b1fe`, `9d13c0e`, `6a9e2f7` |
+| Commits | `377eddb`, `2293123`, `6618377`, `686d3df` |
 | Checks (2026-11-14, Claude, Node 24.14.1) | `pnpm test:integration` 364 passed (37 files); `privacy-lock.test.ts` 9 passed; `pnpm test:db` PASS; `pnpm test` 447 passed; lint, typecheck, format 0; e2e `removal-publishing.spec.ts` passed |
 | Review | Two rounds, every critical and high fixed (removals kept beyond a forgotten owner, merges into or from a locked listing refused, a review's reason scrubbed if a value is erased later). Open for the owner: nominations and import rows marked "a different business" can bring a removed business back without the admin's review (M1/L-a); `release_membership` still auto-rejects a pending removal request (L5, older) |
-| Landed | By `but land privacy-removal-lock --yes` after `but pull --check`; main `6a9e2f7` |
+| Landed | By `but land privacy-removal-lock --yes` after `but pull --check`; main `686d3df` |
 
 ## t34-landscape
 
@@ -2491,10 +2491,10 @@ Content: ticket 34 (FR-005, D-031; COMPONENT-STATES §3a): the landscape side pa
 
 | Field | Value |
 |---|---|
-| Commits | `43eff75`, `6fcfb23`, `4b3838c`, `8a80db6`, `ca09d4c` |
+| Commits | `f2566c6`, `6cb6bd7`, `5f7539a`, `eb96c36`, `2a12c6b` |
 | Checks (2026-11-14/15, Claude, Node 24.14.1) | Full e2e on the workspace with every lane applied: 1310 passed, 2 failed (a route handler outliving its test in map.spec, fixed in `e2e-route-cleanup`; this lane's 844×340 wheel check under load, made to wait for the panel and to say what took the wheel), 1106 skipped by the projects' own guards, 14 not run (the publishing project waits for a clean run; run apart below). Targeted reruns: landscape, landing, phone-shell, explore, chrome, filters, map-results, unified-search, results-first passed at 2 workers (1 failure after the run: database timeouts at load ~20–30 from another project's containers, "Something went wrong on our side"). `pnpm test:integration` 376 passed (40 files); `pnpm test:db` PASS; `pnpm test` 448 passed; lint, typecheck, format 0; build 0; budget ok |
 | Review | Two-axis review: 6 high, 6 medium, 7 low, all high fixed (the `sheet:` shorthand losing its second query; the hidden panel in the keyboard order; the search row covering the notice band; controls placed for landscape after a rotation; applied filters invisible; a visually hidden label); re-review: 1 high (the band over the suggestions), fixed, 2 medium fixed or recorded (ticket-35 hooks on this lane: the two lanes are stacked and land together). One medium not changed with reason: the panel appears once the page runs (CSS-first broke the no-JS and pre-hydration layouts). Open, recorded in the ticket: the 844×340 wheel check failed twice under full-suite load (12 of 12 alone) |
-| Landed | By `but land t34-landscape --yes` after `but pull --check`; main `ca09d4c` |
+| Landed | By `but land t34-landscape --yes` after `but pull --check`; main `2a12c6b` |
 
 ## t35-landing-phone
 
@@ -2502,10 +2502,10 @@ Content: ticket 35 (FR-005, D-026, D-031; COMPONENT-STATES §3a): the landing op
 
 | Field | Value |
 |---|---|
-| Commits | `ac5a3c5`, `9ca743a` |
+| Commits | `2712933`, `73c7b77` |
 | Checks (2026-11-14/15, Claude, Node 24.14.1) | `landing.spec.ts` at every width, theme and WebKit (portrait 390/360, short 375×560 and 320×568, landscape 844×390, 667×375, 740×360, sticky plate at 1280, no-JS at 390); with the shell specs: see t34's row; screenshots `docs/review/evidence/35-landing-phone/` |
 | Review | Two-axis review: 2 high (sticky plate lost from lg; short phones losing the first title at half), 6 medium, all fixed (M6: Filters and the empty state added; the in-view count recorded as a departure for the owner); re-check of the fixes: each fix confirmed; lows recorded (the landing's empty state reuses Explore's body, landscape without JavaScript shows the cards before the plate, no e2e for Show all or the empty state with the seed) |
-| Landed | By `but land t35-landing-phone --yes` after `but pull --check`; main `9ca743a` |
+| Landed | By `but land t35-landing-phone --yes` after `but pull --check`; main `73c7b77` |
 
 ## t36-add-a-shop-entry-points
 
@@ -2513,10 +2513,10 @@ Content: ticket 36 (FR-006, FR-020; COPY §3, §5): the invitations to add a sho
 
 | Field | Value |
 |---|---|
-| Commits | `8c275ea` |
+| Commits | `a5c5f10` |
 | Checks (2026-11-15, Claude, Node 24.14.1) | `add-shop.spec.ts` at every width and theme, WebKit and Firefox (one Firefox page set-up timeout under load, passed on rerun) |
 | Review | No finding above low (keyboard check by focus rather than Tab; no-JS at one width; the ticket's demo URL names a term that does not exist, the test uses a real one) |
-| Landed | By `but land t36-add-a-shop-entry-points --yes` after `but pull --check`; main `8c275ea` |
+| Landed | By `but land t36-add-a-shop-entry-points --yes` after `but pull --check`; main `a5c5f10` |
 
 ## t54-profile-media
 
@@ -2524,10 +2524,10 @@ Content: ticket 54 (FR-016; TEST-SEAMS D23, S6): approved logos and photos on pr
 
 | Field | Value |
 |---|---|
-| Commits | `9c2ab23`, `20f8dd3`, `c656a37` |
+| Commits | `9a14551`, `2664d02`, `a74233a` |
 | Checks (2026-11-14/15, Claude, Node 24.14.1) | `tests/integration/media.test.ts` 24 passed; `pnpm test:integration` 376 passed (40 files); `pnpm test:db` PASS; publishing e2e `media-publishing.spec.ts` (approval, the profile with credit at 360/390/768/1280/1440 light and dark with axe, takedown) passed; `media.spec.ts` at every width (server errors under load on reruns only) |
 | Review | Two-axis: no critical or high; 5 medium fixed (credit-line hint, stale owner lede, ADR-0011 claims, widths and themes, a distinct audited takedown); lows fixed or recorded in the ticket |
-| Landed | By `but land t54-profile-media --yes` after `but pull --check`; main `c656a37`. ADR-0011's delivery path awaits the owner; nothing is provisioned |
+| Landed | By `but land t54-profile-media --yes` after `but pull --check`; main `a74233a`. ADR-0011's delivery path awaits the owner; nothing is provisioned |
 
 ## t21-profile-mini-map
 
@@ -2535,10 +2535,10 @@ Content: ticket 21 (FR-014; ADR-0005; D-028): the profile's mini-map shows a lis
 
 | Field | Value |
 |---|---|
-| Commits | `f155572`, `707c59f` |
+| Commits | `2be6aec`, `90d4251` |
 | Checks (2026-11-15, Claude, Node 24.14.1) | `tests/integration/shop-marker.test.ts` 4 passed; `profile.spec.ts` (pins, the dashed marker visible through a wheel, a click and a rotation, no stored point, map failure) passed at 1440, 390, 360, 1280 dark, WebKit and Firefox; publishing `profile-map-publishing.spec.ts` (hidden listing: no map, no coordinate) passed on rerun (a page-load timeout under load first); pgTAP PASS |
 | Review | Two-axis: no critical or high; 2 medium fixed (the dashed marker could be hidden; the hidden-listing test read one coordinate order); lows fixed or recorded |
-| Landed | By `but land t21-profile-mini-map --yes` right after t54 (`but pull --check` was run before t54; main had moved only by t54 since); main `707c59f` |
+| Landed | By `but land t21-profile-mini-map --yes` right after t54 (`but pull --check` was run before t54; main had moved only by t54 since); main `90d4251` |
 
 ## t58-admin-report
 
@@ -2546,10 +2546,10 @@ Content: ticket 58 (FR-038, FR-034, FR-052): `/admin/report` for stepped-up staf
 
 | Field | Value |
 |---|---|
-| Commits | `3645295`, `4f3d4fc`, `16ee18f` |
+| Commits | `173c077`, `fa3283a`, `be02274` |
 | Checks (2026-11-15, Claude, Node 24.14.1) | `tests/integration/admin-report.test.ts` 3 passed (figures counted independently in the test); `pnpm test:integration` 376 passed before the review fixes; pgTAP PASS; `admin-report.spec.ts` at every width and theme passed (after the scroll-region names were made distinct) |
 | Review | Two-axis: no critical or high; 3 medium (listings could never leave the queue, fixed; the ground truth copied SQL, fixed; ticket 57's kept-listing hand-off, recorded); lows recorded in the ticket |
-| Landed | By `but land t58-admin-report --yes` right after t21 (`but pull --check` was run before t54; main had moved only by t54 and t21 since); main `16ee18f` |
+| Landed | By `but land t58-admin-report --yes` right after t21 (`but pull --check` was run before t54; main had moved only by t54 and t21 since); main `be02274` |
 
 ## t27-use-my-location
 
@@ -2557,10 +2557,10 @@ Content: ticket 27 (FR-012; COPY §5; COMPONENT-STATES §3a; docs/05): "Use my l
 
 | Field | Value |
 |---|---|
-| Commits | `829b07b9`, `46a9134b`, `c0a1ff92`, `5a06dea1`, `7f334421` |
+| Commits | `0c2dc5aa`, `8b89a9f8`, `dfd98cb2`, `53dc40c4`, `40d4da0a` |
 | Checks (2026-11-15, Claude, Node 24.14.1) | `locate.spec.ts` (journeys: no call on load, the 2-decimal link and requests from a distance-sorted search, the refusal on Chromium and WebKit); `tests/integration/locate-logs.test.ts` (real gazetteer and facets, the search fails after receiving the 2-decimal view, nothing of it logged); map-related specs at every width 511 passed, then phone widths and WebKit 113 passed after the compact framing fix |
 | Review | Two-axis: no critical or high; 2 medium fixed (sort and selection after locating; a logger test that proved nothing); lows fixed or recorded (outside-Belgium visitors, access logs hold the 2-decimal view, "near me anchor" built as a view) |
-| Landed | By `but land t27-use-my-location --yes` after `but pull --check`; main `7f33442` |
+| Landed | By `but land t27-use-my-location --yes` after `but pull --check`; main `40d4da0` |
 
 ## e2e-route-cleanup
 
@@ -2568,10 +2568,10 @@ Content: tests that fail the MapLibre chunk through a route remove it at their e
 
 | Field | Value |
 |---|---|
-| Commits | `90dfc5a5` |
+| Commits | `926cc1e2` |
 | Checks (2026-11-15, Claude, Node 24.14.1) | the map specs at every width before landing; the full run below |
 | Review | Two-axis: no critical or high; one low (a fixture-level `unrouteAll` would cover every spec), recorded |
-| Landed | By `but land e2e-route-cleanup --yes` after `but pull --check`; main `90dfc5a5` |
+| Landed | By `but land e2e-route-cleanup --yes` after `but pull --check`; main `926cc1e2` |
 
 ## Wave of 2026-11-15 (afternoon): full regression, then the lanes below
 
@@ -2585,10 +2585,10 @@ Content: D-073 copy: no completion time is promised to a removal or privacy requ
 
 | Field | Value |
 |---|---|
-| Commits | `b22811c8`, `30beefc1` |
+| Commits | `5b82775f`, `77dc753a` |
 | Checks (2026-11-15, Claude) | `removal.spec.ts` at every project passed; `pnpm check` exit 0 |
 | Review | Two-axis: 1 high fixed ("within a month" was itself a completion-time promise); lows fixed (COPY.md notes, the PREPTA line, PR-1 superseded) |
-| Landed | By `but land copy-promises-1115 --yes` after `but pull --check`; main `30beefc1` |
+| Landed | By `but land copy-promises-1115 --yes` after `but pull --check`; main `77dc753a` |
 
 ## t35-counts-test
 
@@ -2596,10 +2596,10 @@ Content: D-072: the landing keeps its stable total and its headline and lede sti
 
 | Field | Value |
 |---|---|
-| Commits | `a10612d6`, `3719066a` |
+| Commits | `f797f6c9`, `fdafaada` |
 | Checks (2026-11-15, Claude) | `landing.spec.ts` at every project passed (the new test runs at 390 and 1440) |
 | Review | Two-axis: 2 medium fixed (the test could pass without the map moving; the desktop branch checked neither the total nor that the count follows the view); 1 medium in existing code recorded as ticket 96 |
-| Landed | By `but land t35-counts-test --yes`; main `3719066a` |
+| Landed | By `but land t35-counts-test --yes`; main `fdafaada` |
 
 ## t27-near-me
 
@@ -2607,10 +2607,10 @@ Content: D-071: `near=1` marks a view made by Use my location; Explore labels it
 
 | Field | Value |
 |---|---|
-| Commits | `8ddc4ee2`, `6de1dc3f`, `6e1d59fc`, `57f67eb7` |
+| Commits | `2a0e38fc`, `0585fb36`, `5a6123c1`, `34184e93` |
 | Checks (2026-11-15, Claude) | unit 450 passed; `locate.spec.ts` at every project passed after the Clear all step was fixed (it read the link before navigation) |
 | Review | Two-axis: 1 medium fixed (filters lost the label); lows fixed or recorded (ticket 27) |
-| Landed | By `but land t27-near-me --yes`; main `57f67eb7` |
+| Landed | By `but land t27-near-me --yes`; main `34184e93` |
 
 ## budget-admin-report
 
@@ -2618,10 +2618,10 @@ Content: the first-load JS baseline for `/admin/report` (ticket 58 landed withou
 
 | Field | Value |
 |---|---|
-| Commits | `99c62f77` |
+| Commits | `fcb9e1f9` |
 | Checks (2026-11-15, Claude) | `pnpm budget` exit 0 after it, on the build of the workspace with every lane applied (every route within its limit) |
 | Review | Two-axis: clean (only the new value; three keys reordered by the script) |
-| Landed | By `but land budget-admin-report --yes`; main `99c62f77` |
+| Landed | By `but land budget-admin-report --yes`; main `fcb9e1f9` |
 
 ## t42-og-city-capability and t63-share-media (one stack)
 
@@ -2629,10 +2629,10 @@ Content: ticket 42 (city and capability link previews, counts from the pages' ow
 
 | Field | Value |
 |---|---|
-| Commits | `b4473d08`, `610fc967`, `84d830af`, `8c774f8e`, `e46b9ac2`, `d9becc98` |
+| Commits | `5725a568`, `70599077`, `6c5cba5f`, `297cbae5`, `332eace3`, `421bf20c` |
 | Checks (2026-11-15, Claude, Node 24.14.1) | `pnpm test:integration` 396 then 402 passed; pgTAP PASS; `pnpm check` exit 0; `og.spec`, `places`, `capabilities`, `seo`, `admin`, `share-images`, `share-kit`, `share` at every project passed; `pnpm budget` exit 0 |
 | Review | Two-axis: ticket 42 two medium fixed (long titles, the demo stamp); ticket 63 one high fixed (the credit was cut to one line) and one medium (negative tests for `public_share_media`) |
-| Landed | By `but land t63-share-media --whole-stack --yes`. **Incident:** a first attempt, right after t27 landed, left both lanes empty and off main; GitButler's reconcile appears to have taken their records commits for the one just landed, which had the same title. The commits were intact (reflog) and were picked back with `but pick`, the trees checked equal to the old tips plus main's new commits; record commits now have unique titles. Main `d9becc98` |
+| Landed | By `but land t63-share-media --whole-stack --yes`. **Incident:** a first attempt, right after t27 landed, left both lanes empty and off main; GitButler's reconcile appears to have taken their records commits for the one just landed, which had the same title. The commits were intact (reflog) and were picked back with `but pick`, the trees checked equal to the old tips plus main's new commits; record commits now have unique titles. Main `421bf20c` |
 
 ## records-1114-rulings, records-1115-rulings and adr-0011-no-store (one stack)
 
@@ -2640,10 +2640,10 @@ Content: the owner's rulings of 2026-11-13 and 2026-11-15 (D-069 to D-073), FRES
 
 | Field | Value |
 |---|---|
-| Commits | `1ebd35f4` … `703dfe57`, `01e4c674`, `6ed45beb`, `ad63e377` |
+| Commits | `ff1e1eeb` … `bacb5536`, `9176840f`, `2a36fa76`, `a2933a3a` |
 | Checks (2026-11-15, Claude) | `tests/integration/media.test.ts` (old URLs after a takedown answer 404, `private, no-store`), `media-publishing.spec.ts` in the publishing project (14 of 14) |
 | Review | Records: two reviews; 2 high fixed (docs/05's D-052 line said "at once" and "up to an hour" together; D-070 implied permission once an account exists), mediums fixed in the records of this wave. Code: no critical or high; lows fixed (ADR tense, ticket 54's superseded line) |
-| Landed | By `but land adr-0011-no-store --whole-stack --yes` after `but pull --check`; main `ad63e377` |
+| Landed | By `but land adr-0011-no-store --whole-stack --yes` after `but pull --check`; main `a2933a3a` |
 
 ## Not landed
 
@@ -2655,14 +2655,14 @@ Content: D-069 (the D-068 safeguards, migration 0042: one gate at publication, r
 
 | Field | Value |
 |---|---|
-| Commits | `74ac352d`, `0a1155ad`, `e31fa4fe`, `e6ca1a89`, `50ad38e1`, `2754380a`, `dbf940f1`, `d9bec615`, `e2b7d603` |
+| Commits | `eb1dbbdd`, `8e5e8eef`, `e6007983`, `cf51ce03`, `5641785a`, `c518a5ec`, `9d1e997e`, `1c7002f7`, `42b9d129` |
 | Checks (2026-11-15, Claude, Node 24.14.1) | `pnpm test:integration` 402 passed (privacy-reintroduction 13, claim-documents 6); pgTAP PASS; `pnpm check` exit 0; E2E: `claims.spec` at every project, `report`, `removal`, `admin`, `admin-report` 89 passed; publishing project 14 of 14 |
 | Review | D-069: a two-axis review (1 high: an editor's replacement text hid the applied value; mediums), then a verification review of the fixes (1 high: an owner's paired email or phone bypassed the erased check; 2 medium: fixes refused because of what a listing already shows, prospective matches; lows: lock order with a rejection, a stale suggested value), all fixed or recorded; the first test run exposed missing grants, fixed. Ticket 53: no critical or high; mediums fixed (the file was read before the database checked the caller; files left by cascades; duplicated helpers; the e2e) |
-| Landed | By `but land t53-claim-documents --whole-stack --yes` after `but pull --check`; main `e2b7d603` |
+| Landed | By `but land t53-claim-documents --whole-stack --yes` after `but pull --check`; main `42b9d129` |
 
 ## Wave of 2026-11-15 (evening): security hardening, R2 adapter, readiness
 
-**Reconciliation first (owner's request):** main `dd69c9d4` held every landed change of the afternoon. The abandoned
+**Reconciliation first (owner's request):** main `5e67a0ec` held every landed change of the afternoon. The abandoned
 `d068-safeguards` and `t53-claim-evidence` hold nothing unique: `d068-safeguards`' files equal main's equivalents
 (differences are later lanes' additions), and `t53-claim-evidence`'s one commit (ticket 53's comment) is on main.
 `e2e-landscape-wheel`'s one commit was later moved into `t97-landscape-investigation` (`but move`) and landed there; the empty lane was then removed as integrated (`but pull`). **GitButler safeguard:** the earlier incident's
@@ -2686,29 +2686,29 @@ separate private buckets, commit-then-delete with an orphan sweep, migration 004
 
 | Field | Value |
 |---|---|
-| Commits | `038a9338`, `897f0c17`, `11e4de0d`, `e776fff7`, `c98e9c02` |
-| Checks (2026-11-15, Claude, Node 24.14.1) | unit `pdf-check` 9; integration `claim-documents` 8 (ClamAV), `r2-store` 8 (local MinIO), `media` and `share-media`; pgTAP PASS; the full E2E of 18:20 UTC, and the final one on main `867e70fb` (`claims.spec` 3 passed, 27 skipped by its guards) |
+| Commits | `ca637cb2`, `55c064e2`, `90b73bd6`, `40e6a170`, `0b952308` |
+| Checks (2026-11-15, Claude, Node 24.14.1) | unit `pdf-check` 9; integration `claim-documents` 8 (ClamAV), `r2-store` 8 (local MinIO), `media` and `share-media`; pgTAP PASS; the full E2E of 18:20 UTC, and the final one on main `c930880d` (`claims.spec` 3 passed, 27 skipped by its guards) |
 | Review | Ticket 98: 1 high (the structural check bypassed: PDFs off by default, hardened), mediums and lows fixed. Ticket 99: no critical or high; 4 mediums fixed (hidden retries, a store outage as a silent 404, revocation waiting on storage, the hosted gate), lows fixed |
-| Landed | By `but land t99-r2-adapter --whole-stack --yes` after `but pull --check`; main `c98e9c02` |
+| Landed | By `but land t99-r2-adapter --whole-stack --yes` after `but pull --check`; main `0b952308` |
 
 ## t64-security-headers, t66-readiness, t42-og-design
 
 | Lane | Commits | Checks | Review | Landed |
 |---|---|---|---|---|
-| `t64-security-headers` (ticket 64: site-wide headers; the threat-to-test matrix) | `c153207e`, `aa79e94c` | `security-headers.spec` (it runs once; the other projects skip it); in the final full E2E on main `867e70fb`: 1 passed, 9 skipped | 1 medium fixed (claim review pages lost the page policy), lows fixed | By `but land t64-security-headers --yes` after `but pull --check`; main `aa79e94c` |
-| `t66-readiness` (ticket 66: deployment env check, monitoring adapter with redaction, runbook, launch checklist, local restore drill) | `77f8fcb0`, `df127169` | unit `deployment-env` 2, `monitoring` 4 (in `pnpm check`, exit 0); the drill (counts, policies, functions, pgTAP 68 equal) | 4 mediums fixed (redaction gaps, docs contradicting the lane, the lane's order, wiring stated honestly) | By `but land t66-readiness --yes` after `but pull --check`; main `df127169` |
-| `t42-og-design` (ticket 42 follow-up: the approved og-city's plate, eyebrow, second figure, demo line, credit) | `afa8ffbb`, `d268c3b7`, `8a6bfb65` | integration `og` 7; in the final full E2E on main `867e70fb`: `og` 5 passed (45 skipped), `places` 23 (27), `capabilities` 14 (36), `seo` 3 (27) | 1 medium fixed (markers beyond the plate), lows fixed (honest comparison) | By `but land t42-og-design --yes` after `but pull --check`; main `8a6bfb65` |
+| `t64-security-headers` (ticket 64: site-wide headers; the threat-to-test matrix) | `14b72efa`, `d8f4209d` | `security-headers.spec` (it runs once; the other projects skip it); in the final full E2E on main `c930880d`: 1 passed, 9 skipped | 1 medium fixed (claim review pages lost the page policy), lows fixed | By `but land t64-security-headers --yes` after `but pull --check`; main `d8f4209d` |
+| `t66-readiness` (ticket 66: deployment env check, monitoring adapter with redaction, runbook, launch checklist, local restore drill) | `41b5646e`, `a6633a4e` | unit `deployment-env` 2, `monitoring` 4 (in `pnpm check`, exit 0); the drill (counts, policies, functions, pgTAP 68 equal) | 4 mediums fixed (redaction gaps, docs contradicting the lane, the lane's order, wiring stated honestly) | By `but land t66-readiness --yes` after `but pull --check`; main `a6633a4e` |
+| `t42-og-design` (ticket 42 follow-up: the approved og-city's plate, eyebrow, second figure, demo line, credit) | `fe4ec7b7`, `9c831cf7`, `4670d0f6` | integration `og` 7; in the final full E2E on main `c930880d`: `og` 5 passed (45 skipped), `places` 23 (27), `capabilities` 14 (36), `seo` 3 (27) | 1 medium fixed (markers beyond the plate), lows fixed (honest comparison) | By `but land t42-og-design --yes` after `but pull --check`; main `4670d0f6` |
 
 ## t65-design-system-gate and t97-landscape-investigation
 
 | Lane | Commits | Checks (2026-11-15, Claude, Node 24.14.1) | Review | Landed |
 |---|---|---|---|---|
-| `t65-design-system-gate` (ticket 65: `/design-system` answers 404 in any build whose site URL is not local) | `0cb48379` | unit `demo-mode` (the gate); `design-system` spec in the final full E2E on main `867e70fb` (local build): 110 passed; `pnpm check` exit 0 (466 unit) | No critical or high; lows fixed in the records lane (ticket 65 now says gated, not removed; the evidence named) | By `but land t65-design-system-gate --yes` after `but pull --check`; main `0cb48379` |
-| `t97-landscape-investigation` (ticket 97: the cause of the 844×340 wheel failure; the fix in the test's setup) | `ed1feff9` (the two-frame wait, moved from `e2e-landscape-wheel`), `ece5eb75`, `fb62d5dd`, `867e70fb` | `--repeat-each=30` of the 844×340 test on `1440x900-light` and `-dark`: 60 passed, exit 0 (three times; the last on the final tree); the landscape spec: 33 passed, 117 skipped by its guards, exit 0; commands in `docs/review/evidence/97-landscape-wheel/e2e-runs-2026-11-15.md`; the probes' results in the same folder (Google Chrome with Playwright's `setViewportSize` 18 of 100 failed vs a real window resize 0 of 100, run by run on one build); `pnpm check` exit 0 | Standards: 1 high fixed (the ticket was marked done before the lane landed and before its gates ran: now `ready-for-human`), mediums fixed (commands and exit codes recorded; the first criterion's rewording reverted and left to the owner as a deviation); lows fixed (the repeated size in the test title, the results' provenance) or accepted (the probes copy the fixtures' routing). Spec: mediums fixed (thin controls: the interleaved comparison, Firefox, WebKit and bundled Chromium on the failing path; claims sized to synthetic wheels; no mechanism found) | By `but land t97-landscape-investigation --yes` after `but pull --check`; main `867e70fb` |
+| `t65-design-system-gate` (ticket 65: `/design-system` answers 404 in any build whose site URL is not local) | `1c605a67` | unit `demo-mode` (the gate); `design-system` spec in the final full E2E on main `c930880d` (local build): 110 passed; `pnpm check` exit 0 (466 unit) | No critical or high; lows fixed in the records lane (ticket 65 now says gated, not removed; the evidence named) | By `but land t65-design-system-gate --yes` after `but pull --check`; main `1c605a67` |
+| `t97-landscape-investigation` (ticket 97: the cause of the 844×340 wheel failure; the fix in the test's setup) | `4d440029` (the two-frame wait, moved from `e2e-landscape-wheel`), `bf475ea6`, `aa18b0ca`, `c930880d` | `--repeat-each=30` of the 844×340 test on `1440x900-light` and `-dark`: 60 passed, exit 0 (three times; the last on the final tree); the landscape spec: 33 passed, 117 skipped by its guards, exit 0; commands in `docs/review/evidence/97-landscape-wheel/e2e-runs-2026-11-15.md`; the probes' results in the same folder (Google Chrome with Playwright's `setViewportSize` 18 of 100 failed vs a real window resize 0 of 100, run by run on one build); `pnpm check` exit 0 | Standards: 1 high fixed (the ticket was marked done before the lane landed and before its gates ran: now `ready-for-human`), mediums fixed (commands and exit codes recorded; the first criterion's rewording reverted and left to the owner as a deviation); lows fixed (the repeated size in the test title, the results' provenance) or accepted (the probes copy the fixtures' routing). Spec: mediums fixed (thin controls: the interleaved comparison, Firefox, WebKit and bundled Chromium on the failing path; claims sized to synthetic wheels; no mechanism found) | By `but land t97-landscape-investigation --yes` after `but pull --check`; main `c930880d` |
 
 Both lands: `but pull --check` ok before each; the other lanes' commit counts against main unchanged after each.
 
-**Final full E2E on main `867e70fb` with this records lane (Node 24.14.1, 1 worker, 19:34–20:02 UTC):** 1421 passed,
+**Final full E2E on main `c930880d` with this records lane (Node 24.14.1, 1 worker, 19:34–20:02 UTC):** 1421 passed,
 2 failed, 1159 skipped by the projects' guards, 14 did not run (the publishing project waits for every project to pass);
 exit 1. Both failures (`390x844-light`: `explore.spec.ts:19` and `pages.spec.ts:176`) showed no cards: the server log has
 `Scope counts failed: Connection terminated due to connection timeout` and `Search failed: Query read timeout`, and the
@@ -2726,10 +2726,10 @@ not; local builds keep the scanner flow. Ticket 100 lifts the lock and puts back
 
 | Field | Value |
 |---|---|
-| Commits | `08ea0460`, `a930cd40`, `7c361c15` |
+| Commits | `3ad88b37`, `4154edb4`, `a10f57e7` |
 | Checks (2026-11-15, Claude, Node 24.14.1) | `vitest run tests/unit/deployment-env.test.ts tests/unit/env-example.test.ts` 6 passed; `pnpm check` exit 0 (466 unit); `pnpm build` exit 0; `python3 docs/review/tools/check-tickets.py` exit 0 |
 | Review | Two-axis: no critical or high. Lows fixed (README, `.env.example`, RUNBOOK wording; a local-build case in the test; ticket 100 puts back the narrower check); accepted: the `"on"` literal also in `lib/claim-documents.ts`, the lock acts at build and start only (an env change needs a redeploy) |
-| Landed | By `but land t98-pdf-deploy-lock --yes` after `but pull --check`; main `7c361c15`; `records-1115-evening`'s commit count unchanged |
+| Landed | By `but land t98-pdf-deploy-lock --yes` after `but pull --check`; main `a10f57e7`; `records-1115-evening`'s commit count unchanged |
 
 Pre-land checks of `t64-security-headers` and `t42-og-design` (before their land): the affected specs `og`,
 `security-headers`, `design-system`, `places`, `capabilities`, `seo`: 156 passed, 0 failed (see the 18:20 UTC paragraph
@@ -2745,10 +2745,10 @@ index artefacts; the one file it names has the same blob hash on disk and on mai
 
 | Lane | Commits (main) | Checks (2026-11-18, Claude, Node 24.14.1) | Review | Landed |
 |---|---|---|---|---|
-| `t42-og-owner-decisions` (ticket 42: the owner's OG decisions) | `848df273`, `c4e2bb11`, `97c919d2` | integration `og` 8; `social`, `share-images` 7; evidence renders and Chrome thumbnail sheets (`docs/review/evidence/42-og/qa/`) | Standards and spec: no critical or high; mediums fixed (S1 pin size, the env stubs, a structured eyebrow, the long-name overflow, the in-house figure counting imported claims, the social evidence not re-rendered, claims sized to the evidence); a verification review: two mediums fixed (an ellipsis cut at a character claimed as never mid-word; the Foil definition cut without an ellipsis) | main `97c919d2` |
-| `t64-gap-tests` (ticket 64: G1–G11, F2, F3, the CSP) | `242a7f27`, `250115e4`, `6dd88c38`, `5fe020c7`, `0ca4c539` | unit `egress`, `route-inventory`, `client-ip`, `env-example`; integration G2, G3, G7, G9; e2e G1, G6, G8, G10, G11 and the CSP fixture on every page | Standards and spec: no critical or high; mediums fixed (G3, G5, G10 could not fail; the R-CSP record missing; the nonce decision unrecorded; CSP coverage overclaimed; F2's single-proxy assumption; tile hosts); a verification review: one medium fixed (docs pointed at the wrong checklist step), lows fixed | main `0ca4c539` |
-| `t65-audit` (ticket 65: J5–J9, the map's focus ring) | `bda3d2bf`, `e99f5e0c`, `e9e80527` | `audit.spec`: 234 passed, 0 failed across the projects | Two-axis: 1 high fixed (an audited claim route was a 404), mediums fixed (J5's chain, the focus-ring check, J8's visibility, J9's sheet) | main `e9e80527` |
-| `deps-next-16-4-5` + `t66-smtp-monitoring` (one stack; the Next.js security patch, ticket 66) | `35afee69`; `1c75b0b9`, `9d09afd5`, `ef2117e5`, `7204d319`, `db727d30` | unit 475 passed; integration `sign-in` (SMTP against Mailpit), `db-monitoring`; the full integration suite 424 passed | Deps: no critical or high. t66, standards and spec: no critical or high; mediums fixed (error messages in reports, statement timing missed transactions and Better Auth, no send deadline, docs); a verification review: 1 high fixed (two unit files did not load: the `server-only` alias), one medium fixed (request errors carried their message) | main `db727d30` |
+| `t42-og-owner-decisions` (ticket 42: the owner's OG decisions) | `cfcd2ef6`, `8becb41f`, `227dfdc7` | integration `og` 8; `social`, `share-images` 7; evidence renders and Chrome thumbnail sheets (`docs/review/evidence/42-og/qa/`) | Standards and spec: no critical or high; mediums fixed (S1 pin size, the env stubs, a structured eyebrow, the long-name overflow, the in-house figure counting imported claims, the social evidence not re-rendered, claims sized to the evidence); a verification review: two mediums fixed (an ellipsis cut at a character claimed as never mid-word; the Foil definition cut without an ellipsis) | main `227dfdc7` |
+| `t64-gap-tests` (ticket 64: G1–G11, F2, F3, the CSP) | `09704905`, `8475928c`, `1843e28b`, `6c5d897e`, `91040212` | unit `egress`, `route-inventory`, `client-ip`, `env-example`; integration G2, G3, G7, G9; e2e G1, G6, G8, G10, G11 and the CSP fixture on every page | Standards and spec: no critical or high; mediums fixed (G3, G5, G10 could not fail; the R-CSP record missing; the nonce decision unrecorded; CSP coverage overclaimed; F2's single-proxy assumption; tile hosts); a verification review: one medium fixed (docs pointed at the wrong checklist step), lows fixed | main `91040212` |
+| `t65-audit` (ticket 65: J5–J9, the map's focus ring) | `6ebf447f`, `b323849d`, `94ed018e` | `audit.spec`: 234 passed, 0 failed across the projects | Two-axis: 1 high fixed (an audited claim route was a 404), mediums fixed (J5's chain, the focus-ring check, J8's visibility, J9's sheet) | main `94ed018e` |
+| `deps-next-16-4-5` + `t66-smtp-monitoring` (one stack; the Next.js security patch, ticket 66) | `e5180f1b`; `e0978a61`, `3bc00c5c`, `1328e95b`, `6628659e`, `3f22ee93` | unit 475 passed; integration `sign-in` (SMTP against Mailpit), `db-monitoring`; the full integration suite 424 passed | Deps: no critical or high. t66, standards and spec: no critical or high; mediums fixed (error messages in reports, statement timing missed transactions and Better Auth, no send deadline, docs); a verification review: 1 high fixed (two unit files did not load: the `server-only` alias), one medium fixed (request errors carried their message) | main `3f22ee93` |
 
 **Before landing (combined tree):** `pnpm check` exit 0 (52 files, 475 unit tests); `pnpm test:integration` exit 0
 (45 files, 424 tests) after one run with 2 failures was fixed (the STARTTLS test's host; a report left by an earlier
@@ -2757,12 +2757,12 @@ workers on the combined tree: 1,626 passed, 3 failed (two axe sweeps over their 
 J9 fixed), 1,213 skipped, 14 did not run. `pnpm secrets:scan` exit 0 after allow-listing G9's made-up key in
 `.gitleaksignore`; `pnpm audit:deps` exit 1 (picomatch high, no fixed release; owner decision N-4).
 
-**Final full E2E on main `db727d30`** (one worker, 17:01–17:30 UTC, host load 3.2–6.8, slow-statement and lock-wait
+**Final full E2E on main `3f22ee93`** (one worker, 17:01–17:30 UTC, host load 3.2–6.8, slow-statement and lock-wait
 logging on): **1,670 passed, 3 failed, 1,213 skipped** by the projects' guards; exit 1. No database timeout, slow
 statement or lock wait. The 3 failures are all in the publishing project: a second change to one listing, seconds after
 the first, did not show on the profile (ticket 102, P0). They pass alone (14 of 14; repeated 5 times, 15 of 15).
 
-**Second full E2E on main `db727d30`** (one worker, 2026-11-19 09:07–09:36 UTC, host load 2.6–10.3, the same
+**Second full E2E on main `3f22ee93`** (one worker, 2026-11-19 09:07–09:36 UTC, host load 2.6–10.3, the same
 logging): **1,673 passed, 0 failed, 1,213 skipped**, exit 0, the publishing project included. No slow statement, lock
 wait or cancellation; 1,919 new connections. It does not make run 1 a pass: ticket 102 stays open. The database
 logging settings were reset to their defaults afterwards.
@@ -2772,19 +2772,19 @@ logging settings were reset to their defaults afterwards.
 Owner's instruction of 2026-11-19 ("Fix P0 correctness and mobile performance before staging"). Every lane landed with
 `but land <lane> --yes` after `but pull --check` (0 new upstream commits); before and after each land, main's commit
 count rose by exactly the lane's commits and every other lane's count against main stayed the same. Main went
-`85faf609` → `c3701bf4` (ticket 102, 3 commits, 433 → 436) → `ecf07edc` (six lanes, 16 commits, 436 → 452; main's tree
+`0771b556` → `69fac5c6` (ticket 102, 3 commits, 433 → 436) → `c192e4d7` (six lanes, 16 commits, 436 → 452; main's tree
 equals the landed lanes', the working tree differs only by the records below and GitButler index artefacts with
 identical blob hashes).
 
 | Lane | Commits (main) | Checks (2026-11-19, Claude, Node 24.14.1) | Review | Landed |
 |---|---|---|---|---|
-| `t102-profile-freshness` (ticket 102, P0) | `69881df8`, `bc98387d`, `c3701bf4` | Red: the publishing project on a server with `Date.now` 20 s behind, 6 of 14 failed; the three tests of run 1 at −1.5 s, 3 failed at run 1's exact assertions. Green: the publishing project with the new spec, three runs from fresh builds, 18 passed each, then 19 passed after review; the new tests on the old loader, all failed (6 of 6; the editor-then-owner test, 1 of 1). `pnpm check` exit 0 (477 unit); integration `og`, `share-images` 19 passed | Two-axis: no critical or high on standards; on spec, the cause criterion unticked (trigger unproven) and the ticket's own criteria restored; mediums fixed (fixture rules for the second context, a whole-profile reader, the late answer awaited, an editor-then-owner test, the preview on both servers, the erasure checked in the database, D-078, ADR markers). Re-review: lows only on standards; on spec one medium (no editor-then-owner test; the owner spec runs owner then editor), fixed with a new test that fails on the old loader | `c3701bf4` |
-| `t101-phone-shell-cls` (ticket 101) | `f84b063a`, `8e4f8239`, `dd6b3081`, `b7341056`, `4be1e2ff` | Lighthouse mobile, three runs each, before/after on matching builds: Explore CLS 0.735 → 0.000, performance 77 → 100, LCP 0.92 s; landing CLS 0.198 → 0.000, performance 91 → 100, LCP 1.06 s; every layout shift in a browser at 360–430 px, light and dark, Explore 0, landing ≤ 0.011; targeted e2e (seven specs, every project) 523 passed, 9 failed on the first commit (7 the claim-evidence race, fixed by its own lane; 2 passed alone) | Two-axis: spec high (landscape worse at 844×390, ticket 103 not launch-blocking) → ticket 103 made P0; mediums fixed (the hydration fallback for browsers without the `scripting` feature, a `view=list` link near-full from the server, the measuring flag, the band and strip constants tested, the evidence's figures from the kept reports, D-079 for the owner) | `ecf07edc` stack |
-| `build-cache-off` | `4660b3ef` | A cached `next build` served the previous `app/globals.css` twice (2026-11-18, 2026-11-19); a cold build takes about 6 s | Reviewed with the wave: justified, a workaround of a Turbopack cache fault | yes |
-| `claim-evidence-signin-redirect` (ticket 105) | `4c35b50e`, `912a97c6` | claims and audit specs, every project: 238 passed, 0 failed; the no-JavaScript visitor lands on the sign-in step | Spec: outside the brief but a real defect, ticket 105 added; HEAD answered as GET | yes |
-| `n1-csp-script-attr` (N-1) | `e8c72666`, `5d0053ac`, `9baa750d` | security-headers, explore, shop-profile, sign-in specs at every width: 243 passed, 0 policy violations; the injected `onerror` handler refused (`script-src-attr`) | Test reads the violation event and fails with a reason | yes |
-| `n3-og-content-cache` (N-3) | `751f2a3b`, `33c43720` | integration `og-render` 3 passed (repeat, change, eviction, a burst of 10 draws once); the shop preview 65 → 5 ms, a burst of 50 0.80 s → 65 ms | Key and drawing from one argument; in-flight draws shared; LAUNCH-CHECKLIST J lists the image routes | yes |
-| `n7-demo-preview-titles` (N-7) | `7da10406`, `a02f1e35`, `ecf07edc` | integration `og` 10 passed; `og.spec` 5 passed; six evidence previews re-rendered, the rest byte-identical | The link's own `og:title` says Demo too; the name rule shared and from messages | yes |
+| `t102-profile-freshness` (ticket 102, P0) | `dfa1c278`, `3176ec73`, `69fac5c6` | Red: the publishing project on a server with `Date.now` 20 s behind, 6 of 14 failed; the three tests of run 1 at −1.5 s, 3 failed at run 1's exact assertions. Green: the publishing project with the new spec, three runs from fresh builds, 18 passed each, then 19 passed after review; the new tests on the old loader, all failed (6 of 6; the editor-then-owner test, 1 of 1). `pnpm check` exit 0 (477 unit); integration `og`, `share-images` 19 passed | Two-axis: no critical or high on standards; on spec, the cause criterion unticked (trigger unproven) and the ticket's own criteria restored; mediums fixed (fixture rules for the second context, a whole-profile reader, the late answer awaited, an editor-then-owner test, the preview on both servers, the erasure checked in the database, D-078, ADR markers). Re-review: lows only on standards; on spec one medium (no editor-then-owner test; the owner spec runs owner then editor), fixed with a new test that fails on the old loader | `69fac5c6` |
+| `t101-phone-shell-cls` (ticket 101) | `c4ca7199`, `e9c35dfc`, `91519b61`, `3eea1065`, `16e9e9db` | Lighthouse mobile, three runs each, before/after on matching builds: Explore CLS 0.735 → 0.000, performance 77 → 100, LCP 0.92 s; landing CLS 0.198 → 0.000, performance 91 → 100, LCP 1.06 s; every layout shift in a browser at 360–430 px, light and dark, Explore 0, landing ≤ 0.011; targeted e2e (seven specs, every project) 523 passed, 9 failed on the first commit (7 the claim-evidence race, fixed by its own lane; 2 passed alone) | Two-axis: spec high (landscape worse at 844×390, ticket 103 not launch-blocking) → ticket 103 made P0; mediums fixed (the hydration fallback for browsers without the `scripting` feature, a `view=list` link near-full from the server, the measuring flag, the band and strip constants tested, the evidence's figures from the kept reports, D-079 for the owner) | `c192e4d7` stack |
+| `build-cache-off` | `002e8da0` | A cached `next build` served the previous `app/globals.css` twice (2026-11-18, 2026-11-19); a cold build takes about 6 s | Reviewed with the wave: justified, a workaround of a Turbopack cache fault | yes |
+| `claim-evidence-signin-redirect` (ticket 105) | `d4bb0c53`, `14a42446` | claims and audit specs, every project: 238 passed, 0 failed; the no-JavaScript visitor lands on the sign-in step | Spec: outside the brief but a real defect, ticket 105 added; HEAD answered as GET | yes |
+| `n1-csp-script-attr` (N-1) | `7035e579`, `8d43e065`, `18c29519` | security-headers, explore, shop-profile, sign-in specs at every width: 243 passed, 0 policy violations; the injected `onerror` handler refused (`script-src-attr`) | Test reads the violation event and fails with a reason | yes |
+| `n3-og-content-cache` (N-3) | `29114129`, `2ab6b396` | integration `og-render` 3 passed (repeat, change, eviction, a burst of 10 draws once); the shop preview 65 → 5 ms, a burst of 50 0.80 s → 65 ms | Key and drawing from one argument; in-flight draws shared; LAUNCH-CHECKLIST J lists the image routes | yes |
+| `n7-demo-preview-titles` (N-7) | `770d7da7`, `fce294bf`, `c192e4d7` | integration `og` 10 passed; `og.spec` 5 passed; six evidence previews re-rendered, the rest byte-identical | The link's own `og:title` says Demo too; the name rule shared and from messages | yes |
 
 **Before landing the six lanes (combined tree):** `pnpm check` exit 0 (53 files, 478 unit tests); `pnpm test:integration`
 417 passed, the PDF file failing at its start (our ClamAV container answered "unexpected version"); after a restart
@@ -2793,7 +2793,7 @@ main below); `pnpm test:db` PASS (68);
 `pnpm audit:deps` exit 0 (the withdrawn picomatch advisory gone; one moderate dev-only minimatch advisory left);
 `pnpm secrets:scan` no leaks.
 
-**Final regression on main `ecf07edc`** (owner's section 7; Node 24.14.1, one worker, each run from a fresh build,
+**Final regression on main `c192e4d7`** (owner's section 7; Node 24.14.1, one worker, each run from a fresh build,
 host load sampled every 30 s, a JSON report per run classified by skip reason):
 
 | Run (UTC) | Result |
@@ -2816,7 +2816,7 @@ are the publishing project, which waits for every other project; right after run
 test kept to the projects it is for; one an engine limit: Firefox under automation never answers a refused location
 prompt).
 
-**After the runs, main `ecf07edc`:** `pnpm test:integration` exit 0, 46 files, 429 tests, after restarting our ClamAV
+**After the runs, main `c192e4d7`:** `pnpm test:integration` exit 0, 46 files, 429 tests, after restarting our ClamAV
 container a second time (its log shows no self-check after 15:08:59; the run before the restart failed only the PDF
 file's start);
 `pnpm check` exit 0 (53 files, 478 unit tests). The ticket checker (`check-tickets.py`) had failed on main since this
@@ -2834,7 +2834,7 @@ launch gate (68), comments on 64–66; spec.md regenerated; `OWNER-DECISIONS-202
 | Field | Value |
 |---|---|
 | Commits | One commit; main's head once landed |
-| Checks (2026-11-19, Claude, Node 24.14.1) | `python3 docs/review/tools/check-tickets.py` passes (105 tickets; P0 90, P1 7, P2 8; 54 MUST FRs covered by P0); `pnpm format:check` exit 0; `pnpm check` exit 0 and `pnpm test:integration` exit 0 on main `ecf07edc` (above) |
+| Checks (2026-11-19, Claude, Node 24.14.1) | `python3 docs/review/tools/check-tickets.py` passes (105 tickets; P0 90, P1 7, P2 8; 54 MUST FRs covered by P0); `pnpm format:check` exit 0; `pnpm check` exit 0 and `pnpm test:integration` exit 0 on main `c192e4d7` (above) |
 | Review | One reviewer for accuracy against the repository and the run logs. High, fixed: integration claimed on the final tree from a run made before the last three commits (rerun on main: 46 files, 429 tests); "ticket 103 blocks launch, not staging" narrowed the owner's instruction (now "not ready", O-7 for the owner). Medium, fixed: the timeouts put down to host load (now: the database stalled, cause not established); 101 done while D-079 awaits the owner (now ready-for-human, O-3); 104 made P1 against the owner's N-5 without asking (now P0). Lows fixed (projects that run a spec, which log says what, the J6 gap recorded, wording). Re-review: all fixed, nothing new at high or medium; its three lows fixed |
 | Landed | By `but land records-1119 --yes` after `but pull --check` |
 
@@ -2843,19 +2843,19 @@ launch gate (68), comments on 64–66; spec.md regenerated; `OWNER-DECISIONS-202
 Owner's instruction of 2026-11-19 ("Owner decisions O-1/O-3–O-7 and final pre-staging hardening"). Every lane landed
 with `but land <lane> --yes` after `but pull --check` (0 new upstream commits); before and after each land, main's
 commit count rose by exactly the lane's commits and the two unapplied lanes (`d068-safeguards` 3, `t53-claim-evidence`
-1) kept theirs. Main `4f52e11c` (453) → `a16211a5` (477) for the six lanes, then `8f6f8a4c` (478) and `5cef6ab6` (479) with the records review's two wording lanes. The working tree's code equals main's; only the records below
+1) kept theirs. Main `4b5b79ea` (453) → `3b16232f` (477) for the six lanes, then `73f0f95b` (478) and `b378cc00` (479) with the records review's two wording lanes. The working tree's code equals main's; only the records below
 and the two `yline-mockup` images (unrelated, untouched) differ.
 
 | Lane | Commits (main) | Checks (2026-11-19 and 20, Claude, Node 24.14.1) | Review | Landed |
 |---|---|---|---|---|
-| `t103-landscape-first-paint` (ticket 103, P0) | `b5c8a70e`, `c35b9fb8`, `a8ee3814`, `ea9cf88d`, `9cb3d388`, `1978d125`, `f32e1d7c`, `c3d37c35`, `5fb6b398` | Red: the landscape loading test, 7 of 7 failed before. Every layout shift (`land.mjs`): 240 cases at 0 after, on the lane and again on the final tree (ten sizes, three pages, light and dark, demo and production chrome, with and without a 21px bottom inset); Lighthouse landscape before and after alternating: performance 63–84 → 99–100, CLS 0.32–0.80 → 0. E2E: the landscape, landing, map, map-select, map-results and basemap specs on every project 282 passed, 0 failed (last run, 11:12 UTC) | Two-axis: standards no hard violation (duplicated selectors, thresholds copying the page's sums, ribbon: fixed); spec two high (a taller head, safe-area insets) fixed by laying the map under the panel. Re-reviews: a high (popovers under the panel) and mediums (failure note, loading credit, the cover never reaching the map as a calc() text, markers hidden on the desktop landing) fixed with tests; lows recorded (camera after Map → both, a 180° rotation, the gesture message) | `5fb6b398` |
-| `t104-tile-failure-count` (ticket 104, P0) | `f7190571`, `46e232b1`, `134ca9c0`, `570bb18f` | Unit 6, integration (red before migration 0047, then green), pgTAP 6 (74 in all, PASS), e2e 5 in basemap.spec | Two-axis: mediums fixed (counted once per visit, not per map; docs/04's dictionary; the abort test proves cancellations; typed dimensions); lows recorded (a provider's own style is not counted) | yes |
-| `o6-image-drawing-bound` (O-6) | `42e1864f`, `3474fe84` | Unit (order, bound, wait, a failure frees its place, the refusal logged once), integration (a full bound answers 503, not kept); a burst of 20 story images on a fresh process: without +263/+283 MB, with +162/+180 MB, 2 of 20 refused in about 44 ms | Spec high fixed (a licensed image's preparation now inside the bound); standards mediums fixed (one PNG answer, refusals logged) | yes |
-| `streamed-page-checks` (section 11) | `db86c5c3`, `e99c5ca3`, `fd47f5ef`, `4a72762b` | Every e2e test fails on an error page (fixture `errorPagesShown`); J6 checks each route's data; a third server with an unreachable database: the landing and Explore fail into the error boundary, profile, place and capability pages into Proxy's outage page, now an accessible page (it was a bare text line); integration 8 incl. escaping | Spec mediums fixed (the guard shown to fire; Proxy's page); the comment says which pages Proxy answers first | yes |
-| `db-stall-diagnostics` (section 12) | `019cedeb`, `8123b591` | Unit (pool, connect, statement stages), integration (pool counts on `db_slow`) | Spec medium fixed (pool full told from a connection not opened) | yes |
-| `o4-csp-risk-record` (O-4) | `67facac2`, `a8ecd525`, `a16211a5` | Unit guard: no HTML from data but the three JSON-LD blocks (app, components, lib, proxy.ts, instrumentation.ts) | Standards medium fixed (the escape stated correctly); spec lows fixed (what the guard cannot see, tile origins, WebRTC, Turnstile per route, Proxy's page listed); the record stays **not accepted** | yes |
-| `t104-caveat-once-per-visit` (ticket 104, after the records review) | `8f6f8a4c` | `pnpm check` exit 0 (56 files, 488 unit tests); `admin.spec.ts` and `basemap.spec.ts` on every project from a fresh build of the final tree: 30 passed, 72 skipped (other layouts), 0 failed | The records review (high) found the staff caveat and the GROWTH dictionary saying "once per map" where the code and its e2e test count once per visit; a three-line wording change, reviewed by Claude against `atlas-map.tsx` and `basemap.spec.ts` (no separate two-axis review: no code path changed) | yes |
-| `t104-comment-once-per-visit` (same) | `5cef6ab6` | `pnpm check` exit 0 (56 files, 488 unit tests) | The same wording in `lib/activity-events.ts`'s comment, found when checking the fix; a comment only | yes |
+| `t103-landscape-first-paint` (ticket 103, P0) | `316e0e22`, `fc137ff3`, `ac7e4a50`, `79267a81`, `f326a8af`, `e1e9cbcb`, `e51ed697`, `8c44997d`, `017e6b70` | Red: the landscape loading test, 7 of 7 failed before. Every layout shift (`land.mjs`): 240 cases at 0 after, on the lane and again on the final tree (ten sizes, three pages, light and dark, demo and production chrome, with and without a 21px bottom inset); Lighthouse landscape before and after alternating: performance 63–84 → 99–100, CLS 0.32–0.80 → 0. E2E: the landscape, landing, map, map-select, map-results and basemap specs on every project 282 passed, 0 failed (last run, 11:12 UTC) | Two-axis: standards no hard violation (duplicated selectors, thresholds copying the page's sums, ribbon: fixed); spec two high (a taller head, safe-area insets) fixed by laying the map under the panel. Re-reviews: a high (popovers under the panel) and mediums (failure note, loading credit, the cover never reaching the map as a calc() text, markers hidden on the desktop landing) fixed with tests; lows recorded (camera after Map → both, a 180° rotation, the gesture message) | `017e6b70` |
+| `t104-tile-failure-count` (ticket 104, P0) | `ddc7ca92`, `e6504401`, `f7f1da72`, `4b4d1552` | Unit 6, integration (red before migration 0047, then green), pgTAP 6 (74 in all, PASS), e2e 5 in basemap.spec | Two-axis: mediums fixed (counted once per visit, not per map; docs/04's dictionary; the abort test proves cancellations; typed dimensions); lows recorded (a provider's own style is not counted) | yes |
+| `o6-image-drawing-bound` (O-6) | `39cadcb2`, `e1cfd5f9` | Unit (order, bound, wait, a failure frees its place, the refusal logged once), integration (a full bound answers 503, not kept); a burst of 20 story images on a fresh process: without +263/+283 MB, with +162/+180 MB, 2 of 20 refused in about 44 ms | Spec high fixed (a licensed image's preparation now inside the bound); standards mediums fixed (one PNG answer, refusals logged) | yes |
+| `streamed-page-checks` (section 11) | `222b2ec8`, `7cf8a1bb`, `54ab2feb`, `ce8f869e` | Every e2e test fails on an error page (fixture `errorPagesShown`); J6 checks each route's data; a third server with an unreachable database: the landing and Explore fail into the error boundary, profile, place and capability pages into Proxy's outage page, now an accessible page (it was a bare text line); integration 8 incl. escaping | Spec mediums fixed (the guard shown to fire; Proxy's page); the comment says which pages Proxy answers first | yes |
+| `db-stall-diagnostics` (section 12) | `94d80049`, `74631271` | Unit (pool, connect, statement stages), integration (pool counts on `db_slow`) | Spec medium fixed (pool full told from a connection not opened) | yes |
+| `o4-csp-risk-record` (O-4) | `e4413aa8`, `c4d9d96f`, `3b16232f` | Unit guard: no HTML from data but the three JSON-LD blocks (app, components, lib, proxy.ts, instrumentation.ts) | Standards medium fixed (the escape stated correctly); spec lows fixed (what the guard cannot see, tile origins, WebRTC, Turnstile per route, Proxy's page listed); the record stays **not accepted** | yes |
+| `t104-caveat-once-per-visit` (ticket 104, after the records review) | `73f0f95b` | `pnpm check` exit 0 (56 files, 488 unit tests); `admin.spec.ts` and `basemap.spec.ts` on every project from a fresh build of the final tree: 30 passed, 72 skipped (other layouts), 0 failed | The records review (high) found the staff caveat and the GROWTH dictionary saying "once per map" where the code and its e2e test count once per visit; a three-line wording change, reviewed by Claude against `atlas-map.tsx` and `basemap.spec.ts` (no separate two-axis review: no code path changed) | yes |
+| `t104-comment-once-per-visit` (same) | `b378cc00` | `pnpm check` exit 0 (56 files, 488 unit tests) | The same wording in `lib/activity-events.ts`'s comment, found when checking the fix; a comment only | yes |
 
 **Before landing (the workspace with all six):** `pnpm check` exit 0 (56 files, 488 unit tests; a first run failed the
 copy check on SystemPage's new `kind` prop, fixed); `pnpm test:integration` exit 0 (46 files, 432 tests, after
@@ -2868,7 +2868,7 @@ timeouts on the main server while another project's containers on the same Docke
 stopped and repeated once that load had passed (0 `db_slow`). The new `timeoutStage` showed both `connect` and
 `statement` timeouts there: a stalled database, not a full pool.
 
-**Final regression on main `a16211a5`:** two full runs in a row, Node 24.14.1, one worker, each from a fresh build, 3121 tests (ten Chrome projects, the WebKit and Firefox journeys, the publishing project). **Run 1** (10:17–11:22 UTC): 1698 passed, **3 failed**, 19 did not run, 1401 skipped. The three failures (`audit.spec.ts` /methodology, `explore.spec.ts` without JavaScript, `landscape.spec.ts` 568×270 loading, all 1440x900-light) are "Test timeout of 30000ms exceeded" after 15.0, 15.0 and 2.8 minutes of wall time: the Mac went to idle sleep three times during the run (power log, UTC: 10:19:10–10:34:11, 10:35:51–10:50:52, 10:52:41–10:55:27), and each failed test spans one of those periods; the 19 not run are the publishing project, which waits for every other project. Recorded, not erased; not a code failure. **Run 2** (11:22–11:55 UTC, sleep prevented with `caffeinate`): **1720 passed, 0 failed**, 1401 skipped. Every skip in both runs states its reason (30 reasons, the layouts and engines a test does not apply to; the largest "server checks run once", 806). No `db_slow` line and no database timeout in either run's server output.
+**Final regression on main `3b16232f`:** two full runs in a row, Node 24.14.1, one worker, each from a fresh build, 3121 tests (ten Chrome projects, the WebKit and Firefox journeys, the publishing project). **Run 1** (10:17–11:22 UTC): 1698 passed, **3 failed**, 19 did not run, 1401 skipped. The three failures (`audit.spec.ts` /methodology, `explore.spec.ts` without JavaScript, `landscape.spec.ts` 568×270 loading, all 1440x900-light) are "Test timeout of 30000ms exceeded" after 15.0, 15.0 and 2.8 minutes of wall time: the Mac went to idle sleep three times during the run (power log, UTC: 10:19:10–10:34:11, 10:35:51–10:50:52, 10:52:41–10:55:27), and each failed test spans one of those periods; the 19 not run are the publishing project, which waits for every other project. Recorded, not erased; not a code failure. **Run 2** (11:22–11:55 UTC, sleep prevented with `caffeinate`): **1720 passed, 0 failed**, 1401 skipped. Every skip in both runs states its reason (30 reasons, the layouts and engines a test does not apply to; the largest "server checks run once", 806). No `db_slow` line and no database timeout in either run's server output.
 
 ## records-1120
 
@@ -2890,12 +2890,12 @@ Tiles and database rows; LAUNCH-CHECKLIST (O-4, R-103 and staging in the open de
 
 Owner's instruction of 2026-11-22 ("Final staging preparation"). Each lane landed with `but land <lane> --yes` after
 `but pull --check` (up to date); main's count rose by exactly each lane's commits; `d068-safeguards` (3) and
-`t53-claim-evidence` (1) kept theirs. Main `1a465849` (480) → `2078ca0a` (482) → `8b48d812` (484).
+`t53-claim-evidence` (1) kept theirs. Main `9c934bd8` (480) → `60e52437` (482) → `17103e82` (484).
 
 | Lane | Commits (main) | Checks (2026-11-22, Claude, Node 24.14.1) | Review | Landed |
 |---|---|---|---|---|
-| `r103-view-per-visit` (R-103, D-081) | `8df3db61`, `2078ca0a` | Red: the new landscape and portrait tests failed before (List kept, then the shift). `r103.mjs` before/after (0.27–0.43 and 0.17–0.21 → 0); Lighthouse 30 runs; focused e2e 324 passed, 1 transient failure not reproduced (5 repeats, then 156 passed); WebKit and Firefox journeys passed; `pnpm check` exit 0 | Two-axis. Standards: no hard violation; medium fixed (the shift check only where the browser reports shifts), lows fixed (the module memory in `lib/map/shell.ts`, the hard-coded `/explore`, comments). Spec: no high; medium fixed (PRODUCT-SPEC FR-005); lows fixed (the landing's search keeps the view, a profile then Back, stale text, a real before run) | yes |
-| `staging-prep` | `dff222ac`, `8b48d812` | Neon `staging` migrated (47), passwords set, `data:guard` passes, policy plan no changes, pgTAP on staging (every fixture-free test passes); `pnpm test:db` 74 PASS; `auth:verify` 13/13 locally and the bypass header on 13 of 13 requests; `pnpm check` exit 0 | Two-axis. Standards: no high; mediums fixed (`--target=staging` for the installed CLI, `fra1` also binds production per DP-28, the bypass variable in RUNBOOK, LAUNCH-CHECKLIST and AUTH), lows fixed (`Headers`, https only, the workers.dev rate rule). Spec: no high; mediums fixed (the uptime and alert proposal, the Firewall rules for J), lows fixed (G and H status, testers' seats, one R2 token superseding S-4, PREPTA wording, evidence) | yes |
+| `r103-view-per-visit` (R-103, D-081) | `4bbcffcd`, `60e52437` | Red: the new landscape and portrait tests failed before (List kept, then the shift). `r103.mjs` before/after (0.27–0.43 and 0.17–0.21 → 0); Lighthouse 30 runs; focused e2e 324 passed, 1 transient failure not reproduced (5 repeats, then 156 passed); WebKit and Firefox journeys passed; `pnpm check` exit 0 | Two-axis. Standards: no hard violation; medium fixed (the shift check only where the browser reports shifts), lows fixed (the module memory in `lib/map/shell.ts`, the hard-coded `/explore`, comments). Spec: no high; medium fixed (PRODUCT-SPEC FR-005); lows fixed (the landing's search keeps the view, a profile then Back, stale text, a real before run) | yes |
+| `staging-prep` | `394f71b5`, `17103e82` | Neon `staging` migrated (47), passwords set, `data:guard` passes, policy plan no changes, pgTAP on staging (every fixture-free test passes); `pnpm test:db` 74 PASS; `auth:verify` 13/13 locally and the bypass header on 13 of 13 requests; `pnpm check` exit 0 | Two-axis. Standards: no high; mediums fixed (`--target=staging` for the installed CLI, `fra1` also binds production per DP-28, the bypass variable in RUNBOOK, LAUNCH-CHECKLIST and AUTH), lows fixed (`Headers`, https only, the workers.dev rate rule). Spec: no high; mediums fixed (the uptime and alert proposal, the Firewall rules for J), lows fixed (G and H status, testers' seats, one R2 token superseding S-4, PREPTA wording, evidence) | yes |
 
 ## records-1122
 
@@ -2915,7 +2915,7 @@ OWNER-DECISIONS R-103 resolved; CSP-RISK status; LAUNCH-CHECKLIST §5; tickets 1
 | `guard-operator-pin` | the lane's one commit | `tests/unit/deployment-env.test.ts` passes with the new row; `pnpm check` exit 0 (488 unit) | A test row only; it passes because the guard already refuses the variable | yes |
 | `records-1122b` | the lane's one commit | `check-tickets.py` passes; `pnpm format:check` exit 0 | The reviewer agent stopped on a network error (ENOTFOUND) before reporting. Checked by script instead: the five definitions equal the YAML and the 2026-11-15 table, counts and exclusions too (one paraphrase fixed); no staging secret value in either lane's diff; each figure against the run logs | yes |
 
-Before landing, on the tree of main `9cf8cede`: full e2e 1724 passed, 0 failed (3135 tests, one worker); the
+Before landing, on the tree of main `c2808589`: full e2e 1724 passed, 0 failed (3135 tests, one worker); the
 suggestion test 10 of 10; integration 432 of 432 after our ClamAV container's restart; pgTAP 74 PASS; secrets scan
 clean; audit exit 0 (one moderate); a deployment-mode build of main against staging's database passes the guard.
 
@@ -2926,8 +2926,8 @@ The first lanes landed on GitHub `origin/main` (GitButler's push remote set to `
 
 | Lane | Commits (main) | Checks (2026-11-28, Claude, Node 24.14.1) | Review | Landed |
 |---|---|---|---|---|
-| `hobby-vercel-config` | `03c763f8` | `pnpm format:check`, `typecheck`, `lint` exit 0; unit 491 passed (the new `vercel-config.test.ts` pins Git off, `fra1`, the Schedule and no Cron Jobs) | Self-reviewed: a config change; the Schedule's path target and `CRON_SECRET` from Vercel's Schedules guide, `git.deploymentEnabled` from Vercel's Git configuration docs | yes, alone, so the head of `main` carried it |
-| `hosting-cost-review` | `57a41544` | `pnpm format:check` exit 0 | Provider facts from three research agents, each quoting official pages; a note records D-082's supersession | yes |
+| `hobby-vercel-config` | `b8544392` | `pnpm format:check`, `typecheck`, `lint` exit 0; unit 491 passed (the new `vercel-config.test.ts` pins Git off, `fra1`, the Schedule and no Cron Jobs) | Self-reviewed: a config change; the Schedule's path target and `CRON_SECRET` from Vercel's Schedules guide, `git.deploymentEnabled` from Vercel's Git configuration docs | yes, alone, so the head of `main` carried it |
+| `hosting-cost-review` | `d71b084a` | `pnpm format:check` exit 0 | Provider facts from three research agents, each quoting official pages; a note records D-082's supersession | yes |
 | `staging-test-seed` | the lane's one commit | format, typecheck, lint exit 0; unit 493 passed; integration 438 passed (6 new, the commands themselves among them); pgTAP 74 PASS; the seed and `data:guard` run by hand against the local database, then removed | Independent reviewer agent: no critical or high. Fixed on the lane: the seed's arguments are matched exactly (a typo or a stray `--` fell through to the fixtures' hint); the commands and the guard's failure decision (`guardFailures`) are now tested; an empty host name never excuses the test data; the test places have postal codes 0901–0903 (a shop's code must be its place's); RUNBOOK and STAGING-CONFIG name `--staging-test-on` for staging's check | yes |
 | `records-1128` | the lane's one commit | `pnpm format:check` exit 0; `check-tickets.py` passes | Docs only | yes |
 
@@ -2939,3 +2939,4 @@ The first lanes landed on GitHub `origin/main` (GitButler's push remote set to `
 | `e2e-timing-races` | The three tests repeated on Node 26 (90 of 90 for the two latter) | Self-reviewed: test-only; each fix pins what the test means (the document, a page without listing links, the marker read) | yes |
 | `ci-check-local-site` | Reproduced in a clean export: `pnpm check` exit 1 without the site URL, 0 with it | Self-reviewed: one step's environment | yes |
 | `records-1129` | `pnpm format:check` exit 0 | Docs only | yes |
+| `history-shas` | `pnpm format:check` exit 0; every changed token is a hash, and every new hash is a commit on `main`; gitleaks on `main` (as CI): 494 commits, no leaks | Self-reviewed: a mechanical mapping through filter-repo's commit-map (a token is replaced only if it is a unique prefix of one old commit); the owner's identity rewrite in STATUS | yes |

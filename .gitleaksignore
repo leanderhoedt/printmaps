@@ -1,10 +1,10 @@
 # Test fixtures, not secrets (reviewed 2026-10-31): a deliberately forged token and a fake password that the sign-in
 # tests send to prove they are refused. New occurrences carry an inline `gitleaks:allow` comment instead; one already
 # in a landed commit is fingerprinted here as well, since a later comment cannot change that commit.
-4a055c242d6b62143ff44481b76225c469fffac3:tests/e2e/sign-in.spec.ts:generic-api-key:137
-4a055c242d6b62143ff44481b76225c469fffac3:tests/integration/sign-in.test.ts:generic-api-key:243
-4a055c242d6b62143ff44481b76225c469fffac3:tests/integration/sign-in.test.ts:generic-api-key:249
+0a465d73f424627e37400cc9758378f9a3a734f0:tests/e2e/sign-in.spec.ts:generic-api-key:137
+0a465d73f424627e37400cc9758378f9a3a734f0:tests/integration/sign-in.test.ts:generic-api-key:243
+0a465d73f424627e37400cc9758378f9a3a734f0:tests/integration/sign-in.test.ts:generic-api-key:249
 # The tile Worker's test compares an R2 object name ("ghent-z12.pmtiles"), not a secret (reviewed 2026-11-09).
-e2c6507414a5fc75226231d86cd4722118c79aa4:tests/unit/tile-worker.test.ts:generic-api-key:21
+3e96c6a73839fcb8e92a4d2ca563a1d757d4a79c:tests/unit/tile-worker.test.ts:generic-api-key:21
 # Ticket 64 G9 (2026-11-18): a made-up HMAC key for the staff-code limiter test, not a secret.
-242a7f277cf41bff32d4759bcf50d174d800f9f3:tests/integration/staff-mfa.test.ts:generic-api-key:217
+09704905d02205e07122476fb508781a8f425051:tests/integration/staff-mfa.test.ts:generic-api-key:217

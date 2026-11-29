@@ -1,6 +1,6 @@
 # Ticket 102: why a profile kept the first of two quick changes, and the fix
 
-Claude, 2026-11-19, on main `85faf609` plus the lane `t102-profile-freshness`. Node 24.14.1, Next.js 16.4.5, the
+Claude, 2026-11-19, on main `0771b556` plus the lane `t102-profile-freshness`. Node 24.14.1, Next.js 16.4.5, the
 local Docker stack. Owner's request of 2026-11-19: "Investigate the actual failure mechanism before implementing a fix
 … Use instrumented tests that can identify exactly which layer returns a stale version."
 

@@ -1,7 +1,7 @@
 # Print Shop Atlas v1: ticket backlog
 
 **Status:** published 2026-10-30. The owner approved the breakdown with revisions (D-033): every MUST requirement in P0, the marketing essentials in P0, fewer blocking edges, milestones A–E.
-**Baseline:** local main `bd16f73`. Nothing is deployed.
+**Baseline:** local main `0d89a35`. Nothing is deployed.
 **Tracker:** this folder (`docs/agents/issue-tracker.md`). One file per ticket in `issues/`, numbered in dependency order (blockers first) for 01–78; tickets added later (the Neon migration, 79–89, D-044) may block earlier ones. **The ticket files are the only source:** the tables and the graph below are generated from them.
 **Requirements live in the canonical documents, not here:** `docs/01-PRODUCT-SPEC.md` v1.3, `docs/review/IMPLEMENTATION-PATH.md`, `docs/review/CONSISTENCY-AUDIT.md` §4, `docs/brand/VISUAL-REVIEW.md` round 2, `docs/brand/BRAND-VALIDATION.md` §9, `docs/adr/0006-frontend-stack-nextjs-shadcn-tailwind.md`, plus COPY, COMPONENT-STATES, DESIGN-TOKENS, TEST-SEAMS and docs/02–06.
 **Consistency check:** `python3 docs/review/tools/check-tickets.py` (numbering, no dependency cycle, P0 depends only on P0, required sections, MUST coverage, the launch gate (68) depends on every P0 ticket, generated sections current). After editing a ticket, run it with `--write` to refresh the generated sections.
@@ -521,7 +521,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 96 | Landing map and "In this view" past 50 published shops | nothing is wrong at pilot scale (under 50 published shops); it matters once the atlas grows, before launch at the latest. |
 | 97 | At 844×340 a first wheel over the side panel can scroll the page (dark theme) | intermittent, on landscape phones only, and the page stays usable (the panel scrolls on the next wheel); it keeps the full E2E run from being clean. |
 | 100 | PDF claim evidence through a normaliser in the isolated scanner | PDFs are off by default; claimants send photos or scans (JPEG, PNG), so launch does not wait for this. It gives claimants PDFs back safely. |
-| 101 | The phone results sheet moves after load (CLS 0.735 on Explore) | a measured miss of ticket 65's targets on phones (CLS ≤ 0.1, LCP ≤ 2.5 s); the page works, but its content jumps once after load. Treated as launch-blocking by the owner (2026-11-19); fixed on main `ecf07edc` (the owner reviews D-079, O-3). |
+| 101 | The phone results sheet moves after load (CLS 0.735 on Explore) | a measured miss of ticket 65's targets on phones (CLS ≤ 0.1, LCP ≤ 2.5 s); the page works, but its content jumps once after load. Treated as launch-blocking by the owner (2026-11-19); fixed on main `c192e4d7` (the owner reviews D-079, O-3). |
 | 105 | Signed out, the claim's evidence step was an empty page without JavaScript | a defect found by the audit and fixed at once; P1 because the claim works with JavaScript and the sign-in step is linked from the claim page. |
 <!-- /generated -->
 

@@ -46,7 +46,7 @@ The owner allows worktrees or stacking, or a forge remote with PR review is adde
 - Never bypass failing checks or weaken tests. Failures are fixed on the same lane and rerun. Blocked tickets are documented while independent work continues.
 - Every landed lane is recorded in `docs/review/LANE-LOG.md` with ticket IDs, verification results, review findings and commit references.
 - **Still requires the owner:** major changes to branding, logo, visual identity or positioning; major architecture changes; irreversible database migrations; production deployment. Landing never authorises deployment.
-- The first application was `starter-pack-import` then `gate-a-review`, landed as `383949f` and `e673a41`/`d14c4b9`.
+- The first application was `starter-pack-import` then `gate-a-review`, landed as `2bb1410` and `a1d6950`/`ba9539e`.
 
 ## Amendment — 2026-10-31: raw git is read-only, enforced by a hook
 **Status:** Recorded by Claude on 2026-10-31 in answer to the owner's request ("Investigate the recurring use of raw git-index mutation commands and strengthen the GitButler workflow instructions"); the owner may change it.

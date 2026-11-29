@@ -1,6 +1,6 @@
 # Ticket 103: landscape phones moved when the page started running; measured before and after
 
-Claude, 2026-11-19 and 20. Production builds of main `4f52e11c` (before, served on :3301 from a `git archive` copy) and of lane `t103-landscape-first-paint` (after, :3300; the tables below were measured on the lane before its last four commits), then again on the final tree (main `a16211a5` with lane `t104-caveat-once-per-visit`, "On the final tree" below), `next start`, the labelled demo data, the e2e configuration's
+Claude, 2026-11-19 and 20. Production builds of main `4b5b79ea` (before, served on :3301 from a `git archive` copy) and of lane `t103-landscape-first-paint` (after, :3300; the tables below were measured on the lane before its last four commits), then again on the final tree (main `3b16232f` with lane `t104-caveat-once-per-visit`, "On the final tree" below), `next start`, the labelled demo data, the e2e configuration's
 site and street-tile URLs (the tiles are not served here, so the map draws its base sheet in both). Google Chrome.
 
 ## Every layout shift while the page loads (`land.mjs`; isMobile, 3× pixels)
@@ -31,9 +31,9 @@ short ones open the full map once the page runs (`cramped=true` in the output): 
 
 ## On the final tree (2026-11-20, 11:58–12:16 UTC, `final-tree/`)
 
-The lane's last four commits (`1978d125`, `f32e1d7c`, `c3d37c35`, `5fb6b398`: the loading credit, the failure note,
+The lane's last four commits (`e1e9cbcb`, `e51ed697`, `8c44997d`, `017e6b70`: the loading credit, the failure note,
 the cover reaching the map as a registered length, markers under the panel on landscape only) came after the tables
-here, so both measurements ran again on the production build of the final tree (main `a16211a5` with lane
+here, so both measurements ran again on the production build of the final tree (main `3b16232f` with lane
 `t104-caveat-once-per-visit`, the build of that run's e2e), host load 4–11:
 
 - `land.mjs`, the same 240 cases (ten sizes, three pages, light and dark, demo and production chrome, with and without
@@ -98,7 +98,7 @@ the page finds its head too tall, the map where it was).
 |---|---|---|
 | A notice above the panel (a malformed link: 0.017; an unknown place: 0.023) | under 0.03 | The notice's height is known only once drawn; the panel's head moves down by it once. Its text is never clipped to avoid this. |
 | A list link on a cramped screen (667×325) | 0.057 | The compact cards of a cramped screen apply when the page has measured it. |
-| ~~A List view kept only in the session, on a full load of a link without `view=list`~~ **Fixed (R-103, 2026-11-22)** | was 0.27–0.43 on split landscape sizes and 0.17–0.21 in portrait; now 0 | The owner ruled that a fresh link without a view opens map-first. The view is now kept in the page's memory for the visit, not the session's storage, so a page load starts as the server draws it; the search carries a List view in its link. Measured with `r103.mjs` on main `1a465849` (`r103/before.txt`) and on the fix (`r103/after.txt`): 12 sizes, light and dark. Lighthouse on the fix: `r103/lighthouse-summary.txt`. |
+| ~~A List view kept only in the session, on a full load of a link without `view=list`~~ **Fixed (R-103, 2026-11-22)** | was 0.27–0.43 on split landscape sizes and 0.17–0.21 in portrait; now 0 | The owner ruled that a fresh link without a view opens map-first. The view is now kept in the page's memory for the visit, not the session's storage, so a page load starts as the server draws it; the search carries a List view in its link. Measured with `r103.mjs` on main `9c934bd8` (`r103/before.txt`) and on the fix (`r103/after.txt`): 12 sizes, light and dark. Lighthouse on the fix: `r103/lighthouse-summary.txt`. |
 | The page opening the full map on a screen above 256px (a taller head, a safe-area inset, the landing's headline) | 0 | The panel goes, the map stays: a visible change before the page has run, not a layout shift (screenshot `after-near-me-…`). |
 | Safari 15.4–16 (`:has()` but no `scripting` media feature) | one shift of the filter controls | The panel is drawn from the first paint; the phone filter controls (ticket 101, D-079) wait for the `scripting` feature or the page. |
 | A browser without `:has()` (Safari before 15.4, Chrome before 105, Firefox before 121) | none | It keeps the plain layout (before: a partly applied panel, which also used `:has()`). |

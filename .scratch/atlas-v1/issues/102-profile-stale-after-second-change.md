@@ -4,7 +4,7 @@
 **Status:** done
 **Blocked by:** none
 **Why P0:** FR-048 ("stale caches do not expose suppressed records") and the privacy promise: if the second change were an erasure of a personal detail, a stale profile would keep showing it. Until the cause is known, a release cannot rely on profile freshness after back-to-back changes.
-**Sources:** the full E2E of 2026-11-18 on main `db727d30` (STATUS 2026-11-18, LANE-LOG) · ADR-0007 (invalidation with `updateTag`) · FR-048 · ticket 31, 47 (corrections, erasures)
+**Sources:** the full E2E of 2026-11-18 on main `3f22ee93` (STATUS 2026-11-18, LANE-LOG) · ADR-0007 (invalidation with `updateTag`) · FR-048 · ticket 31, 47 (corrections, erasures)
 
 **What to build:** Find why, after two changes to one listing within a few seconds, the profile sometimes shows the first change, and make the second always visible at once.
 
@@ -75,14 +75,14 @@ The owner's list of 2026-11-19 ("Ticket 102 may close only when: …"), then thi
   byte-for-byte preview check, ADR wording (places are cached for a day). The new test failed on the old loader; the
   publishing project then passed 19 of 19. Open by design: the late-answer test records whether the router delivered
   or dropped the held answer (either is correct); the cause criterion waits for the owner.
-- **Final regression (Claude, 2026-11-19), main `ecf07edc`, Node 24.14.1, one worker, each run from a fresh build:**
+- **Final regression (Claude, 2026-11-19), main `c192e4d7`, Node 24.14.1, one worker, each run from a fresh build:**
   seven full runs, 13:25–16:56 UTC. Runs 1, 2, 5, 6 and 7 exit 0, 1,684 passed and 0 failed each, the publishing project 19 of 19
   each; runs 5, 6 and 7 in a row. Runs 3 and 4 failed elsewhere (2 and 1 tests: the
   Explore no-JavaScript list, the share kit's sign-in, the add-shop duplicate hint) after the database stalled: its log shows a 21-row indexed
   lookup and the duplicate check cancelled at the 2 s statement timeout, and the app logged connections not opened within 2 s; what stalled
   it is not established (load does not predict it). The publishing project waits for every other project,
   so it did not run in those two; run alone on the same tree right after run 3, it passed 19 of 19 (and the failed
-  tests 10 of 10). These tests passed in every full run that reached them. `pnpm test:integration` on main `ecf07edc`
+  tests 10 of 10). These tests passed in every full run that reached them. `pnpm test:integration` on main `c192e4d7`
   (17:04 UTC): exit 0, 46 files, 429 tests (STATUS 2026-11-19).
 - **Closed (Claude, 2026-11-20), after the owner's O-1 and O-2 of 2026-11-19** (D-078 accepted; the cause accepted with
   the qualification above). The caching layers, checked so that none brings back an earlier profile:

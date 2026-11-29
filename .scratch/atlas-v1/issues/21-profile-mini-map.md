@@ -37,4 +37,4 @@
   - M2 the hidden-listing test checks each stored coordinate alone as well as the pair.
   - L4 the shop array is memoised; L5 `tests/integration/shop-marker.test.ts` (exact, city-level, suppressed, draft, hidden in a rolled-back transaction): 4 passed; L6 the credit is asserted in the ready state and the static plate in the failure state; L7 COMPONENT-STATES §4 said "approximate-area circle": corrected to ADR-0005 and D-028's dashed marker with no circle; the failure test removes its route at the end.
   - Not changed: L2 (the locator frames its own view, so the narrow padding no longer offsets it); L3 the precision rule is written once more in the page (a helper would serve one caller); L8 the profile now loads the map chunk on view (as Explore and the landing; the first-load budget is re-measured with the wave's checks).
-- **Done (Claude, 2026-11-15):** landed on main `707c59f` (LANE-LOG); every criterion above checked against the tests and evidence named in these comments.
+- **Done (Claude, 2026-11-15):** landed on main `90d4251` (LANE-LOG); every criterion above checked against the tests and evidence named in these comments.

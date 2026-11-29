@@ -4,7 +4,7 @@ The owner asked for this review on 2026-11-07, once tickets 11 (live map), 14 (p
 
 ## How the screenshots were made
 
-- **Build and server:** main at `0a3dbcf`, as a production build (`next build` and `next start` on :3100) against the local Neon-compatible stack with the labelled demo fixtures. Every shop is a demo shop, and the ribbon says so.
+- **Build and server:** main at `e3eaa7c`, as a production build (`next build` and `next start` on :3100) against the local Neon-compatible stack with the labelled demo fixtures. Every shop is a demo shop, and the ribbon says so.
 - **Capture:** one Playwright journey with reduced motion, in four projects: 1440×900 and 390×844, each light and dark. The script is `capture.spec.ts.txt` in this folder; it says how to run it again.
 - **Files:** each file is `<state>--<project>.jpg`. Full resolution, JPEG quality 78; full-page shots are cut at 4,000 px, so the phone's `02b` ends before card 14, the page links and the footer.
 

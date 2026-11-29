@@ -3,7 +3,7 @@
 **Priority:** P1 · **Milestone:** E · Launch readiness · **Size:** S
 **Status:** done
 **Blocked by:** none
-**Why P1:** a measured miss of ticket 65's targets on phones (CLS ≤ 0.1, LCP ≤ 2.5 s); the page works, but its content jumps once after load. Treated as launch-blocking by the owner (2026-11-19); fixed on main `ecf07edc` (the owner reviews D-079, O-3).
+**Why P1:** a measured miss of ticket 65's targets on phones (CLS ≤ 0.1, LCP ≤ 2.5 s); the page works, but its content jumps once after load. Treated as launch-blocking by the owner (2026-11-19); fixed on main `c192e4d7` (the owner reviews D-079, O-3).
 **Sources:** ticket 65 (Lighthouse, `docs/review/evidence/65-lighthouse/LIGHTHOUSE-2026-11-18.md`) · COMPONENT-STATES §3a (the phone shells) · ticket 28 (results sheet)
 
 **What to build:** On phones, Explore and the landing render the map shell and its results sheet at their final size from the server, so nothing moves when the script measures them.
@@ -45,7 +45,7 @@
   a `view=list` link opens near-full from the server; a unit test keeps the CSS map band equal to `bandShare`; the
   evidence adds the scripts and the map's loading order, and states the trade-offs; docs/02 rule 9 amended. Ticket 103
   (landscape) made P0.
-- **Final full E2E (Claude, 2026-11-19), main `ecf07edc`, Node 24.14.1, one worker, each run from a fresh build:** the
+- **Final full E2E (Claude, 2026-11-19), main `c192e4d7`, Node 24.14.1, one worker, each run from a fresh build:** the
   phone-shell (with its layout-shift test), landing and landscape specs passed at every project that runs them, in all seven runs. Runs
   1, 2, 5, 6 and 7 passed whole; runs 3 and 4 had failures elsewhere, after database stalls (STATUS
   2026-11-19).

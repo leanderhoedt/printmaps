@@ -1,6 +1,6 @@
 # Security verification: ticket 64 evidence (2026-11-15)
 
-Read-only mapping by Claude. Snapshot: workspace commit `66691371` (main `dd69c9d4` + lanes `t98-pdf-evidence-safety` incl. `11e4de0d`, `t99-r2-adapter`), plus uncommitted working-tree edits in `app/media/[file]/route.ts`, `lib/media/{assets,r2,store}.ts`, `lib/capabilities.ts`, `lib/place-pages.ts`.
+Read-only mapping by Claude. Snapshot: workspace commit `66691371` (main `5e67a0ec` + lanes `t98-pdf-evidence-safety` incl. `90b73bd6`, `t99-r2-adapter`), plus uncommitted working-tree edits in `app/media/[file]/route.ts`, `lib/media/{assets,r2,store}.ts`, `lib/capabilities.ts`, `lib/place-pages.ts`.
 **No test suite was run for this document** (database, integration, e2e and build commands were out of scope). "Covered" means a named test exists that asserts the defence. It does not mean the test passed today. The suite's exit codes still have to be recorded in STATUS (ticket 64 Verification).
 Sources: `docs/05-TRUST-AND-PRIVACY.md` "Abuse threat model" (10 rows), `docs/review/TEST-SEAMS.md` S4/S6 (scenario 7), spec §8 scenarios 5, 7, 15, 16, ticket 64 Boundaries and Comments, and the owner's ticket-64 list for this wave.
 
@@ -65,7 +65,7 @@ Path prefixes: `u/` = `tests/unit/`, `i/` = `tests/integration/`, `e/` = `tests/
 | Command | Exit | Result |
 |---|---|---|
 | `pnpm -s audit:deps` (`pnpm audit --audit-level high`) | 0 | 2 advisories: **0 critical, 0 high, 1 moderate, 1 low**. Moderate: `minimatch` >=7 <11.0.1, GHSA-g3hv-75wg-m249 (ReDoS through glob parts), reached via `shadcn>ts-morph` and `eslint-config-next>…>@typescript-eslint/typescript-estree`. Low: `deepmerge` <=4.3.1, GHSA-gcqx-w48m-w2h4, reached via `shadcn`. Both are in CLI and lint tooling. At runtime the app imports from `shadcn` only `shadcn/tailwind.css` (`app/globals.css:14`), at build time. `pnpm audit --prod` shows the same 2, because `shadcn` is listed under `dependencies`. |
-| `pnpm -s secrets:scan` (gitleaks v8.30.1, `git` mode, `--redact`) | 0 | **No leaks found**, 405 commits scanned at `66691371`. A first run before `11e4de0d` scanned 404 commits, also clean. Allowlist: `.gitleaksignore` (4 fingerprints of reviewed test fixtures). The `git` mode does not scan the 6 uncommitted working-tree files listed above. |
+| `pnpm -s secrets:scan` (gitleaks v8.30.1, `git` mode, `--redact`) | 0 | **No leaks found**, 405 commits scanned at `66691371`. A first run before `90b73bd6` scanned 404 commits, also clean. Allowlist: `.gitleaksignore` (4 fingerprints of reviewed test fixtures). The `git` mode does not scan the 6 uncommitted working-tree files listed above. |
 
 ## 4. Gap tests to write (smallest first)
 

@@ -67,7 +67,7 @@ passwords again. To end staging: `neon branches delete staging --project-id oran
 - **Terms first:** Hobby's terms allow "personal or non-commercial use" only. Technical compatibility (this section)
   is not permission. **No deployment until the owner has clarified the terms for this project** with Vercel. Private
   testing of a PREPTA project, or a free public directory, is not assumed to be allowed.
-- **Git never deploys:** `vercel.json` `git.deploymentEnabled: false` (landed in `03c763f8`). Neither of the first two
+- **Git never deploys:** `vercel.json` `git.deploymentEnabled: false` (landed in `b8544392`). Neither of the first two
   pushes to `origin/main` created a deployment (checked on the project). Whether the import linked the repository
   at all is not shown; the setting stops Git deployments either way. Optional, for certainty: the owner disconnects
   the repository (project Settings → Git → Disconnect); CLI deployments still work.

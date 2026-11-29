@@ -70,7 +70,7 @@
     - MapLibre still through `next/dynamic`; the map unavailable, no JavaScript and empty-view states;
     - axe and no overflow at half and near-full on the four phone projects, and the wide layouts unchanged (full suite).
   - **Screens:** `docs/review/evidence/28-phone-shell/` (390 light and 360 dark: half, peek, List, marker and card, empty view, map unavailable).
-  - **Gates on `3576b3e`:**
+  - **Gates on `45d83f7`:**
     - `pnpm check` 0 (298 unit);
     - `pnpm test:db` PASS (67);
     - `pnpm test:integration` 0 (146);

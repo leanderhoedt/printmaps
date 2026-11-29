@@ -1,6 +1,6 @@
 # Dependency advisories (owner request 2026-11-07)
 
-`pnpm audit:deps` (`pnpm audit --audit-level high`) exits 0 and reports two advisories below that level. Assessed on 2026-11-07 against `main` at `e837ace`; neither package is upgraded blindly.
+`pnpm audit:deps` (`pnpm audit --audit-level high`) exits 0 and reports two advisories below that level. Assessed on 2026-11-07 against `main` at `560a660`; neither package is upgraded blindly.
 
 | Advisory | Package and version | Reaches us through | Exploitability here | Production relevance | Remediation |
 |---|---|---|---|---|---|

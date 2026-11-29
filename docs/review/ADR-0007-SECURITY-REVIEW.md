@@ -1,7 +1,7 @@
 # ADR-0007 security review (2026-10-31)
 
 **Requested by:** the owner, before ADR-0007 becomes the pattern for later database-backed features. This is a bounded review, not an architecture redesign.
-**Reviewer:** Claude, with a two-axis `/code-review` of the lane. **Lane:** `adr-0007-security-review`. **Base:** `main` at `9d7ba6b` (ticket 01).
+**Reviewer:** Claude, with a two-axis `/code-review` of the lane. **Lane:** `adr-0007-security-review`. **Base:** `main` at `0cb4e02` (ticket 01).
 **Method:**
 - Live requests against `next start` (production build) and the local Supabase stack.
 - Catalogue queries as `postgres`.

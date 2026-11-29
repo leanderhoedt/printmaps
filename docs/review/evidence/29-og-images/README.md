@@ -1,6 +1,6 @@
 # Link-preview images (ticket 29)
 
-These PNGs were rendered on 2026-11-07 by the production build at `e6921e8`, with demo mode on:
+These PNGs were rendered on 2026-11-07 by the production build at `b74dbeb`, with demo mode on:
 
 - `home--demo.png`: `/opengraph-image`.
 - `shop-d01--demo.png`: `/shops/demo-print-house-01/opengraph-image`. Three capabilities with known provision, each with its evidence wording.

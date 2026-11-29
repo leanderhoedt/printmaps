@@ -46,7 +46,7 @@ The owner's of 2026-11-19 (section 4, "highest priority"), then this ticket's ow
 - [x] The panel's behaviour, map-first intent, accessible controls, map and list in step, touch scrolling, no horizontal
   overflow, no clipped controls kept: `landscape.spec.ts` on its three projects and the shell specs on every project.
 - [x] Lighthouse CLS, LCP and performance before and after; screenshots and layout-shift evidence.
-- [x] Repeated production-build measurements and a two-axis review (then this ticket closes): the probes and Lighthouse on the lane's builds and again on the final tree (main `a16211a5`), the e2e on every project in the final regression; review and re-reviews (Comments).
+- [x] Repeated production-build measurements and a two-axis review (then this ticket closes): the probes and Lighthouse on the lane's builds and again on the final tree (main `3b16232f`), the e2e on every project in the final regression; review and re-reviews (Comments).
 - [x] Every layout shift while Explore and the landing load sums under 0.1 at 844×390 and 740×360, light and dark,
   recorded before and after.
 - [x] `landscape.spec.ts`, `phone-shell.spec.ts` and `landing.spec.ts` pass; a landscape layout-shift test like
@@ -76,13 +76,13 @@ The owner's of 2026-11-19 (section 4, "highest priority"), then this ticket's ow
 - **Reviews:** two-axis review (standards: no hard violation; spec: two high, fixed by the change of approach) and re-reviews (a high, popovers under the panel; mediums: the failure note, the loading credit, the cover never reaching the map as calc() text, markers hidden on the desktop landing; all fixed with tests). Recorded rather than
   fixed: the camera is not re-framed after Map → both; a 180° rotation's side inset; the cooperative-gesture message
   is centred on the whole map.
-- **Runs on the final tree** (main `a16211a5` with lane `t104-caveat-once-per-visit`, 2026-11-20): the 240 cases again, all 0; Lighthouse in landscape, 18 runs, performance 100 and CLS 0.000 in each (evidence README "On the final tree"). Full e2e on main `a16211a5` (STATUS 2026-11-20): run 2 1720 passed, 0 failed, with the landscape, phone-shell and landing specs; run 1's three timeouts came during the Mac's idle sleep, one of them this ticket's 568×270 loading test (recorded, not erased).
+- **Runs on the final tree** (main `3b16232f` with lane `t104-caveat-once-per-visit`, 2026-11-20): the 240 cases again, all 0; Lighthouse in landscape, 18 runs, performance 100 and CLS 0.000 in each (evidence README "On the final tree"). Full e2e on main `3b16232f` (STATUS 2026-11-20): run 2 1720 passed, 0 failed, with the landscape, phone-shell and landing specs; run 1's three timeouts came during the Mac's idle sleep, one of them this ticket's 568×270 loading test (recorded, not erased).
 
 ## Comment (Claude, 2026-11-22): R-103 resolved
 
 - **The owner's ruling:** "Explicit URL view selection wins. A fresh Explore link without a view parameter uses the
   approved mobile map-first default. User-selected view state remains consistent during active navigation." (D-081)
-- **Change** (lane `r103-view-per-visit`, main `2078ca0a`): the view is kept in the page's memory for the visit
+- **Change** (lane `r103-view-per-visit`, main `60e52437`): the view is kept in the page's memory for the visit
   (`lib/map/shell.ts`), not `sessionStorage`, so a page load starts from its link as the server draws it; the search
   carries a List view in its link. Red tests first: `landscape.spec.ts` and `phone-shell.spec.ts` (a search, a
   suggestion, Back and Forward, a profile then Back, a fresh link, links that name the view).

@@ -21,7 +21,7 @@ Source: the `pnpm test:e2e` run on the final `t46-press-kit` tree (402 passed, 9
 
 ## Review of 2026-11-09 (owner request: which skips are legitimate, which need credentials or devices, which must run before launch)
 
-Full run on main `01101d8`: 1142 passed, 0 failed, 743 skipped.
+Full run on main `d26df0f`: 1142 passed, 0 failed, 743 skipped.
 
 - **Legitimate project combinations (all 743):** each skipped test runs and passes in at least one other project of the same run; no test is disabled or marked `fixme`, and none was skipped to hide a failure. The three failures seen under load this week were fixed at the cause (LANE-LOG `e2e-reliability-1`), not skipped.
 - **Missing hosted credentials:** not skips but not run locally: Turnstile, real SMTP delivery, staff MFA and sign-in on the hosted stack, production tiles and CDN behaviour (TEST-SEAMS "What the local suite cannot prove"); they belong to tickets 66 and 88 on a staging deployment.

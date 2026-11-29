@@ -1,4 +1,4 @@
-Final verification of main 9cf8cede (tree identical apart from this lane), 2026-11-22, Claude, Node 24.14.1, sleep blocked (caffeinate).
+Final verification of main c2808589 (tree identical apart from this lane), 2026-11-22, Claude, Node 24.14.1, sleep blocked (caffeinate).
 
 pnpm check: exit 0 (56 files, 488 unit tests; contrast pairs pass)
 pnpm secrets:scan: exit 0, 496 commits, no leaks

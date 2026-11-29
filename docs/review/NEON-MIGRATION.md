@@ -1,6 +1,6 @@
 # Neon migration: inventory, ownership and parallel work (ticket 79, D-044, ADR-0008)
 
-State on 2026-10-31, main at `8a81d92`. **No Neon or Better Auth work existed before this ticket** (`grep -ri "neon\|better.auth"` found only DP-26, which chose Supabase). No hosted Supabase project with data is recorded (docs/STATUS.md; D-037's hosted run is pending), so the migration moves code, schema and tests, not production data. No GitButler lane was active when it started.
+State on 2026-10-31, main at `e36d6af`. **No Neon or Better Auth work existed before this ticket** (`grep -ri "neon\|better.auth"` found only DP-26, which chose Supabase). No hosted Supabase project with data is recorded (docs/STATUS.md; D-037's hosted run is pending), so the migration moves code, schema and tests, not production data. No GitButler lane was active when it started.
 
 ## Inventory of Supabase dependencies
 

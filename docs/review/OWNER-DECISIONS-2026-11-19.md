@@ -32,7 +32,7 @@ ticket 104 (P0, the browser's tile failures counted, N-5).
 | O-4 | **Not approved**; a bounded risk recommendation asked for | `CSP-RISK-2026-11-20.md`: **open, for the owner's explicit decision before public launch** |
 | O-5 | Conditionally approved | `SECURITY-O5-O6-2026-11-20.md`: conditions met; the hosted rate rule on staging pending |
 | O-6 | Conditionally approved; protection asked for | Bounded drawing per server process, strictly per module instance (`SECURITY-O5-O6-2026-11-20.md`); the hosted per-IP rule pending |
-| O-7 | Staging blocked until ticket 103 is fixed (and 104 done) | Both on main (`a16211a5`); the final regression and ticket 103's measurements on that tree: STATUS 2026-11-20; staging still needs the explicit authorisation and the accounts of `STAGING-DECISIONS-2026-11-20.md` |
+| O-7 | Staging blocked until ticket 103 is fixed (and 104 done) | Both on main (`3b16232f`); the final regression and ticket 103's measurements on that tree: STATUS 2026-11-20; staging still needs the explicit authorisation and the accounts of `STAGING-DECISIONS-2026-11-20.md` |
 
 **R-103 — resolved 2026-11-22 (D-081):** the owner approved "Explicit URL view selection wins. A fresh Explore link without a view parameter uses the approved mobile map-first default", with the view kept during active navigation; now 0 on every size. The record of 2026-11-20 follows. **R-103 (new, 2026-11-20, for the owner's decision; not accepted on the owner's behalf).** One case stays above ticket
 103's 0.1 target. A List view kept only in the tab's session, on a new full load of a link without `view=list`,
