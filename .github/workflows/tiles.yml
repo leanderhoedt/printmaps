@@ -1,0 +1,86 @@
+# The street basemap (MAP-TILES.md, zoom 11 and up): extract a Protomaps daily build for one region and upload it to
+# the R2 tile bucket, all on GitHub's network, never through a laptop. Manual only. A dry run (the default) reports the
+# runner's free disk and the archive's size at zoom 14 and 15, and uploads nothing. The archive is named
+# <region>-<build>.pmtiles; the site's NEXT_PUBLIC_MAP_TILES_URL then points at <tile Worker>/<region>-<build>.json.
+name: Basemap tiles
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "Protomaps build, YYYYMMDD (build-metadata.protomaps.dev/builds.json)"
+        required: true
+      region:
+        description: "Region file in workers/tiles/regions, without .geojson"
+        default: europe-americas
+      maxzoom:
+        description: "Highest zoom: 15 is full detail; above it the map enlarges the last zoom"
+        default: "15"
+      dry_run:
+        description: "Only report free disk and sizes"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tiles
+  cancel-in-progress: false
+
+jobs:
+  tiles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      BUILD: ${{ inputs.build }}
+      REGION: ${{ inputs.region }}
+      MAXZOOM: ${{ inputs.maxzoom }}
+      PMTILES: go-pmtiles_1.31.2_Linux_x86_64.tar.gz
+      PMTILES_SHA256: 3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Inputs
+        # Passed through env, never into the script text; each must look as expected.
+        run: |
+          [[ "$BUILD" =~ ^[0-9]{8}$ ]] || { echo "build must be YYYYMMDD"; exit 1; }
+          [[ "$REGION" =~ ^[a-z][a-z-]*$ && -f "workers/tiles/regions/$REGION.geojson" ]] || { echo "unknown region"; exit 1; }
+          [[ "$MAXZOOM" =~ ^1[1-5]$ ]] || { echo "maxzoom must be 11 to 15"; exit 1; }
+      - name: pmtiles CLI (go-pmtiles 1.31.2, checksum pinned)
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/$PMTILES" "https://github.com/protomaps/go-pmtiles/releases/download/v1.31.2/$PMTILES"
+          echo "$PMTILES_SHA256  $RUNNER_TEMP/$PMTILES" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/$PMTILES" -C "$RUNNER_TEMP" pmtiles
+      - name: Free disk and sizes
+        run: |
+          df -h / /mnt || df -h /
+          for z in 14 15; do
+            echo "maxzoom $z:"
+            "$RUNNER_TEMP/pmtiles" extract "https://build.protomaps.com/$BUILD.pmtiles" /dev/null \
+              --region="workers/tiles/regions/$REGION.geojson" --minzoom=11 --maxzoom=$z --dry-run 2>&1 | grep -E "archive size"
+          done
+
+      - if: ${{ !inputs.dry_run }}
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0 (version from packageManager)
+      - if: ${{ !inputs.dry_run }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: ${{ !inputs.dry_run }}
+        run: pnpm install --frozen-lockfile
+      - name: Extract
+        if: ${{ !inputs.dry_run }}
+        run: |
+          sudo mkdir -p /mnt/tiles && sudo chown "$USER" /mnt/tiles
+          "$RUNNER_TEMP/pmtiles" extract "https://build.protomaps.com/$BUILD.pmtiles" "/mnt/tiles/$REGION-$BUILD.pmtiles" \
+            --region="workers/tiles/regions/$REGION.geojson" --minzoom=11 --maxzoom="$MAXZOOM" --download-threads=8
+          "$RUNNER_TEMP/pmtiles" verify "/mnt/tiles/$REGION-$BUILD.pmtiles"
+      - name: Upload to R2 (the tile bucket's own token)
+        if: ${{ !inputs.dry_run }}
+        env:
+          TILES_R2_ENDPOINT: https://9f3ec1537ed3becf3fe6034fe6b4b2e3.r2.cloudflarestorage.com
+          TILES_R2_BUCKET: printshopmap-tiles
+          TILES_R2_ACCESS_KEY_ID: ${{ secrets.TILES_R2_ACCESS_KEY_ID }}
+          TILES_R2_SECRET_ACCESS_KEY: ${{ secrets.TILES_R2_SECRET_ACCESS_KEY }}
+        run: node scripts/r2-upload.ts "/mnt/tiles/$REGION-$BUILD.pmtiles" "$REGION-$BUILD.pmtiles"

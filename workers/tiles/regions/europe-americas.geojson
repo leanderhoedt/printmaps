@@ -1,0 +1,39 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Europe, with the Azores, Madeira and the Canary Islands (owner 2026-11-29)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-32, 27],
+            [45, 27],
+            [45, 72],
+            [-32, 72],
+            [-32, 27]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "name": "The Americas, Alaska to Tierra del Fuego (owner 2026-11-29)" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-170, -56],
+            [-30, -56],
+            [-30, 72],
+            [-170, 72],
+            [-170, -56]
+          ]
+        ]
+      }
+    }
+  ]
+}

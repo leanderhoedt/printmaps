@@ -2946,3 +2946,4 @@ The first lanes landed on GitHub `origin/main` (GitButler's push remote set to `
 | `brand-print-shop-map` | `pnpm format:check` exit 0 | Docs only: the owner's brand answer; the Cloudflare names from the domain | yes |
 | `mail-vars-1129` | `pnpm format:check` exit 0 | Docs only: the mail variables set in Vercel | yes |
 | `cloudflare-prod-1129` | `pnpm format:check` exit 0 | Docs only: the owner's Cloudflare set-up (one production set, EU jurisdiction for the app buckets), CI's first complete run | yes |
+| `tiles-workflow` | `pnpm check` exit 0 (unit 493; env-example names the four `TILES_R2_*`); the upload logic probed by hand against R2 first (multipart, sizes) | Self-reviewed: a manual workflow (dispatch only, inputs validated through env, checksum-pinned pmtiles, the tile bucket's own token from repository secrets); owner 2026-11-29: Europe and the Americas, ~$1.20/month, never over the owner's mobile connection | yes |
