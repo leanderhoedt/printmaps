@@ -52,8 +52,9 @@ jobs:
           echo "$PMTILES_SHA256  $RUNNER_TEMP/$PMTILES" | sha256sum -c
           tar -xzf "$RUNNER_TEMP/$PMTILES" -C "$RUNNER_TEMP" pmtiles
       - name: Free disk and sizes
+        if: ${{ inputs.dry_run }}
         run: |
-          df -h / /mnt || df -h /
+          df -h /
           for z in 14 15; do
             echo "maxzoom $z:"
             "$RUNNER_TEMP/pmtiles" extract "https://build.protomaps.com/$BUILD.pmtiles" /dev/null \
@@ -69,6 +70,15 @@ jobs:
           cache: pnpm
       - if: ${{ !inputs.dry_run }}
         run: pnpm install --frozen-lockfile
+      - name: Make room
+        # The runner has about 85 GB free; Europe and the Americas at zoom 15 are about 90 GB (dry run, 2026-11-29).
+        # Toolchains this job never uses free about 30 GB more.
+        if: ${{ !inputs.dry_run }}
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/boost /usr/share/swift /opt/microsoft
+          docker image prune --all --force > /dev/null
+          df -h /
       - name: Extract
         if: ${{ !inputs.dry_run }}
         run: |
