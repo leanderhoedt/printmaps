@@ -25,8 +25,8 @@ PREPTA's application infrastructure (the Neon project is the atlas's own, in the
    plan, R2 enabled (it may ask for a payment method), a budget alert at $1 (Billing → Budget alerts), and the API
    token of STAGING-CONFIG §3 and the R2 credentials (one token for the tile bucket's upload, one for the two app
    buckets), or a CLI sign-in for Claude. Do not subscribe to Workers Paid.
-4. **Resend: done 2026-11-29** (the owner), `mail.printshopmap.com`. Still needed: the API key (sending access to that
-   domain only) as `SMTP_PASSWORD` in `.env.staging.local`, for Claude to set in Vercel.
+4. **Resend: done 2026-11-29** (the owner), `mail.printshopmap.com`. Its API key (sending access to that domain only) is in
+   `.env.staging.local` and set in Vercel with the other mail variables (2026-11-29).
 5. **Porkbun DNS: done 2026-11-29** (the owner). The records are in public DNS (STAGING-CONFIG §4). No nameserver
    change.
 6. **`CONTACT_EMAIL`: given 2026-11-29**, set in Vercel. Still needed: the testers' addresses (more than one tester

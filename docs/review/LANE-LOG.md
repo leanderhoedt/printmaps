@@ -2944,3 +2944,4 @@ The first lanes landed on GitHub `origin/main` (GitButler's push remote set to `
 | `owner-answers-1129` | `pnpm format:check` exit 0 | Docs only: the owner's answers, the domain's spelling (checked in WHOIS and DNS), Resend's records as found | yes |
 | `ci-offline-build-db` | `pnpm check` exit 0; the bridge carried a query to the local database over two hops; in a Linux network namespace (Docker, privileged): direct refused, bridged answered, internet `EAI_AGAIN` | Self-reviewed: CI only; the namespace stays, one port is let in | yes |
 | `brand-print-shop-map` | `pnpm format:check` exit 0 | Docs only: the owner's brand answer; the Cloudflare names from the domain | yes |
+| `mail-vars-1129` | `pnpm format:check` exit 0 | Docs only: the mail variables set in Vercel | yes |

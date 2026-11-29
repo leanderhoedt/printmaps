@@ -959,5 +959,7 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
 - **Brand: Print Shop Map** (owner 2026-11-29, matching the domain; D-082 had Print Shops Map). Still inventory only,
   no rename in the app. The Cloudflare resources are named from the domain: `printshopmap-tiles`, `-media`,
   `-evidence`, each with `-staging` on staging.
-- **Still needed for the first deployment:** the Resend API key (`SMTP_PASSWORD`) and `MAIL_FROM`, the Cloudflare
+- **Mail variables set (Preview):** `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `MAIL_FROM` (`hello@mail.printshopmap.com`,
+  the owner's choice) and `SMTP_PASSWORD`, the Resend key, Sensitive, piped from `.env.staging.local` (never printed).
+- **Still needed for the first deployment:** the Cloudflare
   sign-in or tokens (R2 buckets, Turnstile, the tile Worker), the testers' addresses.
