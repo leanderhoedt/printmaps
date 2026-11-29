@@ -29,8 +29,8 @@ name and wordmark are a brand change for the owner's approval (CLAUDE.md).
 - Keep: the cookie prefix `atlas` (`lib/auth/auth.ts`; changing it signs everyone out), the database roles
   `atlas_*`, the Neon project `print-maps`, the Vercel project `printmaps`, `lib/map/shell.ts` and other code names.
 - **Named from the domain (2026-11-29), before they exist:** the tile Worker and bucket `printshopmap-tiles`, the
-  buckets `printshopmap-media` and `printshopmap-evidence`, the Turnstile widget `printshopmap`; on staging each with
-  `-staging` (STAGING-CONFIG §3).
+  buckets `printshopmap-media` and `printshopmap-evidence`, the Turnstile widget `printshopmap`.
+  One set, no `-staging` copies (owner 2026-11-29); created 2026-11-29 (STAGING-CONFIG §3).
 
 ## Tests and documents
 

@@ -21,10 +21,11 @@ PREPTA's application infrastructure (the Neon project is the atlas's own, in the
 2. **Vercel project `printmaps`: done 2026-11-28.** Node.js 26.x (the owner's choice; ADR-0006 amendment), the
    Preview variables that exist so far, and Protection Bypass for Automation, set by Claude through the CLI. Optional:
    disconnect the Git repository (Settings → Git); `vercel.json` already stops Git deployments.
-3. **Cloudflare:** the owner's own account exists (2026-11-29; not Ella's). Still to do: two-factor sign-in, the free
-   plan, R2 enabled (it may ask for a payment method), a budget alert at $1 (Billing → Budget alerts), and the API
-   token of STAGING-CONFIG §3 and the R2 credentials (one token for the tile bucket's upload, one for the two app
-   buckets), or a CLI sign-in for Claude. Do not subscribe to Workers Paid.
+3. **Cloudflare:** the owner's prepta.app account (2026-11-29; not Ella's), R2 enabled, Claude signed in through the
+   plugin; the buckets and the Turnstile widget exist (STAGING-CONFIG §3). Still to do: two-factor sign-in, a budget
+   alert at $1 (Billing → Budget alerts), and two R2 API tokens made in the dashboard: `printshopmap-app` (Object Read
+   & Write, the media and evidence buckets only) and `printshopmap-tiles-upload` (the tile bucket only), their keys
+   into `.env.staging.local`. Do not subscribe to Workers Paid.
 4. **Resend: done 2026-11-29** (the owner), `mail.printshopmap.com`. Its API key (sending access to that domain only) is in
    `.env.staging.local` and set in Vercel with the other mail variables (2026-11-29).
 5. **Porkbun DNS: done 2026-11-29** (the owner). The records are in public DNS (STAGING-CONFIG §4). No nameserver

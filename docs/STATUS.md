@@ -958,7 +958,16 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
   bridged connection answered, the internet still unreachable. Lane `ci-offline-build-db`.
 - **Brand: Print Shop Map** (owner 2026-11-29, matching the domain; D-082 had Print Shops Map). Still inventory only,
   no rename in the app. The Cloudflare resources are named from the domain: `printshopmap-tiles`, `-media`,
-  `-evidence`, each with `-staging` on staging.
+  `-evidence`, the widget `printshopmap`.
+- **Cloudflare (2026-11-29):** the plugin signed in to the owner's prepta.app account (empty: no PREPTA resources; the
+  older connector showed the owner's personal account, left untouched). One production set, no staging copies (the
+  owner): R2 enabled by the owner; buckets `printshopmap-tiles` (Western Europe), `printshopmap-media` and
+  `printshopmap-evidence` (EU jurisdiction, the owner's choice), no public access; Turnstile `printshopmap` (hostnames
+  `printshopmap.com`, `printmaps-staging.vercel.app`), its site key and secret in Vercel Preview (the secret Sensitive,
+  piped from `.env.staging.local`). Three `-staging` buckets made first were empty and deleted.
+- **CI on GitHub, first complete run:** everything passes up to and including the build and the budget; e2e 1690
+  passed, 15 failed, all Linux-only: Firefox's map has no WebGL (8), the touch-scroll test (4 sizes), one
+  layout-shift sum, one tile-request count, and the intermittent claims test. Open.
 - **Mail variables set (Preview):** `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `MAIL_FROM` (`hello@mail.printshopmap.com`,
   the owner's choice) and `SMTP_PASSWORD`, the Resend key, Sensitive, piped from `.env.staging.local` (never printed).
 - **Still needed for the first deployment:** the Cloudflare

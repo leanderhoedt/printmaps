@@ -50,7 +50,9 @@ the database first). With **versioning off** (the default; keep it off) R2 keeps
 
 ## Hosted verification gate (needs the owner's authorised Cloudflare account; ticket 66)
 
-1. Create the three buckets in the owner's account (EU jurisdiction if the owner chooses), public access off.
+1. Create the three buckets in the owner's account (EU jurisdiction if the owner chooses), public access off. Done
+   2026-11-29: `printshopmap-media` and `printshopmap-evidence` in the EU jurisdiction (the owner's choice),
+   `printshopmap-tiles` in Western Europe.
 2. Issue the scoped tokens; set the variables in a **preview** environment, not production.
 3. Make two **dedicated, empty test buckets** and a token scoped to them; run `tests/integration/r2-store.test.ts` with
    `R2_TEST_ENDPOINT`, `R2_TEST_REGION=auto`, `R2_TEST_ACCESS_KEY_ID`, `R2_TEST_SECRET_ACCESS_KEY`, `R2_TEST_MEDIA_BUCKET`
