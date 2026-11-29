@@ -69,6 +69,21 @@ describe("a shop's link preview", () => {
   })
 })
 
+// Ticket 62 (owner ruling 2026-11-29, OWNER-ADR-0012-APPROVAL §13): a client type is who a shop works for, not a
+// capability. The profile record keeps it apart, so no preview, share image, social card or review signal (which all
+// read `capabilities`) can show it with a provision or count it.
+describe("a shop's client type", () => {
+  it("is kept apart from its capabilities, with its evidence and no provision shown", async () => {
+    const shop = (await getPublishedShop("demo-print-hub-09"))!
+    expect(shop.capabilities.map((c) => c.kind)).not.toContain("client_type")
+    expect(shop.capabilities.length).toBeGreaterThan(0)
+    expect(shop.clientTypes).toMatchObject([
+      { id: "trade", label: "Serves the trade", evidenceLevel: "owner_declared" },
+    ])
+    expect(shopCardText(shop).capabilities.map((c) => c.label)).not.toContain("Serves the trade")
+  })
+})
+
 // Ticket 42 (FR-040): a city or capability page's preview counts with its page's own query (placeShops,
 // capabilityShops), and that count is the published shops the public projections hold.
 describe("a city's and a capability's link preview", () => {

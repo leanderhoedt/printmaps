@@ -1,10 +1,13 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
 import { parseApiQuery } from "../../lib/discovery/api-query"
+import { getFacetOptions } from "../../lib/discovery/facets"
 import { parseQuery, searchFor, type Search } from "../../lib/discovery/query"
 import { scopeSteps, searchShops, viewCityLevel } from "../../lib/discovery/search"
 import { readGazetteer } from "../../lib/gazetteer"
 import { testDb } from "../support/db"
+
+vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} })) // getFacetOptions, outside Next.js
 
 // Ticket 08 (FR-006, FR-010, FR-011, FR-032, FR-049; ADR-0005; TEST-SEAMS S1) on the Neon schema (ticket 82): the
 // ranking order, what never appears, what cannot change the order, and what the public role can reach.
@@ -470,11 +473,12 @@ describe("Filters (ticket 13)", () => {
     finishings?: string[]
     regions?: string[]
     inHouse?: boolean
+    clientTypes?: string[]
   }
   const filtered = async (place: string, f: Filter, km: number | null = null) =>
     db.asPublic<Ranked>(
       `select * from public.search_shops(place_slug => $1, within_km => $2, processes => $3, products => $4,
-         finishings => $5, regions => $6, in_house => $7)`,
+         finishings => $5, regions => $6, in_house => $7, client_types => $8)`,
       [
         place,
         km,
@@ -483,6 +487,7 @@ describe("Filters (ticket 13)", () => {
         f.finishings ?? null,
         f.regions ?? null,
         f.inHouse ?? false,
+        f.clientTypes ?? null,
       ],
     )
   const ids = async (place: string, f: Filter) => (await filtered(place, f)).map((r) => r.id)
@@ -556,6 +561,102 @@ describe("Filters (ticket 13)", () => {
     const all = (await filtered("ghent", {})).map((r) => r.id)
     const some = await ids("ghent", { processes: ["digital"] })
     expect(some).toEqual(all.filter((id) => some.includes(id)))
+  })
+
+  // Ticket 62 (FR-007, spec §3 client type; owner ruling 2026-11-29, OWNER-ADR-0012-APPROVAL §13): "Serves the trade
+  // (as reported)" keeps the shops that report the client type `trade` (D09 owner reported, D03 imported), ANDed with
+  // the other filters. An audience, not a capability: in-house only never reads its provision.
+  describe("Serves the trade (ticket 62)", () => {
+    const trade = { clientTypes: ["trade"] }
+
+    it("keeps the shops that report serving the trade, in the unfiltered order", async () => {
+      expect(await ids("ghent", trade)).toEqual([D(9), D(3)])
+      const all = (await filtered("ghent", {})).map((r) => r.id)
+      expect(all.filter((id) => [D(9), D(3)].includes(id))).toEqual([D(9), D(3)])
+    })
+
+    it("ANDs with the capability facets and with in-house only", async () => {
+      expect(await ids("ghent", { ...trade, processes: ["digital"] })).toEqual([D(9)])
+      expect(await ids("ghent", { ...trade, processes: ["offset_sheetfed"] })).toEqual([D(3)])
+      // D03 does its offset elsewhere: in-house only keeps D09 (digital in-house).
+      expect(await ids("ghent", { ...trade, inHouse: true })).toEqual([D(9)])
+    })
+
+    it("never counts a client type as an in-house capability, whatever provision its row carries", async () => {
+      await db.asAdmin(
+        "update public.shop_capabilities set provision = 'in_house' where shop_id = $1 and term_id = 'trade'",
+        [D(3)],
+      )
+      try {
+        expect(await ids("ghent", { inHouse: true })).not.toContain(D(3))
+        expect(await ids("ghent", { ...trade, inHouse: true })).toEqual([D(9)])
+      } finally {
+        await db.asAdmin(
+          "update public.shop_capabilities set provision = 'unknown' where shop_id = $1 and term_id = 'trade'",
+          [D(3)],
+        )
+      }
+    })
+
+    it("Explore offers the switch only while the term is active and a published listing reports it", async () => {
+      expect((await getFacetOptions()).trade).toBe(true)
+      const rows = await db.asAdmin(
+        "select * from public.shop_capabilities where term_id = 'trade'",
+      )
+      await db.asAdmin("delete from public.shop_capabilities where term_id = 'trade'")
+      try {
+        expect(await getFacetOptions()).not.toHaveProperty("trade")
+      } finally {
+        await db.asAdmin(
+          `insert into public.shop_capabilities
+           select * from jsonb_populate_recordset(null::public.shop_capabilities, $1)`,
+          [JSON.stringify(rows)],
+        )
+      }
+      expect(await ids("ghent", trade)).toEqual([D(9), D(3)])
+    })
+
+    it("Explore's search lists, counts and widens the same shops, and no card shows a client type", async () => {
+      const search = searchFor({ place: "ghent", trade: true }, await getFacetOptions())
+      const result = await searchShops(search)
+      expect(result.shops.map((s) => s.id)).toEqual([D(9), D(3)])
+      expect(result.total).toBe(2)
+      for (const shop of result.shops)
+        expect(shop.capabilities.map((c) => c.kind)).not.toContain("client_type")
+      expect((await scopeSteps("ghent", search)).find((s) => s.scope === 15)!.total).toBe(2)
+    })
+
+    it("an inactive client type filters nothing in", async () => {
+      await db.asAdmin("update public.taxonomy_terms set active = false where id = 'trade'")
+      try {
+        expect(await ids("ghent", trade)).toEqual([])
+      } finally {
+        await db.asAdmin("update public.taxonomy_terms set active = true where id = 'trade'")
+      }
+    })
+
+    it("the scope counts and a view's city-level notes apply it too, so every count is what is listed", async () => {
+      const counts = await db.asPublic<{ km: number | null; shops: number }>(
+        `select * from public.search_scope_counts(place_slug => $1, steps_km => array[15, 30, 60, null]::integer[],
+           client_types => $2)`,
+        ["ghent", trade.clientTypes],
+      )
+      for (const km of [15, 30, 60, null])
+        expect(Number(counts.find((c) => c.km === km)!.shops), `step ${km}`).toBe(
+          (await filtered("ghent", trade, km)).length,
+        )
+      // A 30 km² view around Ghent's reference point leaves out city-level D10 and D14; neither reports the trade.
+      const half = Math.sqrt(30) / 2
+      const [dLng, dLat] = [half / (111.32 * Math.cos((51.054 * Math.PI) / 180)), half / 111.2]
+      const view = [3.725 - dLng, 51.054 - dLat, 3.725 + dLng, 51.054 + dLat]
+      const notes = (types: string[] | null) =>
+        db.asPublic<{ place: string; shops: number }>(
+          "select place, shops from public.search_view_city_level(bbox => $1, client_types => $2)",
+          [view, types],
+        )
+      expect(await notes(null)).toEqual([{ place: "Ghent", shops: 2 }])
+      expect(await notes(trade.clientTypes)).toEqual([])
+    })
   })
 })
 

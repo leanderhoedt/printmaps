@@ -55,6 +55,7 @@ insert into public.taxonomy_terms (id, kind, label, sort, active) values
   ('offset_sheetfed', 'process', 'offset_sheetfed', 0, false),
   ('risograph', 'process', 'risograph', 0, false),
   ('screen_print', 'process', 'screen_print', 0, false),
+  ('trade', 'client_type', 'trade', 0, false),
   ('uv_print', 'process', 'uv_print', 0, false);
 
 -- Ghent points: from the Ghent reference point the exact-shop order is D01 < D07 < D09 < D03, all within 2.5 km
@@ -120,7 +121,11 @@ insert into public.shop_capabilities (shop_id, term_id, provision, evidence_leve
   ('d0000000-0000-4000-8000-000000000010', 'digital', 'unknown', 'imported', 'b0000000-0000-4000-8000-000000000001', '2026-08-01'),
   ('d0000000-0000-4000-8000-000000000012', 'screen_print', 'in_house', 'imported', 'b0000000-0000-4000-8000-000000000001', '2026-08-01'),
   ('d0000000-0000-4000-8000-000000000015', 'offset_sheetfed', 'in_house', 'editor_verified', null, '2026-09-12'),
-  ('d0000000-0000-4000-8000-000000000017', 'offset_sheetfed', 'in_house', 'editor_verified', null, '2026-09-10');
+  ('d0000000-0000-4000-8000-000000000017', 'offset_sheetfed', 'in_house', 'editor_verified', null, '2026-09-10'),
+  -- Ticket 62: the client type `trade` (who a shop accepts work from, not a capability), reported by D09's owner and
+  -- imported for D03. Its provision is never shown or read; `unknown` says nothing about who does the work.
+  ('d0000000-0000-4000-8000-000000000003', 'trade', 'unknown', 'imported', 'b0000000-0000-4000-8000-000000000001', '2026-08-01'),
+  ('d0000000-0000-4000-8000-000000000009', 'trade', 'unknown', 'owner_declared', null, '2026-10-10');
 
 -- Fixture accounts (TEST-SEAMS §2, tickets 10 and 83): admin, editor, the owners of D01 and D05, and a stranger with
 -- nothing. Better Auth users (schema auth) with verified addresses under the reserved `.test` domain; no passwords and no

@@ -130,26 +130,33 @@ export function FacetGroup({
   )
 }
 
-export function InHouseSwitch({
+/**
+ * A yes-or-no filter as a Switch with its help line: In-house only (ticket 13), or Serves the trade (as reported), ticket
+ * 62's audience filter, which is never a capability.
+ */
+export function FilterSwitch({
   query,
+  name,
   id,
   reset = false,
   onChange,
 }: {
   query: DiscoveryQuery
+  name: "inHouse" | "trade"
   id: string
   reset?: boolean
   onChange?: () => void
 }) {
   const hydrated = useHydrated()
-  const [on, setOn] = useState(!reset && Boolean(query.inHouse))
+  const [on, setOn] = useState(!reset && Boolean(query[name]))
+  const label = m[name]
   return (
     <div className="grid gap-1">
       {hydrated ? (
         <div className="inline-flex min-h-11 items-center gap-2.5">
           <Switch
             id={id}
-            name="inHouse"
+            name={name}
             value="1"
             checked={on}
             onCheckedChange={(checked) => {
@@ -159,7 +166,7 @@ export function InHouseSwitch({
             aria-describedby={`${id}-help`}
           />
           <label htmlFor={id} className="cursor-pointer text-(length:--fs-control-sm) font-medium">
-            {m.inHouse}
+            {label}
           </label>
         </div>
       ) : (
@@ -167,18 +174,18 @@ export function InHouseSwitch({
           <input
             type="checkbox"
             role="switch"
-            name="inHouse"
+            name={name}
             value="1"
             defaultChecked={on}
             aria-describedby={`${id}-help`}
             className="sr-only"
           />
           <span aria-hidden="true" className="switch-track" />
-          {m.inHouse}
+          {label}
         </label>
       )}
       <p id={`${id}-help`} className="t-caption max-w-reading">
-        {m.inHouseHelp}
+        {m[`${name}Help`]}
       </p>
     </div>
   )

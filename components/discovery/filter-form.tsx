@@ -4,7 +4,7 @@ import { SlidersHorizontalIcon } from "lucide-react"
 import Form from "next/form"
 import { useEffect, useRef, useState } from "react"
 
-import { FacetGroup, InHouseSwitch, useHydrated } from "@/components/discovery/filter-fields"
+import { FacetGroup, FilterSwitch, useHydrated } from "@/components/discovery/filter-fields"
 import { FilterHint } from "@/components/discovery/filter-hint"
 import { HiddenFields } from "@/components/discovery/hidden-fields"
 import { Badge } from "@/components/ui/badge"
@@ -30,7 +30,8 @@ const messages = { explore: exploreMessages }
 /*
  * The Explore filters (ticket 13, FR-007, COMPONENT-STATES §2): a GET form, so every filter is part of the link and
  * works without JavaScript; with it, applying is a client-side navigation (no full reload). From md, one disclosure per
- * group (native details, one open at a time) beside the in-house switch and Apply. On phones, once the page runs, a
+ * group (native details, one open at a time) beside the in-house switch, the trade switch while it is offered (ticket
+ * 62) and Apply. On phones, once the page runs, a
  * "Filters (n)" button opens a full-height sheet with every group, Reset and "Show {n} shops", counted live by
  * /api/shops; without JavaScript, phones get the same form as wider screens. The button is drawn by the server and the
  * choice made in CSS (`scripted:`, ticket 101), so the results below never move when the page starts running; a browser
@@ -52,6 +53,7 @@ function countQuery(form: HTMLFormElement) {
       key === "place" ||
       key === "q" ||
       key === "inHouse" ||
+      key === "trade" ||
       key === "bbox" ||
       keys.includes(key)
     )
@@ -155,7 +157,22 @@ function PhoneFilters({
                 onChange={changed}
               />
             ))}
-            <InHouseSwitch query={query} id="sheet-in-house" reset={reset > 0} onChange={changed} />
+            <FilterSwitch
+              query={query}
+              name="inHouse"
+              id="sheet-in-house"
+              reset={reset > 0}
+              onChange={changed}
+            />
+            {facets.trade ? (
+              <FilterSwitch
+                query={query}
+                name="trade"
+                id="sheet-trade"
+                reset={reset > 0}
+                onChange={changed}
+              />
+            ) : null}
           </div>
           <SheetFooter className="border-t border-line bg-popover">
             <span role="status" className="sr-only">
@@ -227,7 +244,11 @@ export function FilterForm({
             </details>
           )
         })}
-        <InHouseSwitch query={query} id="in-house" />
+        {/* One slot for the switches, so a second one never pushes Apply under an open group. */}
+        <div className="grid gap-2">
+          <FilterSwitch query={query} name="inHouse" id="in-house" />
+          {facets.trade ? <FilterSwitch query={query} name="trade" id="trade" /> : null}
+        </div>
         <Button type="submit" size="sm">
           {m.apply}
         </Button>

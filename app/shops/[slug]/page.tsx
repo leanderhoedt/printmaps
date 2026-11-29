@@ -310,10 +310,7 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
                 title={m.products}
                 items={shop.capabilities.filter((c) => c.kind === "product")}
               />
-              <CapabilityList
-                title={m.clientTypes}
-                items={shop.capabilities.filter((c) => c.kind === "client_type")}
-              />
+              <CapabilityList title={m.clientTypes} items={shop.clientTypes} />
             </div>
           </section>
 

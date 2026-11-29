@@ -128,8 +128,16 @@ export type FacetOption = {
 /** What can be filtered by: the active taxonomy, and the gazetteer's regions (`id` is a slug, `label` the name). */
 export type FacetOptions = Record<Facet, FacetOption[]> & {
   region: { id: string; label: string }[]
+  /** Ticket 62: "Serves the trade (as reported)" is offered (lib/discovery/facets.ts says when). */
+  trade?: boolean
 }
 export const NO_FACETS: FacetOptions = { process: [], product: [], finishing: [], region: [] }
+/**
+ * The client type the trade switch filters by (ticket 62, spec §3; owner ruling 2026-11-29): who a shop accepts work
+ * from, never a capability. Its stable id in content/taxonomy/client-types.yaml.
+ */
+export const TRADE = "trade"
+
 /** Every filter key of the link: the facets, then region. */
 export const FILTER_KEYS = [...FACETS, "region"] as const
 export type FilterKey = (typeof FILTER_KEYS)[number]
@@ -156,6 +164,7 @@ export type Search = {
   terms?: Partial<Record<Facet, string[]>>
   regions?: string[] // region names, as the gazetteer holds them
   inHouse?: boolean
+  clientTypes?: string[] // client-type term ids (ticket 62): shops that report one of them
 }
 
 export type DiscoveryQuery = {
@@ -171,6 +180,7 @@ export type DiscoveryQuery = {
   finishing?: string[]
   region?: string[] // region slugs
   inHouse?: true
+  trade?: true // ticket 62: only shops that report serving the trade
   bbox?: Box // the map's view when results follow it (ticket 20)
   near?: true // ticket 27: the view is around the visitor's rounded position (only with a view; no coordinates)
   view?: View // phones: the Map | List switch (ticket 28); absent: the view on show before a client navigation, else map
@@ -206,6 +216,7 @@ const KNOWN = new Set([
   "pageSize",
   "cursor",
   "inHouse",
+  "trade",
   "bbox",
   "near",
   "view",
@@ -436,6 +447,10 @@ export function parseQuery(
     if (params.inHouse === "1") parsed.query.inHouse = true
     else parsed.dropped = true
   }
+  if (params.trade !== undefined) {
+    if (params.trade === "1" && facets.trade) parsed.query.trade = true
+    else parsed.dropped = true
+  }
   if (params.near !== undefined) {
     if (params.near === "1" && parsed.query.bbox) parsed.query.near = true
     else parsed.dropped = true
@@ -459,6 +474,7 @@ export function serializeQuery(query: DiscoveryQuery): string {
   if (query.q && query.match) params.set("match", query.match)
   for (const key of FILTER_KEYS) for (const value of query[key] ?? []) params.append(key, value)
   if (query.inHouse) params.set("inHouse", "1")
+  if (query.trade) params.set("trade", "1")
   if (query.bbox) params.set("bbox", roundBox(query.bbox).join(","))
   if (query.bbox && query.near) params.set("near", "1")
   if (query.sort) params.set("sort", query.sort)
@@ -540,6 +556,7 @@ export function searchFor(query: DiscoveryQuery, facets: FacetOptions = NO_FACET
     terms,
     regions: regions.length ? regions : undefined,
     inHouse: query.inHouse ?? false,
+    ...(query.trade && { clientTypes: [TRADE] }),
   }
 }
 

@@ -39,6 +39,7 @@ import {
  *   bbox      west,south,east,north in plain decimal degrees, longitude first; at most 25 square degrees
  *   pageSize  1–PAGE_SIZE, default PAGE_SIZE
  *   cursor    the previous answer's nextCursor, for the same sort
+ *   trade     "1": only shops that report serving the trade (ticket 62), while Explore offers that switch
  */
 export type ApiIssue = { param: string; message: string; suggestions?: string[] }
 const MAX_RADIUS_KM = 60
@@ -59,6 +60,8 @@ const API_HELP: Record<string, string> = {
     "finishing takes the id of an active finishing or finishing group; repeat it for more than one.",
   region: "region takes a region slug such as flemish-region; repeat it for more than one.",
   inHouse: 'inHouse takes "1": only shops that do the chosen work themselves.',
+  trade:
+    'trade takes "1": only shops that report serving the trade, while at least one published shop reports it.',
 }
 const wholeNumber = (max: number) =>
   z
@@ -92,6 +95,7 @@ const API_PARAMS = z
     finishing: values.optional(),
     region: values.optional(),
     inHouse: z.literal("1").optional(),
+    trade: z.literal("1").optional(),
     match: z.literal("name").optional(),
   })
   .superRefine((p, ctx) => {
@@ -170,6 +174,7 @@ export function parseApiQuery(
   )
   if (unknown.length)
     return { issues: unknown.map((param) => ({ param, message: API_HELP[param]! })) }
+  if (p.trade && !facets.trade) return { issues: [{ param: "trade", message: API_HELP.trade! }] }
   const filters = searchFor(
     {
       process: p.process,
@@ -177,6 +182,7 @@ export function parseApiQuery(
       finishing: p.finishing,
       region: p.region,
       inHouse: p.inHouse ? true : undefined,
+      trade: p.trade ? true : undefined,
     },
     facets,
   )
@@ -193,6 +199,7 @@ export function parseApiQuery(
       terms: filters.terms,
       regions: filters.regions,
       inHouse: filters.inHouse,
+      clientTypes: filters.clientTypes,
     },
   }
 }

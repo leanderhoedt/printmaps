@@ -12,7 +12,7 @@ const db = testDb()
 
 type Entry = Record<string, unknown>
 const content = readContentDir()
-const TERM_FILES = ["processes.yaml", "products.yaml", "finishing.yaml"]
+const TERM_FILES = ["processes.yaml", "products.yaml", "finishing.yaml", "client-types.yaml"]
 const termsIn = (sources: Record<string, string>) =>
   TERM_FILES.flatMap((f) => parse(sources[f]!) as Entry[])
 const ids = (entries: Entry[]) => entries.map((t) => String(t.id)).sort()
@@ -183,6 +183,24 @@ describe("content:sync", () => {
     const production = await sync(approveAll(), false)
     expect(production.draftsActivated).toEqual([])
     expect(await publicTerms()).toEqual(active)
+  })
+
+  it("syncs the client types: `trade` is a client type with the owner's definition, never a capability (ticket 62)", async () => {
+    // Owner ruling 2026-11-29 (OWNER-ADR-0012-APPROVAL §13): approved, so it is public outside demo mode too.
+    await sync(content, false)
+    expect(
+      await db.asPublic(
+        "select id, kind, label, definition from public.taxonomy_terms where kind = 'client_type'",
+      ),
+    ).toEqual([
+      {
+        id: "trade",
+        kind: "client_type",
+        label: "Serves the trade",
+        definition:
+          "The business explicitly accepts production work from other print businesses, resellers or print-industry intermediaries.",
+      },
+    ])
   })
 })
 

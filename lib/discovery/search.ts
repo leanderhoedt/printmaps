@@ -33,7 +33,8 @@ export type ShopResult = {
   distanceKm: number | null
   /**
    * Up to three capabilities (COMPONENT-STATES §3 directory card): the ones the search filters by first, so a card
-   * always shows what it was found for and with which provision; then the taxonomy's order.
+   * always shows what it was found for and with which provision; then the taxonomy's order. Never a client type: who a
+   * shop works for is not a capability and has no provision (ticket 62, owner ruling 2026-11-29).
    */
   capabilities: ShopCapability[]
   /**
@@ -79,8 +80,8 @@ export async function placePoint(slug: string): Promise<{ lng: number; lat: numb
 }
 
 /**
- * What every search function narrows by: term ids per facet, region names, in-house only (ticket 13), and the text
- * (ticket 12), which keeps only the shops whose name or an alias matches.
+ * What every search function narrows by: term ids per facet, region names, in-house only (ticket 13), the text
+ * (ticket 12), which keeps only the shops whose name or an alias matches, and client types (ticket 62).
  */
 const searchArgs = (search: Search) => [
   search.terms?.process ?? null,
@@ -89,6 +90,7 @@ const searchArgs = (search: Search) => [
   search.regions ?? null,
   search.inHouse ?? false,
   search.text ?? null,
+  search.clientTypes ?? null,
 ]
 
 /**
@@ -104,7 +106,8 @@ export async function scopeSteps(
   try {
     const { rows } = await publicDb().query<{ km: number | null; shops: number }>(
       `select km, shops from public.search_scope_counts(place_slug => $1, steps_km => $2::integer[],
-         processes => $3, products => $4, finishings => $5, regions => $6, in_house => $7, query_text => $8)`,
+         processes => $3, products => $4, finishings => $5, regions => $6, in_house => $7, query_text => $8,
+         client_types => $9)`,
       [place, SCOPES.map(km), ...searchArgs(search)],
     )
     return SCOPES.map((s) => ({
@@ -155,7 +158,7 @@ export async function searchShops(search: Search): Promise<SearchResult> {
       `select * from public.search_shops(place_slug => $1, result_limit => $2, within_km => $3, by_name => $4,
          after_distance_m => $5, after_name_key => $6, after_id => $7, bbox => $8, processes => $9,
          products => $10, finishings => $11, regions => $12, in_house => $13, query_text => $14,
-         by_tier => $15, after_tier => $16)`,
+         client_types => $15, by_tier => $16, after_tier => $17)`,
       [
         search.place ?? "", // no slug matches "", so without a place the order is by name alone
         limit,
@@ -188,7 +191,7 @@ export async function searchShops(search: Search): Promise<SearchResult> {
     ).rows
     const capabilities = await db.query<CapabilityRow & { shop_id: string }>(
       `select shop_id, term_id, label, kind, provision, evidence_level, confirmed_at, source_name
-       from public.public_shop_capabilities where shop_id = any($1::uuid[])
+       from public.public_shop_capabilities where shop_id = any($1::uuid[]) and kind <> 'client_type'
        order by shop_id, term_id = any($2::text[]) desc, kind, sort`,
       [ids, Object.values(search.terms ?? {}).flat()],
     )
@@ -266,7 +269,7 @@ export async function viewCityLevel(search: Search): Promise<LeftOut[]> {
       shops: number
     }>(
       `select slug, place, land_area_km2, shops from public.search_view_city_level(bbox => $1, processes => $2,
-         products => $3, finishings => $4, regions => $5, in_house => $6, query_text => $7)`,
+         products => $3, finishings => $4, regions => $5, in_house => $6, query_text => $7, client_types => $8)`,
       [search.bbox, ...searchArgs(search)],
     )
     return rows.map((r) => ({

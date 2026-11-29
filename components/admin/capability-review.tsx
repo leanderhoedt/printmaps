@@ -98,10 +98,13 @@ export function CapabilityReview({
                   )}
                 </legend>
                 <p className="text-(length:--fs-small)">
-                  {format(m.capabilityLine, {
-                    provision: provisionLabel(c.provision),
-                    evidence: `${evidenceKind({ ...c, sourceName: null })} · ${formatDate(c.confirmedAt)}`,
-                  })}
+                  {/* A client type (ticket 62) is who the shop works for: it has no provision to show. */}
+                  {c.kind === "client_type"
+                    ? `${evidenceKind({ ...c, sourceName: null })} · ${formatDate(c.confirmedAt)}`
+                    : format(m.capabilityLine, {
+                        provision: provisionLabel(c.provision),
+                        evidence: `${evidenceKind({ ...c, sourceName: null })} · ${formatDate(c.confirmedAt)}`,
+                      })}
                 </p>
                 {c.evidenceLevel === "editor_verified" ? (
                   <>

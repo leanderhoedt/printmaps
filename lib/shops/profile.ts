@@ -71,7 +71,13 @@ export type ShopProfile = {
   /** The owner confirmed the details are current (D-058): not an edit, not a check. */
   ownerConfirmedAt: string | null
   isDemo: boolean
+  /** Processes, products and finishing: what the shop makes, each with its provision and evidence. */
   capabilities: ShopCapability[]
+  /**
+   * Who the shop accepts work from (spec §3 client type, ticket 62), with its evidence: never a capability, so it is
+   * never shown with a provision or counted where capabilities are (owner ruling 2026-11-29).
+   */
+  clientTypes: ShopCapability[]
   /**
    * Where the mini-map puts the marker (ticket 21, shop_marker): an exact listing's published point, a city-level
    * listing's town reference point, none for a hidden one. Never a stored point.
@@ -163,7 +169,7 @@ export const getPublishedShop = cache(async function getPublishedShop(
     !shop.claim_status
   )
     throw new Error("Incomplete public_shops row")
-  const capabilities = rows.map(toShopCapability)
+  const all = rows.map(toShopCapability)
 
   return {
     id: shop.id,
@@ -185,7 +191,8 @@ export const getPublishedShop = cache(async function getPublishedShop(
     lastOwnerUpdateAt: shop.last_owner_update_at,
     ownerConfirmedAt: shop.owner_confirmed_at,
     isDemo: shop.is_demo === true,
-    capabilities,
+    capabilities: all.filter((c) => c.kind !== "client_type"),
+    clientTypes: all.filter((c) => c.kind === "client_type"),
     marker,
     placeKm2,
   }

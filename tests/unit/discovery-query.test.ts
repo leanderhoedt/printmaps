@@ -446,6 +446,51 @@ describe("filters in the link", () => {
     })
     expect(searchFor({}, FACETS)).toMatchObject({ terms: {}, regions: undefined, inHouse: false })
   })
+
+  // Ticket 62 (FR-007, COPY §5): "Serves the trade (as reported)" is trade=1, while the options offer it (the client
+  // type `trade` is active and a published listing reports it); it searches that client type.
+  it("keeps the trade switch as trade=1 while it is offered, round-trips it and searches the client type", () => {
+    const withTrade: FacetOptions = { ...FACETS, trade: true }
+    const parsed = parseQuery(
+      { place: "ghent", trade: "1", process: "digital", inHouse: "1" },
+      PLACES,
+      withTrade,
+    )
+    expect(parsed).toMatchObject({
+      query: { place: "ghent", process: ["digital"], inHouse: true, trade: true },
+      dropped: false,
+    })
+    const link = serializeQuery(parsed.query)
+    expect(link).toBe("place=ghent&process=digital&inHouse=1&trade=1")
+    expect(parseQuery(asSearchParams(link), PLACES, withTrade).query).toEqual(parsed.query)
+    expect(searchFor(parsed.query, withTrade)).toMatchObject({
+      clientTypes: ["trade"],
+      inHouse: true,
+    })
+    expect(searchFor({ place: "ghent" }, withTrade).clientTypes).toBeUndefined()
+    // Not offered, or any value but 1: dropped and reported.
+    expect(parse({ trade: "1" })).toMatchObject({ query: {}, dropped: true })
+    expect(parseQuery({ trade: "yes" }, PLACES, withTrade)).toMatchObject({
+      query: {},
+      dropped: true,
+    })
+  })
+
+  it("/api/shops takes trade=1 while it is offered, and is a 400 otherwise", () => {
+    const withTrade: FacetOptions = { ...FACETS, trade: true }
+    const api = (query: string, facets: FacetOptions) =>
+      parseApiQuery(new URLSearchParams(query), PLACES, facets)
+    expect(api("place=ghent&trade=1&inHouse=1", withTrade)).toMatchObject({
+      search: { place: "ghent", clientTypes: ["trade"], inHouse: true },
+    })
+    expect(api("place=ghent", withTrade)).toMatchObject({ search: { clientTypes: undefined } })
+    for (const [query, facets] of [
+      ["trade=yes", withTrade],
+      ["trade=1&trade=1", withTrade],
+      ["trade=1", FACETS],
+    ] as const)
+      expect(api(query, facets), query).toMatchObject({ issues: [{ param: "trade" }] })
+  })
 })
 
 // Ticket 20 (FR-008): the map's view is part of the link, at 3 decimals; in a view the view is the scope.

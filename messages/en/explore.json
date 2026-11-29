@@ -146,6 +146,8 @@
     "region": "Region",
     "inHouse": "In-house only",
     "inHouseHelp": "Only shops that do this work themselves. Outsourced and unconfirmed are hidden.",
+    "trade": "Serves the trade (as reported)",
+    "tradeHelp": "Shops that report accepting production work from other print businesses, resellers or print-industry intermediaries. Not necessarily trade only.",
     "apply": "Apply filters",
     "hint": "Any selected {process} · {all} selected groups must match",
     "hintProcess": "process",

@@ -40,13 +40,13 @@ Users: `U-ADMIN` (admin), `U-EDITOR` (editor), `U-OWNER1` (owns D01), `U-OWNER2`
 |---|---|---|
 | D01 | Demo Print House 01, Ghent. Offset sheetfed in-house (editor checked 2026-09-03); digital in-house, binding in-house, foil outsourced (owner reported 2026-10-12); die cutting unknown (imported 2026-08-01). Claimed 2026-08-14. | Evidence and provision variety; claimed; ranking anchor |
 | D02 | Demo Riso Studio 02, Ghent. Risograph + screen print in-house (owner reported). Claimed. | Process facets |
-| D03 | Demo Offset Works 03, Ghent. Offset sheetfed **outsourced** (imported). | Excluded by in-house |
+| D03 | Demo Offset Works 03, Ghent. Offset sheetfed **outsourced** (imported). Client type `trade` (imported, ticket 62). | Excluded by in-house; serves the trade |
 | D04 | Demo Large Format 04, Ghent. Large format in-house (imported); UV print **unknown**. | Unknown provision |
 | D05 | Demo Letterpress 05, Ghent. Letterpress in-house (editor checked 2026-09-10); foil + emboss in-house (owner reported). Claimed. | Finishing facets |
 | D06 | Demo Packaging 06, Ghent. Flexography in-house (imported). | Packaging products |
 | D07 | Demo Copy Shop 07, Ghent. Digital in-house (imported). | Digital OR offset |
 | D08 | Demo Screen Print 08, Ghent. Screen print in-house; DTF outsourced (owner reported). Claimed. | Mixed provision |
-| D09 | Demo Print Hub 09, Ghent. Digital in-house; large format outsourced (owner reported). Claimed. | Digital in-house |
+| D09 | Demo Print Hub 09, Ghent. Digital in-house; large format outsourced (owner reported). Client type `trade` (owner reported, ticket 62). Claimed. | Digital in-house; serves the trade |
 | D10 | Demo Quick Print 10, Ghent. Digital **unknown** (imported). `location_precision=city`. | Excluded by in-house; included without it; approximate-marker rendering (FR-014) |
 | D11 | Demo Imprimerie 11, Liège 4000, alias "Démo Imprimerie" | Accent folding, other region |
 | D12 | Demo Drukkerij 12, Antwerp 2000, screen print in-house | NL taxonomy alias ("zeefdruk") and place alias ("Antwerpen") |
@@ -83,6 +83,7 @@ Ghent coordinates are placed so the exact-shop distance order from the Ghent ref
 ### S1 Discovery
 - `searchShops({place:'ghent', process:['offset_sheetfed','digital']})` → exact shops in order `D01, D07, D09, D03`, `total=5` (scenario 1, FR-007/011). D10 is city precision: ranking distance = R·f(0) = 7.05 × 2/3 ≈ 4.70 km (ADR-0005), so it sorts **after** the four exact shops. Full order `[D01, D07, D09, D03, D10]`.
 - Same query with `inHouse:true` → `[D01, D07, D09]` (A-01).
+- *Ticket 62:* `{place:'ghent', trade:true}` (`trade=1`, "Serves the trade (as reported)") → `[D09, D03]`, in the unfiltered order; with `process:['digital']` → `[D09]`; with `inHouse:true` → `[D09]`. A client type never counts as an in-house capability, whatever provision its row carries, an inactive client type filters nothing in, and the switch is offered only while the term is active and a published listing reports it (`tests/integration/discovery.test.ts`, `tests/e2e/filters.spec.ts`).
 - `{place:'ghent', inHouse:true}` (no capability selected) → every result has ≥ 1 `in_house` capability. D10 (only `unknown`) and D03 (only `outsourced`) are excluded.
 - For **every** query in the S1 table, D15, D16, D17 and D20 never appear (FR-049).
 - Place-search scope (ticket 89, D-045): `?place=ghent` reaches the 14 Ghent shops (15 km), 60 km adds D13 and D12, everywhere adds D11; `search_scope_counts` gives the same count as the list at every step, including just short of and just inside a shop's ranking distance (exact D13 from Ghent, city-level D14 from Brussels); a place's own shops are always in; a city-level stored point never decides inclusion; every step keeps the unscoped order (`tests/integration/discovery.test.ts`, `tests/e2e/explore.spec.ts`).

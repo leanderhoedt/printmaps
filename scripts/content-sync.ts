@@ -34,6 +34,7 @@ const TERM_FILES: Record<string, Kind> = {
   "processes.yaml": "process",
   "products.yaml": "product",
   "finishing.yaml": "finishing",
+  "client-types.yaml": "client_type", // who a shop accepts work from, not a capability (ticket 62)
 }
 const FILES = ["groups.yaml", ...Object.keys(TERM_FILES)]
 
@@ -50,7 +51,7 @@ const GROUP_RULES: Record<string, Rule> = {
   id: { expected: "an id (a-z, 0-9, _)", ok: isId },
   label: { expected: "text", ok: isText },
   kind: {
-    expected: "process, product or finishing",
+    expected: "process, product, finishing or client_type",
     ok: (v) => Object.values(TERM_FILES).includes(v as Kind),
   },
 }

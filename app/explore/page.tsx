@@ -147,6 +147,14 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
           },
         ]
       : []),
+    ...(parsed.query.trade
+      ? [
+          {
+            label: m.filters.trade,
+            href: exploreHref({ ...parsed.query, trade: undefined, cursor: undefined }),
+          },
+        ]
+      : []),
   ]
   const view = parsed.query.bbox
   const [{ shops, total, from, next: nextPage, demo }, steps, leftOut] = await Promise.all([

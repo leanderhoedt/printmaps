@@ -178,9 +178,9 @@ test("counts equal the cards for every tested combination, scope steps included"
 test("filters are accessible and fit at every width, with the controls open", async ({
   page,
 }, info) => {
-  await page.goto("/explore?place=ghent&process=digital&inHouse=1")
+  await page.goto("/explore?place=ghent&process=digital&inHouse=1&trade=1")
   if (isPhone(info)) {
-    await page.getByRole("button", { name: "Filters (2)" }).click()
+    await page.getByRole("button", { name: "Filters (3)" }).click()
     await expect(page.getByRole("dialog", { name: "Filters" })).toBeVisible()
   } else {
     await facet(page, "Process").click()
@@ -238,4 +238,57 @@ test("keyboard: open a group, press a value, apply; the focus ring shows on each
   await expect(inHouse).toHaveCSS("outline-style", "solid")
   await filters(page).getByRole("button", { name: "Apply filters" }).press("Enter")
   await expect(page).toHaveURL(/process=digital.*inHouse=1/)
+})
+
+// Ticket 62 (FR-007, COPY §5; owner ruling 2026-11-29): "Serves the trade (as reported)" keeps the shops that report the
+// client type `trade` (D09 owner reported, D03 imported). It is in the link, the count equals the cards, a reload keeps
+// it, its pill removes it; it is an audience, not a capability, so no card shows it.
+const TRADE = "Serves the trade (as reported)"
+test("Serves the trade (as reported): in the link, counted, kept on reload, removable", async ({
+  page,
+}, info) => {
+  await page.goto("/explore?place=ghent")
+  if (isPhone(info)) {
+    await page.getByRole("button", { name: "Filters", exact: true }).click()
+    const sheet = page.getByRole("dialog", { name: "Filters" })
+    await sheet.getByText(TRADE, { exact: true }).click()
+    await expect(sheet.getByRole("switch", { name: TRADE })).toBeChecked()
+    await sheet.getByRole("button", { name: "Show 2 shops" }).click()
+  } else {
+    const trade = filters(page).getByRole("switch", { name: TRADE })
+    await expect(trade).toHaveAttribute("data-state", "unchecked") // the page runs
+    await expect(trade).toHaveAccessibleDescription(/Not necessarily trade only\./)
+    await filters(page).getByText(TRADE, { exact: true }).click()
+    await expect(trade).toBeChecked()
+    await filters(page).getByRole("button", { name: "Apply filters" }).click()
+  }
+  await expect(page).toHaveURL(/\/explore\?place=ghent&trade=1$/)
+  const names = ["Demo Print Hub 09", "Demo Offset Works 03"]
+  await expect.poll(() => cardNames(page)).toEqual(names)
+  expect(await count(page)).toBe(names.length)
+  const cards = page
+    .getByRole("main")
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("heading", { level: 3 }) })
+  await expect(cards.filter({ hasText: "Serves the trade" })).toHaveCount(0)
+  await page.reload()
+  expect(await cardNames(page)).toEqual(names)
+  const applied = page.getByRole("list", { name: "Applied filters" })
+  await expect(applied).toContainText(TRADE)
+  await applied.getByRole("link", { name: `Remove ${TRADE} filter` }).click()
+  await expect(page).toHaveURL(/\/explore\?place=ghent$/)
+  expect((await cardNames(page)).length).toBeGreaterThan(names.length)
+})
+
+test.describe("the trade switch without JavaScript", () => {
+  test.use({ javaScriptEnabled: false })
+
+  test("is a checkbox of the GET form", async ({ page }, info) => {
+    once(info)
+    await page.goto("/explore?place=ghent")
+    await filters(page).getByText(TRADE, { exact: true }).click()
+    await filters(page).getByRole("button", { name: "Apply filters" }).click()
+    await expect(page).toHaveURL(/\/explore\?place=ghent&trade=1$/)
+    expect(await cardNames(page)).toEqual(["Demo Print Hub 09", "Demo Offset Works 03"])
+  })
 })

@@ -1,0 +1,14 @@
+# Client types (spec §3 "client type"): who a shop accepts work from. Never a print-production capability: no provision
+# is shown or counted for one, and no capability list, chip or count includes it. Keys and approval rules: processes.yaml.
+# Owner ruling 2026-11-29 (docs/review/OWNER-ADR-0012-APPROVAL-2026-11-29.md §13, ticket 62): `trade` is an audience
+# attribute. Serving the trade is not serving it only. Never infer it from commercial printing, and it implies no
+# trade-only eligibility, wholesale pricing, confidential white-label fulfilment or in-house production: those are
+# separate claims that need their own evidence. Explore's switch reads "Serves the trade (as reported)" (COPY §5). NL and
+# FR aliases wait for a native print-trade reviewer (Q6, D-062).
+- id: trade
+  label: Serves the trade
+  definition: The business explicitly accepts production work from other print businesses, resellers or print-industry intermediaries.
+  aliases: { nl: [], fr: [] }
+  sort: 10
+  active: true
+  approved: { by: owner, date: 2026-11-29 }
