@@ -70,23 +70,24 @@ function watch(pool: pg.Pool, role: PoolUrl) {
     }) as typeof client.query
   })
 }
-const pools = new Map<PoolUrl, pg.Pool>()
+const pools = new Map<string, pg.Pool>()
 
-function pool(role: PoolUrl, types: typeof appTypes | undefined = appTypes) {
-  let existing = pools.get(role)
+function pool(role: PoolUrl, types: typeof appTypes | undefined = appTypes, connectMs = 2_000) {
+  const key = `${role}:${connectMs}`
+  let existing = pools.get(key)
   if (!existing) {
     const connectionString = process.env[role]
     if (!connectionString) throw new Error(`Set ${role} (local: pnpm db:env).`)
     existing = new pg.Pool({
       connectionString,
       max: 5,
-      connectionTimeoutMillis: 2_000,
+      connectionTimeoutMillis: connectMs,
       statement_timeout: 2_000,
       query_timeout: 2_000,
       types,
     })
     watch(existing, role)
-    pools.set(role, existing)
+    pools.set(key, existing)
   }
   return existing
 }
@@ -97,6 +98,13 @@ export const publicDb = () => pool("DATABASE_URL_PUBLIC")
 export const appDb = () => pool("DATABASE_URL_APP")
 /** atlas_auth: Better Auth's own role, its tables in schema auth only, with pg's default value types. */
 export const authDb = () => pool("DATABASE_URL_AUTH", undefined)
+/**
+ * atlas_app for scheduled jobs (the retention Schedule), which nobody waits on. Neon's free plan stops an idle compute
+ * after five minutes, so a half-hourly job always meets a cold one; two runs failed on a 2-second connect (production,
+ * 2026-11-29). This pool waits up to 10 seconds to connect; its statements still stop at 2. Visitors' pools above keep
+ * ADR-0007 §4's fail-fast.
+ */
+export const jobDb = () => pool("DATABASE_URL_APP", appTypes, 10_000)
 
 export type Db = pg.Pool | pg.PoolClient
 

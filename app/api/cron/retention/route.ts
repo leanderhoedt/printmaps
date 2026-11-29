@@ -3,7 +3,7 @@ import { timingSafeEqual } from "node:crypto"
 import { revalidateTag } from "next/cache"
 import { NextResponse, type NextRequest } from "next/server"
 
-import { appDb } from "@/lib/db/pool"
+import { jobDb } from "@/lib/db/pool"
 import { publicTags } from "@/lib/listings"
 import { mailTransport } from "@/lib/mail/transport"
 import { purge } from "@/lib/retention"
@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
     return answer({ error: "unauthorized" }, 401)
   try {
     const { counts, released } = await purge({
-      db: appDb(),
+      db: jobDb(),
       transport: mailTransport(),
       signInUrl: new URL("/login", siteUrl()).href,
     })

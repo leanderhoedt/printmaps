@@ -10,7 +10,9 @@ const purge = vi.fn(async () => ({
 const revalidateTag = vi.fn()
 vi.mock("@/lib/retention", () => ({ purge }))
 vi.mock("next/cache", () => ({ revalidateTag }))
-vi.mock("@/lib/db/pool", () => ({ appDb: () => ({}) }))
+// The job uses the scheduled jobs' pool, which waits for a cold database (lib/db/pool.ts), not a visitor's.
+const JOB_POOL = { pool: "job" }
+vi.mock("@/lib/db/pool", () => ({ appDb: () => ({ pool: "app" }), jobDb: () => JOB_POOL }))
 const { GET } = await import("../../app/api/cron/retention/route")
 const call = (authorization?: string) =>
   GET(
@@ -45,7 +47,7 @@ describe("GET /api/cron/retention", () => {
       counts: { inactivity_notices: 0, abuse_fingerprints: 3 },
     })
     expect(purge).toHaveBeenCalledWith(
-      expect.objectContaining({ signInUrl: "http://localhost:3100/login" }),
+      expect.objectContaining({ db: JOB_POOL, signInUrl: "http://localhost:3100/login" }),
     )
     // A released listing's public pages expire at once; the answer never names it.
     expect(revalidateTag).toHaveBeenCalledWith(`shop:${SHOP}`, { expire: 0 })
