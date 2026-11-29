@@ -972,3 +972,34 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
   the owner's choice) and `SMTP_PASSWORD`, the Resend key, Sensitive, piped from `.env.staging.local` (never printed).
 - **Still needed for the first deployment:** the Cloudflare
   sign-in or tokens (R2 buckets, Turnstile, the tile Worker), the testers' addresses.
+
+### 2026-11-29 — Production (D-083): Neon `main`, the first deployment, tiles on GitHub
+
+- **The owner (D-083):** one production environment, private until launch; Europe and the whole Americas first; their
+  street basemap at about $1.20 a month accepted; no large transfers through the owner's mobile connection.
+- **Vercel:** every variable moved from Preview to Production (site URL `https://printmaps.vercel.app`), the R2 and
+  Turnstile values added. First production deployment `dpl_tVxPWAXPYdDNgqBcFYNTtS9eYMfh` (commit `3000a459`), READY:
+  install with Node 26 and pnpm 11.21 through Corepack works on Vercel; 56 pages prerendered from `main`.
+  - **Exposure, about two minutes:** Hobby's Standard Protection does not cover the production `vercel.app` address;
+    `printmaps.vercel.app` answered 200 without a login (an empty database, the about page and the explore shell).
+    Vercel Authentication is now on **all** deployments (`deploymentType: all`, accepted on Hobby): every path
+    checked redirects to Vercel's login (pages, API, images, robots.txt, the sitemap).
+- **Neon `main`:** was empty; all 47 migrations applied, the four app roles' passwords set, each login checked through
+  the pooler, `data:guard` clean. Vercel's three database URLs and `.env.staging.local` point at it. `staging` is
+  unused (its passwords rotated too); delete it in the console when convenient.
+  - **A leaked password, rotated:** a script of Claude's printed `DATABASE_URL_PUBLIC` (with `atlas_public`'s
+    password) into the session while parsing the env file's quoted values. Rotated at once on `main` and `staging`
+    with a new random value, Vercel updated; the role can only read published data, and none exists. The seven
+    Vercel secrets from the file were re-set without quotes in case the 2026-11-28 upload had kept them.
+- **Cloudflare:** the tile Worker `printshopmap-tiles` deployed through the plugin's API (a rolldown bundle of
+  `workers/tiles/index.ts`, SHA-256 checked after its round trip through R2), R2 binding `TILES`, origins
+  `printmaps.vercel.app` and `printshopmap.com`, observability off; the account's workers.dev subdomain `printshopmap`.
+  An allowed origin gets 404 for a missing archive, another origin 403. The `cf` CLI would need the Vite plugin and a
+  separate package; not added.
+- **Tiles:** `.github/workflows/tiles.yml` (lanes `tiles-workflow`, `tiles-make-room`): the dry run found 85 GB free
+  and 90 GB for Europe and the Americas at zoom 15; the real run (46288365246) frees about 30 GB first. The owner set
+  the repository secrets. `NEXT_PUBLIC_MAP_TILES_URL` points at `europe-americas-20261129.json` (format checked at build;
+  the map shows tiles once the upload is done, no rebuild).
+- **Open:** the tile run's result and the map in the browser; the retention Schedule's runs through the protection;
+  `pnpm auth:verify` and LAUNCH-CHECKLIST A–J with the bypass header; the geographic-scope ADR; Cloudflare budget alert
+  (about $3) and two-factor sign-in (owner).

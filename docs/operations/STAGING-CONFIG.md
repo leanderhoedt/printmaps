@@ -1,5 +1,14 @@
 # Protected staging: the configuration to apply
 
+> **2026-11-29 (D-083): there is no staging environment any more.** The owner chose one production environment, private
+> until launch: Vercel **Production** on `printmaps.vercel.app` (Vercel Authentication on all deployments; the
+> production `vercel.app` address is not covered by Standard Protection), Neon **`main`**, R2 `printshopmap-tiles`,
+> `printshopmap-media` and `printshopmap-evidence`, Turnstile `printshopmap`, the tile Worker `printshopmap-tiles` on
+> `printshopmap.workers.dev`. Where this file says staging, Preview or the `staging` branch, read production, Production
+> and `main`. The operator's copy of the values is still `.env.staging.local` (Next.js never loads that name; a
+> `.env.production.local` would leak into local production builds). Its values are single-quoted: read it with
+> `node --env-file`, which removes the quotes.
+
 Written 2026-11-22 for the owner's "Final staging preparation"; sections 2–6 rewritten on 2026-11-28 for the owner's
 $0 set-up (D-082: Vercel Hobby, Cloudflare free plans, DNS at Porkbun, Resend Free). The decisions behind it:
 `docs/review/STAGING-DECISIONS-2026-11-20.md` (S-1 to S-13; D-082 replaces S-1's plan and S-5's Workers Paid). The
