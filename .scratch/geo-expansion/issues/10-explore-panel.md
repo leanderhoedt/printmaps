@@ -1,56 +1,59 @@
 # 10: Explore panel: the area in view and richer cards
 
-**Wave:** owner request (2026-11-29) · **Size:** M
+**Wave:** owner request (2026-11-29): direction approved, visual design pending · **Size:** M
 **Status:** needs-triage
-**Blocked by:** 03 (Same-named places)
-**Sources:** owner request of 2026-11-29 · FR-011 and FR-032 (neutral order, no paid placement) · FR-015 (missing data
-stated) · FR-016 and ADR-0011 (approved media, credit, delivery) · docs/05 (evidence labels) · COMPONENT-STATES §3 (the
-directory card) · `docs/review/TAXONOMY-FIVE-APPROVAL-2026-11-22.md`
+**Blocked by:** 03 (Same-named places); the owner's approval of the validation mockups
+**Sources:** D-084 §11 · FR-005 and FR-003 (v1.4) · FR-011 and FR-032 (neutral order, no paid placement) · FR-015 ·
+FR-016 and ADR-0011 (approved media, delivery, withdrawal) · docs/05 (evidence labels) · COMPONENT-STATES §3 (the
+directory card) · `docs/review/TAXONOMY-FIVE-APPROVAL-2026-11-22.md` (five definitions approved by the owner on
+2026-11-29, D-084 §12)
 
-**What to build:** The results panel beside the map (`components/discovery/results-shell.tsx`) has a heading naming the
-region or country in view with its count ("Flemish Region · 12 shops"). Each card (`components/discovery/shop-card.tsx`)
-shows the shop's logo or photo when one is approved for it, a one-line description, and its main capabilities as tags.
+**What to build:** The results panel beside the map (`components/discovery/results-shell.tsx`) gets an area heading
+with an accurate matching count, and each card (`components/discovery/shop-card.tsx`) shows the business name, its
+location, an approved logo or photograph (compact logos preferred), a concise description where available, up to three
+relevant recorded capabilities with their provision and evidence labels, and the existing profile and website actions.
 
-**Demo:** On labelled fixtures: pan Explore over Ghent (the heading names the region), out to Belgium (the country), and
-across the Dutch border (a neutral "In this view"); compare a card with an approved logo, one with none, and one whose
-image an editor has just taken down.
+**Demo:** On labelled fixtures: search Ghent ("Ghent"), pan to the Flemish Region, then Belgium, then across the Dutch
+border ("Belgium and Netherlands"), then over a mixed view ("In this view"); compare cards with a logo, a photograph and
+no image; take an image down and reload.
+
+## Design approval first
+- Actual responsive validation mockups before any broad visual change, showing: cards with logos; cards with photos;
+  cards without imagery; long business names; missing capabilities; different evidence and provision states; the
+  selected marker and card; the mobile bottom sheet; the landscape side panel; empty results.
 
 ## Boundaries
-- **In:** the heading: the smallest area every result in view shares (region, else country, else "In this view"), with
-  the existing in-view count, announced politely when it changes; the card image: only approved media whose rights are
-  recorded and whose allowed uses cover cards, through the media route (ADR-0011: checked per request, `no-store`), a
-  fixed frame so nothing shifts as it loads, alt text from the record, and a branded, typographic placeholder of the same
-  size when there is none (FR-016, never a made-up picture); a one-line description, cut with an ellipsis, the full text
-  on the profile; the card's capabilities (up to three, as today) as tags that keep their provision mark and evidence
-  label in text, so no tag ever reads as verified without an editor's check.
-- **Out:** open roles or hiring; reviews, ratings; any "Featured", "Sponsored" or promoted card, badge or position (spec
-  §0.6, FR-032: no pay-to-rank); a bigger or earlier card for a shop with an image.
-
-## Owner blockers
-- Capability tags need approved taxonomy terms: the five active terms await the owner
-  (`TAXONOMY-FIVE-APPROVAL-2026-11-22.md`); until then a non-demo database has no capabilities and cards show the missing
-  state (FR-015).
-- Whether an image approved for `profile` may also show on cards, or cards need their own allowed use
-  (`0037_media_assets.sql:54-55` allows `profile`, `share_assets`, `press`).
-- A card-sized derivative: today's are 480 and 960 px (ADR-0011 §2); each card image is one uncached request to the media
-  route, a cost ADR-0011 accepted for profiles.
-- Design approval of the new card and heading (COMPONENT-STATES change).
+- **In:**
+  - **Heading:** from the actual search scope or visible map area, not the first page of results (Ghent; Flemish
+    Region; Belgium; Belgium and Netherlands; "In this view" when no precise heading can be established reliably); total
+    matching results labelled apart from viewport-limited ones.
+  - **Media:** a new explicit allowed use, `directory_card` (`0037_media_assets.sql:54-55`), never inferred from
+    `profile`; the private store and withdrawal model of ADR-0011 kept (checked per request, no caching that outlives a
+    withdrawal); a small card-sized derivative; lazy loading; a fixed image frame (no layout shift); the branded
+    placeholder when there is no approved image; never a made-up photograph.
+  - **Description:** one concise line where the listing has one; the full text stays on the profile.
+  - **Capabilities:** up to three, approved active terms only, each with its provision and evidence label in text.
+  - **Measurement** for a representative results page: added R2 reads, Vercel function invocations, image transfer and
+    browser performance (LCP, CLS), and per-card requests reduced where the architecture can do it safely.
+- **Out:** featured or paid slots; sponsored positions; any ranking benefit for imagery; PREPTA-customer advantages;
+  larger promotional cards; ratings, hiring or other marketplace functions.
 
 ## Acceptance criteria
-- [ ] The heading names the region, the country or "In this view" correctly for the three demo views, and its count
-      equals the in-view count.
-- [ ] A card shows an image only when the media route would serve it; a taken-down image disappears on the next request
-      and the placeholder shows; no layout shift (CLS checked in e2e).
-- [ ] The order of results is identical with and without media and descriptions (integration test over the ranking
-      source, FR-011).
-- [ ] Each tag's accessible text includes its provision and evidence label; unapproved or inactive terms never show.
-- [ ] No "Featured" or "Sponsored" string in `messages/` or components (content lint).
-- [ ] At 360, 390, 768, 1280 and 1440 wide, light and dark, the panel and cards match the approved design; axe clean;
-      first-load JS within budget.
+- [ ] The owner's approval of the mockups is linked under `## Comments` before the visual work merges.
+- [ ] The heading gives the five demo labels correctly; its count matches the scope it names; total and in-view counts
+      are labelled apart.
+- [ ] A card shows an image only with `directory_card` allowed and the media route willing to serve it; a taken-down
+      image is gone on the next request and the placeholder shows; no layout shift (CLS measured in e2e).
+- [ ] The order of results is identical with and without media, descriptions, ownership and commercial affiliation
+      (integration test over the ranking source, FR-011).
+- [ ] Each capability's accessible text includes its provision and evidence label; an unapproved or inactive term never
+      shows.
+- [ ] No "Featured", "Sponsored" or promoted string or style exists (content lint).
+- [ ] The measurement report is linked under `## Comments`; first-load JS within budget.
+- [ ] At 360, 390, 768, 1280 and 1440 wide, light and dark, the panel and cards match the approved mockups; axe clean.
 
 ## Verification
-- `pnpm test:integration` (search, media); `pnpm test:e2e` (explore, results-first, map selection, media);
-  `pnpm budget`.
+- `pnpm test:integration` (search, media); `pnpm test:e2e` (explore, results-first, map selection, media); `pnpm budget`.
 - Standard gates (`.scratch/atlas-v1/spec.md` §6).
 
 ## Definition of done
@@ -58,3 +61,7 @@ image an editor has just taken down.
 - [ ] atlas-v1 spec §6 definition of done met.
 
 ## Comments
+
+- **2026-11-29:** updated for D-084 §11 (heading from the scope, `directory_card`, card derivative, measurements,
+  mockups first, neutrality list). The five taxonomy definitions it depends on were approved by the owner the same day
+  (D-084 §12); NL and FR aliases stay unapproved.

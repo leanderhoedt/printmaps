@@ -1,7 +1,7 @@
 # PRINT SHOP ATLAS — Product Requirements & Acceptance Specification
 
 **Document ID:** PSA-SPEC-001  
-**Version:** 1.3 | 2026-10-30. v1.1: DP-AM (owner-approved 2026-10-29), FR-051–FR-054 added. v1.2: owner-approved D-026 (map-first phones), AM-16 (unified search), AM-17 (nomination URL optional), D-027 (headline + attribution), D-028 (precision-aware distance, ADR-0005). v1.3: owner-approved D-025 (validation set), D-028 formula and viewport rule with clarifications, D-031 (landscape side panel), selected-shop journey (release-critical), map quality and real-device validation.  
+**Version:** 1.4 | 2026-11-29. v1.1: DP-AM (owner-approved 2026-10-29), FR-051–FR-054 added. v1.2: owner-approved D-026 (map-first phones), AM-16 (unified search), AM-17 (nomination URL optional), D-027 (headline + attribution), D-028 (precision-aware distance, ADR-0005). v1.3: owner-approved D-025 (validation set), D-028 formula and viewport rule with clarifications, D-031 (landscape side panel), selected-shop journey (release-critical), map quality and real-device validation. v1.4: owner-approved D-084 (geography, ADR-0012): §0.3, FR-001, FR-003, FR-005, FR-009, FR-039, FR-042, FR-043, FR-046, FR-054.  
 **Status:** Baseline. Brand Direction A and its validation set approved (ADR-0003, D-025). Launch approval required before production release.  
 **Owner:** PREPTA  
 **Implementation:** Claude Code + Matt Pocock engineering skills, local Markdown issue tracker  
@@ -15,7 +15,7 @@
 
 1. **Working product name:** Print Shop Atlas (PSA). The final public name, domain, and visual identity require review; code should use configurable `siteName`, `siteUrl` and brand tokens rather than hard-coding a domain or final mark. Before first public deployment, confirm trademark/domain clearance.
 2. **Relationship:** PSA is **a free print-industry resource, a project by PREPTA** (canonical attribution "A project by PREPTA", ADR-0003). It is *not* described as independent of PREPTA in corporate ownership. Independence shows through behaviour (neutral ranking, no PREPTA in search, map or profiles), never through an "independent" claim. Its **listing and ranking policy** is editorially neutral. Footer, About page, privacy policy and appropriate owner-area placements identify PREPTA plainly.
-3. **First geography:** Belgium-focused pilot, designed to extend into Netherlands and Luxembourg without changing schema. Do not claim Benelux-wide coverage before it exists. Seed none of the production DB with fake businesses.
+3. **Geography (D-084, ADR-0012):** Europe and the Americas, built once and activated country by country by data quality, operational readiness, demand and legal approval: Benelux first; then the priority markets (United States, United Kingdom, Canada, Germany, France), each opening on its own; then the rest of Europe; then Latin America and the Caribbean as demand shows. Geographic data readiness, publication authorization and actual directory coverage are separate (ADR-0012 §2): a loaded gazetteer is not coverage, a country publishes only when authorized, and public counts and coverage claims come only from published shops. Seed none of the production DB with fake businesses.
 4. **Languages:** English at launch; internationalization-ready for Dutch/French with translated user-facing labels, locale-aware URLs as a follow-up if localization is actually funded. Never create machine-translated pages pretending to be editorially reviewed.
 5. **Access:** Discovery, map, search and profile browsing without registration. Accounts required only for claiming/editing business profiles; administrative review is mandatory for sensitive changes.
 6. **Commercial model:** No paid listing, pay-to-rank, review manipulation, sponsor-only badge, or gated discovery. Optional PREPTA resource links are labeled and context-appropriate. No lead sale or unsolicited advertiser mailing.
@@ -98,12 +98,15 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
 
 ### 4.1 Landing / navigation
 - **FR-001 MUST:** The landing page immediately states the promise, geography and maker. Hero includes distinctive typography, clear search input, explore CTA, concise filters and a visible preview of the atlas. No intrusive subscription popups.
+  - **Geography (D-084, ADR-0012):** the landing names only countries that have published shops, never one that is merely loaded or authorized, and never claims complete or comprehensive coverage.
 - **FR-002 MUST:** One responsive navigation system: Explore, About, Add a shop, optional Stories (only when editorial content exists; `/stories` is LATER and hidden until then), owner sign-in. Footer: PREPTA attribution, methodology, privacy, terms, corrections (`/methodology#corrections`) and contact (`/contact`, showing `CONTACT_EMAIL`; production build fails if unset).
 - **FR-003 MUST:** Show real, computed shop counts only when records exist; otherwise use honest copy e.g. `Building the atlas, one shop at a time`. Never render hard-coded stats as live counts.
+  - **(D-084, ADR-0012):** every public count (landing, Explore, country totals, link previews, API) counts published listings only; a country with geographic data or publication authorization but no published listing shows no count and is not presented as covered; demo data stays labelled.
 - **FR-004 MUST:** All primary routes support keyboard access, visible focus, color contrast, reduced-motion preferences and accessible form status communication.
 
 ### 4.2 Discover map + list
 - **FR-005 MUST:** `/explore` has split map/list desktop layout; single prominent tab or toggle for compact mobile. Viewport changes update results without inaccessible map trapping.
+  - **(D-084, ADR-0012):** an area heading names the searched place, region, country or countries only when the matching published results establish it, else a neutral "In this view"; total matching results and viewport-limited results are labelled as different.
   - **D-026 (approved 2026-10-30):** phones open `/explore` and the landing map **map-first**, with a results bottom sheet at half height that shows the result count and a preview of nearby shops. Search and the essential filters stay reachable.
   - **Sheet:** three snap positions (collapsed preview, half, near-full). Swipe gestures plus an accessible non-gesture alternative. Scrolling the list never pans the map. Map controls are never hidden behind the sheet.
   - **Sync:** selecting a marker reveals its shop in the sheet; selecting a shop in the list highlights its marker.
@@ -134,6 +137,7 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
   - The map/list view is part of deep-link state (D-026).
   - A selected-shop parameter that points at a suppressed or non-existent listing is handled identically (CONSISTENCY-AUDIT K-11).
 - **FR-009 MUST:** Dynamic map markers use clustering for high density, appropriate bounds, safe popovers, attribution and no dead zoom/selection. On marker select, synchronize card/list highlight and mobile sheet.
+  - **Aggregates (D-084, ADR-0012):** zoomed-out country or regional totals count published listings only, never expose a private coordinate or a suppressed listing, distinguish filtered from total counts, and never query an unbounded viewport or load every shop.
   - **Selected-shop journey (D-025, release-critical):**
     - Selecting a marker reveals its shop card (in the sheet on phones), and selecting a card highlights its marker.
     - The selected card offers a clear **View profile** action. Where a verified public website exists, a separate external **website** action follows FR-013.
@@ -227,22 +231,26 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
   - Places come from the gazetteer (FR-054). Canonical slugs use the English exonym where established; aliases 308 (`/places/be/gent` → `/places/be/ghent`).
   - Indexable and in the sitemap only with **≥ 3 published shops**, plus (for city pages) an approved intro (`approved_by` + date).
   - Otherwise the page renders with `noindex` and no sitemap entry. Places with zero shops → 404.
+  - **(D-084, ADR-0012):** a gazetteer place, or a country, never gets a page, sitemap entry or structured data from geographic data alone; only published shops make a place eligible.
 - **FR-040 MUST:** Dynamically generated OG card for home, city, category and shop. Reusable graphic templates for Instagram formats: 1080×1350 carousel, 1080×1920 story, and 1200×630 link preview. Only actual counts from DB, never invented numbers.
 - **FR-041 MUST:** Editor-facing social asset generation (headline, city or shop, approved image rights, export size). Browser or server exports must yield image bytes, not just static previews, with test coverage.
 - **FR-042 MUST:** SEO includes valid metadata, robots rules, XML sitemap, controlled index eligibility, internal linking, localized geography assumptions, no 1,000 empty programmatic pages, honest schema.org `LocalBusiness` only with real fields.
+  - **(D-084, ADR-0012):** no page, sitemap entry, metadata or schema claims coverage of a country without published shops; loading a country's places adds no indexable page.
 - **FR-043 MUST:** Methodology/About page explains:
   - why PSA exists and how inclusion works;
   - how ranking works, quoting the FR-011 formula and its exhaustive input list;
   - verification limits and label meanings (§6);
   - how editorial spotlights are chosen: editor choice, shop opt-in, commercial relationship never considered;
   - how distance works for listings whose exact location is private (D-028, ADR-0005), with its limitations (municipality approximated as a disc; large rural municipalities have large uncertainty);
-  - PREPTA ownership, and how to suggest corrections or request removal.
+  - PREPTA ownership, and how to suggest corrections or request removal;
+  - **(D-084, ADR-0012):** which countries have published shops, that loaded place data does not mean shops are listed there, the place-data sources with their licences and credits, partial geographic readiness where it exists, and that map boundaries are not an authoritative political or legal determination.
   No marketing claim of independent ownership.
 - **FR-044 MUST:** Linkable `/press` page with social kit, one-sentence description, maker disclosure, images and attribution guidance for creators. Editorial content managed in Markdown.
 
 ### 4.9 Performance, failure modes and reliability
 - **FR-045 MUST:** Core page HTML is useful to crawlers and screen-reader users even if map JS fails. Static caching/ISR used appropriately; no full DB scan on each pan.
-- **FR-046 MUST:** Expose search/viewport queries via paginated or capped API with bounding boxes, server bounds, input validation and sensible hard limits. Map overlays must not load all Benelux records into client memory.
+- **FR-046 MUST:** Expose search/viewport queries via paginated or capped API with bounding boxes, server bounds, input validation and sensible hard limits. Map overlays must not load all records into client memory (D-084, ADR-0012).
+  - **(D-084, ADR-0012):** the API returns published listings only and its errors name no country as covered; a country's aggregates follow FR-009.
 - **FR-047 MUST:** Graceful fallback when tiles provider, image CDN, geocoder, SMTP or PREPTA website is unavailable; core list/search still works.
 - **FR-048 MUST:** Admin and owner changes emit appropriate invalidations; stale caches do not expose suppressed records.
 - **FR-049 MUST:** Public pages and exports do not expose hidden fields or unpublished records, including via API, OG, SSR and search indexing.
@@ -283,11 +291,11 @@ Each criterion below is independently testable. The seams are in `docs/review/TE
   6. Sign-ins, factor changes and role changes create audit events.
   7. Tests use a fixture TOTP secret (no external service).
 - **FR-054 MUST: Authoritative place gazetteer.**
-  1. A `places` record holds: country, region, province, municipality, official names (nl/fr/de as applicable), English exonym, aliases, postal codes, a public **reference point** (the documented town-centre point, falling back to the centroid only when the source has none; also used as the marker position for city-level listings), **land area (km², > 0)** for D-028, and canonical slug. It is seeded from a source whose licence, version and attribution are stored in `sources`. The schema covers NL/LU without change (§0.3).
-  2. Search parsing resolves names, aliases and postal codes. Table test: `Gent`/`Gand`/`Ghent`/`9000` → `ghent`; `Bruxelles`/`Brussel`/`Brussels`/`1000` → `brussels`; ambiguous input → suggestions, no auto-match.
+  1. A `places` record holds: country, region, province, municipality, official names in the place's official languages (D-084, ADR-0012), English exonym, aliases, postal codes, a public **reference point** (the documented town-centre point, falling back to the centroid only when the source has none; also used as the marker position for city-level listings), **land area (km², > 0)** for D-028, and canonical slug. It is seeded from a source whose licence, version and attribution are stored in `sources`. Country rules (postal format and association, calling code, distance unit, address format, publication authorization) live in `countries` (D-084, ADR-0012).
+  2. Search parsing resolves names, aliases and postal codes. Table test: `Gent`/`Gand`/`Ghent`/`9000` → `ghent`; `Bruxelles`/`Brussel`/`Brussels`/`1000` → `brussels`; ambiguous input → suggestions, no auto-match. (D-084, ADR-0012): the table test runs with Belgium as the search's country; a bare postal code shared across countries returns suggestions labelled with their country; population may order suggestions but never resolves an ambiguous name.
   3. Shop writes and imports must reference a place. They are rejected for:
-     - a postal code that doesn't match the place;
-     - a point outside the configured **coverage countries** (country-polygon check; pilot coverage = BE);
+     - a postal code that doesn't match the place, by the country's rule (D-084, ADR-0012): a clearly invalid format is refused; where the source is incomplete or an association is ambiguous (for example US ZIP codes, Canadian FSAs), the write is accepted with a warning for the editor's review; Benelux keeps its current checks;
+     - a point outside its country's polygon (country-polygon check (D-084, ADR-0012): a point within the tolerance but outside the polygon is flagged for review, never accepted silently);
      - swapped latitude/longitude (with a clear message).
   4. `content:sync` fails when a taxonomy alias collides with a place alias (AM-16).
   5. A documented, versioned update procedure exists. Local fixtures use a small, labelled, public-domain city set.

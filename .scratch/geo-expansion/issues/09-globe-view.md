@@ -1,58 +1,59 @@
-# 09: Globe view over a world sheet
+# 09: Globe view over the world sheet
 
-**Wave:** owner request (2026-11-29), needed by waves 2–4 · **Size:** L
+**Wave:** owner request (2026-11-29): direction approved, visual design pending · **Size:** L
 **Status:** needs-triage
-**Blocked by:** 01 (Country rules)
-**Sources:** owner request of 2026-11-29 · ADR-0012 §9 · ADR-0003 (printed atlas) · docs/02-BRAND-SYSTEM.md ·
-docs/brand/DESIGN-TOKENS.md · docs/brand/COMPONENT-STATES.md (map states) · CLAUDE.md "UI non-negotiables" · FR-046 ·
-ADR-0005 §5 (city-level markers) · `.scratch/atlas-v1/issues/72-server-side-clustering.md`
+**Blocked by:** 18 (Map reaches every country in scope); the owner's approval of the static validation designs
+**Sources:** D-084 §10 · ADR-0012 §12 · ADR-0003 (printed atlas, Mark 1 Sheet Point) · docs/02-BRAND-SYSTEM.md ·
+docs/brand/DESIGN-TOKENS.md · docs/brand/COMPONENT-STATES.md (map states) · CLAUDE.md "UI non-negotiables" · spec FR-003,
+FR-009, FR-046 (v1.4) · ADR-0005 §5 · `.scratch/atlas-v1/issues/72-server-side-clustering.md`
 
-**What to build:** Zoomed out, the Explore and landing maps show the globe, drawn as the printed atlas's world sheet, with
-one total per covered country. Zooming in flattens it into today's map, and at street zoom the Protomaps tiles take
-over as now. The map can be panned to every covered country.
+**What to build:** Zoomed out, the Explore and landing maps show an interactive world globe drawn as the printed atlas,
+with country totals of published shops; zooming in passes through country and regional aggregates to individual
+markers and flattens smoothly into today's map, where the street tiles take over. It stays useful, fast and distinctive.
 
-**Demo:** Open Explore, zoom out from Ghent until the globe shows; read the totals for Belgium and the Netherlands
-(labelled demo data); turn it to the Americas; choose a country's total to fly back to its flat map; repeat with reduced
-motion on and with the keyboard only.
+**Demo:** Open Explore, zoom out from Ghent to the globe; read the totals (labelled demo data) and see a filter change
+them, labelled as filtered; choose Belgium's total to explore it; turn the globe to Alaska and Hawaii; repeat with the
+keyboard only and with reduced motion on.
+
+## Design approval first
+- Before any substantial visual implementation: actual static validation designs in `docs/brand/validation/` (as for
+  D-025), with clearly labelled synthetic counts, showing the world globe, a country view, an intermediate regional view
+  and the transition to the existing flat map, each on desktop, mobile portrait and mobile landscape, in light and dark.
+- Actual screenshots of them go to the owner for approval; this Markdown ticket is not a mockup. Ticket 18's groundwork
+  may proceed meanwhile.
 
 ## Identity (non-negotiable)
-- The approved printed-atlas sheet, from the tokens only: paper ground, ink coastlines and borders, the graticule, mono
-  numerals in the existing marker style; light and dark from the tokens, no `dark:` overrides.
-- CLAUDE.md forbids an obvious StartupMap visual clone: **no dark starfield or space backdrop, no glowing atmosphere, no
-  white flag pills, no emoji or flag icons** on the totals.
-- A validation design (static, in `docs/brand/validation/`, like D-025's) is approved by the owner before the build.
+- The approved ivory, ink and vermilion identity, the Sheet Point mark, the brand typography and the existing
+  cartographic design, from the tokens only; light and dark themes.
+- No starfield, no glowing atmosphere, no flag pills, no StartupMap clone (CLAUDE.md).
 
 ## Boundaries
-- **In:** MapLibre 6.15's globe projection, moving to Mercator as the zoom rises (read the version's docs in
-  `node_modules/maplibre-gl` first, and how it meets the street layers from zoom 11); world low-zoom layers built by
-  `docs/brand/validation/landing/data/build-geo.py` (today cut to the Benelux box, lines 12-14) at zoom-appropriate
-  generalisation, served from `/map` and built on GitHub's network or from files already in the repository; lifting
-  `minZoom: 5` and `maxBounds: MAP_BOUNDS` (`components/discovery/atlas-map.tsx:365-366`, `lib/map/atlas-style.ts:281-289`);
-  the `BELGIUM` highlight (`atlas-style.ts:291`) becoming the covered countries; `MAP_LABELS` (`atlas-style.ts:421-427`)
-  and the plate's caption from the covered countries; country totals from a cached server query of published listings
-  per covered country, placed at a label point, below the zoom where shop markers start; a view wider than the search box
-  limit (`MAX_BOX_DEG2`, `lib/discovery/query.ts:51-52`) shows totals and says so, instead of results; the landing map
-  and the static plate (`components/discovery/landing-map.tsx`, `atlas-plate.tsx`) following the same framing.
-- **Out:** the street tiles; clustering within a country (ticket 72); auto-rotation or any idle animation.
-
-## Owner blockers
-- Approval of the validation design (identity changes need the owner, CLAUDE.md).
-- The caption "Plate 01 — Belgium" and the landing's map words (copy).
+- **In:** MapLibre 6.15's globe projection and its transition to Mercator by zoom (read the version's docs in
+  `node_modules/maplibre-gl` first); world-level country totals; country or regional aggregates where useful; individual
+  markers at suitable zooms; a country's total opening that country; a keyboard and screen-reader equivalent (the totals
+  as a list in the panel); reduced motion (jumps, not flights; no idle rotation); stable map and list synchronisation;
+  aggregates from published listings only, exposing no private coordinate or suppressed listing, filtered counts
+  labelled apart from totals; the antimeridian and wrapped longitudes, Alaska and Hawaii, multi-country views, countries
+  outside the tile region and polar areas without street detail, and views too broad for a query (totals, never an
+  unbounded query and never every shop); the lightweight world dataset of 18 at low zoom.
+- **Out:** the street tiles; changes to the approved brand beyond the approved designs.
 
 ## Acceptance criteria
-- [ ] Below the zoom set by the approved design the map is a globe; at city zoom it is flat; at 360, 390, 768, 1280
-      and 1440 wide, light and dark, it matches the design (screenshots).
-- [ ] Nothing on the map uses a raw colour, a starfield, a glow or a flag (the token test passes; visual review).
-- [ ] Each total equals the published listings of its covered country; none shows for a country that is not covered;
-      demo data stays labelled.
-- [ ] The map pans to Honolulu and Ushuaia; no street tile is requested below zoom 11 (`tests/e2e/basemap.spec.ts`).
-- [ ] The totals have a keyboard and screen-reader equivalent (a list in the panel); `prefers-reduced-motion` gets jumps,
-      not flights; axe clean.
-- [ ] The world layers and the first-load JS stay within `pnpm budget`; without the map, the list fallback is unchanged.
+- [ ] The owner's approval of the designs is linked under `## Comments` before the visual work merges.
+- [ ] At 360, 390, 768, 1280 and 1440 wide, light and dark, the globe, country and regional views and the transition
+      match the approved designs (screenshots).
+- [ ] Nothing uses a raw colour, a starfield, a glow or a flag (token test; visual review).
+- [ ] Each total equals the published listings it counts; a filtered total says so; no aggregate reveals a private
+      coordinate or a suppressed listing (integration test with a city-level and a suppressed fixture).
+- [ ] Views across the antimeridian, over Alaska and Hawaii, across several countries and over polar areas behave as
+      designed; a too-broad view never sends an unbounded query (e2e and API tests).
+- [ ] No street tile is requested below its zoom threshold (`tests/e2e/basemap.spec.ts`).
+- [ ] Keyboard and screen-reader users reach every total; reduced motion is honoured; axe clean.
+- [ ] First-load JS budgets hold (`pnpm budget`) and CLS does not regress from its current values (e2e measurement).
 
 ## Verification
-- `pnpm test:e2e` (explore, landing, basemap, map selection) at the five widths in light and dark; `pnpm budget`;
-  owner's visual sign-off recorded under `## Comments`.
+- `pnpm test:e2e` (explore, landing, basemap, map selection) at the five widths in light and dark; `pnpm budget`; the
+  owner's visual sign-off.
 - Standard gates (`.scratch/atlas-v1/spec.md` §6).
 
 ## Definition of done
@@ -60,3 +61,7 @@ motion on and with the keyboard only.
 - [ ] atlas-v1 spec §6 definition of done met.
 
 ## Comments
+
+- **2026-11-29:** updated for D-084 §10 (direction approved; the full interaction and edge-case list; static designs
+  and screenshots first). The low-zoom world sheet, lifted bounds and broad-view handling moved to 18, so countries can
+  open before the globe's design is approved.

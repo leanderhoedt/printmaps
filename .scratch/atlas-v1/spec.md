@@ -500,7 +500,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 74 | Dutch and French interface | E | L | needs-triage | 65 |
 | 75 | Multiple branch locations per shop | D | L | needs-triage | 31 |
 | 76 | Owner auto-publish allowlist | D | S | needs-triage | 51 |
-| 77 | Netherlands and Luxembourg coverage | E | M | needs-triage | 68 |
+| 77 | Netherlands and Luxembourg coverage | E | M | wontfix | 68 |
 | 78 | Owner reconfirmation reminder emails | D | S | needs-triage | 58 |
 <!-- /generated -->
 

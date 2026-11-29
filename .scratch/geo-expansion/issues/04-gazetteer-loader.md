@@ -1,48 +1,57 @@
 # 04: A reviewed gazetteer load, credited
 
-**Wave:** 0 · Groundwork · **Size:** L
-**Status:** needs-triage
+**Wave:** 0 · International foundation · **Size:** L
+**Status:** ready-for-agent
 **Blocked by:** 01 (Country rules), 03 (Same-named places)
-**Sources:** ADR-0012 §3, §4 · FR-054.1, FR-054.5 · D-009 · docs/GAZETTEER.md "Update procedure" · docs/05 "Listing source"
-· `scripts/data-guard.ts` (`osmCreditProblems`) · `.github/workflows/tiles.yml` (the pattern for loads off the owner's
-connection)
+**Sources:** ADR-0012 §3, §4, §5, §13 · D-084 §3, §4, §5 ("Loader requirements"), §15 · FR-054.1, FR-054.5 · D-009 ·
+docs/GAZETTEER.md "Update procedure" · docs/05 "Listing source" · `scripts/data-guard.ts` · `.github/workflows/tiles.yml`
 
 **What to build:** A repeatable loader turns GeoNames places and postal codes, Natural Earth polygons and a land-area
-source into `places`, `coverage_areas` and `sources` rows for a chosen list of countries. It reports first (a dry run),
-then loads in one transaction with the GAZETTEER checks, and it runs on GitHub's network. The methodology page credits
-every source as its licence asks.
+source into `places`, `coverage_areas` and `sources` rows for a chosen list of countries. It downloads on GitHub's
+network, reports first (a dry run), then loads in one transaction, idempotently, through a dedicated least-privileged
+loader role. It writes the per-country documentation and credits every source as its licence asks. A load makes a
+country's places available; it publishes nothing and claims no coverage.
 
-**Demo:** Run the loader on a small labelled fixture extract (a few BE and NL municipalities, kept under
-`tests/fixtures` with its licence and credit) and read the dry-run report: places and postal codes per country,
-polygons found, places refused and why, collisions with taxonomy aliases.
+**Demo:** Run the loader on a small labelled fixture extract (a few BE and NL municipalities, kept under `tests/fixtures`
+with its licence and credit) and read the dry-run report; apply it to the local database; apply it again (nothing
+changes); roll it back.
 
 ## Boundaries
-- **In:** the loader script with a dry run; a manual GitHub workflow that downloads the pinned source releases (checksums
-  recorded), runs the dry run and publishes the report and the load file as artifacts; the mapping per country (admin
-  levels to `region` and `province`, which names are official, the seat's point as reference point); refusing a place
-  without a land area or an official name; upsert by `(source, source_ref)`, never deleting a place a shop references;
-  the data guard failing for a place source without licence or attribution; the methodology page and
-  `docs/operations/MAP-LICENSES.md` crediting GeoNames and, where used, Who's On First, with a note that the data was
-  changed.
-- **Out:** choosing which countries open (05, 11, 13, 14); any OpenStreetMap source (ADR-0012 §3).
+- **In:** the loader script with a dry run; a manual GitHub workflow that downloads pinned source versions (checksums
+  recorded), runs the dry run and publishes the report and the load file as artifacts, with no production credential in
+  any artifact or log; stable source identifiers and explicit administrative mappings (no unsafe name-only join, never a
+  city point joined to an unrelated municipality or metropolitan figure); territory-to-country mappings verified
+  (overseas regions, AX, FO, GL, the Caribbean Netherlands, disputed areas); a place that fails the land-area
+  requirement left out and listed, without blocking the country's other places; upsert by `(source, source_ref)`,
+  never deleting or rewriting a place a shop references; licence and attribution validated before any write; the data
+  guard failing for a place source without licence or attribution; a rollback per load; the loader role (writes
+  `places`, `coverage_areas` and its own `sources` rows only; no owner privilege in CI); `docs/gazetteer/<cc>.md` per
+  loaded country; the methodology page and `docs/operations/MAP-LICENSES.md` crediting the sources.
+- **Out:** loading a hosted database (each production load is approved separately, D-084 §5); choosing countries; any
+  OpenStreetMap source.
 
 ## Owner blockers
-- The land-area source per country (spec §6 question 4).
-- Which credential applies a load to Neon, and from where: a GitHub environment with a dedicated, least-privileged
-  loader role and the owner's approval per run is the proposal. Never from the owner's mobile connection.
+- Each production load: a separate approval, with the free-tier check first (D-084 §15).
+- The land-area source per country is verified before its load (ADR-0012 "Still open").
 
 ## Acceptance criteria
-- [ ] The dry run lists, per country: places, postal codes by key, the polygon found (exactly one per code), places
-      refused with their reason, and alias collisions with the taxonomy.
-- [ ] A load runs every GAZETTEER step 4 check and commits nothing when one fails (test with a broken fixture row).
-- [ ] A reload with a changed name updates the place by `source_ref`, keeps its slug and keeps its shops.
-- [ ] `pnpm data:guard` fails for a place source with no licence or attribution (test).
-- [ ] The methodology page names each source and its licence; the fixture extract carries its credit.
-- [ ] Nothing in the workflow or the scripts downloads through a developer's machine by default.
+- [ ] Source versions and checksums are pinned; a changed checksum fails the run.
+- [ ] The dry run lists per country: places, postal codes by key, the polygon (exactly one per code), places left out
+      with their reason, alias collisions with the taxonomy, and the expected database and index growth.
+- [ ] A load is one transaction: a failing GAZETTEER step 4 check commits nothing (test with a broken fixture row).
+- [ ] A second identical load changes nothing; a renamed place keeps its slug, URL and shops.
+- [ ] No load deletes or reassigns a place a shop references (test).
+- [ ] The rollback restores the previous state of a fixture load (test).
+- [ ] `pnpm data:guard` fails for a place source without licence or attribution (test).
+- [ ] pgTAP: the loader role can do what the boundary says and nothing else.
+- [ ] `docs/gazetteer/<cc>.md` holds, for each fixture country: source and licence; version and checksum; entity type;
+      administrative hierarchy; place coverage and missing entries; postal-code coverage; reference-point provenance;
+      land-area provenance; known limitations and required attribution.
+- [ ] The workflow's logs and artifacts contain no credential (checked in the run, linked under `## Comments`).
 
 ## Verification
-- `pnpm test:integration` for the loader against the fixture extract; the workflow's dry run on GitHub, its report
-  linked under `## Comments`.
+- `pnpm test:integration` and `pnpm test:db` for the loader against the fixture extract; the workflow's dry run on
+  GitHub, its report linked under `## Comments`.
 - Standard gates (`.scratch/atlas-v1/spec.md` §6).
 
 ## Definition of done
@@ -50,3 +59,6 @@ polygons found, places refused and why, collisions with taxonomy aliases.
 - [ ] atlas-v1 spec §6 definition of done met.
 
 ## Comments
+
+- **2026-11-29:** updated for D-084 §3–§5 (sources with validation, per-country documentation, loader requirements, the
+  loader role, separate approval of production loads); `ready-for-agent` by the owner's §5.
