@@ -1003,3 +1003,16 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
 - **Open:** the tile run's result and the map in the browser; the retention Schedule's runs through the protection;
   `pnpm auth:verify` and LAUNCH-CHECKLIST A–J with the bypass header; the geographic-scope ADR; Cloudflare budget alert
   (about $3) and two-factor sign-in (owner).
+
+### 2026-11-29 — Europe and the Americas: ADR-0012 proposed (lane `geo-scope-adr`)
+
+- `docs/adr/0012-geographic-scope-europe-americas.md` (**Proposed**): the scope by ISO code in four waves (Benelux;
+  EU/EEA, UK, CH; US and CA; Latin America and the Caribbean), what "covered" means (places, a coverage polygon,
+  postal and phone rules, reviewed copy and legal text; no published listing elsewhere), GeoNames (CC BY 4.0) and
+  Natural Earth as sources, additive schema changes, and the drafted spec change for PRODUCT-SPEC §0.3. Tickets
+  `.scratch/geo-expansion/issues/01–14` (needs-triage), including the owner's globe view (09, printed-atlas style)
+  and Explore panel (10, no paid placement). It lists every Belgium-only assumption with file and line.
+- **Retention fix** (lane `retention-cold-start`): the Schedule's first production runs failed on a cold Neon compute;
+  scheduled jobs now wait up to 10 s to connect. Deployed (`dpl_Ftyx8Ju5F2pUGc8grqB14XhP1nP1`); a manual run answered
+  200. `pnpm auth:verify` against production: 13 checks, 0 failed.
+- **Owner:** approve or amend ADR-0012 and its 12 open questions; the five taxonomy terms.
