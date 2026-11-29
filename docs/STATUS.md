@@ -1016,3 +1016,15 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
   scheduled jobs now wait up to 10 s to connect. Deployed (`dpl_Ftyx8Ju5F2pUGc8grqB14XhP1nP1`); a manual run answered
   200. `pnpm auth:verify` against production: 13 checks, 0 failed.
 - **Owner:** approve or amend ADR-0012 and its 12 open questions; the five taxonomy terms.
+
+### 2026-11-29 — Tiles live; retention verified
+
+- **Street tiles, Europe and the Americas:** run 46288365246 (GitHub) extracted Protomaps build 20261129 at zoom 11–15
+  and uploaded `europe-americas-20261129.pmtiles` to `printshopmap-tiles`: 90,695,752,631 bytes in 1,352 parts, size
+  checked after upload. About 2 h 45 min, nothing through the owner's connection. R2 storage above the free 10 GB: about
+  $1.21 a month (D-083). Through the Worker from the site's origin: TileJSON (zoom 11–15, bounds −170,−56 to 45,72),
+  `/health` 200, street tiles 200 in Ghent, Lisbon, New York, São Paulo and Anchorage; Tokyo 204 (outside); another
+  origin 403. 0.8–1.8 s a tile from Belgium on workers.dev (no edge cache, as MAP-TILES says). The map shows them
+  without a rebuild. Open: the CPU gate (MAP-TILES step 6) after a day of use.
+- **Retention:** the Schedule's runs at 19:20 and 19:50 on `dpl_Ftyx8Ju5F2pUGc8grqB14XhP1nP1` completed
+  (`retention_purge`, all counts 0); the two before the fix had failed on a cold database.
