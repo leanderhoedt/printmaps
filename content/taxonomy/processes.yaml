@@ -13,7 +13,7 @@
   aliases: { nl: [digitaal drukken, digitaaldruk], fr: [impression numérique] }
   sort: 10
   active: true
-  approved: null
+  approved: { by: owner, date: 2026-11-29 }
 - id: offset_sheetfed
   label: Offset (sheetfed)
   group: offset
@@ -21,7 +21,7 @@
   aliases: { nl: [vellenoffset], fr: [offset feuilles] }
   sort: 20
   active: true
-  approved: null
+  approved: { by: owner, date: 2026-11-29 }
 - id: offset_web
   label: Offset (web)
   group: offset

@@ -5,7 +5,7 @@
   aliases: { nl: [foliedruk, goudfolie], fr: [dorure] }
   sort: 10
   active: true
-  approved: null
+  approved: { by: owner, date: 2026-11-29 }
 - id: emboss_deboss
   label: Embossing and debossing
   definition: Raised (embossed) or recessed (debossed) relief pressed into the sheet with a die.
@@ -13,6 +13,8 @@
   sort: 20
   active: false
   approved: null
+# Owner approval 2026-11-29 (D-084): a physical die, steel-rule or rotary. Laser and digital contour cutting are other
+# methods. Kiss cutting is a cutting depth, not a method: a shop may hold die cutting and kiss cutting both, on evidence.
 - id: die_cutting
   label: Die cutting
   group: cutting
@@ -20,7 +22,7 @@
   aliases: { nl: [stansen], fr: [découpe à la forme] }
   sort: 30
   active: true
-  approved: null
+  approved: { by: owner, date: 2026-11-29 }
 # Owner ruling 2026-10-31 (D-035): separate from die cutting; drafts, inactive until their wording is approved. Owner
 # ruling 2026-11-10 (Q3, D-062): contour cutting is a digitally controlled blade, knife or plotter; laser cutting is a
 # separate term in the group; kiss cutting is a cutting depth, not a machine. The wording below is still a draft.
@@ -60,7 +62,7 @@
   aliases: { nl: [binden, inbinden], fr: [reliure] }
   sort: 60
   active: true
-  approved: null
+  approved: { by: owner, date: 2026-11-29 }
 # Owner ruling 2026-11-10 (Q4, D-062): folding is print finishing, prepared for activation once this definition and its
 # inclusion and exclusion rules are approved. Draft.
 - id: folding
