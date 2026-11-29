@@ -956,5 +956,8 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
   `scripts/no-network.sb`, allows loopback). `scripts/ci-build-offline.sh` now carries that one port into the
   namespace over a Unix socket (`scripts/loopback-bridge.ts`). Proved in a Linux container: direct connection refused,
   bridged connection answered, the internet still unreachable. Lane `ci-offline-build-db`.
+- **Brand: Print Shop Map** (owner 2026-11-29, matching the domain; D-082 had Print Shops Map). Still inventory only,
+  no rename in the app. The Cloudflare resources are named from the domain: `printshopmap-tiles`, `-media`,
+  `-evidence`, each with `-staging` on staging.
 - **Still needed for the first deployment:** the Resend API key (`SMTP_PASSWORD`) and `MAIL_FROM`, the Cloudflare
-  sign-in or tokens (R2 buckets, Turnstile, the tile Worker), the brand's resource names, the testers' addresses.
+  sign-in or tokens (R2 buckets, Turnstile, the tile Worker), the testers' addresses.

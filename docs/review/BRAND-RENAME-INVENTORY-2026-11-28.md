@@ -1,6 +1,7 @@
-# Renaming to "Print Shops Map": what it touches (inventory, 2026-11-28)
+# Renaming to "Print Shop Map": what it touches (inventory, 2026-11-28)
 
-The owner's decision (D-082): the public brand will be **Print Shops Map**, at `printshopmap.com`. Nothing is
+The owner's decision (D-082): the public brand will be **Print Shop Map** (owner 2026-11-29; first recorded as Print Shops Map), at
+`printshopmap.com`. Nothing is
 renamed yet; this lists what a rename would change, from a search of the repository on 2026-11-28 ("Print Shop Atlas",
 "print-shop-atlas", any case). PRODUCT-SPEC §0.1 calls "Print Shop Atlas" a working name and asks for trademark and
 domain clearance before the first public deployment. The approved identity (ADR-0003) is named for the atlas, so a new
@@ -27,8 +28,9 @@ name and wordmark are a brand change for the owner's approval (CLAUDE.md).
   `db/seed.sql`, `app/design-system/page.tsx` (local only).
 - Keep: the cookie prefix `atlas` (`lib/auth/auth.ts`; changing it signs everyone out), the database roles
   `atlas_*`, the Neon project `print-maps`, the Vercel project `printmaps`, `lib/map/shell.ts` and other code names.
-- **Not created yet, so name them before they exist:** the Cloudflare Worker and the R2 buckets (MAP-TILES.md still
-  says `print-shop-atlas-tiles`), the Turnstile widget, Resend's API key name.
+- **Named from the domain (2026-11-29), before they exist:** the tile Worker and bucket `printshopmap-tiles`, the
+  buckets `printshopmap-media` and `printshopmap-evidence`, the Turnstile widget `printshopmap`; on staging each with
+  `-staging` (STAGING-CONFIG §3).
 
 ## Tests and documents
 

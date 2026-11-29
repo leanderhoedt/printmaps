@@ -31,8 +31,8 @@ PREPTA's application infrastructure (the Neon project is the atlas's own, in the
    change.
 6. **`CONTACT_EMAIL`: given 2026-11-29**, set in Vercel. Still needed: the testers' addresses (more than one tester
    needs Shareable Links on Hobby).
-7. **Brand:** decide the rename's scope from `BRAND-RENAME-INVENTORY-2026-11-28.md`, at least the names of the
-   Cloudflare resources before they are created.
+7. **Brand: Print Shop Map** (2026-11-29); the Cloudflare names follow the domain (STAGING-CONFIG §3). Still to
+   decide: the rename's scope and when (`BRAND-RENAME-INVENTORY-2026-11-28.md`).
 8. **Monitoring:** choose a free uptime checker that can send a request header, and the alert time (STAGING-CONFIG §5).
 9. **Taxonomy:** answer `TAXONOMY-FIVE-APPROVAL-2026-11-22.md`. Staging no longer waits for it: the staging test
    terms stand in (STAGING-CONFIG §7).

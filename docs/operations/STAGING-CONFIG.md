@@ -121,7 +121,7 @@ passwords again. To end staging: `neon branches delete staging --project-id oran
 | `BETTER_AUTH_SECRET`, `MFA_ENCRYPTION_KEY`, `ABUSE_HMAC_SECRET`, `CRON_SECRET` | From `.env.staging.local` (new random values, staging only) | Set 2026-11-28 (Sensitive) |
 | `DEMO_MODE` | `false` | Set 2026-11-28 |
 | `CONTACT_EMAIL` | A monitored address the owner gives (the build fails without one) | Set 2026-11-29 (the owner's address, for now) |
-| `NEXT_PUBLIC_MAP_TILES_URL` | `https://<tile Worker>.<account subdomain>.workers.dev/belgium-<YYYYMMDD>.json` | Section 3 |
+| `NEXT_PUBLIC_MAP_TILES_URL` | `https://printshopmap-tiles-staging.<account subdomain>.workers.dev/belgium-<YYYYMMDD>.json` | Section 3 |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | The staging widget's pair | Section 3 |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | `smtp.resend.com`, `465`, `resend`, a Resend API key, a bare address at `mail.printshopmap.com` | Section 4 |
 | `MEDIA_STORE`, `R2_*` | Empty at first (uploads unavailable). After LAUNCH-CHECKLIST D: `r2`, `auto`, the two staging buckets and their token | Section 3 |
@@ -135,7 +135,8 @@ A new account the owner holds, with two-factor sign-in. Not Ella's account. **Wo
 Turnstile Free** (owner 2026-11-28, D-082). Workers Paid only if MAP-TILES step 6's CPU gate shows it is needed and
 the owner approves. R2 bills usage above its free tier without a cap: a budget alert at $1. DNS stays at Porkbun, so
 nothing here has a zone: the tile Worker stays on `workers.dev`, and R2 has no custom domain. Resources, all with the
-suffix `-staging` (their names follow the brand decision: BRAND-RENAME-INVENTORY, before they are created):
+suffix `-staging`, named from the domain (BRAND-RENAME-INVENTORY): `printshopmap-tiles-staging` (bucket and Worker),
+`printshopmap-media-staging`, `printshopmap-evidence-staging`, the Turnstile widget `printshopmap-staging`:
 
 - **R2:** the tile bucket (the basemap archive, `belgium-<YYYYMMDD>.pmtiles`, about 1.3 GB, uploaded in parts through
   R2's S3 API with its own token), the media bucket and the evidence bucket (private). The app reads one key pair
@@ -151,13 +152,13 @@ suffix `-staging` (their names follow the brand decision: BRAND-RENAME-INVENTORY
 
   export default defineConfig({
     worker: {
-      name: "<tile Worker>-staging",
+      name: "printshopmap-tiles-staging",
       entrypoint: "./index.ts",
       compatibilityDate: "2026-10-26",
       workersDev: true,
       observability: { enabled: false, logs: { enabled: false } }, // nothing about a visitor is logged
       env: {
-        TILES: bindings.r2({ name: "<tile bucket>-staging" }),
+        TILES: bindings.r2({ name: "printshopmap-tiles-staging" }),
         ALLOWED_ORIGINS: bindings.text("https://printmaps-staging.vercel.app"),
       },
     },

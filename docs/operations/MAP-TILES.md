@@ -92,14 +92,14 @@ The only Cloudflare login on this machine belongs to another organisation; nothi
 signs the CLI in to the Print Shop Atlas account (`! cf auth login`, then `cf auth whoami` names it) or provides a
 scoped API token for it:
 
-1. Check the account's name, and that no `print-shop-atlas-tiles` bucket or Worker exists; never reuse or overwrite one.
+1. Check the account's name, and that no `printshopmap-tiles` bucket or Worker exists; never reuse or overwrite one.
 2. The account stays on **Workers Free** (owner 2026-11-28, D-082): no Workers Paid unless step 6's measurements
    show it is needed and the owner approves it. R2 free tier: set a budget alert at $1 (R2 bills usage above the free
    tier and has no cap). Expected total: $0 (below).
-3. Create the bucket `print-shop-atlas-tiles`; upload `belgium-<YYYYMMDD>.pmtiles` (about 1.3 GB: a multipart upload
+3. Create the bucket `printshopmap-tiles`; upload `belgium-<YYYYMMDD>.pmtiles` (about 1.3 GB: a multipart upload
    through R2's S3 API, since `cf r2 objects put` stops at 300 MB).
 4. Create the Worker's configuration with the cf CLI (`cloudflare.config.ts` in `workers/tiles`, `cf` as a pinned dev
-   dependency then; the repository does not carry them before an account exists): name `print-shop-atlas-tiles`,
+   dependency then; the repository does not carry them before an account exists): name `printshopmap-tiles`,
    entrypoint `index.ts`, compatibility date 2026-10-26 (or the date it is deployed), the R2 binding `TILES` to the
    bucket, the text binding `ALLOWED_ORIGINS` (the site's origins; without it every page is refused), Workers Logs off.
    Deploy on workers.dev. The domain `printshopmap.com` keeps its DNS at Porkbun (owner 2026-11-28, D-082), and a
@@ -131,8 +131,8 @@ Cloudflare's token editor shows them, to be checked there when it is made:
 | Step | Scope | Permission | Why |
 |---|---|---|---|
 | 1 | Account | Account Settings: Read | `cf auth whoami` and the account check |
-| 1, 3 | Account | Workers R2 Storage: Edit | list buckets, create `print-shop-atlas-tiles` |
-| 1, 4 | Account | Workers Scripts: Edit | list Workers, deploy `print-shop-atlas-tiles` |
+| 1, 3 | Account | Workers R2 Storage: Edit | list buckets, create `printshopmap-tiles` |
+| 1, 4 | Account | Workers Scripts: Edit | list Workers, deploy `printshopmap-tiles` |
 | 3 | The bucket only | R2 API token, Object Read & Write | the multipart upload through R2's S3 API (separate R2 credentials; the CLI's 300 MB limit) |
 | 4 | The atlas zone only | Workers Routes: Edit, DNS: Edit | the custom domain `tiles.<domain>`; only once the domain is decided and the owner approves production DNS |
 | 5 | The atlas zone only | Zone WAF: Edit | the rate-limiting rule |

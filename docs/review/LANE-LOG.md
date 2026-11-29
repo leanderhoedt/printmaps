@@ -2943,3 +2943,4 @@ The first lanes landed on GitHub `origin/main` (GitButler's push remote set to `
 | `seaweedfs-storage` | SeaweedFS probed with aws4fetch (auth, conditional put, copy, list pages, delete); `r2-store` and `privacy-export` 13 passed; gitleaks on the lane: no leaks | Self-reviewed: one compose service; the owner chose SeaweedFS | yes |
 | `owner-answers-1129` | `pnpm format:check` exit 0 | Docs only: the owner's answers, the domain's spelling (checked in WHOIS and DNS), Resend's records as found | yes |
 | `ci-offline-build-db` | `pnpm check` exit 0; the bridge carried a query to the local database over two hops; in a Linux network namespace (Docker, privileged): direct refused, bridged answered, internet `EAI_AGAIN` | Self-reviewed: CI only; the namespace stays, one port is let in | yes |
+| `brand-print-shop-map` | `pnpm format:check` exit 0 | Docs only: the owner's brand answer; the Cloudflare names from the domain | yes |
