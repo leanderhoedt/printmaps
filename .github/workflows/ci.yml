@@ -56,11 +56,8 @@ jobs:
         run: pnpm test:db
 
       - name: Build without network (loopback only)
-        # A new network namespace with only loopback up: Turbopack talks to its loader processes over 127.0.0.1, and any
-        # download during the build fails it. sudo resets the environment, so the build gets PATH and its flags back.
-        run: >-
-          sudo unshare --net -- sh -c 'ip link set lo up &&
-          exec sudo -u "$1" env "PATH=$2" NEXT_TELEMETRY_DISABLED=1 CI=true pnpm build' sh "$USER" "$PATH"
+        # A network namespace with only loopback; the database's port is bridged in (the script says how).
+        run: sh scripts/ci-build-offline.sh
       - name: First-load JavaScript budget
         run: pnpm budget
 

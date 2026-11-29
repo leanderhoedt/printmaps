@@ -951,5 +951,10 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
 - **The domain is `printshopmap.com`**, not `printshopsmap.com` (the .com registry has no such name; `printshopmap.com`
   was registered at Porkbun on 2026-11-28 and carries the Resend records). Corrected in the documents. Resend's records
   as found in DNS: a CNAME `send.mail` → `send.forge.rmta.net`, the DKIM TXT, DMARC `p=none` (STAGING-CONFIG §4).
+- **CI's offline build** then failed on GitHub (its first run there): `unshare --net` gives the build its own
+  loopback, so the prerender could not reach the database on the runner's `127.0.0.1:55432` (the macOS sandbox,
+  `scripts/no-network.sb`, allows loopback). `scripts/ci-build-offline.sh` now carries that one port into the
+  namespace over a Unix socket (`scripts/loopback-bridge.ts`). Proved in a Linux container: direct connection refused,
+  bridged connection answered, the internet still unreachable. Lane `ci-offline-build-db`.
 - **Still needed for the first deployment:** the Resend API key (`SMTP_PASSWORD`) and `MAIL_FROM`, the Cloudflare
   sign-in or tokens (R2 buckets, Turnstile, the tile Worker), the brand's resource names, the testers' addresses.
