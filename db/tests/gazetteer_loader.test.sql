@@ -9,7 +9,7 @@ grant gazetteer_loader to current_user;
 create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
 grant execute on all functions in schema extensions to gazetteer_loader;
-select plan(17);
+select plan(21);
 
 select ok(not has_table_privilege('gazetteer_loader', 'public.place_names', 'SELECT,INSERT,UPDATE,DELETE'),
   'the loader has no right on place_names (its triggers run as place_indexer)');
@@ -19,9 +19,14 @@ select ok(not has_table_privilege('gazetteer_loader', 'public.shops', 'SELECT,IN
   'the loader reads and writes no shop, writes no country rule and replaces no polygon');
 select is_empty($$
   select a.attname from pg_attribute a
-  where a.attrelid = 'public.places'::regclass and a.attname in ('id', 'slug', 'country', 'source_ref')
+  where a.attrelid = 'public.places'::regclass and a.attname in ('id', 'slug', 'country', 'source_ref', 'source_id')
     and has_column_privilege('gazetteer_loader', 'public.places', a.attname, 'UPDATE') $$,
-  'the loader never rewrites a place''s id, slug, country or source id: URLs stay, places stay in their country');
+  'the loader never rewrites a place''s id, slug, country, source or source id: URLs stay, places stay where they are');
+select throws_ok($$
+  insert into public.sources (source_type, name, license, attribution, acquisition_method)
+  values ('other', 'Tap owner', 'CC BY 4.0', 'Tap', 'gazetteer loader') $$,
+  '23514', 'The acquisition method "gazetteer loader" is reserved for the gazetteer loader.',
+  'no other writer, the migration owner included, may mark a source as the loader''s');
 select is_empty($$
   select c.relname from pg_class c where c.relowner = 'gazetteer_loader'::regrole
   union all select p.proname from pg_proc p where p.proowner = 'gazetteer_loader'::regrole $$,
@@ -61,6 +66,13 @@ select is((select n from tap_counts where name = 'fixture place'), 0::bigint,
   'the loader changes no place of another source');
 select throws_ok($$ update public.places set slug = 'tap-renamed' where slug = 'tap-loaded' $$, '42501', null,
   'the loader never writes a slug, even of its own places');
+select throws_ok($$ update public.places set source_id = 'b0000000-0000-4000-8000-000000000002'
+                   where slug = 'tap-loaded' $$, '42501', null,
+  'the loader cannot move its own place to another source');
+select lives_ok($$ update public.sources set version = 'tap-2' where name = 'Tap gazetteer' $$,
+  'the loader updates its own source''s version');
+select throws_ok($$ delete from public.sources where name = 'Tap gazetteer' $$, '23503', null,
+  'the loader cannot delete its own source while a place uses it');
 select throws_ok($$
   insert into public.places (slug, country, source_ref, name_en, name_nl, municipality, postal_codes, reference_point,
                              land_area_km2, source_id)

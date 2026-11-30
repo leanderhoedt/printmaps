@@ -128,8 +128,8 @@ describe("the gazetteer schema (FR-054.1, .5)", () => {
     )
     expect(data).toEqual({
       country: "NL",
-      region: null,
-      province: "South Holland",
+      region: "South Holland", // the province, as the loader writes Dutch places (ticket 04)
+      province: null,
       municipality: "Rotterdam",
       name_nl: "Rotterdam",
       postal_codes: ["3011", "3012", "3013", "3014", "3015", "3016"],

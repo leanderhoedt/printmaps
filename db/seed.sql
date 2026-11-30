@@ -38,7 +38,8 @@ insert into public.places (id, slug, country, region, province, municipality, na
    null, '{Luik,Lüttich}', '{4000,4020,4030,4031,4032}',
    extensions.st_point(5.5735, 50.6455, 4326)::extensions.geography, 69, 'b0000000-0000-4000-8000-000000000002'),
   -- Netherlands: fits the same schema (spec §0.3), but NL is not a coverage country, so a shop here has no map point.
-  ('a0000000-0000-4000-8000-000000000005', 'rotterdam', 'NL', null, 'South Holland', 'Rotterdam', 'Rotterdam',
+  -- Its region is its province (GeoNames' admin1, as the gazetteer loader writes Dutch places; ticket 04).
+  ('a0000000-0000-4000-8000-000000000005', 'rotterdam', 'NL', 'South Holland', null, 'Rotterdam', 'Rotterdam',
    'Rotterdam', null, null, '{}', '{3011,3012,3013,3014,3015,3016}',
    extensions.st_point(4.4792, 51.9225, 4326)::extensions.geography, 208.8, 'b0000000-0000-4000-8000-000000000002');
 

@@ -1,10 +1,11 @@
+import { spawnSync } from "node:child_process"
 import { mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import pg from "pg"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
-import { migrate, seedTarget } from "../../scripts/db"
+import { migrate, passwordRoles, seedTarget } from "../../scripts/db"
 
 // Ticket 80 (ADR-0008): version-controlled migrations, each applied once, in name order, in its own transaction, and
 // never silently changed after it was applied. Runs against a scratch database beside the app's.
@@ -84,5 +85,57 @@ describe("db migrate", () => {
         "ep-dev.eu-central-1.aws.neon.tech",
       ),
     ).toThrow(/no single host/)
+  })
+})
+
+// Geo-expansion ticket 04 (ADR-0008, docs/ROLES.md): a routine `pnpm db:passwords` never gives the gazetteer loader a
+// password; `--loader` sets the loader's alone, for a load the owner approved.
+describe("db passwords", () => {
+  const run = (...flags: string[]) =>
+    spawnSync(
+      process.execPath,
+      [
+        "--experimental-strip-types",
+        "--disable-warning=ExperimentalWarning",
+        "scripts/db.ts",
+        "passwords",
+        ...flags,
+      ],
+      {
+        encoding: "utf8",
+        // Only these two URLs: the loader's carries its current local password, so setting it changes nothing.
+        env: {
+          NODE_ENV: "test",
+          DATABASE_URL_ADMIN: ADMIN,
+          DATABASE_URL_LOADER: process.env.DATABASE_URL_LOADER,
+        },
+      },
+    )
+
+  it("lists the routine login roles without the loader, and the loader alone with --loader", () => {
+    expect(Object.values(passwordRoles("routine"))).toEqual([
+      "atlas_app",
+      "atlas_auth",
+      "atlas_public",
+      "atlas_operator",
+    ])
+    expect(Object.values(passwordRoles("loader"))).toEqual(["gazetteer_loader"])
+  })
+
+  it("leaves the loader alone on a routine run, even with its URL in the environment", () => {
+    const routine = run()
+    expect(routine.stdout).toContain("Set the passwords of no role.")
+    expect(routine.stderr).toContain(
+      "Not set: atlas_app, atlas_auth, atlas_public, atlas_operator.",
+    )
+    expect(`${routine.stdout}${routine.stderr}`).not.toContain("gazetteer_loader")
+    expect(routine.status).toBe(1)
+  })
+
+  it("sets only the loader's password with --loader", () => {
+    const loader = run("--loader")
+    expect(loader.stdout).toContain("Set the passwords of gazetteer_loader.")
+    expect(loader.status).toBe(0)
+    expect(run("--everything").stderr).toContain("Usage: pnpm db:passwords [--loader]")
   })
 })

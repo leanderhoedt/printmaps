@@ -11,6 +11,7 @@ import pg from "pg"
 
 import { seal } from "../lib/auth/secret-box.ts"
 import { isLocal, targetHost } from "../lib/demo-mode.ts"
+import { redact } from "./redact.ts"
 
 const MIGRATIONS = "db/migrations"
 
@@ -145,14 +146,29 @@ const LOGIN_ROLES = {
   DATABASE_URL_AUTH: "atlas_auth",
   DATABASE_URL_PUBLIC: "atlas_public",
   DATABASE_URL_OPERATOR: "atlas_operator",
-  // The gazetteer loader (ticket 04, migration 0052): on a hosted database, only for a load the owner approved.
-  DATABASE_URL_LOADER: "gazetteer_loader",
 } as const
+/** The gazetteer loader (ticket 04, migration 0052): on a hosted database, only for a load the owner approved. */
+const LOADER_ROLE = { DATABASE_URL_LOADER: "gazetteer_loader" } as const
 
-/** Gives each existing login role the password its URL in `env` carries. */
-async function applyPasswords(url: string, env: Record<string, string | undefined>) {
+/**
+ * The roles `pnpm db:passwords` sets: the routine login roles, or with `--loader` the gazetteer loader alone, so a
+ * routine rotation never gives the loader a password (ADR-0008, docs/ROLES.md). Locally (`db:env`, `db:reset`) both.
+ */
+export const passwordRoles = (which: "routine" | "loader" | "local"): Record<string, string> =>
+  which === "routine"
+    ? LOGIN_ROLES
+    : which === "loader"
+      ? LOADER_ROLE
+      : { ...LOGIN_ROLES, ...LOADER_ROLE }
+
+/** Gives each existing login role of `roles` the password its URL in `env` carries. */
+async function applyPasswords(
+  url: string,
+  env: Record<string, string | undefined>,
+  roles: Record<string, string> = passwordRoles("local"),
+) {
   const set: string[] = []
-  for (const [name, role] of Object.entries(LOGIN_ROLES)) {
+  for (const [name, role] of Object.entries(roles)) {
     const password = env[name] ? new URL(env[name]!).password : ""
     const exists = (await run(url, "select 1 from pg_roles where rolname = $1", [role])).rowCount
     if (exists && /^[A-Za-z0-9_-]+$/.test(password)) {
@@ -206,7 +222,7 @@ async function env(url: string) {
     // Ticket 50: the local media store (lib/media/store.ts), gitignored.
     MEDIA_DIR: keep("MEDIA_DIR", () => ".data/media"),
   }
-  for (const [name, role] of Object.entries(LOGIN_ROLES)) {
+  for (const [name, role] of Object.entries(passwordRoles("local"))) {
     const u = new URL(current[name] || url)
     u.username = role
     if (!current[name]) u.password = randomBytes(18).toString("base64url")
@@ -253,9 +269,14 @@ if (
       await env(url)
       console.log("Wrote the local database settings into .env.local.")
     } else if (command === "passwords") {
-      // The operator's step on a hosted branch: each login role gets the password its DATABASE_URL_* carries.
-      const set = await applyPasswords(url, process.env)
-      const skipped = Object.values(LOGIN_ROLES).filter((role) => !set.includes(role))
+      // The operator's step on a hosted branch: each login role gets the password its DATABASE_URL_* carries; with
+      // --loader only the gazetteer loader, for a load the owner approved.
+      const flags = process.argv.slice(3).filter((arg) => arg !== "--")
+      if (flags.some((f) => f !== "--loader"))
+        throw new Error("Usage: pnpm db:passwords [--loader]")
+      const roles = passwordRoles(flags.includes("--loader") ? "loader" : "routine")
+      const set = await applyPasswords(url, process.env, roles)
+      const skipped = Object.values(roles).filter((role) => !set.includes(role))
       console.log(`Set the passwords of ${set.join(", ") || "no role"}.`)
       if (skipped.length) {
         // A missing role or URL, or a password with characters other than letters, digits, - and _.
@@ -285,7 +306,7 @@ if (
   } catch (error) {
     // Only the message: a driver error can hold the connection string.
     console.error(
-      error instanceof Error ? error.message.replaceAll(url, "<DATABASE_URL_ADMIN>") : "Failed.",
+      error instanceof Error ? redact(error.message, url, "DATABASE_URL_ADMIN") : "Failed.",
     )
     process.exitCode = 1
   }
