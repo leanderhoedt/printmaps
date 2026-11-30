@@ -30,7 +30,7 @@ import {
 import type { Applied } from "@/lib/imports/batches"
 import type { PreviewRow } from "@/lib/imports/preview"
 import { format } from "@/lib/message-format"
-import { cardTitle, panel } from "@/lib/surface"
+import { band, cardTitle, panel } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 import adminMessages from "@/messages/en/admin.json"
 
@@ -99,7 +99,7 @@ function Result({ row }: { row: PreviewRow }) {
       ))}
       {/* Geo-expansion 01 (ADR-0012 §4, §6): imported all the same, but the editor checks it before deciding. */}
       {row.warnings.map((w) => (
-        <li key={w.code} className="font-semibold">
+        <li key={w.code} className={band}>
           {format(m.warnings[w.code], w.params)}
         </li>
       ))}

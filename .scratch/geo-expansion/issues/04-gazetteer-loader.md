@@ -36,6 +36,9 @@ changes); roll it back.
 
 ## Acceptance criteria
 - [ ] Source versions and checksums are pinned; a changed checksum fails the run.
+- [ ] A load needs the country's `countries` row first (`places.country` and `coverage_areas.country` reference it,
+      migration 0049): the dry run refuses a country without one. The rows come from each country's wave ticket (05,
+      11 and on), never from the loader, and are created `closed`.
 - [ ] The dry run lists per country: places, postal codes by key, the polygon (exactly one per code), places left out
       with their reason, alias collisions with the taxonomy, and the expected database and index growth.
 - [ ] A load is one transaction: a failing GAZETTEER step 4 check commits nothing (test with a broken fixture row).

@@ -212,7 +212,7 @@ export default async function ListingPage({
             {/* ADR-0012 §4, §6: shown again where the listing is published (the import preview showed it first). */}
             {change !== "suppress"
               ? warnings?.map((w) => (
-                  <p key={w} className="mt-2 font-semibold">
+                  <p key={w} className={cn(band, "mt-3")}>
                     {m.placeWarnings[w]}
                   </p>
                 ))

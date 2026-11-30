@@ -24,7 +24,7 @@ So Managed Better Auth cannot satisfy the approved requirements today. The owner
 
    | Supabase | Neon |
    |---|---|
-   | `anon` reads the published projections through PostgREST | `atlas_public` (login) may read only `public_shops`, `public_shop_capabilities`, places, taxonomy and sources, and execute `search_shops` and `search_scope_counts` (ticket 89); nothing else (pgTAP allowlist) |
+   | `anon` reads the published projections through PostgREST | `atlas_public` (login) may read only `public_shops`, `public_shop_capabilities`, places, `countries` (geo-expansion ticket 01, ADR-0012 §5), taxonomy and sources, and execute `search_shops` and `search_scope_counts` (ticket 89); nothing else (pgTAP allowlist) |
    | `authenticated` reads own roles and memberships under RLS keyed on `auth.uid()` | No database identity per visitor. The server reads a user's rows with an explicit `where user_id = $verified` through `atlas_app`; RLS stays on every table as a backstop with no permissive policy for API roles |
    | `service_role` (bypasses RLS) for nominations, sign-in counters, audit | `atlas_app` (login, no BYPASSRLS): column-level grants for exactly those writes, nothing on role or membership writes (FR-053.1), nothing in schema `auth` |
    | Supabase Auth's own database roles | `atlas_auth` (login, from migration 0003): Better Auth's four tables only, no DELETE on accounts, no change of an address; nothing in schema `public` |

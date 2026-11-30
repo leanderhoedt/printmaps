@@ -8,7 +8,7 @@
 --   stored (`postal_display`, a replacement for the pattern; null: as normalised), calling code and trunk prefix (ticket
 --   06), distance unit (ticket 12), address format (ticket 12) and the publication authorization.
 -- * places.country and coverage_areas.country reference countries: a country's row comes before its places and polygon
---   (tickets 02 and 04 insert it first).
+--   (each country's wave ticket, 05, 11 and on, creates its row before ticket 04's loader loads its places).
 -- * Publication (ADR-0012 §2): `closed` (every new row: inserting another value is refused) or `public` on production;
 --   `test` only on local, CI or a named non-production database, where only labelled synthetic listings publish (demo,
 --   or on a place whose source synthetic_source names: the fixture gazetteer, the staging test data). `public` lets only
@@ -115,7 +115,7 @@ begin
   if postal_code is not null then
     select * into c from public.countries where code = p.country;
     normalized := upper(regexp_replace(postal_code, '\s', '', 'g'));
-    if c.code is null or c.postal_check = 'none' then
+    if c.postal_check = 'none' then
       postal_problem := 'none';
     elsif normalized !~ c.postal_pattern then
       postal_problem := 'format';
@@ -176,7 +176,7 @@ begin
       raise exception 'Postal code % is not a postal code of %.', new.postal_code, country_name
         using errcode = 'check_violation', hint = 'Check the postal code against the address.';
     end if;
-    raise exception '% has no postal codes, so a shop there has none.', coalesce(country_name, place.country)
+    raise exception '% has no postal codes, so a shop there has none.', country_name
       using errcode = 'check_violation', hint = 'Leave the postal code empty.';
   end if;
   new.postal_code := checked.postal;
@@ -270,13 +270,13 @@ begin
     return new;
   end if;
   select p.country, p.source_id, c.publication into listing
-  from public.places p left join public.countries c on c.code = p.country where p.id = new.place_id;
+  from public.places p join public.countries c on c.code = p.country where p.id = new.place_id;
   if not found then
     return new; -- the foreign key reports the unknown place
   end if;
   if not public.publication_allows(listing.publication, new.is_demo, listing.source_id) then
     raise exception 'Publication in % is %, which does not allow this listing (ADR-0012 §2).', listing.country,
-      coalesce(listing.publication, 'closed')
+      listing.publication
       using errcode = 'GP001', hint = 'The operator sets a country''s publication: pnpm countries.';
   end if;
   return new;
@@ -306,9 +306,9 @@ begin
   begin
     outcome := public.change_listing_status_0042(actor, session_token, shop, seen, target, reason);
   exception when sqlstate 'GP001' then
-    select p.country, coalesce(c.publication, 'closed') as publication into held
+    select p.country, c.publication into held
     from public.shops s join public.places p on p.id = s.place_id
-    left join public.countries c on c.code = p.country where s.id = shop;
+    join public.countries c on c.code = p.country where s.id = shop;
     insert into public.audit_events (actor, action, details)
     values (actor::text, 'listing.publication_held',
             jsonb_build_object('shop', shop, 'gate', 'publication', 'country', held.country,

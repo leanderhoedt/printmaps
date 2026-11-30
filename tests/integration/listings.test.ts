@@ -562,6 +562,28 @@ describe("publication authorization by country (ADR-0012 §2)", () => {
     }
   })
 
+  it("the landing counts the published Belgian listings: a publication there moves it by one, a draft never", async () => {
+    // BE is `test` locally (pnpm db:reset), so its labelled demo draft D17 publishes.
+    const publishedBe = async () =>
+      (
+        await db.asAdmin<{ n: number }>(
+          `select count(*)::int as n from public.shops s join public.places p on p.id = s.place_id
+           where s.listing_status = 'published' and p.country = 'BE'`,
+        )
+      )[0]!.n
+    const before = (await landingFacts(NO_FACETS)).total
+    expect(before).toBe(await publishedBe())
+    try {
+      expect(await changeStatus(app, editor, D(17), "draft", REASON)).toBe("done")
+      expect((await landingFacts(NO_FACETS)).total).toBe(before + 1)
+      expect((await landingFacts(NO_FACETS)).total).toBe(await publishedBe())
+    } finally {
+      await setStatus(D(17), "draft")
+      await db.asAdmin("update public.shops set catalogue_number = null where id = $1", [D(17)])
+    }
+    expect((await landingFacts(NO_FACETS)).total).toBe(before)
+  })
+
   it("only the operator changes it: no app role writes a country", async () => {
     for (const pool of [db.pools.app, db.pools.public])
       await expect(

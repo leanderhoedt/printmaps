@@ -24,14 +24,17 @@ warning, one 6 km out (Roosendaal) is refused.
 ## Boundaries
 - **In:** the `countries` migration (RLS on; `atlas_public` and every role whose writes run `check_shop_place` read it;
   only `atlas_operator` changes `publication`; no app role writes it; `places.country` and `coverage_areas.country`
-  reference `countries`, so tickets 02 and 04 insert a country's row before its places and polygon); rows for BE, NL and LU with today's postal
+  reference `countries`, so a country's row exists before its places and polygon: each country's wave ticket (05, 11 and
+  on) creates it, and ticket 04's loader and ticket 02's benchmark only load into countries that have one); rows for BE, NL and LU with today's postal
   behaviour and `publication = 'closed'`; `check_shop_place` reading the rule; one function that forms and the import
   preview call for warnings (postal association, border tolerance), shown to the editor at the decision; the publish and
   restore checks in 0009's `listing_publisher` functions; an audited operator command to set a country's publication in
   one database, refusing `test` unless the target is local (`isLocal`, `lib/demo-mode.ts`) or the caller names a
-  non-production host with `--test-on <host>` (the `seedTarget` pattern of `scripts/db.ts`); the local seed setting
-  `test` on local databases only; `pnpm data:guard` failing for a `test` value outside local and the named host, and for
-  any demo shop or any shop (draft or published) on a staging-test or fixture place in a hosted database; the runbook:
+  non-production host with `--test-on <host>` (the `seedTarget` pattern of `scripts/db.ts`); the seeds setting
+  `test`: `pnpm db:reset` on the local database, and `pnpm db:seed --fixtures-on <host>` on the non-production host it
+  names; `pnpm data:guard` failing for a `test` value and for any demo shop or any shop (draft or published) on a
+  staging-test or fixture place, everywhere but a local database and the one host named with `--test-on <host>`, where
+  both are expected (production is never named, so there both always fail); the runbook:
   on production `public` is set per country after the owner's go, the hosted site shows no listings until real,
   rights-compliant listings are published, and hosted checks use the staging-test places and terms (no shops) while
   publishing paths are tested locally and in CI; STAGING-CONFIG §7 updated (no hosted test shops through the staff
@@ -57,8 +60,9 @@ warning, one 6 km out (Roosendaal) is refused.
 - [x] Public counts, the landing, the API and the sitemap still count published listings only (regression tests).
 - [x] The operator command refuses `test` for a non-local target without `--test-on` naming that host, and refuses
       `--test-on` for any other host (unit tests, as `seedTarget`'s).
-- [x] `pnpm data:guard` fails for a `test` value outside local and the named host, and for a demo shop or any shop on a
-      staging-test or fixture place in a hosted database (tests).
+- [x] `pnpm data:guard` fails for a `test` value, and for a demo shop or any shop on a staging-test or fixture place,
+      anywhere but a local database and the one host named with `--test-on <host>`, where both are expected; production
+      is never named, so there both always fail (tests).
 - [x] pgTAP: the allowlist and the role checks above.
 - [x] Rollback note, dry-run in a rolled-back transaction.
 
@@ -156,3 +160,11 @@ warning, one 6 km out (Roosendaal) is refused.
     nomination, removal and admin specs (the publishing project pulls in the rest): 1,711 passed, 5 failed, 1,420
     skipped, 5 did not run; of the 5, rerun alone, only WebKit's skip-link focus (`chrome.spec.ts:54`) fails, unrelated.
     Rollback dry-run repeated with the new objects.
+- **2026-11-30 (Claude, re-review fixes):** the re-review passed on both axes. Small fixes: country rows come from the
+  wave tickets (ticket 04 criterion; this ticket's In line), the named `--test-on` host as the one exception in the
+  guard criterion, a landing regression that publishes a Belgian demo draft, ADR-0008 lists `countries`, warnings in the
+  admin's `band` notice, `PlaceWarning` from `Warning`, an unknown postal refusal fails loudly, and the defensive code
+  the foreign keys make dead is gone. `pnpm check` exit 0 (506 unit tests); `pnpm test:db` exit 0 (81 tests);
+  country-rules, listings, import-preview and gazetteer 52/52; e2e admin, imports, report and admin-report 68 passed,
+  36 skipped; the publishing specs (publishing, imports-publishing, report-publishing) pass, report-publishing on its
+  second run (the first compared the profile while the map was still loading).

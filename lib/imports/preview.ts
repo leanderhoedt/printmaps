@@ -182,12 +182,18 @@ export async function previewImport(
       const warnings: Warning[] = []
       if (check && place) {
         const where = { place: place.name_en, country: check.country_name ?? place.country }
-        if (check.postal_ok === false)
+        if (check.postal_ok === false) {
+          const code = check.postal_problem && POSTAL_PROBLEM[check.postal_problem]
+          if (!code)
+            throw new Error(
+              `import_check refused a postal code without a known reason (row ${row.n})`,
+            )
           problems.push({
             field: "postal_code",
-            code: POSTAL_PROBLEM[check.postal_problem ?? "association"],
+            code,
             params: { value: row.values.postal_code!, ...where },
           })
+        }
         for (const code of check.warnings)
           warnings.push(
             code === "postal_unconfirmed"

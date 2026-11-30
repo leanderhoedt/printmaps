@@ -125,7 +125,7 @@ export default async function ReportPage({
             <Field label={m.details} value={report.details} />
           </dl>
           {warnings.includes("postal_unconfirmed") ? (
-            <p className="mt-5 font-semibold">{m.postalUnconfirmed}</p>
+            <p className={cn(band, "mt-5")}>{m.postalUnconfirmed}</p>
           ) : null}
           <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2">
             <Link href={`/shops/${report.shopSlug}`} className={cn("text-link", underlineLink)}>

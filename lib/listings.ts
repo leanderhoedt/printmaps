@@ -2,6 +2,7 @@ import "server-only"
 
 import type { Db } from "@/lib/db/pool"
 import type { Enum } from "@/lib/db/types"
+import type { Warning } from "@/lib/imports/fields"
 import { SHOPS_LIST_TAG, shopTag, SITEMAP_TAG } from "@/lib/shops/cache-tags"
 
 // Ticket 25 (FR-019, FR-034, FR-035, FR-048; TEST-SEAMS S2): publish, suppress and restore a listing, and change its
@@ -105,7 +106,7 @@ export const changeStatus = (
  * `listing_warnings`): a postal code the gazetteer does not confirm, a point just outside its country within the border
  * tolerance. `proposed`: a postal code under review (a correction) instead of the stored one. Null when not staff.
  */
-export type PlaceWarning = "postal_unconfirmed" | "near_border"
+export type PlaceWarning = Warning["code"]
 export async function listingWarnings(
   db: Db,
   actor: Actor,
