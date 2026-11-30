@@ -11,7 +11,7 @@ import { nominationReceivedMail } from "@/lib/mail/templates"
 import type { MailTransport } from "@/lib/mail/transport"
 import { messages } from "@/lib/messages"
 import { withPlaces } from "@/lib/gazetteer"
-import { normalize, resolvePlace, type Place } from "@/lib/places"
+import { normalize, resolvePlace } from "@/lib/places"
 import { report } from "@/lib/monitoring"
 
 // Public shop nominations (ticket 26, FR-020/AM-17, FR-022, FR-023, D-024, D-040). Anyone may suggest a shop without an
@@ -114,20 +114,19 @@ export async function submitNomination(
   // Ticket 02: one indexed lookup of the typed place (lookup_places) on every post that names one, valid or not, before
   // the rate limit like the duplicate check (public data). Until then a 10-minute copy of the gazetteer per server
   // instance answered without the database.
-  let resolved: { place: Place | undefined; names: string[] }
-  try {
-    ;({ value: resolved } = await withPlaces(deps.publicDb, (places) => {
-      const found: { place?: string; suggestions: string[] } = input.place
-        ? resolvePlace(input.place, places)
-        : { suggestions: [] }
-      return {
-        place: found.place ? places.place(found.place) : undefined,
-        names: found.suggestions.flatMap((slug) => places.place(slug)?.name_en ?? []),
-      }
-    }))
-  } catch {
-    return failed("gazetteer")
-  }
+  const resolved = await withPlaces(deps.publicDb, (places) => {
+    const found: { place?: string; suggestions: string[] } = input.place
+      ? resolvePlace(input.place, places)
+      : { suggestions: [] }
+    return {
+      place: found.place ? places.place(found.place) : undefined,
+      names: found.suggestions.flatMap((slug) => places.place(slug)?.name_en ?? []),
+    }
+  }).then(
+    (r) => r.value,
+    () => null,
+  )
+  if (!resolved) return failed("gazetteer")
   const { place } = resolved
   if (!place && !errors.place) {
     const names = resolved.names.slice(0, 5)

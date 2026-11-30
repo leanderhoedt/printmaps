@@ -4,7 +4,7 @@ import { NO_ANSWER, type Place, type PlaceAnswer, type Places } from "@/lib/plac
 
 type Row = Place & { input: string; match: "slug" | "name" | "postal" | "prefix" }
 /** The places a read's answers named, by slug: what a page shows of them after the read. */
-export type Named = (slug: string) => Place | undefined
+export type Named = Places["place"]
 
 /** Most lookups one read takes (a search takes one); what it asks after that reads as no place. */
 const LOOKUPS = 3
@@ -33,7 +33,12 @@ export async function withPlaces<T>(
         full.add(input)
         return NO_ANSWER
       },
-      exact: (input) => answers.get(input) ?? (exact.add(input), NO_ANSWER),
+      exact: (input) => {
+        const known = answers.get(input)
+        if (known) return known
+        exact.add(input)
+        return NO_ANSWER
+      },
       place,
     })
     for (const input of full) exact.delete(input)

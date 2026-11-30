@@ -70,7 +70,7 @@ create index place_names_place_id on public.place_names (place_id);
 alter table public.place_names enable row level security;
 
 -- The keys the written places should have: those they lack are added, those they no longer have removed, a changed
--- slug follows; an unchanged place writes nothing.
+-- slug follows; an unchanged key is neither written nor locked. The three writes touch different rows (one snapshot).
 create function public.place_names_sync() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -80,11 +80,13 @@ begin
     delete from public.place_names n
     where n.place_id in (select c.id from changed c)
       and not exists (select 1 from wanted w where w.place_id = n.place_id and w.key = n.key)
+  ), moved as (
+    update public.place_names n set slug = w.slug from wanted w
+    where n.place_id = w.place_id and n.key = w.key and n.slug <> w.slug
   )
   insert into public.place_names (key, place_id, slug)
-  select key, place_id, slug from wanted
-  on conflict (key, place_id) do update set slug = excluded.slug
-    where public.place_names.slug is distinct from excluded.slug;
+  select w.key, w.place_id, w.slug from wanted w
+  where not exists (select 1 from public.place_names n where n.place_id = w.place_id and n.key = w.key);
   return null;
 end
 $$;

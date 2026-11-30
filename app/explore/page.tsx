@@ -54,24 +54,55 @@ const m = messages.explore
 
 // Equal searches share one canonical link (?place=ghent), whatever was typed: a place name in any language or a postal
 // code. A redirect cannot do it here: the shell has streamed, so without JavaScript it would never arrive.
+type Params = Awaited<PageProps<"/explore">["searchParams"]>
+
+/** Frozen through: the metadata and the page read the same parse, so neither can change it for the other. */
+const frozen = <T,>(value: T): T => {
+  if (value && typeof value === "object") {
+    for (const inner of Object.values(value)) frozen(inner)
+    Object.freeze(value)
+  }
+  return value
+}
+
 /**
- * The link as the metadata and the page read it: one place lookup per request (React `cache`, by the link's JSON, as
- * the profile's read; ticket 02). A failed lookup fails both. Callers start the facet read before they await the link,
- * as before ticket 02, so the build's prerender still fills its cache (the error page without a database needs it).
+ * The link as one string, and back: React `cache` matches a string by value, while the metadata and the page do not
+ * always receive the same params object (measured: 3 lookups per request keyed by the object, 2 by the string).
  */
-const readLink = cache(async (link: string) => {
+const linkKey = (params: Params) => {
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(params))
+    for (const one of [value ?? []].flat()) search.append(key, one)
+  return search.toString()
+}
+const linkParams = (key: string) => {
+  const params: Params = Object.create(null) // "__proto__" stays a parameter, as on /api/shops
+  for (const [name, value] of new URLSearchParams(key)) {
+    const seen = params[name]
+    params[name] = seen === undefined ? value : [seen, value].flat()
+  }
+  return params
+}
+
+/**
+ * The link as the metadata and the page read it: one place lookup per request (React `cache`; ticket 02). A failed
+ * lookup fails both. Callers start the facet read before they await the link, as before ticket 02, so the build's
+ * prerender still fills its cache (the error page without a database needs it).
+ */
+const readLink = cache(async (key: string) => {
+  const params = linkParams(key)
   const facets = await getFacetOptions()
   const { value, place } = await withPlaces(publicDb(), (places) =>
-    parseQuery(JSON.parse(link) as Parameters<typeof parseQuery>[0], places, facets),
+    parseQuery(params, places, facets),
   )
-  return { parsed: value, place, facets }
+  return { parsed: frozen(value), placeOf: place, facets }
 })
 
 export async function generateMetadata({ searchParams }: PageProps<"/explore">): Promise<Metadata> {
   // Places are read live (ticket 02). Without the database the page shows the error page: it keeps its title, and
   // has no canonical and is not for search engines.
   const [params] = await Promise.all([searchParams, getFacetOptions()])
-  const read = await readLink(JSON.stringify(params)).catch(() => null)
+  const read = await readLink(linkKey(params)).catch(() => null)
   if (!read) return { robots: NOT_FOR_INDEX, title: m.eyebrow, description: m.lede }
   const { parsed } = read
   // The view, the selection and the page are presentation, not the search (ticket 91: a page's canonical is its search).
@@ -97,11 +128,11 @@ const placeNotice = (template: string, place: string) => around(template, "place
 function PlaceSuggestions({
   lead,
   slugs,
-  places,
+  placeOf,
 }: {
   lead: string
   slugs: string[]
-  places: Named
+  placeOf: Named
 }) {
   return (
     <p>
@@ -110,7 +141,7 @@ function PlaceSuggestions({
         <span key={slug}>
           {i ? ", " : ""}
           <Link href={exploreHref({ place: slug })} className="font-medium">
-            {places(slug)?.name_en ?? slug}
+            {placeOf(slug)?.name_en ?? slug}
           </Link>
         </span>
       ))}
@@ -129,18 +160,14 @@ const NO_SCRIPT_SHELL = `@media ${PHONE} {
 
 export default async function ExplorePage({ searchParams }: PageProps<"/explore">) {
   const [params] = await Promise.all([searchParams, getFacetOptions()])
-  const read = await readLink(JSON.stringify(params))
-  const { place: places, facets } = read
-  // The metadata reads the same parse: this page changes its own copy.
-  const parsed = { ...read.parsed, query: { ...read.parsed.query } }
+  const { parsed: link, placeOf, facets } = await readLink(linkKey(params))
   // Ticket 28: the view is the phone shell's, not the search's. Links are built without it (the shell keeps the link's
   // view up to date, and the visit's memory carries it to the next search, R-103), so no link brings back an old one.
-  const shownAs = parsed.query.view
-  delete parsed.query.view
+  const shownAs = link.query.view
   // Ticket 18 (FR-008, K-11): likewise the selection, which the map reads from the link itself and applies only to a
   // shop on the map: the server never uses it, so a suppressed, unknown or elsewhere-listed id makes the same page.
-  delete parsed.query.select
-  const anchor = parsed.query.place ? places(parsed.query.place) : undefined
+  const parsed = { ...link, query: { ...link.query, view: undefined, select: undefined } }
+  const anchor = parsed.query.place ? placeOf(parsed.query.place) : undefined
   const search = searchFor(parsed.query, facets)
   // Ticket 13: the filters as applied pills, each with a link that removes it; the rest of the search stays.
   const { place, q, match, within, sort, pageSize, bbox, near } = parsed.query
@@ -436,13 +463,13 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
             <PlaceSuggestions
               lead={placeNotice(m.placeAmbiguous, parsed.placeInput)}
               slugs={parsed.suggestions}
-              places={places}
+              placeOf={placeOf}
             />
           ) : parsed.placeInput ? (
             <p>{placeNotice(m.placeUnknown, parsed.placeInput)}</p>
           ) : q && parsed.suggestions.length ? (
             // Ticket 12: text that could also mean a place searches names, and offers the places.
-            <PlaceSuggestions lead={m.textPlaces} slugs={parsed.suggestions} places={places} />
+            <PlaceSuggestions lead={m.textPlaces} slugs={parsed.suggestions} placeOf={placeOf} />
           ) : null}
           {parsed.typed ? (
             // Ticket 19: a place or specialties were read from the text; the same words as a shop name are one link away.

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest"
 
 import type { Db } from "../../lib/db/pool"
 import { withPlaces } from "../../lib/gazetteer"
+import { report } from "../../lib/monitoring"
 import { exactPlaces, resolvePlace } from "../../lib/places"
 
 // Geo-expansion ticket 02: a read runs against the answers to what it asks, one lookup per round, until it asks
@@ -71,5 +72,8 @@ describe("withPlaces", () => {
     const restless = await withPlaces(db, (places) => resolvePlace(`input ${n++}`, places))
     expect(restless.value).toEqual({ suggestions: [] })
     expect(asked).toHaveLength(3) // three lookups, then what it asks reads as no place
+    expect(report).toHaveBeenCalledWith(
+      expect.objectContaining({ event: "place_lookup_unsettled", level: "warning" }),
+    )
   })
 })

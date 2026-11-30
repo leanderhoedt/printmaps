@@ -9,7 +9,7 @@ create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
 grant usage on schema extensions to atlas_public;
 grant execute on all functions in schema extensions to atlas_public;
-select plan(9);
+select plan(10);
 
 -- A writer with rights on places only, as ticket 04's loader role will be.
 create role tap_place_writer nologin;
@@ -44,6 +44,9 @@ reset role;
 select is_empty($$ select n.key from public.place_names n join tap_keys t using (key, place_id)
                    where n.xmin <> t.v $$,
   'an update that changes no name rewrites no key');
+select is_empty($$ select n.key from public.place_names n join tap_keys t using (key, place_id)
+                   where n.xmax <> '0'::xid $$,
+  'nor locks one (a reload that changes nothing writes nothing here)');
 
 set local role tap_place_writer;
 select lives_ok($$ update public.places set aliases = '{Tapother}', slug = 'tap-names-2' where slug = 'tap-names' $$,
