@@ -31,10 +31,11 @@ select is_empty($$
 select bag_eq($$
   select rolname::text collate "default", row(rolcanlogin, rolsuper, rolbypassrls, rolcreaterole, rolcreatedb, rolinherit,
                              has_schema_privilege(rolname, 'public', 'CREATE'))::text
-  from pg_roles where rolname in ('atlas_public', 'atlas_app', 'atlas_auth', 'atlas_operator', 'projection_reader', 'ranking_reader', 'staff_registrar', 'catalogue_importer', 'place_indexer')
+  from pg_roles where rolname in ('atlas_public', 'atlas_app', 'atlas_auth', 'atlas_operator', 'projection_reader', 'ranking_reader', 'staff_registrar', 'catalogue_importer', 'place_indexer', 'geo_reader')
   order by 1 $$,
   $$ values ('atlas_app', '(t,f,f,f,f,f,f)'), ('atlas_auth', '(t,f,f,f,f,f,f)'), ('atlas_operator', '(t,f,f,f,f,f,f)'),
-            ('atlas_public', '(t,f,f,f,f,f,f)'), ('catalogue_importer', '(f,f,f,f,f,f,f)'), ('place_indexer', '(f,f,f,f,f,f,f)'), ('projection_reader', '(f,f,f,f,f,f,f)'), ('ranking_reader', '(f,f,f,f,f,f,f)'),
+            ('atlas_public', '(t,f,f,f,f,f,f)'), ('catalogue_importer', '(f,f,f,f,f,f,f)'), ('geo_reader', '(f,f,f,f,f,f,f)'),
+            ('place_indexer', '(f,f,f,f,f,f,f)'), ('projection_reader', '(f,f,f,f,f,f,f)'), ('ranking_reader', '(f,f,f,f,f,f,f)'),
             ('staff_registrar', '(f,f,f,f,f,f,f)') $$,
   'the login roles and owner roles have no superuser, BYPASSRLS, CREATEROLE, CREATEDB, inheritance or CREATE in public; owners cannot log in');
 
@@ -46,7 +47,7 @@ select bag_eq($$
   select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(a.attname::text, ',' order by a.attname) collate "default"
   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
   join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
-  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('data_exporter'), ('duplicate_finder'), ('listing_curator'), ('slug_resolver'), ('capability_keeper'), ('staff_registrar'), ('catalogue_importer'), ('media_keeper'), ('atlas_reporter'), ('place_indexer')) r(role)
+  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('data_exporter'), ('duplicate_finder'), ('listing_curator'), ('slug_resolver'), ('capability_keeper'), ('staff_registrar'), ('catalogue_importer'), ('media_keeper'), ('atlas_reporter'), ('place_indexer'), ('geo_reader')) r(role)
   where c.relkind in ('r', 'p', 'v', 'm', 'f') and has_column_privilege(r.role, c.oid, a.attnum, 'SELECT')
   group by 1, 2 order by 1, 2 $$,
   $$ values
@@ -72,7 +73,7 @@ select bag_eq($$
     ('atlas_operator', 'public.staff_factors', 'id,registered_at,user_id'),
     ('atlas_public', 'public.countries', 'address_format,calling_code,code,distance_unit,name_en,postal_check,postal_display,postal_key,postal_pattern,publication,publication_set_on,trunk_prefix'),
     ('atlas_public', 'public.place_names', 'key,place_id,population,slug'),
-    ('atlas_public', 'public.places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,official_names,population,postal_codes,province,reference_point,region,slug,source_id,source_ref'),
+    ('atlas_public', 'public.places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,official_names,population,postal_codes,province,reference_point,region,region_code,slug,source_id,source_ref'),
     ('atlas_public', 'public.public_shop_capabilities', 'confirmed_at,evidence_level,kind,label,provision,shop_id,sort,source_name,term_id'),
     ('atlas_public', 'public.public_shops', 'catalogue_number,claim_status,claimed_at,country,description,id,is_demo,last_checked_at,last_owner_update_at,location_precision,name,owner_confirmed_at,place_name,place_slug,postal_code,public_email,public_phone,slug,website'),
     ('atlas_public', 'public.sources', 'attribution,id,license,name'),
@@ -98,7 +99,7 @@ select bag_eq($$
     ('catalogue_importer', 'public.coverage_areas', 'boundary,country'),
     ('catalogue_importer', 'public.erased_details', 'shop_id'),
     ('catalogue_importer', 'public.import_batches', 'created,created_at,created_by,decisions,file_sha256,id,request_key,rollback,rolled_back_at,rolled_back_by,skipped,source_id'),
-    ('catalogue_importer', 'public.places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,official_names,population,postal_codes,province,reference_point,region,slug,source_id,source_ref'),
+    ('catalogue_importer', 'public.places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,official_names,population,postal_codes,province,reference_point,region,region_code,slug,source_id,source_ref'),
     ('catalogue_importer', 'public.reports', 'shop_id'),
     ('catalogue_importer', 'public.shop_capabilities', 'evidence_level,shop_id,source_id'),
     ('catalogue_importer', 'public.shop_memberships', 'shop_id'),
@@ -149,6 +150,7 @@ select bag_eq($$
     ('listing_curator', 'public.shop_memberships', 'shop_id,user_id'),
     ('listing_curator', 'public.shops', 'archived_at,catalogue_number,claim_status,claimed_at,id,listing_status,merged_into,name,slug,website'),
     ('listing_curator', 'public.shop_slugs', 'retired_at,shop_id,slug'),
+    ('geo_reader', 'public.coverage_areas', 'boundary,country'),
     ('listing_publisher', 'auth.session', 'createdAt,expiresAt,id,token,userId'),
     ('listing_publisher', 'public.countries', 'address_format,calling_code,code,distance_unit,name_en,postal_check,postal_display,postal_key,postal_pattern,publication,publication_set_on,trunk_prefix'),
     ('listing_publisher', 'public.places', 'country,id,name_en,source_id'),
@@ -162,7 +164,7 @@ select bag_eq($$
     ('media_keeper', 'public.shops', 'id,import_batch_id,listing_status,name,slug'),
     ('nomination_reviewer', 'public.consents', 'email,purpose,submission_id'),
     ('nomination_reviewer', 'public.countries', 'address_format,calling_code,code,distance_unit,name_en,postal_check,postal_display,postal_key,postal_pattern,publication,publication_set_on,trunk_prefix'),
-    ('nomination_reviewer', 'public.places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,official_names,population,postal_codes,province,reference_point,region,slug,source_id,source_ref'),
+    ('nomination_reviewer', 'public.places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,official_names,population,postal_codes,province,reference_point,region,region_code,slug,source_id,source_ref'),
     ('nomination_reviewer', 'public.shops', 'id,listing_status,name,slug'),
     ('nomination_reviewer', 'public.submissions', 'context,created_at,decided_at,decision_reason,hinted_shop_id,id,identification,internal_note,live_notice_at,name_key,place_id,possible_duplicate_of,shop_id,shop_name,status,website'),
     ('owner_editor', 'auth.user', 'email,id'),
@@ -171,15 +173,14 @@ select bag_eq($$
     ('owner_editor', 'public.shop_memberships', 'shop_id,user_id'),
     ('owner_editor', 'public.shops', 'contact_permission_on,contact_source,description,id,last_owner_update_at,listing_status,name,owner_confirmed_at,public_email,public_phone,slug,website'),
     ('place_indexer', 'public.place_names', 'key,place_id,population,slug'),
-    ('projection_reader', 'public.places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,official_names,population,postal_codes,province,reference_point,region,slug,source_id,source_ref'),
+    ('projection_reader', 'public.places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,official_names,population,postal_codes,province,reference_point,region,region_code,slug,source_id,source_ref'),
     ('projection_reader', 'public.public_shop_capabilities', 'confirmed_at,evidence_level,kind,label,provision,shop_id,sort,source_name,term_id'),
     ('projection_reader', 'public.public_shops', 'catalogue_number,claim_status,claimed_at,country,description,id,is_demo,last_checked_at,last_owner_update_at,location_precision,name,owner_confirmed_at,place_name,place_slug,postal_code,public_email,public_phone,slug,website'),
     ('projection_reader', 'public.shop_capabilities', 'confirmed_at,evidence_level,provision,shop_id,source_id,term_id'),
     ('projection_reader', 'public.shops', 'catalogue_number,claim_status,claimed_at,contact_permission_on,contact_source,description,id,is_demo,last_checked_at,last_owner_update_at,listing_status,location_precision,name,owner_confirmed_at,place_id,postal_code,public_email,public_phone,slug,website'),
     ('projection_reader', 'public.sources', 'id,name'),
     ('projection_reader', 'public.taxonomy_terms', 'active,aliases_fr,aliases_nl,definition,group_id,id,kind,label,reviewed_aliases,sort'),
-    ('ranking_reader', 'public.coverage_areas', 'boundary,country'),
-    ('ranking_reader', 'public.places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,official_names,population,postal_codes,province,reference_point,region,slug,source_id,source_ref'),
+    ('ranking_reader', 'public.places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,official_names,population,postal_codes,province,reference_point,region,region_code,slug,source_id,source_ref'),
     ('ranking_reader', 'public.shop_capabilities', 'provision,shop_id,term_id'),
     ('ranking_reader', 'public.shop_ranking_source', 'aliases,id,location_precision,name,place_id,published_point'),
     ('ranking_reader', 'public.shops', 'aliases,exact_lat,exact_lng,id,listing_status,location,location_precision,name,place_id'),
@@ -190,7 +191,7 @@ select bag_eq($$
     ('report_reviewer', 'public.erased_details', 'erased_at,field,report_id,shop_id,value_hash,words'),
     ('report_reviewer', 'public.countries', 'address_format,calling_code,code,distance_unit,name_en,postal_check,postal_display,postal_key,postal_pattern,publication,publication_set_on,trunk_prefix'),
     ('report_reviewer', 'public.erasure_key', 'id,key'),
-    ('report_reviewer', 'public.places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,official_names,population,postal_codes,province,reference_point,region,slug,source_id,source_ref'),
+    ('report_reviewer', 'public.places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,official_names,population,postal_codes,province,reference_point,region,region_code,slug,source_id,source_ref'),
     ('report_reviewer', 'public.privacy_clearances', 'id,reason,reasons,removed_shop,reviewed_at,reviewed_by,subject_shop'),
     ('report_reviewer', 'public.privacy_removals', 'approved_at,approved_by,id,report_id,review_reason,reviewed_at,reviewed_by,shop_id'),
     ('report_reviewer', 'public.reports', 'created_at,decided_at,decision_reason,details,due_on,evidence_url,field,id,internal_note,kind,owner_id,requester_email,shop_id,status,suggested_value,suppressed_at'),
@@ -224,7 +225,7 @@ select bag_eq($$
 select bag_eq($$
   select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(p.priv, ',' order by p.priv)
   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
-  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('data_exporter'), ('duplicate_finder'), ('listing_curator'), ('slug_resolver'), ('capability_keeper'), ('staff_registrar'), ('catalogue_importer'), ('media_keeper'), ('atlas_reporter'), ('place_indexer')) r(role)
+  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('data_exporter'), ('duplicate_finder'), ('listing_curator'), ('slug_resolver'), ('capability_keeper'), ('staff_registrar'), ('catalogue_importer'), ('media_keeper'), ('atlas_reporter'), ('place_indexer'), ('geo_reader')) r(role)
   cross join (values ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) p(priv)
   where c.relkind in ('r', 'p', 'v') and pg_get_userbyid(c.relowner) <> r.role
     and case when p.priv in ('INSERT', 'UPDATE', 'REFERENCES') then has_any_column_privilege(r.role, c.oid, p.priv)
@@ -404,7 +405,7 @@ select bag_eq($$
     ('atlas_operator', 'setup_code_hash(text)'),
     ('atlas_public', 'country_at(double precision,double precision)'),
     ('atlas_public', 'duplicate_hint(text,text,uuid)'),
-    ('atlas_public', 'lookup_places(text[],text[],text)'),
+    ('atlas_public', 'lookup_places(text[],text[],text,text)'),
     ('atlas_public', 'place_key(text)'),
     ('atlas_public', 'place_point(text)'),
     ('atlas_public', 'place_regions()'),

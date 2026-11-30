@@ -336,7 +336,7 @@ describe("parseApiQuery", () => {
 
   it("answers an unknown place with nothing, and a partial one with suggestions", () => {
     expect(api("place=Nowhere")).toEqual({
-      issues: [{ param: "place", message: "No Belgian place has this name or postal code." }],
+      issues: [{ param: "place", message: "No place has this name or postal code." }],
     })
     expect(api("place=Bru")).toMatchObject({
       issues: [{ param: "place", suggestions: ["bruges", "brussels"] }],

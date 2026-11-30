@@ -2,7 +2,7 @@ import "server-only"
 
 import { z } from "zod"
 
-import { findPlace, NO_PLACES, placeLabel, type Places } from "@/lib/places"
+import { findPlace, labelOf, NO_PLACES, type Places } from "@/lib/places"
 
 import {
   collapse,
@@ -45,7 +45,7 @@ import {
 export type ApiIssue = { param: string; message: string; suggestions?: string[]; labels?: string[] }
 const MAX_RADIUS_KM = 60
 const API_HELP: Record<string, string> = {
-  place: `place takes a Belgian place name, postal code or slug of at most ${MAX_PLACE} characters.`,
+  place: `place takes a place name, postal code or slug of at most ${MAX_PLACE} characters.`,
   q: `q takes a shop name or alias of at most ${MAX_TEXT} characters, with at least two letters or digits.`,
   match: 'match takes "name", with q: q is then a shop name only.',
   radiusKm: `radiusKm takes a whole number of kilometres from 1 to ${MAX_RADIUS_KM}, or "all", with a place.`,
@@ -153,6 +153,7 @@ export function parseApiQuery(
     }
   }
   const p = parsed.data
+  if (p.bbox) places.view?.(p.bbox) // its centre's country is the search's (ticket 03)
   let place: string | undefined
   if (p.place !== undefined) {
     const found =
@@ -166,12 +167,9 @@ export function parseApiQuery(
                 param: "place",
                 message: "No single place has this name; use one of the suggested slugs.",
                 suggestions,
-                labels: suggestions.flatMap((s) => {
-                  const place = places.place(s)
-                  return place ? [placeLabel(place)] : []
-                }),
+                labels: suggestions.map((s) => labelOf(s, places)), // one per slug, in its order
               }
-            : { param: "place", message: "No Belgian place has this name or postal code." },
+            : { param: "place", message: "No place has this name or postal code." },
         ],
       }
     }

@@ -6,7 +6,7 @@ import { cache } from "react"
 import { CLIENT_TYPE, isClientType, TRADE } from "@/lib/client-types"
 import { publicDb } from "@/lib/db/pool"
 import { report } from "@/lib/monitoring"
-import { normalize } from "@/lib/places"
+import { normalize, slugify } from "@/lib/places"
 
 import { FACETS, type Facet, type FacetOption, type FacetOptions } from "./query"
 
@@ -61,14 +61,18 @@ export function facetOptionsOf(terms: Term[], groups: { id: string; label: strin
   return options
 }
 
-/** A region's slug for links: "Flemish Region" → "flemish-region". */
-export const regionSlug = (name: string) => normalize(name).trim().replace(/\s+/g, "-")
+/**
+ * A region's slug for links: "Flemish Region" → "flemish-region", ASCII like a place's (`slugify`, one rule). A name with
+ * no ASCII letter keeps its own letters ("αττικη") until ticket 07 decides names in other scripts.
+ */
+export const regionSlug = (name: string) => slugify(name) || normalize(name).replace(/\s+/g, "-")
 
 /**
  * The region filter's values (ticket 03, ADR-0012 §6): one per region and country, so a name used in two countries
- * gives two values. A Belgian region keeps the id links already carry (`flemish-region`, `limburg`); any other
- * country's gets its code after it (`limburg-nl`). Once the regions span several countries, each label names its
- * country ("Limburg, Netherlands").
+ * gives two values. Any country's region gets its code after its name (`limburg-nl`), except Belgium's: ADR-0012 §6
+ * keeps "today's Belgian ids" (`flemish-region`), which links, the API and filters.spec.ts carry, and Belgium is the
+ * only country whose regions were filters before this rule, so it is a rule of this code, not a setting of a country.
+ * Once the regions span several countries, each label names its country ("Limburg, Netherlands").
  */
 export function regionOptions(rows: { country: string; region: string; country_name: string }[]) {
   const several = new Set(rows.map((r) => r.country)).size > 1

@@ -283,7 +283,7 @@ describe("the lookup is indexed (EXPLAIN of the function's own statement)", () =
     }
     return notices
       .map((n) => JSON.parse(n.slice(n.indexOf("{"))) as { "Query Text": string; Plan: Node })
-      .filter((p) => p["Query Text"].includes("with q as"))
+      .filter((p) => p["Query Text"].includes("with country_names as"))
       .map((p) => p.Plan)
   }
   type Node = {
@@ -317,8 +317,10 @@ describe("the lookup is indexed (EXPLAIN of the function's own statement)", () =
         )
         expect(plan).toBeDefined()
         const scans = nodes(plan!)
-        // The places and their names, never read whole. Ticket 03: the postal rules come from countries, one row per
-        // country (a few hundred at most), read whole by design.
+        // The places and their names, never read whole. Ticket 03 allows one table to be: `countries`, a reference
+        // table of one row per country (about 120 in the whole scope, ADR-0012 §1), which the lookup reads whole by
+        // design, twice per call (each postal rule once, and the country names as one map); an index could only add
+        // reads to a table of a few pages.
         expect(
           scans
             .filter((n) => n["Node Type"] === "Seq Scan")
@@ -342,7 +344,7 @@ describe("grants", () => {
       /permission denied/,
     )
     const [{ security }] = await db.asAdmin<{ security: boolean }>(
-      "select prosecdef as security from pg_proc where oid = 'public.lookup_places(text[], text[], text)'::regprocedure",
+      "select prosecdef as security from pg_proc where oid = 'public.lookup_places(text[], text[], text, text)'::regprocedure",
     )
     expect(security).toBe(false) // ADR-0007 §1: a public read runs as the reader
   })

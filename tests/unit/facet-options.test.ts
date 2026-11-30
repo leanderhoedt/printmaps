@@ -63,6 +63,9 @@ describe("facet options", () => {
     expect(regionSlug("Flemish Region")).toBe("flemish-region")
     expect(regionSlug("Brussels-Capital Region")).toBe("brussels-capital-region")
     expect(regionSlug("Région wallonne")).toBe("region-wallonne")
+    // ASCII, as a place's slug (ticket 03): ł is a letter of its own, not l with a mark.
+    expect(regionSlug("Łódzkie")).toBe("odzkie")
+    expect(regionSlug("Αττική")).toBe("αττικη") // no ASCII letter: its own letters until ticket 07
   })
 
   // Geo-expansion ticket 03 (ADR-0012 §6): one value per region and country; Belgian ids stay as links carry them.

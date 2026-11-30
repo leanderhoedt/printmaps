@@ -301,64 +301,74 @@ export function readSearch(
         ...(isGroup(option) && { group: true as const }),
       })
     }
-  let place: string | undefined
-  const terms: Partial<Record<Facet, string[]>> = {}
-  const parts: { word?: string }[] = [] // in order: a read run (no word), or a word left over
-  const suggestions: string[] = []
-  for (let i = 0; i < words.length;) {
-    let taken = 0
-    for (let n = Math.min(LONGEST_NAME, words.length - i); n >= 1 && !taken; n--) {
-      const phrase = words.slice(i, i + n).join(" ")
-      const key = normalize(phrase)
-      if (!key) continue
-      const labelled = termNames.get(key)
-      // A group's label right after a word not read ("kiss cutting" while kiss cutting is not offered) names a method
-      // of the group, not the group: it stays name text, so the group never stands in for a specific method (D-062).
-      const term = labelled?.group && parts.at(-1)?.word !== undefined ? undefined : labelled
-      // After a place, a postal code is read in its country ("Brussels 1000", ADR-0012 §6).
-      const named = exactPlaces(
-        phrase,
-        places,
-        (place && places.place(place)?.country) || places.country,
-      )
-      // The place again, by another name or its postal code ("Ghent 9000"), says nothing new.
-      if (place && !term && named.length === 1 && named[0] === place) {
+  // Left to right, a postal code read in `country`, and after a place in the place's country.
+  const pass = (country: string | undefined) => {
+    let place: string | undefined
+    const terms: Partial<Record<Facet, string[]>> = {}
+    const parts: { word?: string }[] = [] // in order: a read run (no word), or a word left over
+    const suggestions: string[] = []
+    for (let i = 0; i < words.length;) {
+      let taken = 0
+      for (let n = Math.min(LONGEST_NAME, words.length - i); n >= 1 && !taken; n--) {
+        const phrase = words.slice(i, i + n).join(" ")
+        const key = normalize(phrase)
+        if (!key) continue
+        const labelled = termNames.get(key)
+        // A group's label right after a word not read ("kiss cutting" while kiss cutting is not offered) names a method
+        // of the group, not the group: it stays name text, so the group never stands in for a specific method (D-062).
+        const term = labelled?.group && parts.at(-1)?.word !== undefined ? undefined : labelled
+        // After a place, a postal code is read in its country ("Brussels 1000", ADR-0012 §6).
+        const named = exactPlaces(
+          phrase,
+          places,
+          (place && places.place(place)?.country) || country,
+        )
+        // The place again, by another name or its postal code ("Ghent 9000"), says nothing new.
+        if (place && !term && named.length === 1 && named[0] === place) {
+          taken = n
+          continue
+        }
+        const found = place ? [] : named
+        if (found.length > 1 || (term && found.length)) {
+          suggestions.push(...found)
+          continue
+        }
+        if (term) {
+          const chosen = (terms[term.facet] ??= [])
+          if (!chosen.includes(term.id)) chosen.push(term.id)
+        } else if (found[0]) place = found[0]
+        else continue
         taken = n
-        continue
       }
-      const found = place ? [] : named
-      if (found.length > 1 || (term && found.length)) {
-        suggestions.push(...found)
-        continue
-      }
-      if (term) {
-        const chosen = (terms[term.facet] ??= [])
-        if (!chosen.includes(term.id)) chosen.push(term.id)
-      } else if (found[0]) place = found[0]
-      else continue
-      taken = n
+      if (taken) {
+        parts.push({})
+        i += taken
+      } else parts.push({ word: words[i++]! })
     }
-    if (taken) {
-      parts.push({})
-      i += taken
-    } else parts.push({ word: words[i++]! })
+    const read = Boolean(place) || Object.keys(terms).length > 0
+    // Beside a read run, a joining word is no part of a name ("Riso in Gent" searches "Riso"); nor is a leftover of them.
+    const joining = (word: string) => read && JOINING.has(normalize(word))
+    const run = (k: number) => k >= 0 && k < parts.length && parts[k]!.word === undefined
+    const rest = parts.flatMap(({ word }, k) =>
+      word === undefined || (joining(word) && (run(k - 1) || run(k + 1))) ? [] : [word],
+    )
+    const text = (rest.every(joining) ? "" : rest.join(" ")) || undefined
+    if (!read && text)
+      suggestions.push(...findPlace(text.length <= MAX_PLACE ? text : "", places).suggestions)
+    return {
+      ...(place && { place }),
+      terms,
+      ...(text && { text }),
+      suggestions: [...new Set(suggestions)],
+    }
   }
-  const read = Boolean(place) || Object.keys(terms).length > 0
-  // Beside a read run, a joining word is no part of a name ("Riso in Gent" searches "Riso"); nor is a leftover of them.
-  const joining = (word: string) => read && JOINING.has(normalize(word))
-  const run = (k: number) => k >= 0 && k < parts.length && parts[k]!.word === undefined
-  const rest = parts.flatMap(({ word }, k) =>
-    word === undefined || (joining(word) && (run(k - 1) || run(k + 1))) ? [] : [word],
-  )
-  const text = (rest.every(joining) ? "" : rest.join(" ")) || undefined
-  if (!read && text)
-    suggestions.push(...findPlace(text.length <= MAX_PLACE ? text : "", places).suggestions)
-  return {
-    ...(place && { place }),
-    terms,
-    ...(text && { text }),
-    suggestions: [...new Set(suggestions)],
-  }
+  // A postal code before the place ("1000 Brussels") is read again in the place's country, as one after it is: the
+  // second reading counts when it finds the same place.
+  const first = pass(places.country)
+  const own = first.place && places.place(first.place)?.country
+  if (!own || own === places.country) return first
+  const again = pass(own)
+  return again.place === first.place ? again : first
 }
 
 /** Reads a query from URL parameters. Never throws: anything it cannot use is dropped and reported. */
@@ -449,8 +459,10 @@ export function parseQuery(
     const box = typeof params.bbox === "string" ? readBox(params.bbox) : null
     const rounded = box && roundBox(box)
     // A box that rounding closes up (narrower than about 100 m) is no view.
-    if (rounded && rounded[0] < rounded[2] && rounded[1] < rounded[3]) parsed.query.bbox = rounded
-    else parsed.dropped = true
+    if (rounded && rounded[0] < rounded[2] && rounded[1] < rounded[3]) {
+      parsed.query.bbox = rounded
+      places.view?.(rounded) // its centre's country is the search's (ticket 03)
+    } else parsed.dropped = true
   }
   if (params.inHouse !== undefined) {
     if (params.inHouse === "1") parsed.query.inHouse = true

@@ -3,10 +3,11 @@ import { report } from "@/lib/monitoring"
 import { NO_ANSWER, type Place, type PlaceAnswer, type Places } from "@/lib/places"
 
 type Row = Place & {
-  input: string
+  input: string | null
   match: "slug" | "name" | "postal" | "prefix"
   view_country: string | null
 }
+type Box = readonly [number, number, number, number]
 /** The places a read's answers named, by slug: what a page shows of them after the read. */
 export type Named = Places["place"]
 
@@ -19,19 +20,23 @@ const LOOKUPS = 3
  * the answers until it asks nothing new. A first run that answers nothing finds the inputs; the value is the run that
  * knew every answer. A read that still asks after LOOKUPS lookups gets its value with what it asked last read as no place (and
  * monitoring hears of it), never an error. Each lookup fails as the pool fails (the public pool gives up after 2 s).
- * `view`: the map's view (west, south, east, north); the country its centre lies in, by the coverage polygons, is the
- * search's country (`Places.country`: a bare postal code resolves there first, ticket 03), read once in the same query.
+ * The search's country (ticket 03): a parser that reads a map view tells it (`Places.view`); the country whose coverage
+ * polygon holds the view's centre (country_at, none when several or none do) is read in the same query, once, and only
+ * when an input has a digit (a postal code can need it). The lookup then puts that country's places first.
  */
 export async function withPlaces<T>(
   db: Db,
   read: (places: Places) => T,
-  view?: readonly [number, number, number, number] | null,
 ): Promise<{ value: T; place: Named }> {
   const answers = new Map<string, PlaceAnswer & { full: boolean }>()
   const named = new Map<string, Place>()
   const place: Named = (slug) => named.get(slug)
-  const centre = view ? [(view[0] + view[2]) / 2, (view[1] + view[3]) / 2] : [null, null]
+  let viewed: Box | undefined
+  const view = (box: Box) => {
+    viewed = box
+  }
   let country: string | undefined
+  let located = false // the view's country was read
   for (let lookups = 0; ; lookups++) {
     const full = new Set<string>()
     const exact = new Set<string>()
@@ -50,6 +55,7 @@ export async function withPlaces<T>(
       },
       place,
       country,
+      view,
     })
     for (const input of full) exact.delete(input)
     if (!full.size && !exact.size) return { value, place }
@@ -57,22 +63,40 @@ export async function withPlaces<T>(
       report({ event: "place_lookup_unsettled", level: "warning", lookups })
       return { value, place }
     }
-    // Most populous first, then by slug (lookup_places orders each kind so before its cap).
+    const locate = !located && viewed && [...exact, ...full].some((input) => /\d/.test(input))
+    const centre = locate
+      ? [(viewed![0] + viewed![2]) / 2, (viewed![1] + viewed![3]) / 2]
+      : [null, null]
+    // Most populous first, then by slug (lookup_places orders each kind so before its cap). One row with no input
+    // carries the view's country when nothing matched.
     const { rows } = await db.query<Row>(
-      `select l.input, l.id, l.slug, l.country, l.name_en, l.region, l.country_name, l.match,
-              (select public.country_at($3, $4)) as view_country
-       from public.lookup_places($1, $2) l
+      `with v as (select coalesce($5::text, public.country_at($3, $4)) as country)
+       select l.input, l.id, l.slug, l.country, l.name_en, l.region, l.country_name, l.match, v.country as view_country
+       from v left join lateral public.lookup_places($1, $2, search_country => v.country) l on true
        order by l.population desc nulls last, l.slug collate "C"`,
-      [[...exact], [...full], ...centre],
+      [[...exact], [...full], ...centre, country ?? null],
     )
+    if (locate) {
+      located = true
+      country = rows[0]?.view_country ?? undefined
+    }
     const lists = new Map<
       string,
       { slug: boolean; exact: string[]; prefix: string[]; postal: boolean }
     >()
     for (const input of [...exact, ...full])
       lists.set(input, { slug: false, exact: [], prefix: [], postal: false })
-    for (const { input, match, view_country, ...found } of rows) {
-      country = view_country ?? undefined
+    for (const row of rows) {
+      const { input, match } = row
+      if (input === null) continue
+      const found: Place = {
+        id: row.id,
+        slug: row.slug,
+        country: row.country,
+        name_en: row.name_en,
+        region: row.region,
+        country_name: row.country_name,
+      }
       named.set(found.slug, found)
       const list = lists.get(input)!
       if (match === "slug") list.slug = true

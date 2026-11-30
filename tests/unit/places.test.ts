@@ -76,9 +76,10 @@ describe("a new place's slug", () => {
       newPlaceSlug({ ...paris, region: "Île-de-France", country: "FR" }, (s) => s === "paris"),
     ).toBe("paris-ile-de-france-fr")
   })
-  it("adds the source's id when the qualified name is taken too", () => {
+  it("adds the source's id when the qualified name is taken too, and refuses when that is taken as well", () => {
     expect(newPlaceSlug(paris, (s) => s === "paris" || s === "paris-texas-us")).toBe(
       "paris-4717560",
     )
+    expect(() => newPlaceSlug(paris, () => true)).toThrow(/No free slug for Paris/)
   })
 })

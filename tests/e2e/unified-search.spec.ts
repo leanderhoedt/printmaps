@@ -153,3 +153,20 @@ test("the open suggestion list is accessible and fits at every width", async ({ 
   await expectAccessible(page)
   await expectNoOverflow(page)
 })
+
+// Geo-expansion ticket 03 (ADR-0012 §6): the box asks for suggestions with the page's map view and searched place, so the
+// server reads a bare postal code in the search's country.
+test("the box sends the page's view and place with its text", async ({ page }) => {
+  const view = "4.2,50.7,4.5,50.9"
+  await page.goto(`/explore?bbox=${view}`)
+  const sent = page.waitForRequest((r) => r.url().includes("/api/search/suggest"))
+  await box(page).fill("1000")
+  expect(new URL((await sent).url()).searchParams.get("bbox")).toBe(view)
+  await expect(
+    page.getByRole("option", { name: /^Brussels, Brussels-Capital Region, Belgium\s*Place$/ }),
+  ).toBeVisible()
+  await page.goto("/explore?place=ghent")
+  const nearGhent = page.waitForRequest((r) => r.url().includes("/api/search/suggest"))
+  await box(page).fill("1000")
+  expect(new URL((await nearGhent).url()).searchParams.get("place")).toBe("ghent")
+})

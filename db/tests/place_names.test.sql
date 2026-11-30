@@ -17,6 +17,9 @@ create role tap_place_writer nologin;
 grant tap_place_writer to current_user;
 grant select, insert, update, delete on public.places to tap_place_writer;
 create policy "tap writer" on public.places for all to tap_place_writer using (true) with check (true);
+-- Ticket 03: a place's postal codes are checked by its country's rule (places_postal_codes_rule), as the writer.
+grant select on public.countries to tap_place_writer;
+create policy "tap writer reads rules" on public.countries for select to tap_place_writer using (true);
 grant usage on schema extensions to tap_place_writer;
 grant execute on all functions in schema extensions to tap_place_writer;
 create temporary table tap_keys (key text, place_id uuid, slug text, v xid);

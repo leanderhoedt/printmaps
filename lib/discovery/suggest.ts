@@ -1,4 +1,4 @@
-import { normalize, placeLabel, resolvePlace, type Places } from "@/lib/places"
+import { labelOf, normalize, resolvePlace, type Places } from "@/lib/places"
 
 import {
   exploreHref,
@@ -24,8 +24,16 @@ export type Suggestion = { kind: "place" | "specialty" | "shop"; label: string; 
 const EACH = 4
 const chars = (text: string) => [...text].length
 
-/** Places and specialties whose names start with the text, or with its last word after a read place or specialty. */
-export function suggestNames(text: string, places: Places, facets: FacetOptions): Suggestion[] {
+/**
+ * Places and specialties whose names start with the text, or with its last word after a read place or specialty.
+ * `country`: the search's (the searched place's, else the map view's), where a bare postal code resolves first.
+ */
+export function suggestNames(
+  text: string,
+  places: Places,
+  facets: FacetOptions,
+  country = places.country,
+): Suggestion[] {
   // Two characters as Postgres counts them (code points, not UTF-16 units), as lookup_places' prefix rule does.
   if (chars(normalize(text)) < 2) return []
   const words = text.trim().split(/\s+/)
@@ -34,11 +42,11 @@ export function suggestNames(text: string, places: Places, facets: FacetOptions)
     !before.text && (before.place || Object.keys(before.terms).length)
       ? { place: before.place, ...before.terms }
       : undefined
-  const labelOf = (facet: Facet, id: string) =>
+  const termLabel = (facet: Facet, id: string) =>
     filterIds(facets, facet).find((o) => o.id === id)?.label
   const contextLabels = context
     ? [
-        ...FACETS.flatMap((f) => (context[f] ?? []).map((id) => labelOf(f, id))),
+        ...FACETS.flatMap((f) => (context[f] ?? []).map((id) => termLabel(f, id))),
         context.place && places.place(context.place)?.name_en,
       ].filter(Boolean)
     : []
@@ -59,11 +67,9 @@ export function suggestNames(text: string, places: Places, facets: FacetOptions)
   }
   for (const { query, within } of tries) {
     if (within?.place) continue // a place is already read: only specialties join it
-    const resolved = resolvePlace(query, places)
-    for (const slug of (resolved.place ? [resolved.place] : resolved.suggestions).slice(0, EACH)) {
-      const place = places.place(slug)
-      if (place) add("place", placeLabel(place), { place: slug }, within)
-    }
+    const resolved = resolvePlace(query, places, country)
+    for (const slug of (resolved.place ? [resolved.place] : resolved.suggestions).slice(0, EACH))
+      if (places.place(slug)) add("place", labelOf(slug, places), { place: slug }, within)
   }
   for (const { query, within } of tries) {
     const key = normalize(query)

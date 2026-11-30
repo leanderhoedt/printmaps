@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/command"
 import { Label } from "@/components/ui/label"
 import type { Suggestion } from "@/lib/discovery/suggest"
+import { suggestUrl } from "@/lib/discovery/suggest-url"
 import { keptView } from "@/lib/map/shell"
 import exploreMessages from "@/messages/en/explore.json"
 import { cn } from "@/lib/utils"
@@ -25,7 +26,7 @@ const messages = { explore: exploreMessages }
  * The Explore search (tickets 08, 12, 19): a native GET form, so it works without JavaScript and every search is a link
  * (FR-008); the server reads the text as a place, specialties and a shop name. With JavaScript it is a combobox
  * (COMPONENT-STATES §2): 250 ms after typing stops it asks the server for suggestions (places, specialties, shops, each
- * with its kind), after a first option that searches the text as typed. That option is chosen again with every key
+ * with its kind; with the page's searched place and map view, which give the search's country), after a first option that searches the text as typed. That option is chosen again with every key
  * typed, so Enter searches the text; on a suggestion, Enter opens it; Esc closes the list. With no suggestion for the
  * text, an option offers to add a shop. Without the list, Enter submits the form as without JavaScript. While the next
  * page loads the button says so (COPY §5); a page restored from the back-forward cache starts idle again.
@@ -82,7 +83,7 @@ export function SearchForm({
     if (query.length < 2) return
     const abort = new AbortController()
     const timer = setTimeout(() => {
-      fetch(`/api/search/suggest?q=${encodeURIComponent(query)}`, { signal: abort.signal })
+      fetch(suggestUrl(query, location.search), { signal: abort.signal })
         .then((r) => (r.ok ? (r.json() as Promise<{ suggestions: Suggestion[] }>) : null))
         // No answer (the server failed) is not "no match": the list keeps only the search for the text.
         .then((body) => body && setAnswer({ query, suggestions: body.suggestions }))

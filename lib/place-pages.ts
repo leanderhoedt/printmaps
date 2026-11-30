@@ -14,6 +14,7 @@ import { placePath, placeWhere } from "@/lib/places"
 export type PlaceMatch = {
   slug: string
   country: string
+  /** Its English name, with its region (or country) when another place has that name: "Paris, Texas" (ticket 03). */
   name: string
   /** Its region and country ("Texas, United States"): what tells same-named places apart (ticket 03). */
   where: string
@@ -23,7 +24,7 @@ export type PlaceMatch = {
 export async function findPlacePage(country: string, city: string): Promise<PlaceMatch | null> {
   const code = country.toLowerCase()
   if (!/^[a-z]{2}$/.test(code) || city.length > 80) return null
-  // One lookup in that country (lookup_places, migration 0050): the segment as a slug, decoded as a name.
+  // One lookup in that country (lookup_places, migrations 0050 and 0051): the segment as a slug, decoded as a name.
   const name = decodeName(city)
   const { rows } = await publicDb().query<{
     input: string
@@ -32,9 +33,12 @@ export async function findPlacePage(country: string, city: string): Promise<Plac
     region: string | null
     country_name: string
     match: string
+    shared: boolean
   }>(
-    `select input, slug, name_en, region, country_name, match
-     from public.lookup_places($1, country_code => $2)`,
+    // `shared`: another place has this English name among its names (place_names, by its key).
+    `select l.input, l.slug, l.name_en, l.region, l.country_name, l.match,
+            (select count(*) > 1 from public.place_names n where n.key = public.place_key(l.name_en)) as shared
+     from public.lookup_places($1, country_code => $2) l`,
     [[city, name], code.toUpperCase()],
   )
   // The slug itself, or else the one place that has this name: an ambiguous name never picks a place (FR-054.2,
@@ -47,7 +51,9 @@ export async function findPlacePage(country: string, city: string): Promise<Plac
     ? {
         slug: place.slug,
         country: code,
-        name: place.name_en,
+        name: place.shared
+          ? `${place.name_en}, ${place.region ?? place.country_name}`
+          : place.name_en,
         where: placeWhere(place),
         canonical: Boolean(exact) && code === country,
       }
