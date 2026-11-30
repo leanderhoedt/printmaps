@@ -1028,3 +1028,22 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
   without a rebuild. Open: the CPU gate (MAP-TILES step 6) after a day of use.
 - **Retention:** the Schedule's runs at 19:20 and 19:50 on `dpl_Ftyx8Ju5F2pUGc8grqB14XhP1nP1` completed
   (`retention_purge`, all counts 0); the two before the fix had failed on a cold database.
+
+### 2026-11-30 — The owner's ADR-0012 ruling at work (D-084)
+
+- **Recorded:** the owner's ruling verbatim (`docs/review/OWNER-ADR-0012-APPROVAL-2026-11-29.md`); ADR-0012 accepted with
+  amendments, PRODUCT-SPEC v1.4, D-084, tickets regrouped by wave (US opens on its own), ticket 77 superseded; the five
+  taxonomy definitions approved (die cutting with the kiss-cutting clarification), synced locally in non-demo mode,
+  not to production.
+- **Landed:** ticket 62 "Serves the trade (as reported)" (a client-type audience attribute, never a capability; shown
+  only while a published listing reports it, checked live); geo ticket 01 country rules (migration 0049: `countries`,
+  publication `closed`/`public` on production and `test` only off it, a publish gate, durable border and postal
+  warnings, an audited operator command); the starter-listings plan (`docs/review/STARTER-LISTINGS-PLAN-2026-11-29.md`);
+  the globe and Explore validation designs (`docs/brand/validation/globe/`, `docs/brand/validation/explore-panel/`,
+  54 screenshots) for the owner's visual approval.
+- **Production is behind `main`:** migrations 0048 and 0049 are not applied to Neon `main`; the next deployment migrates
+  first. Hosted, `pnpm data:guard` fails for any shop on the staging-test places (none exist on `main`).
+- **Security:** a helper agent's script printed the `neondb_owner` URL of Neon `main` that `.env.local` held (two hosted
+  owner URLs no code reads). Owner: reset that password, remove the two lines, make the file mode 600 (Claude's
+  permissions refused the edit). The helper scripts now never echo a URL.
+- **Running:** geo ticket 02 (indexed place lookup and the 250,000-place benchmark).
