@@ -60,6 +60,7 @@ describe("profile signals", () => {
           cap("imported", "2026-08-01", "Die cutting"),
           { ...cap("imported", "2026-08-01", "Foil"), sourceName: "Other source" },
         ],
+        clientTypes: [],
       }),
     ).toEqual([
       { date: "2026-10-12", kind: "Owner reported", body: "Digital, Binding." },
@@ -69,6 +70,23 @@ describe("profile signals", () => {
       { date: "2026-08-01", kind: "Imported from Other source", body: "Foil." },
     ])
     // No claim without approval and a date; no capabilities, no entries.
-    expect(evidenceLog({ claimStatus: "unclaimed", claimedAt: null, capabilities: [] })).toEqual([])
+    expect(
+      evidenceLog({ claimStatus: "unclaimed", claimedAt: null, capabilities: [], clientTypes: [] }),
+    ).toEqual([])
+  })
+
+  it("logs a client type's evidence too, beside the capabilities of its date and source (ticket 62)", () => {
+    const trade = {
+      ...cap("owner_declared", "2026-10-10", "Serves the trade"),
+      kind: "client_type",
+    }
+    expect(
+      evidenceLog({
+        claimStatus: "unclaimed",
+        claimedAt: null,
+        capabilities: [cap("owner_declared", "2026-10-10", "Digital")],
+        clientTypes: [trade],
+      }),
+    ).toEqual([{ date: "2026-10-10", kind: "Owner reported", body: "Digital, Serves the trade." }])
   })
 })

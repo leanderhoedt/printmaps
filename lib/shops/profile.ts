@@ -4,6 +4,7 @@ import { cache } from "react"
 
 import { publicDb } from "@/lib/db/pool"
 import type { Enum } from "@/lib/db/types"
+import { isClientType } from "@/lib/discovery/query"
 
 import type { CapabilityEvidence, Provision } from "./capability-labels"
 
@@ -169,7 +170,7 @@ export const getPublishedShop = cache(async function getPublishedShop(
     !shop.claim_status
   )
     throw new Error("Incomplete public_shops row")
-  const all = rows.map(toShopCapability)
+  const capabilitiesAndClientTypes = rows.map(toShopCapability)
 
   return {
     id: shop.id,
@@ -191,8 +192,8 @@ export const getPublishedShop = cache(async function getPublishedShop(
     lastOwnerUpdateAt: shop.last_owner_update_at,
     ownerConfirmedAt: shop.owner_confirmed_at,
     isDemo: shop.is_demo === true,
-    capabilities: all.filter((c) => c.kind !== "client_type"),
-    clientTypes: all.filter((c) => c.kind === "client_type"),
+    capabilities: capabilitiesAndClientTypes.filter((c) => !isClientType(c)),
+    clientTypes: capabilitiesAndClientTypes.filter(isClientType),
     marker,
     placeKm2,
   }

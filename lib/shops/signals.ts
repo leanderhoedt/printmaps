@@ -32,16 +32,18 @@ export function reviewSignal(capabilities: (CapabilityEvidence & { label: string
 export type LogEntry = { date: string; kind: string; body: string }
 
 /**
- * "Sources & freshness" (COMPONENT-STATES §4): every evidence date on the profile, newest first. Capabilities with the
- * same date, kind and source share an entry; the approved claim is an entry of its own. Only recorded dates appear.
+ * "Sources & freshness" (COMPONENT-STATES §4): every evidence date on the profile, newest first. Capabilities and client
+ * types (ticket 62: evidence like any other, never a capability) with the same date, kind and source share an entry;
+ * the approved claim is an entry of its own. Only recorded dates appear.
  */
 export function evidenceLog(shop: {
   claimStatus: ClaimStatus
   claimedAt: string | null
   capabilities: (CapabilityEvidence & { label: string })[]
+  clientTypes: (CapabilityEvidence & { label: string })[]
 }): LogEntry[] {
   const groups = new Map<string, { date: string; kind: string; labels: string[] }>()
-  for (const c of shop.capabilities) {
+  for (const c of [...shop.capabilities, ...shop.clientTypes]) {
     const kind = evidenceSource(c)
     const key = `${c.confirmedAt}|${kind}`
     const group = groups.get(key) ?? { date: c.confirmedAt, kind, labels: [] }

@@ -371,12 +371,13 @@
       <p class="logic-hint">Any selected <b>process</b> · <b>all</b> selected groups must match</p>
     </div>
     <div class="g-spec">
-      <h3 class="g-label">Toggle switch · off / on / focus / disabled</h3>
+      <h3 class="g-label">Toggle switch · off / on / focus</h3>
       <div class="g-col">
         <label class="switch"><input type="checkbox" role="switch"><span class="switch__track" aria-hidden="true"></span>In-house only</label>
         <label class="switch"><input type="checkbox" role="switch" checked><span class="switch__track" aria-hidden="true"></span>In-house only</label>
         <label class="switch is-focus"><input type="checkbox" role="switch"><span class="switch__track" aria-hidden="true"></span>Update results when the map moves</label>
-        <label class="switch"><input type="checkbox" role="switch" disabled><span class="switch__track" aria-hidden="true"></span>Trade only (no data yet)</label>
+        <!-- Ticket 62 (D-084 §13): the shipped label; no disabled state, the switch shows only while a listing reports it. -->
+        <label class="switch"><input type="checkbox" role="switch"><span class="switch__track" aria-hidden="true"></span>Serves the trade (as reported)</label>
       </div>
     </div>
     <div class="g-spec">

@@ -187,6 +187,7 @@
     "capabilitiesHelp": "What the listing says it makes, and the evidence each label rests on. Only a check against documented evidence makes a capability “Editor checked”; withdrawing the check puts the label back as it was.",
     "capabilitiesEmpty": "No capability is listed.",
     "capabilityLine": "{provision} · {evidence}",
+    "evidenceLine": "{evidence} · {date}",
     "capabilityInactive": "Not public: its definition is not approved yet.",
     "checkedAgainst": "Checked against",
     "evidenceLabel": "Evidence link",

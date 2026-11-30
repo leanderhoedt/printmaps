@@ -137,6 +137,14 @@ export const NO_FACETS: FacetOptions = { process: [], product: [], finishing: []
  * from, never a capability. Its stable id in content/taxonomy/client-types.yaml.
  */
 export const TRADE = "trade"
+/**
+ * The kind of a client type (ticket 62, owner ruling 2026-11-29): never a capability, so every capability list, chip,
+ * count and in-house rule leaves it out. The database holds the same rule in listing_matches (migration 0048).
+ */
+export const CLIENT_TYPE = "client_type"
+export const isClientType = <T extends { kind: string }>(
+  term: T,
+): term is T & { kind: typeof CLIENT_TYPE } => term.kind === CLIENT_TYPE
 
 /** Every filter key of the link: the facets, then region. */
 export const FILTER_KEYS = [...FACETS, "region"] as const

@@ -3,6 +3,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import type { CapabilityProposal, StaffCapability } from "@/lib/capability-updates"
+import { isClientType } from "@/lib/discovery/query"
 import { safeExternalUrl } from "@/lib/external-link"
 import { format, messages } from "@/lib/messages"
 import { evidenceKind, formatDate, provisionLabel } from "@/lib/shops/capability-labels"
@@ -16,6 +17,13 @@ import { cn } from "@/lib/utils"
  * was. Owners' updates wait here: approving publishes each change as "Owner reported", dated when the owner sent it.
  */
 const m = messages.admin.listings
+
+/** "Owner reported · 10 Oct 2026": a client type's whole line, and the evidence half of a capability's. */
+const evidenceLine = (c: StaffCapability) =>
+  format(m.evidenceLine, {
+    evidence: evidenceKind({ ...c, sourceName: null }),
+    date: formatDate(c.confirmedAt),
+  })
 
 function Reason({ id }: { id: string }) {
   return (
@@ -99,11 +107,11 @@ export function CapabilityReview({
                 </legend>
                 <p className="text-(length:--fs-small)">
                   {/* A client type (ticket 62) is who the shop works for: it has no provision to show. */}
-                  {c.kind === "client_type"
-                    ? `${evidenceKind({ ...c, sourceName: null })} · ${formatDate(c.confirmedAt)}`
+                  {isClientType(c)
+                    ? evidenceLine(c)
                     : format(m.capabilityLine, {
                         provision: provisionLabel(c.provision),
-                        evidence: `${evidenceKind({ ...c, sourceName: null })} · ${formatDate(c.confirmedAt)}`,
+                        evidence: evidenceLine(c),
                       })}
                 </p>
                 {c.evidenceLevel === "editor_verified" ? (

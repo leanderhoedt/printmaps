@@ -32,6 +32,14 @@ label ("Owner reported", "Imported", "Editor checked"); nothing is ever shown as
 |---|---|---|---|---|---|---|
 | 9 | Serves the trade (`trade`, kind `client_type`) | "The shop reports that it prints for other printers, agencies and resellers, who sell the work on under their own name. As reported by the shop or its source; not checked by an editor unless its evidence label says so." | **Customer eligibility**: trade customers are welcome (white-label or resale work) | Trade-only (the shop may serve everyone); a print process or product; anything verified | A separate switch "Serves the trade (as reported)" beside In-house only, never a capability chip; shown only while at least one published listing reports it | Approve as a client type. `trade_print` (an inactive product term) stays out (your ruling Q4: a business model, not a product) |
 
+> **Superseded by D-084 §13 (owner, 2026-11-29; `docs/review/OWNER-ADR-0012-APPROVAL-2026-11-29.md`).** Row 9's
+> definition (white-label or resale work, "sell the work on under their own name") was not approved. The
+> owner approved `trade` with this definition: "The business explicitly accepts production work from other print
+> businesses, resellers or print-industry intermediaries." Serving the trade is not serving it only; it is an audience,
+> not a capability, never inferred from commercial printing, and implies no trade-only eligibility, wholesale pricing,
+> confidential white-label fulfilment or in-house production. Shipped by ticket 62 (`content/taxonomy/client-types.yaml`).
+> The row is kept as the history of the proposal.
+
 ## Aliases
 
 | # | Item | Proposal | Recommendation |

@@ -55,3 +55,11 @@ as it is: the owner ruled it a business model, not a print product (Q4).
 | Term | Kind | Label | Proposed definition | Filter label | Recommendation |
 |---|---|---|---|---|---|
 | `trade` | client_type | Serves the trade | "The shop reports that it prints for other printers, agencies and resellers, who sell the work on under their own name. As reported by the shop or its source; not checked by an editor unless its evidence label says so." | Serves the trade (as reported) (COPY §5) | Approve. Until then ticket 62 is blocked: Claude builds the switch, the search parameter and its tests once the term is approved, and the filter shows only while at least one published listing reports it. |
+
+> **Superseded by D-084 §13 (owner, 2026-11-29; `docs/review/OWNER-ADR-0012-APPROVAL-2026-11-29.md`).** The
+> definition proposed here (white-label or resale work, "sell the work on under their own name") was not approved. The
+> owner approved `trade` with this definition: "The business explicitly accepts production work from other print
+> businesses, resellers or print-industry intermediaries." Serving the trade is not serving it only; it is an audience,
+> not a capability, never inferred from commercial printing, and implies no trade-only eligibility, wholesale pricing,
+> confidential white-label fulfilment or in-house production. Shipped by ticket 62 (`content/taxonomy/client-types.yaml`).
+> The row is kept as the history of the proposal.

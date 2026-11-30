@@ -35,6 +35,22 @@ describe("runtime-invalidated data stays out of use cache (ticket 102)", () => {
     expect(cached.filter((f) => RUNTIME.test(read(f)))).toEqual([])
   })
 
+  // Ticket 62: the same rule inside a file. Whether Explore offers the trade switch depends on published listings, so
+  // that read stays outside the cached taxonomy facets.
+  it("no use cache function reads the published listings", () => {
+    const bodies = cached.flatMap((f) =>
+      read(f)
+        .split(/^\s*["']use cache(?:: [a-z]+)?["']/m)
+        .slice(1)
+        .map((rest) => rest.split(/^}/m)[0]!),
+    )
+    expect(bodies.length).toBeGreaterThan(0)
+    for (const body of bodies)
+      expect(body).not.toMatch(
+        /public_shops|public_shop_capabilities|shop_ranking_source|search_(shops|scope_counts|view_city_level)/,
+      )
+  })
+
   it("the profile is read on every request", () => {
     expect(cached).not.toContain(path.join("lib", "shops", "profile.ts"))
   })

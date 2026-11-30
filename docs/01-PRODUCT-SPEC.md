@@ -59,7 +59,7 @@
 | Designer / agency | Find printer near a project with specialist finishing | Generic web results | Filter, inspect profile, contact shop |
 | Local buyer | Find trusted nearby printer | Unclear category / hours | Map/list, relevant nearby result, website |
 | Print-shop owner | Be found accurately, signal specialization | Wrong/outdated listing | Claim, enrich, share profile |
-| Trade printer / production manager | Find capable partner | Outsourced services represented as in-house | Capability inspection, trade-only filter where declared |
+| Trade printer / production manager | Find capable partner | Outsourced services represented as in-house | Capability inspection, a "Serves the trade (as reported)" filter where shops report it (serving the trade, not trade-only; D-084) |
 | Community contributor | Improve map quality | No correction path | Submit new shop or correction |
 | PSA editor | Maintain integrity and dataset | Spam, dupe claims, provenance gaps | Review queue, audit decisions |
 | PREPTA marketer | Earn relevant trust | Perception of stealth marketing | Publish genuine useful stories, transparent maker credit |
@@ -129,7 +129,7 @@ Every requirement is testable. IDs must survive implementation; tickets link to 
   - A keyword match only *filters* by recorded capabilities and shows their existing evidence labels. It never invents, upgrades or implies verified production capability.
   - Ambiguous or unrecognised input stays usable: it falls back to name/alias text search with suggestions, so no taxonomy knowledge is needed.
   - **Parse precedence:** place → taxonomy alias → name text. When a token is both a shop name and a taxonomy term, the shop-name match is offered as a suggestion next to the specialty chip.
-- **FR-007 MUST:** Filters are combinable: multi-select process/product/finishing, region, provision, and optionally trade-only. Document `AND` across dimensions, `OR` within one facet, in UI; count results accurately.
+- **FR-007 MUST:** Filters are combinable: multi-select process/product/finishing, region, provision, and optionally "Serves the trade (as reported)": shops that report the client type `trade`, which accepts work from other print businesses, resellers or print-industry intermediaries and does not mean trade-only (D-084). Document `AND` across dimensions, `OR` within one facet, in UI; count results accurately.
   - **`in_house_only` (AM-01) excludes both `outsourced` and `unknown`.** If a capability facet has selections, at least one selected capability in **each** such facet must be `in_house`. With no capability selected, the shop must have ≥ 1 `in_house` capability. Evidence level is never a filter input.
   - Region values come from the gazetteer (FR-054).
 - **FR-008 MUST:** Search state is URL-serializable and deep-linkable; refreshing/back/forward restores filters, selected shop, viewport and list sort; malformed URL params fail gracefully.

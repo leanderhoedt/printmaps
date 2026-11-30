@@ -5,7 +5,15 @@ import { cacheLife, cacheTag } from "next/cache"
 import { publicDb } from "@/lib/db/pool"
 import { normalize } from "@/lib/places"
 
-import { FACETS, TRADE, type Facet, type FacetOption, type FacetOptions } from "./query"
+import {
+  CLIENT_TYPE,
+  FACETS,
+  isClientType,
+  TRADE,
+  type Facet,
+  type FacetOption,
+  type FacetOptions,
+} from "./query"
 
 // What Explore can filter by (ticket 13, FR-007, D-035): the active taxonomy terms per facet, a group such as Offset as
 // one choice standing for its active members (OR), in the taxonomy's order, and the gazetteer's regions. Inactive terms
@@ -15,26 +23,22 @@ import { FACETS, TRADE, type Facet, type FacetOption, type FacetOptions } from "
 
 type Term = {
   id: string
-  kind: Facet | "client_type"
   label: string
   group_id: string | null
   /** The NL and FR aliases a native reviewer has checked, one by one (Q6, D-062): the only ones search reads. */
   reviewed_aliases?: string[]
-}
+} & ({ kind: Facet } | { kind: typeof CLIENT_TYPE })
 
 /**
  * Turns active terms into facet options: an ungrouped term stands alone; a group appears once, where its first term
  * does. A client type is never a chip: `trade` offers the trade switch.
  */
-export function facetOptionsOf(
-  terms: Term[],
-  groups: { id: string; label: string }[],
-): Record<Facet, FacetOption[]> & Pick<FacetOptions, "trade"> {
-  const options: Record<Facet, FacetOption[]> & Pick<FacetOptions, "trade"> = Object.fromEntries(
+export function facetOptionsOf(terms: Term[], groups: { id: string; label: string }[]) {
+  const options: Omit<FacetOptions, "region"> = Object.fromEntries(
     FACETS.map((f) => [f, [] as FacetOption[]]),
   ) as Record<Facet, FacetOption[]>
   for (const term of terms) {
-    if (term.kind === "client_type") {
+    if (isClientType(term)) {
       if (term.id === TRADE) options.trade = true
       continue
     }
@@ -60,7 +64,8 @@ export function facetOptionsOf(
 /** A region's slug for links: "Flemish Region" → "flemish-region". */
 export const regionSlug = (name: string) => normalize(name).trim().replace(/\s+/g, "-")
 
-export async function getFacetOptions(): Promise<FacetOptions> {
+/** The taxonomy's facets and the gazetteer's regions: they change only with a sync, so they are cached. */
+async function syncedFacetOptions(): Promise<FacetOptions> {
   "use cache"
   // Hours, not days: a taxonomy sync (an alias activated or withdrawn, a term approved) reaches the site in about an hour
   // (Next.js serves the old list until it revalidates, then refreshes it), without a redeploy (D-062).
@@ -70,10 +75,7 @@ export async function getFacetOptions(): Promise<FacetOptions> {
   try {
     const [terms, groups, regions] = await Promise.all([
       db.query<Term>(
-        `select id, kind, label, group_id, reviewed_aliases from public.taxonomy_terms t
-         where active and (kind <> 'client_type'
-                           or exists (select from public.public_shop_capabilities c where c.term_id = t.id))
-         order by kind, sort, id`,
+        "select id, kind, label, group_id, reviewed_aliases from public.taxonomy_terms where active order by kind, sort, id",
       ),
       db.query<{ id: string; label: string }>("select id, label from public.taxonomy_groups"),
       db.query<{ region: string }>(
@@ -84,6 +86,25 @@ export async function getFacetOptions(): Promise<FacetOptions> {
       ...facetOptionsOf(terms.rows, groups.rows),
       region: regions.rows.map((r) => ({ id: regionSlug(r.region), label: r.region })),
     }
+  } catch (error) {
+    throw new Error(`Facet options failed: ${error instanceof Error ? error.message : error}`)
+  }
+}
+
+/**
+ * What Explore can filter by. The trade switch also needs a published listing that reports the client type, and a
+ * listing change expires that at runtime, so it is read on every call, never cached (ADR-0007 amendment of 2026-11-19,
+ * D-078): suppressing the last such shop withdraws the switch on every server at once.
+ */
+export async function getFacetOptions(): Promise<FacetOptions> {
+  const facets = await syncedFacetOptions()
+  if (!facets.trade) return facets
+  try {
+    const { rows } = await publicDb().query<{ reported: boolean }>(
+      "select exists (select from public.public_shop_capabilities where term_id = $1) as reported",
+      [TRADE],
+    )
+    return rows[0]?.reported ? facets : { ...facets, trade: false }
   } catch (error) {
     throw new Error(`Facet options failed: ${error instanceof Error ? error.message : error}`)
   }

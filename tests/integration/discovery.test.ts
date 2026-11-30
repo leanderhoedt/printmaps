@@ -600,12 +600,27 @@ describe("Filters (ticket 13)", () => {
 
     it("Explore offers the switch only while the term is active and a published listing reports it", async () => {
       expect((await getFacetOptions()).trade).toBe(true)
+      // Suppressing the last shops that report it withdraws the switch at once: the check is read live (D-078).
+      const shops = [D(3), D(9)]
+      await db.asAdmin(
+        "update public.shops set listing_status = 'suppressed' where id = any($1::uuid[])",
+        [shops],
+      )
+      try {
+        expect((await getFacetOptions()).trade).toBeFalsy()
+      } finally {
+        await db.asAdmin(
+          "update public.shops set listing_status = 'published' where id = any($1::uuid[])",
+          [shops],
+        )
+      }
+      expect((await getFacetOptions()).trade).toBe(true)
       const rows = await db.asAdmin(
         "select * from public.shop_capabilities where term_id = 'trade'",
       )
       await db.asAdmin("delete from public.shop_capabilities where term_id = 'trade'")
       try {
-        expect(await getFacetOptions()).not.toHaveProperty("trade")
+        expect((await getFacetOptions()).trade).toBeFalsy()
       } finally {
         await db.asAdmin(
           `insert into public.shop_capabilities

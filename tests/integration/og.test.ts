@@ -23,6 +23,7 @@ const { activeCapability } = await import("../../lib/capabilities")
 const { capabilityShops, placeInHouseCount, placePoint, placeShops, plateMarkers } =
   await import("../../lib/discovery/search")
 const { getPublishedShop } = await import("../../lib/shops/profile")
+const { evidenceLog } = await import("../../lib/shops/signals")
 const { testDb } = await import("../support/db")
 
 // Ticket 29 (FR-017, FR-049, ADR-0009): every word of a shop's link preview comes from its published record, and none
@@ -81,6 +82,11 @@ describe("a shop's client type", () => {
       { id: "trade", label: "Serves the trade", evidenceLevel: "owner_declared" },
     ])
     expect(shopCardText(shop).capabilities.map((c) => c.label)).not.toContain("Serves the trade")
+    // Its evidence still dates the profile's "Sources & freshness" log, beside D09's other owner reports.
+    expect(evidenceLog(shop).find((e) => e.date === "2026-10-10")).toMatchObject({
+      kind: "Owner reported",
+      body: expect.stringContaining("Serves the trade"),
+    })
   })
 })
 

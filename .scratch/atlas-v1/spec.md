@@ -18,7 +18,7 @@ D-025 and D-031 are complete **as approved designs**. The app has no database, s
 | Priority | Meaning | Tickets | Sizes |
 |---|---|---|---|
 | **P0** | Every MUST requirement of spec v1.3, plus the owner's marketing essentials (D-033). Required for launch. | 90 | 22 S · 50 M · 18 L |
-| **P1** | Optional enhancements, each with a documented reason (§5) | 7 | 5 S · 2 M · 0 L |
+| **P1** | Optional enhancements, each with a documented reason (§5) | 8 | 5 S · 3 M · 0 L |
 | **P2** | Post-launch, status `needs-triage`, each with a documented reason (§5) | 8 | 2 S · 4 M · 2 L |
 <!-- /generated -->
 
@@ -33,7 +33,7 @@ Checkpoints, not permission to omit requirements. A milestone is reached when al
 | A · Technical foundation | 01, 02, 03, 04, 05, 06, 07, 10, 16, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88 | — |
 | B · Discoverable atlas | 08, 09, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 25, 27, 28, 34, 35, 62, 89, 90, 91 | 69, 71, 72, 96, 97 |
 | C · Organic distribution | 24, 29, 30, 40, 41, 42, 43, 44, 45, 46, 63, 99 | 70, 73 |
-| D · Shop participation | 26, 31, 32, 33, 36, 37, 38, 39, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 93, 94, 95, 98 | 75, 76, 78, 100 |
+| D · Shop participation | 26, 31, 32, 33, 36, 37, 38, 39, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 93, 94, 95, 98 | 75, 76, 78, 100, 106 |
 | E · Launch readiness | 47, 59, 60, 61, 64, 65, 66, 67, 68, 92, 102, 103, 104 | 74, 77, 101, 105 |
 <!-- /generated -->
 
@@ -446,7 +446,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 59 | Personal-data access export | E | S | done | 39, 47 |
 | 60 | Contact, privacy and terms pages | E | S | done | 04, 47 |
 | 61 | Retention schedule and purge job | E | M | done | 39, 47, 50, 53 |
-| 62 | "Serves the trade" filter | B | S | needs-info | 13 |
+| 62 | "Serves the trade" filter | B | S | in-progress | 13 |
 | 63 | Licensed logos and photos in share assets and social templates | C | M | done | 43, 54, 55 |
 | 64 | Security verification against the threat model | E | M | ready-for-human | 02, 15, 18, 19, 21, 22, 27, 31, 34, 35, 36, 42, 46, 49, 51, 56, 58, 59, 60, 61, 62, 63 |
 | 65 | Accessibility, privacy and performance audit | E | M | blocked | 15, 18, 19, 21, 22, 27, 31, 34, 35, 36, 42, 46, 49, 51, 53, 56, 58, 60, 62, 63 |
@@ -488,6 +488,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 100 | PDF claim evidence through a normaliser in the isolated scanner | D | M | needs-triage | 98 |
 | 101 | The phone results sheet moves after load (CLS 0.735 on Explore) | E | S | done | — |
 | 105 | Signed out, the claim's evidence step was an empty page without JavaScript | E | S | done | — |
+| 106 | Owners and imports record a shop's client type, with its evidence | D | M | needs-triage | 62 |
 <!-- /generated -->
 
 ### P2
@@ -523,6 +524,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 100 | PDF claim evidence through a normaliser in the isolated scanner | PDFs are off by default; claimants send photos or scans (JPEG, PNG), so launch does not wait for this. It gives claimants PDFs back safely. |
 | 101 | The phone results sheet moves after load (CLS 0.735 on Explore) | a measured miss of ticket 65's targets on phones (CLS ≤ 0.1, LCP ≤ 2.5 s); the page works, but its content jumps once after load. Treated as launch-blocking by the owner (2026-11-19); fixed on main `c192e4d7` (the owner reviews D-079, O-3). |
 | 105 | Signed out, the claim's evidence step was an empty page without JavaScript | a defect found by the audit and fixed at once; P1 because the claim works with JavaScript and the sign-in step is linked from the claim page. |
+| 106 | Owners and imports record a shop's client type, with its evidence | ticket 62's "Serves the trade (as reported)" filter shows only while a published listing reports the client type `trade`, and nothing in the app can record one yet, so production never offers it. FR-007 makes the trade filter optional ("optionally"), so this is not a launch MUST. |
 <!-- /generated -->
 
 ## 6. Rules every ticket follows
