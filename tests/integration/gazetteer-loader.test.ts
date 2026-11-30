@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
 
 import { LOADER_MARK } from "../../lib/gazetteer-source"
 import { demoDataProblems, gazetteerCreditProblems } from "../../scripts/data-guard"
-import { rollbackLoad, runLoad, type Rollback } from "../../scripts/gazetteer/load"
+import { renderReport, rollbackLoad, runLoad, type Rollback } from "../../scripts/gazetteer/load"
 import { sha256, type Manifest } from "../../scripts/gazetteer/plan"
 import { testDb } from "../support/db"
 
@@ -117,7 +117,8 @@ describe("a dry run", () => {
     expect(report.countries.NL!.polygon).toBe("inserted")
     // Named by the municipality's official name (CBS's "Bergen (L.)"), so the two Bergens differ in name and URL.
     expect(report.countries.NL!.insert).toContain("bergen-l (Bergen (L.))")
-    // CBS's official name; GeoNames' "The Hague" is found only through an alternate name, so the owner decides.
+    // CBS's official name; GeoNames' "The Hague" is found only through an alternate name, so the owner decides (the
+    // fixture manifest's nameEn keeps the official name).
     expect(report.countries.NL!.insert).toContain("s-gravenhage ('s-Gravenhage)")
     expect(report.countries.LU!.plan.postalRefused).toEqual([
       { code: "L-999", reason: "does not fit LU's rule" },
@@ -194,7 +195,7 @@ describe("apply", () => {
       source_ref: "2960317",
       name_en: "Luxembourg",
       name_nl: null,
-      official_names: {}, // ACT's COMMUNE is the official name; Lëtzebuerg and Luxemburg are aliases
+      official_names: { lb: "Lëtzebuerg" }, // ACT's COMMUNE is French; German and Luxembourgish from GeoNames
       region: "Luxembourg",
       region_code: "LU",
       province: null,
@@ -214,7 +215,7 @@ describe("apply", () => {
   it("a row the database refuses fails the whole load and commits nothing", async () => {
     // A NUL inside a name (a damaged file): only Postgres catches it, after the sources rows and NL's polygon.
     const broken = changedExtract("geonames/alternatenames/NL.txt", (text) =>
-      text.replace("\ten\tUtrecht\t", "\ten\tUtr\u0000echt\t"),
+      text.replace("\tnl\tTrecht\t", "\tnl\tTr\u0000echt\t"),
     )
     try {
       const before = await state()
@@ -348,6 +349,30 @@ describe("matching and duplicates", () => {
     const { report } = await load(true, { manifest })
     expect(report.refused).toEqual([
       'BE: Ghent (2797657) has the label of the existing place "ghent"; say in the manifest\'s existingPlaces whether to use it or load a distinct place',
+    ])
+    expect(await state()).toBe(before)
+  })
+
+  it("refuses to apply while an English name has no decision in the manifest, and lists it", async () => {
+    const manifest = structuredClone(fixture)
+    delete manifest.countries.NL!.nameEn
+    const dry = await load(false, { manifest })
+    expect(dry.report.refused).toEqual([])
+    expect(dry.report.countries.NL!.plan.englishCandidates).toEqual([
+      {
+        ref: "90000518",
+        name_en: "'s-Gravenhage",
+        candidate: "The Hague",
+        status: "decision needed",
+      },
+    ])
+    expect(renderReport(dry.report)).toContain(
+      `"The Hague" for 's-Gravenhage (90000518): decision needed`,
+    )
+    const before = await state()
+    const { report } = await load(true, { manifest })
+    expect(report.refused).toEqual([
+      `NL: 's-Gravenhage (90000518) has English names without a decision ("The Hague"); record in the manifest's nameEn the English name, or the local name to reject them`,
     ])
     expect(await state()).toBe(before)
   })

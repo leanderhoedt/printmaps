@@ -46,7 +46,15 @@ const TOLERANCE_M = 2000 // shop_place_check's border tolerance (migration 0049,
 // Baarle-Hertog, 3.5 km) are a few km. Such a place loads only when the manifest acknowledges it (owner §4: never
 // silently permitted; docs/GAZETTEER.md "Border tolerance review").
 const LIMIT_M = 25_000
-const ALIAS_EXAMPLES = 10 // dropped aliases the Markdown report shows; report.json holds them all
+const REVIEW_EXAMPLES = 10 // lines of each long review list the Markdown report shows; report.json holds them all
+
+/** The first REVIEW_EXAMPLES lines of a review list, and a line saying how many more report.json holds. */
+const capped = <T>(list: T[], line: (x: T) => string, what: string) => [
+  ...list.slice(0, REVIEW_EXAMPLES).map(line),
+  ...(list.length > REVIEW_EXAMPLES
+    ? [`  - and ${list.length - REVIEW_EXAMPLES} more ${what} (report.json lists them all)`]
+    : []),
+]
 const BYTES_PER_KEY = 208 // place_names, measured by ticket 02 (docs/review/evidence/geo-02-place-lookup)
 
 type Client = pg.Client | pg.PoolClient
@@ -497,7 +505,8 @@ type Diff = { inserts: Row[]; updates: Row[] }
  * country already has under another of the loader's sources refuses the load (a renamed source would duplicate it). A
  * new place whose label (English name and region) an existing place of another source has needs the manifest's
  * existingPlaces decision: `use` that place (the new one is not loaded), or `distinct` (it is); without one, apply is
- * refused and the dry run lists it (owner §3: no silent duplicate, no name-only join).
+ * refused and the dry run lists it (owner §3: no silent duplicate; places are matched by source reference, never by
+ * their name alone).
  */
 async function diffPlaces(
   db: Client,
@@ -746,6 +755,19 @@ export async function runLoad(
       keysAdded: 0,
     }
   }
+  // English names (D-085): apply needs the owner's decision on every candidate GeoNames does not settle by itself.
+  if (options.apply)
+    for (const plan of plans) {
+      const needed = Map.groupBy(
+        plan.englishCandidates.filter((c) => c.status === "decision needed"),
+        (c) => c.ref,
+      )
+      for (const [ref, list] of needed)
+        report.refused.push(
+          `${plan.country}: ${list[0]!.name_en} (${ref}) has English names without a decision (${list.map((c) => `"${c.candidate}"`).join(", ")}); record in the manifest's nameEn the English name, or the local name to reject them`,
+        )
+    }
+  if (report.refused.length) return { report, rollback: null }
 
   const rollback: Rollback = {
     at,
@@ -888,6 +910,7 @@ export function renderReport(r: LoadReport): string {
   for (const [code, c] of Object.entries(r.countries)) {
     const p = c.plan
     const taxonomy = p.leftOut.filter((l) => l.reason.includes("taxonomy term"))
+    const needed = p.englishCandidates.filter((x) => x.status === "decision needed").length
     lines.push(
       "",
       `## ${code}`,
@@ -907,8 +930,14 @@ export function renderReport(r: LoadReport): string {
         (n) =>
           `  - more than 25 km outside: ${n.name} (${n.ref}), ${n.metres} m; ${n.acknowledged ? "acknowledged in the manifest (beyondBorder)" : "needs a decision in the manifest's beyondBorder (apply refuses)"}`,
       ),
-      `- Postal codes: ${c.postalCodes} distinct codes by key; ${c.withoutPostal} places without one; ${p.postalMatchedByName} rows with a stale code joined by their place name to exactly one current town; ${p.postalUnmatched} postal rows matched no municipality; ${p.postalRefused.length} refused by ${code}'s rule; ${c.postalDropped.length} places with codes the source dropped (kept).`,
+      `- Postal codes: ${c.postalCodes} distinct codes by key; ${c.withoutPostal} places without one; ${p.postalMatchedByName.length} rows with a stale code joined by their place name to exactly one current town of their admin1 within 10 km; ${p.postalUnmatched} postal rows matched no municipality; ${p.postalRefused.length} refused by ${code}'s rule; ${c.postalDropped.length} places with codes the source dropped (kept).`,
       ...p.postalRefused.map((x) => `  - refused: ${x.code} (${x.reason})`),
+      ...capped(
+        p.postalMatchedByName,
+        (x) =>
+          `  - joined by name: ${x.postal} ${x.place} to ${x.town}${x.km === null ? " (the row has no point)" : `, ${x.km} km away`}`,
+        "rows joined by name",
+      ),
       ...p.postalUnmatchedBy.map(
         (u) =>
           `  - unmatched: ${u.rows} row(s) whose joined column holds "${u.value}", no municipality of the extract (e.g. ${u.examples.join("; ")})`,
@@ -920,22 +949,24 @@ export function renderReport(r: LoadReport): string {
         (x) => `  - dropped by the source, kept for review: ${x.place}: ${x.codes.join(", ")}`,
       ),
       `- Names: ${c.aliasesAdded.reduce((n, a) => n + a.names.length, 0)} aliases added; ${p.aliasCollisions.length} aliases left out as taxonomy collisions; ${p.aliasesMisleading.length} left out as names of a town in another municipality; ${taxonomy.length} places left out by the taxonomy policy (FR-054.4); ${c.sameLabel.length} labels shared by several places; ${p.exonyms.length} English names that are not the local name (review); ${p.adminWords.length} names that still hold an administrative word (review).`,
-      `- Official names: ${p.nameDiffers.length} differ from GeoNames' name (the national statistics name is used); ${p.englishCandidates.length} GeoNames English names not taken (owner decides with nameEn); ${p.aliasesDropped.length} aliases dropped as descriptions or administrative forms.`,
-      ...p.nameDiffers.map(
+      `- Official names: ${p.nameDiffers.length} differ from GeoNames' name (the national statistics name is used); ${p.englishCandidates.length} English candidates, ${needed} of them need a decision in the manifest's nameEn (apply refuses until then); ${p.aliasesDropped.length} aliases dropped as descriptions or administrative forms.`,
+      ...capped(
+        p.nameDiffers,
         (x) => `  - official name ${x.national} (${x.ref}), GeoNames ${x.geonames} (an alias)`,
+        "names that differ",
       ),
-      ...p.englishCandidates.map(
-        (x) =>
-          `  - English name ${x.name_en} (${x.ref}); GeoNames prefers "${x.candidate}" for a town found by another name`,
+      ...capped(
+        [...p.englishCandidates].sort(
+          (a, b) => Number(b.status === "decision needed") - Number(a.status === "decision needed"),
+        ),
+        (x) => `  - English candidate "${x.candidate}" for ${x.name_en} (${x.ref}): ${x.status}`,
+        "English candidates",
       ),
-      ...p.aliasesDropped
-        .slice(0, ALIAS_EXAMPLES)
-        .map((x) => `  - alias dropped: "${x.name}" (${x.ref}), ${x.reason}`),
-      ...(p.aliasesDropped.length > ALIAS_EXAMPLES
-        ? [
-            `  - and ${p.aliasesDropped.length - ALIAS_EXAMPLES} more aliases dropped (report.json lists them all)`,
-          ]
-        : []),
+      ...capped(
+        p.aliasesDropped,
+        (x) => `  - alias dropped: "${x.name}" (${x.ref}), ${x.reason}`,
+        "aliases dropped",
+      ),
       ...p.exonyms.map(
         (x) =>
           `  - English name: ${x.name_en} (${x.ref}), locally ${x.local}; ${x.by === "manifest" ? `decided in the manifest (GeoNames: ${x.geonames ?? "none"})` : x.by === "ascii" ? "GeoNames' ASCII name, as the local name is not in Latin script, for review" : "GeoNames' English name of the town, for review"}`,

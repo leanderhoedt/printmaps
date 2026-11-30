@@ -25,12 +25,14 @@ Lëtzebuerg", "Kanton Wiltz", "Canton de Wiltz"). Since the naming rules of 2026
 the communes' own names (class A, any language), so these become "Clervaux", "Ettelbruck", "Wolz", "Ulflingen" and
 "Wiltz" (dropped where they repeat a name). Luxembourg opts in to "Stad"/"Stadt" before a capital (`cityPrefixes`),
 so a commune's "Stad Lëtzebuerg" becomes "Lëtzebuerg"; a town's (class P) names are never changed, so the same words
-on a town are dropped as aliases, never rewritten. **Official names (decision of 2026-11-30):** ACT's `COMMUNE` (French
-forms, "Habscht" and "Helperknapp" as written there) is the official name; GeoNames' German and Luxembourgish names
-are aliases ("Luxemburg", "Lëtzebuerg"). Aliases that are descriptions ("Wilz, chef-lieu de canton.", "Wormeldange,
-sur la Moselle.") or administrative forms ("Gemeng Keel") are dropped and counted. **Postal rows matched to no
+on a town are dropped as aliases, never rewritten. **Official names (D-085):** ACT's `COMMUNE` (French forms,
+"Habscht" and "Helperknapp" as written there) is the French name only; the German and Luxembourgish names stay
+GeoNames' (the commune's own, else its namesake town's: de "Luxemburg", lb "Lëtzebuerg"). Aliases that are
+descriptions ("Wilz, chef-lieu de canton.", "Wormeldange, sur la Moselle.") or administrative forms ("Gemeng Keel")
+are dropped and counted. **Postal rows matched to no
 commune:** run 46442404544 showed rows of Hobscheid, Rosport, Brouch, Born, Greisch, Ansembourg, Buschrodt, Bous and
 Ersange carrying their pre-merger commune codes (Habscht, Rosport-Mompach, Helperknapp, Groussbus-Wal,
-Bous-Waldbredimus); they are now joined by their place name where it is exactly one current town; the rest stay
-listed.
+Bous-Waldbredimus); they are joined by their place name where it is exactly one current town of the row's canton
+(admin1) within 10 km of the row's point; the rest stay listed. Whether the postal file's admin1 codes are GeoNames'
+canton codes is **unverified** (if not, no row is joined by name and all stay listed).
 
