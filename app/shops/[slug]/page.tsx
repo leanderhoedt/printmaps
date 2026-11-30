@@ -32,6 +32,7 @@ import { format, messages } from "@/lib/messages"
 import { demoShopName } from "@/lib/og/image"
 import { evidenceLabel, formatDate } from "@/lib/shops/capability-labels"
 import { jsonLdScript, shopJsonLd } from "@/lib/shops/json-ld"
+import { phoneDisplay } from "@/lib/shops/phone"
 import { sharePayload } from "@/lib/shops/share"
 import { getProfileMedia, getPublishedShop, type ShopCapability } from "@/lib/shops/profile"
 import { claimSignal, evidenceLog, reviewSignal } from "@/lib/shops/signals"
@@ -50,7 +51,8 @@ export const instant = false
 const m = messages.profile
 const country = (code: string) => new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code
 // Contact values become links only when they are plainly an address or a number, so no stored text can add mail headers
-// or other URL parts once owners edit them.
+// or other URL parts once owners edit them. A phone number valid in the listing's country shows in international format
+// and links its E.164 form (geo-expansion ticket 06); another stored value keeps its digits-only link.
 const EMAIL = /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/
 const PHONE = /^\+?[0-9 ()-]{6,24}$/
 
@@ -108,6 +110,7 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
   if (!shop) notFound()
   const media = await getProfileMedia(shop.id) // never cached: a takedown leaves the page at once
   const website = safeExternalUrl(shop.website)
+  const phone = shop.publicPhone ? phoneDisplay(shop.publicPhone, shop.country) : null
   const claim = claimSignal(shop)
   const sheet = shop.capabilities.filter((c) => c.kind === "process" || c.kind === "finishing")
   const review = reviewSignal(shop.capabilities)
@@ -392,6 +395,10 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
               <dd>
                 {!shop.publicPhone ? (
                   <Missing>{m.notPublic}</Missing>
+                ) : phone ? (
+                  <a href={phone.href} className={underlineLink}>
+                    {phone.text}
+                  </a>
                 ) : PHONE.test(shop.publicPhone) ? (
                   <a
                     href={`tel:${shop.publicPhone.replace(/[^+0-9]/g, "")}`}

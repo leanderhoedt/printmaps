@@ -54,7 +54,7 @@
     "description": "Write up to 500 characters.",
     "website": "Use the shop’s public web address, starting with https:// or http://.",
     "public_email": "Enter an email address, like info@yourshop.example.",
-    "public_phone": "Enter a phone number with its digits, like +32 9 123 45 67.",
+    "public_phone": "Enter a number that’s valid in {country}, or the full number with its country code, like +32 9 123 45 67.",
     "refused": "This couldn’t be sent. Sign in again with the account that manages this listing.",
     "erased": "This detail was removed from the listing at someone’s request, so it can’t be added to this listing again. Write to us from the contact page if it should be.",
     "failed": "We couldn’t save that. Try again in a minute.",

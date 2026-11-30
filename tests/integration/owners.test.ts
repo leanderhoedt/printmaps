@@ -325,8 +325,9 @@ describe("an editor deciding an owner's proposal", () => {
       outcome: "done",
       changed: true,
     })
+    // Stored in E.164, read in the listing's country (geo-expansion ticket 06).
     expect(await published(D(7))).toMatchObject({
-      public_phone: "+32 9 123 45 67",
+      public_phone: "+3291234567",
       public_email: "hello@copy-shop-07.example",
     })
     expect(await stored(D(7))).toMatchObject({
@@ -344,7 +345,7 @@ describe("an editor deciding an owner's proposal", () => {
         before: original[D(7)]!.public_email,
         after: "hello@copy-shop-07.example",
       },
-      { field: "public_phone", before: null, after: "+32 9 123 45 67" },
+      { field: "public_phone", before: null, after: "+3291234567" },
     ])
     // Now both are the owner's: a new phone alone applies.
     expect(await proposeEdit(app, owner1, D(7), "public_phone", "+32 9 765 43 21")).toBe("done")

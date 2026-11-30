@@ -49,6 +49,36 @@ describe("monitoring redaction", () => {
     expect(out).toContain("/explore?[query]")
   })
 
+  // Geo-expansion ticket 06 (ADR-0012 §7): national forms beyond Belgium's.
+  it.each([
+    "010 123 4567", // NL
+    "06-12345678",
+    "06 12345678",
+    "621 123 456", // LU, no trunk prefix
+    "26 12 34 56",
+    "(212) 555-0100", // NANP
+    "212-555-0100",
+    "212.555.0100",
+    "212 555 0100",
+    "1-212-555-0100",
+    "06 1234 5678", // Italy, the 0 kept
+    "333 123 4567",
+    "020 7946 0000", // UK
+    "0161 496 0000",
+    "07700 900123",
+    "+44 (0)20 7946 0000",
+  ])("redacts the phone number %s", (phone) => {
+    const out = redact(`Proposal failed for ${phone}, retrying`)
+    expect(out).toBe("Proposal failed for [phone], retrying")
+  })
+
+  it("leaves dates, times, durations and ids alone", () => {
+    const text =
+      "at 2026-11-30T19:16:42.123Z (30.11.2026, 01-12-2026, 2026/11/30) run 46451028236 took 1234 ms, code 22023, " +
+      "listing d0000000-0000-4000-8000-000000000011, version 1.13.16, row 12 of 250"
+    expect(redact(text)).toBe(text)
+  })
+
   it("drops query strings and keeps only allow-listed headers", () => {
     expect(redactPath("/explore?q=riso&bbox=3.68,51.02,3.78,51.08")).toBe("/explore?[query]")
     expect(

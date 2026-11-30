@@ -119,6 +119,37 @@ describe("readRows", () => {
     ])
     expect(read[3]!.problems[0]!.code).toBe("place_unknown")
   })
+  // Geo-expansion ticket 06 (ADR-0012 §7): a number is read in its place's country; an international one anywhere.
+  it("reads a phone number in its place's country, and names the country when it is not valid there", () => {
+    const places = fixturePlaces([
+      ...["ghent", "new-york", "rome"].map((slug, i) => ({
+        slug,
+        name_en: slug,
+        name_nl: null,
+        name_fr: null,
+        name_de: null,
+        aliases: [],
+        postal_codes: [],
+        country: ["BE", "US", "IT"][i],
+      })),
+    ])
+    const records = parseCsv(
+      "name,place,phone\nShop A,ghent,09 123 45 67\nShop B,new-york,(212) 555-0100\nShop C,rome,06 1234 5678\n" +
+        "Shop D,ghent,+44 20 7946 0000\nShop E,new-york,09 123 45 67\nShop F,ghent,12345\n",
+    )!
+    const read = readRows(records, autoMapping(records[0]!), places, TERMS)
+    expect(read.slice(0, 4).map((r) => r.problems)).toEqual([[], [], [], []])
+    expect(read.slice(4).map((r) => r.problems)).toEqual([
+      [
+        {
+          field: "phone",
+          code: "phone",
+          params: { value: "09 123 45 67", country: "United States" },
+        },
+      ],
+      [{ field: "phone", code: "phone", params: { value: "12345", country: "Belgium" } }],
+    ])
+  })
   it("a formula cell is refused and kept as text; a phone or a negative coordinate is not a formula", () => {
     const read = rows(
       `${head}=1+1,Ghent,,,,,,\nShop A,Ghent,,+32 9 000 00 00,51.05,-3.7,,\nShop B,Ghent,,,,,,-cmd|calc\nShop C,Ghent,,,,,,@SUM(A1)\n`,

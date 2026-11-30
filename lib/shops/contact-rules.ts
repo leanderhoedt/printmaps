@@ -1,4 +1,3 @@
-// A listing's public phone and email as the database accepts them (propose_owner_edit, 0018): the owner edit form
-// (lib/owners.ts) and the CSV import (lib/imports) check the same rules before it does.
-export const PHONE = /^\+?[0-9][0-9 ()./-]{5,28}[0-9]$/
+// A listing's public email as the database accepts it (propose_owner_edit, 0018): the owner edit form (lib/owners.ts)
+// and the CSV import (lib/imports) check the same rule before it does. A phone number is read by lib/shops/phone.ts.
 export const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s.]+$/

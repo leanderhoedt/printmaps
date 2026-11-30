@@ -29,8 +29,10 @@ test("an owner's description is published only after an editor approves it; conf
   const owner = await account("owner", false)
   cleanups.push(owner.remove)
   const { rows } = await admin.query<{ id: string }>(
-    `insert into public.shops (slug, name, place_id, location_precision, listing_status, is_demo, last_owner_update_at)
-     select $1, $2, p.id, 'city', 'published', true, '2026-01-05' from public.places p where p.slug = 'ghent'
+    `insert into public.shops (slug, name, place_id, location_precision, listing_status, is_demo, last_owner_update_at,
+                               public_phone, contact_permission_on, contact_source)
+     select $1, $2, p.id, 'city', 'published', true, '2026-01-05', '+3291234567', current_date, 'self_report'
+     from public.places p where p.slug = 'ghent'
      returning id`,
     [SLUG, NAME],
   )
@@ -43,6 +45,12 @@ test("an owner's description is published only after an editor approves it; conf
   const profile = `/shops/${SLUG}`
   await page.goto(profile)
   await expect(page.getByRole("main")).toContainText("last owner update 05 Jan 2026")
+  // Geo-expansion ticket 06: a number stored in E.164 shows in international format and links E.164.
+  await expect(
+    page.getByRole("region", { name: "Contact" }).getByRole("link", { name: "+32 9 123 45 67" }),
+  ).toHaveAttribute("href", "tel:+3291234567")
+  // A valid number is never proof that it is the shop's (ADR-0012 §7).
+  await expect(page.getByRole("region", { name: "Contact" })).not.toContainText(/verified/i)
 
   await signInByMail(page, owner.email)
   await page.goto("/dashboard")
@@ -51,6 +59,15 @@ test("an owner's description is published only after an editor approves it; conf
   await description.getByLabel("Description").fill(DESCRIPTION)
   await description.getByRole("button", { name: "Send for review" }).click()
   await expect(description).toContainText(`Waiting for review: ${DESCRIPTION}`)
+  // Geo-expansion ticket 06: the owner's form reads a number in the listing's country and names it when it is not
+  // valid there (nothing is sent).
+  const phone = page.getByRole("region", { name: "Public phone" })
+  await expect(phone).toContainText("+32 9 123 45 67") // what the profile shows now
+  await phone.getByLabel("Public phone").fill("12345")
+  await phone.getByRole("button", { name: "Send for review" }).click()
+  await expect(phone).toContainText(
+    "Enter a number that’s valid in Belgium, or the full number with its country code",
+  )
   await page.getByRole("button", { name: "Confirm details are current" }).click()
   await expect(page.getByRole("status")).toHaveText(
     "Thanks. Your profile shows today as the date you confirmed your details.",

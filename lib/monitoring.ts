@@ -16,7 +16,7 @@ const KEEP_HEADERS = new Set([
 
 /**
  * Text with personal data and secrets replaced by labels: e-mail addresses, IPv4 and IPv6 addresses, international
- * (`+32 …`, `0032 …`) and Belgian national (`0471 12 34 56`, `09 123 45 67`) phone numbers, JWTs, bearer and basic
+ * (`+32 …`, `0032 …`) and national (`09 123 45 67`, `020 7946 0000`, `(212) 555-0100`, `621 123 456`) phone numbers, JWTs, bearer and basic
  * credentials, `…token=`, `…secret=`, `…password=`, `…key=` values, database URLs, and query strings. Not attempted:
  * people's names and postal addresses in free text (no reliable pattern); keep them out of messages at the source.
  */
@@ -40,7 +40,13 @@ export function redact(text: string): string {
       )
       .replace(/(?<![\w:])(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}(?![\w:])/gi, "[ip]")
       .replace(/(?<![\w+-])(?:\+|00)\d[\d ()./-]{6,}\d(?![\w-])/g, "[phone]")
-      .replace(/(?<![\w-])0[1-9]\d{0,2}(?:[ ./]\d{2,3}){2,3}(?![\w-])/g, "[phone]")
+      // National forms (geo-expansion ticket 06): Belgium's (0471 12 34 56, 09/123.45.67); four-digit groups
+      // (020 7946 0000, 06 1234 5678, 010 123 4567); 06-12345678; NANP ((212) 555-0100, 1-212-555-0100); and groups
+      // without a trunk 0 (621 123 456, 333 123 4567). Dates, times and ids have other separators or lengths.
+      .replace(
+        /(?<![\w-])(?:0[1-9]\d{0,2}(?:[ ./]\d{2,3}){2,3}|0[1-9]\d{0,3} \d{3,4} ?\d{3,4}|0[1-9]\d{0,2}[ -]\d{6,8}|(?:1[-. ])?(?:\(\d{3}\) ?|\d{3}[-. ])\d{3}[-. ]\d{4}|[1-9]\d{1,2}(?: \d{2,4}){2,3})(?![\w-])/g,
+        "[phone]",
+      )
   )
 }
 

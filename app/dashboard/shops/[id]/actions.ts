@@ -9,10 +9,11 @@ import { proposeCapabilities, type CapabilityChanges } from "@/lib/capability-up
 import { appDb } from "@/lib/db/pool"
 import { ENUMS } from "@/lib/db/types"
 import { publicTags } from "@/lib/listings"
-import { messages } from "@/lib/messages"
+import { format, messages } from "@/lib/messages"
 import {
   OWNER_FIELDS,
   confirmDetails,
+  ownerShop,
   proposalError,
   proposeEdit,
   type OwnerField,
@@ -38,17 +39,21 @@ export async function propose(_previous: ProposalState, form: FormData): Promise
   const field = form.get("field") as OwnerField
   const shop = shopId(form)
   if (!shop || !OWNER_FIELDS.includes(field)) return { status: "failed", value }
-  const error = proposalError(field, value)
-  if (error) return { status: "invalid", error, value }
   const session = await accountSession()
   if (!session) return { status: "refused", value }
-  const outcome = await proposeEdit(
-    appDb(),
-    { userId: session.id, sessionToken: session.sessionToken },
-    shop,
-    field,
-    value,
-  ).catch((e: unknown) => {
+  const account = { userId: session.id, sessionToken: session.sessionToken }
+  // A phone number is read in the listing's country, and its error names it (geo-expansion ticket 06).
+  let listing: Awaited<ReturnType<typeof ownerShop>> | undefined
+  try {
+    listing = field === "public_phone" ? await ownerShop(appDb(), account, shop) : undefined
+  } catch (e) {
+    report({ event: "owner_proposal_not_saved", error: e })
+    return { status: "failed", value }
+  }
+  if (listing === null) return { status: "refused", value }
+  const error = proposalError(field, value, listing)
+  if (error) return { status: "invalid", error, value }
+  const outcome = await proposeEdit(appDb(), account, shop, field, value).catch((e: unknown) => {
     report({
       event: "owner_proposal_not_saved",
       error: e,
@@ -57,7 +62,14 @@ export async function propose(_previous: ProposalState, form: FormData): Promise
   })
   // The database's own refusal of the value is the field's error, never "try again".
   if (outcome === "invalid")
-    return { status: "invalid", error: messages.owner.errors[field], value }
+    return {
+      status: "invalid",
+      error:
+        field === "public_phone"
+          ? format(messages.owner.errors.public_phone, { country: listing!.countryName })
+          : messages.owner.errors[field],
+      value,
+    }
   if (outcome === "erased") return { status: "invalid", error: messages.owner.errors.erased, value }
   if (outcome !== "done") return { status: outcome, value }
   refresh() // the page shows the proposal as waiting

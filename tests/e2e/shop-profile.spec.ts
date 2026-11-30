@@ -173,6 +173,22 @@ test.describe("shop profile: server responses (S6)", () => {
       for (const name of names) expect(body.includes(name), `${file}: ${name}`).toBe(false)
     }
   })
+
+  test("keeps the phone library on the server", async ({}, info) => {
+    once(info)
+    // Geo-expansion ticket 06 (ADR-0012 §7): libphonenumber-js and its metadata (keyed by country_calling_codes) are
+    // server-only; the server output carries them, no client file does.
+    const MARKER = "country_calling_codes"
+    const files = (dir: string): string[] =>
+      readdirSync(dir).flatMap((f) =>
+        statSync(join(dir, f)).isDirectory() ? files(join(dir, f)) : [join(dir, f)],
+      )
+    expect(files(".next/server").some((file) => readFileSync(file, "utf8").includes(MARKER))).toBe(
+      true,
+    )
+    for (const file of files(".next/static"))
+      expect(readFileSync(file, "utf8").includes(MARKER), file).toBe(false)
+  })
 })
 
 test.describe("shop profile: in the browser (S7)", () => {

@@ -50,6 +50,13 @@ describe("shopJsonLd", () => {
       telephone: "+32 000 00 00 01",
       description: "Offset and digital.",
     })
+    // Geo-expansion ticket 06: a valid number in its international format, a stored national one included.
+    expect(shopJsonLd({ ...base, publicPhone: "09 123 45 67" }, site).telephone).toBe(
+      "+32 9 123 45 67",
+    )
+    expect(
+      shopJsonLd({ ...base, country: "US", publicPhone: "+12125550100" }, site).telephone,
+    ).toBe("+1 212 555 0100")
     const bare = shopJsonLd({ ...base, website: "javascript:alert(1)", postalCode: null }, site)
     expect(bare).not.toHaveProperty("url")
     expect(bare.address).toEqual({

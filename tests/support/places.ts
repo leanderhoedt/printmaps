@@ -14,7 +14,13 @@ export type FixturePlace = {
   country?: string
   region?: string | null
 }
-const COUNTRY_NAMES: Record<string, string> = { BE: "Belgium", NL: "Netherlands", LU: "Luxembourg" }
+const COUNTRY_NAMES: Record<string, string> = {
+  BE: "Belgium",
+  NL: "Netherlands",
+  LU: "Luxembourg",
+  US: "United States",
+  IT: "Italy",
+}
 
 export function fixturePlaces(list: FixturePlace[]): Places {
   const names = (p: FixturePlace) =>

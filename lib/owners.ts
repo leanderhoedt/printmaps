@@ -11,8 +11,9 @@ import type { Account } from "@/lib/claims"
 import { appDb, type Db } from "@/lib/db/pool"
 import { ENUMS, type Enum } from "@/lib/db/types"
 import { isPublicWebsite, safeExternalUrl } from "@/lib/external-link"
-import { messages } from "@/lib/messages"
-import { EMAIL, PHONE } from "@/lib/shops/contact-rules"
+import { format, messages } from "@/lib/messages"
+import { EMAIL } from "@/lib/shops/contact-rules"
+import { toE164 } from "@/lib/shops/phone"
 import { report } from "@/lib/monitoring"
 
 // Ticket 48 (FR-026, FR-027; docs/05; TEST-SEAMS S3, S4; scenarios 5 and 6): an approved owner's listings, through
@@ -43,6 +44,9 @@ export type OwnerShop = {
   contactHeld: OwnerField[]
   /** Each field's proposal waiting for an editor. */
   pending: Partial<Record<OwnerField, string>>
+  /** The listing's country (its code and name): a phone number is read there (geo-expansion ticket 06). */
+  country: string
+  countryName: string
 }
 
 export type OwnerClaim = {
@@ -64,7 +68,7 @@ export const ownerShops = (db: Db, account: Account) =>
     .query<OwnerShop>(
       `select id, slug, name, listing_status as "listingStatus", last_owner_update_at as "lastOwnerUpdateAt",
               owner_confirmed_at as "ownerConfirmedAt", description, website, public_email as "publicEmail", public_phone as "publicPhone",
-              contact_held as "contactHeld", pending
+              contact_held as "contactHeld", pending, country, country_name as "countryName"
        from public.owner_shops($1, $2)`,
       [account.userId, account.sessionToken],
     )
@@ -127,16 +131,28 @@ export async function ownerAccess(
 
 const e = messages.owner.errors
 
-/** The error for a proposed value, or null: the database checks the same rules again. */
-export function proposalError(field: OwnerField, value: string): string | null {
+/**
+ * The error for a proposed value, or null: the database checks the same rules again. A phone number is read in the
+ * listing's country (`listing`, from ownerShops), and its error names that country.
+ */
+export function proposalError(
+  field: OwnerField,
+  value: string,
+  listing?: Pick<OwnerShop, "country" | "countryName">,
+): string | null {
   const length = [...value].length
-  if (length < 1 || length > 500) return e[field]
+  const phone = () => format(e.public_phone, { country: listing?.countryName ?? "" })
+  if (length < 1 || length > 500) return field === "public_phone" ? phone() : e[field]
   if (field === "website" && !isPublicWebsite(value)) return e.website
   if (field === "public_email" && (!normalizeEmail(value) || !EMAIL.test(value) || length > 254))
     return e.public_email
-  if (field === "public_phone" && !PHONE.test(value)) return e.public_phone
+  if (field === "public_phone" && !toE164(value, listing?.country ?? null)) return phone()
   return null
 }
+
+/** One listing the account manages, or null (not managed, or the session ended). */
+export const ownerShop = async (db: Db, account: Account, shop: string) =>
+  (await ownerShops(db, account))?.find((listing) => listing.id === shop) ?? null
 
 export type ProposalOutcome = "done" | "invalid" | "refused" | "erased"
 
@@ -151,14 +167,20 @@ export async function proposeEdit(
   if (!z.uuid().safeParse(shop).success || !(OWNER_FIELDS as readonly string[]).includes(field))
     return "invalid"
   const trimmed = value.trim()
-  if (proposalError(field, trimmed)) return "invalid"
-  // A website is stored as the browser would follow it; an email as the sign-in form normalises one.
+  // A phone number is read in the listing's country, so the listing comes first.
+  const listing = field === "public_phone" ? await ownerShop(db, account, shop) : undefined
+  if (listing === null) return "refused"
+  if (proposalError(field, trimmed, listing)) return "invalid"
+  // A website is stored as the browser would follow it; an email as the sign-in form normalises one; a phone number
+  // in E.164.
   const stored =
     field === "website"
       ? safeExternalUrl(trimmed)
       : field === "public_email"
         ? normalizeEmail(trimmed)
-        : trimmed
+        : field === "public_phone"
+          ? toE164(trimmed, listing!.country)
+          : trimmed
   try {
     await db.query("select public.propose_owner_edit($1, $2, $3, $4, $5)", [
       account.userId,

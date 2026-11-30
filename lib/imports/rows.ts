@@ -4,7 +4,8 @@ import { isPublicWebsite, safeExternalUrl } from "@/lib/external-link"
 import { LOADER_MARK } from "@/lib/gazetteer-source"
 import { messages } from "@/lib/messages"
 import { exactPlaces, labelOf, normalize, resolvePlace, type Places } from "@/lib/places"
-import { EMAIL, PHONE } from "@/lib/shops/contact-rules"
+import { EMAIL } from "@/lib/shops/contact-rules"
+import { toE164 } from "@/lib/shops/phone"
 
 import {
   IMPORT_FIELDS,
@@ -223,8 +224,11 @@ export function readRows(
       problem("website", "website", { value: v.website })
     if (v.email && !flagged("email") && !(EMAIL.test(v.email) && v.email.length <= 254))
       problem("email", "email", { value: v.email })
-    if (v.phone && !flagged("phone") && !PHONE.test(v.phone))
-      problem("phone", "phone", { value: v.phone })
+    // Read in the place's country (ticket 06); without a place the row is refused for it already, and its phone is
+    // read once the place is.
+    const where = place ? places.place(place) : undefined
+    if (v.phone && !flagged("phone") && where && !toE164(v.phone, where.country))
+      problem("phone", "phone", { value: v.phone, country: where.country_name })
     if (v.description && !flagged("description") && [...v.description].length > 500)
       problem("description", "description_length")
 

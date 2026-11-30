@@ -655,7 +655,7 @@
       "postal_none": "{country} has no postal codes: leave the postal code empty.",
       "website": "Website: “{value}” is not a public http or https address.",
       "email": "Email: “{value}” is not an email address.",
-      "phone": "Phone: “{value}” is not a phone number.",
+      "phone": "Phone: “{value}” is not a valid number in {country}. Write a number from there, or the full number with its country code, starting with +.",
       "description_length": "Description: up to 500 characters.",
       "point_half": "Latitude and longitude come together: one is missing.",
       "point_number": "{field}: not a coordinate (latitude −90 to 90, longitude −180 to 180).",
