@@ -3,8 +3,10 @@ import { notFound, permanentRedirect } from "next/navigation"
 import { cache } from "react"
 
 import { ListedShops } from "@/components/discovery/listed-shops"
+import { mileCountries } from "@/lib/countries"
+import { publicDb } from "@/lib/db/pool"
 import { isDemoMode } from "@/lib/demo-mode"
-import { exploreHref } from "@/lib/discovery/query"
+import { anchorUnit, exploreHref } from "@/lib/discovery/query"
 import { format, messages } from "@/lib/messages"
 import { placeIndexable, placeIntro } from "@/lib/place-intros"
 import { placeShops } from "@/lib/discovery/search"
@@ -33,12 +35,14 @@ const load = cache(async (country: string, city: string) => {
   const place = await findPlacePage(country, city)
   if (!place) notFound()
   if (!place.canonical) permanentRedirect(placePath(place.country, place.slug))
-  const [results, intro] = await Promise.all([
+  const [results, intro, miles] = await Promise.all([
     placeShops(place.slug),
     placeIntro(place.country, place.slug),
+    mileCountries(publicDb()),
   ])
   if (!results.total) notFound()
-  return { place, results, intro, indexable: placeIndexable(intro, results.total) }
+  const unit = anchorUnit(miles, place.country.toUpperCase()) // ticket 12: its cards' distances
+  return { place, results, intro, unit, indexable: placeIndexable(intro, results.total) }
 })
 
 export async function generateMetadata({
@@ -73,7 +77,7 @@ export async function generateMetadata({
 
 export default async function PlacePage({ params }: PageProps<"/places/[country]/[city]">) {
   const { country, city } = await params
-  const { place, results, intro } = await load(country, city)
+  const { place, results, intro, unit } = await load(country, city)
   const site = siteUrl()
   const path = placePath(place.country, place.slug)
   // The intro shows when approved, or as a labelled draft in demo mode (D-035).
@@ -107,6 +111,7 @@ export default async function PlacePage({ params }: PageProps<"/places/[country]
         })}
         explore={exploreHref({ place: place.slug })}
         results={results}
+        unit={unit}
       />
     </main>
   )

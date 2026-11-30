@@ -21,19 +21,22 @@ import { FilterForm } from "@/components/discovery/filter-form"
 import { SortForm } from "@/components/discovery/sort-form"
 import { Button } from "@/components/ui/button"
 import {
-  DEFAULT_SCOPE,
+  anchorUnit,
   exploreHref,
   FILTER_KEYS,
   filterIds,
+  formatDistance,
+  inUnit,
   parseQuery,
   boxWidthKm,
   scaleBox,
-  SCOPES,
+  scopesFor,
   searchFor,
   serializeQuery,
   zoomToInclude,
 } from "@/lib/discovery/query"
 import { getFacetOptions } from "@/lib/discovery/facets"
+import { mileCountries, viewCountry } from "@/lib/countries"
 import { exploreRobots, NOT_FOR_INDEX } from "@/lib/seo"
 import { publicDb } from "@/lib/db/pool"
 import { withPlaces, type Named } from "@/lib/gazetteer"
@@ -93,10 +96,11 @@ const linkParams = (key: string) => {
 const readLink = cache(async (key: string) => {
   const params = linkParams(key)
   const facets = await getFacetOptions()
+  const miles = await mileCountries(publicDb()) // ticket 12: the scope steps a searched place offers
   const { value, place } = await withPlaces(publicDb(), (places) =>
-    parseQuery(params, places, facets),
+    parseQuery(params, places, facets, miles),
   )
-  return { parsed: frozen(value), placeOf: place, facets }
+  return { parsed: frozen(value), placeOf: place, facets, miles }
 })
 
 export async function generateMetadata({ searchParams }: PageProps<"/explore">): Promise<Metadata> {
@@ -164,7 +168,7 @@ const NO_SCRIPT_SHELL = `@media ${PHONE} {
 
 export default async function ExplorePage({ searchParams }: PageProps<"/explore">) {
   const [params] = await Promise.all([searchParams, getFacetOptions()])
-  const { parsed: link, placeOf, facets } = await readLink(linkKey(params))
+  const { parsed: link, placeOf, facets, miles } = await readLink(linkKey(params))
   // Ticket 28: the view is the phone shell's, not the search's. Links are built without it (the shell keeps the link's
   // view up to date, and the visit's memory carries it to the next search, R-103), so no link brings back an old one.
   const shownAs = link.query.view
@@ -206,9 +210,17 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
       : []),
   ]
   const view = parsed.query.bbox
+  // Ticket 12 (ADR-0012 §8): distances read in the anchor's unit, the searched place's country, else the country of the
+  // view's centre, else km. Only the display and the selected radius change.
+  const unit = anchorUnit(
+    miles,
+    anchor?.country,
+    view && !anchor && miles.size ? await viewCountry(publicDb(), view) : null,
+  )
+  const scopes = scopesFor(unit)
   const [{ shops, total, from, next: nextPage, demo }, steps, leftOut] = await Promise.all([
     searchShops(search),
-    anchor && !view ? scopeSteps(anchor.slug, search) : null,
+    anchor && !view ? scopeSteps(anchor.slug, search, unit) : null,
     viewCityLevel(search),
   ])
   // Ticket 20: with results following the map, the view is the scope; an empty view says how many match without it.
@@ -217,16 +229,16 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
     view && !shops.length
       ? (await searchShops({ ...searchFor(withoutView, facets), pageSize: 1 })).total
       : 0
-  const scope = anchor && !view ? (parsed.query.within ?? DEFAULT_SCOPE) : null
+  const scope = anchor && !view ? (parsed.query.within ?? scopes[0]!) : null
   // Ticket 89 (D-045): a place search covers the place and nearby; the visitor widens it to the next step that adds
   // shops (a step that reaches no one more is skipped).
-  const km = anchor && scope !== null && scope !== "all" ? scope : null
+  const step = anchor && scope !== null && scope !== "all" ? scope : null
   const count = view
     ? (total === 1 ? m.inViewOne : m.inViewMany).replace("{n}", String(total))
-    : km !== null
+    : step !== null
       ? (total === 1 ? m.scopeCountOne : m.scopeCountMany)
           .replace("{n}", String(total))
-          .replace("{km}", String(km))
+          .replace("{distance}", `${step} ${unit}`)
           .replace("{place}", anchor!.name_en)
       : q
         ? (total === 1 ? m.textCountOne : m.textCountMany)
@@ -236,9 +248,9 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   const everywhere = steps?.find((s) => s.scope === "all")?.total ?? total
   const markers = mapShops(shops, from)
   const next =
-    km === null
+    step === null
       ? undefined
-      : steps?.find((s) => SCOPES.indexOf(s.scope) > SCOPES.indexOf(km) && s.total > total)
+      : steps?.find((s) => scopes.indexOf(s.scope) > scopes.indexOf(step) && s.total > total)
   const widen = next
     ? {
         href: exploreHref({ ...parsed.query, within: next.scope, cursor: undefined }), // a wider scope starts over
@@ -249,7 +261,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
               : m.widenAll.replace("{n}", String(next.total))
             : (next.total - total === 1 ? m.widenOne : m.widenMany)
                 .replace("{n}", String(next.total - total))
-                .replace("{km}", String(next.scope)),
+                .replace("{distance}", `${next.scope} ${unit}`),
         more: (everywhere - total === 1 ? m.scopeMoreOne : m.scopeMoreMany).replace(
           "{n}",
           String(everywhere - total),
@@ -261,7 +273,9 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   const page = {
     from,
     ids: shops.map((shop) => shop.id),
-    cards: shops.map((shop, i) => <ShopCard key={shop.id} shop={shop} position={from + i} />),
+    cards: shops.map((shop, i) => (
+      <ShopCard key={shop.id} shop={shop} position={from + i} unit={unit} />
+    )),
     markers,
   }
   // ADR-0005 §5: city-level listings a view leaves out are never dropped silently. Each place's note links to the view
@@ -269,7 +283,12 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   // Ticket 27 (D-071): the near-me scope, said plainly, with a way to widen it (the view doubled about its centre, while
   // doubling still widens it: the widest view has no link).
   const nearLabel =
-    view && near && format(m.nearYou, { km: Math.max(1, Math.round(boxWidthKm(view))) })
+    view &&
+    near &&
+    format(m.nearYou, {
+      distance: `${Math.max(1, Math.round(inUnit(boxWidthKm(view), unit)))} ${unit}`,
+      rounding: formatDistance(1, unit), // the position is rounded to about 1 km (ticket 27)
+    })
   const nearWider = view && scaleBox(view, 2)
   const nearWidens = Boolean(view && nearWider && nearWider.some((v, i) => v !== view[i]))
   const notes = view
@@ -643,7 +662,9 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
           <div className="grid gap-6 md:grid-cols-2 md:items-start">
             <EmptyPanel
               seed="explore-scope"
-              title={m.scopeEmpty.replace("{km}", String(km)).replace("{place}", anchor!.name_en)}
+              title={m.scopeEmpty
+                .replace("{distance}", `${step} ${unit}`)
+                .replace("{place}", anchor!.name_en)}
             >
               <p>{widen.more}</p>
               <Button asChild variant="secondary">

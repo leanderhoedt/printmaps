@@ -11,6 +11,8 @@ type PublicShop = Pick<
   | "name"
   | "place"
   | "postalCode"
+  | "region"
+  | "addressFormat"
   | "country"
   | "website"
   | "publicEmail"
@@ -34,6 +36,10 @@ export function shopJsonLd(shop: PublicShop, siteUrl: string) {
     address: {
       "@type": "PostalAddress",
       addressLocality: shop.place,
+      // Only where the country's address line names the region (ticket 12): BE, NL and LU stay as they were.
+      ...(shop.region && shop.addressFormat.includes("{region}")
+        ? { addressRegion: shop.region }
+        : {}),
       ...(shop.postalCode ? { postalCode: shop.postalCode } : {}),
       addressCountry: shop.country,
     },

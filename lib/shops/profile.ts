@@ -59,6 +59,9 @@ export type ShopProfile = {
   place: string
   placeSlug: string
   country: string
+  /** The place's region, and how the country writes an address line (`countries.address_format`, ticket 12). */
+  region: string | null
+  addressFormat: string
   postalCode: string | null
   precision: Enum<"location_precision">
   website: string | null
@@ -128,7 +131,7 @@ export const getPublishedShop = cache(async function getPublishedShop(
   let shop: PublicShopRow | undefined
   let rows: CapabilityRow[]
   let marker: ShopProfile["marker"]
-  let placeKm2: number | null
+  let place: { km2: number | null; region: string | null; address_format: string } | undefined
   try {
     ;[shop] = (
       await db.query<PublicShopRow>("select * from public.public_shops where slug = $1", [slug])
@@ -147,13 +150,13 @@ export const getPublishedShop = cache(async function getPublishedShop(
         shop.id,
       ])
     ).rows
-    placeKm2 =
-      (
-        await db.query<{ km2: number | null }>(
-          "select land_area_km2 as km2 from public.places where slug = $1",
-          [shop.place_slug],
-        )
-      ).rows[0]?.km2 ?? null
+    ;[place] = (
+      await db.query<NonNullable<typeof place>>(
+        `select p.land_area_km2 as km2, p.region, c.address_format
+         from public.places p join public.countries c on c.code = p.country where p.slug = $1`,
+        [shop.place_slug],
+      )
+    ).rows
   } catch (error) {
     throw new Error(`Shop profile query failed: ${error instanceof Error ? error.message : error}`)
   }
@@ -165,6 +168,7 @@ export const getPublishedShop = cache(async function getPublishedShop(
     !shop.place_name ||
     !shop.place_slug ||
     !shop.country ||
+    !place ||
     !shop.catalogue_number ||
     !shop.location_precision ||
     !shop.claim_status
@@ -180,6 +184,8 @@ export const getPublishedShop = cache(async function getPublishedShop(
     place: shop.place_name,
     placeSlug: shop.place_slug,
     country: shop.country,
+    region: place.region,
+    addressFormat: place.address_format,
     postalCode: shop.postal_code,
     precision: shop.location_precision,
     website: shop.website,
@@ -195,7 +201,7 @@ export const getPublishedShop = cache(async function getPublishedShop(
     capabilities: capabilitiesAndClientTypes.filter((c) => !isClientType(c)),
     clientTypes: capabilitiesAndClientTypes.filter(isClientType),
     marker,
-    placeKm2,
+    placeKm2: place.km2,
   }
 })
 

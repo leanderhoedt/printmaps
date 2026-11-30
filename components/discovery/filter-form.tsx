@@ -18,7 +18,13 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
-import { FILTER_KEYS, type DiscoveryQuery, type FacetOptions } from "@/lib/discovery/query"
+import {
+  FILTER_KEYS,
+  MAX_RADIUS_KM,
+  searchFor,
+  type DiscoveryQuery,
+  type FacetOptions,
+} from "@/lib/discovery/query"
 import { format } from "@/lib/message-format"
 import exploreMessages from "@/messages/en/explore.json"
 import { panel } from "@/lib/surface"
@@ -42,14 +48,22 @@ const messages = { explore: exploreMessages }
 const m = messages.explore.filters
 const SHEET_FORM = "filter-sheet"
 
-/** The form's filters as /api/shops parameters (with the view, ticket 20), to count what applying them would list. */
-function countQuery(form: HTMLFormElement) {
+/**
+ * The form's filters as /api/shops parameters (with the view, ticket 20), to count what applying them would list. The
+ * scope is the link's, in km as the API takes it (ticket 12: a miles search's steps too); none when the API cannot
+ * (40 mi is more than its largest radius), so the button then shows no count.
+ */
+function countQuery(form: HTMLFormElement, query: DiscoveryQuery) {
   const api = new URLSearchParams({ pageSize: "1" })
   const keys: readonly string[] = FILTER_KEYS
+  if (query.place && !query.bbox) {
+    const { radiusKm } = searchFor(query)
+    if (radiusKm !== null && radiusKm > MAX_RADIUS_KM) return null
+    api.set("radiusKm", String(radiusKm ?? "all"))
+  }
   for (const [key, value] of new FormData(form)) {
     if (typeof value !== "string") continue
-    if (key === "within") api.set("radiusKm", value)
-    else if (
+    if (
       key === "place" ||
       key === "q" ||
       key === "inHouse" ||
@@ -91,7 +105,9 @@ function PhoneFilters({
     const request = new AbortController()
     pending.current = setTimeout(async () => {
       try {
-        const response = await fetch(`/api/shops?${countQuery(form)}`, { signal: request.signal })
+        const api = countQuery(form, query)
+        if (!api) return // the count stays unknown, as `changed` left it
+        const response = await fetch(`/api/shops?${api}`, { signal: request.signal })
         const total = response.ok ? ((await response.json()) as { total: number }).total : null
         if (!request.signal.aborted) setCount(total)
       } catch {
@@ -102,7 +118,7 @@ function PhoneFilters({
       clearTimeout(pending.current)
       request.abort()
     }
-  }, [edits])
+  }, [edits, query])
   // However the sheet closes (Show, Esc, the close button), it opens again on the link's filters and their count.
   const close = () => {
     setOpen(false)

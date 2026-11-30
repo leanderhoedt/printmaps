@@ -6,12 +6,55 @@ import { exactPlaces, findPlace, normalize, NO_PLACES, type Places } from "@/lib
 // strictly in api-query.ts. No dependencies: client components use it too. Text (12) is `q`.
 
 /**
- * How far a place search reaches (ticket 89, D-045): the place's own shops plus those within this many km of its
- * centre by ranking distance, widening step by step to everywhere. The default stays out of the link.
+ * Distance units (geo-expansion ticket 12; ADR-0012 §8, D-084 §8): miles in the countries whose `distance_unit` says so
+ * (US, GB, PR, VI), km elsewhere. Display and the selected radius only: storage, ranking and /api/shops stay in km.
+ */
+export type Unit = "km" | "mi"
+const KM_PER_MI = 1.609344
+
+/**
+ * How far a place search reaches (ticket 89, D-045): the place's own shops plus those within this far of its centre by
+ * ranking distance, widening step by step to everywhere, in the steps of the search's unit. The first step is the
+ * default and stays out of the link.
  */
 export const SCOPES = [15, 30, 60, "all"] as const
-export type Scope = (typeof SCOPES)[number]
+export const MILE_SCOPES = [10, 20, 40, "all"] as const
+export type Scope = (typeof SCOPES)[number] | (typeof MILE_SCOPES)[number]
 export const DEFAULT_SCOPE = 15 satisfies Scope
+export const scopesFor = (unit: Unit = "km"): readonly Scope[] =>
+  unit === "mi" ? MILE_SCOPES : SCOPES
+
+/** The largest radius /api/shops takes, in km. */
+export const MAX_RADIUS_KM = 60
+
+/**
+ * A step as the search asks the database for it, in km; null for everywhere.
+ * ponytail: in_scope compares whole km, so a mile step is rounded down (10 mi asks 16 km), never reaching farther than
+ * it says; a shop in the last few hundred metres counts as further away. Fractional km needs a migration of the search
+ * functions' within_km.
+ */
+export const stepKm = (step: Scope, unit: Unit = "km") =>
+  step === "all" ? null : unit === "mi" ? Math.floor(step * KM_PER_MI) : step
+
+/** A distance in km, in the unit shown. */
+export const inUnit = (km: number, unit: Unit) => (unit === "mi" ? km / KM_PER_MI : km)
+
+/** A distance in km as people read it, in the unit shown: "4.7 km", "6.2 mi"; one decimal below 10, whole from 10. */
+export function formatDistance(km: number, unit: Unit) {
+  const value = inUnit(km, unit)
+  const digits = value < 10 ? 1 : 0
+  return `${new Intl.NumberFormat("en", { maximumFractionDigits: digits }).format(value)} ${unit}`
+}
+
+/**
+ * The anchor rule (ADR-0012 §8): a search reads in the unit of the searched place's country, else of the country of the
+ * map view's centre, else km. `miles`: the countries that read in miles.
+ */
+export const anchorUnit = (
+  miles: ReadonlySet<string>,
+  placeCountry?: string | null,
+  viewCountry?: string | null,
+): Unit => (miles.has(placeCountry ?? viewCountry ?? "") ? "mi" : "km")
 
 /** The list order (ticket 15, COMPONENT-STATES §2). Relevance is the default: with text, how well the name matches
  * first (ticket 12), then the distance order. Distance needs a place. */
@@ -174,7 +217,8 @@ export type DiscoveryQuery = {
   place?: string // a gazetteer slug
   q?: string // the search box's name text: what names no place or specialty (tickets 12 and 19)
   match?: "name" // ticket 19: `q` is a shop name only, read as typed (no place or specialty taken from it)
-  within?: Scope // only with a place; absent means DEFAULT_SCOPE
+  within?: Scope // only with a place; absent means the unit's first step
+  unit?: "mi" // read from the place's country by the parser, never part of the link; absent means km
   sort?: Exclude<Sort, "relevance"> // absent means relevance
   pageSize?: number // 1 to 49; absent means PAGE_SIZE
   cursor?: Cursor // absent means the first page
@@ -380,6 +424,7 @@ export function parseQuery(
   params: SearchParams,
   places: Places,
   facets: FacetOptions = NO_FACETS,
+  miles: ReadonlySet<string> = new Set(), // the countries that read in miles (lib/countries.ts)
 ): ParsedQuery {
   const parsed: ParsedQuery = { query: {}, suggestions: [], dropped: false }
   for (const [key, value] of Object.entries(params)) {
@@ -412,23 +457,30 @@ export function parseQuery(
       read: !specialties ? "place" : typed.place ? "both" : "specialties",
       query: { q: collapse(input), match: "name" },
     }
-  // A scope only means something for a place search; one the page does not offer is reported.
-  const scope =
-    params.within === undefined ? undefined : SCOPES.find((s) => String(s) === params.within)
-  if (params.within !== undefined && (!scope || !raw)) parsed.dropped = true
+  let unit: Unit = "km"
   if (raw && raw.length > MAX_PLACE) parsed.dropped = true
   else if (raw) {
     // A place read from the text is already a slug.
     const resolved = typed.place ? { place: typed.place, suggestions: [] } : findPlace(raw, places)
     if (resolved.place) {
       parsed.query.place = resolved.place
-      if (scope && scope !== DEFAULT_SCOPE) parsed.query.within = scope
-      if (parsed.typed && linked)
-        Object.assign(parsed.typed.query, { place: resolved.place, within: parsed.query.within })
+      unit = anchorUnit(miles, places.place(resolved.place)?.country)
+      if (unit === "mi") parsed.query.unit = unit
     } else {
       parsed.placeInput = raw
       parsed.suggestions = resolved.suggestions
     }
+  }
+  // A scope only means something for a place search; one the page does not offer in its unit is reported.
+  const scope = scopesFor(unit).find((s) => String(s) === params.within)
+  if (params.within !== undefined && (!scope || !raw)) parsed.dropped = true
+  if (parsed.query.place) {
+    if (scope && scope !== scopesFor(unit)[0]) parsed.query.within = scope
+    if (parsed.typed && linked)
+      Object.assign(parsed.typed.query, {
+        place: parsed.query.place,
+        within: parsed.query.within,
+      })
   }
   // Any well-formed id is kept: whether it is a shop on the map is decided later, the same way for every id (K-11).
   if (typeof params.select === "string" && UUID.test(params.select))
@@ -557,7 +609,7 @@ export function decodeCursor(text: string): Cursor | null {
 
 /** The search an Explore link asks for: groups expand to their terms, region slugs to their country and name. */
 export function searchFor(query: DiscoveryQuery, facets: FacetOptions = NO_FACETS): Search {
-  const scope = query.within ?? DEFAULT_SCOPE
+  const scope = query.within ?? scopesFor(query.unit)[0]!
   const terms: Partial<Record<Facet, string[]>> = {}
   for (const facet of FACETS) {
     // A group stands for its members; a member named on its own, for itself.
@@ -575,7 +627,7 @@ export function searchFor(query: DiscoveryQuery, facets: FacetOptions = NO_FACET
     place: query.place,
     text: query.q,
     // In a view the view is the scope: the place still anchors the distance (ticket 20).
-    radiusKm: query.bbox || scope === "all" ? null : scope,
+    radiusKm: query.bbox ? null : stepKm(scope, query.unit),
     sort: query.sort ?? "relevance",
     pageSize: query.pageSize ?? PAGE_SIZE,
     cursor: query.cursor,

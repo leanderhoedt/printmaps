@@ -10,6 +10,8 @@ const base = {
   place: "Ghent",
   postalCode: "9000",
   country: "BE",
+  region: "Flemish Region", // a region BE's address line does not name, so no addressRegion (ticket 12)
+  addressFormat: "{place}, {postal} · {country}",
   website: "https://demo-print-house-01.example",
   publicEmail: null,
   publicPhone: null,

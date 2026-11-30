@@ -3,6 +3,7 @@ import Link from "next/link"
 import { EmptyPanel } from "@/components/discovery/empty-panel"
 import { ShopCard } from "@/components/discovery/shop-card"
 import { Button } from "@/components/ui/button"
+import type { Unit } from "@/lib/discovery/query"
 import type { SearchResult } from "@/lib/discovery/search"
 import { format, messages } from "@/lib/messages"
 
@@ -19,6 +20,7 @@ export function ListedShops({
   note,
   empty,
   results,
+  unit,
 }: {
   id: string
   heading: string
@@ -28,6 +30,8 @@ export function ListedShops({
   /** The empty panel's title; a page that is a 404 without shops (a place) has none. */
   empty?: string
   results: SearchResult
+  /** The unit its cards' distances read in (a place page's country, ticket 12). */
+  unit?: Unit
 }) {
   return (
     <section aria-labelledby={id} className="mt-10">
@@ -50,7 +54,7 @@ export function ListedShops({
       {results.total ? (
         <ol className="mt-6 grid gap-4 md:grid-cols-2">
           {results.shops.map((shop, i) => (
-            <ShopCard key={shop.id} shop={shop} position={i + 1} websiteFrom="list" />
+            <ShopCard key={shop.id} shop={shop} position={i + 1} websiteFrom="list" unit={unit} />
           ))}
         </ol>
       ) : empty ? (

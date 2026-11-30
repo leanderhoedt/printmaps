@@ -12,6 +12,7 @@ import {
   filterIds,
   isSearchText,
   MAX_PLACE,
+  MAX_RADIUS_KM,
   MAX_TEXT,
   NO_FACETS,
   readSearch,
@@ -34,7 +35,8 @@ import {
  *   q         the Explore box's text (tickets 12 and 19): at most MAX_TEXT characters; a place it names is the place,
  *             a specialty it names is that filter, the rest a shop name or alias (at least two letters or digits)
  *   match     "name": q is a shop name only, as typed
- *   radiusKm  1–60, or "all"; with a place only; default DEFAULT_SCOPE, as on Explore (D-045)
+ *   radiusKm  1–60, or "all"; with a place only; default DEFAULT_SCOPE (D-045), in km everywhere: Explore's miles
+ *             (ticket 12) are display only
  *   sort      relevance (default) · distance (needs a place) · name
  *   bbox      west,south,east,north in plain decimal degrees, longitude first; at most 25 square degrees
  *   pageSize  1–PAGE_SIZE, default PAGE_SIZE
@@ -43,7 +45,6 @@ import {
  */
 /** `suggestions`: place slugs, most populous first; `labels`: where each is ("Paris, Texas, United States"). */
 export type ApiIssue = { param: string; message: string; suggestions?: string[]; labels?: string[] }
-const MAX_RADIUS_KM = 60
 const API_HELP: Record<string, string> = {
   place: `place takes a place name, postal code or slug of at most ${MAX_PLACE} characters.`,
   q: `q takes a shop name or alias of at most ${MAX_TEXT} characters, with at least two letters or digits.`,

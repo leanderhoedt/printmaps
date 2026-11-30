@@ -2,6 +2,7 @@ import { ArrowRightIcon, ExternalLinkIcon } from "lucide-react"
 import Link from "next/link"
 
 import { Missing } from "@/components/shop/missing"
+import { formatDistance, type Unit } from "@/lib/discovery/query"
 import type { ShopResult } from "@/lib/discovery/search"
 import { safeExternalUrl } from "@/lib/external-link"
 import { messages } from "@/lib/messages"
@@ -19,16 +20,16 @@ import { cn } from "@/lib/utils"
  */
 const m = messages.explore
 
-const km = (value: number) =>
-  new Intl.NumberFormat("en", { maximumFractionDigits: value < 10 ? 1 : 0 }).format(value)
-
 export function ShopCard({
   shop,
   position,
   websiteFrom = "card",
+  unit = "km",
 }: {
   shop: ShopResult
   position: number
+  /** The unit its distance reads in (ticket 12): the search's anchor's; the distance itself stays the ranking one. */
+  unit?: Unit
   /** Where a click on the website counts (ticket 44): an Explore card, or a place or capability list. */
   websiteFrom?: "card" | "list"
 }) {
@@ -63,7 +64,10 @@ export function ShopCard({
         ) : null}
         {shop.distanceKm !== null ? (
           <p className="mt-1 font-mono text-(length:--fs-label) font-medium tracking-wide t-num text-muted-foreground">
-            {(approximate ? m.approxDistance : m.distance).replace("{km}", km(shop.distanceKm))}
+            {(approximate ? m.approxDistance : m.distance).replace(
+              "{distance}",
+              formatDistance(shop.distanceKm, unit),
+            )}
           </p>
         ) : null}
         {shop.capabilities.length ? (

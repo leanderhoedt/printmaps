@@ -75,6 +75,25 @@ export const placeLabel = (place: Place) => `${place.name_en}, ${placeWhere(plac
 export const placeTitle = (place: Place, shared: boolean) =>
   shared ? placeLabel(place) : place.name_en
 
+/**
+ * A profile's address line as its country writes it (`countries.address_format`, ADR-0012 §6): "Ghent, 9000 ·
+ * Belgium", "Portland, Oregon 97201 · United States". A region or postal code the listing has not goes with the space
+ * before it, or else the separator after it ("Ghent, Belgium"). No street address is stored.
+ */
+export function addressLine(
+  format: string,
+  parts: { place: string; region: string | null; postal: string | null; country: string },
+) {
+  let line = format
+  for (const key of ["region", "postal"] as const)
+    if (!parts[key])
+      line = line.replace(new RegExp(`(?<![,·]) \\{${key}\\}|\\{${key}\\}(, | · | )`), "")
+  return line.replace(
+    /\{(place|region|postal|country)\}/g,
+    (_, key: keyof typeof parts) => parts[key] ?? "",
+  )
+}
+
 /** A slug's label, or the slug itself for a place the answers did not name (so a list of labels keeps its length). */
 export const labelOf = (slug: string, places: Pick<Places, "place">) => {
   const place = places.place(slug)

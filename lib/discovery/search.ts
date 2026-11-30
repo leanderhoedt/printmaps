@@ -8,7 +8,15 @@ import { CLIENT_TYPE } from "@/lib/client-types"
 import type { Enum } from "@/lib/db/types"
 import { toShopCapability, type CapabilityRow, type ShopCapability } from "@/lib/shops/profile"
 
-import { orderOf, SCOPES, type Cursor, type Scope, type Search } from "./query"
+import {
+  orderOf,
+  scopesFor,
+  stepKm,
+  type Cursor,
+  type Scope,
+  type Search,
+  type Unit,
+} from "./query"
 
 // The Explore search (ticket 08, TEST-SEAMS S1), shared by the list, the map and /api/shops (ticket 15). The order and
 // the pages come from the database's `search_shops` (ADR-0005: ranking distance, then normalised name, then id; a page
@@ -83,23 +91,25 @@ const searchArgs = (search: Search) => [
 ]
 
 /**
- * How many shops each scope reaches from a place (ticket 89, D-045), under the search's filters (ticket 13), so
- * Explore can offer the next step that adds some.
+ * How many shops each scope of the search's unit reaches from a place (ticket 89, D-045; ticket 12), under the search's
+ * filters (ticket 13), so Explore can offer the next step that adds some.
  * Not cached, for the same reason as the search.
  */
 export async function scopeSteps(
   place: string,
   search: Search,
+  unit: Unit = "km",
 ): Promise<{ scope: Scope; total: number }[]> {
-  const km = (s: Scope) => (s === "all" ? null : s)
+  const steps = scopesFor(unit)
+  const km = (s: Scope) => stepKm(s, unit)
   try {
     const { rows } = await publicDb().query<{ km: number | null; shops: number }>(
       `select km, shops from public.search_scope_counts(place_slug => $1, steps_km => $2::integer[],
          processes => $3, products => $4, finishings => $5, regions => $6, in_house => $7, query_text => $8,
          client_types => $9)`,
-      [place, SCOPES.map(km), ...searchArgs(search)],
+      [place, steps.map(km), ...searchArgs(search)],
     )
-    return SCOPES.map((s) => ({
+    return steps.map((s) => ({
       scope: s,
       total: Number(rows.find((r) => r.km === km(s))?.shops ?? 0),
     }))

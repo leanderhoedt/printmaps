@@ -39,7 +39,7 @@ import { claimSignal, evidenceLog, reviewSignal } from "@/lib/shops/signals"
 import { siteUrl } from "@/lib/site-url"
 import { band, cardTitle, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
-import { placePath } from "@/lib/places"
+import { addressLine, placePath } from "@/lib/places"
 
 // Ticket 09 (FR-014, FR-015, FR-029, FR-042; spec §6; COMPONENT-STATES §4; COPY §6, §7; D-025 profile design): what a
 // visitor needs to judge a shop truthfully. Everything comes from the published projections; a missing value is said
@@ -115,9 +115,13 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
   const review = reviewSignal(shop.capabilities)
   const log = evidenceLog(shop)
   const shared = sharePayload(shop, sheet, new URL(`/shops/${shop.slug}`, siteUrl()).href)
-  const where = [shop.place, [shop.postalCode, country(shop.country)].filter(Boolean).join(" · ")]
-    .filter(Boolean)
-    .join(", ")
+  // Ticket 12 (ADR-0012 §6): as the country writes it, the region where it needs one; no street is stored.
+  const where = addressLine(shop.addressFormat, {
+    place: shop.place,
+    region: shop.region,
+    postal: shop.postalCode,
+    country: country(shop.country),
+  })
 
   return (
     <main id="main" className="page-container flex-1 py-10 md:py-14">
