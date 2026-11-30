@@ -11,8 +11,7 @@ import { userInfo } from "node:os"
 import { fileURLToPath } from "node:url"
 import postgres from "postgres"
 
-import { isLocal } from "../lib/demo-mode.ts"
-import { seedTarget } from "./db.ts"
+import { isLocal, targetHost } from "../lib/demo-mode.ts"
 
 export const PUBLICATIONS = ["closed", "test", "public"] as const
 export type Publication = (typeof PUBLICATIONS)[number]
@@ -24,8 +23,15 @@ export function publicationTarget(url: string, value: Publication, testOn: strin
     throw new Error(`Unknown publication "${value}": use closed, test or public.`)
   if (testOn !== undefined && value !== "test")
     throw new Error("Refusing: --test-on goes only with test.")
-  if (value === "test" && (testOn !== undefined || !isLocal(url)))
-    seedTarget(url, testOn, "--test-on")
+  if (value !== "test" || (testOn === undefined && isLocal(url))) return
+  // As `pnpm db:seed --fixtures-on` (scripts/db.ts seedTarget): the caller names the URL's own single host.
+  const host = targetHost(url)
+  if (!host)
+    throw new Error("Refusing: the URL has no single host (a host parameter would redirect it).")
+  if (testOn !== host)
+    throw new Error(
+      `Refusing: test is only for a local or a named non-production database: pass --test-on ${host} to set it there, never for production.`,
+    )
 }
 
 /** Sets a country's publication in one transaction, with the operator's name on its audit event. */

@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { searchShops } from "../../lib/discovery/search"
 import { changeStatus, setPrecision, staffListings, type Actor } from "../../lib/listings"
+import { publishedSlugs } from "../../lib/shops/sitemap"
 import { STAGING_TEST_SOURCE } from "../../lib/staging-test"
 import { setPublication } from "../../scripts/countries"
 import { testDb } from "../support/db"
@@ -344,12 +345,19 @@ describe("publication authorization by country (ADR-0012 §2)", () => {
         )
       ).map((r) => [r.id, r.s]),
     )
-  const publicXt = async () =>
-    (
-      await db.asPublic<{ id: string }>(
-        "select id from public.public_shops where country = 'XT' order by id",
-      )
-    ).map((r) => r.id)
+  // What the public sees of XT: the published projection, and the same listings in the API's search (search_shops)
+  // and the sitemap (FR-003, FR-042, FR-046: counts and lists come from published listings only).
+  const publicXt = async () => {
+    const shown = await db.asPublic<{ id: string; slug: string }>(
+      "select id, slug from public.public_shops where country = 'XT' order by id",
+    )
+    const ids = shown.map((r) => r.id)
+    expect((await searched("ghent")).filter((id) => id.startsWith("f0000000-")).sort()).toEqual(ids)
+    expect((await publishedSlugs()).filter((slug) => slug.startsWith("tap-xt-")).sort()).toEqual(
+      shown.map((r) => r.slug).sort(),
+    )
+    return ids
+  }
   const publish = (shop: string, seen: "draft" | "suppressed" = "draft") =>
     changeStatus(app, editor, shop, seen, REASON)
   const suppress = (shop: string) => changeStatus(app, editor, shop, "published", REASON)

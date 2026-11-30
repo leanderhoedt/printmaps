@@ -1,7 +1,7 @@
 # 01: Country rules decide postal checks, border checks and publication
 
 **Wave:** 0 · International foundation · **Size:** M
-**Status:** ready-for-agent
+**Status:** in-progress (lane `geo-01-country-rules`, not landed)
 **Blocked by:** none. Coordinate with 02 (Workstream A, D-084 §16): both add migrations and touch place queries; agree
 the migration numbers and the order before either starts.
 **Sources:** ADR-0012 §2, §4, §5, §6 · D-084 §2, §4, §6 · spec §0.3, FR-003, FR-054.3 (v1.4) · ADR-0008 (allowlist) ·
@@ -38,25 +38,25 @@ warning, one 6 km out (Roosendaal) is refused.
 - **Out:** other countries' rows (04, then each wave); phones (06); units and address lines (12); place lookup (02).
 
 ## Acceptance criteria
-- [ ] No migration sets `publication`; a freshly migrated database publishes nothing until an operator sets it (test).
-- [ ] `closed`, `test` and `public` behave as in the demo for demo listings, listings on staging-test or fixture places,
+- [x] No migration sets `publication`; a freshly migrated database publishes nothing until an operator sets it (test).
+- [x] `closed`, `test` and `public` behave as in the demo for demo listings, listings on staging-test or fixture places,
       and genuine listings (`tests/integration/listings.test.ts`).
-- [ ] Changing `publication` publishes no draft and writes an audit event; lowering it while the country has published
+- [x] Changing `publication` publishes no draft and writes an audit event; lowering it while the country has published
       listings is refused.
-- [ ] BE `9000`, NL `3011ab` (stored `3011 AB`) and LU `1009` are accepted and refused exactly as today;
+- [x] BE `9000`, NL `3011ab` (stored `3011 AB`) and LU `1009` are accepted and refused exactly as today;
       `tests/integration/gazetteer.test.ts` passes unchanged.
-- [ ] `review`: a valid format the gazetteer does not confirm is accepted and the editor sees a warning (import preview,
+- [x] `review`: a valid format the gazetteer does not confirm is accepted and the editor sees a warning (import preview,
       nomination approval, correction review); `format` checks the format only; `none` refuses any code, naming the
       country; a clearly invalid format is refused under every rule.
-- [ ] A point outside its country's polygon but within the tolerance is accepted only with a review warning; beyond it,
+- [x] A point outside its country's polygon but within the tolerance is accepted only with a review warning; beyond it,
       refused; swapped coordinates are detected as today.
-- [ ] Public counts, the landing, the API and the sitemap still count published listings only (regression tests).
-- [ ] The operator command refuses `test` for a non-local target without `--test-on` naming that host, and refuses
+- [x] Public counts, the landing, the API and the sitemap still count published listings only (regression tests).
+- [x] The operator command refuses `test` for a non-local target without `--test-on` naming that host, and refuses
       `--test-on` for any other host (unit tests, as `seedTarget`'s).
-- [ ] `pnpm data:guard` fails for a `test` value outside local and the named host, and for a demo shop or any shop on a
+- [x] `pnpm data:guard` fails for a `test` value outside local and the named host, and for a demo shop or any shop on a
       staging-test or fixture place in a hosted database (tests).
-- [ ] pgTAP: the allowlist and the role checks above.
-- [ ] Rollback note, dry-run in a rolled-back transaction.
+- [x] pgTAP: the allowlist and the role checks above.
+- [x] Rollback note, dry-run in a rolled-back transaction.
 
 ## Verification
 - `pnpm test:integration` (gazetteer, listings, imports, nominations, reports), `pnpm test:db`.
@@ -74,3 +74,47 @@ warning, one 6 km out (Roosendaal) is refused.
   publication); `ready-for-agent` by the owner's §5. Corrected the same day: synthetic shops never exist in the
   production database (owner §2), so `test` is for non-production databases only and the hosted "BE to `test`" step is
   gone.
+- **2026-11-30 (Claude, lane `geo-01-country-rules`, not landed; `/code-review` not run yet):** implemented test-first.
+  - **Schema:** `db/migrations/0049_country_rules.sql` (after 0048 of the `serves-the-trade-filter` lane). `countries`
+    (enums `postal_check`, `publication`, `distance_unit`), rows BE, NL, LU with today's postal behaviour and no
+    publication value (every row starts `closed`; a trigger refuses inserting another); `places.country` and
+    `coverage_areas.country` reference it. `shop_place_check(place, postal_code, location)` is the one function the
+    shop trigger, the import preview (`import_check`, which gains `postal_problem` and `warnings`) and the correction
+    review (`correction_warnings`, staff only) read; `check_shop_place` keeps every BE/NL/LU message. The publish and
+    restore gate wraps 0042's `change_listing_status` (renamed `_0042`); outcome `publication`, audited as
+    `listing.publication_held`. A publication change takes the privacy gate's advisory lock, so it and a publication
+    are decided one after the other. Rollback: `docs/review/evidence/geo-01-country-rules/rollback.sql`, dry-run on a
+    local scratch database inside `begin … rollback` (countries gone, 0042's function back with its owner and grant,
+    0034's import_check back, an NL code stored `3011 AB` by 0001's trigger again; the database unchanged afterwards).
+  - **Operator command:** `pnpm countries list|publication <code> <closed|test|public> [--test-on <host>]`
+    (`scripts/countries.ts`, atlas_operator, `ROLES_ACTOR` as actor). `pnpm db:reset` sets BE, NL and LU to `test`
+    (local only). `pnpm data:guard` gains `--test-on <host>`.
+  - **Evidence per criterion:** no migration sets publication and a fresh database is all `closed`
+    (`tests/integration/country-rules.test.ts` "publication after migrations alone", which migrates a scratch database;
+    `tests/unit/country-publication.test.ts` scans every migration). `closed`/`test`/`public` for demo, fixture-place,
+    staging-test-place and genuine listings, a change publishing no draft, its audit event and date, lowering refused
+    while listings are published, restores checked, and the projection, the API's `search_shops` and the sitemap
+    listing exactly the published ones (`tests/integration/listings.test.ts` "publication authorization by country").
+    BE/NL/LU unchanged (`tests/integration/gazetteer.test.ts`, unchanged, passes; LU `1009`/`L-1009` in
+    country-rules). `review`, `format`, `none` and the editor's warnings in the import preview and the correction
+    review (country-rules, fixture countries XR, XF, XN). A nomination carries no postal code and no point, so it has
+    no warning to show. Border: Wattrelos accepted with `near_border` in the import preview, Roosendaal refused,
+    swapped detected (gazetteer, country-rules). Operator target checks (unit test). Data guard: `test` outside local
+    and the named host, any shop on synthetic data in a hosted database (unit test; queries in country-rules).
+    pgTAP: `db/tests/public_access.test.sql` allowlists, `db/tests/countries.test.sql` (RLS, only the operator updates
+    `publication` and nothing else, no other role writes, created closed, change dated and audited).
+  - **Measured:** `shop_place_check` over 5,000 rows with points near Ghent: 264 ms locally (the app's statement limit
+    is 2 s).
+  - **Docs:** `docs/GAZETTEER.md` (country rules; border tolerance review: 2 km kept, now never silent),
+    `docs/operations/RUNBOOK.md` "Country publication", `docs/operations/STAGING-CONFIG.md` §7 (no hosted test shops),
+    `docs/ROLES.md`, `GLOSSARY.md` (country rules, readiness, publication authorization, coverage, synthetic listing),
+    `docs/review/TEST-SEAMS.md` S10.
+  - **Checks (2026-11-30):** `pnpm check` exit 0 (unit 505); `pnpm test:integration` on a scratch copy of the local
+    stack: 46 of 48 files pass; `claim-documents` needs the ClamAV container, which is unhealthy locally (not this
+    change), and `discovery`'s statement-timeout test failed once under the parallel e2e load and passes alone (52/52);
+    `pnpm test:db` exit 0 (9 files, 81 tests); `pnpm data:guard` exit 0 (local demo), and with `DEMO_MODE=false` exit 1
+    on the local demo data only, as before; `pnpm test:e2e` (the publishing, imports, report, nomination, removal and
+    admin specs and what they pulled in): 1,712 passed, 4 failed, all outside this change (see the lane report).
+  - **Before landing:** two-axis `/code-review`; STATUS and LANE-LOG (D-021). On a hosted database, `pnpm data:guard`
+    now fails for any shop on the staging-test places (STAGING-CONFIG §7 used to enter some through the staff flows):
+    they are removed or the branch reset before the guard passes.
