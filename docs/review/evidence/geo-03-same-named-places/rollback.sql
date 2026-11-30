@@ -8,6 +8,7 @@
 -- (spec §6); leaving them in place, unread, is the alternative.
 begin;
 drop function public.lookup_places(text[], text[], text, text);
+drop function public.place_within(text[], text, text, text, text);
 create function public.lookup_places(inputs text[], prefix_inputs text[] default '{}', country_code text default null)
 returns table (input text, id uuid, slug text, country text, name_en text, match text)
 language sql stable set search_path = '' set jit = off as $$
@@ -266,6 +267,7 @@ alter table public.place_names drop column population;
 
 drop trigger places_postal_codes_rule on public.places;
 drop function public.check_place_postal_codes();
+drop function public.postal_fits(text, public.countries);
 drop index public.places_country_region;
 alter table public.places
   drop constraint places_postal_codes_format,

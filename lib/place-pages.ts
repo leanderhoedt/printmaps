@@ -5,7 +5,7 @@ import { join } from "node:path"
 
 import { publicDb } from "@/lib/db/pool"
 import { placeIndexable, placeIntro } from "@/lib/place-intros"
-import { placePath, placeWhere } from "@/lib/places"
+import { placePath, placeTitle, placeWhere } from "@/lib/places"
 
 /**
  * The place a /places/<country>/<city> path names (ticket 40, FR-039, FR-054): by its canonical slug (the English
@@ -14,7 +14,7 @@ import { placePath, placeWhere } from "@/lib/places"
 export type PlaceMatch = {
   slug: string
   country: string
-  /** Its English name, with its region (or country) when another place has that name: "Paris, Texas" (ticket 03). */
+  /** Its English name, or its label when another place has that name: "Paris, Texas, United States" (ticket 03). */
   name: string
   /** Its region and country ("Texas, United States"): what tells same-named places apart (ticket 03). */
   where: string
@@ -28,7 +28,9 @@ export async function findPlacePage(country: string, city: string): Promise<Plac
   const name = decodeName(city)
   const { rows } = await publicDb().query<{
     input: string
+    id: string
     slug: string
+    country: string
     name_en: string
     region: string | null
     country_name: string
@@ -36,7 +38,7 @@ export async function findPlacePage(country: string, city: string): Promise<Plac
     shared: boolean
   }>(
     // `shared`: another place has this English name among its names (place_names, by its key).
-    `select l.input, l.slug, l.name_en, l.region, l.country_name, l.match,
+    `select l.input, l.id, l.slug, l.country, l.name_en, l.region, l.country_name, l.match,
             (select count(*) > 1 from public.place_names n where n.key = public.place_key(l.name_en)) as shared
      from public.lookup_places($1, country_code => $2) l`,
     [[city, name], code.toUpperCase()],
@@ -51,9 +53,7 @@ export async function findPlacePage(country: string, city: string): Promise<Plac
     ? {
         slug: place.slug,
         country: code,
-        name: place.shared
-          ? `${place.name_en}, ${place.region ?? place.country_name}`
-          : place.name_en,
+        name: placeTitle(place, place.shared),
         where: placeWhere(place),
         canonical: Boolean(exact) && code === country,
       }

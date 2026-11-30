@@ -34,7 +34,8 @@ export type PlaceAnswer = {
  */
 export type Places = {
   answer: (input: string) => PlaceAnswer
-  exact: (input: string) => Pick<PlaceAnswer, "slug" | "exact" | "postal">
+  /** `country`: read a postal code with that country's places first (else the search's country's). */
+  exact: (input: string, country?: string) => Pick<PlaceAnswer, "slug" | "exact" | "postal">
   place: (slug: string) => Place | undefined
   country?: string
   view?: (box: readonly [number, number, number, number]) => void
@@ -67,6 +68,10 @@ export const placeWhere = (place: Pick<Place, "region" | "country_name">) =>
 /** A place as suggestions name it (ADR-0012 §6): "Paris, Texas, United States". Resolution reads it back. */
 export const placeLabel = (place: Place) => `${place.name_en}, ${placeWhere(place)}`
 
+/** A place page's name: its label when another place has its name (`shared`), so the two pages' titles differ. */
+export const placeTitle = (place: Place, shared: boolean) =>
+  shared ? placeLabel(place) : place.name_en
+
 /** A slug's label, or the slug itself for a place the answers did not name (so a list of labels keeps its length). */
 export const labelOf = (slug: string, places: Pick<Places, "place">) => {
   const place = places.place(slug)
@@ -91,27 +96,33 @@ export const normalize = (text: string) =>
  * postal code's places in the search's `country` come first: if it has any, only those (`1000` on a view of Belgium is
  * Brussels, not Sofia). A name keeps all of its places: population orders them, it never picks one.
  */
-function named(input: string, places: Places, country: string | undefined): readonly string[] {
-  const { exact, postal } = places.exact(input)
-  if (!postal || !country || !exact.length) return exact
-  const local = exact.filter((s) => places.place(s)?.country === country)
-  // The lookup put the view's country (`places.country`) first, so a full answer cuts only another country's places
-  // (a place read beside the code): ask for that country's own.
-  if (local.length || exact.length < ANSWER_CAP || country === places.country)
-    return local.length ? local : exact
-  const own = places.exact(`${input}, ${country}`).exact
-  return own.length ? own : exact
+function named(
+  input: string,
+  places: Places,
+  country: string | null | undefined,
+): readonly string[] {
+  const answer = places.exact(input)
+  if (!answer.postal || !country) return answer.exact
+  const inCountry = (slugs: readonly string[]) =>
+    slugs.filter((s) => places.place(s)?.country === country)
+  const local = inCountry(answer.exact)
+  // The lookup put the search's own country (`places.country`) first, so a full answer leaves out only another
+  // country's places (a place read beside the code): read the code again with that country first.
+  if (local.length || answer.exact.length < ANSWER_CAP || country === places.country)
+    return local.length ? local : answer.exact
+  const own = inCountry(places.exact(input, country).exact)
+  return own.length ? own : answer.exact
 }
 
 /**
  * Resolves user input to one place, or to suggestions. A name, alias or postal code (`9000`, NL `3011 AB`) that fits
  * exactly one place matches it. Input that fits several places, or only the start of names, returns suggestions and
- * never a match. `country`: the search's (ADR-0012 §6), for a postal code.
+ * never a match. `country`: the search's (ADR-0012 §6), for a postal code; null for none.
  */
 export function resolvePlace(
   input: string,
   places: Places,
-  country = places.country,
+  country: string | null | undefined = places.country,
 ): { place?: string; suggestions: string[] } {
   const fits = named(input, places, country)
   if (fits.length === 1) return { place: fits[0], suggestions: [] }
@@ -122,7 +133,7 @@ export function resolvePlace(
 export function findPlace(
   input: string,
   places: Places,
-  country = places.country,
+  country: string | null | undefined = places.country,
 ): { place?: string; suggestions: string[] } {
   return places.answer(input).slug
     ? { place: input, suggestions: [] }
@@ -136,7 +147,7 @@ export function findPlace(
 export function exactPlaces(
   input: string,
   places: Places,
-  country = places.country,
+  country: string | null | undefined = places.country,
 ): readonly string[] {
   return places.exact(input).slug ? [input] : named(input, places, country)
 }

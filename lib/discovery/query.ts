@@ -276,20 +276,11 @@ const JOINING = new Set([
  * text, as typed, unless it only joins the parts ("in", "à"); without any place or specialty, the places the whole text
  * could mean are suggested (ticket 12). Spaces collapse. Text over MAX_TEXT is not read (it is refused anyway).
  */
-export function readSearch(
-  input: string,
-  places: Places,
-  facets: FacetOptions,
-): {
-  place?: string
-  terms: Partial<Record<Facet, string[]>>
-  text?: string
-  suggestions: string[]
-} {
+export function readSearch(input: string, places: Places, facets: FacetOptions): TextRead {
   const clean = collapse(input)
   if (clean.length > MAX_TEXT) return { text: clean, terms: {}, suggestions: [] }
   const words = clean.split(" ").filter(Boolean)
-  const termNames = new Map<string, { facet: Facet; id: string; group?: true }>()
+  const termNames = new Map<string, TermName>()
   for (const facet of FACETS)
     for (const option of facets[facet]) {
       for (const member of option.members)
@@ -301,74 +292,87 @@ export function readSearch(
         ...(isGroup(option) && { group: true as const }),
       })
     }
-  // Left to right, a postal code read in `country`, and after a place in the place's country.
-  const pass = (country: string | undefined) => {
-    let place: string | undefined
-    const terms: Partial<Record<Facet, string[]>> = {}
-    const parts: { word?: string }[] = [] // in order: a read run (no word), or a word left over
-    const suggestions: string[] = []
-    for (let i = 0; i < words.length;) {
-      let taken = 0
-      for (let n = Math.min(LONGEST_NAME, words.length - i); n >= 1 && !taken; n--) {
-        const phrase = words.slice(i, i + n).join(" ")
-        const key = normalize(phrase)
-        if (!key) continue
-        const labelled = termNames.get(key)
-        // A group's label right after a word not read ("kiss cutting" while kiss cutting is not offered) names a method
-        // of the group, not the group: it stays name text, so the group never stands in for a specific method (D-062).
-        const term = labelled?.group && parts.at(-1)?.word !== undefined ? undefined : labelled
-        // After a place, a postal code is read in its country ("Brussels 1000", ADR-0012 §6).
-        const named = exactPlaces(
-          phrase,
-          places,
-          (place && places.place(place)?.country) || country,
-        )
-        // The place again, by another name or its postal code ("Ghent 9000"), says nothing new.
-        if (place && !term && named.length === 1 && named[0] === place) {
-          taken = n
-          continue
-        }
-        const found = place ? [] : named
-        if (found.length > 1 || (term && found.length)) {
-          suggestions.push(...found)
-          continue
-        }
-        if (term) {
-          const chosen = (terms[term.facet] ??= [])
-          if (!chosen.includes(term.id)) chosen.push(term.id)
-        } else if (found[0]) place = found[0]
-        else continue
+  // A place the text names wins (ADR-0012 §6: the searched place, else the country of the map view's centre): read in
+  // no country first, then again in the place's country, which reads its postal codes in either order ("1000
+  // Brussels", "Brussels 1000"); the second reading counts when it finds the same place. Text that names no place
+  // reads its codes in the view's country.
+  const read = (country: string | null) => readRuns(words, termNames, places, country)
+  const anywhere = read(null)
+  const own = anywhere.place && places.place(anywhere.place)?.country
+  if (!own) return places.country ? read(places.country) : anywhere
+  const again = read(own)
+  return again.place === anywhere.place ? again : anywhere
+}
+
+type TermName = { facet: Facet; id: string; group?: true }
+type TextRead = {
+  place?: string
+  terms: Partial<Record<Facet, string[]>>
+  text?: string
+  suggestions: string[]
+}
+
+/** One reading of the words, left to right: a postal code in `country`, and after a place in the place's country. */
+function readRuns(
+  words: string[],
+  termNames: Map<string, TermName>,
+  places: Places,
+  country: string | null,
+): TextRead {
+  let place: string | undefined
+  const terms: Partial<Record<Facet, string[]>> = {}
+  const parts: { word?: string }[] = [] // in order: a read run (no word), or a word left over
+  const suggestions: string[] = []
+  for (let i = 0; i < words.length;) {
+    let taken = 0
+    for (let n = Math.min(LONGEST_NAME, words.length - i); n >= 1 && !taken; n--) {
+      const phrase = words.slice(i, i + n).join(" ")
+      const key = normalize(phrase)
+      if (!key) continue
+      const labelled = termNames.get(key)
+      // A group's label right after a word not read ("kiss cutting" while kiss cutting is not offered) names a method
+      // of the group, not the group: it stays name text, so the group never stands in for a specific method (D-062).
+      const term = labelled?.group && parts.at(-1)?.word !== undefined ? undefined : labelled
+      // After a place, a postal code is read in its country ("Brussels 1000", ADR-0012 §6).
+      const named = exactPlaces(phrase, places, (place && places.place(place)?.country) || country)
+      // The place again, by another name or its postal code ("Ghent 9000"), says nothing new.
+      if (place && !term && named.length === 1 && named[0] === place) {
         taken = n
+        continue
       }
-      if (taken) {
-        parts.push({})
-        i += taken
-      } else parts.push({ word: words[i++]! })
+      const found = place ? [] : named
+      if (found.length > 1 || (term && found.length)) {
+        suggestions.push(...found)
+        continue
+      }
+      if (term) {
+        const chosen = (terms[term.facet] ??= [])
+        if (!chosen.includes(term.id)) chosen.push(term.id)
+      } else if (found[0]) place = found[0]
+      else continue
+      taken = n
     }
-    const read = Boolean(place) || Object.keys(terms).length > 0
-    // Beside a read run, a joining word is no part of a name ("Riso in Gent" searches "Riso"); nor is a leftover of them.
-    const joining = (word: string) => read && JOINING.has(normalize(word))
-    const run = (k: number) => k >= 0 && k < parts.length && parts[k]!.word === undefined
-    const rest = parts.flatMap(({ word }, k) =>
-      word === undefined || (joining(word) && (run(k - 1) || run(k + 1))) ? [] : [word],
-    )
-    const text = (rest.every(joining) ? "" : rest.join(" ")) || undefined
-    if (!read && text)
-      suggestions.push(...findPlace(text.length <= MAX_PLACE ? text : "", places).suggestions)
-    return {
-      ...(place && { place }),
-      terms,
-      ...(text && { text }),
-      suggestions: [...new Set(suggestions)],
-    }
+    if (taken) {
+      parts.push({})
+      i += taken
+    } else parts.push({ word: words[i++]! })
   }
-  // A postal code before the place ("1000 Brussels") is read again in the place's country, as one after it is: the
-  // second reading counts when it finds the same place.
-  const first = pass(places.country)
-  const own = first.place && places.place(first.place)?.country
-  if (!own || own === places.country) return first
-  const again = pass(own)
-  return again.place === first.place ? again : first
+  const read = Boolean(place) || Object.keys(terms).length > 0
+  // Beside a read run, a joining word is no part of a name ("Riso in Gent" searches "Riso"); nor is a leftover of them.
+  const joining = (word: string) => read && JOINING.has(normalize(word))
+  const run = (k: number) => k >= 0 && k < parts.length && parts[k]!.word === undefined
+  const rest = parts.flatMap(({ word }, k) =>
+    word === undefined || (joining(word) && (run(k - 1) || run(k + 1))) ? [] : [word],
+  )
+  const text = (rest.every(joining) ? "" : rest.join(" ")) || undefined
+  if (!read && text)
+    suggestions.push(...findPlace(text.length <= MAX_PLACE ? text : "", places).suggestions)
+  return {
+    ...(place && { place }),
+    terms,
+    ...(text && { text }),
+    suggestions: [...new Set(suggestions)],
+  }
 }
 
 /** Reads a query from URL parameters. Never throws: anything it cannot use is dropped and reported. */

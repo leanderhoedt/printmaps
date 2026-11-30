@@ -89,8 +89,9 @@ readiness, actual demand and legal approval. No expensive global data project co
      `address_format`, `publication` and `publication_set_on` (§2). RLS on; `atlas_public` reads it (pgTAP allowlist).
      `places.country` and `coverage_areas.country` reference it (ticket 01, migration 0049): a country's row comes
      before its places and its polygon.
-   - `places` gains `official_names jsonb` (language → official name), `population`, and `source_ref` (unique per source,
-     so reloads upsert by it). `places_official_name` counts `official_names`; `places_postal_codes_format` (four digits)
+   - `places` gains `official_names jsonb` (language → official name), `population`, `source_ref` (unique per source,
+     so reloads upsert by it) and `region_code` (the source's region code, "OR"; added by ticket 03's review so
+     "Portland, OR" reads as a label). `places_official_name` counts `official_names`; `places_postal_codes_format` (four digits)
      becomes a generic shape check. The old name columns stay; dropping them would be irreversible and is not decided.
    - `places.slug` stays globally unique: no URL or `?place=` link changes, and slugs stay stable across source updates. A
      new place whose English name is taken gets `<name>-<region>-<country>` (`paris-texas-us`), then the source id.

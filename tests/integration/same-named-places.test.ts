@@ -346,6 +346,43 @@ describe("postal codes by country (FR-054.2 with Belgium as the search's country
       }
   })
 
+  it("a named place's country wins over the view's, in either order, on a view of a country with the code", async () => {
+    // A synthetic country with its own coverage polygon and a place listing 1000, as Switzerland's Lausanne does.
+    await db.asAdmin(
+      `insert into public.countries (code, name_en, postal_check, postal_pattern, calling_code, address_format)
+       values ('QL', 'Lakeland', 'place', '^[0-9]{4}$', '995', '{place}, {postal} · {country}') on conflict do nothing`,
+    )
+    await db.asAdmin(
+      `insert into public.coverage_areas (country, boundary, source_id)
+       values ('QL', 'SRID=4326;POLYGON((10 10, 11 10, 11 11, 10 11, 10 10))', $1)`,
+      [FIXTURE_SOURCE],
+    )
+    const lakeland: typeof BELGIUM = [10.4, 10.4, 10.6, 10.6]
+    try {
+      await withPlacesAdded(
+        `insert into public.places (slug, country, name_en, official_names, postal_codes, municipality,
+                                    reference_point, land_area_km2, source_id)
+         values ('snp-extra-laketown', 'QL', 'Snplaketown', '{"en": "Snplaketown"}', '{1000}', 'Snplaketown',
+                 'SRID=4326;POINT(10.5 10.5)', 1, $1)`,
+        [FIXTURE_SOURCE],
+        async () => {
+          for (const q of ["1000 Brussels", "Brussels 1000"]) {
+            const parsed = await read((places) => parseQuery({ q }, places, NO_FACETS), lakeland)
+            expect(parsed.query, q).toEqual({ place: "brussels" })
+          }
+          const bare = await read(
+            (places) => parseQuery({ q: "1000" }, places, NO_FACETS),
+            lakeland,
+          )
+          expect(bare.query).toEqual({ place: "snp-extra-laketown" }) // no place named: the view's country
+        },
+      )
+    } finally {
+      await db.asAdmin("delete from public.coverage_areas where country = 'QL'")
+      await db.asAdmin("delete from public.countries where code = 'QL'")
+    }
+  })
+
   it("never resolves a code that fits no country's rule: 9000AB is no Belgian code (a reviewed correction)", async () => {
     // Ticket 02 read any four digits and two letters by their digits, so "9000 AB" found Ghent; the write path never
     // accepted it (check_shop_place refuses "9000 AB" for a Ghent shop, tests/integration/gazetteer.test.ts). Each
@@ -534,10 +571,12 @@ describe("stable URLs across source updates (ADR-0012 §5)", () => {
 describe("place pages say where the place is", () => {
   it("names the region and the country, and a same-named place's title names its region", async () => {
     expect(await findPlacePage("us", "snp-paris-texas-us")).toMatchObject({
-      name: "Paris, Texas",
+      name: "Paris, Texas, United States",
       where: "Texas, United States",
     })
-    expect(await findPlacePage("fr", "snp-paris")).toMatchObject({ name: "Paris, Île-de-France" })
+    expect(await findPlacePage("fr", "snp-paris")).toMatchObject({
+      name: "Paris, Île-de-France, France",
+    })
     expect(await findPlacePage("be", "ghent")).toMatchObject({
       name: "Ghent", // one place has the name: the title as before
       where: "Flemish Region, Belgium",

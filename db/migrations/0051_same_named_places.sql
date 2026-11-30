@@ -7,9 +7,10 @@
 --   the region, "OR" for Oregon: ticket 04 fills it from GeoNames' admin1 codes). `places_official_name` counts
 --   official_names too; `places_postal_codes_format` takes any country's code as stored (upper-case letters and
 --   digits, hyphen-separated runs) instead of four digits, and the trigger `places_postal_codes_rule` checks each code
---   against its country's rule (owner §6: a clearly invalid format is refused): under `none` no code; else the whole
---   code fits `postal_pattern`, or, with a `postal_key`, the code is exactly its key part (NL `3011`). Every new column
---   is nullable or defaulted: no existing row changes, and every existing code is checked here.
+--   against its country's rule, `postal_fits` (owner §6: a clearly invalid format is refused): under `none` no code;
+--   else the whole code fits `postal_pattern`, or, with a `postal_key`, the code is exactly its key part (NL `3011`). A
+--   writer that cannot read the place's countries row is refused. Every new column is nullable or defaulted: no
+--   existing row changes, and every existing code is checked here.
 -- * `place_keys` reads official_names, and the keys of every place are rebuilt here. `place_names` carries the place's
 --   population beside its slug, in its primary key's include, so a short prefix's most populous places still come
 --   from the index alone; `place_names_sync` keeps it.
@@ -23,8 +24,8 @@
 --     the map view's centre, lib/gazetteer.ts), then by population.
 --   - Text like a label, "Paris, Texas", "Portland, OR" or "Paris, United States": when the whole text names no place,
 --     the name (or postal code) before the first comma, among the places whose region, region code, country code or
---     country name equals each part after it. Read by name and filtered in the database, so a place outside the
---     name's 20 most populous is found too.
+--     country name equals each part after it (`place_within`). Read by name and filtered in the database, so a place
+--     outside the name's 20 most populous is found too.
 -- * `place_regions()` reads the distinct (country, region) pairs by the new index `places_country_region`, one probe
 --   per pair (a loose index scan), with the country's name: the region filter's values, scoped by country, without
 --   reading every place (lib/discovery/facets.ts read `select distinct region from places`).
@@ -38,16 +39,16 @@
 --   geography helper runs as its own owner, `geo_reader` (NOLOGIN, no BYPASSRLS), which reads coverage_areas'
 --   country and boundary and nothing else, as 0032's place_point runs as ranking_reader
 --   (docs/review/ADR-0007-SECURITY-REVIEW.md, addendum of 2026-11-30). A GiST index serves it.
--- * atlas_public executes `country_at`, `place_regions()` and the new `lookup_places`.
+-- * atlas_public executes `country_at`, `place_regions()`, `place_within` and the new `lookup_places`.
 --
 -- Rollback, in a new migration (docs/review/evidence/geo-03-same-named-places/rollback.sql, dry-run in a rolled-back
 -- transaction): the app first goes back to a build before this lane; then recreate 0050's lookup_places with its grant,
 -- 0048's three search functions, 0050's place_keys and place_names_sync, place_names' primary key without population
 -- and drop its column; drop place_regions, country_at (and geo_reader once no database of the cluster has 0051),
--- coverage_areas_boundary, places_country_region, the postal trigger and its function, the source_ref constraint; and
--- restore 0001's two checks (which fail while a place has a code that is not four digits or only official_names: such
--- places, loaded after this migration, go first). Dropping official_names, population, source_ref and region_code
--- loses data: the owner decides (spec §6); they can stay unread.
+-- coverage_areas_boundary, places_country_region, the postal trigger, its function and postal_fits, place_within, the
+-- source_ref constraint; and restore 0001's two checks (which fail while a place has a code that is not four digits or
+-- only official_names: such places, loaded after this migration, go first). Dropping official_names, population,
+-- source_ref and region_code loses data: the owner decides (spec §6); they can stay unread.
 
 alter table public.places
   add column official_names jsonb not null default '{}',
@@ -66,8 +67,19 @@ alter table public.places
     cardinality(postal_codes) = 0
     or array_to_string(postal_codes, ',', 'null') ~ '^[0-9A-Z]+(-[0-9A-Z]+)*(,[0-9A-Z]+(-[0-9A-Z]+)*)*$');
 
+-- Whether a place may list `code` under its country's rule: none under `none`; else the whole code fits the pattern,
+-- or, with a postal_key, the code is exactly its key part (NL 3011). The one definition the trigger and the check of
+-- existing rows below read.
+create function public.postal_fits(code text, rule public.countries) returns boolean
+language sql immutable parallel safe set search_path = '' as $$
+  select rule.postal_check <> 'none'
+     and coalesce(case when rule.postal_key is null then code ~ rule.postal_pattern
+                       else substring(code from rule.postal_key) = code end, false)
+$$;
+
 -- Each code as its country's rule stores it (shop_place_check compares a shop's code with these). Run as the writer,
--- who reads countries (ticket 04's loader role does).
+-- who reads countries and executes postal_fits (ticket 04's loader role will). A country row the writer cannot see
+-- (RLS) is refused, never skipped: the foreign key, checked as the owner, would let the codes through unchecked.
 create function public.check_place_postal_codes() returns trigger
 language plpgsql set search_path = '' as $$
 declare
@@ -76,14 +88,12 @@ declare
 begin
   select * into c from public.countries where code = new.country;
   if not found then
-    return new; -- the foreign key reports the unknown country
+    raise exception 'Places in % need its countries row, readable by the writer.', new.country
+      using errcode = 'foreign_key_violation';
   end if;
   -- A code of no country's shape is places_postal_codes_format's to refuse (constraints run after this trigger).
   select u.code into bad from unnest(new.postal_codes) as u(code)
-  where u.code ~ '^[0-9A-Z]+(-[0-9A-Z]+)*$'
-    and (c.postal_check = 'none'
-         or not coalesce(case when c.postal_key is null then u.code ~ c.postal_pattern
-                              else substring(u.code from c.postal_key) = u.code end, false))
+  where u.code ~ '^[0-9A-Z]+(-[0-9A-Z]+)*$' and not public.postal_fits(u.code, c)
   limit 1;
   if bad is not null then
     raise exception 'Postal code % does not fit % (%).', bad, c.name_en, c.code
@@ -98,15 +108,23 @@ create trigger places_postal_codes_rule before insert or update of postal_codes,
 do $$
 begin
   if exists (select from public.places p join public.countries c on c.code = p.country, unnest(p.postal_codes) u(code)
-             where c.postal_check = 'none'
-                or not coalesce(case when c.postal_key is null then u.code ~ c.postal_pattern
-                                     else substring(u.code from c.postal_key) = u.code end, false)) then
+             where not public.postal_fits(u.code, c)) then
     raise exception 'A place has a postal code its country''s rule refuses: correct it before this migration.';
   end if;
 end
 $$;
 
 create index places_country_region on public.places (country, region) where region is not null;
+
+-- Whether a place lies where `quals` say: each part (folded, as place_key) is its region, its region's code, its
+-- country's code or its country's name ("Paris, Texas", "Portland, OR", "Paris, United States"). The one definition
+-- lookup_places' postal and name branches read.
+create function public.place_within(quals text[], region text, region_code text, country text, country_name text)
+returns boolean language sql immutable parallel safe set search_path = '' as $$
+  select not exists (select from unnest(quals) w
+                     where not coalesce(w = any (array[public.place_key(region), public.place_key(region_code),
+                                                       lower(country), public.place_key(country_name)]), false))
+$$;
 
 create or replace function public.place_keys(place public.places) returns setof text
 language sql immutable parallel safe set search_path = '' as $$
@@ -215,10 +233,8 @@ language sql stable set search_path = '' set jit = off as $$
                                      order by coalesce(a.country = search_country, false) desc,
                                               a.population desc nulls last, a.slug collate "C") as n
       from postal_all a join q on q.input = a.input cross join country_names cn
-      where not exists (select from unnest(q.quals) w
-                        where not coalesce(w = any (array[public.place_key(a.region), public.place_key(a.region_code),
-                                                          lower(a.country), public.place_key(cn.names ->> a.country)]),
-                                           false))
+      where cardinality(q.quals) = 0
+         or public.place_within(q.quals, a.region, a.region_code, a.country, cn.names ->> a.country)
     ) r
     where r.n <= 20
   ),
@@ -237,10 +253,7 @@ language sql stable set search_path = '' set jit = off as $$
       select p.id, p.slug, p.country, p.name_en, p.region, p.population
       from public.place_names n join public.places p on p.id = n.place_id
       where n.key = q.base_key and (country_code is null or p.country = country_code)
-        and not exists (select from unnest(q.quals) w
-                        where not coalesce(w = any (array[public.place_key(p.region), public.place_key(p.region_code),
-                                                          lower(p.country), public.place_key(cn.names ->> p.country)]),
-                                           false))
+        and public.place_within(q.quals, p.region, p.region_code, p.country, cn.names ->> p.country)
       order by p.population desc nulls last, p.slug collate "C" limit 20) m
     where cardinality(q.quals) > 0
       and not exists (select from codes k where k.input = q.input)
@@ -273,7 +286,8 @@ language sql stable set search_path = '' set jit = off as $$
          f.population, f.match
   from found f
 $$;
-grant execute on function public.lookup_places(text[], text[], text, text) to atlas_public;
+grant execute on function public.lookup_places(text[], text[], text, text),
+  public.place_within(text[], text, text, text, text) to atlas_public;
 
 -- The region filter's values (FR-007): each (country, region) pair once, by the index, with the country's name.
 create function public.place_regions() returns table (country text, region text, country_name text)

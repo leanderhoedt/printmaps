@@ -66,8 +66,12 @@ changes); roll it back.
       name; Belgium's region names stay exactly as they are, or its filter ids change) and `region_code` (GeoNames'
       admin1 code, so "Portland, OR" finds Portland, Oregon). New slugs come from `newPlaceSlug` (`lib/places.ts`),
       checked against the database's slugs and those given earlier in the same load.
+- [ ] The dry run reports same-named places that share a label within one country and region (two Springfields in one
+      state: one label, one qualified name, one place page title; ticket 03's known limit, docs/GAZETTEER.md), with a
+      count per country, so a further qualifier (the province) can be decided before the load.
 - [ ] Postal codes are stored as their country's rule reads them (upper case, no spaces, the `postal_key` part): the
-      trigger `places_postal_codes_rule` refuses any other as the loader's role writes (so the role reads `countries`),
+      trigger `places_postal_codes_rule` refuses any other as the loader's role writes (so the role reads `countries`, with
+      an RLS policy, and executes `postal_fits`; a country row it cannot see refuses the place),
       and the dry run reports the codes it would refuse, per country, before the load.
 
 ## Verification

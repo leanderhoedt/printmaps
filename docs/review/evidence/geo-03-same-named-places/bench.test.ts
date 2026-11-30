@@ -433,7 +433,22 @@ it("records the plans (EXPLAIN ANALYZE, BUFFERS) of the lookup's statement for e
     const shown = inputs.length > 3 ? `${inputs.length} inputs` : JSON.stringify(inputs)
     out.push(`=== ${what}: ${shown}${country ? `, country ${country}` : ""}\n${plan.replace(/Query Text:[\s\S]*?\n\n/, "").replace(/(Query Parameters: .{160}).*/, "$1…")}`)
   }
+  // country_at (a view's centre in Brussels), as the app calls it: one coverage polygon here (BE), so the planner reads
+  // the table; then with sequential reads off, to show the GiST index serves it once there are many polygons.
+  for (const [what, seq] of [
+    ["country_at, one polygon (as planned)", "on"],
+    ["country_at, sequential reads off (the GiST index)", "off"],
+  ] as const) {
+    notices.length = 0
+    await client.query(`set enable_seqscan = ${seq}`)
+    await client.query("select public.country_at(4.35, 50.8)")
+    await client.query("select public.country_at(4.35, 50.8)") // warm
+    const plan = notices.filter((n) => n.includes("coverage_areas")).at(-1) ?? "(no plan)"
+    out.push(`=== ${what}\n${plan.replace(/Query Text:[\s\S]*?\n\n/, "")}`)
+  }
+  await client.query("set enable_seqscan = on")
   await client.end()
   writeFileSync(join(HERE, "plans.txt"), out.join("\n\n") + "\n")
   expect(out.every((p) => !/Seq Scan on (places|place_names)/.test(p))).toBe(true)
+  expect(out.at(-1)).toMatch(/coverage_areas_boundary/)
 })

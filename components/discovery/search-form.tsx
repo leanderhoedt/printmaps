@@ -26,10 +26,11 @@ const messages = { explore: exploreMessages }
  * The Explore search (tickets 08, 12, 19): a native GET form, so it works without JavaScript and every search is a link
  * (FR-008); the server reads the text as a place, specialties and a shop name. With JavaScript it is a combobox
  * (COMPONENT-STATES §2): 250 ms after typing stops it asks the server for suggestions (places, specialties, shops, each
- * with its kind; with the page's searched place and map view, which give the search's country), after a first option that searches the text as typed. That option is chosen again with every key
- * typed, so Enter searches the text; on a suggestion, Enter opens it; Esc closes the list. With no suggestion for the
- * text, an option offers to add a shop. Without the list, Enter submits the form as without JavaScript. While the next
- * page loads the button says so (COPY §5); a page restored from the back-forward cache starts idle again.
+ * with its kind; with the page's searched place and map view, which give the search's country), after a first option
+ * that searches the text as typed. That option is chosen again with every key typed, so Enter searches the text; on a
+ * suggestion, Enter opens it; Esc closes the list. With no suggestion for the text, an option offers to add a shop.
+ * Without the list, Enter submits the form as without JavaScript. While the next page loads the button says so (COPY
+ * §5); a page restored from the back-forward cache starts idle again.
  */
 const m = messages.explore
 const KINDS = ["place", "specialty", "shop"] as const

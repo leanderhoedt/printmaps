@@ -72,7 +72,7 @@ The owner asked for a focused security review before ADR-0007 becomes the patter
 
 - The ranking function must read the stored point of **exact** listings (ADR-0005 §1). Granting that column to `projection_reader` would let any public projection publish stored points, which `supabase/tests/public_access.test.sql` test 12 forbids (D-028).
 - So the ranking objects have their own owner, `ranking_reader`: NOLOGIN, no BYPASSRLS, published shops only. It reads `id, name, place_id, location_precision, location, listing_status` of `shops`, and `places`. It owns `shop_ranking_source`, which exposes the point only for exact listings and which no public role can read, and the `security definer` function `search_shops`, which returns ids and ranking distances only.
-- The function allowlist for the public roles is now `search_shops` (pgTAP; since ticket 89 also `search_scope_counts`, both owned by `ranking_reader`). The rule above ("owned by `projection_reader`") reads "owned by a least-privilege owner without BYPASSRLS: `projection_reader` for projections, `ranking_reader` for ranking".
+- The function allowlist for the public roles is now `search_shops` (pgTAP; since ticket 89 also `search_scope_counts`, both owned by `ranking_reader`). The rule above ("owned by `projection_reader`") reads "owned by a least-privilege owner without BYPASSRLS: `projection_reader` for projections, `ranking_reader` for ranking". *(2026-11-30, geo-expansion ticket 03:)* and `geo_reader` for geography helpers on public reference geography (`country_at`, reads `coverage_areas (country, boundary)` only; the exception under "SQL functions for public reads").
 
 ## Amendment: 2026-10-31: the admin area (ticket 16, D-043)
 

@@ -10,7 +10,7 @@ create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
 grant usage on schema extensions to atlas_public;
 grant execute on all functions in schema extensions to atlas_public;
-select plan(12);
+select plan(13);
 
 -- A writer with rights on places only, as ticket 04's loader role will be.
 create role tap_place_writer nologin;
@@ -20,6 +20,7 @@ create policy "tap writer" on public.places for all to tap_place_writer using (t
 -- Ticket 03: a place's postal codes are checked by its country's rule (places_postal_codes_rule), as the writer.
 grant select on public.countries to tap_place_writer;
 create policy "tap writer reads rules" on public.countries for select to tap_place_writer using (true);
+grant execute on function public.postal_fits(text, public.countries) to tap_place_writer;
 grant usage on schema extensions to tap_place_writer;
 grant execute on all functions in schema extensions to tap_place_writer;
 create temporary table tap_keys (key text, place_id uuid, slug text, v xid);
@@ -76,6 +77,25 @@ delete from public.places where slug = 'tap-names-2';
 reset role;
 select is_empty($$ select key from public.place_names where key like 'tap%' or key like 'ταπ%' $$,
   'a deleted place takes its keys');
+
+-- Ticket 03: a writer that reads countries but sees no row of the place's country is refused, never let through
+-- unchecked (the foreign key is checked as the owner).
+create role tap_blind_writer nologin;
+grant tap_blind_writer to current_user;
+grant select, insert on public.places to tap_blind_writer;
+create policy "tap blind writer" on public.places for all to tap_blind_writer using (true) with check (true);
+grant select on public.countries to tap_blind_writer; -- and no policy: RLS shows it no row
+grant usage on schema extensions to tap_blind_writer;
+grant execute on all functions in schema extensions to tap_blind_writer;
+set local role tap_blind_writer;
+select throws_ok($$
+  insert into public.places (slug, country, name_en, name_nl, postal_codes, municipality, reference_point,
+                             land_area_km2, source_id)
+  values ('tap-blind', 'BE', 'Tapblind', 'Tapblind', '{99999}', 'Tapblind', 'SRID=4326;POINT(4 51)', 1,
+          'b0000000-0000-4000-8000-000000000002') $$,
+  '23503', 'Places in BE need its countries row, readable by the writer.',
+  'a writer that cannot see the country''s rules writes no place: the postal rule never fails open');
+reset role;
 
 set local role atlas_public;
 select isnt_empty($$ select key from public.place_names where key = 'ghent' $$,

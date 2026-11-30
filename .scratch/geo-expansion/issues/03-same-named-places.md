@@ -18,7 +18,7 @@ with no place or view gives Brussels and Sofia, each with its country; `3011 AB`
 formats.
 
 ## Boundaries
-- **In:** the `places` migration (`official_names jsonb`, `population`, `source_ref` unique per source;
+- **In:** the `places` migration (`official_names jsonb`, `population`, `source_ref` unique per source, `region_code`;
   `places_official_name` counting `official_names`; `places_postal_codes_format` as a generic shape); official and
   commonly searched alternative names matched; the slug rule for new places (`paris`, then `paris-texas-us`, then the
   source id; existing slugs never change, a reload keeps them); labelled, population-ordered suggestions on Explore, the
@@ -34,8 +34,10 @@ formats.
       ambiguity labels (explore, unified-search and phone-shell e2e; nominations, suggest, import-rows), the place
       page's `where`, region filter values sent as `<country>:<region>` (discovery-query, discovery), the API's message
       "No place has this name or postal code." (discovery-query), gazetteer.test.ts's malformed code (`9000 ab`: `90000`
-      fits the generic shape, and a BE place's five digits are now refused by the country's rule), and the plan test,
-      which allows `countries` (one row per country) to be read whole.
+      fits the generic shape, and a BE place's five digits are now refused by the country's rule), and in
+      place-lookup.test.ts the plan test (it allows `countries`, one row per country, to be read whole, and finds the
+      lookup's statement by its new first line, `with country_names as`) and the grant check (`lookup_places` has a
+      fourth argument, `search_country`).
 - [x] Paris (FR, US-TX) and Portland (US-OR, US-ME) give labelled suggestions in population order and never resolve
       to one place by population alone.
 - [x] A region name used in two countries gives two filter values; `region=flemish-region` still filters
@@ -205,3 +207,33 @@ formats.
     225.6 of 229.8 kB); e2e, the 10 specs on 1440x900-light and 390x844-dark: exit 0, 103 passed, 49 skipped (a first
     run had 1 failure, `unified-search.spec.ts:103` waiting for a suggestion after a page load; it passed 3 of 3 on a
     repeat and in the rerun); benchmark exit 0; rollback dry-run exit 0.
+- **2026-11-30 (Claude, final review round on the same lane, not landed):** the re-review's last points, in 0051 itself
+  (the shared local database rolled back and migrated again).
+  - **The searched place wins in either order:** `readSearch` reads in no country first; a place it names then gives
+    its country to a second reading (kept when it finds the same place); text that names no place reads its codes in
+    the view's country. On a view of a synthetic country whose place lists `1000` (as Lausanne does), "1000 Brussels"
+    and "Brussels 1000" both give Brussels and `1000` alone the view's place (same-named-places). The reading itself
+    is a module function, `readRuns`, instead of a closure.
+  - **The postal rule fails closed:** a writer that cannot see the place's countries row is refused
+    (`foreign_key_violation`), never skipped; pgTAP `place_names.test.sql` (a writer with select on countries and no
+    row visible).
+  - **One definition each:** `postal_fits(code, countries)` (the trigger and the check of existing rows) and
+    `place_within(quals, region, region_code, country, country_name)` (the postal and name branches; atlas_public
+    executes it, pgTAP allowlist).
+  - **Place pages:** a same-named place's title is its label (`placeTitle`: "Print shops in Paris, Texas, United
+    States"), one label shape.
+  - **The country is a lookup parameter:** `Places.exact(input, country)`; `withPlaces` looks such inputs up with that
+    country as `search_country`, in a query of its own in the same round; no "input, country" text is built. No
+    non-null assertions on the view.
+  - **Docs:** ADR-0007's owner map names `geo_reader`; ADR-0012 §5 lists `region_code`; the In list names
+    `region_code`; AC1 lists place-lookup.test.ts's two changes; docs/GAZETTEER.md records the known limit (two
+    same-named places in one region share a label and a qualified name, which stays suggestions, never a silent
+    pick) and that the searched place wins; ticket 04 gains a dry-run criterion reporting such collisions per
+    country, and its postal criterion names `postal_fits` and the RLS policy the loader needs.
+  - **Nits:** the geo_reader allowlist row in order; search-form.tsx's comment wrapped; `plans.txt` ends with
+    `country_at`'s plans (one polygon: a read of the table; sequential reads off: `coverage_areas_boundary`, GiST).
+  - **Checks (2026-11-30, local):** `pnpm check` exit 0 (63 files, 518 unit tests); `pnpm test:db` exit 0 (10 files,
+    94 tests); same-named-places, place-lookup and gazetteer integration exit 0 (3 files, 71 tests); e2e explore,
+    unified-search and places on 1440x900-light and 390x844-dark exit 0 (38 passed, 10 skipped; a first run failed
+    `unified-search.spec.ts:103` once, its box typed into before the new page's box came alive, which passes 6 of 6
+    alone and in the rerun); benchmark exit 0 (RESULTS.md refreshed); rollback dry-run exit 0.
