@@ -117,5 +117,5 @@ describe("social images (S5)", () => {
       }
     const empty = readSocialQuery({ template: "printMap", size: "post", place: "rotterdam" })
     expect("query" in empty && (await socialImage(empty.query))).toBe("empty")
-  })
+  }, 20_000) // every template drawn: 3.6-5 s on CI runners, close to the 5 s default
 })
