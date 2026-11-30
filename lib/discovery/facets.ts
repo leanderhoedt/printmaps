@@ -5,6 +5,7 @@ import { cache } from "react"
 
 import { CLIENT_TYPE, isClientType, TRADE } from "@/lib/client-types"
 import { publicDb } from "@/lib/db/pool"
+import { report } from "@/lib/monitoring"
 import { normalize } from "@/lib/places"
 
 import { FACETS, type Facet, type FacetOption, type FacetOptions } from "./query"
@@ -89,17 +90,22 @@ async function syncedFacetOptions(): Promise<FacetOptions> {
  * What Explore can filter by. The trade switch also needs a published listing that reports the client type, and a
  * listing change expires that at runtime, so it is read live, never in `"use cache"` (ADR-0007 amendment of 2026-11-19,
  * D-078): suppressing the last such shop withdraws the switch on every server at once. React's `cache` shares one read
- * within a request, so a page and its metadata agree, as the profile's do.
+ * within a request, so a page and its metadata agree, as the profile's do. A failed live check offers no switch rather
+ * than failing the caller: with the database down, the page's own reads still show the error page, while its metadata,
+ * from the cached taxonomy, keeps the page's title (tests/e2e/backend-failure.spec.ts).
  */
 export const getFacetOptions = cache(async function getFacetOptions(): Promise<FacetOptions> {
   try {
     const facets = await syncedFacetOptions()
     if (!facets.trade) return facets
-    const { rows } = await publicDb().query<{ reported: boolean }>(
-      "select exists (select from public.public_shop_capabilities where term_id = $1) as reported",
-      [TRADE],
-    )
-    return rows[0]?.reported ? facets : { ...facets, trade: false }
+    const reported = await publicDb()
+      .query<{ reported: boolean }>(
+        "select exists (select from public.public_shop_capabilities where term_id = $1) as reported",
+        [TRADE],
+      )
+      .then(({ rows }) => rows[0]?.reported === true)
+      .catch((error: unknown) => (report({ event: "facet_trade_check_failed", error }), false))
+    return reported ? facets : { ...facets, trade: false }
   } catch (error) {
     throw new Error(`Facet options failed: ${error instanceof Error ? error.message : error}`)
   }
