@@ -607,7 +607,7 @@ describe("Filters (ticket 13)", () => {
         [shops],
       )
       try {
-        expect((await getFacetOptions()).trade).toBeFalsy()
+        expect((await getFacetOptions()).trade).toBe(false)
       } finally {
         await db.asAdmin(
           "update public.shops set listing_status = 'published' where id = any($1::uuid[])",
@@ -620,7 +620,7 @@ describe("Filters (ticket 13)", () => {
       )
       await db.asAdmin("delete from public.shop_capabilities where term_id = 'trade'")
       try {
-        expect((await getFacetOptions()).trade).toBeFalsy()
+        expect((await getFacetOptions()).trade).toBe(false)
       } finally {
         await db.asAdmin(
           `insert into public.shop_capabilities

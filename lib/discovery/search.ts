@@ -4,12 +4,13 @@ import { cacheLife, cacheTag } from "next/cache"
 
 import { publicDb } from "@/lib/db/pool"
 import type { Capability } from "@/lib/capabilities"
+import { CLIENT_TYPE } from "@/lib/client-types"
 import type { Enum } from "@/lib/db/types"
 import { readGazetteer } from "@/lib/gazetteer"
 import type { PlaceNames } from "@/lib/places"
 import { toShopCapability, type CapabilityRow, type ShopCapability } from "@/lib/shops/profile"
 
-import { isClientType, orderOf, SCOPES, type Cursor, type Scope, type Search } from "./query"
+import { orderOf, SCOPES, type Cursor, type Scope, type Search } from "./query"
 
 // The Explore search (ticket 08, TEST-SEAMS S1), shared by the list, the map and /api/shops (ticket 15). The order and
 // the pages come from the database's `search_shops` (ADR-0005: ranking distance, then normalised name, then id; a page
@@ -191,12 +192,11 @@ export async function searchShops(search: Search): Promise<SearchResult> {
     ).rows
     const capabilities = await db.query<CapabilityRow & { shop_id: string }>(
       `select shop_id, term_id, label, kind, provision, evidence_level, confirmed_at, source_name
-       from public.public_shop_capabilities where shop_id = any($1::uuid[])
+       from public.public_shop_capabilities where shop_id = any($1::uuid[]) and kind <> $3
        order by shop_id, term_id = any($2::text[]) desc, kind, sort`,
-      [ids, Object.values(search.terms ?? {}).flat()],
+      [ids, Object.values(search.terms ?? {}).flat(), CLIENT_TYPE],
     )
     for (const row of capabilities.rows) {
-      if (isClientType(row)) continue
       const list = byShop.get(row.shop_id) ?? []
       if (list.length < CARD_CAPABILITIES) list.push(toShopCapability(row))
       byShop.set(row.shop_id, list)

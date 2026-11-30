@@ -37,8 +37,9 @@ describe("facet options", () => {
     expect(options.product).toEqual([])
     expect(options.trade).toBe(true)
     expect(
-      facetOptionsOf([{ id: "digital", kind: "process", label: "Digital", group_id: null }], []),
-    ).not.toHaveProperty("trade")
+      facetOptionsOf([{ id: "digital", kind: "process", label: "Digital", group_id: null }], [])
+        .trade,
+    ).toBe(false)
   })
 
   it("gives search only the aliases a reviewer checked, one by one (Q6, D-062)", () => {

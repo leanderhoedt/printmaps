@@ -34,6 +34,7 @@ const FACETS: FacetOptions = {
     },
   ],
   region: [],
+  trade: false,
 }
 
 describe("suggestNames (ticket 19)", () => {

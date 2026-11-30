@@ -3,7 +3,7 @@
 **Priority:** P0 · **Milestone:** B · Discoverable atlas · **Size:** S
 **Status:** in-progress
 **Blocked by:** 13 (Capability filters)
-**Sources:** FR-007 ("optionally trade-only") · owner ruling 2026-11-29 (`docs/review/OWNER-ADR-0012-APPROVAL-2026-11-29.md` §13) · COPY §5 (filter group "Serves the trade (as reported)") · spec §3 (client type) · SPEC-AUDIT A-18 · docs/brand/system/components.html (trade switch)
+**Sources:** FR-007 (the optional "Serves the trade (as reported)" filter, D-084; before 2026-11-29 "optionally trade-only") · owner ruling 2026-11-29 (`docs/review/OWNER-ADR-0012-APPROVAL-2026-11-29.md` §13) · COPY §5 (filter group "Serves the trade (as reported)") · spec §3 (client type) · SPEC-AUDIT A-18 · docs/brand/system/components.html (trade switch)
 
 **What to build:** Trade buyers limit results to shops that report serving the trade, as the approved filter design shows.
 
@@ -47,3 +47,9 @@
   - The switch's availability is read live, outside `"use cache"` (ADR-0007 amendment of 2026-11-19, D-078). The listing tags may not be carried by a cached read (`tests/unit/runtime-cache.test.ts`), so the cached part holds only the taxonomy, and `getFacetOptions` adds an uncached check of whether a published listing reports `trade`. Suppressing the last such shops withdraws the switch at once (`tests/integration/discovery.test.ts`). The new guard in `tests/unit/runtime-cache.test.ts` fails when any `"use cache"` function reads the published listings.
   - One shared rule: `isClientType` and `CLIENT_TYPE` in `lib/discovery/query.ts` serve the cards, the facets, the profile and the staff review. SQL keeps its own literal in `listing_matches` (migration 0048): the database cannot import the app's constant, and passing it as a bind parameter would only hide the same rule.
   - The staff review builds the evidence line from a message template (`admin.listings.evidenceLine`).
+- **Re-review fixes (Claude, 2026-11-30, same lane):**
+  - D-084 wording in spec.md §9 note 2 and in this ticket's Sources line. SPEC-AUDIT A-18 carries a dated "superseded" note: any evidence label counts.
+  - `getFacetOptions` is wrapped in React's `cache`, so one request makes one live trade check and a page agrees with its metadata. It has one error wrap.
+  - `trade` is always a boolean (`false` by default).
+  - The cards exclude client types in SQL (`CLIENT_TYPE` as a bind parameter).
+  - `CLIENT_TYPE`, `TRADE` and `isClientType` live in `lib/client-types.ts`, so `lib/shops` no longer imports `lib/discovery`.

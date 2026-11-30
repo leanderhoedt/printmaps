@@ -1,19 +1,13 @@
 import "server-only"
 
 import { cacheLife, cacheTag } from "next/cache"
+import { cache } from "react"
 
+import { CLIENT_TYPE, isClientType, TRADE } from "@/lib/client-types"
 import { publicDb } from "@/lib/db/pool"
 import { normalize } from "@/lib/places"
 
-import {
-  CLIENT_TYPE,
-  FACETS,
-  isClientType,
-  TRADE,
-  type Facet,
-  type FacetOption,
-  type FacetOptions,
-} from "./query"
+import { FACETS, type Facet, type FacetOption, type FacetOptions } from "./query"
 
 // What Explore can filter by (ticket 13, FR-007, D-035): the active taxonomy terms per facet, a group such as Offset as
 // one choice standing for its active members (OR), in the taxonomy's order, and the gazetteer's regions. Inactive terms
@@ -34,9 +28,13 @@ type Term = {
  * does. A client type is never a chip: `trade` offers the trade switch.
  */
 export function facetOptionsOf(terms: Term[], groups: { id: string; label: string }[]) {
-  const options: Omit<FacetOptions, "region"> = Object.fromEntries(
-    FACETS.map((f) => [f, [] as FacetOption[]]),
-  ) as Record<Facet, FacetOption[]>
+  const options: Omit<FacetOptions, "region"> = {
+    ...(Object.fromEntries(FACETS.map((f) => [f, [] as FacetOption[]])) as Record<
+      Facet,
+      FacetOption[]
+    >),
+    trade: false,
+  }
   for (const term of terms) {
     if (isClientType(term)) {
       if (term.id === TRADE) options.trade = true
@@ -72,34 +70,31 @@ async function syncedFacetOptions(): Promise<FacetOptions> {
   cacheLife("hours")
   cacheTag("taxonomy", "places")
   const db = publicDb()
-  try {
-    const [terms, groups, regions] = await Promise.all([
-      db.query<Term>(
-        "select id, kind, label, group_id, reviewed_aliases from public.taxonomy_terms where active order by kind, sort, id",
-      ),
-      db.query<{ id: string; label: string }>("select id, label from public.taxonomy_groups"),
-      db.query<{ region: string }>(
-        "select distinct region from public.places where region is not null order by region",
-      ),
-    ])
-    return {
-      ...facetOptionsOf(terms.rows, groups.rows),
-      region: regions.rows.map((r) => ({ id: regionSlug(r.region), label: r.region })),
-    }
-  } catch (error) {
-    throw new Error(`Facet options failed: ${error instanceof Error ? error.message : error}`)
+  const [terms, groups, regions] = await Promise.all([
+    db.query<Term>(
+      "select id, kind, label, group_id, reviewed_aliases from public.taxonomy_terms where active order by kind, sort, id",
+    ),
+    db.query<{ id: string; label: string }>("select id, label from public.taxonomy_groups"),
+    db.query<{ region: string }>(
+      "select distinct region from public.places where region is not null order by region",
+    ),
+  ])
+  return {
+    ...facetOptionsOf(terms.rows, groups.rows),
+    region: regions.rows.map((r) => ({ id: regionSlug(r.region), label: r.region })),
   }
 }
 
 /**
  * What Explore can filter by. The trade switch also needs a published listing that reports the client type, and a
- * listing change expires that at runtime, so it is read on every call, never cached (ADR-0007 amendment of 2026-11-19,
- * D-078): suppressing the last such shop withdraws the switch on every server at once.
+ * listing change expires that at runtime, so it is read live, never in `"use cache"` (ADR-0007 amendment of 2026-11-19,
+ * D-078): suppressing the last such shop withdraws the switch on every server at once. React's `cache` shares one read
+ * within a request, so a page and its metadata agree, as the profile's do.
  */
-export async function getFacetOptions(): Promise<FacetOptions> {
-  const facets = await syncedFacetOptions()
-  if (!facets.trade) return facets
+export const getFacetOptions = cache(async function getFacetOptions(): Promise<FacetOptions> {
   try {
+    const facets = await syncedFacetOptions()
+    if (!facets.trade) return facets
     const { rows } = await publicDb().query<{ reported: boolean }>(
       "select exists (select from public.public_shop_capabilities where term_id = $1) as reported",
       [TRADE],
@@ -108,4 +103,4 @@ export async function getFacetOptions(): Promise<FacetOptions> {
   } catch (error) {
     throw new Error(`Facet options failed: ${error instanceof Error ? error.message : error}`)
   }
-}
+})

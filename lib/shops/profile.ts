@@ -4,7 +4,7 @@ import { cache } from "react"
 
 import { publicDb } from "@/lib/db/pool"
 import type { Enum } from "@/lib/db/types"
-import { isClientType } from "@/lib/discovery/query"
+import { isClientType } from "@/lib/client-types"
 
 import type { CapabilityEvidence, Provision } from "./capability-labels"
 

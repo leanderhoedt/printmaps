@@ -368,6 +368,7 @@ describe("filters in the link", () => {
       { id: "flemish-region", label: "Flemish Region" },
       { id: "walloon-region", label: "Walloon Region" },
     ],
+    trade: false,
   }
   const parse = (params: Record<string, string | string[]>) => parseQuery(params, PLACES, FACETS)
   /** A link's parameters as Next.js passes them: a string once, an array when repeated. */
@@ -679,6 +680,7 @@ const SPECIALTIES: FacetOptions = {
     },
   ],
   region: [],
+  trade: false,
 }
 const ANTWERP = place("antwerp", "Antwerp", ["2000"], { name_nl: "Antwerpen", name_fr: "Anvers" })
 const MORE_PLACES = [...PLACES, ANTWERP]

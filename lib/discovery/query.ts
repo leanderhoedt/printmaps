@@ -1,3 +1,4 @@
+import { TRADE } from "@/lib/client-types"
 import { exactPlaces, findPlace, normalize, type PlaceNames } from "@/lib/places"
 
 // The Explore query as a URL (ticket 08, FR-008, TEST-SEAMS S1), with its filters (13) and pages (15). Every search
@@ -129,23 +130,15 @@ export type FacetOption = {
 export type FacetOptions = Record<Facet, FacetOption[]> & {
   region: { id: string; label: string }[]
   /** Ticket 62: "Serves the trade (as reported)" is offered (lib/discovery/facets.ts says when). */
-  trade?: boolean
+  trade: boolean
 }
-export const NO_FACETS: FacetOptions = { process: [], product: [], finishing: [], region: [] }
-/**
- * The client type the trade switch filters by (ticket 62, spec §3; owner ruling 2026-11-29): who a shop accepts work
- * from, never a capability. Its stable id in content/taxonomy/client-types.yaml.
- */
-export const TRADE = "trade"
-/**
- * The kind of a client type (ticket 62, owner ruling 2026-11-29): never a capability, so every capability list, chip,
- * count and in-house rule leaves it out. The database holds the same rule in listing_matches (migration 0048).
- */
-export const CLIENT_TYPE = "client_type"
-export const isClientType = <T extends { kind: string }>(
-  term: T,
-): term is T & { kind: typeof CLIENT_TYPE } => term.kind === CLIENT_TYPE
-
+export const NO_FACETS: FacetOptions = {
+  process: [],
+  product: [],
+  finishing: [],
+  region: [],
+  trade: false,
+}
 /** Every filter key of the link: the facets, then region. */
 export const FILTER_KEYS = [...FACETS, "region"] as const
 export type FilterKey = (typeof FILTER_KEYS)[number]

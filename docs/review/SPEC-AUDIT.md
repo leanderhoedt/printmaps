@@ -68,7 +68,7 @@ Minor wording conflicts are folded into amendments:
 | A-15 | 009 | Co-located shops never split at max zoom. | At max zoom a cluster opens a list popover, so every shop is reachable. |
 | A-16 | 047 | "PREPTA website unavailable"? | There is no runtime dependency, so it is a plain outbound link. Nothing to degrade. |
 | A-17 | 007 | What is the region facet? | Belgian regions (Flanders/Brussels/Wallonia) and provinces from the gazetteer. NL/LU added later without a schema change. |
-| A-18 | 007 | What does trade-only filter on? | `client_type` contains `trade` (owner reported or editor checked). It is labelled "Serves the trade (as reported)". |
+| A-18 | 007 | What does trade-only filter on? | `client_type` contains `trade` (owner reported or editor checked). It is labelled "Serves the trade (as reported)". *Superseded by D-084 §13 (owner, 2026-11-29):* the filter is "Serves the trade (as reported)", not trade-only, and any evidence label counts (owner reported, imported or editor checked), as the fixtures (D03 imported, D09 owner reported) and ticket 106 assume. |
 | A-19 | 038 | What is "moderation latency"? | Median and p90 time from `submitted` to `decided`, per queue, rolling 30 days, computed from audit events. |
 
 ## 4. Missing requirements (gaps)

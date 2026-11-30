@@ -641,7 +641,7 @@ Each affected ticket names its owner blocker in its own `## Owner blockers` sect
 
 ## 9. Specification notes found while ticketing
 1. FR-012 says geolocation is "entirely optional", but the approved COPY and COMPONENT-STATES include the locate control. It is built as an opt-in P0 feature.
-2. FR-007 says "optionally trade-only", while COPY §5, SPEC-AUDIT A-18 and the approved components show "Serves the trade (as reported)". Following the approved design and the owner's "do not downgrade MUST requirements", the filter is P0.
+2. FR-007 said "optionally trade-only", while COPY §5, SPEC-AUDIT A-18 and the approved components showed "Serves the trade (as reported)". Following the approved design and the owner's "do not downgrade MUST requirements", the filter is P0. *Resolved by D-084 §13 (owner, 2026-11-29):* FR-007 now names "Serves the trade (as reported)": shops that report the client type `trade`, which does not mean trade-only.
 3. FR-011 (D-028) refers to "the radius facet", but the approved filter design has no radius control. The API parameter is P0; a UI control is P2.
 4. IMPLEMENTATION-PATH SL2 and TEST-SEAMS S1 mention server aggregates above 500 points. That check moves with the P2 clustering ticket: bbox-capped queries meet FR-046 at pilot scale.
 5. TEST-SEAMS S6 disallows `/api` in robots.txt; link-preview images therefore use Next.js `opengraph-image` routes outside `/api`, so crawlers can fetch them.
