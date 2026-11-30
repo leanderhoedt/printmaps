@@ -66,27 +66,27 @@ The owner asked for a focused security review before ADR-0007 becomes the patter
   - The status lookup takes about 2.4 ms per request on the local stack (the unique slug index plus the places primary key).
   - Correction: city and capability pages, which add their own checks, are tickets 40 and 41. The original Consequences say 39–40, but ticket 39 is claim decisions.
 
-## Amendment — 2026-10-31: the ranking owner (ticket 08)
+## Amendment: 2026-10-31: the ranking owner (ticket 08)
 **Status:** Recorded by Claude, 2026-10-31, under the rule above ("New columns in a projection … needs a migration and a security review"); the owner may change it.
 
 - The ranking function must read the stored point of **exact** listings (ADR-0005 §1). Granting that column to `projection_reader` would let any public projection publish stored points, which `supabase/tests/public_access.test.sql` test 12 forbids (D-028).
 - So the ranking objects have their own owner, `ranking_reader`: NOLOGIN, no BYPASSRLS, published shops only. It reads `id, name, place_id, location_precision, location, listing_status` of `shops`, and `places`. It owns `shop_ranking_source`, which exposes the point only for exact listings and which no public role can read, and the `security definer` function `search_shops`, which returns ids and ranking distances only.
 - The function allowlist for the public roles is now `search_shops` (pgTAP; since ticket 89 also `search_scope_counts`, both owned by `ranking_reader`). The rule above ("owned by `projection_reader`") reads "owned by a least-privilege owner without BYPASSRLS: `projection_reader` for projections, `ranking_reader` for ranking".
 
-## Amendment — 2026-10-31: the admin area (ticket 16, D-043)
+## Amendment: 2026-10-31: the admin area (ticket 16, D-043)
 
 - **Proxy decides the status of every `/admin` path** before the page streams, as for profiles (§4): 404 for anyone without an editor or admin role (signed in or not, the same answer and headers as a missing page), 403 for an editor or admin without a registered, entered second factor, a redirect to `/login` after signing out a session older than 12 hours. No request header changes the decision.
 - **403 body.** Next.js ignores a status on a rewrite, so Proxy fetches `/admin/forbidden` itself and returns its HTML with 403. The URL is built from `NEXT_PUBLIC_SITE_URL`, never from the request's Host, so a forged Host cannot make the server fetch another address; on any failure Proxy answers a plain-text 403. A preview deployment therefore needs `NEXT_PUBLIC_SITE_URL` set to its own origin. During an Auth or database outage the check fails closed as 404 (not 503 as for profiles): staff learn of the outage from the rest of the site. *(Changed by D-046, 2026-10-31: a request with a session now gets 503 during an outage; one without keeps the 404.)* `/admin/forbidden` itself renders only for staff without a factor (404 for others).
 - **New tables** `staff_enrolment_codes` (no public role reads or writes it) and `staff_factors` (a signed-in user reads their own rows; no public role writes it), with `register_staff_factor` executable only by `service_role` (security invoker). `supabase_auth_admin` may insert `mfa.removed` audit events only (column grant plus an RLS insert policy), because Supabase Auth's factor removals cascade into `staff_factors`. pgTAP `staff_factors.test.sql`, `public_access.test.sql` (column allowlist) and `tests/integration/staff-mfa.test.ts`. Security review: `docs/review/ADR-0007-SECURITY-REVIEW.md` (ticket 16 addendum).
 
-## Amendment — 2026-11-07: publishing and cache invalidation (ticket 25)
+## Amendment: 2026-11-07: publishing and cache invalidation (ticket 25)
 
 - **Writes.** Publishing, suppressing, restoring and precision changes run through `security definer` functions owned by `listing_publisher` (migration 0009, docs/ROLES.md), called from one Server Action that checks the staff decision first. `atlas_app` gains execute on those functions only, no table privilege.
 - **Invalidation.** A done change calls `updateTag` for the listing's tag (`shop:<id>`) and the collection tag (`shops:list`), which also covers every cached slug lookup, so a newly published listing's earlier "not found" expires too. The next request waits for fresh data.
 - **What stays uncached, on purpose.** The Explore search, the map's markers and `/api/shops` read the database on every request (`no-store` for the API). They have no Proxy check in front of them, and `"use cache"` lives in each server instance, so an invalidation on one instance would not reach a cached list on another; a suppressed listing must never stay in a list (FR-048). The profile stays cached because Proxy checks its status live on every request (§4). Revisit with a shared cache handler, with the search's keys bounded first. *(Changed by D-078, 2026-11-19: the profile reads live too.)*
 
 
-## Amendment — 2026-11-19: profiles read live (ticket 102, D-078)
+## Amendment: 2026-11-19: profiles read live (ticket 102, D-078)
 
 The owner's acceptance condition "Do not reopen this architecture without a demonstrated problem" is met: ticket 102 is
 the demonstrated problem. The 2026-11-07 amendment's last point is replaced.

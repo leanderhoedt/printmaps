@@ -1,4 +1,4 @@
-# Visual Quality Review — Direction A (for the owner's D-025 decision)
+# Visual Quality Review: Direction A (for the owner's D-025 decision)
 
 **Updated:** 2026-10-30, round 2 · **Status:** **D-025 approved by the owner on 2026-10-30**, after this review (DECISIONS, ADR-0003). D-028 and the landscape pattern (D-031) were decided at the same time; see "Decisions for you" below. The remaining weaknesses become implementation tickets.
 
@@ -9,7 +9,7 @@
 
 ## Round 2: the P1 round, before and after
 
-> Owner, 2026-10-30 (excerpt): "Proceed with Option 1 — Fix all six P1 issues, then re-review D-025. … Update the Markdown review documentation, re-render the complete validation board and provide a critical before/after assessment."
+> Owner, 2026-10-30 (excerpt): "Proceed with Option 1: Fix all six P1 issues, then re-review D-025. … Update the Markdown review documentation, re-render the complete validation board and provide a critical before/after assessment."
 
 **How it was assessed**
 1. Builders fixed the six P1 items, plus the Ghent basemap (D-030) and the small-size mark (D-029).
@@ -46,16 +46,16 @@
 - **Band:** the map below the search overlay and above the sheet.
 - **Unobstructed:** the band minus the switch, the controls and the attribution.
 - **Method:** measured in the browser by sampling which element is on top every 4px.
-- **"—":** not measured. Round 1 measured 375×812 only.
+- **"-":** not measured. Round 1 measured 375×812 only.
 
 | Size | Landing: round 1 → P1 build → final | Explore: round 1 → P1 build → final |
 |---|---|---|
 | 375×812 | ≈ 26 (hero first) → 46.7 / 38.3 → 46.7 / 38.1 | 32 → 49.3 / 40.8 → 49.3 / 40.8 |
-| 390×844 | — → — → 48.5 / 40.6 | — → 51.2 / 43.3 → 51.2 / 43.5 |
-| 430×932 | — → — → 52.8 / 46.5 | — → 55.8 / 49.4 → 55.8 / 49.5 |
-| 320×568 | — → 32.4 / 18.2 → 44.0 / 34.3 | — → 39.4 / 25.2 → 44.0 / 33.2 |
-| 375×560 | — → 31.2 / 19.2 → 42.3 / 31.9 | — → — → 43.9 / 33.3 |
-| 844×390 landscape | — → 0 (no map on the first screen) → not built | — → 19.6 (tablet layout) → not built |
+| 390×844 | - → - → 48.5 / 40.6 | - → 51.2 / 43.3 → 51.2 / 43.5 |
+| 430×932 | - → - → 52.8 / 46.5 | - → 55.8 / 49.4 → 55.8 / 49.5 |
+| 320×568 | - → 32.4 / 18.2 → 44.0 / 34.3 | - → 39.4 / 25.2 → 44.0 / 33.2 |
+| 375×560 | - → 31.2 / 19.2 → 42.3 / 31.9 | - → - → 43.9 / 33.3 |
+| 844×390 landscape | - → 0 (no map on the first screen) → not built | - → 19.6 (tablet layout) → not built |
 
 P1-build numbers are the reviewer's. Final numbers are the builder's, taken with the reviewer's method. The reviewer re-measured them independently and got the same values. Short screens sit at the 44% floor, just under the 45% target set for 375×812.
 

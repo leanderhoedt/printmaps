@@ -1,4 +1,4 @@
-# Concept A — The Printed Atlas: screenshot review
+# Concept A: The Printed Atlas: screenshot review
 
 **Status:** Gate A visual evidence. ILLUSTRATIVE CONCEPT · DEMO DATA. Every shop is a fictional `Demo …` fixture with a `.example` website and a city-level location. The basemap is an original drawing, not real geography and not map tiles.
 **Prototype:** `docs/brand/prototypes/concept-a-printed-atlas.html` (single file; the only external resource is the Google Fonts stylesheet).

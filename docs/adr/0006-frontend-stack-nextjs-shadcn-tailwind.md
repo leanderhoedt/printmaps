@@ -1,4 +1,4 @@
-# ADR 0006 — Frontend stack locked: Next.js, shadcn/ui and Tailwind v4 (D-032)
+# ADR 0006: Frontend stack locked: Next.js, shadcn/ui and Tailwind v4 (D-032)
 
 **Status:** Accepted by the project owner, 2026-10-30, for the stack and rules in "Owner decision (verbatim)". It clarifies the architecture. It does not authorise a redesign, reopen the visual gates, or introduce a second application. The approved brand (ADR-0003, D-025) is unchanged.
 The section "Claude's implementation choices" is **not** owner-accepted: Claude made those choices to satisfy the owner's rules, and the owner has not seen them. The owner may veto any of them.
@@ -8,23 +8,23 @@ The section "Claude's implementation choices" is **not** owner-accepted: Claude 
 
 ## Owner decision (verbatim)
 
-> ## Mandatory architecture clarification — Print Shop Atlas
+> ## Mandatory architecture clarification: Print Shop Atlas
 >
 > Before generating implementation tickets or continuing implementation, I want to explicitly lock the frontend technology stack.
 >
 > ### Required stack
 >
-> - **Next.js App Router** — the sole application framework.
-> - **React + strict TypeScript** — all application components.
-> - **Tailwind CSS v4** — preferred styling system, using a verified compatible setup.
-> - **shadcn/ui** — mandatory primary UI component foundation, using official CLI-generated components.
+> - **Next.js App Router**, the sole application framework.
+> - **React + strict TypeScript**, all application components.
+> - **Tailwind CSS v4**, preferred styling system, using a verified compatible setup.
+> - **shadcn/ui**, mandatory primary UI component foundation, using official CLI-generated components.
 > - **Radix-based accessible primitives** where compatible with the chosen shadcn/ui setup.
-> - **Lucide React** — standard interface icons.
-> - **MapLibre GL JS** — interactive mapping, integrated into Next.js.
-> - **Supabase PostgreSQL + PostGIS** — database and geographic queries.
-> - **Supabase Auth and Storage** — authentication and approved media storage.
-> - **pnpm** — package management.
-> - **Vitest + Playwright** — automated testing.
+> - **Lucide React**, standard interface icons.
+> - **MapLibre GL JS**, interactive mapping, integrated into Next.js.
+> - **Supabase PostgreSQL + PostGIS**, database and geographic queries.
+> - **Supabase Auth and Storage**, authentication and approved media storage.
+> - **pnpm**, package management.
+> - **Vitest + Playwright**, automated testing.
 >
 > ### 1. shadcn/ui is mandatory, not merely inspirational
 >

@@ -10,7 +10,7 @@
 **Demo:** As an editor, create a Print Map city cover and a story, and download them.
 
 ## Boundaries
-- **In:** An admin generator (MFA) with the COPY §10 templates (The Print Map — No. {nn}; Finishing Finder: {Finishing}; Story/Reel cover; shop spotlight); headline input within brand rules; city or shop selection; stylised map illustration (no photos needed); counts only from the database; export at 1080×1350, 1080×1920 (safe areas) and 1200×630 as PNG or JPEG; the footer "Counts from Print Shop Atlas, {date} · A project by PREPTA"; demo watermark in demo mode; spotlights only for shops chosen per the methodology rules (editor choice or shop opt-in, never commercial relationship).
+- **In:** An admin generator (MFA) with the COPY §10 templates (The Print Map: No. {nn}; Finishing Finder: {Finishing}; Story/Reel cover; shop spotlight); headline input within brand rules; city or shop selection; stylised map illustration (no photos needed); counts only from the database; export at 1080×1350, 1080×1920 (safe areas) and 1200×630 as PNG or JPEG; the footer "Counts from Print Shop Atlas, {date} · A project by PREPTA"; demo watermark in demo mode; spotlights only for shops chosen per the methodology rules (editor choice or shop opt-in, never commercial relationship).
 - **Out:** Photo insets (63).
 
 ## Acceptance criteria

@@ -15,13 +15,13 @@ runbook are in `LAUNCH-CHECKLIST.md`.
 | First responder (on call) | [owner] | [owner] | [owner] |
 | Operator (holds `atlas_operator` and `DATABASE_URL_ADMIN`; NEON-CUTOVER "Owner inputs" 3) | [owner] | [owner] | [owner] |
 | Editor on duty (listings, reports, privacy requests) | [owner] | [owner] | [owner] |
-| Data controller and privacy counsel (D-010, not identified yet) | [owner] | [owner] | — |
-| Vercel support (hosting) | [owner: account and plan] | [owner] | — |
-| Neon support (`print-maps`, Prepta organisation, D-048) | [owner] | [owner] | — |
-| Cloudflare support (Turnstile, R2, tile Worker) | [owner: authorised account] | [owner] | — |
-| Mail provider (DP-29, not chosen) | [owner] | [owner] | — |
-| Malware scanner host (not chosen) | [owner] | [owner] | — |
-| Monitoring service (not chosen) | [owner] | [owner] | — |
+| Data controller and privacy counsel (D-010, not identified yet) | [owner] | [owner] | - |
+| Vercel support (hosting) | [owner: account and plan] | [owner] | - |
+| Neon support (`print-maps`, Prepta organisation, D-048) | [owner] | [owner] | - |
+| Cloudflare support (Turnstile, R2, tile Worker) | [owner: authorised account] | [owner] | - |
+| Mail provider (DP-29, not chosen) | [owner] | [owner] | - |
+| Malware scanner host (not chosen) | [owner] | [owner] | - |
+| Monitoring service (not chosen) | [owner] | [owner] | - |
 
 ## Severities and who decides
 

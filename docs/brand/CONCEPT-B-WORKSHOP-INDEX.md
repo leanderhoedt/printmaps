@@ -1,4 +1,4 @@
-# Concept B — The Workshop Index
+# Concept B: The Workshop Index
 
 **Status:** Gate A concept, AWAITING HUMAN APPROVAL (see `BRAND-DECISION.md`). Not a public brand. Not PREPTA's identity.
 **Prototype:** `docs/brand/prototypes/concept-b-workshop-index.html` (single file, illustrative, synthetic demo data)
@@ -120,20 +120,20 @@ The prototype uses **stable per-shop entry numbers** (shared by ticket, marker a
 
 | Component | Default | Hover | Focus-visible | Pressed / selected | Disabled | Loading | Empty / error |
 |---|---|---|---|---|---|---|---|
-| Primary button | `--signal` fill, carbon label, 2px carbon border, square | carbon fill, yellow label | double ring | 2px inset | `--tint` fill, steel label, dashed border | "SEARCHING…" mono + 3-bar progress (static under reduced motion) | — |
-| Secondary button | panel fill, 2px carbon border | tint fill | double ring | carbon fill, white label | as above | as above | — |
-| Ghost / link | carbon label, 2px underline offset 3px | yellow underline | double ring | — | steel | — | — |
-| Danger (admin) | error border + label | error fill, white label | double ring | — | — | — | — |
-| Filter key (facet) | square key, 2px carbon border, mono code + name | tint fill | double ring | carbon fill, white label, `aria-pressed=true` | dashed border, steel, reason text | — | count 0 → disabled with reason |
-| Applied pill | carbon fill, white mono label, ✕ | ✕ yellow | double ring | — | — | — | — |
-| Provision code box | **In-house:** solid carbon box, white code · **Outsourced:** 2px outline box · **Not confirmed:** dashed outline, steel | — | — | — | — | — | Always followed by the word (`IN-HOUSE` / `OUTSOURCED` / `NOT CONFIRMED`) |
-| Evidence readout | mono 11px: `EDITOR CHECKED 2026-09-03`, `OWNER REPORTED 2026-10-12`, `IMPORTED · <SOURCE>` | tooltip | focusable | — | — | — | — |
-| Ticket card | panel, 2px carbon top rule, big index number | tint background | double ring around the card link | 8px yellow left block + carbon outline + `aria-current` | — | skeleton bars, no animation under reduced motion | — |
-| Search input | panel, 2px carbon border, mono label above | — | double ring | — | — | inline mono "…" | "NO MATCH — ADD A SHOP?" |
-| Status / live region | carbon strip, white mono text | — | — | — | — | — | errors: error-colour strip with a text prefix `ERROR:` |
-| Claim progress | 4 numbered stations on a rail | — | — | current station yellow with carbon edge | — | — | rejection reason shown |
-| Suppression notice (admin) | dashed carbon box `HIDDEN FROM PUBLIC · REASON · DATE` | — | — | — | — | — | public gets a generic 404 |
-| PREPTA maker credit | text only `BUILT BY PREPTA` mono 11–12px, steel | underline when linked | double ring | — | link omitted without a configured URL | — | — |
+| Primary button | `--signal` fill, carbon label, 2px carbon border, square | carbon fill, yellow label | double ring | 2px inset | `--tint` fill, steel label, dashed border | "SEARCHING…" mono + 3-bar progress (static under reduced motion) | - |
+| Secondary button | panel fill, 2px carbon border | tint fill | double ring | carbon fill, white label | as above | as above | - |
+| Ghost / link | carbon label, 2px underline offset 3px | yellow underline | double ring | - | steel | - | - |
+| Danger (admin) | error border + label | error fill, white label | double ring | - | - | - | - |
+| Filter key (facet) | square key, 2px carbon border, mono code + name | tint fill | double ring | carbon fill, white label, `aria-pressed=true` | dashed border, steel, reason text | - | count 0 → disabled with reason |
+| Applied pill | carbon fill, white mono label, ✕ | ✕ yellow | double ring | - | - | - | - |
+| Provision code box | **In-house:** solid carbon box, white code · **Outsourced:** 2px outline box · **Not confirmed:** dashed outline, steel | - | - | - | - | - | Always followed by the word (`IN-HOUSE` / `OUTSOURCED` / `NOT CONFIRMED`) |
+| Evidence readout | mono 11px: `EDITOR CHECKED 2026-09-03`, `OWNER REPORTED 2026-10-12`, `IMPORTED · <SOURCE>` | tooltip | focusable | - | - | - | - |
+| Ticket card | panel, 2px carbon top rule, big index number | tint background | double ring around the card link | 8px yellow left block + carbon outline + `aria-current` | - | skeleton bars, no animation under reduced motion | - |
+| Search input | panel, 2px carbon border, mono label above | - | double ring | - | - | inline mono "…" | "NO MATCH: ADD A SHOP?" |
+| Status / live region | carbon strip, white mono text | - | - | - | - | - | errors: error-colour strip with a text prefix `ERROR:` |
+| Claim progress | 4 numbered stations on a rail | - | - | current station yellow with carbon edge | - | - | rejection reason shown |
+| Suppression notice (admin) | dashed carbon box `HIDDEN FROM PUBLIC · REASON · DATE` | - | - | - | - | - | public gets a generic 404 |
+| PREPTA maker credit | text only `BUILT BY PREPTA` mono 11–12px, steel | underline when linked | double ring | - | link omitted without a configured URL | - | - |
 
 ## 9. Comps in the prototype
 

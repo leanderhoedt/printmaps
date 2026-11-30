@@ -106,4 +106,4 @@ Written before any cutover, as ticket 88 requires.
 | 2026-11-06 | 3 | `pnpm test:integration` | 111/111 (with 0005) |
 | 2026-11-06 | 3 | `pnpm test:e2e` (with 0001–0004) | 515 passed, 49 configuration-blocked (above), 136 skipped as E2E-SKIPS |
 | 2026-11-06 | 3 | `pnpm auth:verify` against a production build on `dev` | 13/13 |
-| — | 3 | browser sign-in, MFA, SMTP, Turnstile on a deployment | PENDING (no deployment authorised; ticket 66) |
+| - | 3 | browser sign-in, MFA, SMTP, Turnstile on a deployment | PENDING (no deployment authorised; ticket 66) |

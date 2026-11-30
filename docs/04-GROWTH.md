@@ -1,6 +1,6 @@
-# GROWTH, DISTRIBUTION & CONTENT — Print Shop Atlas
+# GROWTH, DISTRIBUTION & CONTENT: Print Shop Atlas
 
-**Objective:** Product-led distribution for a public utility. Awareness for PREPTA is a secondary outcome of useful, transparent work—not the purpose of every interaction.
+**Objective:** Product-led distribution for a public utility. Awareness for PREPTA is a secondary outcome of useful, transparent work, not the purpose of every interaction.
 
 ## Brand disclosure and commercial boundaries
 - Use the approved footer `Print Shop Atlas is a free print-industry resource, a project by PREPTA. Listings are never ranked by commercial affiliation.` (D-027; short: `A project by PREPTA`, ADR-0003) in footer, About, press and wherever project origin matters. On Reddit and launch posts, say outright that PREPTA made the project.
@@ -54,13 +54,13 @@ Measure conversion at each stage before investing in new marketing mechanics. A 
 
 **Body:**
 
-> I made a free interactive map to help people find local print shops by location and specialty—digital, offset, wide format, packaging and more. It links directly to the shops; no account or quote broker needed. We're starting in [actual area], and some capabilities still need confirmation. Full disclosure: I'm working on PREPTA, a prepress software product, and our team built this free industry resource. Listings aren't ranked by whether anyone uses PREPTA. If you're local, which printers should we add or correct? [link, only if allowed by subreddit rules]
+> I made a free interactive map to help people find local print shops by location and specialty, digital, offset, wide format, packaging and more. It links directly to the shops; no account or quote broker needed. We're starting in [actual area], and some capabilities still need confirmation. Full disclosure: I'm working on PREPTA, a prepress software product, and our team built this free industry resource. Listings aren't ranked by whether anyone uses PREPTA. If you're local, which printers should we add or correct? [link, only if allowed by subreddit rules]
 
 Never use this without verifying actual launch data and applicable rules.
 
 ### Instagram launch caption (replace placeholders)
 
-> Great print starts with the right people. 🗺️ We're building a free atlas of print shops in [area]—from offset and digital to specialty finishing. Explore shops by location, process and craft. Is your favorite local printer missing? Tell us. A project by PREPTA. [link in bio]
+> Great print starts with the right people. 🗺️ We're building a free atlas of print shops in [area]-from offset and digital to specialty finishing. Explore shops by location, process and craft. Is your favorite local printer missing? Tell us. A project by PREPTA. [link in bio]
 
 ### Owner onboarding / share email
 

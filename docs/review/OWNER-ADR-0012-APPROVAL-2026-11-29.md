@@ -7,14 +7,14 @@ disagree, this text wins until the documents are updated through the decision pr
 
 ---
 
-# Print Shops Map — ADR-0012 approval, revised international rollout and next implementation wave
+# Print Shops Map: ADR-0012 approval, revised international rollout and next implementation wave
 
 I have reviewed:
 
 - `docs/adr/0012-geographic-scope-europe-americas.md`
 - All 14 tickets in `.scratch/geo-expansion/issues/`
-- Ticket 09 — Globe view
-- Ticket 10 — Explore panel
+- Ticket 09: Globe view
+- Ticket 10: Explore panel
 - `docs/01-PRODUCT-SPEC.md`
 - `docs/review/TAXONOMY-FIVE-APPROVAL-2026-11-22.md`
 
@@ -25,7 +25,7 @@ channel for PREPTA.
 
 Do not turn this into an unnecessarily expensive global data-management project before validating actual demand.
 
-## 1. ADR-0012 — APPROVED WITH AMENDMENTS
+## 1. ADR-0012: APPROVED WITH AMENDMENTS
 
 The supported long-term geographic scope is Europe and the Americas.
 
@@ -34,7 +34,7 @@ readiness, actual demand and legal approval.
 
 ### Revised rollout priority
 
-**Wave 0 — International foundation**
+**Wave 0: International foundation**
 
 - Country rules.
 - Indexed database place resolution.
@@ -42,7 +42,7 @@ readiness, actual demand and legal approval.
 - Reproducible gazetteer loader.
 - International phone and address infrastructure.
 
-**Wave 1 — Benelux**
+**Wave 1: Benelux**
 
 - Belgium.
 - Netherlands.
@@ -50,7 +50,7 @@ readiness, actual demand and legal approval.
 
 This validates the architecture with a manageable regional dataset.
 
-**Wave 2 — Priority international markets**
+**Wave 2: Priority international markets**
 
 - United States.
 - United Kingdom.
@@ -63,7 +63,7 @@ These countries do not need to open simultaneously.
 The US is particularly important for PREPTA's marketing strategy. Do not make US support depend on completing every
 other European country.
 
-**Wave 3 — Remaining Europe**
+**Wave 3: Remaining Europe**
 
 - Remaining EU/EEA countries.
 - Switzerland.
@@ -73,7 +73,7 @@ other European country.
 
 These countries are within the long-term architectural scope, but their activation may wait.
 
-**Wave 4 — Latin America and the Caribbean** Retain the proposed architectural support, but treat actual country
+**Wave 4: Latin America and the Caribbean** Retain the proposed architectural support, but treat actual country
 activation as a subsequent demand-driven expansion.
 
 Keep Russia and Belarus outside the current operational scope. Turkey and the Caucasus remain deferred.
@@ -111,7 +111,7 @@ However:
 
 Update the landing, Explore, country totals, methodology, API, sitemap and SEO acceptance criteria accordingly.
 
-## 3. Geographic data sources — APPROVED WITH VALIDATION
+## 3. Geographic data sources: APPROVED WITH VALIDATION
 
 Approve these candidate sources:
 
@@ -148,7 +148,7 @@ partial geographic readiness and avoid misleading coverage claims.
 
 Retain the licence review and data-guard protections.
 
-## 4. Border policy — APPROVED
+## 4. Border policy: APPROVED
 
 Use Natural Earth's default de facto boundaries for cartographic display, including appropriate disputed-boundary
 representation.
@@ -170,7 +170,7 @@ It may accommodate source inaccuracies, but must not silently permit a shop to b
 
 Borderline discrepancies require appropriate review.
 
-## 5. Tickets 01–04 — APPROVED TO IMPLEMENT
+## 5. Tickets 01–04: APPROVED TO IMPLEMENT
 
 Proceed with:
 
@@ -261,7 +261,7 @@ Preserve existing Benelux behavior unless a specific defect requires a reviewed 
 
 Keep the original scope of not storing street addresses. Do not expand the personal-data model.
 
-## 7. International telephone numbers — APPROVED
+## 7. International telephone numbers: APPROVED
 
 Approve `libphonenumber-js`, pinned to an appropriate reviewed version and used server-side only.
 
@@ -290,7 +290,7 @@ data.
 
 No erased contact information may return through imports or corrections.
 
-## 8. Miles and international units — APPROVED
+## 8. Miles and international units: APPROVED
 
 Use miles for:
 
@@ -348,7 +348,7 @@ Do not invent editors or claim language expertise that is not available.
 A qualified reviewer may use translation assistance, but consequential legal or evidentiary decisions need appropriate
 human verification.
 
-## 10. Ticket 09 — Globe direction APPROVED; visual design pending
+## 10. Ticket 09: Globe direction APPROVED; visual design pending
 
 I approve building toward the interactive world-globe experience.
 
@@ -421,7 +421,7 @@ Provide actual screenshots for my visual approval. The current Markdown ticket i
 
 You may implement independent geographic groundwork while preparing the designs.
 
-## 11. Ticket 10 — Richer Explore panel direction APPROVED
+## 11. Ticket 10: Richer Explore panel direction APPROVED
 
 I approve the functional proposal for richer search-result cards.
 
@@ -463,7 +463,7 @@ Do not fabricate shop photography.
 
 Use a fixed image frame to avoid layout shift.
 
-### Media permission — OWNER DECISION
+### Media permission: OWNER DECISION
 
 Introduce an explicit allowed-use value for directory cards, such as `directory_card`.
 
@@ -510,7 +510,7 @@ Produce actual responsive validation mockups showing:
 
 Do not perform a broad visual redesign before I approve these mockups.
 
-## 12. Five taxonomy definitions — OWNER APPROVAL
+## 12. Five taxonomy definitions: OWNER APPROVAL
 
 I have reviewed the exact definitions in `TAXONOMY-FIVE-APPROVAL-2026-11-22.md`.
 
@@ -584,7 +584,7 @@ Perform the appropriate taxonomy sync verification in an authorized environment.
 
 Do not activate other unapproved terms automatically.
 
-## 13. Ticket 62 — Serves the trade APPROVED AS A CONCEPT
+## 13. Ticket 62: Serves the trade APPROVED AS A CONCEPT
 
 Approve the `trade` customer-type attribute with this definition:
 
@@ -668,10 +668,10 @@ Use at most two active implementation workstreams at a time.
 
 Start with:
 
-**Workstream A — Geographic foundation** Ticket 01 and Ticket 02, coordinated to avoid conflicting database or query
+**Workstream A: Geographic foundation** Ticket 01 and Ticket 02, coordinated to avoid conflicting database or query
 changes. Then Ticket 03 and Ticket 04.
 
-**Workstream B — Product decisions and design**
+**Workstream B: Product decisions and design**
 
 - Record the five taxonomy approvals.
 - Resolve Ticket 62.

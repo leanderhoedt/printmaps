@@ -1,4 +1,4 @@
-# Concept A — The Printed Atlas
+# Concept A: The Printed Atlas
 
 **Status:** Gate A concept, AWAITING HUMAN APPROVAL (see `BRAND-DECISION.md`). Not a public brand. Not PREPTA's identity.
 **Prototype:** `docs/brand/prototypes/concept-a-printed-atlas.html` (single file, illustrative, synthetic demo data)
@@ -116,28 +116,28 @@ Fluid scale (desktop → 360px mobile): Display `clamp(44px, 6.2vw, 88px)`, H1 p
 
 | Component | Default | Hover | Focus-visible | Pressed / selected | Disabled | Loading | Empty / error |
 |---|---|---|---|---|---|---|---|
-| Primary button | `--vermillion-ink` fill, white label, 8px radius | darken 8% | 3px `--focus` ring, 2px offset | inset 1px ink | 40% opacity + `aria-disabled`, no hover | label → "Searching…" + 16px spinner, width locked | — |
-| Secondary button | panel fill, 1px ink border | paper fill | focus ring | ink fill, paper label | as above | as above | — |
-| Ghost / link button | ink label, underline on hover | underline | focus ring | — | muted label | — | — |
-| Danger (admin) | `--error` border + label | `--error` fill, white label | focus ring | — | — | — | — |
-| Filter chip (facet) | panel, 1px line, capsule | ink border | focus ring | ink fill, paper label, ✓ glyph (`aria-pressed=true`) | muted, dashed border | — | "No shops yet" count 0 → disabled with reason |
-| Applied pill | sage fill, ink label, ✕ button (named "Remove Offset filter") | ✕ darkens | focus ring on ✕ | — | — | — | — |
-| Provision mark | ● In-house (filled) · ○ Outsourced (hollow) · ◌ Not confirmed (dashed) | — | — | — | — | — | Always paired with the text label |
-| Evidence label | mono 12px: `EDITOR CHECKED · 03 SEP 2026`, `OWNER REPORTED · 12 OCT 2026`, `IMPORTED · <source>` | tooltip explains what was checked | focusable trigger | — | — | — | — |
-| Directory card | panel, hairline, 10px radius, catalogue number | ink border | focus ring around the whole card link | `--panel-2` + 4px vermilion left rule + `aria-current="true"` | — | skeleton: 3 grey bars, no shimmer under reduced motion | — |
-| Search input | panel, 1.5px ink border, visible label above | — | focus ring | — | — | inline spinner, debounced 250ms | suggestion list "No match — add a shop?" |
-| Toast / live status | ink fill, paper text, bottom-left | — | — | — | — | — | `role="status"` for results counts, `role="alert"` for errors |
-| Claim progress | 4 steps (Requested → Evidence → Editor review → Approved), mono step numbers | — | — | current step `--vermillion-ink` with white numeral | — | — | rejected shows the reason text |
-| Suppression notice (admin only) | sage band, "Hidden from public · reason · date" | — | — | — | — | — | Public visitors only ever get a generic 404 |
-| Image placeholder | paper, crop marks, registration target, "No photos yet" | — | — | — | — | — | Never fake shop photography |
-| PREPTA maker credit | text only: "built by PREPTA", Plex Sans 13–14px muted | underline if a configured link exists | focus ring | — | Link omitted when `NEXT_PUBLIC_PREPTA_URL` is unset | — | — |
+| Primary button | `--vermillion-ink` fill, white label, 8px radius | darken 8% | 3px `--focus` ring, 2px offset | inset 1px ink | 40% opacity + `aria-disabled`, no hover | label → "Searching…" + 16px spinner, width locked | - |
+| Secondary button | panel fill, 1px ink border | paper fill | focus ring | ink fill, paper label | as above | as above | - |
+| Ghost / link button | ink label, underline on hover | underline | focus ring | - | muted label | - | - |
+| Danger (admin) | `--error` border + label | `--error` fill, white label | focus ring | - | - | - | - |
+| Filter chip (facet) | panel, 1px line, capsule | ink border | focus ring | ink fill, paper label, ✓ glyph (`aria-pressed=true`) | muted, dashed border | - | "No shops yet" count 0 → disabled with reason |
+| Applied pill | sage fill, ink label, ✕ button (named "Remove Offset filter") | ✕ darkens | focus ring on ✕ | - | - | - | - |
+| Provision mark | ● In-house (filled) · ○ Outsourced (hollow) · ◌ Not confirmed (dashed) | - | - | - | - | - | Always paired with the text label |
+| Evidence label | mono 12px: `EDITOR CHECKED · 03 SEP 2026`, `OWNER REPORTED · 12 OCT 2026`, `IMPORTED · <source>` | tooltip explains what was checked | focusable trigger | - | - | - | - |
+| Directory card | panel, hairline, 10px radius, catalogue number | ink border | focus ring around the whole card link | `--panel-2` + 4px vermilion left rule + `aria-current="true"` | - | skeleton: 3 grey bars, no shimmer under reduced motion | - |
+| Search input | panel, 1.5px ink border, visible label above | - | focus ring | - | - | inline spinner, debounced 250ms | suggestion list "No match, add a shop?" |
+| Toast / live status | ink fill, paper text, bottom-left | - | - | - | - | - | `role="status"` for results counts, `role="alert"` for errors |
+| Claim progress | 4 steps (Requested → Evidence → Editor review → Approved), mono step numbers | - | - | current step `--vermillion-ink` with white numeral | - | - | rejected shows the reason text |
+| Suppression notice (admin only) | sage band, "Hidden from public · reason · date" | - | - | - | - | - | Public visitors only ever get a generic 404 |
+| Image placeholder | paper, crop marks, registration target, "No photos yet" | - | - | - | - | - | Never fake shop photography |
+| PREPTA maker credit | text only: "built by PREPTA", Plex Sans 13–14px muted | underline if a configured link exists | focus ring | - | Link omitted when `NEXT_PUBLIC_PREPTA_URL` is unset | - | - |
 
 ## 9. Comps in the prototype
 
 All comps are labelled **ILLUSTRATIVE CONCEPT · DEMO DATA**. All shops are fictional `Demo …` fixtures with `.example` websites and city-level locations.
 
 1. **Home hero.**
-   - Left column: overline "A field guide to print shops — starting in Belgium", the display H1 "Great print starts with the right people.", subhead, labelled search with a primary button, process chips, and the maker line under the search.
+   - Left column: overline "A field guide to print shops, starting in Belgium", the display H1 "Great print starts with the right people.", subhead, labelled search with a primary button, process chips, and the maker line under the search.
    - Right column: the **map plate** with crop marks, grid refs and numbered markers, captioned like an atlas plate.
    - Below: a process index with catalogue numbers and the honest status "Building the atlas, one shop at a time."
 2. **Explore (desktop).** 40/60 split. The left panel has the sticky filter bar, applied pills, a plain-language AND/OR hint, a result count with a "how sorting works" link, and cards. The right side is the map with a selected marker and popover. The selected card and marker are synchronised.
@@ -150,7 +150,7 @@ All comps are labelled **ILLUSTRATIVE CONCEPT · DEMO DATA**. All shops are fict
    - Two separate status signals: *Owner claimed* and *Capabilities reviewed (1 of 5)*.
    - Capability sheet: capability, group, provision, evidence and date.
    - Missing data stated as missing, a city-level mini plate, contact visibility, a media placeholder, a provenance/freshness note, and the share panel.
-5. **Instagram 4:5 cover (1080×1350).** "The Print Map — No. 01 / Where do people print in Ghent?". It includes the map plate, one data point computed from the demo fixtures, a crop-mark frame and the maker lockup "Print Shop Atlas · built by PREPTA".
+5. **Instagram 4:5 cover (1080×1350).** "The Print Map: No. 01 / Where do people print in Ghent?". It includes the map plate, one data point computed from the demo fixtures, a crop-mark frame and the maker lockup "Print Shop Atlas · built by PREPTA".
 
 ## 10. Mobile strategy
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Page not available — Print Shop Atlas</title>
+<title>Page not available: Print Shop Atlas</title>
 <meta name="description" content="Validation design: generic public 404 / 410 pages (FR-019). They never name a listing.">
 <script>
   // ?type=404 (suppressed, never published or unknown: identical response) | ?type=410 (archived listing) · ?theme=dark|light
@@ -79,7 +79,7 @@
   (function () {
     var type = new URLSearchParams(location.search).get('type') === '410' ? '410' : '404';
     document.querySelectorAll('[data-type]').forEach(function (el) { el.hidden = el.dataset.type !== type; });
-    if (type === '410') document.title = 'No longer listed — Print Shop Atlas';
+    if (type === '410') document.title = 'No longer listed: Print Shop Atlas';
     document.getElementById('type-label').textContent = 'Validation design · public ' + type;
     document.querySelectorAll('[data-contour]').forEach(function (el) { if (el.offsetParent === null) return; var r = el.getBoundingClientRect(); el.innerHTML = psaSignatures.contour(el.dataset.contour, { width: Math.round(r.width) || 760, height: Math.round(r.height) || 400 }); });
     var hdr = document.getElementById('top-header'), btn = hdr.querySelector('.site-header__menu');

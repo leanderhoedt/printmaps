@@ -1,5 +1,5 @@
 {
-  "eyebrow": "A field guide to print shops — starting in Belgium",
+  "eyebrow": "A field guide to print shops, starting in Belgium",
   "title": "Find the right print shop, not just the nearest one.",
   "subhead": "Search by city, process or finishing. See who prints in-house, and go straight to the shop.",
   "searchLabel": "Search a city, print shop or specialty",
@@ -19,7 +19,7 @@
   "region": "Belgium",
   "mapCta": "Explore the map",
   "mapLabel": "Preview of the atlas",
-  "plateCaption": "Plate 01 — Belgium · 50.50° N 4.47° E",
+  "plateCaption": "Plate 01: Belgium · 50.50° N 4.47° E",
   "inView": "In this view",
   "howTitle": "How the atlas works",
   "howLede": "Listings are free, sorted by relevance, distance and name, and never by payment or by whether a shop uses PREPTA.",
@@ -31,7 +31,7 @@
     },
     {
       "title": "Every capability shows its source.",
-      "body": "Owner reported, imported or editor checked — always with a date. In-house is shown separately from outsourced.",
+      "body": "Owner reported, imported or editor checked, always with a date. In-house is shown separately from outsourced.",
       "links": false
     },
     {

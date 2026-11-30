@@ -74,7 +74,7 @@ def ancestors(tickets, n, memo):
 
 
 def num(ns):
-    return ", ".join(f"{n:02d}" for n in ns) or "—"
+    return ", ".join(f"{n:02d}" for n in ns) or "-"
 
 
 def short(title):

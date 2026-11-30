@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atlas design system — Print Shop Atlas</title>
+<title>Atlas design system: Print Shop Atlas</title>
 <meta name="description" content="Shared tokens, components, map kit, signatures and icons for Print Shop Atlas (Direction A: Printed Atlas). Illustrative demo data.">
 <script>
   // ?theme=dark|light overrides prefers-color-scheme (set before paint).
@@ -21,7 +21,7 @@
 <link rel="apple-touch-icon" href="../logo/png/psa-app-icon-180.png">
 <link rel="stylesheet" href="atlas.css">
 <style>
-  /* Gallery layout only — not part of the design system. */
+  /* Gallery layout only, not part of the design system. */
   /* Narrow phones: LOGO-SPEC stacked lockup (64px mark = 2.4 × a 26.7px wordmark); too small for the attribution line. */
   @media (max-width: 400px) { .g-lockup .brand { flex-direction: column; align-items: flex-start; gap: 8px; } .g-lockup .brand__word { font-size: 26.7px !important; } .g-lockup > .attribution { display: none; } }
   code { font: 500 .9em/1 var(--font-mono); }
@@ -130,7 +130,7 @@
 <main id="main" class="container g-main">
 
 <section class="g-intro" aria-labelledby="g-title">
-  <p class="t-label t-secondary">Print Shop Atlas · Design system v1 · Direction A — Printed Atlas</p>
+  <p class="t-label t-secondary">Print Shop Atlas · Design system v1 · Direction A: Printed Atlas</p>
   <h1 id="g-title" class="t-display">Atlas design system</h1>
   <p class="t-lede">Shared tokens, components, map kit and brand signatures for every validation design and for the build. Tokens follow <code>docs/brand/DESIGN-TOKENS.md</code> (approved 2026-10-29). Every shop name here is a fictional <em>Demo</em> fixture.</p>
   <div class="g-row"><span class="g-badge">Illustrative · demo data</span><a class="btn btn--secondary btn--sm" href="?theme=light">Light theme</a><a class="btn btn--secondary btn--sm" href="?theme=dark">Dark theme</a></div>
@@ -169,7 +169,7 @@
         <div><span class="g-label">--fs-h2</span><span class="t-h2">Capability sheet</span></div>
         <div><span class="g-label">--fs-h3</span><span class="t-h3">Sources &amp; freshness</span></div>
         <div><span class="g-label">--fs-body 17/16</span><span>Explore local print shops by place, process and craft.</span></div>
-        <div><span class="g-label">--fs-small</span><span class="t-small">Sorted by relevance, then distance and name — never by payment.</span></div>
+        <div><span class="g-label">--fs-small</span><span class="t-small">Sorted by relevance, then distance and name, never by payment.</span></div>
         <div><span class="g-label">--fs-label</span><span class="t-label">Editor checked · 03 Sep 2026</span></div>
         <div><span class="g-label">--fs-caption</span><span class="t-caption">Never below 12px anywhere.</span></div>
       </div>
@@ -330,7 +330,7 @@
 
 <!-- ============ 05 Filters ============ -->
 <section class="g-section" id="filters" aria-labelledby="h-filters">
-  <header class="g-head"><span class="g-num">05</span><h2 id="h-filters">Filters &amp; view</h2><p>Any selected value within a group, all selected groups together — and the UI says so. Facets with no published shops are disabled with a reason, never hidden silently.</p></header>
+  <header class="g-head"><span class="g-num">05</span><h2 id="h-filters">Filters &amp; view</h2><p>Any selected value within a group, all selected groups together, and the UI says so. Facets with no published shops are disabled with a reason, never hidden silently.</p></header>
   <div class="g-grid">
     <div class="g-spec">
       <h3 class="g-label">Filter buttons</h3>
@@ -388,7 +388,7 @@
       </div>
       <div class="g-row">
         <span class="select"><select aria-label="Sort results"><option>Relevance</option><option>Name A–Z</option><option>Distance</option></select></span>
-        <span class="select"><select aria-label="Sort results (disabled)" disabled><option>Distance — set a place first</option></select></span>
+        <span class="select"><select aria-label="Sort results (disabled)" disabled><option>Distance, set a place first</option></select></span>
       </div>
     </div>
   </div>
@@ -396,11 +396,11 @@
 
 <!-- ============ 06 Provision, evidence, status ============ -->
 <section class="g-section" id="provenance" aria-labelledby="h-provenance">
-  <header class="g-head"><span class="g-num">06</span><h2 id="h-provenance">Provision, evidence &amp; status</h2><p>A glyph never travels without its word. “Owner claimed” and “Capabilities reviewed” are two separate signals — never one trust score, never a bare “verified” icon.</p></header>
+  <header class="g-head"><span class="g-num">06</span><h2 id="h-provenance">Provision, evidence &amp; status</h2><p>A glyph never travels without its word. “Owner claimed” and “Capabilities reviewed” are two separate signals, never one trust score, never a bare “verified” icon.</p></header>
   <div class="g-grid">
     <div class="g-spec">
       <h3 class="g-label">Provision marks</h3>
-      <div class="g-col"><span class="prov prov--in">In-house — done on site</span><span class="prov prov--out">Outsourced — arranged with a partner</span><span class="prov prov--unknown">Not confirmed — nobody has said who does the work</span></div>
+      <div class="g-col"><span class="prov prov--in">In-house, done on site</span><span class="prov prov--out">Outsourced, arranged with a partner</span><span class="prov prov--unknown">Not confirmed, nobody has said who does the work</span></div>
     </div>
     <div class="g-spec">
       <h3 class="g-label">Evidence labels</h3>
@@ -489,7 +489,7 @@
 
 <!-- ============ 08 Map kit ============ -->
 <section class="g-section" id="map" aria-labelledby="h-map">
-  <header class="g-head"><span class="g-num">08</span><h2 id="h-map">Map kit — the hero</h2><p>S1 numbered label markers (never teardrops), ink clusters with real counts, controls in the brand, and overrides that make the real MapLibre engine look the same. Provider attribution stays visible at every width.</p></header>
+  <header class="g-head"><span class="g-num">08</span><h2 id="h-map">Map kit, the hero</h2><p>S1 numbered label markers (never teardrops), ink clusters with real counts, controls in the brand, and overrides that make the real MapLibre engine look the same. Provider attribution stays visible at every width.</p></header>
   <div class="g-grid">
     <div class="g-spec g-spec--full">
       <h3 class="g-label">Markers · default / hover / focus-visible / selected · approximate (city precision) · clusters 32 / 40 / 48 (example counts)</h3>
@@ -546,15 +546,15 @@
           </div>
         </div>
         <figcaption class="plate-caption">
-          <span class="plate-caption__title">Plate 01 — Ghent · 51.05° N 3.72° E</span>
-          <span class="plate-caption__note">Illustrative basemap drawn for this gallery — not real geography. Pins are demo fixtures; production uses licensed tiles with visible attribution.</span>
+          <span class="plate-caption__title">Plate 01: Ghent · 51.05° N 3.72° E</span>
+          <span class="plate-caption__note">Illustrative basemap drawn for this gallery, not real geography. Pins are demo fixtures; production uses licensed tiles with visible attribution.</span>
           <span class="map-legend"><span><i></i>Shop</span><span><i class="is-selected"></i>Selected</span><span><i class="is-cluster"></i>Cluster · real count</span></span>
         </figcaption>
       </figure>
     </div>
 
     <div class="g-spec g-spec--full">
-      <h3 class="g-label">Real MapLibre classes (maplibre-gl.css 4.7.1 loaded first) — controls, geolocate active, attribution, scale, popup, user location</h3>
+      <h3 class="g-label">Real MapLibre classes (maplibre-gl.css 4.7.1 loaded first), controls, geolocate active, attribution, scale, popup, user location</h3>
       <div class="atlas-map maplibregl-map g-ml" role="region" aria-label="MapLibre control overrides, static mock">
         <div class="g-canvas" style="--z:.88;--cx:0px;--cy:0px"><svg viewBox="0 0 1600 1100" aria-hidden="true"><use href="#demo-basemap"/></svg>
           <div class="g-pin" style="left:720px;top:560px"><a class="marker" href="#map" aria-label="01, Demo Copy Shop 07">01</a></div>
@@ -587,7 +587,7 @@
     <div class="g-spec">
       <h3 class="g-label">Map unavailable (tiles failed)</h3>
       <div class="error-state" style="min-height:260px;align-content:center">
-        <div class="error-state__msg" role="alert"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-alert"/></svg><div><strong class="error-state__title">Map unavailable — the list still works.</strong><span class="error-state__text">Your filters are kept. We’ll retry the map in the background.</span></div></div>
+        <div class="error-state__msg" role="alert"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-alert"/></svg><div><strong class="error-state__title">Map unavailable, the list still works.</strong><span class="error-state__text">Your filters are kept. We’ll retry the map in the background.</span></div></div>
         <div class="error-state__actions"><button class="btn btn--secondary btn--sm" type="button">Retry map</button><button class="btn btn--ghost btn--sm" type="button">Show list</button></div>
       </div>
     </div>
@@ -655,14 +655,14 @@
         <div class="contour-field" data-contour="ghent"></div>
         <svg class="icon icon--32" aria-hidden="true"><use href="icons.svg#geo-point"/></svg>
         <p class="empty-state__title">No perfect match.</p>
-        <p class="empty-state__text">Try fewer filters — or suggest a printer we’re missing.</p>
+        <p class="empty-state__text">Try fewer filters, or suggest a printer we’re missing.</p>
         <div class="empty-state__actions"><button class="btn btn--secondary btn--sm" type="button">Clear filters</button><a class="btn btn--ghost btn--sm" href="#forms">Add a shop</a></div>
       </div>
     </div>
     <div class="g-spec">
       <h3 class="g-label">Error (search failed)</h3>
       <div class="error-state">
-        <div class="error-state__msg" role="alert"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-alert"/></svg><div><strong class="error-state__title">We couldn’t search right now.</strong><span class="error-state__text">Nothing you did — try again in a moment. Your filters are kept.</span></div></div>
+        <div class="error-state__msg" role="alert"><svg class="icon" aria-hidden="true"><use href="icons.svg#ui-alert"/></svg><div><strong class="error-state__title">We couldn’t search right now.</strong><span class="error-state__text">Nothing you did, try again in a moment. Your filters are kept.</span></div></div>
         <div class="error-state__actions"><button class="btn btn--secondary btn--sm" type="button">Try again</button></div>
       </div>
     </div>
@@ -685,10 +685,10 @@
 
 <!-- ============ 11 Claim progress ============ -->
 <section class="g-section" id="claim" aria-labelledby="h-claim">
-  <header class="g-head"><span class="g-num">11</span><h2 id="h-claim">Claim progress</h2><p>Claims are never approved automatically. The owner always sees where the claim is and, if rejected, why. One transactional email per decision — no marketing.</p></header>
+  <header class="g-head"><span class="g-num">11</span><h2 id="h-claim">Claim progress</h2><p>Claims are never approved automatically. The owner always sees where the claim is and, if rejected, why. One transactional email per decision, no marketing.</p></header>
   <div class="g-grid">
     <div class="g-spec"><h3 class="g-label">Claim pending (editor review)</h3><div class="g-stage g-stage--surface" style="container-type:inline-size">
-      <ol class="stepper" aria-label="Claim progress, pending"><li class="is-done"><b>Requested</b><span>12 Oct 2026</span></li><li class="is-done"><b>Evidence</b><span>2 files, private</span></li><li class="is-current" aria-current="step"><b>Editor review</b><span>In progress</span></li><li><b>Decision</b><span>—</span></li></ol>
+      <ol class="stepper" aria-label="Claim progress, pending"><li class="is-done"><b>Requested</b><span>12 Oct 2026</span></li><li class="is-done"><b>Evidence</b><span>2 files, private</span></li><li class="is-current" aria-current="step"><b>Editor review</b><span>In progress</span></li><li><b>Decision</b><span>-</span></li></ol>
       <p class="g-note" style="margin-top:16px">An editor will review your evidence. You’ll get one email when there’s a decision.</p>
     </div></div>
     <div class="g-spec"><h3 class="g-label">Approved</h3><div class="g-stage g-stage--surface" style="container-type:inline-size">
@@ -723,7 +723,7 @@
         </div>
         <div class="consent">
           <label class="check"><input type="checkbox" required checked><span>I agree to the <a href="#forms">terms</a> and <a href="#forms">privacy notice</a>. <small>Required to submit a claim.</small></span></label>
-          <label class="check"><input type="checkbox"><span>Send me occasional Print Shop Atlas updates. <small>Optional — unchecked by default and unrelated to your claim.</small></span></label>
+          <label class="check"><input type="checkbox"><span>Send me occasional Print Shop Atlas updates. <small>Optional, unchecked by default and unrelated to your claim.</small></span></label>
         </div>
         <div class="g-row"><button class="btn btn--primary" type="submit">Send claim for review</button><button class="btn btn--primary" type="button" aria-busy="true">Sending…</button></div>
       </div>
@@ -790,7 +790,7 @@
 
 <!-- ============ 15 Signatures ============ -->
 <section class="g-section" id="signatures" aria-labelledby="h-signatures">
-  <header class="g-head"><span class="g-num">15</span><h2 id="h-signatures">Signatures — recognisable without the logo</h2><p>S1 marker and S9 icons appear above. Contours are generated from the city slug, so each city has its own fingerprint; halftone is drawn only from real (here: labelled demo) shop positions.</p></header>
+  <header class="g-head"><span class="g-num">15</span><h2 id="h-signatures">Signatures, recognisable without the logo</h2><p>S1 marker and S9 icons appear above. Contours are generated from the city slug, so each city has its own fingerprint; halftone is drawn only from real (here: labelled demo) shop positions.</p></header>
   <div class="g-grid">
     <div class="g-spec"><h3 class="g-label">S2 crop-mark frame · S5 catalogue number</h3>
       <div class="g-stage" style="padding:44px"><div class="crop-frame" style="padding:28px 24px;background:var(--color-surface)"><p class="catalogue-no">No. 001</p><p class="t-h3" style="margin-top:8px">Demo Print House 01</p><p class="t-small t-secondary" style="margin-top:4px">12px marks · 8px outside each corner · never touching</p></div></div>
@@ -798,13 +798,13 @@
     <div class="g-spec"><h3 class="g-label">S3 plate caption · S4 grid refs</h3>
       <figure class="plate g-plate" style="padding-top:28px">
         <div class="plate__frame crop-frame" style="aspect-ratio:4/3"><ol class="grid-refs grid-refs--x" aria-hidden="true"><li>A</li><li>B</li><li>C</li><li>D</li><li>E</li><li>F</li></ol><ol class="grid-refs grid-refs--y" aria-hidden="true"><li>1</li><li>2</li><li>3</li><li>4</li><li>5</li></ol><div class="contour-field" data-contour="ghent"></div><div class="plate__grid"></div></div>
-        <figcaption class="plate-caption"><span class="plate-caption__title">Plate 01 — Ghent · 51.05° N 3.72° E</span><span class="plate-caption__note">City-level coordinates, 2 decimals.</span></figcaption>
+        <figcaption class="plate-caption"><span class="plate-caption__title">Plate 01: Ghent · 51.05° N 3.72° E</span><span class="plate-caption__note">City-level coordinates, 2 decimals.</span></figcaption>
       </figure>
     </div>
     <div class="g-spec"><h3 class="g-label">S7 halftone density · S8 sample stripe</h3>
       <div class="g-stage g-stage--surface"><div class="halftone" data-halftone></div><p class="g-note" style="margin-top:10px">8px pitch · r 0.6–2.2px · density from the 10 demo fixtures (illustrative).</p><div class="stripe" style="margin-top:18px" role="img" aria-label="Sample stripe: ink, vermilion, cobalt, sage"></div></div>
     </div>
-    <div class="g-spec g-spec--full"><h3 class="g-label">S6 contour field — one deterministic fingerprint per city slug</h3>
+    <div class="g-spec g-spec--full"><h3 class="g-label">S6 contour field, one deterministic fingerprint per city slug</h3>
       <div class="g-contours">
         <figure><div class="g-tile"><div class="contour-field" data-contour="ghent"></div></div><figcaption class="g-label">ghent</figcaption></figure>
         <figure><div class="g-tile"><div class="contour-field" data-contour="antwerp"></div></div><figcaption class="g-label">antwerp</figcaption></figure>
@@ -817,13 +817,13 @@
 
 <!-- ============ 16 PREPTA ============ -->
 <section class="g-section" id="prepta" aria-labelledby="h-prepta">
-  <header class="g-head"><span class="g-num">16</span><h2 id="h-prepta">PREPTA attribution</h2><p>“A project by PREPTA”, text only until official assets exist. The optional resource panel lives only in owner areas and only renders with a verified URL and approved copy — never in search, map, profiles or ranking.</p></header>
+  <header class="g-head"><span class="g-num">16</span><h2 id="h-prepta">PREPTA attribution</h2><p>“A project by PREPTA”, text only until official assets exist. The optional resource panel lives only in owner areas and only renders with a verified URL and approved copy, never in search, map, profiles or ranking.</p></header>
   <div class="g-grid">
     <div class="g-spec">
       <h3 class="g-label">Attribution variants</h3>
       <div class="g-stage g-stage--surface g-col">
         <p class="attribution">A project by PREPTA</p>
-        <p class="attribution">A project by <a href="#prepta">PREPTA</a> <span class="t-secondary">— linked only when <code>NEXT_PUBLIC_PREPTA_URL</code> is set</span></p>
+        <p class="attribution">A project by <a href="#prepta">PREPTA</a> <span class="t-secondary">- linked only when <code>NEXT_PUBLIC_PREPTA_URL</code> is set</span></p>
         <p class="t-small"><b>Print Shop Atlas is a free print-industry resource.</b> Listings are never ranked by commercial affiliation.</p>
       </div>
     </div>

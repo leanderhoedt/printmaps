@@ -1,4 +1,4 @@
-# Design Tokens — Print Shop Atlas (Direction A: Printed Atlas)
+# Design Tokens: Print Shop Atlas (Direction A: Printed Atlas)
 
 **Status:** Direction A approved by the project owner on 2026-10-29 (ADR-0003). The colour, type, space and signature tokens are final for validation designs and implementation; changing them needs an ADR and owner approval. **Logo tokens (§6) stay provisional until the mark validation is approved (D-025).**
 **Not PREPTA's identity.** These are Print Shop Atlas tokens, not verified PREPTA colours.
@@ -90,7 +90,7 @@ These are the identity. Use them consistently, and only from data.
 |---|---|---|
 | S1 | **Numbered label marker** | 4px rounded square with a 6px downward notch; mono numerals. Default 28×22 (`--marker-bg`). Selected 34×26 (`--marker-selected-bg`) + 3px ink outline + 4px `--vermillion` halo. Clusters are ink circles 32/40/48 with real counts in paper (D-025 P1 #5). On touch screens the hit area grows to 44×44 while the drawn marker keeps its size. Never teardrops. |
 | S2 | **Crop-mark frame** | 12px marks, 8px outside each frame corner, 1.5px ink, never touching the frame. Frames map plates, profile mastheads and social artboards; one framed object per viewport. |
-| S3 | **Plate caption** | Mono 12px uppercase: `PLATE 01 — GHENT · 51.05° N 3.72° E`. Real coordinates are city-level (2 decimals). |
+| S3 | **Plate caption** | Mono 12px uppercase: `PLATE 01: GHENT · 51.05° N 3.72° E`. Real coordinates are city-level (2 decimals). |
 | S4 | **Grid references** | A–F / 1–5 in the margins of map plates, mono 11px, `aria-hidden`. Desktop and social; on the phone map as subtle rulers at 70% opacity: A–F along the top, 1–5 along the left edge, the 1–5 ruler dropped on short maps (D-025 P1 #5). |
 | S5 | **Catalogue number** | `No. 001`, a stable per-listing number on profile and social. List and map use list position (01, 02…) for lookup. |
 | S6 | **Contour field** | A geographic pattern of 6–9 nested, slightly irregular closed paths, 1px `--line` (light) or 1px paper at 12% (dark), for heroes, empty states and social grounds. Generated deterministically per city (seeded by the city slug), so each city has its own fingerprint. |

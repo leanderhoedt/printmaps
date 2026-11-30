@@ -140,7 +140,7 @@ export default async function SocialPage({ searchParams }: PageProps<"/admin/soc
           </Field>
           <Field id="finishing" label={m.finishingLabel}>
             <NativeSelect id="finishing" name="finishing" defaultValue={value("finishing")}>
-              <NativeSelectOption value="">—</NativeSelectOption>
+              <NativeSelectOption value="">-</NativeSelectOption>
               {finishings.map((t) => (
                 <NativeSelectOption key={t.id} value={t.id}>
                   {t.label}
@@ -155,7 +155,7 @@ export default async function SocialPage({ searchParams }: PageProps<"/admin/soc
               defaultValue={value("shop")}
               aria-describedby="shop-help"
             >
-              <NativeSelectOption value="">—</NativeSelectOption>
+              <NativeSelectOption value="">-</NativeSelectOption>
               {shops.map((s) => (
                 <NativeSelectOption key={s.slug} value={s.slug}>
                   {s.name}

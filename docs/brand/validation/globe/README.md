@@ -65,7 +65,7 @@ over) is the existing approved flat map and is not redrawn here.
 |---|---|---|
 | `data/world-countries.geojson` (178 KB, 177 countries) and `data/world-borders.geojson` (71 KB, 331 lines) | Natural Earth **1:110m**, release **v5.1.2**, from the GitHub mirror `nvkelso/natural-earth-vector` at tag `v5.1.2`, folder `geojson/` (`https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/<file>`), downloaded 2026-11-30 into an empty scratch folder outside the repository, treated as untrusted data, processed with `data/build-world.py` (standard library, `python3 -I`): keeps ISO code, English name and label point; rounds to 2 decimals. | Public domain ([terms](https://www.naturalearthdata.com/about/terms-of-use/)). Credited anyway: "Natural Earth (public domain)". |
 | Benelux detail from zoom 5 (`../landing/data/countries`, `borders`, `rivers`, `urban`) | Already in the repository: Natural Earth 1:10m v5.1.2 (`../landing/data/README.md`). | Public domain |
-| Counts, city totals, the Foil filter, shop names in the panel | Invented for this review ("Demo …"). | — |
+| Counts, city totals, the Foil filter, shop names in the panel | Invented for this review ("Demo …"). | - |
 | Fonts | `app/fonts/` (Space Grotesk, IBM Plex Sans and Mono). | SIL OFL 1.1 |
 | MapLibre GL JS 6.15.0 | `node_modules/maplibre-gl/dist/` (the repository's pinned copy). | BSD-3-Clause |
 

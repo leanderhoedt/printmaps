@@ -13,7 +13,7 @@
 - `DEMO_MODE` must never be enabled in production. The launch cannot be advertised as a real directory based on synthetic data.
 - Screenshots in brand prototypes must say `illustrative concept` until real shop assets are approved.
 
-## Definition of done — per ticket
+## Definition of done, per ticket
 - Ticket has FR IDs, blocking edges, a demo action and evidence. No hidden scope changes.
 - Relevant runtime behavior implemented at service boundaries, no placeholders that falsely appear production-ready.
 - Typed and tested; lint/typecheck/build and targeted test pass; migration includes rollback/migration checks.

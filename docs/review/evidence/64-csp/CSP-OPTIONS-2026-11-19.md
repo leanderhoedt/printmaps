@@ -24,8 +24,8 @@ correction stays text).
 | **A. Today:** `script-src 'self' 'unsafe-inline'` + Turnstile | No | No | Kept (31 routes have a static shell, 2 are fully static) | None |
 | **B. A + `script-src-attr 'none'`** | No | **Yes** (CSP Level 3: event-handler attributes are governed by `script-src-attr`; React never writes them) | Kept | None measurable; browsers without `script-src-attr` (Safari before 15.4) fall back to A |
 | **C. Nonces** (`'nonce-…' 'strict-dynamic'`, set by Proxy) | Yes | Yes | **Lost**: the Next.js guide, "Partial Prerendering (PPR) is incompatible with nonce-based CSP"; every page renders per request | Every request renders the whole page: no static shell streams first (the profile's first byte is 2.0 ms locally today because the shell is cached); more server CPU on a host billed by CPU time; the 2 fully static routes lose their cache |
-| **D. Hashes of inline scripts** | Only for fixed scripts | — | — | Not possible: Next.js's inline scripts carry each page's data |
-| **E. SRI** (`experimental.sri`) | No: hashes script files only; tried, the page does not hydrate without `'unsafe-inline'` (`SRI-EXPERIMENT.md`) | — | Kept | — |
+| **D. Hashes of inline scripts** | Only for fixed scripts | - | - | Not possible: Next.js's inline scripts carry each page's data |
+| **E. SRI** (`experimental.sri`) | No: hashes script files only; tried, the page does not hydrate without `'unsafe-inline'` (`SRI-EXPERIMENT.md`) | - | Kept | - |
 
 ## Recommendation
 

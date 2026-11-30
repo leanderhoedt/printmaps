@@ -1,4 +1,4 @@
-# Final Consistency Audit — before `/to-tickets`
+# Final Consistency Audit, before `/to-tickets`
 
 **Date:** 2026-10-29 · **Trigger:** owner approved DP-AM and asked for one final cross-document consistency pass before ticket generation, with seven focus areas.
 **Scope:** `docs/01`–`06`, `GLOSSARY.md`, ADR-0001–0003, `docs/review/*`, `docs/brand/DESIGN-TOKENS.md`, `COPY.md`.
@@ -92,21 +92,21 @@ Slices (SL0–SL14) are from `IMPLEMENTATION-PATH.md`, seams (S1–S11) from `TE
 
 | FR | Slice | Seam | Scenario |
 |---|---|---|---|
-| 001 | SL3 | S6, S7 | — |
-| 002 | SL3 | S7 | — |
-| 003 | SL3 | S6, S8 | — |
+| 001 | SL3 | S6, S7 | - |
+| 002 | SL3 | S7 | - |
+| 003 | SL3 | S6, S8 | - |
 | 004 | SL3, SL14 | S7 | 10 |
 | 005 | SL2 | S7 | 2 |
 | 006 | SL1 | S1, S7 | 1 |
 | 007 | SL1 | S1 | 1, 2 |
 | 008 | SL1 | S1, S7 | 2 |
-| 009 | SL2 | S1, S7 | — |
+| 009 | SL2 | S1, S7 | - |
 | 010 | SL1 | S7 | 9 |
 | 011 | SL1 | S1 | 1 |
-| 012 | SL2 | S7, S9 | — |
+| 012 | SL2 | S7, S9 | - |
 | 013 | SL0, SL1, SL5 | S2, S7 | 1 |
 | 014 | SL0, SL2, SL6, SL9 | S6, S7 | 1 |
-| 015 | SL0 | S6 | — |
+| 015 | SL0 | S6 | - |
 | 016 | SL8 | S5 | 11 |
 | 017 | SL9 | S5, S6 | 8 |
 | 018 | SL9 | S5 | 8 |
@@ -114,30 +114,30 @@ Slices (SL0–SL14) are from `IMPLEMENTATION-PATH.md`, seams (S1–S11) from `TE
 | 020 | SL5 | S2 | 3 |
 | 021 | SL5 | S2 | 4 |
 | 022 | SL5 | S2 | 3 |
-| 023 | SL5 | S2, S9 | — |
+| 023 | SL5 | S2, S9 | - |
 | 024 | SL4 | S3, S4, S11 | 5, 6 |
 | 025 | SL6 | S3 | 6 |
 | 026 | SL6 | S3, S4 | 5, 6 |
-| 027 | SL6, SL9 | S5 | — |
-| 028 | SL6 | S3, S9 | — |
+| 027 | SL6, SL9 | S5 | - |
+| 028 | SL6 | S3, S9 | - |
 | 029 | SL6 | S6 | 6 |
-| 030 | SL3, SL11 | S8 | — |
+| 030 | SL3, SL11 | S8 | - |
 | 031 | SL11 | S3, S8 | 12 |
-| 032 | SL1, SL11 | S1, S9 | — |
+| 032 | SL1, SL11 | S1, S9 | - |
 | 033 | SL11 | S9 | 12 |
 | 034 | SL5, SL8, SL13 | S2 | 11 |
 | 035 | SL5, SL7 | S2 | 4 |
-| 036 | SL12 | S10 | — |
-| 037 | SL0 | S8 | — |
-| 038 | SL13 | S2 | — |
-| 039 | SL10 | S6 | — |
+| 036 | SL12 | S10 | - |
+| 037 | SL0 | S8 | - |
+| 038 | SL13 | S2 | - |
+| 039 | SL10 | S6 | - |
 | 040 | SL9 | S5 | 8 |
 | 041 | SL9 | S5 | 8 |
-| 042 | SL7, SL10 | S6 | — |
-| 043 | SL11 | S8 | — |
-| 044 | SL11 | S8 | — |
+| 042 | SL7, SL10 | S6 | - |
+| 043 | SL11 | S8 | - |
+| 044 | SL11 | S8 | - |
 | 045 | SL1, SL14 | S7 | 9 |
-| 046 | SL1 | S1 | — |
+| 046 | SL1 | S1 | - |
 | 047 | SL2 | S7 | 9 |
 | 048 | SL7 | S6 | 7 |
 | 049 | SL0, SL4, SL7 | S4, S6 | 4, 5, 7 |

@@ -176,12 +176,12 @@ const flag = (px = D, extra = '') => `<span class="mono flag" style="font-size:$
 A['ig-cover'] = { w:1080, h:1350, label:'Instagram 4:5 cover · Vermilion field', alt:'The Print Map, number 01: Where do people print in Ghent? Street-level map plate of Ghent (map data © OpenStreetMap contributors) with 9 demo shops as identical markers and 1 city-level shop as a dashed approximate marker at the Ghent reference point. 10 demo shops listed; 3 shops print offset or digital in-house. Print Shop Atlas, a project by PREPTA. Illustrative, demo data.', html: () => { const V = fit(Object.keys(SHOPS), 546 / 528); return `
   <div class="ab red" style="width:1080px;height:1350px">
     ${contourField('ghent', 1080, 1350)}
-    <div class="mono" style="position:absolute;left:64px;top:62px;font-size:${D}px">The Print Map — No. 01</div>
+    <div class="mono" style="position:absolute;left:64px;top:62px;font-size:${D}px">The Print Map: No. 01</div>
     <div style="position:absolute;right:64px;top:52px">${flag()}</div>
     <h2 class="disp" style="position:absolute;left:60px;top:132px;font-size:72px;line-height:1.0;letter-spacing:-.025em">Where do people<br>print in</h2>
     <h2 class="disp" style="position:absolute;left:52px;top:258px;font-size:250px;line-height:.9">Ghent<span style="color:#192126">?</span></h2>
     ${plate({ x:470, y:572, w:546, h:528, view:V, ps:1.7, show:'all', numbers:false, refs:true, refc:'#F7F4ED', rf:22, crop:{ len:22, gap:12, width:3, color:'#F7F4ED' } })}
-    <div class="mono" style="position:absolute;left:470px;top:1130px;font-size:22px">Plate 01 — Ghent · 51.06° N 3.72° E</div>
+    <div class="mono" style="position:absolute;left:470px;top:1130px;font-size:22px">Plate 01: Ghent · 51.06° N 3.72° E</div>
     <div class="osm" style="position:absolute;left:470px;top:1164px;font-size:${D}px">© OpenStreetMap contributors</div>
     <div style="position:absolute;left:64px;top:596px;width:340px">
       <span class="disp" style="display:block;font-size:150px;line-height:.8">${TOTAL}</span>
@@ -199,7 +199,7 @@ A['ig-cover'] = { w:1080, h:1350, label:'Instagram 4:5 cover · Vermilion field'
 A['ig-feature'] = { w:1080, h:1350, label:'Instagram 4:5 feature slide · Ink plate', alt:'Finishing Finder: Foil. Foil stamping transfers a metallic or coloured foil onto the sheet with a heated die and pressure. Shops that report it: Demo Letterpress 05, foil in-house, owner reported; Demo Print House 01, foil outsourced, owner reported 12 Oct 2026. Illustrative, demo data. A project by PREPTA.', html: () => `
   <div class="ab inkp" style="width:1080px;height:1350px">
     ${contourField('ghent', 1080, 1350)}
-    <div class="mono" style="position:absolute;left:64px;top:62px;font-size:${D}px">Ghent — No. 01</div>
+    <div class="mono" style="position:absolute;left:64px;top:62px;font-size:${D}px">Ghent: No. 01</div>
     <div style="position:absolute;right:64px;top:52px">${flag()}</div>
     <h2 class="disp" style="position:absolute;left:60px;top:146px;font-size:64px;color:#EC5037;letter-spacing:-.02em">Finishing Finder:</h2>
     <h2 class="disp" style="position:absolute;left:46px;top:200px;font-size:290px;line-height:.92">Foil</h2>
@@ -225,7 +225,7 @@ function story(guides) {
   const V = fit(Object.keys(SHOPS), 690 / 640);
   return `<div class="ab inkp" style="width:1080px;height:1920px">
     ${contourField('ghent', 1080, 1920)}
-    <div class="mono" style="position:absolute;left:72px;top:300px;font-size:${D}px">The Print Map — No. 01</div>
+    <div class="mono" style="position:absolute;left:72px;top:300px;font-size:${D}px">The Print Map: No. 01</div>
     <div style="position:absolute;right:72px;top:290px">${flag()}</div>
     <h2 class="disp" style="position:absolute;left:62px;top:352px;font-size:248px;color:#EC5037;line-height:.9">Ghent:</h2>
     <h2 class="disp" style="position:absolute;left:68px;top:584px;font-size:88px;line-height:1;letter-spacing:-.025em">where people print</h2>

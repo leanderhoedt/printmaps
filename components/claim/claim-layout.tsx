@@ -59,7 +59,7 @@ function ClaimAside({ shop }: { shop: ShopProfile }) {
         {first ? (
           <p className="inline-flex items-center gap-2 text-(length:--fs-small)">
             <ProvisionMark provision={first.provision} />
-            {first.label} — {provisionLabel(first.provision).toLowerCase()}
+            {first.label}: {provisionLabel(first.provision).toLowerCase()}
           </p>
         ) : null}
         {shop.claimStatus === "unclaimed" ? (

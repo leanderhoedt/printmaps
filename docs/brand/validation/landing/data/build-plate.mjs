@@ -92,7 +92,7 @@ const countries = layer('countries.geojson');
 const places = layer('places.geojson', (f) => f.properties.rank <= 2);
 const svg = [
   `<svg class="static-plate" viewBox="0 0 ${f1(W)} ${f1(H)}" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="plate-title" focusable="false">`,
-  `<title id="plate-title">Static map of Belgium: ${shops.length} demo print shops — ${groups.map((g) => (g.items.length > 1 ? `${g.items.length} in ${g.items[0].city}` : `1 in ${g.items[0].city}`)).join(', ')}. Natural Earth (public domain), demo data.</title>`,
+  `<title id="plate-title">Static map of Belgium: ${shops.length} demo print shops - ${groups.map((g) => (g.items.length > 1 ? `${g.items.length} in ${g.items[0].city}` : `1 in ${g.items[0].city}`)).join(', ')}. Natural Earth (public domain), demo data.</title>`,
   `<rect class="pl-sea" x="${f1(X(BW))}" y="${f1(Y(BN))}" width="${f1(X(BE) - X(BW))}" height="${f1(Y(BS) - Y(BN))}"/>`,
   `<path class="pl-contour" d="${contourD}"/>`,
   `<path class="pl-land" d="${countries.filter((f) => f.properties.iso !== 'BEL').map((f) => polyD(f.geometry, 1.5, 0.7)).join('')}"/>`,

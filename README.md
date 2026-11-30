@@ -1,4 +1,4 @@
-# Print Shop Atlas — Claude Code Starter Pack
+# Print Shop Atlas: Claude Code Starter Pack
 
 A **spec-first, brand-first** project kit for building a high-quality print shop directory as a transparent industry resource by PREPTA.
 
@@ -47,7 +47,7 @@ Inside Claude Code:
 
 1. Run **`/setup-matt-pocock-skills`** once. Configure **local Markdown issue tracking** and docs path (`docs/` preferred). If the skill generates its own tracker in `.scratch/` or another location, **use it**; don't duplicate tickets. Do not install Matt's skills with `npx skills` as well as the plugin.
 2. Paste **the full contents of `prompts/01-SPEC-REVIEW.md`**. Claude reads the entire spec and produces two distinctly rendered design proposals, a test-seam audit and unresolved decisions. It stops for your design signoff.
-3. Review the proposed brand comps and mark your chosen visual direction as **approved** in `docs/brand/BRAND-DECISION.md`. Confirm important changes to `docs/DECISIONS.md` if needed. This is essential—branding is not left to an unreviewed code generator.
+3. Review the proposed brand comps and mark your chosen visual direction as **approved** in `docs/brand/BRAND-DECISION.md`. Confirm important changes to `docs/DECISIONS.md` if needed. This is essential, branding is not left to an unreviewed code generator.
 4. Run **`/to-tickets`** (in Claude Code): tell it to break down `docs/01-PRODUCT-SPEC.md` and companion docs into testable vertical Markdown tickets with blocking edges; cover `FR-001`–`FR-050`. Review the graph for omissions and overly broad tickets.
 5. Paste **the full contents of `prompts/02-IMPLEMENT.md`**, then invoke **`/implement-spec`** to orchestrate the ticket graph. If multi-agent parallelism is not viable, use **`/implement`** in ticket-sized chunks. The installed skills use TDD/review discipline as documented by their author.
 6. Run checks and inspect real browser screenshots. The app can be functionally complete locally with obviously fictional fixtures, but public launch requires source/licensing, legal, privacy, real shops, email, map tile and brand approvals.

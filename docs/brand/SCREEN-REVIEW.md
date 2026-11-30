@@ -1,4 +1,4 @@
-# Screen Review — Gate A visual evidence
+# Screen Review: Gate A visual evidence
 
 **Date:** 2026-10-29 · **Scope:** Gate A brand prototypes only. No application exists yet. All screens are **ILLUSTRATIVE CONCEPT · DEMO DATA**.
 **Renderer:** installed Google Chrome, driven by Playwright CLI 1.56.1 (`--channel=chrome`). Exact per-file commands are in each concept's `REVIEW.md`.
@@ -25,7 +25,7 @@
 
 ## 3. Director review of the actual renders
 
-**Concept A — Printed Atlas**
+**Concept A: Printed Atlas**
 - **Strong:**
   - Hero hierarchy: the promise, geography and maker are all visible above the fold.
   - The map plate reads as an atlas page (grid refs, crop marks, plate caption).
@@ -37,7 +37,7 @@
   - Demo names ("Demo Copy Shop 07") clash with list-position numbers (02). This is a fixture artifact; real names remove it.
   - The bright vermilion survives mainly as an accent after the AA fix.
 
-**Concept B — Workshop Index**
+**Concept B: Workshop Index**
 - **Strong:**
   - The rail, the index sheet and the ruled map are a coherent, ownable system.
   - The ticket cards scan very fast.

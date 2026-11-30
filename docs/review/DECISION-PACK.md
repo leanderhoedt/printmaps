@@ -1,4 +1,4 @@
-# Decision Pack — Gate A
+# Decision Pack: Gate A
 
 **Date:** 2026-10-29 · **Status:** The owner's decisions of 2026-10-29 are recorded in §A (DP-01, DP-02, DP-AM, landing) along with DP-22. Everything else is a proposal, and no other approval is assumed.
 Each item lists the choice, the recommendation, the alternatives and their effect. Gate-level status lives in `docs/DECISIONS.md`; per-item status lives here. ADRs are written when a choice is approved.

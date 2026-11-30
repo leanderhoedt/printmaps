@@ -1872,7 +1872,7 @@
    "h": 70,
    "bytes": 5920,
    "sel": "[data-prepta-scan=\"7\"]",
-   "text": "— linked only when NEXT_PUBLIC_PREPTA_URL is set",
+   "text": "- linked only when NEXT_PUBLIC_PREPTA_URL is set",
    "where": "design-system specimen",
    "docY": 16388.640625,
    "size": 12.6,

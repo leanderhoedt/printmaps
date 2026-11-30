@@ -1,10 +1,10 @@
-# ADR 0005 — Precision-aware distance for city-level listings (D-028)
+# ADR 0005: Precision-aware distance for city-level listings (D-028)
 
 **Status:** Accepted. The project owner approved the principle on 2026-10-30. Later that day, at the D-025 re-review, the owner confirmed Claude's formula (§2) and the viewport inclusion rule (§5), with six clarifications (quoted below).
 **Date:** 2026-10-30 (revised the same day after review: the first draft used an RMS formula that mildly penalised city-level listings).
 
 ## Owner decision (verbatim)
-> I approve D-028 — Public city centre for distance ranking when a shop's precise location is intentionally private. Additional requirements:
+> I approve D-028: Public city centre for distance ranking when a shop's precise location is intentionally private. Additional requirements:
 > 1. Use the public, documented city reference coordinates for city-level listings.
 > 2. Never use hidden exact coordinates for public search ranking, map markers, clustering, distance calculations or API responses.
 > 3. Publicly located businesses may use their accurate published business coordinates.

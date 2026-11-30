@@ -1,4 +1,4 @@
-# ADR 0001 — Product and workflow baseline
+# ADR 0001: Product and workflow baseline
 
 **Status:** Proposed, pending project review  
 **Date:** 2026-10-29

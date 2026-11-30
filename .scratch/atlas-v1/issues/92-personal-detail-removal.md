@@ -45,7 +45,7 @@
   - **Inputs:** zod limits in the action, the database's checks again (fragments in the old text, not in the new; a reason naming the value refused), roles and RLS, pgTAP allowlists (`pnpm test:db` PASS).
 - **Design (migration 0026):** a keyed hash (HMAC-SHA256, key only in the database) of the value's words, per listing; a value is refused when any run of its words is erased. For a description the editor names the personal data the redaction removes. When the listing no longer shows the detail, the value from its last revision is erased.
 - **Ceilings, recorded for the owner:**
-  - ~~"Other personal data" is not hashed or blocked~~ — **resolved by the owner's ruling of 2026-11-09 (D-059), lane `t92-other-data`:** the editor names the personal data and/or chooses "town only"; named values are blocked for the listing in every field and ingestion path and scrubbed; the business's name and website are refused as targets; vague values are refused (`tests/integration/personal-detail.test.ts`, migration 0027).
+  - ~~"Other personal data" is not hashed or blocked~~ - **resolved by the owner's ruling of 2026-11-09 (D-059), lane `t92-other-data`:** the editor names the personal data and/or chooses "town only"; named values are blocked for the listing in every field and ingestion path and scrubbed; the business's name and website are refused as targets; vague values are refused (`tests/integration/personal-detail.test.ts`, migration 0027).
   - Personal data an editor does not name in a description is not blocked; phone numbers outside BE/NL/LU forms compare by their digits only.
   - The privacy notice's new sentence is a draft for legal review (D-010).
 - **Results:** see LANE-LOG `t92-personal-detail`.

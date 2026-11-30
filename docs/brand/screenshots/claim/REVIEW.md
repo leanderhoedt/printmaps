@@ -1,4 +1,4 @@
-# Claim-your-shop flow + owner dashboard — validation design review (Direction A)
+# Claim-your-shop flow + owner dashboard, validation design review (Direction A)
 
 **Page:** `docs/brand/validation/claim/claim.html`, one file with `?step=` modes:
 `entry · signin · sent · failed · evidence · submitted · competing · rejected · dashboard · dashboard-unconfigured` (+ `?theme=dark`).
@@ -25,16 +25,16 @@ PW_CORE=<scratch>/pw/node_modules/playwright-core/index.mjs node docs/brand/tool
 
 | State | Desktop (verified) | Phone (390×844, verified) | Extra |
 |---|---|---|---|
-| entry | `claim-entry-1440.png` 1440×900 | `claim-entry-390.png` | — |
-| signin | `claim-signin-1440.png` 1440×900 | `claim-signin-390.png` | — |
-| sent | `claim-sent-1440.png` 1440×900 | `claim-sent-390.png` | — |
-| failed | `claim-failed-1440.png` 1440×900 | `claim-failed-390.png` | — |
+| entry | `claim-entry-1440.png` 1440×900 | `claim-entry-390.png` | - |
+| signin | `claim-signin-1440.png` 1440×900 | `claim-signin-390.png` | - |
+| sent | `claim-sent-1440.png` 1440×900 | `claim-sent-390.png` | - |
+| failed | `claim-failed-1440.png` 1440×900 | `claim-failed-390.png` | - |
 | evidence | `claim-evidence-1440.png` 1440×1959 (full) | `claim-evidence-390.png` | `-390-uploads.png`, `-390-consent.png` |
-| submitted | `claim-submitted-1440.png` 1440×900 | `claim-submitted-390.png` | — |
-| competing | `claim-competing-1440.png` 1440×900 | `claim-competing-390.png` | — |
-| rejected | `claim-rejected-1440.png` 1440×900 | `claim-rejected-390.png` | — |
+| submitted | `claim-submitted-1440.png` 1440×900 | `claim-submitted-390.png` | - |
+| competing | `claim-competing-1440.png` 1440×900 | `claim-competing-390.png` | - |
+| rejected | `claim-rejected-1440.png` 1440×900 | `claim-rejected-390.png` | - |
 | dashboard (PREPTA panel configured) | `claim-dashboard-1440.png` 1440×1934 (full) | `claim-dashboard-390.png` | `-390-proposal.png`, `-390-panel.png`, `claim-dashboard-1440-dark.png` 1440×1934 |
-| dashboard-unconfigured | `claim-dashboard-unconfigured-1440.png` 1440×1934 (full) | `claim-dashboard-unconfigured-390.png` | — |
+| dashboard-unconfigured | `claim-dashboard-unconfigured-1440.png` 1440×1934 (full) | `claim-dashboard-unconfigured-390.png` | - |
 
 ## What the flow proves (requirement → where)
 

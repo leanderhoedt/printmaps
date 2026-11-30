@@ -36,15 +36,15 @@ database) and **actual directory coverage** (derived from published listings onl
 
 | # | Ticket | Wave | Status | Blocked by |
 |---|---|---|---|---|
-| 01 | Country rules decide postal checks, border checks and publication | 0 | ready-for-agent | — (coordinate with 02) |
-| 02 | Places resolve in the database, not in memory | 0 | ready-for-agent | — (coordinate with 01) |
+| 01 | Country rules decide postal checks, border checks and publication | 0 | ready-for-agent | - (coordinate with 02) |
+| 02 | Places resolve in the database, not in memory | 0 | ready-for-agent | - (coordinate with 01) |
 | 03 | Same-named places are told apart | 0 | ready-for-agent | 01, 02 |
 | 04 | A reviewed gazetteer load, credited | 0 | ready-for-agent | 01, 03 |
 | 06 | International phone numbers | 0 | needs-triage | 01 |
 | 12 | Units and regional addresses | 0 | needs-triage | 01, 03 |
 | 08 | Moderation by country | 1 | needs-triage | 01, 03 |
 | 05 | Wave 1: Benelux validated | 1 | needs-triage | 04, 06, 08, 12 |
-| 18 | The map reaches every country in scope | map | needs-triage | — |
+| 18 | The map reaches every country in scope | map | needs-triage | - |
 | 11 | Wave 2: United States ready | 2 | needs-triage | 05, 18 |
 | 13 | Wave 2: Canada ready | 2 | needs-triage | 05, 18 |
 | 15 | Wave 2: United Kingdom ready | 2 | needs-triage | 05, 18 |

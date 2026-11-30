@@ -73,7 +73,7 @@ async function axeOn(page, label, skipFrames) {
   return `${label}: 0 violations, ${r.passes.length} rules passed`;
 }
 
-// 1–3: desktop map — canvas renders, cluster click zooms in, marker click opens the popover and marks the list item.
+// 1–3: desktop map, canvas renders, cluster click zooms in, marker click opens the popover and marks the list item.
 await check('canvas renders, MapLibre loaded with SRI (1440)', async () => {
   const page = await open('index.html', 1440, 900);
   const s = await page.evaluate(() => {
@@ -109,7 +109,7 @@ await check('cluster click increases zoom; marker click → popover + aria-curre
   return `zoom ${z0.toFixed(2)} → ${z1.toFixed(2)}; ${m.id} selected, popover “${s.name}”`;
 });
 
-// 4: keyboard — Tab from the search box reaches a marker, Enter selects it; Esc in the popover returns focus to it.
+// 4: keyboard: Tab from the search box reaches a marker, Enter selects it; Esc in the popover returns focus to it.
 await check('Tab reaches a marker, Enter selects it; Esc in the popover returns focus to the marker (1440)', async () => {
   const page = await open('index.html?city=ghent', 1440, 900);
   await page.focus('#q');
@@ -147,7 +147,7 @@ await check('Enter on a list card keeps focus on that card (1440)', async () => 
   return `card ${id}: Enter → selected + popover, focus still on its card link`;
 });
 
-// 5: no JS — the static plate, H1, search form and city links still work.
+// 5: no JS, the static plate, H1, search form and city links still work.
 await check('no-JS: H1, search form, city links, static plate, static list', async () => {
   const page = await open('index.html', 1440, 900, { js: false });
   const s = await page.evaluate(() => ({
@@ -166,7 +166,7 @@ await check('no-JS: H1, search form, city links, static plate, static list', asy
   return `H1 “${s.h1}”; form ok; cities ${s.cities.join(', ')}; plate ${s.plate}px wide; ${s.list} list items`;
 });
 
-// 6: map failure — MapLibre CDN blocked keeps the static plate and shows the banner; the list still works.
+// 6: map failure: MapLibre CDN blocked keeps the static plate and shows the banner; the list still works.
 await check('CDN blocked: static plate + “Map unavailable right now…” banner', async () => {
   const page = await open('index.html', 1440, 900, { blockMapLibre: true });
   await page.waitForSelector('.lp-map.is-failed', { timeout: 15000 });
@@ -204,7 +204,7 @@ await check('?city=constructor on explore: no false “Map unavailable”', asyn
   return `map live, notice shown, falls back to the default place: “${c}”`;
 });
 
-// 7: attribution — the map credit is on top (not covered) and the PREPTA credit is visible, at 390 and 1440.
+// 7: attribution, the map credit is on top (not covered) and the PREPTA credit is visible, at 390 and 1440.
 for (const [w, h] of [[1440, 900], [390, 844]]) {
   await check(`attribution visible (${w})`, async () => {
     const page = await open('index.html', w, h);
@@ -1085,6 +1085,6 @@ await check('no uncaught page errors', async () => { assert(!pageErrors.length, 
 await browser.close();
 srv.kill();
 const failed = results.filter((r) => !r[0]);
-for (const [ok, name, note] of results) console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${note ? ` — ${note}` : ''}`);
+for (const [ok, name, note] of results) console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${note ? ` - ${note}` : ''}`);
 console.log(failed.length ? `${failed.length} of ${results.length} checks failed` : `All ${results.length} checks passed.`);
 process.exit(failed.length ? 1 : 0);

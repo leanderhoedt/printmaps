@@ -5,7 +5,7 @@
 it is until you answer **approve** (the proposal), **keep** (the text now) or **revise** (your words). Rows marked
 *counsel* also wait for legal review (D-010). Claude changes no copy without your answer.
 
-**PR-9 — approved by the owner (2026-11-13).** The claim form has no news or marketing consent; transactional mails stay
+**PR-9, approved by the owner (2026-11-13).** The claim form has no news or marketing consent; transactional mails stay
 purpose-specific; no opt-in collects addresses for PREPTA.
 
 ## Overstatement checks (what a page must not overstate)

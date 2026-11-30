@@ -34,9 +34,9 @@ transaction so the function could be timed alone (`2 s` limit).
 | 5,000 mixed rows (the query above) | 330 ms, 37,409 matches | **184 ms**, 11,786 matches (capped) |
 | 1,000 rows, one website | 686 ms, 499,500 matches | **29 ms**, 4,985 |
 | 5,000 rows, one website | cancelled at 2.0 s | **116 ms**, 24,985 |
-| 1,000 rows at one point | — | 362 ms, 9,945 |
-| 2,000 rows at one point | — | 1,335 ms, 19,945 |
-| 1,000 rows named "Copy Center <n>" in one place | — | 766 ms, 9,945 |
+| 1,000 rows at one point | - | 362 ms, 9,945 |
+| 2,000 rows at one point | - | 1,335 ms, 19,945 |
+| 1,000 rows named "Copy Center <n>" in one place | - | 766 ms, 9,945 |
 
 Ceiling: nearby points and similar names are still compared pair by pair, so a file with more than about 2,000 rows at
 one point, or with thousands of near-identical names in one place, passes the dry run's 2 s limit and the check reports
