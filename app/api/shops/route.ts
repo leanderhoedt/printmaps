@@ -24,7 +24,9 @@ export async function GET(request: NextRequest) {
   const params = new URLSearchParams(request.nextUrl.search)
   try {
     const facets = await getFacetOptions()
-    const parsed = await withPlaces(publicDb(), (places) => parseApiQuery(params, places, facets))
+    const { value: parsed } = await withPlaces(publicDb(), (places) =>
+      parseApiQuery(params, places, facets),
+    )
     if ("issues" in parsed) return json({ error: "invalid_request", issues: parsed.issues }, 400)
     const { search } = parsed
     const [{ shops, total, next }, leftOut] = await Promise.all([

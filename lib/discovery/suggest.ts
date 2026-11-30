@@ -21,10 +21,12 @@ import {
 export type Suggestion = { kind: "place" | "specialty" | "shop"; label: string; href: string }
 
 const EACH = 4
+const chars = (text: string) => [...text].length
 
 /** Places and specialties whose names start with the text, or with its last word after a read place or specialty. */
 export function suggestNames(text: string, places: Places, facets: FacetOptions): Suggestion[] {
-  if (normalize(text).length < 2) return []
+  // Two characters as Postgres counts them (code points, not UTF-16 units), as lookup_places' prefix rule does.
+  if (chars(normalize(text)) < 2) return []
   const words = text.trim().split(/\s+/)
   const before = readSearch(words.slice(0, -1).join(" "), places, facets)
   const context: DiscoveryQuery | undefined =
@@ -40,7 +42,7 @@ export function suggestNames(text: string, places: Places, facets: FacetOptions)
       ].filter(Boolean)
     : []
   const tries: { query: string; within?: DiscoveryQuery }[] = [{ query: text }]
-  if (context && normalize(words.at(-1)!).length >= 2)
+  if (context && chars(normalize(words.at(-1)!)) >= 2)
     tries.push({ query: words.at(-1)!, within: context })
 
   const found = new Map<string, Suggestion>()

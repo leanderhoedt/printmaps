@@ -23,7 +23,7 @@ export async function findPlacePage(country: string, city: string): Promise<Plac
     slug: string
     name_en: string
     match: string
-  }>("select input, slug, name_en, match from public.lookup_places($1, $2)", [
+  }>("select input, slug, name_en, match from public.lookup_places($1, country_code => $2)", [
     [city, name],
     code.toUpperCase(),
   ])

@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
   try {
     const facets = await getFacetOptions()
     const [names, shops] = await Promise.all([
-      withPlaces(publicDb(), (places) => suggestNames(text, places, facets)),
+      withPlaces(publicDb(), (places) => suggestNames(text, places, facets)).then((r) => r.value),
       isSearchText(text)
         ? searchShops({ text, radiusKm: null, sort: "relevance", pageSize: 4 }).then((r) => r.shops)
         : [],

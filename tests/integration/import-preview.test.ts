@@ -148,14 +148,14 @@ describe("CSV import dry run (S10)", () => {
   it("the batch's answers are ticket 37's and a shop write's: candidates, postal codes and points agree", async () => {
     for (const file of ["valid.csv", "invalid.csv"]) {
       const records = parseCsv(fixture(file).toString())!
-      const { rows: read, places } = await readPlacedRows(
+      const { rows: read, place: placeOf } = await readPlacedRows(
         records,
         autoMapping(records[0]!),
         context,
       )
       const p = await preview(fixture(file))
       for (const row of read.filter((r) => r.place && r.values.name)) {
-        const place = places.place(row.place!)!
+        const place = placeOf(row.place!)!
         const one = await duplicateCandidates(app, editor, {
           name: row.values.name!,
           website: row.website,

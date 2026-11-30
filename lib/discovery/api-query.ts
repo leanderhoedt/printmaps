@@ -120,9 +120,10 @@ export function parseApiQuery(
   }
   // Tickets 12 and 19: the text reads as in the Explore box (a place, specialties, name text), so `?q=Ghent` and
   // `?q=zeefdruk Antwerpen` answer like Explore; with match=name it is a shop name only.
+  let textPlace: string | undefined // a place the text named: already a slug, not looked up again
   if (typeof raw.q === "string" && raw.match === undefined) {
     const read = readSearch(raw.q, raw.place === undefined ? places : NO_PLACES, facets)
-    if (read.place) raw.place = read.place
+    if (read.place) raw.place = textPlace = read.place
     for (const facet of FACETS)
       if (read.terms[facet]) raw[facet] = [...[raw[facet] ?? []].flat(), ...read.terms[facet]]
     // Text that named a place or a specialty keeps only usable name text beside it (a lone short word is left out, as
@@ -153,7 +154,8 @@ export function parseApiQuery(
   const p = parsed.data
   let place: string | undefined
   if (p.place !== undefined) {
-    const found = findPlace(p.place, places)
+    const found =
+      p.place === textPlace ? { place: textPlace, suggestions: [] } : findPlace(p.place, places)
     if (!found.place)
       return {
         issues: [

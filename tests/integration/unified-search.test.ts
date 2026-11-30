@@ -41,7 +41,7 @@ afterAll(async () => {
 })
 
 /** Reads as the server does: the places the parser asks for, from the database (lookup_places). */
-const read = <T>(fn: (places: Places) => T) => withPlaces(db.pools.public, fn)
+const read = <T>(fn: (places: Places) => T) => withPlaces(db.pools.public, fn).then((r) => r.value)
 
 const typed = async (q: string) => {
   const parsed = await read((places) => parseQuery({ q }, places, facets))

@@ -908,7 +908,8 @@ describe("Text search (ticket 12)", () => {
   })
 
   it("orders the page and /api/shops identically, through one module", async () => {
-    const read = <T>(fn: (places: Places) => T) => withPlaces(db.pools.public, fn)
+    const read = <T>(fn: (places: Places) => T) =>
+      withPlaces(db.pools.public, fn).then((r) => r.value)
     for (const link of [
       "q=print",
       "q=print&place=ghent",

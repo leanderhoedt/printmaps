@@ -119,12 +119,20 @@ export const checkInput = (r: ImportRow) => ({
 /** What a row is read against: the gazetteer (public data, read as the public role) and the active terms, by id. */
 export type ImportContext = { publicDb: Db; terms: Map<string, string> }
 
-/** The file's rows, every place cell answered in one indexed lookup (lookup_places), and the places they name. */
-export const readPlacedRows = (
+/**
+ * The file's rows and the places they name: the place cells' exact names in one indexed lookup (lookup_places), then
+ * the start of a name only for the cells that name no place.
+ */
+export async function readPlacedRows(
   records: string[][],
   mapping: Mapping,
   { publicDb, terms }: ImportContext,
-) => withPlaces(publicDb, (places) => ({ rows: readRows(records, mapping, places, terms), places }))
+) {
+  const { value: rows, place } = await withPlaces(publicDb, (places) =>
+    readRows(records, mapping, places, terms),
+  )
+  return { rows, place }
+}
 
 /**
  * Reads a CSV file and checks every row against the atlas. `chosen`: the editor's columns for this header row, or null
@@ -151,7 +159,7 @@ export async function previewImport(
       fileSha256,
       checkedAt: new Date().toISOString(),
     }
-  const { rows, places } = await readPlacedRows(file.records, mapping, context)
+  const { rows, place: placeOf } = await readPlacedRows(file.records, mapping, context)
   // An approval sends the rows the file itself finds nothing wrong with; they are the ones compared with each other.
   const sent = rows.filter((r) => !r.problems.length)
   let checks: Check[]
@@ -183,7 +191,7 @@ export async function previewImport(
     checkedAt: new Date().toISOString(),
     rows: rows.map((row) => {
       const check = byRow.get(row.n)
-      const place = row.place ? places.place(row.place) : undefined
+      const place = row.place ? placeOf(row.place) : undefined
       const problems: Problem[] = [...row.problems]
       const warnings: Warning[] = []
       if (check && place) {

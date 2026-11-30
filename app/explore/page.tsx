@@ -1,6 +1,7 @@
 import { XIcon } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
+import { cache } from "react"
 
 import { AtlasPlate } from "@/components/discovery/atlas-plate"
 import { EmptyPanel } from "@/components/discovery/empty-panel"
@@ -35,8 +36,7 @@ import {
 import { getFacetOptions } from "@/lib/discovery/facets"
 import { exploreRobots, NOT_FOR_INDEX } from "@/lib/seo"
 import { publicDb } from "@/lib/db/pool"
-import { withPlaces } from "@/lib/gazetteer"
-import type { Places } from "@/lib/places"
+import { withPlaces, type Named } from "@/lib/gazetteer"
 import { placePoint, scopeSteps, searchShops, viewCityLevel } from "@/lib/discovery/search"
 import { ActivityBeacon } from "@/components/activity/activity-beacon"
 import { PHONE, RESULTS_LIST } from "@/lib/map/shell"
@@ -54,14 +54,24 @@ const m = messages.explore
 
 // Equal searches share one canonical link (?place=ghent), whatever was typed: a place name in any language or a postal
 // code. A redirect cannot do it here: the shell has streamed, so without JavaScript it would never arrive.
+/**
+ * The link as the metadata and the page read it: one place lookup per request (React `cache`, by the link's JSON, as
+ * the profile's read; ticket 02). A failed lookup fails both.
+ */
+const readLink = cache(async (link: string) => {
+  const facets = await getFacetOptions()
+  const { value, place } = await withPlaces(publicDb(), (places) =>
+    parseQuery(JSON.parse(link) as Parameters<typeof parseQuery>[0], places, facets),
+  )
+  return { parsed: value, place, facets }
+})
+
 export async function generateMetadata({ searchParams }: PageProps<"/explore">): Promise<Metadata> {
-  const [params, facets] = await Promise.all([searchParams, getFacetOptions()])
   // Places are read live (ticket 02). Without the database the page shows the error page: it keeps its title, and
   // has no canonical and is not for search engines.
-  const parsed = await withPlaces(publicDb(), (places) => parseQuery(params, places, facets)).catch(
-    () => null,
-  )
-  if (!parsed) return { robots: NOT_FOR_INDEX, title: m.eyebrow, description: m.lede }
+  const read = await readLink(JSON.stringify(await searchParams)).catch(() => null)
+  if (!read) return { robots: NOT_FOR_INDEX, title: m.eyebrow, description: m.lede }
+  const { parsed } = read
   // The view, the selection and the page are presentation, not the search (ticket 91: a page's canonical is its search).
   const canonical = exploreHref({
     ...parsed.query,
@@ -89,7 +99,7 @@ function PlaceSuggestions({
 }: {
   lead: string
   slugs: string[]
-  places: Places
+  places: Named
 }) {
   return (
     <p>
@@ -98,7 +108,7 @@ function PlaceSuggestions({
         <span key={slug}>
           {i ? ", " : ""}
           <Link href={exploreHref({ place: slug })} className="font-medium">
-            {places.place(slug)?.name_en ?? slug}
+            {places(slug)?.name_en ?? slug}
           </Link>
         </span>
       ))}
@@ -116,11 +126,10 @@ const NO_SCRIPT_SHELL = `@media ${PHONE} {
 }`
 
 export default async function ExplorePage({ searchParams }: PageProps<"/explore">) {
-  const [params, facets] = await Promise.all([searchParams, getFacetOptions()])
-  const { parsed, places } = await withPlaces(publicDb(), (places) => ({
-    parsed: parseQuery(params, places, facets),
-    places,
-  }))
+  const read = await readLink(JSON.stringify(await searchParams))
+  const { place: places, facets } = read
+  // The metadata reads the same parse: this page changes its own copy.
+  const parsed = { ...read.parsed, query: { ...read.parsed.query } }
   // Ticket 28: the view is the phone shell's, not the search's. Links are built without it (the shell keeps the link's
   // view up to date, and the visit's memory carries it to the next search, R-103), so no link brings back an old one.
   const shownAs = parsed.query.view
@@ -128,7 +137,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   // Ticket 18 (FR-008, K-11): likewise the selection, which the map reads from the link itself and applies only to a
   // shop on the map: the server never uses it, so a suppressed, unknown or elsewhere-listed id makes the same page.
   delete parsed.query.select
-  const anchor = parsed.query.place ? places.place(parsed.query.place) : undefined
+  const anchor = parsed.query.place ? places(parsed.query.place) : undefined
   const search = searchFor(parsed.query, facets)
   // Ticket 13: the filters as applied pills, each with a link that removes it; the rest of the search stays.
   const { place, q, match, within, sort, pageSize, bbox, near } = parsed.query

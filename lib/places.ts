@@ -9,22 +9,34 @@ export type Place = { id: string; slug: string; country: string; name_en: string
 /** What the gazetteer holds for one input: each list by slug, at most 20 (lookup_places). */
 export type PlaceAnswer = {
   /** The input is this place's slug. */
-  slug: boolean
+  readonly slug: boolean
   /** Places one of whose names or aliases equals the input once normalised, or that list it as a postal code. */
-  exact: string[]
+  readonly exact: readonly string[]
   /** Places a name of which starts with the input, when none matched exactly (and it is no postal code). */
-  prefix: string[]
+  readonly prefix: readonly string[]
 }
 
-/** The gazetteer as resolution reads it: an answer per input, and the places the answers named. */
+/**
+ * The gazetteer as resolution reads it: the whole answer for an input, its exact part only (no start-of-name search:
+ * a search's phrases, an import's cells), and the places the answers named.
+ */
 export type Places = {
   answer: (input: string) => PlaceAnswer
+  exact: (input: string) => Pick<PlaceAnswer, "slug" | "exact">
   place: (slug: string) => Place | undefined
 }
 
-export const NO_ANSWER: PlaceAnswer = { slug: false, exact: [], prefix: [] }
+export const NO_ANSWER: PlaceAnswer = Object.freeze({
+  slug: false,
+  exact: Object.freeze([]),
+  prefix: Object.freeze([]),
+})
 /** No place at all: what a search reads when a link already names its place. */
-export const NO_PLACES: Places = { answer: () => NO_ANSWER, place: () => undefined }
+export const NO_PLACES: Places = {
+  answer: () => NO_ANSWER,
+  exact: () => NO_ANSWER,
+  place: () => undefined,
+}
 
 /** A place page's address (ticket 40): `/places/be/ghent`. */
 export const placePath = (country: string, slug: string) =>
@@ -54,7 +66,7 @@ export function resolvePlace(
 ): { place?: string; suggestions: string[] } {
   const { exact, prefix } = places.answer(input)
   if (exact.length === 1) return { place: exact[0], suggestions: [] }
-  return { suggestions: exact.length ? exact : prefix }
+  return { suggestions: [...(exact.length ? exact : prefix)] }
 }
 
 /** A place by its slug, or as resolvePlace reads a name in any language or a postal code. */
@@ -67,9 +79,9 @@ export function findPlace(
 
 /**
  * The places a slug, name, alias or postal code names exactly, as findPlace reads it (one: that place; several: an
- * ambiguous name), for reading every phrase of a search (ticket 19).
+ * ambiguous name), for reading every phrase of a search (ticket 19). It asks for no start-of-name search.
  */
-export function exactPlaces(input: string, places: Places): string[] {
-  const answer = places.answer(input)
+export function exactPlaces(input: string, places: Places): readonly string[] {
+  const answer = places.exact(input)
   return answer.slug ? [input] : answer.exact
 }

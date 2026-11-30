@@ -25,8 +25,11 @@ const m = messages.places
 // server, like Explore: a blocking route, not a streamed one.
 export const instant = false
 
-/** One read per request, shared by the metadata and the page (React `cache`). */
-const load = cache(async ({ country, city }: { country: string; city: string }) => {
+/**
+ * One read per request, shared by the metadata and the page (React `cache`, which compares its arguments by identity:
+ * the two strings, not the params object each of them gets).
+ */
+const load = cache(async (country: string, city: string) => {
   const place = await findPlacePage(country, city)
   if (!place) notFound()
   if (!place.canonical) permanentRedirect(placePath(place.country, place.slug))
@@ -41,7 +44,8 @@ const load = cache(async ({ country, city }: { country: string; city: string }) 
 export async function generateMetadata({
   params,
 }: PageProps<"/places/[country]/[city]">): Promise<Metadata> {
-  const { place, results, indexable } = await load(await params)
+  const { country, city } = await params
+  const { place, results, indexable } = await load(country, city)
   const path = placePath(place.country, place.slug)
   const title = format(m.title, { place: place.name })
   return {
@@ -68,7 +72,8 @@ export async function generateMetadata({
 }
 
 export default async function PlacePage({ params }: PageProps<"/places/[country]/[city]">) {
-  const { place, results, intro } = await load(await params)
+  const { country, city } = await params
+  const { place, results, intro } = await load(country, city)
   const site = siteUrl()
   const path = placePath(place.country, place.slug)
   // The intro shows when approved, or as a labelled draft in demo mode (D-035).

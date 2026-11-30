@@ -147,6 +147,14 @@ describe("content:sync", () => {
       /term "\w+": "liege" is also a name of the place "liege"/,
     ],
     [
+      "a taxonomy alias that is a place's own alias (place_names, geo ticket 02)",
+      edited("finishing.yaml", ([first, ...rest]) => [
+        { ...first, aliases: { nl: [], fr: ["Gand"] } }, // Ghent's exonym, stored in places.aliases
+        ...rest,
+      ]),
+      /term "\w+": "Gand" is also a name of the place "ghent"/,
+    ],
+    [
       "a missing file",
       Object.fromEntries(Object.entries(content).filter(([f]) => f !== "products.yaml")),
       /products\.yaml: missing/,

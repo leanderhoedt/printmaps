@@ -58,7 +58,7 @@ afterAll(async () => {
 describe("place resolution against the fixture gazetteer (FR-054.2)", () => {
   it("resolves names, official names, exonyms and postal codes; ambiguous input only suggests", async () => {
     const resolve = (input: string) =>
-      withPlaces(db.pools.public, (places) => resolvePlace(input, places))
+      withPlaces(db.pools.public, (places) => resolvePlace(input, places)).then((r) => r.value)
     for (const [inputs, slug] of [
       [["Gent", "Gand", "Ghent", "9000"], "ghent"],
       [["Bruxelles", "Brussel", "Brussels", "1000"], "brussels"],

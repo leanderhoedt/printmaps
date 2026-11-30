@@ -73,7 +73,12 @@ describe("suggestNames (ticket 19)", () => {
     expect(suggestNames("cut", PLACES, FACETS).map((s) => s.label)).toEqual(["Cutting"])
   })
 
-  it("suggests nothing for a single character", () => {
+  it("suggests nothing for a single character, counted as Postgres counts (one astral letter is one)", () => {
     expect(suggestNames("g", PLACES, FACETS)).toEqual([])
+    const astral = fixturePlaces([place("tap-astral", "𝔸𝔹tap")])
+    expect(suggestNames("𝔸", astral, FACETS)).toEqual([])
+    expect(suggestNames("𝔸𝔹", astral, FACETS)).toEqual([
+      { kind: "place", label: "𝔸𝔹tap", href: "/explore?place=tap-astral" },
+    ])
   })
 })

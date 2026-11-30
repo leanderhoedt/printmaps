@@ -111,10 +111,12 @@ export async function submitNomination(
     return { status: "failed", input } as const
   }
 
-  // One indexed lookup of the typed place (lookup_places), before the rate limit like the duplicate check: public data.
+  // Ticket 02: one indexed lookup of the typed place (lookup_places) on every post that names one, valid or not, before
+  // the rate limit like the duplicate check (public data). Until then a 10-minute copy of the gazetteer per server
+  // instance answered without the database.
   let resolved: { place: Place | undefined; names: string[] }
   try {
-    resolved = await withPlaces(deps.publicDb, (places) => {
+    ;({ value: resolved } = await withPlaces(deps.publicDb, (places) => {
       const found: { place?: string; suggestions: string[] } = input.place
         ? resolvePlace(input.place, places)
         : { suggestions: [] }
@@ -122,7 +124,7 @@ export async function submitNomination(
         place: found.place ? places.place(found.place) : undefined,
         names: found.suggestions.flatMap((slug) => places.place(slug)?.name_en ?? []),
       }
-    })
+    }))
   } catch {
     return failed("gazetteer")
   }

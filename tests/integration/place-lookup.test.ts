@@ -54,7 +54,8 @@ afterAll(async () => {
 })
 
 /** Reads every input as the server does: one lookup of what `read` asks, as the public role. */
-const read = <T>(fn: Parameters<typeof withPlaces<T>>[1]) => withPlaces(db.pools.public, fn)
+const read = <T>(fn: Parameters<typeof withPlaces<T>>[1]) =>
+  withPlaces(db.pools.public, fn).then((r) => r.value)
 
 describe("a place name as a search key", () => {
   it("folds in the database exactly as normalize does (the shared table)", async () => {
@@ -148,6 +149,46 @@ describe("place resolution in the database (FR-054.2, today's rules)", () => {
     )
     // A letter is not a mark: L is not Ł.
     expect(await read((places) => resolvePlace("Lodz", places))).toEqual({ suggestions: [] })
+  })
+})
+
+describe("the cap of 20 places per kind", () => {
+  it("keeps a name of 21 places ambiguous: 20 suggestions, never one place", async () => {
+    const many = Array.from({ length: 21 }, (_, i) => `tap-many-${String(i).padStart(2, "0")}`)
+    try {
+      await db.asAdmin(
+        `insert into public.places (slug, country, name_en, name_nl, municipality, reference_point, land_area_km2,
+                                    source_id)
+         select s, 'BE', 'Tapmany', 'Tapmany', 'Tapmany', 'SRID=4326;POINT(4 51)', 1, $2 from unnest($1::text[]) s`,
+        [many, FIXTURE_SOURCE],
+      )
+      const found = await read((places) => resolvePlace("Tapmany", places))
+      expect(found).toEqual({ suggestions: many.slice(0, 20) })
+    } finally {
+      await db.asAdmin("delete from public.places where slug = any($1)", [many])
+    }
+  })
+})
+
+describe("two characters, as Postgres counts them", () => {
+  it("takes no start of a name from one letter outside the Basic Multilingual Plane, and does from two", async () => {
+    try {
+      await db.asAdmin(
+        `insert into public.places (slug, country, name_en, name_nl, municipality, reference_point, land_area_km2,
+                                    source_id)
+         values ('tap-astral', 'BE', '𝔸𝔹tap', '𝔸𝔹tap', '𝔸𝔹tap', 'SRID=4326;POINT(4 51)', 1, $1)`,
+        [FIXTURE_SOURCE],
+      )
+      const [one, two] = await read((places) => [
+        resolvePlace("𝔸", places),
+        resolvePlace("𝔸𝔹", places),
+      ])
+      expect("𝔸".length).toBe(2) // two UTF-16 units, one character
+      expect(one).toEqual({ suggestions: [] })
+      expect(two).toEqual({ suggestions: ["tap-astral"] })
+    } finally {
+      await db.asAdmin("delete from public.places where slug = 'tap-astral'")
+    }
   })
 })
 
@@ -252,21 +293,25 @@ describe("the lookup is indexed (EXPLAIN of the function's own statement)", () =
   }
   const nodes = (n: Node): Node[] => [n, ...(n.Plans ?? []).flatMap(nodes)]
 
-  for (const [what, inputs, country] of [
-    ["a name", ["Gent"], null],
-    ["an alias", ["Gand"], null],
-    ["a prefix", ["Bru"], null],
-    ["a postal code", ["9000"], null],
-    ["a slug", ["ghent"], null],
-    ["a nomination's place", ["Sint-Niklaas"], null],
-    ["an import's 5,000 cells", Array.from({ length: 5000 }, (_, i) => `Place ${i}`), null],
-    ["a place page", ["gent", "gent"], "BE"],
+  // [case, exact-only inputs, inputs with the start of a name, country]
+  const cells = Array.from({ length: 5000 }, (_, i) => `Place ${i}`)
+  for (const [what, exact, prefix, country] of [
+    ["a name", [], ["Gent"], null],
+    ["an alias", [], ["Gand"], null],
+    ["a prefix", [], ["Bru"], null],
+    ["a postal code", [], ["9000"], null],
+    ["a slug", [], ["ghent"], null],
+    ["a search's phrases", ["screen", "screen printing", "Gent"], ["screen printing Gent"], null],
+    ["a nomination's place", [], ["Sint-Niklaas"], null],
+    ["an import's 5,000 cells", cells, [], null],
+    ["an import's unknown cells", [], cells.slice(0, 500), null],
+    ["a place page", ["gent", "gent"], [], "BE"],
   ] as const)
     for (const generic of [false, true])
       it(`${what}: every table by an index (${generic ? "generic" : "custom"} plan)`, async () => {
         const [plan] = await plans(
-          "select * from public.lookup_places($1, $2)",
-          [inputs, country],
+          "select * from public.lookup_places($1, $2, $3)",
+          [exact, prefix, country],
           generic,
         )
         expect(plan).toBeDefined()
@@ -279,11 +324,18 @@ describe("the lookup is indexed (EXPLAIN of the function's own statement)", () =
 })
 
 describe("grants", () => {
-  it("lets the public role run the lookup, and read no place name table", async () => {
-    await expect(db.asPublic("select key from public.place_names limit 1")).rejects.toThrow(
-      /permission denied/,
-    )
+  it("lets the public role run the lookup as itself and read place names, and write none", async () => {
     const rows = await db.asPublic("select slug from public.lookup_places(array['Gent'])")
     expect(rows).toEqual([{ slug: "ghent" }])
+    expect(await db.asPublic("select slug from public.place_names where key = 'gand'")).toEqual([
+      { slug: "ghent" },
+    ])
+    await expect(db.asPublic("delete from public.place_names where key = 'gand'")).rejects.toThrow(
+      /permission denied/,
+    )
+    const [{ security }] = await db.asAdmin<{ security: boolean }>(
+      "select prosecdef as security from pg_proc where oid = 'public.lookup_places(text[], text[], text)'::regprocedure",
+    )
+    expect(security).toBe(false) // ADR-0007 §1: a public read runs as the reader
   })
 })

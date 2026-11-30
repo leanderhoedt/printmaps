@@ -16,6 +16,7 @@ import { PLACE_KEYS } from "../support/place-keys"
 // tests/integration/place-lookup.test.ts.
 const answering = (answers: Record<string, Partial<PlaceAnswer>>): Places => ({
   answer: (input) => ({ ...NO_ANSWER, ...answers[input] }),
+  exact: (input) => ({ ...NO_ANSWER, ...answers[input], prefix: [] }),
   place: () => undefined,
 })
 
