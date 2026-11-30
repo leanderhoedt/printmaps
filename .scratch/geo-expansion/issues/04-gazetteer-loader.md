@@ -1,7 +1,7 @@
 # 04: A reviewed gazetteer load, credited
 
 **Wave:** 0 · International foundation · **Size:** L
-**Status:** in-progress (lane `geo-04-gazetteer-loader`, not landed; the GitHub dry run waits for the workflow on `main`)
+**Status:** done (landed on lane `geo-04-gazetteer-loader`; see docs/review/LANE-LOG.md)
 **Blocked by:** 01 (Country rules), 03 (Same-named places)
 **Sources:** ADR-0012 §3, §4, §5, §13 · D-084 §3, §4, §5 ("Loader requirements"), §15 · FR-054.1, FR-054.5 · D-009 ·
 docs/GAZETTEER.md "Update procedure" · docs/05 "Listing source" · `scripts/data-guard.ts` · `.github/workflows/tiles.yml`

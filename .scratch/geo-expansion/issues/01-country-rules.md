@@ -1,7 +1,7 @@
 # 01: Country rules decide postal checks, border checks and publication
 
 **Wave:** 0 · International foundation · **Size:** M
-**Status:** in-progress (lane `geo-01-country-rules`, not landed)
+**Status:** done (landed on lane `geo-01-country-rules`; see docs/review/LANE-LOG.md)
 **Blocked by:** none. Coordinate with 02 (Workstream A, D-084 §16): both add migrations and touch place queries; agree
 the migration numbers and the order before either starts.
 **Sources:** ADR-0012 §2, §4, §5, §6 · D-084 §2, §4, §6 · spec §0.3, FR-003, FR-054.3 (v1.4) · ADR-0008 (allowlist) ·

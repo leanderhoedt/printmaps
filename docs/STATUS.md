@@ -1116,3 +1116,13 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
 - A production load still needs: the owner's approval, Neon `main` migrated (0048–0052), the methodology credit
   wording (data guard), the taxonomy-name policy, and the loader role's password set by the operator.
 - Belgium waits for the owner's choice of land-area source (Statbel blocks GitHub's runners).
+
+### 2026-11-30 — Geo ticket 06 landed: international phone numbers
+
+- Full (`max`) libphonenumber-js, server-only; unallocated numbers refused; international format shown; migrations
+  0053 and 0054 (not yet on Neon `main`). Fixes an earlier bug: an erased Luxembourg number could return in
+  international format.
+- **For the owner (D-086, privacy):** erasing a Luxembourg-style short number (`+352 20 00 00`) leaves the bare
+  "20 00 00" in free text, so it can be re-added there (exact fields are still refused). The alternative scrubs more
+  text, such as "200 000". Owner's call.
+- D-087 (owner): review depth proportionate to risk, cheaper subagent models. Next: ticket 08 (moderation by country).

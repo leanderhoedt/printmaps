@@ -1,7 +1,7 @@
 # 02: Places resolve in the database, not in memory
 
 **Wave:** 0 · International foundation · **Size:** L
-**Status:** in-progress (lane `geo-02-place-lookup`, not landed)
+**Status:** done (landed on lane `geo-02-place-lookup`; see docs/review/LANE-LOG.md)
 **Blocked by:** none. Coordinate with 01 (Workstream A, D-084 §16): agree migration numbers and the order first.
 **Sources:** ADR-0012 §5, §6, Consequences · D-084 §5 ("Search requirements"), §15 · FR-054.2 · FR-006 · FR-039 · FR-037
 · `lib/places.ts:57` (the linear-scan ponytail note)

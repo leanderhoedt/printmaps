@@ -1,7 +1,7 @@
 # 03: Same-named places are told apart
 
 **Wave:** 0 · International foundation · **Size:** M
-**Status:** in-progress (lane `geo-03-same-named-places`, not landed)
+**Status:** done (landed on lane `geo-03-same-named-places`; see docs/review/LANE-LOG.md)
 **Blocked by:** 01 (Country rules), 02 (Place lookup in the database)
 **Sources:** ADR-0012 §5, §6 · D-084 §5 ("Search requirements"), §6 · FR-054.1–2 (v1.4) · FR-039 · FR-007 (region filter)
 · D-045 · docs/GAZETTEER.md "Ambiguous names"

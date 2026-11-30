@@ -1,7 +1,7 @@
 # 06: International phone numbers
 
 **Wave:** 0 · International foundation · **Size:** M
-**Status:** in-progress (lane `geo-06-phone-numbers`, not landed; `/code-review` not run yet)
+**Status:** done (landed on lane `geo-06-phone-numbers`; see docs/review/LANE-LOG.md)
 **Blocked by:** 01 (Country rules)
 **Sources:** ADR-0012 §7 · D-084 §7 · D-042 (public phone with permission) · D-052 (erasure) · FR-026 (owner edits) ·
 FR-036 (imports) · docs/05 (log minimisation)
