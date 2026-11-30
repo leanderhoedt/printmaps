@@ -145,6 +145,8 @@ const LOGIN_ROLES = {
   DATABASE_URL_AUTH: "atlas_auth",
   DATABASE_URL_PUBLIC: "atlas_public",
   DATABASE_URL_OPERATOR: "atlas_operator",
+  // The gazetteer loader (ticket 04, migration 0052): on a hosted database, only for a load the owner approved.
+  DATABASE_URL_LOADER: "gazetteer_loader",
 } as const
 
 /** Gives each existing login role the password its URL in `env` carries. */

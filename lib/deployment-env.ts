@@ -62,6 +62,7 @@ export function deploymentEnvProblems(env: Env): string[] {
   for (const name of [
     "DATABASE_URL_ADMIN",
     "DATABASE_URL_OPERATOR",
+    "DATABASE_URL_LOADER",
     "ROLES_ACTOR",
     "LOCAL_INBOX_URL",
   ])

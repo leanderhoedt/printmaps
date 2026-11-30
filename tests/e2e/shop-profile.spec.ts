@@ -142,6 +142,7 @@ test.describe("shop profile: server responses (S6)", () => {
       "DATABASE_URL_AUTH",
       "DATABASE_URL_ADMIN",
       "DATABASE_URL_OPERATOR",
+      "DATABASE_URL_LOADER", // the gazetteer loader's (geo-expansion ticket 04)
       "BETTER_AUTH_SECRET",
       "MFA_ENCRYPTION_KEY",
       "ABUSE_HMAC_SECRET",

@@ -31,23 +31,24 @@ select is_empty($$
 select bag_eq($$
   select rolname::text collate "default", row(rolcanlogin, rolsuper, rolbypassrls, rolcreaterole, rolcreatedb, rolinherit,
                              has_schema_privilege(rolname, 'public', 'CREATE'))::text
-  from pg_roles where rolname in ('atlas_public', 'atlas_app', 'atlas_auth', 'atlas_operator', 'projection_reader', 'ranking_reader', 'staff_registrar', 'catalogue_importer', 'place_indexer', 'geo_reader')
+  from pg_roles where rolname in ('atlas_public', 'atlas_app', 'atlas_auth', 'atlas_operator', 'projection_reader', 'ranking_reader', 'staff_registrar', 'catalogue_importer', 'place_indexer', 'geo_reader', 'gazetteer_loader')
   order by 1 $$,
   $$ values ('atlas_app', '(t,f,f,f,f,f,f)'), ('atlas_auth', '(t,f,f,f,f,f,f)'), ('atlas_operator', '(t,f,f,f,f,f,f)'),
-            ('atlas_public', '(t,f,f,f,f,f,f)'), ('catalogue_importer', '(f,f,f,f,f,f,f)'), ('geo_reader', '(f,f,f,f,f,f,f)'),
+            ('atlas_public', '(t,f,f,f,f,f,f)'), ('catalogue_importer', '(f,f,f,f,f,f,f)'), ('gazetteer_loader', '(t,f,f,f,f,f,f)'),
+            ('geo_reader', '(f,f,f,f,f,f,f)'),
             ('place_indexer', '(f,f,f,f,f,f,f)'), ('projection_reader', '(f,f,f,f,f,f,f)'), ('ranking_reader', '(f,f,f,f,f,f,f)'),
             ('staff_registrar', '(f,f,f,f,f,f,f)') $$,
   'the login roles and owner roles have no superuser, BYPASSRLS, CREATEROLE, CREATEDB, inheritance or CREATE in public; owners cannot log in');
 
 select ok(not exists (select from pg_auth_members m join pg_roles r on r.oid = m.member
-                      where r.rolname in ('atlas_public', 'atlas_app', 'atlas_auth', 'atlas_operator')),
+                      where r.rolname in ('atlas_public', 'atlas_app', 'atlas_auth', 'atlas_operator', 'gazetteer_loader')),
   'no login role is a member of another role');
 
 select bag_eq($$
   select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(a.attname::text, ',' order by a.attname) collate "default"
   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
   join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
-  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('data_exporter'), ('duplicate_finder'), ('listing_curator'), ('slug_resolver'), ('capability_keeper'), ('staff_registrar'), ('catalogue_importer'), ('media_keeper'), ('atlas_reporter'), ('place_indexer'), ('geo_reader')) r(role)
+  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('data_exporter'), ('duplicate_finder'), ('listing_curator'), ('slug_resolver'), ('capability_keeper'), ('staff_registrar'), ('catalogue_importer'), ('media_keeper'), ('atlas_reporter'), ('place_indexer'), ('geo_reader'), ('gazetteer_loader')) r(role)
   where c.relkind in ('r', 'p', 'v', 'm', 'f') and has_column_privilege(r.role, c.oid, a.attnum, 'SELECT')
   group by 1, 2 order by 1, 2 $$,
   $$ values
@@ -144,6 +145,10 @@ select bag_eq($$
     ('duplicate_finder', 'public.public_shops', 'country,id,name,place_slug,slug,website'),
     ('duplicate_finder', 'public.shops', 'id,listing_status,location,name,place_id,postal_code,slug,website'),
     ('duplicate_finder', 'public.submissions', 'id,place_id,shop_id,shop_name,website'),
+    ('gazetteer_loader', 'public.countries', 'address_format,calling_code,code,distance_unit,name_en,postal_check,postal_display,postal_key,postal_pattern,publication,publication_set_on,trunk_prefix'),
+    ('gazetteer_loader', 'public.coverage_areas', 'boundary,country,source_id'),
+    ('gazetteer_loader', 'public.places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,official_names,population,postal_codes,province,reference_point,region,region_code,slug,source_id,source_ref'),
+    ('gazetteer_loader', 'public.sources', 'acquisition_method,attribution,captured_at,id,license,name,origin_url,source_type,version'),
     ('geo_reader', 'public.coverage_areas', 'boundary,country'),
     ('listing_curator', 'public.claims', 'shop_id,status'),
     ('listing_curator', 'public.reports', 'kind,shop_id,status'),
@@ -225,7 +230,7 @@ select bag_eq($$
 select bag_eq($$
   select r.role, (n.nspname || '.' || c.relname)::text collate "default", string_agg(p.priv, ',' order by p.priv)
   from pg_class c join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('public', 'auth')
-  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('data_exporter'), ('duplicate_finder'), ('listing_curator'), ('slug_resolver'), ('capability_keeper'), ('staff_registrar'), ('catalogue_importer'), ('media_keeper'), ('atlas_reporter'), ('place_indexer'), ('geo_reader')) r(role)
+  cross join (values ('activity_recorder'), ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('claim_requester'), ('claim_reviewer'), ('listing_publisher'), ('nomination_reviewer'), ('owner_editor'), ('projection_reader'), ('ranking_reader'), ('report_reviewer'), ('retention_purger'), ('data_exporter'), ('duplicate_finder'), ('listing_curator'), ('slug_resolver'), ('capability_keeper'), ('staff_registrar'), ('catalogue_importer'), ('media_keeper'), ('atlas_reporter'), ('place_indexer'), ('geo_reader'), ('gazetteer_loader')) r(role)
   cross join (values ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) p(priv)
   where c.relkind in ('r', 'p', 'v') and pg_get_userbyid(c.relowner) <> r.role
     and case when p.priv in ('INSERT', 'UPDATE', 'REFERENCES') then has_any_column_privilege(r.role, c.oid, p.priv)
@@ -271,6 +276,9 @@ select bag_eq($$
     ('claim_reviewer', 'public.shop_memberships', 'DELETE,INSERT'),
     ('claim_reviewer', 'public.shops', 'UPDATE'),
     ('data_exporter', 'public.audit_events', 'INSERT'),
+    ('gazetteer_loader', 'public.coverage_areas', 'DELETE,INSERT'),
+    ('gazetteer_loader', 'public.places', 'DELETE,INSERT,UPDATE'),
+    ('gazetteer_loader', 'public.sources', 'DELETE,INSERT'),
     ('listing_curator', 'public.audit_events', 'INSERT'),
     ('listing_curator', 'public.shop_capabilities', 'UPDATE'),
     ('listing_curator', 'public.shop_memberships', 'DELETE,UPDATE'),
@@ -320,7 +328,7 @@ select bag_eq($$
 
 select bag_eq($$
   select r.role, p.oid::regprocedure::text collate "default" from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('staff_registrar')) r(role)
+  cross join (values ('atlas_public'), ('atlas_app'), ('atlas_auth'), ('atlas_operator'), ('staff_registrar'), ('gazetteer_loader')) r(role)
   where n.nspname = 'public' and has_function_privilege(r.role, p.oid, 'EXECUTE') order by 1, 2 $$,
   $$ values
     ('atlas_app', 'archive_listing(uuid,text,uuid,text)'),
@@ -403,6 +411,7 @@ select bag_eq($$
     ('atlas_app', 'withdraw_capability_check(uuid,text,uuid,text,text)'),
     ('atlas_operator', 'forget_actor(text)'),
     ('atlas_operator', 'setup_code_hash(text)'),
+    ('gazetteer_loader', 'postal_fits(text,countries)'),
     ('atlas_public', 'country_at(double precision,double precision)'),
     ('atlas_public', 'duplicate_hint(text,text,uuid)'),
     ('atlas_public', 'lookup_places(text[],text[],text,text)'),
@@ -421,7 +430,7 @@ select bag_eq($$
     ('staff_registrar', 'register_staff_factor(uuid,text,uuid)'),
     ('staff_registrar', 'setup_code_hash(text)'),
     ('staff_registrar', 'setup_code_valid(uuid,text)') $$,
-  'each login role and the registrar execute exactly their allowlisted functions in public');
+  'each login role, the registrar and the gazetteer loader execute exactly their allowlisted functions in public');
 
 select is_empty($$
   select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
