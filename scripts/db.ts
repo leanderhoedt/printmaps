@@ -87,24 +87,24 @@ async function reset(url: string) {
   await run(withDatabase(url, "postgres"), `drop database if exists "${database}" with (force)`)
   await run(withDatabase(url, "postgres"), `create database "${database}"`)
   const applied = await migrate(url)
+  await authorizeTest(url)
   if (existsSync("db/seed.sql")) await run(url, readFileSync("db/seed.sql", "utf8"))
-  await authorizeLocalTest(url)
   await applyPasswords(url, process.env)
   await seedStaffFactor(url, process.env.MFA_ENCRYPTION_KEY)
   return applied
 }
 
 /**
- * Geo-expansion ticket 01 (ADR-0012 §2): the local demo's countries are `test`, so its labelled listings publish and no
- * genuine one does. Local only (reset is), audited by the database's trigger like the operator's command.
+ * Geo-expansion ticket 01 (ADR-0012 §2): every country of a database that gets the labelled fixtures is `test`, so they
+ * publish and no genuine listing does. Only the local database (reset) or the development host named with
+ * `--fixtures-on` (seed) get here; audited by the database's trigger like `pnpm countries`.
  */
-async function authorizeLocalTest(url: string) {
-  localOnly(url)
+async function authorizeTest(url: string) {
   await run(
     url,
     `begin;
-     select set_config('app.actor', 'pnpm db:reset (local)', true);
-     update public.countries set publication = 'test' where code in ('BE', 'NL', 'LU');
+     select set_config('app.actor', 'scripts/db.ts (fixtures)', true);
+     update public.countries set publication = 'test' where publication <> 'test';
      commit;`,
   )
 }
@@ -134,6 +134,7 @@ async function seedStagingTest(url: string, confirmedHost: string | undefined) {
 
 async function seed(url: string, confirmedHost: string | undefined) {
   seedTarget(url, confirmedHost)
+  await authorizeTest(url)
   await run(url, readFileSync("db/seed.sql", "utf8"))
   await seedStaffFactor(url, process.env.MFA_ENCRYPTION_KEY)
 }

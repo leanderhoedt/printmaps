@@ -261,30 +261,6 @@ export async function staffReports(db: Db, staff: Account): Promise<StaffReport[
   }
 }
 
-/** What the editor reviews before approving a correction (migration 0049): a postal code the gazetteer does not confirm. */
-export type CorrectionWarning = "postal_unconfirmed"
-
-/**
- * Geo-expansion ticket 01 (ADR-0012 §6): the warnings for a correction, as a shop write with its value would raise them
- * (`shop_place_check`); empty for any other report, null when the actor is not staff with a step-up.
- */
-export async function correctionWarnings(
-  db: Db,
-  staff: Account,
-  report: string,
-): Promise<CorrectionWarning[] | null> {
-  try {
-    const { rows } = await db.query<{ warnings: CorrectionWarning[] }>(
-      "select public.correction_warnings($1, $2, $3) as warnings",
-      [staff.userId, staff.sessionToken, report],
-    )
-    return rows[0]!.warnings
-  } catch (error) {
-    if ((error as { code?: string }).code === "42501") return null
-    throw error
-  }
-}
-
 /**
  * Approves or rejects a pending report; `changed` when the decision changed the public listing. For a request to remove
  * personal data from the description (ticket 92): `replacement`, the editor's redacted description (empty: none), and

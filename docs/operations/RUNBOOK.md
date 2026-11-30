@@ -275,15 +275,18 @@ DATABASE_URL_OPERATOR='postgresql://atlas_operator:…' ROLES_ACTOR='your name' 
   fixture place. Hosted checks use the staging-test places and terms only (STAGING-CONFIG §7); publishing paths are
   tested locally and in CI, where `pnpm db:reset` sets BE, NL and LU to `test`.
 - **`test` elsewhere:** the command refuses it unless the target is local or `--test-on <host>` names the URL's own host
-  (as `pnpm db:seed --fixtures-on`); it refuses `--test-on` with any other host or value. `pnpm data:guard` fails for a
-  `test` country outside a local database and the host named with its own `--test-on <host>`, and, in any hosted
-  database, for every shop on synthetic data. Never pass `--test-on` against production.
+  (as `pnpm db:seed --fixtures-on`, which sets the fixtures' countries to `test` on the host it names); it refuses
+  `--test-on` with any other host or value. `pnpm data:guard` fails for a `test` country and for every shop on
+  synthetic data, draft or published, anywhere but a local database and the host named with its own
+  `--test-on <host>`. Never pass `--test-on` against production, so there both always fail.
 - **What a change does:** one transaction, with the audit event `country.publication_changed` (actor, from, to) and
   `publication_set_on`. It publishes no draft and restores nothing. Lowering it (or any change) is refused while a
   published listing there would not be allowed under the new value ("BE has 3 published listings that closed would not
   allow"): editors suppress them first, each with its reason, then the operator sets it again.
 - **Editors** see a refused publication or restore as "Publishing in this listing's country is not authorized for it"
-  (`listing.publication_held` in the audit log).
+  (`listing.publication_held` in the audit log). The refusal comes only when the change would publish: a stale or
+  impossible change, a privacy gate or a closed listing's restore answers as before. A refused publication takes no
+  catalogue number.
 
 ## Deployment checks
 

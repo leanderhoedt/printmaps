@@ -59,15 +59,22 @@ type Check = {
   postal_ok: boolean | null
   point_problem: "uncovered" | "swapped" | "outside" | null
   /** Why the postal code is refused, by the country's rule (0049): not the place's, not its format, none in use. */
-  postal_problem: "association" | "format" | "none" | null
+  postal_problem: keyof typeof POSTAL_PROBLEM | null
   warnings: Warning["code"][]
+  /** The place's country as `countries` names it. */
+  country_name: string | null
   refused: ({ listing: string } & (
     | { field: "website" | "email" | "phone" | "description" | "postal_code"; reason: "erased" }
     | { field: "point"; reason: "town_only" }
   ))[]
 }
 
-const countryName = new Intl.DisplayNames(["en"], { type: "region" })
+/** The message of each refusal of a postal code (0049 shop_place_check). */
+const POSTAL_PROBLEM = {
+  association: "postal",
+  format: "postal_format",
+  none: "postal_none",
+} as const satisfies Record<string, Problem["code"]>
 
 /**
  * A decision's signature, the same in the preview and the approval (0036 sorts with the C collation, as here): 16 hex
@@ -145,7 +152,7 @@ export async function previewImport(
   try {
     ;[{ rows: checks }, { rows: matches }] = await Promise.all([
       db.query<Check>(
-        `select n, candidates, postal_ok, point_problem, refused, postal_problem, warnings
+        `select n, candidates, postal_ok, point_problem, refused, postal_problem, warnings, country_name
          from public.import_check($1, $2, $3)`,
         [staff.userId, staff.sessionToken, JSON.stringify(rows.map(checkInput))],
       ),
@@ -174,19 +181,11 @@ export async function previewImport(
       const problems: Problem[] = [...row.problems]
       const warnings: Warning[] = []
       if (check && place) {
-        const where = {
-          place: place.name_en,
-          country: countryName.of(place.country) ?? place.country,
-        }
+        const where = { place: place.name_en, country: check.country_name ?? place.country }
         if (check.postal_ok === false)
           problems.push({
             field: "postal_code",
-            code:
-              check.postal_problem === "format"
-                ? "postal_format"
-                : check.postal_problem === "none"
-                  ? "postal_none"
-                  : "postal",
+            code: POSTAL_PROBLEM[check.postal_problem ?? "association"],
             params: { value: row.values.postal_code!, ...where },
           })
         for (const code of check.warnings)

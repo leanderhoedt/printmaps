@@ -3,7 +3,7 @@
 -- The audit events of publication changes and of held publications stay. Dry-run (2026-11-30, local scratch database,
 -- ticket 01 comments): `begin;`, this file, the checks at the end, `rollback;`.
 
-drop function public.correction_warnings(uuid, text, uuid);
+drop function public.listing_warnings(uuid, text, uuid, text);
 
 drop function public.import_check(uuid, text, jsonb);
 create function public.import_check(actor uuid, session_token text, rows jsonb)
@@ -162,7 +162,11 @@ begin
 end
 $$;
 
+drop trigger shops_authorized_publication on public.shops;
+drop function public.check_shop_publication();
 drop function public.shop_place_check(uuid, text, extensions.geography);
+drop trigger countries_publication_audit on public.countries;
+drop function public.audit_country_publication();
 drop trigger countries_publication on public.countries;
 drop function public.country_publication_check();
 alter table public.places drop constraint places_country_fkey;
@@ -171,6 +175,7 @@ revoke select (is_demo) on public.shops from listing_publisher;
 revoke select (country, source_id) on public.places from listing_publisher;
 drop table public.countries;
 drop function public.publication_allows(public.publication, boolean, uuid);
+drop function public.synthetic_source(uuid);
 drop type public.postal_check;
 drop type public.publication;
 drop type public.distance_unit;

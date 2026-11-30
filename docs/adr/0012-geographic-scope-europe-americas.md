@@ -87,6 +87,8 @@ readiness, actual demand and legal approval. No expensive global data project co
    - New `countries` table: `code` (primary key), `name_en`, `postal_check`, `postal_pattern`, `postal_key`,
      `postal_display` (§6), `calling_code`, `trunk_prefix` (§7, for erasure matching), `distance_unit` (§8),
      `address_format`, `publication` and `publication_set_on` (§2). RLS on; `atlas_public` reads it (pgTAP allowlist).
+     `places.country` and `coverage_areas.country` reference it (ticket 01, migration 0049): a country's row comes
+     before its places and its polygon.
    - `places` gains `official_names jsonb` (language → official name), `population`, and `source_ref` (unique per source,
      so reloads upsert by it). `places_official_name` counts `official_names`; `places_postal_codes_format` (four digits)
      becomes a generic shape check. The old name columns stay; dropping them would be irreversible and is not decided.

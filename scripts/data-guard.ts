@@ -2,8 +2,8 @@
 // from the labelled fixture gazetteer and no fixture account (db/seed.sql); and (ticket 42) no position from an
 // OpenStreetMap source while its credit is not shown; and no synthetic staging test data except on the host named with
 // `--staging-test-on <host>` (STAGING-CONFIG §7); and (geo-expansion ticket 01, ADR-0012 §2) no country set to `test`
-// except locally or on the host named with `--test-on <host>`, and in a hosted database no shop on synthetic data (a
-// demo shop, or one on a fixture or staging test place), draft or published. Run it against a database before any
+// and no shop on synthetic data (a demo shop, or one on a fixture or staging test place), draft or published, except
+// locally or on the non-production host named with `--test-on <host>`. Run it against a database before any
 // deployment (ticket 66). It reads with the service role and writes nothing.
 import { realpathSync } from "node:fs"
 import { fileURLToPath } from "node:url"
@@ -91,19 +91,23 @@ export async function testPublications(db: pg.Pool | pg.Client): Promise<string[
   return rows.map((r) => `country "${r.code}" is set to test`)
 }
 
+/**
+ * Where `test` and the synthetic shops it publishes are expected: a local database, or the one non-production host the
+ * caller names with `--test-on <host>` (as `pnpm countries publication … --test-on`). Production is never named.
+ */
 export const testPublicationExpected = (url: string, confirmedHost: string | undefined) =>
   isLocal(url) || stagingTestExpected(url, confirmedHost)
 
 /**
- * Every shop on synthetic data, whatever its status: a demo shop, or one on a fixture or staging test place. Synthetic
- * shops never exist in a hosted database (owner 2026-11-29, D-084 §2), the named staging host included.
+ * Every shop on synthetic data, whatever its status: a demo shop, or one on a place of a synthetic source (the database's
+ * `synthetic_source`, migration 0049: the fixture gazetteer, the staging test data). Synthetic shops never exist in
+ * production (owner 2026-11-29, D-084 §2).
  */
 export async function syntheticShops(db: pg.Pool | pg.Client): Promise<string[]> {
   const { rows } = await db
     .query<{ slug: string; status: string }>(
       `select s.slug, s.listing_status as status from public.shops s join public.places p on p.id = s.place_id
-       where s.is_demo or p.source_id = any ($1::uuid[]) order by s.slug`,
-      [[FIXTURE_GAZETTEER_SOURCE, STAGING_TEST_SOURCE]],
+       where s.is_demo or public.synthetic_source(p.source_id) order by s.slug`,
     )
     .catch((error: Error) => {
       throw new Error(`Reading the database failed: ${error.message}`)
@@ -117,14 +121,15 @@ export const guardFailures = (
   stagingExpected: boolean,
 ) => ({ demo: found.demo, staging: stagingExpected ? [] : found.staging, osm: found.osm })
 
-/** What fails the check of ADR-0012 §2: `test` where it is not expected; a shop on synthetic data in a hosted database. */
+/**
+ * What fails the check of ADR-0012 §2: a `test` country, and a shop on synthetic data, anywhere but a local database or
+ * the host named with `--test-on <host>` (`testExpected`). So a named non-production database can use `test` for what
+ * it is for, and production, never named, fails for both.
+ */
 export const publicationFailures = (
   found: { publication: string[]; synthetic: string[] },
-  { testExpected, hosted }: { testExpected: boolean; hosted: boolean },
-) => ({
-  publication: testExpected ? [] : found.publication,
-  synthetic: hosted ? found.synthetic : [],
-})
+  testExpected: boolean,
+) => (testExpected ? { publication: [], synthetic: [] } : found)
 
 /**
  * Positions that come from an OpenStreetMap source (owner 2026-11-18, ticket 42): the map and the link previews would
@@ -188,7 +193,7 @@ if (
     ...guardFailures({ demo, osm, staging }, expected),
     ...publicationFailures(
       { publication, synthetic },
-      { testExpected: testPublicationExpected(url, named("--test-on")), hosted: !isLocal(url) },
+      testPublicationExpected(url, named("--test-on")),
     ),
   }
   if (failed.demo.length)
@@ -203,7 +208,7 @@ if (
     )
   if (failed.synthetic.length)
     console.error(
-      `Shops on synthetic data in a hosted database (ADR-0012 §2):\n- ${failed.synthetic.join("\n- ")}`,
+      `Shops on synthetic data outside a local database or the host named with --test-on (ADR-0012 §2):\n- ${failed.synthetic.join("\n- ")}`,
     )
   if (failed.osm.length)
     console.error(
@@ -211,6 +216,6 @@ if (
     )
   if (Object.values(failed).some((list) => list.length)) process.exit(1)
   console.log(
-    "No demo data, no misplaced staging test data, no misplaced test publication, no shop on synthetic data in a hosted database, and no OpenStreetMap data shown without its credit.",
+    "No demo data, no misplaced staging test data, no misplaced test publication or synthetic shop, and no OpenStreetMap data shown without its credit.",
   )
 }

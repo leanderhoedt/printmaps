@@ -1,8 +1,12 @@
+import pg from "pg"
 import postgres from "postgres"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
+import { NO_FACETS } from "../../lib/discovery/query"
 import { searchShops } from "../../lib/discovery/search"
+import { landingFacts } from "../../lib/landing"
 import { changeStatus, setPrecision, staffListings, type Actor } from "../../lib/listings"
+import { hasPublishedShop, publishedCountsByPlace } from "../../lib/place-pages"
 import { publishedSlugs } from "../../lib/shops/sitemap"
 import { STAGING_TEST_SOURCE } from "../../lib/staging-test"
 import { setPublication } from "../../scripts/countries"
@@ -345,17 +349,29 @@ describe("publication authorization by country (ADR-0012 §2)", () => {
         )
       ).map((r) => [r.id, r.s]),
     )
-  // What the public sees of XT: the published projection, and the same listings in the API's search (search_shops)
-  // and the sitemap (FR-003, FR-042, FR-046: counts and lists come from published listings only).
+  // What the public sees of XT: the published projection, and the same listings in the API's search (search_shops),
+  // the sitemap and the place pages' counts; the landing counts the published Belgian listings, whatever XT's
+  // publication (FR-001, FR-003, FR-039, FR-042, FR-046: counts and lists come from published listings only).
   const publicXt = async () => {
-    const shown = await db.asPublic<{ id: string; slug: string }>(
-      "select id, slug from public.public_shops where country = 'XT' order by id",
+    const shown = await db.asPublic<{ id: string; slug: string; place_slug: string }>(
+      "select id, slug, place_slug from public.public_shops where country = 'XT' order by id",
     )
     const ids = shown.map((r) => r.id)
     expect((await searched("ghent")).filter((id) => id.startsWith("f0000000-")).sort()).toEqual(ids)
     expect((await publishedSlugs()).filter((slug) => slug.startsWith("tap-xt-")).sort()).toEqual(
       shown.map((r) => r.slug).sort(),
     )
+    const counts = await publishedCountsByPlace()
+    for (const place of ["tap-xt-genuine", "tap-xt-fixture", "tap-xt-staging"]) {
+      const listed = shown.filter((r) => r.place_slug === place).length
+      expect(counts.get(place) ?? 0, place).toBe(listed)
+      expect(await hasPublishedShop(place), place).toBe(listed > 0)
+    }
+    const [be] = await db.asAdmin<{ n: number }>(
+      `select count(*)::int as n from public.shops s join public.places p on p.id = s.place_id
+       where s.listing_status = 'published' and p.country = 'BE'`,
+    )
+    expect((await landingFacts(NO_FACETS)).total).toBe(be!.n)
     return ids
   }
   const publish = (shop: string, seen: "draft" | "suppressed" = "draft") =>
@@ -386,13 +402,19 @@ describe("publication authorization by country (ADR-0012 §2)", () => {
     await set("test")
     expect(await statuses()).toEqual(before)
     expect(await publicXt()).toEqual([])
-    const [event] = await db.asAdmin<{ actor: string; details: Record<string, string> }>(
-      `select actor, details from public.audit_events where action = 'country.publication_changed'
+    const [event] = await db.asAdmin<{
+      actor: string
+      details: Record<string, string>
+      db_role: string
+    }>(
+      `select actor, details, db_role from public.audit_events where action = 'country.publication_changed'
        and details->>'country' = 'XT' order by id desc limit 1`,
     )
+    // The writer is the operator's role (0001: db_role), not the trigger's owner.
     expect(event).toEqual({
       actor: "t-geo01-operator",
       details: { country: "XT", from: "closed", to: "test" },
+      db_role: "atlas_operator",
     })
     expect(
       (
@@ -434,6 +456,110 @@ describe("publication authorization by country (ADR-0012 §2)", () => {
     await set("closed")
     expect(await publish(GENUINE, "suppressed")).toBe("publication")
     expect(await publicXt()).toEqual([])
+  })
+
+  it("answers publication only for a change that would publish: a stale, impossible or closed-listing change answers as before", async () => {
+    // XT is closed now, GENUINE suppressed.
+    expect(await publish(GENUINE, "draft")).toBe("conflict") // stale: the editor saw a draft
+    await expect(
+      db.asApp("select public.change_listing_status($1, $2, $3, 'published', 'published', $4)", [
+        editor.userId,
+        editor.sessionToken,
+        GENUINE,
+        REASON,
+      ]),
+    ).rejects.toMatchObject({ code: "22023" }) // no such change
+    // A closed listing (ticket 31) restored from a suppression returns to closed: nothing is published, so it is allowed.
+    const CLOSED = S(7)
+    await db.asAdmin(
+      `insert into public.shops (id, slug, name, place_id, location_precision, listing_status, archived_at)
+       select $1, 'tap-xt-closed', 'tap-xt-closed', id, 'city', 'suppressed', now()
+       from public.places where slug = 'tap-xt-genuine'`,
+      [CLOSED],
+    )
+    expect(await publish(CLOSED, "suppressed")).toBe("done")
+    expect((await statuses())[CLOSED]).toBe("archived")
+    // A refused publication takes no catalogue number.
+    const [{ last }] = await db.asAdmin<{ last: number }>(
+      "select last_value::int as last from public.shops_catalogue_number_seq",
+    )
+    expect(await publish(GENUINE_2)).toBe("publication")
+    expect(
+      (
+        await db.asAdmin<{ last: number }>(
+          "select last_value::int as last from public.shops_catalogue_number_seq",
+        )
+      )[0]!.last,
+    ).toBe(last)
+  })
+
+  it("a publication and a change of publication are decided one after the other, never both", async () => {
+    const connect = async (url: string | undefined) => {
+      const client = new pg.Client({ connectionString: url })
+      await client.connect()
+      return client
+    }
+    const [appClient, operatorClient] = await Promise.all([
+      connect(process.env.DATABASE_URL_APP),
+      connect(process.env.DATABASE_URL_OPERATOR),
+    ])
+    const pending = async (p: Promise<unknown>) =>
+      Promise.race([
+        p.then(
+          () => "settled",
+          () => "settled",
+        ),
+        new Promise((r) => setTimeout(() => r("waiting"), 500)),
+      ])
+    const lower = () =>
+      operatorClient
+        .query("begin")
+        .then(() => operatorClient.query("select set_config('app.actor', 't-geo01-race', true)"))
+        .then(() =>
+          operatorClient.query(
+            "update public.countries set publication = 'closed' where code = 'XT'",
+          ),
+        )
+    const publishIn = (seen: string) =>
+      appClient
+        .query("begin")
+        .then(() =>
+          appClient.query<{ outcome: string }>(
+            "select public.change_listing_status($1, $2, $3, $4, 'published', $5) as outcome",
+            [editor.userId, editor.sessionToken, GENUINE_2, seen, REASON],
+          ),
+        )
+    try {
+      await set("public")
+      // 1. A publication in flight: the lowering waits for it, then counts it and is refused.
+      expect((await publishIn("draft")).rows[0]!.outcome).toBe("done")
+      const lowering = lower()
+      expect(await pending(lowering)).toBe("waiting")
+      await appClient.query("commit")
+      await expect(lowering).rejects.toThrow(
+        /XT has 1 published listing that closed would not allow/,
+      )
+      await operatorClient.query("rollback")
+      expect((await statuses())[GENUINE_2]).toBe("published")
+      // 2. A lowering in flight: the publication waits for it, then reads closed and is refused.
+      expect(await suppress(GENUINE_2)).toBe("done")
+      await lower()
+      const publishing = publishIn("suppressed")
+      expect(await pending(publishing)).toBe("waiting")
+      await operatorClient.query("commit")
+      expect((await publishing).rows[0]!.outcome).toBe("publication")
+      await appClient.query("commit")
+      expect((await statuses())[GENUINE_2]).toBe("suppressed")
+      expect(
+        (
+          await db.asAdmin<{ p: string }>(
+            "select publication as p from public.countries where code = 'XT'",
+          )
+        )[0]!.p,
+      ).toBe("closed")
+    } finally {
+      await Promise.all([appClient.end(), operatorClient.end()])
+    }
   })
 
   it("only the operator changes it: no app role writes a country", async () => {

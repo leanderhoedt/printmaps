@@ -12,15 +12,10 @@ import { staffPage } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
 import { safeExternalUrl } from "@/lib/external-link"
 import { checkboxLabel } from "@/lib/field-control"
+import { listingWarnings } from "@/lib/listings"
 import { format, messages } from "@/lib/messages"
 import { CONTACT_FIELDS } from "@/lib/owners"
-import {
-  APPLIED_FIELDS,
-  correctionWarnings,
-  fieldLabel,
-  reportKindLine,
-  staffReports,
-} from "@/lib/reports"
+import { APPLIED_FIELDS, fieldLabel, reportKindLine, staffReports } from "@/lib/reports"
 import { backLink, band, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
@@ -68,8 +63,11 @@ export default async function ReportPage({
     report.kind === "correction" && !!report.field && APPLIED_FIELDS.includes(report.field)
   // Geo-expansion 01 (ADR-0012 §6): a postal code the gazetteer does not confirm is the editor's to check.
   const warnings =
-    applies && report.field === "postal_code" && report.status === "pending"
-      ? ((await correctionWarnings(appDb(), actor, report.id)) ?? [])
+    applies &&
+    report.field === "postal_code" &&
+    report.status === "pending" &&
+    report.suggestedValue
+      ? ((await listingWarnings(appDb(), actor, report.shopId, report.suggestedValue)) ?? [])
       : []
 
   return (

@@ -11,15 +11,15 @@ import { userInfo } from "node:os"
 import { fileURLToPath } from "node:url"
 import postgres from "postgres"
 
+import { ENUMS, type Enum } from "../lib/db/types.ts"
 import { isLocal, targetHost } from "../lib/demo-mode.ts"
 
-export const PUBLICATIONS = ["closed", "test", "public"] as const
-export type Publication = (typeof PUBLICATIONS)[number]
+export type Publication = Enum<"publication">
 type Sql = postgres.Sql
 
 /** Throws unless `value` may be set in the database at `url`: `test` only locally or on the host named with --test-on. */
 export function publicationTarget(url: string, value: Publication, testOn: string | undefined) {
-  if (!PUBLICATIONS.includes(value))
+  if (!(ENUMS.publication as readonly string[]).includes(value))
     throw new Error(`Unknown publication "${value}": use closed, test or public.`)
   if (testOn !== undefined && value !== "test")
     throw new Error("Refusing: --test-on goes only with test.")

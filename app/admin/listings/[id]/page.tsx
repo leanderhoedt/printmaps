@@ -26,6 +26,7 @@ import {
   privacyMatches,
   privacyState,
   STATUS_CHANGE,
+  listingWarnings,
   staffListings,
 } from "@/lib/listings"
 import { listingMedia } from "@/lib/media/assets"
@@ -82,15 +83,17 @@ export default async function ListingPage({
   const { actor, access } = await staffPage()
   const id = z.uuid().safeParse((await params).id).data
   if (!id) notFound()
-  const [listings, owners, capabilities, proposals, facets, lock, media] = await Promise.all([
-    staffListings(appDb(), actor),
-    staffOwners(appDb(), actor, id),
-    staffCapabilities(appDb(), actor, id),
-    staffCapabilityProposals(appDb(), actor),
-    getFacetOptions(),
-    privacyState(appDb(), actor, id), // D-068
-    listingMedia(appDb(), actor, id), // ticket 54
-  ])
+  const [listings, owners, capabilities, proposals, facets, lock, media, warnings] =
+    await Promise.all([
+      staffListings(appDb(), actor),
+      staffOwners(appDb(), actor, id),
+      staffCapabilities(appDb(), actor, id),
+      staffCapabilityProposals(appDb(), actor),
+      getFacetOptions(),
+      privacyState(appDb(), actor, id), // D-068
+      listingMedia(appDb(), actor, id), // ticket 54
+      listingWarnings(appDb(), actor, id), // geo-expansion 01: what the editor reviews before publishing
+    ])
   // D-068 safeguards: editors see that a review is needed; admins see the matches and clear them.
   const admin = access.roles.includes("admin")
   const [flagged, matches] = await Promise.all([
@@ -206,6 +209,14 @@ export default async function ListingPage({
               {m.statusTitle}
             </h2>
             <p className="mt-2 text-(length:--fs-small)">{action.help}</p>
+            {/* ADR-0012 §4, §6: shown again where the listing is published (the import preview showed it first). */}
+            {change !== "suppress"
+              ? warnings?.map((w) => (
+                  <p key={w} className="mt-2 font-semibold">
+                    {m.placeWarnings[w]}
+                  </p>
+                ))
+              : null}
             <form id="status-form" action={changeListing} className="mt-5 grid gap-5">
               <input type="hidden" name="kind" value="status" />
               <input type="hidden" name="shop" value={listing.id} />

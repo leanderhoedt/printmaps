@@ -42,9 +42,10 @@ update public.countries set publication = 'test' where code = 'XQ';
 reset role;
 select is((select publication_set_on from public.countries where code = 'XQ'), current_date,
   'the change is dated');
-select is((select actor || ' ' || (details ->> 'to') from public.audit_events
+select is((select actor || ' ' || (details ->> 'to') || ' ' || db_role from public.audit_events
            where action = 'country.publication_changed' and details ->> 'country' = 'XQ'),
-  'pgtap-operator test', 'the change is audited with the operator''s name');
+  'pgtap-operator test atlas_operator',
+  'the change is audited with the operator''s name, and the operator''s role as its writer (db_role)');
 
 select * from finish();
 rollback;

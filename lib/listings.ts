@@ -23,24 +23,18 @@ export type Actor = { userId: string; sessionToken: string }
  * test, which publishes only labelled synthetic listings; public, which publishes only genuine ones: ADR-0012 §2,
  * migration 0049).
  */
-export type Outcome =
-  | "done"
-  | "conflict"
-  | "invalid"
-  | "refused"
-  | "privacy_removed"
-  | "removal_open"
-  | "privacy_match"
-  | "privacy_erased"
-  | "publication"
-const PASSED: string[] = [
+export type Outcome = "conflict" | "invalid" | "refused" | (typeof PASSED)[number]
+/** The answers the database gives by name; conflict, invalid and refused come from its errors and empty answers. */
+const PASSED = [
   "done",
   "privacy_removed",
   "removal_open",
   "privacy_match",
   "privacy_erased",
   "publication",
-]
+] as const
+const passed = (answer: string): answer is (typeof PASSED)[number] =>
+  (PASSED as readonly string[]).includes(answer)
 
 /**
  * The one status change each status allows (the database holds the same table and decides): a draft or pending
@@ -85,7 +79,7 @@ export function refusal(error: unknown): "refused" | "invalid" {
 async function outcome(run: Promise<{ rows: { outcome: string }[] }>): Promise<Outcome> {
   try {
     const answer = (await run).rows[0]!.outcome
-    return PASSED.includes(answer) ? (answer as Outcome) : "conflict"
+    return passed(answer) ? answer : "conflict"
   } catch (error) {
     return refusal(error)
   }
@@ -105,6 +99,30 @@ export const changeStatus = (
       [actor.userId, actor.sessionToken, shop, seen, TARGET[STATUS_CHANGE[seen]], reason],
     ),
   )
+
+/**
+ * What an editor reviews about a listing's place before deciding (geo-expansion 01, ADR-0012 §4, §6; migration 0049
+ * `listing_warnings`): a postal code the gazetteer does not confirm, a point just outside its country within the border
+ * tolerance. `proposed`: a postal code under review (a correction) instead of the stored one. Null when not staff.
+ */
+export type PlaceWarning = "postal_unconfirmed" | "near_border"
+export async function listingWarnings(
+  db: Db,
+  actor: Actor,
+  shop: string,
+  proposed?: string,
+): Promise<PlaceWarning[] | null> {
+  try {
+    const { rows } = await db.query<{ warnings: PlaceWarning[] }>(
+      "select public.listing_warnings($1, $2, $3, $4) as warnings",
+      [actor.userId, actor.sessionToken, shop, proposed ?? null],
+    )
+    return rows[0]!.warnings
+  } catch (error) {
+    if ((error as { code?: string }).code === "42501") return null
+    throw error
+  }
+}
 
 /** City or hidden removes the stored point from every public answer (ADR-0005); exact needs a point. */
 export const setPrecision = (

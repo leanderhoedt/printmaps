@@ -2,8 +2,14 @@ import pg from "pg"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { previewImport, type ImportContext, type Preview } from "../../lib/imports/preview"
-import { correctionWarnings, decideReport } from "../../lib/reports"
-import { syntheticShops, testPublications } from "../../scripts/data-guard"
+import { changeStatus, listingWarnings } from "../../lib/listings"
+import { decideReport } from "../../lib/reports"
+import { STAGING_TEST_SOURCE } from "../../lib/staging-test"
+import {
+  FIXTURE_GAZETTEER_SOURCE,
+  syntheticShops,
+  testPublications,
+} from "../../scripts/data-guard"
 import { migrate } from "../../scripts/db"
 import { testDb } from "../support/db"
 import { removeStaffAccounts, runPrefix, staffAccount } from "../support/staff-session"
@@ -204,46 +210,58 @@ describe("the warnings the editor sees at the decision", () => {
   it("correction review: an unconfirmed postal code is shown as a warning, and approving it applies it", async () => {
     const { rows } = await shop("xr-corrected", "tap-geo01-xr", "1234")
     expect(rows).not.toBeNull()
-    const report = async (value: string) =>
-      (
-        await db.asAdmin<{ id: string }>(
-          `insert into public.reports (shop_id, kind, field, suggested_value)
-           select id, 'correction', 'postal_code', $2 from public.shops where slug = $1 returning id`,
-          ["tap-geo01-xr-corrected", value],
-        )
-      )[0]!.id
-    const unconfirmed = await report("5678")
-    expect(await correctionWarnings(app, editor, unconfirmed)).toEqual(["postal_unconfirmed"])
-    expect(await correctionWarnings(app, editor, await report("1234"))).toEqual([])
+    const [listing] = await db.asAdmin<{ id: string }>(
+      "select id from public.shops where slug = 'tap-geo01-xr-corrected'",
+    )
+    expect(await listingWarnings(app, editor, listing!.id, "5678")).toEqual(["postal_unconfirmed"])
+    expect(await listingWarnings(app, editor, listing!.id, "1234")).toEqual([])
+    const [report] = await db.asAdmin<{ id: string }>(
+      `insert into public.reports (shop_id, kind, field, suggested_value)
+       values ($1, 'correction', 'postal_code', '5678') returning id`,
+      [listing!.id],
+    )
     expect(
       await decideReport(
         app,
         editor,
-        unconfirmed,
+        report!.id,
         "approved",
         "Checked on the shop's own website",
         "",
       ),
     ).toMatchObject({ outcome: "done", changed: true })
-    // A border warning needs a point, which a correction never carries; nor does a nomination (no postal code either).
-    const [other] = await db.asAdmin<{ id: string }>(
-      "insert into public.reports (shop_id, kind, field, suggested_value) values ($1, 'correction', 'name', 'X') returning id",
-      [
-        (
-          await db.asAdmin<{ id: string }>(
-            "select id from public.shops where slug = 'demo-print-house-01'",
-          )
-        )[0]!.id,
-      ],
+    // Applied: the listing itself now carries the warning wherever an editor looks at it again.
+    expect(await listingWarnings(app, editor, listing!.id)).toEqual(["postal_unconfirmed"])
+  })
+
+  it("the listing keeps its border warning: shown where it is published, and a publication despite it is recorded", async () => {
+    // A labelled draft at Wattrelos, as an import would create it (BE is `test` locally, and the listing is a demo).
+    const { error } = await shop("border-draft", "ghent", "9000", WATTRELOS)
+    expect(error).toBeNull()
+    const [draft] = await db.asAdmin<{ id: string }>(
+      "select id from public.shops where slug = 'tap-geo01-border-draft'",
     )
-    expect(await correctionWarnings(app, editor, other!.id)).toEqual([])
-    await db.asAdmin("delete from public.reports where id = $1", [other!.id])
+    expect(await listingWarnings(app, editor, draft!.id)).toEqual(["near_border"])
+    expect(
+      await changeStatus(app, editor, draft!.id, "draft", "Checked the address with the shop"),
+    ).toBe("done")
+    const [event] = await db.asAdmin<{ details: { warnings: string[] } }>(
+      `select details from public.audit_events where action = 'listing.published_with_warnings'
+       and details->>'shop' = $1`,
+      [draft!.id],
+    )
+    expect(event!.details.warnings).toEqual(["near_border"])
+    // A listing inside its country leaves no such record.
+    const [inside] = await db.asAdmin<{ id: string }>(
+      "select id from public.shops where slug = 'demo-draft-17'",
+    )
+    expect(await listingWarnings(app, editor, inside!.id)).toEqual([])
   })
 
   it("refuses anyone without a stepped-up staff session", async () => {
-    const [r] = await db.asAdmin<{ id: string }>("select id from public.reports limit 1")
+    const [s] = await db.asAdmin<{ id: string }>("select id from public.shops limit 1")
     expect(
-      await correctionWarnings(app, { userId: editor.userId, sessionToken: "nope" }, r!.id),
+      await listingWarnings(app, { userId: editor.userId, sessionToken: "nope" }, s!.id),
     ).toBeNull()
   })
 
@@ -290,6 +308,47 @@ describe("publication after migrations alone (ADR-0012 §2)", () => {
             )
           ).rowCount,
         ).toBe(0)
+        // Publishing a Ghent draft is refused: BE is closed (the demo's first step). A Ghent place, a draft and an
+        // editor with a stepped-up session, as the migration owner makes them in this scratch database.
+        const { rows: made } = await client.query<{ shop: string; editor: string; token: string }>(
+          `with src as (
+             insert into public.sources (source_type, name, license) values ('other', 'Scratch', 'Test') returning id
+           ), place as (
+             insert into public.places (slug, country, municipality, name_en, name_nl, reference_point,
+                                        land_area_km2, source_id)
+             select 'ghent', 'BE', 'Gent', 'Ghent', 'Gent', 'SRID=4326;POINT(3.725 51.054)', 156, id from src
+             returning id
+           ), listing as (
+             insert into public.shops (slug, name, place_id, location_precision)
+             select 'a-ghent-draft', 'A Ghent draft', id, 'city' from place returning id
+           ), editor as (
+             insert into auth."user" (email) values ('editor@scratch.example.test') returning id
+           ), role as (
+             insert into public.role_assignments (user_id, role, granted_by) select id, 'editor', 'test' from editor
+           ), session as (
+             insert into auth.session ("expiresAt", token, "userId")
+             select now() + interval '1 day', 'scratch-token', id from editor returning id, "userId"
+           ), factor as (
+             insert into public.staff_factors (user_id, secret_ciphertext, registered_at)
+             select id, 'test-factor', now() from editor returning id, user_id
+           ), step as (
+             insert into public.staff_step_ups (session_id, user_id, factor_id)
+             select s.id, s."userId", f.id from session s join factor f on f.user_id = s."userId"
+           )
+           select (select id from listing) as shop, (select id from editor) as editor, 'scratch-token' as token`,
+        )
+        const { rows: answer } = await client.query<{ outcome: string }>(
+          "select public.change_listing_status($1, $2, $3, 'draft', 'published', 'Checked') as outcome",
+          [made[0]!.editor, made[0]!.token, made[0]!.shop],
+        )
+        expect(answer[0]!.outcome).toBe("publication")
+        expect(
+          (
+            await client.query(
+              "select listing_status from public.shops where slug = 'a-ghent-draft'",
+            )
+          ).rows[0],
+        ).toEqual({ listing_status: "draft" })
       } finally {
         await client.end()
       }
@@ -300,6 +359,14 @@ describe("publication after migrations alone (ADR-0012 §2)", () => {
 })
 
 describe("what the data guard reads (scripts/data-guard.ts)", () => {
+  it("names the synthetic sources as the database does: the fixture gazetteer and the staging test data", async () => {
+    const synthetic = async (source: string) =>
+      (await db.asAdmin<{ s: boolean }>("select public.synthetic_source($1) as s", [source]))[0]!.s
+    expect(await synthetic(FIXTURE_GAZETTEER_SOURCE)).toBe(true)
+    expect(await synthetic(STAGING_TEST_SOURCE)).toBe(true)
+    expect(await synthetic("f0000000-0000-4000-8000-0000000000a1")).toBe(false)
+  })
+
   it("lists the countries set to test, and every shop on synthetic data, whatever its status", async () => {
     expect(await testPublications(db.pools.admin)).toEqual(
       expect.arrayContaining(['country "BE" is set to test']),

@@ -167,6 +167,10 @@
       "clear_names_detail": "The reason may not name a detail that was erased on request.",
       "clear_no_match": "There is nothing to review: the listing no longer matches that removed listing."
     },
+    "placeWarnings": {
+      "postal_unconfirmed": "Check before publishing: the gazetteer does not confirm this listing’s postal code for its place. The code alone does not prove the address wrong.",
+      "near_border": "Check before publishing: the map point is just outside the listing’s country, within the border tolerance. It may belong to the neighbouring country; correct the place or the point if so."
+    },
     "privacyTitle": "Removed at someone’s request",
     "privacyRemovedBody": "An editor approved a request to remove this listing. It stays hidden: the ordinary restore is refused, and republishing needs an admin’s documented review that it is permissible. Details erased on request never return, whatever happens to the listing.",
     "privacyOpenBody": "A removal or privacy request about this listing is waiting for a decision under Reports. The listing can’t be restored until it is decided.",

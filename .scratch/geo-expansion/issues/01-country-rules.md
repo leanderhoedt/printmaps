@@ -23,7 +23,8 @@ warning, one 6 km out (Roosendaal) is refused.
 
 ## Boundaries
 - **In:** the `countries` migration (RLS on; `atlas_public` and every role whose writes run `check_shop_place` read it;
-  only `atlas_operator` changes `publication`; no app role writes it); rows for BE, NL and LU with today's postal
+  only `atlas_operator` changes `publication`; no app role writes it; `places.country` and `coverage_areas.country`
+  reference `countries`, so tickets 02 and 04 insert a country's row before its places and polygon); rows for BE, NL and LU with today's postal
   behaviour and `publication = 'closed'`; `check_shop_place` reading the rule; one function that forms and the import
   preview call for warnings (postal association, border tolerance), shown to the editor at the decision; the publish and
   restore checks in 0009's `listing_publisher` functions; an audited operator command to set a country's publication in
@@ -46,10 +47,13 @@ warning, one 6 km out (Roosendaal) is refused.
 - [x] BE `9000`, NL `3011ab` (stored `3011 AB`) and LU `1009` are accepted and refused exactly as today;
       `tests/integration/gazetteer.test.ts` passes unchanged.
 - [x] `review`: a valid format the gazetteer does not confirm is accepted and the editor sees a warning (import preview,
-      nomination approval, correction review); `format` checks the format only; `none` refuses any code, naming the
-      country; a clearly invalid format is refused under every rule.
-- [x] A point outside its country's polygon but within the tolerance is accepted only with a review warning; beyond it,
-      refused; swapped coordinates are detected as today.
+      correction review, and the listing's page where it is published); `format` checks the format only; `none` refuses
+      any code, naming the country; a clearly invalid format is refused under every rule. *(Nomination approval shows
+      no warning: a nomination carries neither a postal code nor a point, so there is nothing to check there; the
+      draft it creates gets either only through a correction or an import, which show it.)*
+- [x] A point outside its country's polygon but within the tolerance is accepted only with a review warning (shown in
+      the import preview and again on the listing's page where an editor publishes it; a publication despite it is
+      recorded as `listing.published_with_warnings`); beyond it, refused; swapped coordinates are detected as today.
 - [x] Public counts, the landing, the API and the sitemap still count published listings only (regression tests).
 - [x] The operator command refuses `test` for a non-local target without `--test-on` naming that host, and refuses
       `--test-on` for any other host (unit tests, as `seedTarget`'s).
@@ -118,3 +122,37 @@ warning, one 6 km out (Roosendaal) is refused.
   - **Before landing:** two-axis `/code-review`; STATUS and LANE-LOG (D-021). On a hosted database, `pnpm data:guard`
     now fails for any shop on the staging-test places (STAGING-CONFIG §7 used to enter some through the staff flows):
     they are removed or the branch reset before the guard passes.
+- **2026-11-30 (Claude, review fixes on the same lane):** the two-axis review found no critical spec gap; its points are
+  fixed in 0049 itself (not landed, on no hosted database; the shared local database was rolled back with the first
+  version's rollback and migrated again).
+  - **Audit writer:** the change's audit event is written by an invoker trigger (`countries_publication_audit`), so
+    `db_role` is the operator's role, not the definer's (pgTAP `countries.test.sql`; listings test).
+  - **Gate order:** the authorization is a trigger on the write that would publish (`shops_authorized_publication`,
+    before `shops_catalogue_number`); `change_listing_status` answers `publication` only then. A stale `seen` answers
+    `conflict`, an impossible change `invalid`, a closed listing's restore in a closed country `done` (it returns to
+    closed), and a refused publication takes no catalogue number (listings test "answers publication only …").
+  - **Race:** two connections, a publication in flight and a lowering, then the reverse: one waits and the other's
+    result is consistent (listings test "decided one after the other").
+  - **Border and postal review on the draft:** `listing_warnings` (staff) recomputes the warnings from the listing's
+    stored values; the listing page shows them where it is published and restored, the correction review shows the
+    proposed code's, and a publication despite a warning is recorded as `listing.published_with_warnings`
+    (country-rules "the listing keeps its border warning"). It replaces `correction_warnings`.
+  - **Regression:** on a freshly migrated database a Ghent draft's publication answers `publication` (country-rules);
+    the landing total, the place pages' counts, the API's search and the sitemap follow published listings only at
+    each step of the publication flow (listings test).
+  - **`test` on a named host:** `pnpm data:guard --test-on <host>` expects both the `test` countries and the synthetic
+    shops there; anywhere else (production is never named) both fail. `pnpm db:seed --fixtures-on <host>` sets that
+    host's countries to `test` before the fixtures, as `pnpm db:reset` does locally (all countries, none named).
+  - **One definition of synthetic:** `synthetic_source(uuid)` in SQL, read by `publication_allows` and the guard's
+    query, tied to the TypeScript ids by a test; `Publication` comes from `ENUMS.publication`, `Outcome` from `PASSED`.
+  - **Postal problems:** `format` and `association` are told apart under every rule (the shop write keeps 0001's words
+    for BE, NL and LU); one table maps them to the preview's messages, and the preview names countries from
+    `countries.name_en`. The migration scan also catches unqualified updates and upserts of `publication`.
+  - **Docs:** ticket text (nomination approval, the foreign keys), ADR-0012 §5 (the foreign keys), ticket 04 (measure
+    the tolerance on US–CA, US–MX and Alaska borders at load), GAZETTEER, RUNBOOK.
+  - **Checks after the fixes (2026-11-30):** `pnpm check` exit 0 (60 files, 506 unit tests); `pnpm test:db` exit 0 (9
+    files, 81 tests); `pnpm test:integration` on a fresh scratch copy: 47 of 48 files, 458 passed, 9 skipped, only
+    `claim-documents` failing (ClamAV unhealthy locally); `pnpm test:e2e` with the publishing, imports, report,
+    nomination, removal and admin specs (the publishing project pulls in the rest): 1,711 passed, 5 failed, 1,420
+    skipped, 5 did not run; of the 5, rerun alone, only WebKit's skip-link focus (`chrome.spec.ts:54`) fails, unrelated.
+    Rollback dry-run repeated with the new objects.

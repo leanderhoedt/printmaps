@@ -48,6 +48,9 @@ changes); roll it back.
       administrative hierarchy; place coverage and missing entries; postal-code coverage; reference-point provenance;
       land-area provenance; known limitations and required attribution.
 - [ ] The workflow's logs and artifacts contain no credential (checked in the run, linked under `## Comments`).
+- [ ] The dry run measures the 2 km border tolerance (`shop_place_check`, docs/GAZETTEER.md "Border tolerance review")
+      on the Americas' borders at 1:10m: US–CA, US–MX and Alaska (each place's reference point inside, within the
+      tolerance or beyond it, per country), and the review is updated if correct places fall outside.
 
 ## Verification
 - `pnpm test:integration` and `pnpm test:db` for the loader against the fixture extract; the workflow's dry run on

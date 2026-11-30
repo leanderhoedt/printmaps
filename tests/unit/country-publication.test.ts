@@ -58,22 +58,44 @@ describe("pnpm data:guard: publication and synthetic shops", () => {
     expect(testPublicationExpected(DEV, "ep-dev.eu-central-1.aws.neon.tech")).toBe(true)
   })
 
-  it("fails for test where it is not expected, and for any shop on synthetic data in a hosted database", () => {
-    expect(publicationFailures(found, { testExpected: true, hosted: false })).toEqual({
+  it("fails for a test country and for synthetic shops anywhere but local and the named --test-on host", () => {
+    const named = testPublicationExpected(DEV, "ep-dev.eu-central-1.aws.neon.tech")
+    expect(publicationFailures(found, testPublicationExpected(LOCAL, undefined))).toEqual({
       publication: [],
       synthetic: [],
     })
-    // The staging host (--staging-test-on) may hold the staging test places, never a shop on them.
-    expect(publicationFailures(found, { testExpected: false, hosted: true })).toEqual(found)
+    // A named non-production database may use `test` for what it is for: its synthetic shops are expected there.
+    expect(publicationFailures(found, named)).toEqual({ publication: [], synthetic: [] })
+    // Production is never named: both fail, the staging test places' host (--staging-test-on) included.
+    expect(publicationFailures(found, testPublicationExpected(DEV, undefined))).toEqual(found)
   })
 })
 
 describe("migrations never set a country's publication", () => {
-  it("no migration file updates publication or inserts a country with it", () => {
+  // Whatever the statement: an update (qualified or not), an insert naming the column, an upsert that sets it.
+  const sets = [
+    /update\s+(?:only\s+)?(?:public\.)?countries\b[^;]*\bset\b[^;]*\bpublication\b/i,
+    /insert\s+into\s+(?:public\.)?countries\s*\([^)]*\bpublication\b/i,
+    /do\s+update\s+set[^;]*\bpublication\b/i,
+  ]
+
+  it("no migration file updates publication, inserts a country with it, or upserts it", () => {
     for (const name of readdirSync("db/migrations")) {
       const code = readFileSync(`db/migrations/${name}`, "utf8").replace(/--.*$/gm, "")
-      expect(code, name).not.toMatch(/update\s+public\.countries\s+set[^;]*\bpublication\b/i)
-      expect(code, name).not.toMatch(/insert\s+into\s+public\.countries\s*\([^)]*\bpublication\b/i)
+      for (const pattern of sets) expect(code, name).not.toMatch(pattern)
     }
+  })
+
+  it("would catch each form", () => {
+    for (const statement of [
+      "update public.countries set publication = 'public' where code = 'BE';",
+      "update countries set name_en = 'x', publication = 'test';",
+      "insert into countries (code, name_en, publication) values ('BE', 'Belgium', 'public');",
+      "insert into public.countries (code) values ('BE') on conflict (code) do update set publication = 'public';",
+    ])
+      expect(
+        sets.some((pattern) => pattern.test(statement)),
+        statement,
+      ).toBe(true)
   })
 })
