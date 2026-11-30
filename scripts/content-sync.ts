@@ -14,7 +14,7 @@ import { parse } from "yaml"
 
 import type { Enum } from "../lib/db/types.ts"
 import { isLocal, targetHost } from "../lib/demo-mode.ts"
-import { normalize, placeNames } from "../lib/places.ts"
+import { normalize } from "../lib/places.ts"
 import { isStagingTestTerm, STAGING_TEST_TERM_PREFIX } from "../lib/staging-test.ts"
 
 type Kind = Enum<"taxonomy_kind">
@@ -274,13 +274,23 @@ export async function syncTaxonomy(
   options: { demo: boolean },
 ): Promise<SyncReport> {
   const { groups, terms, draftsActivated } = readTaxonomy(sources, options)
-  type Place = Parameters<typeof placeNames>[0] & { slug: string }
+  const named = [
+    ...groups.map((g) => ["group", g.id, [g.label]] as const),
+    // Every alias, reviewed or not: one that reaches search later must not collide either.
+    ...terms.map((t) => ["term", t.id, [t.label, ...t.aliases_nl, ...t.aliases_fr]] as const),
+  ]
   const [storedGroups, storedTerms, places] = await Promise.all([
     db.query("select id, kind, label from public.taxonomy_groups"),
     db.query(`select id, kind, label, definition, aliases_nl, aliases_fr, reviewed_aliases, sort, active, group_id
               from public.taxonomy_terms`),
-    db.query<Place>(
-      "select slug, name_en, name_nl, name_fr, name_de, aliases, postal_codes from public.places",
+    // The places a name is also a name of, folded as search folds it (place_names, migration 0050), by index.
+    db.query<{ name: string; slug: string }>(
+      `select t.name, min(p.slug collate "C") as slug
+       from unnest($1::text[]) as t(name)
+       join public.place_names n on n.key = public.place_key(t.name)
+       join public.places p on p.id = n.place_id
+       group by t.name`,
+      [[...new Set(named.flatMap(([, , names]) => names))]],
     ),
   ]).catch((error: Error) => {
     throw new Error(`Reading the taxonomy or the places failed: ${error.message}`)
@@ -293,18 +303,12 @@ export async function syncTaxonomy(
     terms,
   )
   const problems = [...groupPlan.problems, ...termPlan.problems]
-  const placeOf = new Map(
-    places.rows.flatMap((p) => placeNames(p).map((name) => [name, p.slug] as const)),
-  )
-  for (const [what, id, names] of [
-    ...groups.map((g) => ["group", g.id, [g.label]] as const),
-    // Every alias, reviewed or not: one that reaches search later must not collide either.
-    ...terms.map((t) => ["term", t.id, [t.label, ...t.aliases_nl, ...t.aliases_fr]] as const),
-  ])
+  const placeOf = new Map(places.rows.map((p) => [p.name, p.slug]))
+  for (const [what, id, names] of named)
     for (const name of names)
-      if (placeOf.has(normalize(name)))
+      if (placeOf.has(name))
         problems.push(
-          `${what} "${id}": "${name}" is also a name of the place "${placeOf.get(normalize(name))}", so search could not tell them apart`,
+          `${what} "${id}": "${name}" is also a name of the place "${placeOf.get(name)}", so search could not tell them apart`,
         )
   if (problems.length)
     throw new Error(`content/taxonomy does not match the database:\n- ${problems.join("\n- ")}`)

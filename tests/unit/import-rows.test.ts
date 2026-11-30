@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest"
 
 import { MAX_BYTES } from "../../lib/imports/fields"
 import { autoMapping, parseCsv, readFile, readRows, readSource } from "../../lib/imports/rows"
-import type { PlaceNames } from "../../lib/places"
+import { fixturePlaces } from "../support/places"
 
 // Ticket 52 (FR-036, FR-054.3): reading a CSV file for the dry run, before the database's checks (integration:
 // tests/integration/import-preview.test.ts).
-const PLACES: PlaceNames[] = [
+const PLACES = fixturePlaces([
   {
     slug: "ghent",
     name_en: "Ghent",
@@ -25,7 +25,7 @@ const PLACES: PlaceNames[] = [
     aliases: [],
     postal_codes: ["3600"],
   },
-]
+])
 const TERMS = new Map([
   ["digital", "Digital"],
   ["foil", "Foil"],

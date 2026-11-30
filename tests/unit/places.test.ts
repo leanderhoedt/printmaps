@@ -1,54 +1,58 @@
 import { describe, expect, it } from "vitest"
 
-import { normalize, resolvePlace, type PlaceNames } from "../../lib/places"
+import {
+  exactPlaces,
+  findPlace,
+  normalize,
+  NO_ANSWER,
+  resolvePlace,
+  type PlaceAnswer,
+  type Places,
+} from "../../lib/places"
+import { PLACE_KEYS } from "../support/place-keys"
 
-// Ticket 05 (FR-054.2): ambiguity and normalisation, on a small inline gazetteer. The fixture table test against the
-// seeded gazetteer is in tests/integration/gazetteer.test.ts. "Bergen" is real: the Dutch name of Mons (BE) and a
-// municipality name in the Netherlands.
-const place = (slug: string, names: Partial<PlaceNames>): PlaceNames => ({
-  slug,
-  name_en: slug,
-  name_nl: null,
-  name_fr: null,
-  name_de: null,
-  aliases: [],
-  postal_codes: [],
-  ...names,
+// Ticket 05 (FR-054.2), geo-expansion ticket 02: how a name folds, and how resolution reads the database's answer for
+// an input. What the database answers (names, aliases, postal codes, prefixes, ambiguity) is tested against it in
+// tests/integration/place-lookup.test.ts.
+const answering = (answers: Record<string, Partial<PlaceAnswer>>): Places => ({
+  answer: (input) => ({ ...NO_ANSWER, ...answers[input] }),
+  place: () => undefined,
 })
-const GAZETTEER = [
-  place("mons", { name_en: "Mons", name_fr: "Mons", aliases: ["Bergen"], postal_codes: ["7000"] }),
-  place("bergen-nh", { name_en: "Bergen", name_nl: "Bergen", postal_codes: ["1861"] }),
-  place("sint-niklaas", {
-    name_en: "Sint-Niklaas",
-    name_nl: "Sint-Niklaas",
-    postal_codes: ["9100"],
-  }),
-  place("liege", { name_en: "Liège", name_fr: "Liège", aliases: ["Luik"], postal_codes: ["4000"] }),
-  place("rotterdam", { name_en: "Rotterdam", name_nl: "Rotterdam", postal_codes: ["3011"] }),
-]
 
-describe("place resolution", () => {
-  it("ignores case, accents and punctuation", () => {
-    expect(normalize("  Liège ")).toBe("liege")
-    expect(normalize("Sint-Niklaas")).toBe("sint niklaas")
-    expect(resolvePlace("LIEGE", GAZETTEER).place).toBe("liege")
-    expect(resolvePlace("sint niklaas", GAZETTEER).place).toBe("sint-niklaas")
+describe("normalize", () => {
+  it("folds names as the shared table says (the database's place_key folds them alike)", () => {
+    for (const [name, key] of PLACE_KEYS) expect(normalize(name), name).toBe(key)
+  })
+})
+
+describe("place resolution over an answer", () => {
+  const places = answering({
+    Gent: { exact: ["ghent"] },
+    Bergen: { exact: ["bergen-nh", "mons"] },
+    sint: { prefix: ["sint-niklaas"] },
+    "bergen-nh": { slug: true },
   })
 
-  it("matches postal codes, NL codes by their digits", () => {
-    expect(resolvePlace("7000", GAZETTEER).place).toBe("mons")
-    expect(resolvePlace("3011 AB", GAZETTEER).place).toBe("rotterdam")
-    expect(resolvePlace("9999", GAZETTEER)).toEqual({ suggestions: [] })
+  it("matches the one place an input names exactly", () => {
+    expect(resolvePlace("Gent", places)).toEqual({ place: "ghent", suggestions: [] })
+    expect(findPlace("Gent", places)).toEqual({ place: "ghent", suggestions: [] })
+    expect(exactPlaces("Gent", places)).toEqual(["ghent"])
   })
 
   it("never picks one of several places with the same name: it suggests them all", () => {
-    expect(resolvePlace("Bergen", GAZETTEER)).toEqual({ suggestions: ["bergen-nh", "mons"] })
+    expect(resolvePlace("Bergen", places)).toEqual({ suggestions: ["bergen-nh", "mons"] })
+    expect(exactPlaces("Bergen", places)).toEqual(["bergen-nh", "mons"])
   })
 
-  it("suggests places whose names start with the input, and never matches on a prefix", () => {
-    expect(resolvePlace("sint", GAZETTEER)).toEqual({ suggestions: ["sint-niklaas"] })
-    expect(resolvePlace("lu", GAZETTEER)).toEqual({ suggestions: ["liege"] })
-    expect(resolvePlace("x", GAZETTEER)).toEqual({ suggestions: [] })
-    expect(resolvePlace("", GAZETTEER)).toEqual({ suggestions: [] })
+  it("suggests places by the start of a name, and never matches on a prefix", () => {
+    expect(resolvePlace("sint", places)).toEqual({ suggestions: ["sint-niklaas"] })
+    expect(exactPlaces("sint", places)).toEqual([])
+    expect(resolvePlace("x", places)).toEqual({ suggestions: [] })
+  })
+
+  it("takes a slug as itself in findPlace and exactPlaces, not in resolvePlace", () => {
+    expect(findPlace("bergen-nh", places)).toEqual({ place: "bergen-nh", suggestions: [] })
+    expect(exactPlaces("bergen-nh", places)).toEqual(["bergen-nh"])
+    expect(resolvePlace("bergen-nh", places)).toEqual({ suggestions: [] })
   })
 })

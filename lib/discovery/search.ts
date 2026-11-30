@@ -6,8 +6,6 @@ import { publicDb } from "@/lib/db/pool"
 import type { Capability } from "@/lib/capabilities"
 import { CLIENT_TYPE } from "@/lib/client-types"
 import type { Enum } from "@/lib/db/types"
-import { readGazetteer } from "@/lib/gazetteer"
-import type { PlaceNames } from "@/lib/places"
 import { toShopCapability, type CapabilityRow, type ShopCapability } from "@/lib/shops/profile"
 
 import { orderOf, SCOPES, type Cursor, type Scope, type Search } from "./query"
@@ -57,16 +55,6 @@ export type SearchResult = {
 }
 
 const CARD_CAPABILITIES = 3
-
-/** Every place the search understands, for parsing a query (FR-054). Changes only with a gazetteer sync. */
-export async function getGazetteer(): Promise<PlaceNames[]> {
-  "use cache"
-  cacheLife("days")
-  cacheTag("places")
-  const places = await readGazetteer(publicDb())
-  if (!places) throw new Error("Gazetteer query failed")
-  return places
-}
 
 /** A place's public reference point (the gazetteer's), for marking it on the static plate (ticket 90). */
 export async function placePoint(slug: string): Promise<{ lng: number; lat: number } | null> {

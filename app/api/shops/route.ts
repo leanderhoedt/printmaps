@@ -3,7 +3,9 @@ import { NextResponse, type NextRequest } from "next/server"
 import { parseApiQuery } from "@/lib/discovery/api-query"
 import { encodeCursor } from "@/lib/discovery/query"
 import { getFacetOptions } from "@/lib/discovery/facets"
-import { getGazetteer, searchShops, viewCityLevel, type ShopResult } from "@/lib/discovery/search"
+import { searchShops, viewCityLevel, type ShopResult } from "@/lib/discovery/search"
+import { publicDb } from "@/lib/db/pool"
+import { withPlaces } from "@/lib/gazetteer"
 import { safeExternalUrl } from "@/lib/external-link"
 import { report } from "@/lib/monitoring"
 
@@ -21,8 +23,8 @@ export async function GET(request: NextRequest) {
   // Read before the try: reading the query is what tells Next.js this route cannot be prerendered.
   const params = new URLSearchParams(request.nextUrl.search)
   try {
-    const [places, facets] = await Promise.all([getGazetteer(), getFacetOptions()])
-    const parsed = parseApiQuery(params, places, facets)
+    const facets = await getFacetOptions()
+    const parsed = await withPlaces(publicDb(), (places) => parseApiQuery(params, places, facets))
     if ("issues" in parsed) return json({ error: "invalid_request", issues: parsed.issues }, 400)
     const { search } = parsed
     const [{ shops, total, next }, leftOut] = await Promise.all([

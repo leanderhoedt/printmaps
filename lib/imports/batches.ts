@@ -8,8 +8,8 @@ import pg from "pg"
 import type { Db } from "@/lib/db/pool"
 
 import type { Choice, Mapping } from "./fields"
-import { checkInput, type ImportContext } from "./preview"
-import { autoMapping, readFile, readRows, type ImportSource } from "./rows"
+import { checkInput, readPlacedRows, type ImportContext } from "./preview"
+import { autoMapping, readFile, type ImportSource } from "./rows"
 
 /*
  * Ticket 57 (FR-036, TEST-SEAMS S10 `approveImport`, `rollbackImport`): a checked batch becomes private draft listings
@@ -129,7 +129,7 @@ export async function applyImport(
     /** By row number: the editor's decisions on possible duplicates. */
     decisions: Record<string, Decision>
   },
-  { places, terms }: ImportContext,
+  context: ImportContext,
 ): Promise<Applied | "changed" | "rolledBack" | null> {
   if (createHash("sha256").update(input.bytes).digest("hex") !== input.fileSha256) return "changed"
   const file = readFile(input.bytes)
@@ -139,7 +139,7 @@ export async function applyImport(
   if (mapping.name === null || mapping.place === null) return "changed"
   if (JSON.stringify(mapping) !== input.checkedMapping || Number.isNaN(Date.parse(input.checkedAt)))
     return "changed"
-  const rows = readRows(file.records, mapping, places, terms)
+  const { rows } = await readPlacedRows(file.records, mapping, context)
   const ready = rows.filter((r) => !r.problems.length)
   if (!ready.length)
     return { batch: null, created: 0, skipped: [], unread: rows.length, repeated: false }

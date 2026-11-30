@@ -1,4 +1,4 @@
-import { normalize, resolvePlace, type PlaceNames } from "@/lib/places"
+import { normalize, resolvePlace, type Places } from "@/lib/places"
 
 import {
   exploreHref,
@@ -23,11 +23,7 @@ export type Suggestion = { kind: "place" | "specialty" | "shop"; label: string; 
 const EACH = 4
 
 /** Places and specialties whose names start with the text, or with its last word after a read place or specialty. */
-export function suggestNames(
-  text: string,
-  places: PlaceNames[],
-  facets: FacetOptions,
-): Suggestion[] {
+export function suggestNames(text: string, places: Places, facets: FacetOptions): Suggestion[] {
   if (normalize(text).length < 2) return []
   const words = text.trim().split(/\s+/)
   const before = readSearch(words.slice(0, -1).join(" "), places, facets)
@@ -40,7 +36,7 @@ export function suggestNames(
   const contextLabels = context
     ? [
         ...FACETS.flatMap((f) => (context[f] ?? []).map((id) => labelOf(f, id))),
-        places.find((p) => p.slug === context.place)?.name_en,
+        context.place && places.place(context.place)?.name_en,
       ].filter(Boolean)
     : []
   const tries: { query: string; within?: DiscoveryQuery }[] = [{ query: text }]
@@ -62,7 +58,7 @@ export function suggestNames(
     if (within?.place) continue // a place is already read: only specialties join it
     const resolved = resolvePlace(query, places)
     for (const slug of (resolved.place ? [resolved.place] : resolved.suggestions).slice(0, EACH)) {
-      const place = places.find((p) => p.slug === slug)
+      const place = places.place(slug)
       if (place) add("place", place.name_en, { place: slug }, within)
     }
   }

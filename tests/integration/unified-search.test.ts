@@ -4,9 +4,9 @@ import { parseApiQuery } from "../../lib/discovery/api-query"
 import { facetOptionsOf } from "../../lib/discovery/facets"
 import { parseQuery, searchFor, type FacetOptions } from "../../lib/discovery/query"
 import { searchShops } from "../../lib/discovery/search"
-import { readGazetteer } from "../../lib/gazetteer"
+import { withPlaces } from "../../lib/gazetteer"
 import { readContentDir, syncTaxonomy } from "../../scripts/content-sync"
-import type { PlaceNames } from "../../lib/places"
+import type { Places } from "../../lib/places"
 import { testDb } from "../support/db"
 
 // Ticket 19 (FR-006 AM-16, FR-037, TEST-SEAMS S1) with explicit activation (ticket 06's note): screen printing and
@@ -17,7 +17,6 @@ const db = testDb()
 const D = (n: number) => `d0000000-0000-4000-8000-${String(n).padStart(12, "0")}`
 const TERMS = ["screen_print", "risograph"]
 const fromFiles = () => syncTaxonomy(db.pools.admin, readContentDir(), { demo: true })
-let places: PlaceNames[]
 let facets: FacetOptions
 
 beforeAll(async () => {
@@ -27,7 +26,6 @@ beforeAll(async () => {
      where id = any($1)`,
     [TERMS],
   )
-  places = (await readGazetteer(db.pools.public))!
   const [terms, groups] = await Promise.all([
     db.asPublic<Parameters<typeof facetOptionsOf>[0][number]>(
       `select id, kind, label, group_id, reviewed_aliases from public.taxonomy_terms
@@ -42,9 +40,12 @@ afterAll(async () => {
   await db.end()
 })
 
+/** Reads as the server does: the places the parser asks for, from the database (lookup_places). */
+const read = <T>(fn: (places: Places) => T) => withPlaces(db.pools.public, fn)
+
 const typed = async (q: string) => {
-  const parsed = parseQuery({ q }, places, facets)
-  const api = parseApiQuery(new URLSearchParams({ q }), places, facets)
+  const parsed = await read((places) => parseQuery({ q }, places, facets))
+  const api = await read((places) => parseApiQuery(new URLSearchParams({ q }), places, facets))
   if (!("search" in api)) throw new Error(JSON.stringify(api.issues))
   const page = await searchShops(searchFor(parsed.query, facets))
   // The API reads the box's text the same way.
@@ -60,7 +61,9 @@ describe("the search box with explicit activation (S1)", () => {
     expect(query).toEqual({ place: "antwerp", process: ["screen_print"] })
     expect(shops.map((s) => s.id)).toContain(D(12))
     // The same as the filter link.
-    const linked = parseQuery({ place: "antwerp", process: "screen_print" }, places, facets)
+    const linked = await read((places) =>
+      parseQuery({ place: "antwerp", process: "screen_print" }, places, facets),
+    )
     expect((await searchShops(searchFor(linked.query, facets))).shops).toEqual(shops)
   })
 

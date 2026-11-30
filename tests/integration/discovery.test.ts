@@ -4,7 +4,8 @@ import { parseApiQuery } from "../../lib/discovery/api-query"
 import { getFacetOptions } from "../../lib/discovery/facets"
 import { parseQuery, searchFor, type Search } from "../../lib/discovery/query"
 import { scopeSteps, searchShops, viewCityLevel } from "../../lib/discovery/search"
-import { readGazetteer } from "../../lib/gazetteer"
+import { withPlaces } from "../../lib/gazetteer"
+import type { Places } from "../../lib/places"
 import { testDb } from "../support/db"
 
 vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} })) // getFacetOptions, outside Next.js
@@ -907,7 +908,7 @@ describe("Text search (ticket 12)", () => {
   })
 
   it("orders the page and /api/shops identically, through one module", async () => {
-    const places = (await readGazetteer(db.pools.public))!
+    const read = <T>(fn: (places: Places) => T) => withPlaces(db.pools.public, fn)
     for (const link of [
       "q=print",
       "q=print&place=ghent",
@@ -919,8 +920,12 @@ describe("Text search (ticket 12)", () => {
       "q=Antwerpen&within=60",
     ]) {
       const params = new URLSearchParams(link)
-      const page = searchFor(parseQuery(Object.fromEntries(params), places).query)
-      const api = parseApiQuery(new URLSearchParams(link.replace("within=", "radiusKm=")), places)
+      const page = searchFor(
+        (await read((places) => parseQuery(Object.fromEntries(params), places))).query,
+      )
+      const api = await read((places) =>
+        parseApiQuery(new URLSearchParams(link.replace("within=", "radiusKm=")), places),
+      )
       if (!("search" in api)) throw new Error(JSON.stringify(api))
       const ids = (await searchShops(page)).shops.map((s) => s.id)
       expect(ids.length, link).toBeGreaterThan(0)
@@ -930,7 +935,7 @@ describe("Text search (ticket 12)", () => {
       ).toEqual(ids)
     }
     // `?q=Ghent` is the Ghent search: D01 first, as `?place=ghent`.
-    const ghent = parseApiQuery(new URLSearchParams("q=Ghent"), places)
+    const ghent = await read((places) => parseApiQuery(new URLSearchParams("q=Ghent"), places))
     expect(ghent).toMatchObject({ search: { place: "ghent", text: undefined } })
   })
 

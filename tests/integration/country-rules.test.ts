@@ -170,10 +170,7 @@ describe("postal rules (ADR-0012 §6)", () => {
 describe("the warnings the editor sees at the decision", () => {
   const HEADER = "name,place,postal_code,website,email,phone,description,lat,lng,capabilities\n"
   const preview = async (rows: string) => {
-    const places = await db.asPublic<ImportContext["places"][number]>(
-      "select id, slug, country, name_en, name_nl, name_fr, name_de, aliases, postal_codes from public.places",
-    )
-    const context: ImportContext = { places, terms: new Map() }
+    const context: ImportContext = { publicDb: db.pools.public, terms: new Map() }
     const answer = await previewImport(
       app,
       editor,

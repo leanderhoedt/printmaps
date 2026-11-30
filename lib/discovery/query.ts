@@ -1,5 +1,5 @@
 import { TRADE } from "@/lib/client-types"
-import { exactPlaces, findPlace, normalize, type PlaceNames } from "@/lib/places"
+import { exactPlaces, findPlace, normalize, NO_PLACES, type Places } from "@/lib/places"
 
 // The Explore query as a URL (ticket 08, FR-008, TEST-SEAMS S1), with its filters (13) and pages (15). Every search
 // surface parses and serialises through here, so a link reproduces its results; /api/shops reads the same search
@@ -235,7 +235,7 @@ export const MAX_PLACE = 80
  */
 export function readText(
   input: string,
-  places: PlaceNames[],
+  places: Places,
 ): { place?: string; text?: string; suggestions: string[] } {
   const text = collapse(input)
   if (!text) return { suggestions: [] }
@@ -276,7 +276,7 @@ const JOINING = new Set([
  */
 export function readSearch(
   input: string,
-  places: PlaceNames[],
+  places: Places,
   facets: FacetOptions,
 ): {
   place?: string
@@ -357,7 +357,7 @@ export function readSearch(
 /** Reads a query from URL parameters. Never throws: anything it cannot use is dropped and reported. */
 export function parseQuery(
   params: SearchParams,
-  places: PlaceNames[],
+  places: Places,
   facets: FacetOptions = NO_FACETS,
 ): ParsedQuery {
   const parsed: ParsedQuery = { query: {}, suggestions: [], dropped: false }
@@ -375,8 +375,8 @@ export function parseQuery(
   const byName = params.match === "name"
   if (params.match !== undefined && (!byName || !input.trim())) parsed.dropped = true
   const typed = byName
-    ? { ...readText(input, []), terms: {} as Partial<Record<Facet, string[]>> }
-    : readSearch(input, raw ? [] : places, facets)
+    ? { ...readText(input, NO_PLACES), terms: {} as Partial<Record<Facet, string[]>> }
+    : readSearch(input, raw ? NO_PLACES : places, facets)
   if (typed.place) raw = typed.place
   parsed.suggestions = typed.suggestions
   const specialties = Object.keys(typed.terms).length > 0
@@ -397,7 +397,8 @@ export function parseQuery(
   if (params.within !== undefined && (!scope || !raw)) parsed.dropped = true
   if (raw && raw.length > MAX_PLACE) parsed.dropped = true
   else if (raw) {
-    const resolved = findPlace(raw, places)
+    // A place read from the text is already a slug.
+    const resolved = typed.place ? { place: typed.place, suggestions: [] } : findPlace(raw, places)
     if (resolved.place) {
       parsed.query.place = resolved.place
       if (scope && scope !== DEFAULT_SCOPE) parsed.query.within = scope

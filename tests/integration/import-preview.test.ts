@@ -3,9 +3,13 @@ import { readFileSync } from "node:fs"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { duplicateCandidates } from "../../lib/duplicates"
-import { readGazetteer } from "../../lib/gazetteer"
-import { previewImport, type ImportContext, type Preview } from "../../lib/imports/preview"
-import { autoMapping, parseCsv, readRows } from "../../lib/imports/rows"
+import {
+  previewImport,
+  readPlacedRows,
+  type ImportContext,
+  type Preview,
+} from "../../lib/imports/preview"
+import { autoMapping, parseCsv } from "../../lib/imports/rows"
 import { testDb } from "../support/db"
 import {
   removeStaffAccounts,
@@ -45,7 +49,7 @@ beforeAll(async () => {
       )
     ).map((t) => [t.id, t.label]),
   )
-  context = { places: (await readGazetteer(db.pools.public))!, terms }
+  context = { publicDb: db.pools.public, terms }
 })
 afterAll(async () => {
   await db.asAdmin(
@@ -144,10 +148,14 @@ describe("CSV import dry run (S10)", () => {
   it("the batch's answers are ticket 37's and a shop write's: candidates, postal codes and points agree", async () => {
     for (const file of ["valid.csv", "invalid.csv"]) {
       const records = parseCsv(fixture(file).toString())!
-      const read = readRows(records, autoMapping(records[0]!), context.places, context.terms)
+      const { rows: read, places } = await readPlacedRows(
+        records,
+        autoMapping(records[0]!),
+        context,
+      )
       const p = await preview(fixture(file))
       for (const row of read.filter((r) => r.place && r.values.name)) {
-        const place = context.places.find((pl) => pl.slug === row.place)!
+        const place = places.place(row.place!)!
         const one = await duplicateCandidates(app, editor, {
           name: row.values.name!,
           website: row.website,

@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs"
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 
-import { readGazetteer } from "../../lib/gazetteer"
 import {
   applyImport,
   rollbackImport,
@@ -107,7 +106,7 @@ beforeAll(async () => {
       )
     ).map((t) => [t.id, t.label]),
   )
-  context = { places: (await readGazetteer(db.pools.public))!, terms }
+  context = { publicDb: db.pools.public, terms }
 })
 // Each test starts without the listings an earlier one imported (they would be its duplicates).
 async function clearBatches() {

@@ -2,8 +2,10 @@ import { NextResponse, type NextRequest } from "next/server"
 
 import { getFacetOptions } from "@/lib/discovery/facets"
 import { collapse, isSearchText, MAX_TEXT } from "@/lib/discovery/query"
-import { getGazetteer, searchShops } from "@/lib/discovery/search"
+import { searchShops } from "@/lib/discovery/search"
 import { suggestNames, type Suggestion } from "@/lib/discovery/suggest"
+import { publicDb } from "@/lib/db/pool"
+import { withPlaces } from "@/lib/gazetteer"
 import { report } from "@/lib/monitoring"
 
 /*
@@ -19,12 +21,15 @@ export async function GET(request: NextRequest) {
   const text = collapse(request.nextUrl.searchParams.get("q") ?? "")
   if (text.length < 2 || text.length > MAX_TEXT) return answer([])
   try {
-    const [places, facets] = await Promise.all([getGazetteer(), getFacetOptions()])
-    const shops = isSearchText(text)
-      ? (await searchShops({ text, radiusKm: null, sort: "relevance", pageSize: 4 })).shops
-      : []
+    const facets = await getFacetOptions()
+    const [names, shops] = await Promise.all([
+      withPlaces(publicDb(), (places) => suggestNames(text, places, facets)),
+      isSearchText(text)
+        ? searchShops({ text, radiusKm: null, sort: "relevance", pageSize: 4 }).then((r) => r.shops)
+        : [],
+    ])
     return answer([
-      ...suggestNames(text, places, facets),
+      ...names,
       ...shops.map((shop) => ({
         kind: "shop" as const,
         label: shop.place ? `${shop.name}, ${shop.place}` : shop.name,

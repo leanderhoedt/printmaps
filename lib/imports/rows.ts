@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 import { isPublicWebsite, safeExternalUrl } from "@/lib/external-link"
-import { exactPlaces, normalize, resolvePlace, type PlaceNames } from "@/lib/places"
+import { exactPlaces, normalize, resolvePlace, type Places } from "@/lib/places"
 import { EMAIL, PHONE } from "@/lib/shops/contact-rules"
 
 import {
@@ -175,7 +175,7 @@ const coordinate = (text: string) => {
 export function readRows(
   records: string[][],
   mapping: Mapping,
-  places: PlaceNames[],
+  places: Places,
   terms: Map<string, string>,
 ): ImportRow[] {
   return records.slice(1).map((record, index) => {
@@ -202,7 +202,7 @@ export function readRows(
     let place: string | null = null
     if (!v.place) problem("place", "place_missing")
     else if (!flagged("place")) {
-      // The gazetteer's cached index for exact names; the slower prefix scan only for a name it does not know.
+      // A slug, name, alias or postal code; the start of a name only for a value that names no place.
       const exact = exactPlaces(v.place, places)
       const near = exact.length ? exact : resolvePlace(v.place, places).suggestions
       if (exact.length === 1) place = exact[0]!

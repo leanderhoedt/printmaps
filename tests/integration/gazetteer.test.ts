@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest"
 
+import { withPlaces } from "../../lib/gazetteer"
 import { resolvePlace } from "../../lib/places"
 import { testDb } from "../support/db"
 
@@ -56,10 +57,8 @@ afterAll(async () => {
 
 describe("place resolution against the fixture gazetteer (FR-054.2)", () => {
   it("resolves names, official names, exonyms and postal codes; ambiguous input only suggests", async () => {
-    const places = await db.asPublic<Parameters<typeof resolvePlace>[1][number]>(
-      "select slug, name_en, name_nl, name_fr, name_de, aliases, postal_codes from public.places",
-    )
-    const resolve = (input: string) => resolvePlace(input, places)
+    const resolve = (input: string) =>
+      withPlaces(db.pools.public, (places) => resolvePlace(input, places))
     for (const [inputs, slug] of [
       [["Gent", "Gand", "Ghent", "9000"], "ghent"],
       [["Bruxelles", "Brussel", "Brussels", "1000"], "brussels"],
@@ -68,9 +67,9 @@ describe("place resolution against the fixture gazetteer (FR-054.2)", () => {
       [["Rotterdam", "3011 AB"], "rotterdam"],
     ] as const)
       for (const input of inputs)
-        expect(resolve(input), input).toEqual({ place: slug, suggestions: [] })
-    expect(resolve("Bru")).toEqual({ suggestions: ["brussels"] }) // a prefix never matches by itself
-    expect(resolve("Mechelen")).toEqual({ suggestions: [] })
+        expect(await resolve(input), input).toEqual({ place: slug, suggestions: [] })
+    expect(await resolve("Bru")).toEqual({ suggestions: ["brussels"] }) // a prefix never matches by itself
+    expect(await resolve("Mechelen")).toEqual({ suggestions: [] })
   })
 })
 

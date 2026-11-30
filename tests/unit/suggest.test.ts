@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest"
 
 import type { FacetOptions } from "../../lib/discovery/query"
 import { suggestNames } from "../../lib/discovery/suggest"
-import type { PlaceNames } from "../../lib/places"
+import { fixturePlaces, type FixturePlace } from "../support/places"
 
 // Ticket 19 (COMPONENT-STATES §2): places and specialties the box suggests, by the start of a name, or of the last word after a
 // place or specialty, each a link to the search it stands for. Shops come from the server's name search (e2e).
-const place = (slug: string, name_en: string, more: Partial<PlaceNames> = {}): PlaceNames => ({
+const place = (slug: string, name_en: string, more: Partial<FixturePlace> = {}): FixturePlace => ({
   slug,
   name_en,
   name_nl: null,
@@ -16,10 +16,10 @@ const place = (slug: string, name_en: string, more: Partial<PlaceNames> = {}): P
   postal_codes: [],
   ...more,
 })
-const PLACES = [
+const PLACES = fixturePlaces([
   place("ghent", "Ghent", { name_nl: "Gent", name_fr: "Gand" }),
   place("genk", "Genk"),
-]
+])
 const FACETS: FacetOptions = {
   process: [{ id: "digital", label: "Digital", members: [{ id: "digital", label: "Digital" }] }],
   product: [],

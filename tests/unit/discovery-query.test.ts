@@ -24,7 +24,7 @@ import {
   type Cursor,
   type DiscoveryQuery,
 } from "../../lib/discovery/query"
-import type { PlaceNames } from "../../lib/places"
+import { fixturePlaces, type FixturePlace } from "../support/places"
 
 // Ticket 08 (FR-008, TEST-SEAMS S1): the Explore URL is the whole query. Parsing never throws; what it cannot use is
 // dropped and reported; serialising and parsing again gives the same query.
@@ -32,7 +32,7 @@ const place = (
   slug: string,
   name_en: string,
   postal_codes: string[],
-  extra: Partial<PlaceNames> = {},
+  extra: Partial<FixturePlace> = {},
 ) => ({
   slug,
   name_en,
@@ -60,19 +60,20 @@ const NAME_CURSOR: Cursor = {
   at: 2,
 }
 const TEXT_CURSOR: Cursor = { ...DISTANCE_CURSOR, by: "relevance", tier: 2 }
-const PLACES: PlaceNames[] = [
+const GAZETTEER: FixturePlace[] = [
   place("ghent", "Ghent", ["9000"], { name_nl: "Gent", name_fr: "Gand" }),
   place("brussels", "Brussels", ["1000"], { name_nl: "Brussel", name_fr: "Bruxelles" }),
   place("bruges", "Bruges", ["8000"], { name_nl: "Brugge" }),
   place("liege", "Liège", ["4000"], { name_nl: "Luik" }),
   place("sint-niklaas", "Sint-Niklaas", ["9100"]),
 ]
+const PLACES = fixturePlaces(GAZETTEER)
 
 describe("parseQuery and serializeQuery", () => {
   it("round-trips every query: parse(serialize(q)) equals q", () => {
     const queries: DiscoveryQuery[] = [
       {},
-      ...PLACES.map((p) => ({ place: p.slug })),
+      ...GAZETTEER.map((p) => ({ place: p.slug })),
       { place: "ghent", within: 30 },
       { place: "ghent", within: 60 },
       { place: "liege", within: "all" },
@@ -85,7 +86,7 @@ describe("parseQuery and serializeQuery", () => {
     let seed = 7
     for (let i = 0; i < 25; i++) {
       seed = (seed * 48271) % 2147483647
-      queries.push(seed % 3 ? { place: PLACES[seed % PLACES.length]!.slug } : {})
+      queries.push(seed % 3 ? { place: GAZETTEER[seed % GAZETTEER.length]!.slug } : {})
     }
     for (const q of queries) {
       const parsed = parseQuery(Object.fromEntries(new URLSearchParams(serializeQuery(q))), PLACES)
@@ -683,7 +684,8 @@ const SPECIALTIES: FacetOptions = {
   trade: false,
 }
 const ANTWERP = place("antwerp", "Antwerp", ["2000"], { name_nl: "Antwerpen", name_fr: "Anvers" })
-const MORE_PLACES = [...PLACES, ANTWERP]
+const MORE_GAZETTEER = [...GAZETTEER, ANTWERP]
+const MORE_PLACES = fixturePlaces(MORE_GAZETTEER)
 
 describe("readSearch (ticket 19)", () => {
   it("reads a place and a specialty in any order and language (S1)", () => {
@@ -741,7 +743,11 @@ describe("readSearch (ticket 19)", () => {
   })
 
   it("suggests the places a word names when several share it, even beside a specialty", () => {
-    const twins = [...MORE_PLACES, place("bree", "Bree", []), place("bree-nl", "Bree", [])]
+    const twins = fixturePlaces([
+      ...MORE_GAZETTEER,
+      place("bree", "Bree", []),
+      place("bree-nl", "Bree", []),
+    ])
     expect(readSearch("Bree risograph", twins, SPECIALTIES)).toEqual({
       terms: { process: ["risograph"] },
       text: "Bree",

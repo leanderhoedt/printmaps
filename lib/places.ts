@@ -1,22 +1,40 @@
-// Place resolution against the gazetteer (ticket 05, FR-054.2, docs/GAZETTEER.md). Pure functions over `places` rows,
-// so search parsing (S1) and `pnpm content:sync` (the taxonomy collision check) match names the same way. No imports:
-// the sync script loads this file with Node's type stripping.
+// Place resolution (ticket 05, FR-054.2, docs/GAZETTEER.md; geo-expansion ticket 02). The database reads an input
+// (lookup_places, migration 0050: by slug, name, alias, postal code or the start of a name, by index); these pure
+// functions turn its answer into a place or suggestions, so search parsing (S1), the API, suggestions, nominations and
+// imports apply one rule. No imports: `pnpm content:sync` loads this file with Node's type stripping.
 
-export type PlaceNames = {
-  slug: string
-  name_en: string
-  name_nl: string | null
-  name_fr: string | null
-  name_de: string | null
-  aliases: string[]
-  postal_codes: string[]
+/** A place as a lookup names it. */
+export type Place = { id: string; slug: string; country: string; name_en: string }
+
+/** What the gazetteer holds for one input: each list by slug, at most 20 (lookup_places). */
+export type PlaceAnswer = {
+  /** The input is this place's slug. */
+  slug: boolean
+  /** Places one of whose names or aliases equals the input once normalised, or that list it as a postal code. */
+  exact: string[]
+  /** Places a name of which starts with the input, when none matched exactly (and it is no postal code). */
+  prefix: string[]
 }
+
+/** The gazetteer as resolution reads it: an answer per input, and the places the answers named. */
+export type Places = {
+  answer: (input: string) => PlaceAnswer
+  place: (slug: string) => Place | undefined
+}
+
+export const NO_ANSWER: PlaceAnswer = { slug: false, exact: [], prefix: [] }
+/** No place at all: what a search reads when a link already names its place. */
+export const NO_PLACES: Places = { answer: () => NO_ANSWER, place: () => undefined }
 
 /** A place page's address (ticket 40): `/places/be/ghent`. */
 export const placePath = (country: string, slug: string) =>
   `/places/${country.toLowerCase()}/${slug}`
 
-/** Lower case, no accents, punctuation as single spaces: `Liège` → `liege`, `Sint-Niklaas` → `sint niklaas`. */
+/**
+ * Lower case, no accents, punctuation as single spaces: `Liège` → `liege`, `Sint-Niklaas` → `sint niklaas`. Letters
+ * keep their script (`Łódź` → `łodz`). The database folds place names the same way (place_key, migration 0050;
+ * tests/support/place-keys.ts holds both to one table).
+ */
 export const normalize = (text: string) =>
   text
     .normalize("NFD")
@@ -25,12 +43,6 @@ export const normalize = (text: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim()
 
-/** Every name a place is searched by: English, official, aliases. Normalised. */
-export const placeNames = (place: PlaceNames) =>
-  [place.name_en, place.name_nl, place.name_fr, place.name_de, ...place.aliases]
-    .filter((name): name is string => !!name)
-    .map(normalize)
-
 /**
  * Resolves user input to one place, or to suggestions. A name, alias or postal code (`9000`, NL `3011 AB`) that fits
  * exactly one place matches it. Input that fits several places, or only the start of names, returns suggestions and
@@ -38,59 +50,26 @@ export const placeNames = (place: PlaceNames) =>
  */
 export function resolvePlace(
   input: string,
-  places: PlaceNames[],
+  places: Places,
 ): { place?: string; suggestions: string[] } {
-  const query = normalize(input)
-  if (!query) return { suggestions: [] }
-  const postal = /^(\d{4})(?: ?[a-z]{2})?$/.exec(query)?.[1]
-  const slugs = (fits: (place: PlaceNames) => boolean) =>
-    places
-      .filter(fits)
-      .map((p) => p.slug)
-      .sort()
-  const exact = slugs((p) =>
-    postal ? p.postal_codes.includes(postal) : placeNames(p).includes(query),
-  )
+  const { exact, prefix } = places.answer(input)
   if (exact.length === 1) return { place: exact[0], suggestions: [] }
-  if (exact.length > 1) return { suggestions: exact }
-  if (postal || query.length < 2) return { suggestions: [] }
-  // ponytail: a linear scan; fine for a few thousand municipalities, index the names if search needs it faster.
-  return { suggestions: slugs((p) => placeNames(p).some((name) => name.startsWith(query))) }
+  return { suggestions: exact.length ? exact : prefix }
 }
 
 /** A place by its slug, or as resolvePlace reads a name in any language or a postal code. */
 export function findPlace(
   input: string,
-  places: PlaceNames[],
+  places: Places,
 ): { place?: string; suggestions: string[] } {
-  return places.some((p) => p.slug === input)
-    ? { place: input, suggestions: [] }
-    : resolvePlace(input, places)
+  return places.answer(input).slug ? { place: input, suggestions: [] } : resolvePlace(input, places)
 }
-
-const exactIndexes = new WeakMap<PlaceNames[], Map<string, string[]>>()
 
 /**
  * The places a slug, name, alias or postal code names exactly, as findPlace reads it (one: that place; several: an
- * ambiguous name), from an index built once per gazetteer list, for reading every phrase of a search (ticket 19).
+ * ambiguous name), for reading every phrase of a search (ticket 19).
  */
-export function exactPlaces(input: string, places: PlaceNames[]): string[] {
-  let index = exactIndexes.get(places)
-  if (!index) {
-    const built = new Map<string, string[]>()
-    const add = (key: string, slug: string) => {
-      const list = built.get(key) ?? []
-      if (!list.includes(slug)) built.set(key, [...list, slug].sort())
-    }
-    for (const p of places) {
-      add(`=${p.slug}`, p.slug)
-      for (const name of placeNames(p)) add(name, p.slug)
-      for (const code of p.postal_codes) add(`#${code}`, p.slug)
-    }
-    exactIndexes.set(places, (index = built))
-  }
-  if (index.has(`=${input}`)) return [input]
-  const query = normalize(input)
-  const postal = /^(\d{4})(?: ?[a-z]{2})?$/.exec(query)?.[1]
-  return (query && index.get(postal ? `#${postal}` : query)) || []
+export function exactPlaces(input: string, places: Places): string[] {
+  const answer = places.answer(input)
+  return answer.slug ? [input] : answer.exact
 }

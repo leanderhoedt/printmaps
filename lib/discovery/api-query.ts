@@ -2,7 +2,7 @@ import "server-only"
 
 import { z } from "zod"
 
-import { findPlace, type PlaceNames } from "@/lib/places"
+import { findPlace, NO_PLACES, type Places } from "@/lib/places"
 
 import {
   collapse,
@@ -109,7 +109,7 @@ const API_PARAMS = z
 /** Reads /api/shops parameters into a search, or the issues that make it a 400. */
 export function parseApiQuery(
   params: URLSearchParams,
-  places: PlaceNames[],
+  places: Places,
   facets: FacetOptions = NO_FACETS,
 ): { search: Search } | { issues: ApiIssue[] } {
   // A null prototype, so "__proto__" or "constructor" is a parameter like any other, and unknown.
@@ -121,7 +121,7 @@ export function parseApiQuery(
   // Tickets 12 and 19: the text reads as in the Explore box (a place, specialties, name text), so `?q=Ghent` and
   // `?q=zeefdruk Antwerpen` answer like Explore; with match=name it is a shop name only.
   if (typeof raw.q === "string" && raw.match === undefined) {
-    const read = readSearch(raw.q, raw.place === undefined ? places : [], facets)
+    const read = readSearch(raw.q, raw.place === undefined ? places : NO_PLACES, facets)
     if (read.place) raw.place = read.place
     for (const facet of FACETS)
       if (read.terms[facet]) raw[facet] = [...[raw[facet] ?? []].flat(), ...read.terms[facet]]

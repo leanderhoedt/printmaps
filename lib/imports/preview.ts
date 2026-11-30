@@ -5,7 +5,7 @@ import { createHash } from "node:crypto"
 import type { Account } from "@/lib/claims"
 import type { Db } from "@/lib/db/pool"
 import type { DuplicateCandidate } from "@/lib/duplicates"
-import type { GazetteerPlace } from "@/lib/gazetteer"
+import { withPlaces } from "@/lib/gazetteer"
 
 import {
   IMPORT_FIELDS,
@@ -116,8 +116,15 @@ export const checkInput = (r: ImportRow) => ({
   capabilities: r.capabilities,
 })
 
-/** What a row is read against: the gazetteer (public data) and the active terms an import may list, by id. */
-export type ImportContext = { places: GazetteerPlace[]; terms: Map<string, string> }
+/** What a row is read against: the gazetteer (public data, read as the public role) and the active terms, by id. */
+export type ImportContext = { publicDb: Db; terms: Map<string, string> }
+
+/** The file's rows, every place cell answered in one indexed lookup (lookup_places), and the places they name. */
+export const readPlacedRows = (
+  records: string[][],
+  mapping: Mapping,
+  { publicDb, terms }: ImportContext,
+) => withPlaces(publicDb, (places) => ({ rows: readRows(records, mapping, places, terms), places }))
 
 /**
  * Reads a CSV file and checks every row against the atlas. `chosen`: the editor's columns for this header row, or null
@@ -128,7 +135,7 @@ export async function previewImport(
   staff: Account,
   bytes: Uint8Array,
   chosen: (headers: string[]) => Mapping | null,
-  { places, terms }: ImportContext,
+  context: ImportContext,
 ): Promise<Preview | { problem: FileProblem } | null> {
   const file = readFile(bytes)
   if ("problem" in file) return file
@@ -144,7 +151,7 @@ export async function previewImport(
       fileSha256,
       checkedAt: new Date().toISOString(),
     }
-  const rows = readRows(file.records, mapping, places, terms)
+  const { rows, places } = await readPlacedRows(file.records, mapping, context)
   // An approval sends the rows the file itself finds nothing wrong with; they are the ones compared with each other.
   const sent = rows.filter((r) => !r.problems.length)
   let checks: Check[]
@@ -168,7 +175,6 @@ export async function previewImport(
   const matchesOf = new Map(matches.map((m) => [m.n, m.matches]))
   const rowOf = new Map(rows.map((r) => [r.n, r]))
   const byRow = new Map(checks.map((c) => [c.n, c]))
-  const named = new Map(places.map((p) => [p.slug, p]))
   return {
     headers,
     mapping,
@@ -177,7 +183,7 @@ export async function previewImport(
     checkedAt: new Date().toISOString(),
     rows: rows.map((row) => {
       const check = byRow.get(row.n)
-      const place = row.place ? named.get(row.place) : undefined
+      const place = row.place ? places.place(row.place) : undefined
       const problems: Problem[] = [...row.problems]
       const warnings: Warning[] = []
       if (check && place) {

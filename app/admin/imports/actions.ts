@@ -8,7 +8,6 @@ import { staffSession } from "@/lib/auth/staff"
 import { appDb, publicDb } from "@/lib/db/pool"
 import { getFacetOptions } from "@/lib/discovery/facets"
 import { FACETS } from "@/lib/discovery/query"
-import { readGazetteer } from "@/lib/gazetteer"
 import {
   CHOICES,
   IMPORT_FIELDS,
@@ -121,10 +120,9 @@ export async function checkImport(_: PreviewState, data: FormData): Promise<Prev
   const actor = { userId: user.id, sessionToken }
   // The work, apart from Next.js's redirect (thrown, so it stays out of the try): null when the session is refused.
   const run = async (): Promise<PreviewState | null> => {
-    const [facets, places] = await Promise.all([getFacetOptions(), readGazetteer(publicDb())])
-    if (!places) return { status: "unavailable", invalidSource: source.invalid }
+    const facets = await getFacetOptions()
     const context = {
-      places,
+      publicDb: publicDb(),
       terms: new Map(
         FACETS.flatMap((f) =>
           facets[f].flatMap((o) => o.members.map((t) => [t.id, t.label] as const)),

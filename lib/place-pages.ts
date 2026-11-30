@@ -5,7 +5,7 @@ import { join } from "node:path"
 
 import { publicDb } from "@/lib/db/pool"
 import { placeIndexable, placeIntro } from "@/lib/place-intros"
-import { normalize, placeNames, placePath, type PlaceNames } from "@/lib/places"
+import { placePath } from "@/lib/places"
 
 /**
  * The place a /places/<country>/<city> path names (ticket 40, FR-039, FR-054): by its canonical slug (the English
@@ -16,15 +16,22 @@ export type PlaceMatch = { slug: string; country: string; name: string; canonica
 export async function findPlacePage(country: string, city: string): Promise<PlaceMatch | null> {
   const code = country.toLowerCase()
   if (!/^[a-z]{2}$/.test(code) || city.length > 80) return null
-  const { rows } = await publicDb().query<PlaceNames & { country: string }>(
-    `select slug, country, name_en, name_nl, name_fr, name_de, aliases, postal_codes
-     from public.places where lower(country) = $1 order by slug`,
-    [code],
-  )
+  // One lookup in that country (lookup_places, migration 0050): the segment as a slug, decoded as a name.
+  const name = decodeName(city)
+  const { rows } = await publicDb().query<{
+    input: string
+    slug: string
+    name_en: string
+    match: string
+  }>("select input, slug, name_en, match from public.lookup_places($1, $2)", [
+    [city, name],
+    code.toUpperCase(),
+  ])
   // The slug itself, or else the one place that has this name: an ambiguous name never picks a place (FR-054.2,
-  // GAZETTEER "Ambiguous names"), so it answers 404 rather than a permanent redirect to either.
-  const exact = rows.find((p) => p.slug === city)
-  const named = rows.filter((p) => placeNames(p).includes(normalizeName(city)))
+  // GAZETTEER "Ambiguous names"), so it answers 404 rather than a permanent redirect to either. A postal code or the
+  // start of a name is no place's name.
+  const exact = rows.find((p) => p.match === "slug" && p.input === city)
+  const named = rows.filter((p) => p.match === "name" && p.input === name)
   const place = exact ?? (named.length === 1 ? named[0] : undefined)
   return place
     ? {
@@ -36,12 +43,12 @@ export async function findPlacePage(country: string, city: string): Promise<Plac
     : null
 }
 
-/** A path segment as a name: "gent", "sint-niklaas", "li%C3%A8ge" → "gent", "sint niklaas", "liege". */
-const normalizeName = (segment: string) => {
+/** A path segment as a name: "li%C3%A8ge" → "liège"; a malformed escape is just text that matches no place. */
+const decodeName = (segment: string) => {
   try {
-    return normalize(decodeURIComponent(segment))
+    return decodeURIComponent(segment)
   } catch {
-    return normalize(segment) // a malformed escape is just text that matches no place
+    return segment
   }
 }
 

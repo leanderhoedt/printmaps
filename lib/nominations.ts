@@ -10,8 +10,8 @@ import { isPublicWebsite, safeExternalUrl } from "@/lib/external-link"
 import { nominationReceivedMail } from "@/lib/mail/templates"
 import type { MailTransport } from "@/lib/mail/transport"
 import { messages } from "@/lib/messages"
-import { readGazetteer, type GazetteerPlace } from "@/lib/gazetteer"
-import { normalize, resolvePlace } from "@/lib/places"
+import { withPlaces } from "@/lib/gazetteer"
+import { normalize, resolvePlace, type Place } from "@/lib/places"
 import { report } from "@/lib/monitoring"
 
 // Public shop nominations (ticket 26, FR-020/AM-17, FR-022, FR-023, D-024, D-040). Anyone may suggest a shop without an
@@ -87,17 +87,6 @@ const fields = z.object({
   notify: z.boolean(),
 })
 
-let cached: { at: number; places: GazetteerPlace[] } | undefined
-
-/** The gazetteer, kept for 10 minutes, so posts that fail validation (before the rate limit) never reach the database. */
-// ponytail: one copy per server instance; the gazetteer changes only with a sync (ticket 21), so a short TTL is enough.
-async function gazetteer(db: Db) {
-  if (cached && Date.now() - cached.at < 600_000) return cached.places
-  const places = await readGazetteer(db)
-  if (places) cached = { at: Date.now(), places }
-  return places
-}
-
 export async function submitNomination(
   input: NominationInput,
   ip: string,
@@ -122,15 +111,24 @@ export async function submitNomination(
     return { status: "failed", input } as const
   }
 
-  const places = await gazetteer(deps.publicDb)
-  if (!places) return failed("gazetteer")
-  const resolved = input.place ? resolvePlace(input.place, places) : { suggestions: [] }
-  const place = places.find((p) => p.slug === resolved.place)
+  // One indexed lookup of the typed place (lookup_places), before the rate limit like the duplicate check: public data.
+  let resolved: { place: Place | undefined; names: string[] }
+  try {
+    resolved = await withPlaces(deps.publicDb, (places) => {
+      const found: { place?: string; suggestions: string[] } = input.place
+        ? resolvePlace(input.place, places)
+        : { suggestions: [] }
+      return {
+        place: found.place ? places.place(found.place) : undefined,
+        names: found.suggestions.flatMap((slug) => places.place(slug)?.name_en ?? []),
+      }
+    })
+  } catch {
+    return failed("gazetteer")
+  }
+  const { place } = resolved
   if (!place && !errors.place) {
-    const names = resolved.suggestions
-      .map((slug) => places.find((p) => p.slug === slug)?.name_en)
-      .filter(Boolean)
-      .slice(0, 5)
+    const names = resolved.names.slice(0, 5)
     errors.place = names.length ? `${t.placeAmbiguous} ${names.join(", ")}.` : t.place
   }
   if (Object.keys(errors).length || !place) return { status: "invalid", errors, input }
