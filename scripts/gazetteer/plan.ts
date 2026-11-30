@@ -283,6 +283,22 @@ export function storedPostal(raw: string, rule: CountryRule, strip?: string): st
   return key(code) === code ? code : null
 }
 
+/** A GeoJSON geometry's bounding box [west, south, east, north], by a loop (a large polygon has too many points for
+ * Math.min's arguments). */
+export function bboxOf(coordinates: unknown): [number, number, number, number] {
+  const box: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity]
+  const walk = (c: unknown): void => {
+    if (Array.isArray(c) && typeof c[0] === "number") {
+      box[0] = Math.min(box[0], c[0] as number)
+      box[1] = Math.min(box[1], c[1] as number)
+      box[2] = Math.max(box[2], c[0] as number)
+      box[3] = Math.max(box[3], c[1] as number)
+    } else if (Array.isArray(c)) for (const x of c) walk(x)
+  }
+  walk(coordinates)
+  return box
+}
+
 /**
  * One country's places from its source files (`read`: a file's text by its manifest path; `land`: the land-area
  * table's rows, from landAreaRows or load.ts's SQLite reader).
@@ -307,34 +323,45 @@ export function planCountry(
   }
 
   // The polygon: exactly one feature (ADR-0012 §3), chosen by an explicit property, never by name.
-  const features = (
+  const inFile = (
     JSON.parse(read(config.boundary.file)) as {
-      features: { properties: Record<string, unknown>; geometry: unknown }[]
+      features: { properties: Record<string, unknown>; geometry: { coordinates: unknown } }[]
     }
-  ).features.filter((f) => f.properties[config.boundary.field] === config.boundary.value)
-  if (features.length !== 1)
-    plan.problems.push(
-      `${features.length} Natural Earth features have ${config.boundary.field} = ${config.boundary.value}; exactly one is needed`,
+  ).features
+  const features = inFile.filter(
+    (f) => f.properties[config.boundary.field] === config.boundary.value,
+  )
+  if (features.length !== 1) {
+    // Name the features that could be meant, so the next dry run's report says which code to configure.
+    const p = (f: (typeof inFile)[number], key: string) => String(f.properties[key] ?? "-")
+    const candidates = inFile.filter((f) => {
+      const v = f.properties
+      return (
+        [v.ISO_A2, v.ISO_A2_EH].includes(code) ||
+        [v.ADM0_A3, v.SOV_A3, v.GU_A3, v.SU_A3, v.BRK_A3].includes(config.boundary.value) ||
+        [v.ADMIN, v.SOVEREIGNT, v.GEOUNIT, v.NAME].includes(rule.name_en)
+      )
+    })
+    const listed = candidates.slice(0, 20).map(
+      (f) =>
+        `"${p(f, "NAME")}" (TYPE ${p(f, "TYPE")}, ADM0_A3 ${p(f, "ADM0_A3")}, SOV_A3 ${p(f, "SOV_A3")}, GU_A3 ${p(f, "GU_A3")}, SU_A3 ${p(f, "SU_A3")}, BRK_A3 ${p(f, "BRK_A3")}, bbox ${bboxOf(
+          f.geometry.coordinates,
+        )
+          .map((n) => n.toFixed(2))
+          .join(",")})`,
     )
-  else {
-    const geometry = features[0]!.geometry as { coordinates: unknown }
-    const xy: number[][] = []
-    const walk = (c: unknown): void => {
-      if (Array.isArray(c) && typeof c[0] === "number") xy.push(c as number[])
-      else if (Array.isArray(c)) c.forEach(walk)
-    }
-    walk(geometry.coordinates)
+    plan.problems.push(
+      `${features.length} Natural Earth features have ${config.boundary.field} = ${config.boundary.value}; exactly one is needed. ` +
+        (listed.length
+          ? `Candidates in ${config.boundary.file}: ${listed.join("; ")}`
+          : `No feature of ${config.boundary.file} names ${code}, ${config.boundary.value} or ${rule.name_en}`),
+    )
+  } else {
+    const feature = features[0]!
     plan.boundary = {
-      name: String(
-        features[0]!.properties.NAME ?? features[0]!.properties.NAME_EN ?? config.boundary.value,
-      ),
-      bbox: [
-        Math.min(...xy.map((p) => p[0])),
-        Math.min(...xy.map((p) => p[1])),
-        Math.max(...xy.map((p) => p[0])),
-        Math.max(...xy.map((p) => p[1])),
-      ],
-      geometry,
+      name: String(feature.properties.NAME ?? feature.properties.NAME_EN ?? config.boundary.value),
+      bbox: bboxOf(feature.geometry.coordinates),
+      geometry: feature.geometry,
     }
   }
 

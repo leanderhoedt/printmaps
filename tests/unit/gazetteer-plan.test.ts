@@ -438,11 +438,30 @@ describe("planning a country from GeoNames, Natural Earth and a land-area table"
     ])
   })
 
+  it("names the candidate map units when the configured one is missing (the next report says which code)", () => {
+    const config = structuredClone(manifest.countries.NL!)
+    config.boundary.value = "NLX"
+    expect(planCountry("NL", config, read, RULES.NL!, new Map(), land("NL")).problems).toEqual([
+      "0 Natural Earth features have GU_A3 = NLX; exactly one is needed. Candidates in " +
+        'naturalearth/ne_10m_admin_0_map_units.geojson: "Netherlands" (TYPE -, ADM0_A3 NLD, SOV_A3 -, GU_A3 NLD, ' +
+        'SU_A3 -, BRK_A3 -, bbox 3.37,50.75,7.20,53.45); "Caribbean Netherlands" (TYPE -, ADM0_A3 NLD, SOV_A3 -, ' +
+        "GU_A3 BES, SU_A3 -, BRK_A3 -, bbox -68.42,12.03,-68.19,12.31)",
+    ])
+    config.boundary.value = "ZZZ"
+    const atlantis = { ...RULES.NL!, code: "ZZ", name_en: "Atlantis" }
+    expect(planCountry("ZZ", config, read, atlantis, new Map(), land("NL")).problems).toContain(
+      "0 Natural Earth features have GU_A3 = ZZZ; exactly one is needed. No feature of " +
+        "naturalearth/ne_10m_admin_0_map_units.geojson names ZZ, ZZZ or Atlantis",
+    )
+  })
+
   it("refuses a country without exactly one polygon, or with a land-area table it cannot read", () => {
     const config = structuredClone(manifest.countries.BE!)
     config.boundary.value = "XXX"
     expect(planCountry("BE", config, read, RULES.BE!, new Map(), land("BE")).problems).toEqual([
-      "0 Natural Earth features have ADM0_A3 = XXX; exactly one is needed",
+      "0 Natural Earth features have ADM0_A3 = XXX; exactly one is needed. Candidates in " +
+        'naturalearth/ne_10m_admin_0_countries.geojson: "Belgium" (TYPE -, ADM0_A3 BEL, SOV_A3 -, GU_A3 -, SU_A3 -, ' +
+        "BRK_A3 -, bbox 2.52,49.50,6.37,51.50)",
     ])
     expect(
       planCountry("BE", manifest.countries.BE!, read, RULES.BE!, new Map(), [
