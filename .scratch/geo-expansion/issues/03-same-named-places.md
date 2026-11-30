@@ -23,11 +23,19 @@ formats.
   commonly searched alternative names matched; the slug rule for new places (`paris`, then `paris-texas-us`, then the
   source id; existing slugs never change, a reload keeps them); labelled, population-ordered suggestions on Explore, the
   suggest API, the nomination form, the import preview and API errors; the search country for postal codes (the searched
-  place, else the country of the map view's centre); country-scoped region filter ids, Belgian ids kept.
+  place, else the country of the map view's centre); country-scoped region filter ids, Belgian ids kept; a place page's
+  region and country under its title, and its region in the title of a same-named place (added by the review: they tell
+  same-named places apart).
 - **Out:** real places (04); address lines and units (12).
 
 ## Acceptance criteria
-- [x] Existing rows, URLs and their tests are unchanged; the new columns are nullable or defaulted.
+- [x] Existing rows and URLs are unchanged, and the new columns are nullable or defaulted. Existing tests changed only
+      in display text or by the reviewed `9000 AB` correction (listed under `## Comments`, review round): suggestion and
+      ambiguity labels (explore, unified-search and phone-shell e2e; nominations, suggest, import-rows), the place
+      page's `where`, region filter values sent as `<country>:<region>` (discovery-query, discovery), the API's message
+      "No place has this name or postal code." (discovery-query), gazetteer.test.ts's malformed code (`9000 ab`: `90000`
+      fits the generic shape, and a BE place's five digits are now refused by the country's rule), and the plan test,
+      which allows `countries` (one row per country) to be read whole.
 - [x] Paris (FR, US-TX) and Portland (US-OR, US-ME) give labelled suggestions in population order and never resolve
       to one place by population alone.
 - [x] A region name used in two countries gives two filter values; `region=flemish-region` still filters
@@ -133,7 +141,8 @@ formats.
     `results.json`, `plans.txt`). Every lookup is about 0.2 ms slower than in ticket 02's run (name 0.67 ms p50, 2-letter
     prefix 2.1 ms, postal 0.92 ms, a 5,000-row import's place cells 184 ms); the database is 239 MB (197 MB in 02's).
     Two fixes came out of it: country names read once per lookup as a map, and `country_at` once per lookup.
-  - **Behaviour changes (reviewed above):** a postal code answers at most 20 places per country (02: 20 in all); an
+  - **Behaviour changes** *(the per-country cap and the import's 5 are superseded by the review round below: 20 in all,
+    the search's country first; an import lists up to 20)*: a postal code answers at most 20 places per country (02: 20 in all); an
     input that fits no country's postal rule is read as a name (02's rule was any four digits with optional letters:
     `9000AB` no longer finds Ghent, since it is no BE code and no NL place has 9000); an import problem lists at most 5
     places (02: 20); a nomination's suggestions are labels a visitor can type back.
@@ -149,3 +158,50 @@ formats.
     of 3 the same way with this lane unapplied (main and `fix/remove-em-dashes`), so it is not this change.
     Benchmark run as above (exit 0). Rollback dry-run exit 0.
 
+- **2026-11-30 (Claude, review round on the same lane, not landed):** the two-axis review's points, fixed in 0051 itself
+  (not landed, on no hosted database; the shared local database was rolled back with the previous rollback's
+  statements and migrated again).
+  - **`country_at` (standards):** its own owner `geo_reader` (NOLOGIN, no BYPASSRLS; reads `coverage_areas (country,
+    boundary)` only, usage on `extensions` for PostGIS); ranking_reader's coverage grant and policy are gone. ADR-0007
+    exception note (inline in 0051 and dated in ADR-0007's amendment), `docs/review/ADR-0007-SECURITY-REVIEW.md`
+    addendum; pgTAP allowlists and the owner-role attribute pin. GiST index `coverage_areas_boundary`. Called only when
+    a parser reported a view and an input has a digit, once per read. Overlapping polygons give no country, never a
+    silent pick (same-named-places: an overlapping fixture polygon makes `1000` on a view of Brussels ambiguous).
+  - **Suggestions use the search's country:** the box sends its page's `place` and `bbox` (`lib/discovery/suggest-url.ts`,
+    unit test); `/api/search/suggest` takes the place's country, else the view's (integration: `1000` on a view of
+    Belgium or beside Ghent suggests Brussels; alone, Sofia first); e2e `unified-search.spec.ts` checks the request.
+  - **Order independence:** a search read with a place is read again in that place's country, kept when it finds the
+    same place: "1000 Brussels" and "Brussels 1000" both give Brussels, with no view, a view of Belgium or of the
+    Netherlands (integration).
+  - **Same-named places told apart in full:** a place page's title and metadata name its region when another place has
+    its name ("Print shops in Paris, Texas"; Ghent's title unchanged); a qualified name is read in the database by name
+    and region, region code, country code or country name, so "Springfield, Illinois" is found when 21 Springfields
+    are more populous; a nullable `region_code` ("Portland, OR", "Portland, ME"), which ticket 04 fills (criterion
+    added there).
+  - **Postal cap:** 20 places in all per code, the search's country first, then population (`search_country`,
+    `lookup_places`' new fourth argument); a code beside a place asks "1000, BE" only when the 20 leave that country out
+    (integration with 21 more populous BG places sharing `1000`).
+  - **Imports:** an ambiguous cell lists every place the lookup gave (at most 20, as in 02).
+  - **`9000 AB`:** kept as a reviewed correction, recorded here and in docs/GAZETTEER.md: it now matches the write path
+    (check_shop_place refuses "9000 AB" for a Ghent shop); regression test in same-named-places. AC1 reworded to list
+    the tests that changed; the plan test says why `countries` may be read whole.
+  - **Nominations:** a criterion in ticket 08 (a country for a nomination's place, so a Benelux `1000` stays one place).
+  - **Cheap points:** one `labelOf(slug, places)` for the four label sites, and the API's `labels` keep one entry per
+    slug; 0048's `listing_matches` is unchanged and the three search functions pass it `<country>:<region>` from the
+    place they already join; the parsers report the view they read (`Places.view`), so the bbox is read once, by the
+    parser; the Belgian region ids are documented in code as ADR-0012 §6's rule (a country flag would serve one country
+    forever); `regionSlug` uses the place slug rule (`slugify`, ASCII; Belgian ids unchanged); `newPlaceSlug` throws
+    when its last choice is taken too; docs/03-ARCHITECTURE.md documents `labels`; the API says "No place has this name
+    or postal code." and "place takes a place name…"; list separators come from `messages.lists.placeSeparator`.
+  - **Postal codes checked per country:** trigger `places_postal_codes_rule` (owner §6): BE `35000`, NL `6211AB`, LU
+    `L-1009` and a five-digit country's `9720` are refused, with the country's name; the migration checks the codes
+    already loaded.
+  - **Benchmark re-run:** RESULTS.md (name 0.91 ms p50, 2-letter prefix 2.3 ms, postal 1.07 ms, a qualified name
+    beyond the top 20 1.5 ms, a code beside a place 2.2 ms with its second lookup, 5,000 import cells 215 ms, regions
+    6.2 ms; about 0.4 ms more per lookup than ticket 02).
+  - **Checks after the review (2026-11-30, local):** `pnpm check` exit 0 (63 files, 518 unit tests); `pnpm test:db`
+    exit 0 (10 files, 93 tests); `pnpm test:integration` exit 1: 49 of 50 files, 513 passed, 9 skipped, only
+    `claim-documents` (ClamAV "unexpected version"); `pnpm build` exit 0; `pnpm budget` exit 0 (45 routes, `/explore`
+    225.6 of 229.8 kB); e2e, the 10 specs on 1440x900-light and 390x844-dark: exit 0, 103 passed, 49 skipped (a first
+    run had 1 failure, `unified-search.spec.ts:103` waiting for a suggestion after a page load; it passed 3 of 3 on a
+    repeat and in the rerun); benchmark exit 0; rollback dry-run exit 0.

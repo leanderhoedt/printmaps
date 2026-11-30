@@ -17,7 +17,8 @@ evidence, corrections, privacy requests and source material, in which languages.
 NL row of the review-capacity record.
 
 ## Boundaries
-- **In:** a country filter (URL state, counts) on every admin queue and the admin report; an optional `country` import
+- **In:** a country filter (URL state, counts) on every admin queue and the admin report; a country for a nomination's
+  place (the search's country, ADR-0012 §6); an optional `country` import
   column (ISO code or English name), resolving the place within it and flagging an ambiguous name without it;
   `app/admin/imports/actions.ts:92-94` no longer judging "today" in Brussels alone; `docs/operations/CLAIM-EVIDENCE.md`
   with a section per country, linked from that country's claim page; `docs/operations/REVIEW-CAPACITY.md`: per country,
@@ -31,6 +32,10 @@ NL row of the review-capacity record.
 ## Acceptance criteria
 - [ ] Each admin queue and the admin report filter by country; staff-only, 404 for others as today.
 - [ ] The import preview resolves "Bergen" with `country = NL` and flags it without one (`tests/e2e/imports.spec.ts`).
+- [ ] A nomination's place resolves within a country (geo-expansion ticket 03 review): the form takes the country (a
+      choice, defaulting to none), so a Benelux nomination with a bare postal code (`1000`) stays one place once a
+      country sharing it (BG, SI, MK, CH) loads; without a country, a shared code lists its places labelled with their
+      country, as today (tests with a fixture country sharing `1000`).
 - [ ] A date entered as today at 00:30 in Athens is accepted (test with a fixed clock).
 - [ ] BE, NL and LU have evidence guidance; the claim page shows the right section.
 - [ ] The review-capacity record exists, with an empty row meaning "not ready", and the authorization runbook (01) cites

@@ -61,6 +61,14 @@ changes); roll it back.
       and shop-name folding stay consistent with ticket 07 (one rule for both, or the difference stated).
 - [ ] The loader role writes `places` with no right on `place_names` (its triggers run as `place_indexer`, migration
       0050) and its load report includes `place_names` growth (ticket 02 measured about 208 bytes per key).
+- [ ] Ticket 03's columns (migration 0051) are filled: `source_ref` (GeoNames' id; a reload upserts by
+      `(source_id, source_ref)` and never writes `slug`), `population`, `official_names`, `region` (admin1's English
+      name; Belgium's region names stay exactly as they are, or its filter ids change) and `region_code` (GeoNames'
+      admin1 code, so "Portland, OR" finds Portland, Oregon). New slugs come from `newPlaceSlug` (`lib/places.ts`),
+      checked against the database's slugs and those given earlier in the same load.
+- [ ] Postal codes are stored as their country's rule reads them (upper case, no spaces, the `postal_key` part): the
+      trigger `places_postal_codes_rule` refuses any other as the loader's role writes (so the role reads `countries`),
+      and the dry run reports the codes it would refuse, per country, before the load.
 
 ## Verification
 - `pnpm test:integration` and `pnpm test:db` for the loader against the fixture extract; the workflow's dry run on

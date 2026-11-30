@@ -60,6 +60,7 @@ The owner asked for a focused security review before ADR-0007 becomes the patter
   - If a function must read the listing tables, for example for distance from the stored point (ticket 14), it is `security definer`, owned by `projection_reader`, with `set search_path = ''`. It is never owned by `postgres` or any other role that bypasses RLS.
   - `projection_reader` then needs the extra column grant, and the function needs a security review.
   - pgTAP pins both rules: the list of functions the public roles may execute (empty today), and no `security definer` function owned by a role that bypasses RLS.
+  - *Exception, 2026-11-30 (geo-expansion ticket 03, migration 0051): geography helpers.* `atlas_public` has no PostGIS (no usage on `extensions`), so a public read that needs a PostGIS function on public reference geography runs as `security definer` under an owner of its own that reads only that data: `country_at(lng, lat)` as `geo_reader` (NOLOGIN, no BYPASSRLS, reads `coverage_areas (country, boundary)` only). It reads no listing table and returns a country code or null. Review: `docs/review/ADR-0007-SECURITY-REVIEW.md`, addendum of 2026-11-30.
 - **New columns in a projection.** A projection that needs a column `projection_reader` cannot read, for example a public map point (D-028), needs a migration that grants it and a security review.
 - **Consequences, added:**
   - `pnpm test:db` (pgTAP) and `pnpm db:advisors` run next to `pnpm test:integration` (CI from ticket 02).

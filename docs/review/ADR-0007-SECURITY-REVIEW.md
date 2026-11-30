@@ -174,3 +174,23 @@ Reviewed by Claude, with two independent review agents (standards and spec) on l
 | Stale `aal2` tokens after a factor is removed or reset are refused | Holds | `staffAccess` needs a registered factor (unit); `reset-mfa` ends sessions at once (integration) |
 
 Residual: codes, factor additions and sign-ins made straight against Supabase Auth's API are limited by Supabase and are not in the atlas's audit log; such a factor neither counts nor can be registered without the set-up code. Hosted: the foreign key to `auth.mfa_factors` and the grant to `supabase_auth_admin` are verified locally only; ticket 66 runs the migration and `staff-mfa.test.ts`'s checks once against the hosted project.
+
+## Addendum: 2026-11-30: `geo_reader` and `country_at` (geo-expansion ticket 03)
+
+ADR-0007 §1 lets a `security definer` function read the listing tables only, through `projection_reader` or
+`ranking_reader`. Migration 0051 adds one exception, for geography: `country_at(lng, lat)` gives the country whose
+coverage polygon holds a point (the search's country for a map view's centre; none when no polygon or several hold
+it). It reads no listing table. It must be a definer because `atlas_public` has no PostGIS (no usage on `extensions`),
+as 0032's `place_point`. It has its own owner instead of widening `ranking_reader`, whose reads the 2026-10-31 amendment
+pins. Reviewed by Claude, with two independent review agents (standards and spec) on lane `geo-03-same-named-places`.
+
+| Check | Result | Evidence |
+|---|---|---|
+| `geo_reader` cannot log in, has no BYPASSRLS, CREATEROLE, CREATEDB, inheritance or CREATE in `public` | Holds | pgTAP `public_access.test.sql` (owner-role attribute pin) |
+| `geo_reader` reads `coverage_areas (country, boundary)` and nothing else, and writes nothing | Holds | pgTAP column and write allowlists; an RLS policy for it on `coverage_areas` only |
+| `country_at` returns a country code or null, never a geometry, and never picks one of several polygons | Holds | `tests/integration/same-named-places.test.ts` (overlapping fixture polygon: null; Ghent: BE; no polygon: null) |
+| `atlas_public` executes `country_at` and nothing new of `geo_reader`'s | Holds | pgTAP function allowlist |
+| `country_at` fixes its search path; it is `strict`, so a lookup without a view never reads the polygons | Holds | pgTAP search-path check; `lib/gazetteer.ts` passes the view's centre only when an input has a digit |
+| No reach into `ranking_reader`: its grants are as the amendment pins them | Holds | pgTAP column allowlist (`ranking_reader` reads no `coverage_areas`) |
+
+Residual: `geo_reader` has usage on `extensions` for PostGIS's functions, like every role that calls them.

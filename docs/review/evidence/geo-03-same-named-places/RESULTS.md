@@ -23,7 +23,7 @@ it reads no `.env` file. The data is synthetic and labelled, as for ticket 02
 | Distinct postal codes | 62,717 |
 | Countries | 43 (BE, NL, LU + 40 synthetic) |
 | Country and region pairs | 1,003 (25 region names repeated in each of the 40 synthetic countries, and BE's 3) |
-| Load time, 250,000 inserts with the name trigger | 16.5 s (14.7 s in ticket 02's run) |
+| Load time, 250,000 inserts with the name trigger and the postal rule trigger | 18.2 s (14.7 s in ticket 02's run) |
 
 Changes from ticket 02's data set:
 
@@ -40,63 +40,68 @@ Changes from ticket 02's data set:
 
 Each operation runs the app's own code (`lib/gazetteer.ts` `withPlaces` and the parsers) as `atlas_public` over one
 local connection. Ticket 02's cases are kept, so the two runs compare. The time includes the round trip to the local
-database, but no network to Neon.
+database, but no network to Neon. This is the run after the two-axis review (migration 0051 as it stands); ticket 02's
+unchanged region query, timed in both runs, took 9.1 ms here and 10.3 ms in ticket 02's, so the machine was comparable.
 
 | Operation | n | p50 ms | p95 ms | Ticket 02 p50 / p95 | Plan (index use) |
 |---|---|---|---|---|---|
-| Name lookup (`resolvePlace`) | 2,000 | 0.67 | 0.91 | 0.47 / 0.61 | `place_names_pkey` index-only, then `places_pkey`, top 20 by population |
-| Alias lookup | 2,000 | 0.80 | 1.01 | 0.55 / 0.64 | as name |
-| Prefix, 2 letters | 2,000 | 2.10 | 4.50 | 1.76 / 3.88 | `place_names_pkey` range, index-only (population in the include), top 20 by population |
-| Prefix, 3 letters | 2,000 | 0.95 | 2.15 | 0.69 / 1.73 | as above |
-| Prefix, 4 letters | 2,000 | 0.80 | 1.20 | 0.57 / 0.68 | as above |
-| Postal code, four digits | 2,000 | 0.92 | 1.05 | 0.53 / 0.63 | each country's rule once; `places_postal_codes` (GIN), top 20 per country |
-| Slug | 2,000 | 0.67 | 0.74 | 0.44 / 0.51 | `places_slug_key` |
-| Search box suggestions (`suggestNames`, 3 letters) | 2,000 | 1.04 | 2.24 | 0.72 / 1.79 | prefix |
-| Nomination's place (`resolvePlace` + the place) | 1,000 | 0.70 | 1.03 | 0.44 / 0.55 | name |
-| Place page (`findPlacePage`, through `publicDb`) | 2,000 | 0.64 | 1.16 | 0.45 / 0.88 | `places_slug_key`; names within the country |
-| Explore text (`parseQuery`, "X print", "copy shop X") | 500 | 0.75 | 0.90 | 0.57 / 0.78 | 1 lookup per parse |
-| Explore, twelve words naming no place | 200 | 1.08 | 1.16 | 0.78 / 0.91 | 1 lookup per parse |
-| `/api/shops` text that names a place (`parseApiQuery`) | 500 | 0.73 | 0.92 | 0.48 / 0.60 | 1 lookup per parse |
-| CSV import, 5,000 rows: place cells (`readPlacedRows`) | 10 | 183.6 | 201.5 | 130.1 / 133.6 | as below |
-| CSV import, 5,000 rows: whole dry run (`previewImport`) | 3 | 267.7 | 275.4 | 213.0 / 221.3 | the lookup + `import_check` + `import_file_matches` |
+| Name lookup (`resolvePlace`) | 2,000 | 0.91 | 1.28 | 0.47 / 0.61 | `place_names_pkey` index-only, then `places_pkey`, top 20 by population |
+| Alias lookup | 2,000 | 1.03 | 1.26 | 0.55 / 0.64 | as name |
+| Prefix, 2 letters | 2,000 | 2.33 | 4.78 | 1.76 / 3.88 | `place_names_pkey` range, index-only (population in the include), top 20 by population |
+| Prefix, 3 letters | 2,000 | 1.17 | 2.36 | 0.69 / 1.73 | as above |
+| Prefix, 4 letters | 2,000 | 1.09 | 1.62 | 0.57 / 0.68 | as above |
+| Postal code, four digits | 2,000 | 1.07 | 1.32 | 0.53 / 0.63 | each country's rule once; `places_postal_codes` (GIN) per key; 20 in all |
+| Slug | 2,000 | 0.87 | 1.03 | 0.44 / 0.51 | `places_slug_key` |
+| Search box suggestions (`suggestNames`, 3 letters) | 2,000 | 1.18 | 2.40 | 0.72 / 1.79 | prefix |
+| Nomination's place (`resolvePlace` + the place) | 1,000 | 0.92 | 1.21 | 0.44 / 0.55 | name |
+| Place page (`findPlacePage`, through `publicDb`) | 2,000 | 0.93 | 1.57 | 0.45 / 0.88 | `places_slug_key`; names within the country; `place_names_pkey` for "same-named" |
+| Explore text (`parseQuery`, "X print", "copy shop X") | 500 | 0.97 | 1.13 | 0.57 / 0.78 | 1 lookup per parse |
+| Explore, twelve words naming no place | 200 | 1.34 | 1.45 | 0.78 / 0.91 | 1 lookup per parse |
+| `/api/shops` text that names a place (`parseApiQuery`) | 500 | 0.93 | 1.17 | 0.48 / 0.60 | 1 lookup per parse |
+| CSV import, 5,000 rows: place cells (`readPlacedRows`) | 10 | 214.8 | 243.4 | 130.1 / 133.6 | as below |
+| CSV import, 5,000 rows: whole dry run (`previewImport`) | 3 | 278.5 | 279.9 | 213.0 / 221.3 | the lookup + `import_check` + `import_file_matches` |
 
 New cases (ticket 03):
 
 | Operation | n | p50 ms | p95 ms | Outcome |
 |---|---|---|---|---|
-| Paris, Portland or Springfield (`resolvePlace` + 5 labels) | 1,000 | 0.86 | 1.17 | suggestions only, most populous first (Springfield: 20 of 120, population descending, checked) |
-| A shared-pool name of 10 to 40 places (same) | 1,000 | 0.89 | 1.08 | suggestions only |
-| Suggestions for Pa, Po, Sp, Par, Por, Spr (`suggestNames`) | 1,000 | 1.93 | 3.17 | labelled, by population |
-| Postal code, five digits | 1,000 | 0.66 | 0.72 | 6 countries' rule |
-| Postal code, four digits and two letters (`1234 AB`) | 1,000 | 0.77 | 0.91 | 8 countries' rule, compared by the digits |
-| Postal code, four digits, with a view of Belgium (the search's country) | 1,000 | 0.99 | 1.10 | `country_at` once per lookup (BE's coverage polygon) |
+| Paris, Portland or Springfield (`resolvePlace` + 5 labels) | 1,000 | 1.02 | 1.15 | suggestions only, most populous first (Springfield: 20 of 120, population descending, checked) |
+| A shared-pool name of 10 to 40 places (same) | 1,000 | 1.08 | 1.26 | suggestions only |
+| Suggestions for Pa, Po, Sp, Par, Por, Spr (`suggestNames`) | 1,000 | 2.16 | 3.60 | labelled, by population |
+| A name with its region ("Paris, Region 20"), the 200 least populous same-named places | 200 | 1.48 | 1.74 | read by name and region in the database, beyond the 20 most populous |
+| Postal code, five digits | 1,000 | 0.87 | 0.99 | 6 countries' rule |
+| Postal code, four digits and two letters (`1234 AB`) | 1,000 | 0.98 | 1.32 | 8 countries' rule, compared by the digits |
+| Postal code, four digits, with a view of Belgium (the search's country) | 1,000 | 1.89 | 2.43 | `country_at` once (BE's polygon, GiST), then the lookup with that country first |
+| "Brussels 1000" and "1000 Brussels", no view | 500 | 2.23 | 2.55 | 2 lookups: the code's 20 most populous leave Belgium out, so "1000, BE" is asked for |
 | `1000` on a view of Belgium | 1 | | | Brussels |
-| `1000` without a view | 1 | | | 46 suggestions, never one place |
-| A four-digit code across countries (`6387`) | 1 | | | 45 suggestions |
-| Region filter values: `place_regions()` | 200 | 5.86 | 6.28 | 1,003 country and region pairs, by `places_country_region` |
-| Region filter values: ticket 02's `distinct region` (replaced) | 30 | 9.04 | 9.46 | 28 names across countries, a parallel sequential scan of every place |
+| `1000` without a view | 1 | | | 20 suggestions (the cap, in all), never one place |
+| A four-digit code across countries (`6387`) | 1 | | | 20 suggestions |
+| Region filter values: `place_regions()` | 200 | 6.20 | 8.06 | 1,003 country and region pairs, by `places_country_region` |
+| Region filter values: ticket 02's `distinct region` (replaced) | 30 | 9.15 | 9.47 | 28 names across countries, a parallel sequential scan of every place |
 
-Every lookup is about 0.2 ms slower than in ticket 02's run. That is the price of the new reads: the postal rules come
-from `countries` (each rule matched once per input with a digit), each row carries its region, its country's name and
-its population, and each kind is ordered by population before its cap. A postal code now answers up to 20 places per
-country, so a code shared by many countries returns more rows (45 for `6387`; ticket 02 capped every code at 20).
+Every lookup is about 0.4 ms slower than in ticket 02's run. That is the price of the new reads: the postal rules come
+from `countries` (each rule matched once per input with a digit), each input is also read as a label ("Paris, Texas",
+only when it has a comma), each row carries its region, its country's name and its population, and each kind is ordered
+by population before its cap. A postal code answers at most 20 places in all, the search's country first.
 
 The import file has 6 names in 10, 2 aliases or official names, 1 postal code and 1 unknown name. Outcome: 2,274 rows
-found one place, 2,226 were ambiguous (shared names and postal codes) and 500 were unknown. Its lookup returns 41,216
-rows (33,052 in ticket 02's run), most of the difference being postal codes answered per country. Two changes came out
-of this run, both in 0051 as it stands:
+found one place, 2,226 were ambiguous (shared names and postal codes) and 500 were unknown. Changes that came out of
+the runs, all in 0051 as it stands:
 
-- **Country names once per lookup.** A join to `countries` per row became a nested loop over every country for each of
-  the 41,216 rows. The lookup now reads the names once as one map (`jsonb_object_agg`). The import's lookup went from
-  about 118 to 110 ms in SQL.
-- **`country_at` once per lookup.** It first ran once per returned row, as a security definer function that is never
-  inlined. It is now `strict` and called in a scalar subquery: a lookup with a view went from 2.4 to 1.0 ms p50, and the
-  import's place cells from 349 to 184 ms.
+- **Country names once per lookup.** A join to `countries` per row became a nested loop over every country for each
+  returned row; the lookup reads the names once as one map (`jsonb_object_agg`).
+- **`country_at` once per lookup, and only when needed.** It first ran once per returned row, as a security definer
+  function that is never inlined. It is `strict`, called once per lookup, and only when the map view is known and an
+  input has a digit; a view of Belgium then adds about 0.8 ms (first run: 2.4 ms more).
+- **No second lookup for the view's country.** The lookup already puts that country first, so a full answer without it
+  means the country has none; only a place's own country (a code beside a place) asks again.
+- **One index read per postal key.** Each key's places are read through `places_postal_codes` in a subquery the planner
+  cannot flatten (`offset 0`); flattened, a small table was read whole instead.
 
 ## Region filter values
 
 `lib/discovery/facets.ts` read `select distinct region from public.places`, a parallel sequential scan of every place
-(9.0 ms p50 warm here; on a cold Neon compute it reads the whole table, 59 MB at this size). It now calls
+(9.1 ms p50 warm here; on a cold Neon compute it reads the whole table, 59 MB at this size). It now calls
 `place_regions()`, a loose index scan of `places_country_region (country, region) where region is not null`: one probe
 per country and region pair. For 1,003 pairs it read 2,295 buffers, all from that index (2.2 MB), and no page of
 `places` (`Index Only Scan`, heap fetches 0; the plan is in `results.json`, `regionFacet.after.plan`). The values are
@@ -109,40 +114,40 @@ As in ticket 02's run: each client parses an Explore query from a mix of a name,
 
 | Clients | Parses | p50 ms | p95 ms | max ms | Parses/s | Ticket 02 p50 / p95 / parses/s |
 |---|---|---|---|---|---|---|
-| 1 | 200 | 0.86 | 2.16 | 4.37 | 973 | 0.62 / 1.80 / 1,261 |
-| 20 | 4,000 | 1.88 | 5.25 | 51.76 | 7,376 | 1.50 / 4.76 / 9,705 |
-| 50 | 10,000 | 3.28 | 13.83 | 57.97 | 8,904 | 2.27 / 9.87 / 11,744 |
+| 1 | 200 | 1.07 | 2.41 | 5.71 | 792 | 0.62 / 1.80 / 1,261 |
+| 20 | 4,000 | 2.62 | 6.15 | 18.66 | 6,409 | 1.50 / 4.76 / 9,705 |
+| 50 | 10,000 | 4.85 | 18.23 | 41.89 | 6,876 | 2.27 / 9.87 / 11,744 |
 
 ## Plans
 
 [`plans.txt`](plans.txt) holds `auto_explain` output (ANALYZE, BUFFERS) of `lookup_places`' own statement for each case
 of ticket 02 and for a five-digit code, a code with letters and Springfield's 120 places. No case reads `places` or
-`place_names` sequentially (the benchmark asserts it). The postal rules are read from `countries`, a table of one row per
-country, sequentially by design. `tests/integration/place-lookup.test.ts` asserts the same for every case, in custom and
+`place_names` sequentially (the benchmark asserts it). The postal rules and the country names are read from
+`countries`, a reference table of one row per country, sequentially by design. `tests/integration/place-lookup.test.ts` asserts the same for every case, in custom and
 generic plans, and `tests/integration/same-named-places.test.ts` asserts `place_regions()` reads `places_country_region`
 and no page of `places`. The instrumentation inflates the import plan's duration (every nested `place_key` call is
-explained); without it the same call takes about 110 ms in SQL.
+explained).
 
 ## Size
 
 | Relation | Bytes | MB | Ticket 02 MB |
 |---|---|---|---|
-| Database (everything) | 250,984,127 | 239.4 | 197.3 |
-| `places` total | 129,245,184 | 123.3 | 94.7 |
+| Database (everything) | 251,107,007 | 239.5 | 197.3 |
+| `places` total | 129,196,032 | 123.2 | 94.7 |
 | `places` heap | 62,308,352 | 59.4 | 53.4 |
-| `places` indexes | 66,887,680 | 63.8 | 41.3 |
-| `places_pkey` | 9,846,784 | 9.4 | 9.3 |
+| `places` indexes | 66,838,528 | 63.7 | 41.3 |
+| `places_pkey` | 9,822,208 | 9.4 | 9.3 |
 | `places_slug_key` | 11,247,616 | 10.7 | 10.2 |
-| `places_reference_point` (GiST, from 0011) | 16,793,600 | 16.0 | 16.0 |
+| `places_reference_point` (GiST, from 0011) | 16,769,024 | 16.0 | 16.0 |
 | `places_postal_codes` (GIN) | 8,912,896 | 8.5 | 5.7 |
 | `places_source_ref_key` (new, unique `(source_id, source_ref)`) | 17,702,912 | 16.9 | |
 | `places_country_region` (new, partial) | 2,359,296 | 2.2 | |
-| `place_names` total | 102,023,168 | 97.3 | 83.8 |
+| `place_names` total | 102,162,432 | 97.4 | 83.8 |
 | `place_names` heap | 40,230,912 | 38.4 | 32.7 |
-| `place_names_pkey` (key, place_id, include slug, population) | 46,276,608 | 44.1 | 36.9 |
-| `place_names_place_id` | 15,466,496 | 14.8 | 14.2 |
+| `place_names_pkey` (key, place_id, include slug, population) | 46,268,416 | 44.1 | 36.9 |
+| `place_names_place_id` | 15,613,952 | 14.9 | 14.2 |
 
-Ticket 03 adds about 42 MB per 250,000 places, about 170 bytes per place: the three new columns (6 MB of heap), the
+Ticket 03 adds about 42 MB per 250,000 places, about 170 bytes per place: the four new columns (6 MB of heap), the
 source id's unique index (17 MB, which a reload's upsert by source id needs), the region index (2 MB), the population in
 `place_names` and its key, and the keys of official names (5 % more keys here). The postal index grew with the data set
 (62,717 distinct codes instead of 10,000), not with the migration. With ticket 02's estimate of 3 keys per real place,
@@ -152,5 +157,6 @@ Neon's Free plan (1 GB per project; see ticket 02's estimate and caveats on WAL 
 ## Rollback
 
 [`rollback.sql`](rollback.sql), as a new migration would run it, dry-run in a rolled-back transaction on a scratch
-database (`atlas_geo03`, 2026-11-30): exit 0; inside the transaction `lookup_places` answered with 0050's columns, the
-official-name keys were gone, and the new columns were dropped; after it the database was unchanged.
+database (`atlas_geo03`, 2026-11-30, after the review): exit 0; inside the transaction `lookup_places` answered with
+0050's columns, the official-name keys were gone, the four new columns and `geo_reader` were gone; after it the database
+was unchanged.

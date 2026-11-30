@@ -240,7 +240,10 @@ it("times postal codes by each country's rule, with and without the search's cou
   )
   type Box = [number, number, number, number]
   const resolve = (view?: Box) => (input: string) =>
-    withPlaces(pub, (places) => resolvePlace(input, places), view)
+    withPlaces(pub, (places) => {
+      if (view) places.view?.(view)
+      return resolvePlace(input, places)
+    })
   const BELGIUM: Box = [4.2, 50.7, 4.5, 50.9]
   const shared = await withPlaces(pub, (places) => resolvePlace(four[0]!, places))
   results.postalRules = {
@@ -251,6 +254,26 @@ it("times postal codes by each country's rule, with and without the search's cou
     oneCodeAcrossCountries: { code: four[0], suggestions: shared.value.suggestions.length },
     code1000OnAViewOfBelgium: (await resolve(BELGIUM)("1000")).value,
     code1000WithoutAView: { suggestions: (await resolve()("1000")).value.suggestions.length },
+    // A postal code after (and before) a place, read in the place's country: two lookups when the code's 20 most
+    // populous places leave that country out (a qualified "1000, BE" asks for its own).
+    codeBesidePlace: await timed(
+      Array.from({ length: 500 }, (_, i) => (i % 2 ? "Brussels 1000" : "1000 Brussels")),
+      (q) => withPlaces(pub, (places) => parseQuery({ q }, places, NO_FACETS)),
+    ),
+  }
+})
+
+it("times qualified names: Springfield and Paris in a region or country, beyond the 20 most populous", async () => {
+  const targets = (
+    await admin.query<{ v: string }>(
+      `select name_en || ', ' || region as v from public.places
+       where name_en in ('Paris', 'Portland', 'Springfield') order by population nulls first, slug limit 200`,
+    )
+  ).rows.map((r) => r.v)
+  const found = await withPlaces(pub, (places) => resolvePlace(targets[0]!, places))
+  results.qualified = {
+    leastPopulous: { input: targets[0], found: found.value },
+    timing: await timed(targets, (t) => withPlaces(pub, (places) => resolvePlace(t, places))),
   }
 })
 
@@ -406,7 +429,7 @@ it("records the plans (EXPLAIN ANALYZE, BUFFERS) of the lookup's statement for e
     notices.length = 0
     await client.query("select * from public.lookup_places($1, $2, $3)", [exact, prefix, country])
     await client.query("select * from public.lookup_places($1, $2, $3)", [exact, prefix, country]) // warm
-    const plan = notices.filter((n) => n.includes("with q as")).at(-1) ?? "(no plan)"
+    const plan = notices.filter((n) => n.includes("with country_names as")).at(-1) ?? "(no plan)"
     const shown = inputs.length > 3 ? `${inputs.length} inputs` : JSON.stringify(inputs)
     out.push(`=== ${what}: ${shown}${country ? `, country ${country}` : ""}\n${plan.replace(/Query Text:[\s\S]*?\n\n/, "").replace(/(Query Parameters: .{160}).*/, "$1…")}`)
   }
