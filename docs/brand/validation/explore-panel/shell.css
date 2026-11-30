@@ -1,0 +1,168 @@
+/* Explore shell for the ticket 09 (globe) and ticket 10 (Explore panel) validation designs.
+   Loaded after ../../system/atlas.css (the D-025 approved rendering) and uses its tokens only. The globe page links it too.
+   Fonts: the app's own OFL files (app/fonts), so nothing is fetched from the network.
+   Shells, as the live app: desktop (panel + map), phone (bottom sheet, D-026), land (landscape side panel, D-031). */
+
+@font-face { font-family: "Space Grotesk"; src: url("../../../../app/fonts/space-grotesk-latin-wght.woff2") format("woff2"); font-weight: 300 700; font-display: block; }
+@font-face { font-family: "IBM Plex Sans"; src: url("../../../../app/fonts/ibm-plex-sans-400-latin1.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "IBM Plex Sans"; src: url("../../../../app/fonts/ibm-plex-sans-500-latin1.woff2") format("woff2"); font-weight: 500; font-display: block; }
+@font-face { font-family: "IBM Plex Sans"; src: url("../../../../app/fonts/ibm-plex-sans-600-latin1.woff2") format("woff2"); font-weight: 600; font-display: block; }
+@font-face { font-family: "IBM Plex Mono"; src: url("../../../../app/fonts/ibm-plex-mono-400-latin1.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "IBM Plex Mono"; src: url("../../../../app/fonts/ibm-plex-mono-500-latin1.woff2") format("woff2"); font-weight: 500; font-display: block; }
+
+:root {
+  --shell: desktop;
+  --bar-h: 28px;
+  --head-h: 72px;
+  --panel-w: 480px;
+  --sheet-h: 300px;
+  /* The grounds the logo files are drawn for, fixed in every theme (DESIGN-TOKENS §6, app/tokens.css --logo-ground). */
+  --logo-ground: #F7F4ED;
+  --logo-point: #C2381F;
+}
+@media (max-width: 767px) and (min-height: 501px) { :root { --shell: phone; --head-h: 60px; } }
+@media (max-height: 500px) and (orientation: landscape) { :root { --shell: land; --head-h: 48px; --panel-w: clamp(248px, 34vw, 320px); } }
+
+html, body { height: 100%; }
+body { overflow: hidden; }
+.app { display: grid; grid-template-rows: var(--bar-h) var(--head-h) minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100%; }
+
+/* The labelled-data bar, as the live app's "ILLUSTRATIVE · DEMO DATA". */
+.review-bar { display: grid; place-items: center; padding: 0 12px; background: var(--ink); color: var(--paper); font: 500 12px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+
+/* Header (COMPONENT-STATES §6): lockup · Explore · About · Add a shop · For shop owners. Phones: lockup + Menu. */
+.hdr { display: flex; align-items: center; gap: 28px; padding: 0 var(--margin); border-bottom: 1px solid var(--line); background: var(--paper); }
+.hdr .brand__word { font-size: 20px; }
+.hdr nav { margin-left: auto; }
+.hdr nav ul { display: flex; gap: 28px; margin: 0; padding: 0; list-style: none; }
+.hdr nav a { color: var(--ink); font: 500 15px/1 var(--font-text); text-decoration: none; }
+.hdr nav a[aria-current="page"] { text-decoration: underline; text-decoration-color: var(--vermillion); text-decoration-thickness: 2px; text-underline-offset: 8px; }
+.hdr__menu { display: none !important; }
+[data-shell="phone"] .hdr { padding: 0 16px; }
+[data-shell="phone"] .hdr .brand__word { font-size: 18px; }
+[data-shell="phone"] .hdr nav, [data-shell="phone"] .hdr__cta { display: none; }
+[data-shell="phone"] .hdr__menu { display: inline-flex !important; margin-left: auto; }
+[data-shell="land"] .hdr { gap: 24px; padding: 0 16px; }
+[data-shell="land"] .hdr nav ul { gap: 24px; }
+[data-shell="land"] .hdr .btn { --btn-h: 36px; }
+
+/* Stage: tools (search, filters, applied pills) · side (panel / sheet) · map. */
+.stage { position: relative; display: grid; min-height: 0; }
+[data-shell="desktop"] .stage { grid-template: "tools tools" auto "side map" minmax(0, 1fr) / var(--panel-w) minmax(0, 1fr); column-gap: 24px; padding: 0 var(--margin) 24px; }
+[data-shell="phone"] .stage { grid-template: "tools" auto "map" minmax(0, 1fr) / 100%; }
+[data-shell="land"] .stage { grid-template: "tools map" auto "side map" minmax(0, 1fr) / var(--panel-w) minmax(0, 1fr); }
+
+.tools { grid-area: tools; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 0; }
+[data-shell="phone"] .tools { flex-wrap: nowrap; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+[data-shell="land"] .tools { padding: 8px 8px 8px 12px; gap: 8px; flex-wrap: nowrap; }
+
+.search-box { display: flex; align-items: stretch; min-width: 0; width: 420px; height: 56px; border: var(--bw-control) solid var(--ink); border-radius: var(--r-control); background: var(--panel); overflow: hidden; }
+.search-box label { display: grid; place-items: center; padding: 0 14px 0 16px; border-right: 1px solid var(--line); font: 600 15px/1 var(--font-text); }
+.search-box input { flex: 1; width: 0; min-width: 0; border: 0; padding: 0 14px; background: transparent; font: 400 17px/1 var(--font-text); }
+.search-go { flex: none; width: 56px; height: 56px; padding: 0; }
+.search-go .icon { width: 22px; height: 22px; }
+[data-shell="phone"] .search-box { flex: 1; width: auto; height: 48px; }
+[data-shell="phone"] .search-box label { padding: 0 10px 0 12px; }
+[data-shell="phone"] .search-go { width: 48px; height: 48px; }
+[data-shell="land"] .search-box { flex: 1; width: auto; height: 44px; }
+[data-shell="land"] .search-box label { padding: 0 10px; font-size: 14px; }
+[data-shell="land"] .search-box input { padding: 0 10px; font-size: 16px; }
+[data-shell="land"] .search-go { width: 44px; height: 44px; --btn-h: 44px; }
+.filters-btn .count-badge, .map-filters .count-badge { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--r-pill); background: var(--ink); color: var(--paper); font: 500 12px/1 var(--font-mono); }
+[data-shell="land"] .tools .filters-btn { display: none; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+[data-shell="phone"] .tools .pills, [data-shell="land"] .tools .pills { display: none; }
+
+/* Side: the results panel (desktop), the bottom sheet (phone, D-026), the left panel (landscape, D-031). */
+.side { grid-area: side; position: relative; min-height: 0; display: flex; flex-direction: column; }
+.side__scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+[data-shell="desktop"] .side__scroll { padding-right: 12px; }
+[data-shell="land"] .side { border-right: 1px solid var(--line); }
+[data-shell="land"] .side__scroll { padding: 4px 10px 12px 12px; }
+[data-shell="phone"] .side { position: absolute; z-index: var(--z-sheet); left: 0; right: 0; bottom: 0; height: var(--sheet-h); border-top: 1px solid var(--ink); border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--paper); box-shadow: var(--e-1); }
+[data-shell="phone"] .side__scroll { padding: 0 16px 16px; }
+.sheet-handle { display: none; }
+[data-shell="phone"] .sheet-handle { display: grid; place-items: center; height: 24px; flex: none; border: 0; background: none; cursor: grab; }
+[data-shell="phone"] .sheet-handle::before { content: ""; width: 40px; height: 4px; border-radius: 2px; background: var(--muted); }
+
+/* Map. */
+.map-wrap { grid-area: map; position: relative; min-height: 0; overflow: hidden; }
+[data-shell="desktop"] .map-wrap { border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; }
+.map-wrap > .atlas-map { position: absolute; inset: 0; }
+.ovl { position: absolute; z-index: var(--z-map-controls); display: flex; gap: 8px; }
+.ovl--tl { top: 16px; left: 16px; }
+.ovl--tr { top: 16px; right: 16px; flex-direction: column; }
+.ovl--bl { bottom: 16px; left: 16px; flex-direction: column; align-items: flex-start; }
+.ovl--br { bottom: 0; right: 0; }
+[data-shell="phone"] .ovl--tl { top: 12px; left: 12px; }
+[data-shell="phone"] .ovl--tr { top: auto; right: 12px; bottom: calc(var(--sheet-h) + 44px); }
+[data-shell="phone"] .ovl--br { bottom: var(--sheet-h); left: 0; display: flex; justify-content: flex-end; }
+[data-shell="phone"] .ovl--bl { display: none; }
+[data-detent="full"] .ovl--tr { top: 12px; bottom: auto; flex-direction: row; }
+[data-detent="full"] .map-ctrl { display: flex; }
+[data-detent="full"] .map-ctrl button + button { border-top: 0; border-left: 1px solid var(--line); }
+[data-shell="land"] .ovl--tl { top: 8px; left: 12px; }
+[data-shell="land"] .ovl--tr { top: 8px; right: 8px; }
+[data-shell="land"] .ovl--bl { bottom: 30px; left: 12px; }
+.map-filters { display: none !important; }
+[data-shell="land"] .map-filters { display: inline-flex !important; position: relative; }
+[data-shell="land"] .map-filters .count-badge { position: absolute; top: -6px; right: -6px; }
+.segmented { box-shadow: 0 2px 8px rgb(25 33 38 / .08); }
+.map-attr { margin: 0; padding: 4px 10px; border-top-left-radius: var(--r-control); background: color-mix(in srgb, var(--panel) 90%, transparent); font: 400 12px/1.4 var(--font-mono); color: var(--ink); white-space: nowrap; }
+[data-shell="land"] .map-attr { padding: 3px 8px; }
+.scale { display: grid; gap: 4px; font: 500 12px/1 var(--font-mono); letter-spacing: .04em; color: var(--ink); }
+.scale i { display: block; width: 72px; height: 7px; border: var(--bw-control) solid currentColor; border-top: 0; }
+[data-shell="land"] .ovl--bl .scale { display: none; }
+
+/* MapLibre positions HTML markers absolutely; atlas.css gives .marker position: relative, which must not win here. */
+.atlas-map .maplibregl-marker { position: absolute; }
+
+/* HTML labels on the map: decorative, aria-hidden (atlas-map.js .lp-place). */
+.map-label { pointer-events: none; color: var(--map-label); font: 500 12px/1.15 var(--font-text); letter-spacing: .01em; text-shadow: 0 0 2px var(--map-land), 0 0 4px var(--map-land); white-space: nowrap; text-align: center; }
+.map-label small { display: block; font-weight: 400; font-size: 12px; }
+.map-label--hood { font: 500 12px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; opacity: .85; }
+
+/* Overlay layer for HTML markers we place ourselves (tags, leaders). */
+.mk-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.mk-layer > * { position: absolute; pointer-events: auto; }
+.mk-layer svg.leaders { inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.leaders path { fill: none; stroke: var(--ink); stroke-width: 1; opacity: .55; }
+.leaders circle { fill: var(--ink); stroke: var(--map-land); stroke-width: 1.5; }
+
+/* Section label with a rule (section-head, small). */
+.rule-label { display: flex; align-items: center; gap: 10px; margin: 20px 0 8px; font: 500 12px/1.3 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
+.rule-label::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+
+/* Sage note band (atlas.css .rights-note / app `band`). */
+.band { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r-control); background: var(--sage); color: var(--ink); font-size: 14px; line-height: 1.45; }
+.band .icon { width: 18px; height: 18px; margin-top: 1px; }
+
+/* Area heading (ticket 10 §11): where the count comes from, the area's name, then a ledger that keeps the total for the
+   searched scope apart from the count limited to the map view (and from a filtered count). Text tags, never colour alone. */
+.area { padding: 4px 0 16px; }
+.area__src { display: flex; align-items: center; gap: 8px; font: 500 12px/1.3 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.area__src .icon { width: 14px; height: 14px; }
+.area__name { margin-top: 6px; font: 700 30px/1.05 var(--font-display); letter-spacing: -.02em; text-wrap: balance; }
+.ledger { display: grid; margin: 14px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
+.ledger li { display: grid; grid-template-columns: 3.6ch minmax(0, 1fr) auto; align-items: baseline; column-gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ledger b { font: 700 22px/1 var(--font-display); font-variant-numeric: tabular-nums; text-align: right; letter-spacing: -.01em; }
+.ledger span { font-size: 15px; line-height: 1.3; }
+.ledger span a { color: var(--ink); font-weight: 500; text-underline-offset: 3px; white-space: nowrap; }
+.ledger .is-muted b, .ledger .is-muted span { color: var(--muted); }
+.tag { display: inline-flex; align-items: center; gap: 5px; align-self: center; height: 22px; padding: 0 7px; border: 1px solid var(--ink); border-radius: var(--r-marker); font: 500 12px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); white-space: nowrap; }
+.tag .icon { width: 13px; height: 13px; }
+.tag--view { border-color: var(--line); background: var(--panel); }
+.tag--filter { border-color: transparent; background: var(--sage); }
+[data-shell="phone"] .area { padding: 0 0 12px; }
+[data-shell="phone"] .area__name { margin-top: 2px; font-size: 24px; }
+[data-shell="phone"] .ledger { margin-top: 10px; }
+[data-shell="phone"] .ledger li { padding: 6px 0; }
+[data-shell="phone"] .ledger b { font-size: 19px; }
+[data-shell="land"] .area { padding: 4px 0 10px; }
+[data-shell="land"] .area__src { letter-spacing: .04em; }
+[data-shell="land"] .area__name { margin-top: 2px; font-size: 21px; }
+[data-shell="land"] .ledger { margin-top: 8px; }
+[data-shell="land"] .ledger li { grid-template-columns: 3.4ch minmax(0, 1fr) auto; padding: 5px 0; column-gap: 8px; }
+[data-shell="land"] .ledger b { font-size: 17px; }
+[data-shell="land"] .ledger span { font-size: 13px; }
+[data-shell="land"] .tag { height: 20px; padding: 0 5px; letter-spacing: .03em; }

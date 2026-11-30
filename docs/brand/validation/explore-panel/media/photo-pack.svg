@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><!-- Drawn stand-in for an owner-supplied photograph (ticket 10 validation design). Not a photograph, not a real shop. -->
+<defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A7B1B6"/><stop offset="1" stop-color="#7D898F"/></linearGradient></defs>
+<rect width="160" height="160" fill="url(#w)"/><rect y="124" width="160" height="36" fill="#5F6A70"/>
+<g><path d="M18 126V84l40-10 40 10v42z" fill="#B58A5C"/><path d="M58 74v52" stroke="#8C6640" stroke-width="2"/><path d="M18 84l40-10 40 10-40 10z" fill="#CFA676"/><path d="M58 94v32" stroke="#8C6640" stroke-width="1.5" stroke-dasharray="3 3"/></g>
+<g><path d="M70 126V60l34-9 34 9v66z" fill="#C49A6C"/><path d="M70 60l34-9 34 9-34 9z" fill="#DDB98A"/><path d="M104 69v57" stroke="#94704A" stroke-width="2"/><path d="M80 80h16M80 88h12" stroke="#5E4329" stroke-width="2"/></g>
+<g><path d="M40 74V46l26-7 26 7v28z" fill="#A97F52"/><path d="M40 46l26-7 26 7-26 7z" fill="#C59C6C"/><path d="M66 53v21" stroke="#7D5B37" stroke-width="1.5"/></g></svg>

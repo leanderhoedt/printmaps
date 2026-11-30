@@ -1,0 +1,137 @@
+/* Ticket 10 validation design: richer directory cards and the view-specific parts of the Explore panel.
+   Tokens and the base card come from ../../system/atlas.css (.shop-card, .marker, .prov, .evidence); shell.css lays out
+   the page. Every card has the same fixed media frame, whatever it holds, so imagery never makes a card bigger. */
+
+.cards { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.shop-card { --media: 72px; }
+.card__top { display: flex; align-items: flex-start; gap: 14px; }
+.card__id { flex: 1; min-width: 0; }
+.shop-card__title { font-size: 20px; }
+.card__desc { margin-top: 10px; font-size: 14px; line-height: 1.45; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.shop-card__caps { margin-top: 12px; }
+.shop-card__caps li { display: grid; gap: 1px; }
+.cap { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+.cap__name { font-weight: 500; }
+.caps-missing { margin-top: 12px; font-size: var(--fs-small); color: var(--muted); font-style: italic; }
+.shop-card__actions a { text-decoration: none; }
+.shop-card__actions a + a { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+/* The media frame (FR-016 directory_card use): fixed size and position, lazy, never a layout shift. Logos sit on the
+   fixed logo ground; photographs fill the frame; no approved image shows the branded placeholder. */
+.media { position: relative; flex: none; width: var(--media); height: var(--media); margin: 0; border: 1px solid var(--line); border-radius: var(--r-control); overflow: hidden; background: var(--logo-ground); }
+.media img { display: block; width: 100%; height: 100%; }
+.media--logo img { object-fit: contain; padding: 9%; }
+.media--photo img { object-fit: cover; }
+.media--none { background: var(--paper); color: var(--contour-stroke); }
+.media--none svg { width: 100%; height: 100%; }
+.media--none path { fill: none; stroke: currentColor; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.media--none circle { fill: var(--vermillion-ink); stroke: var(--paper); stroke-width: 2; vector-effect: non-scaling-stroke; }
+
+/* Selected (COMPONENT-STATES §3): panel-2, ink border, 4px vermilion rule, aria-current. */
+.shop-card[aria-current="true"] { background: var(--panel-2); border-color: var(--ink); box-shadow: inset 4px 0 0 var(--vermillion-ink); }
+
+/* Sort row. */
+.sort { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; }
+.sort label { font-weight: 600; font-size: 15px; }
+.sort select { height: 40px; padding: 0 34px 0 12px; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--panel); appearance: none; font: 500 15px/1 var(--font-text); }
+.sort__sel { position: relative; }
+.sort__sel::after { content: ""; position: absolute; right: 10px; top: 12px; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--i-chevron) center / contain no-repeat; mask: var(--i-chevron) center / contain no-repeat; pointer-events: none; }
+.sort p { flex-basis: 100%; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.sort p a { color: var(--cobalt); }
+.sort__info { display: none; }
+
+/* Popover over the selected marker (desktop, COMPONENT-STATES §3: 280px, name, place, top capabilities, View profile). */
+.pop { position: relative; width: 280px; padding: 14px 16px 12px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--panel); box-shadow: var(--e-1); }
+.pop::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 12px; height: 12px; margin-left: -6px; background: var(--panel); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg); }
+.pop__head { display: flex; gap: 12px; align-items: flex-start; }
+.pop__head > div { flex: 1; min-width: 0; }
+.pop .media { --media: 48px; }
+.pop h3 { font: 700 17px/1.2 var(--font-display); }
+.pop p { font-size: 13px; color: var(--muted); }
+.pop ul { display: grid; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 14px; }
+.pop .links { display: flex; gap: 16px; margin-top: 10px; font-size: 14px; font-weight: 500; color: var(--ink); }
+.pop .links a { color: inherit; }
+.pop__close { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 32px; height: 32px; border: 0; background: none; color: var(--ink); }
+.pop__close .icon { width: 16px; height: 16px; }
+
+/* Empty results (COMPONENT-STATES §3): contour field, "No perfect match.", Clear filters / Add a shop. */
+.empty-state { min-height: 220px; }
+[data-shell="phone"] .empty-state, [data-shell="land"] .empty-state { min-height: 0; padding: 18px 18px 20px; gap: 6px; }
+[data-shell="land"] .empty-state__title { font-size: 19px; }
+[data-shell="land"] .empty-state__text { font-size: 14px; }
+.empty-state .contour-field { opacity: .9; }
+
+/* Phone (390 portrait): bottom sheet at half, or near-full for the list. */
+[data-shell="phone"] .shop-card { --media: 64px; grid-template-columns: 36px minmax(0, 1fr); column-gap: 10px; padding: 14px 14px 12px 12px; }
+[data-shell="phone"] .shop-card__title { font-size: 18px; }
+[data-shell="phone"] .card__top { gap: 12px; }
+[data-shell="phone"] .sort { margin-bottom: 12px; }
+[data-shell="phone"] .sort p { display: none; }
+[data-shell="phone"] .sort__info { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; background: none; color: var(--ink); }
+[data-shell="phone"] .sort__info .icon { width: 20px; height: 20px; }
+
+/* Landscape split (D-031): compact cards. Name and place one line each, the distance, the first capability with its
+   provision, its evidence below; the media frame shrinks to 44px but stays fixed. */
+[data-shell="land"] .cards { gap: 8px; }
+[data-shell="land"] .sort { display: none; }
+.compact .shop-card { --media: 44px; grid-template-columns: 30px minmax(0, 1fr); column-gap: 8px; padding: 10px 10px 10px 8px; }
+.compact .shop-card > .marker { min-width: 26px; height: 20px; font-size: 12px; }
+.compact .card__top { gap: 8px; }
+.compact .shop-card__title { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.compact .shop-card__where, .compact .shop-card__precision { margin-top: 1px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.compact .card__desc, .compact .shop-card__actions { display: none; }
+.compact .shop-card__caps { margin-top: 6px; font-size: 13px; }
+.compact .shop-card__caps li:nth-child(n + 2) { display: none; }
+.compact .cap { flex-wrap: nowrap; }
+.compact .cap__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compact .caps-missing { margin-top: 6px; font-size: 13px; }
+
+/* Landscape list view (D-031 "List widens the list (2 columns)"): full cards, map hidden. */
+[data-shell="land"][data-list] .stage { grid-template: "tools ctl" auto "side side" minmax(0, 1fr) / var(--panel-w) minmax(0, 1fr); }
+[data-shell="land"][data-list] .map-wrap { grid-area: ctl; position: static; }
+[data-shell="land"][data-list] .map-wrap > :not(.ovl--tl) { display: none; }
+[data-shell="land"][data-list] .map-wrap .ovl--tl { position: static; padding: 8px 12px 8px 0; justify-content: flex-end; }
+[data-shell="land"][data-list] .side { border-right: 0; border-top: 1px solid var(--line); }
+[data-shell="land"][data-list] .cards { grid-template-columns: 1fr 1fr; gap: 10px; }
+[data-shell="land"][data-list] .shop-card { --media: 56px; padding: 12px 12px 10px 10px; grid-template-columns: 34px minmax(0, 1fr); column-gap: 8px; }
+[data-shell="land"][data-list] .shop-card__title { font-size: 17px; }
+[data-shell="land"][data-list] .area { display: grid; grid-template-columns: auto 1fr; column-gap: 24px; align-items: end; }
+[data-shell="land"][data-list] .area__src { grid-column: 1 / -1; }
+[data-shell="land"][data-list] .ledger { margin: 0; grid-auto-flow: column; border-top: 0; column-gap: 20px; }
+[data-shell="land"][data-list] .ledger li { border-bottom: 0; }
+
+/* Headings board: the six cases of the area heading. */
+.board { grid-column: 1 / -1; grid-row: 1 / -1; overflow: auto; padding: 24px 0; }
+[data-shell="phone"] .board, [data-shell="land"] .board { padding: 16px; }
+.board__title { font: 700 28px/1.1 var(--font-display); letter-spacing: -.015em; }
+.board__lede { margin-top: 6px; max-width: 70ch; font-size: 15px; color: var(--muted); }
+.specimens { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+.specimen { display: flex; flex-direction: column; padding: 16px 18px 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--panel); }
+.specimen .area { flex: 1; padding: 0 0 12px; }
+.specimen .area__name { font-size: 26px; }
+.specimen__rule { padding-top: 10px; border-top: 1px dashed var(--line); font-size: 13px; line-height: 1.45; color: var(--muted); }
+.specimen__rule b { color: var(--ink); font-weight: 600; }
+[data-shell="phone"] .board__title { font-size: 22px; }
+[data-shell="phone"] .board__lede { font-size: 13px; }
+[data-shell="phone"] .specimens { grid-template-columns: 1fr; gap: 8px; margin-top: 12px; }
+[data-shell="phone"] .specimen { padding: 10px 12px; }
+[data-shell="phone"] .specimen .area { padding-bottom: 8px; }
+[data-shell="phone"] .specimen .area__name { font-size: 19px; }
+[data-shell="phone"] .specimen .ledger { margin-top: 6px; }
+[data-shell="phone"] .specimen .ledger li { padding: 3px 0; }
+[data-shell="phone"] .specimen .ledger b { font-size: 16px; }
+[data-shell="phone"] .specimen .ledger span { font-size: 13px; }
+[data-shell="phone"] .specimen__rule, [data-shell="phone"] .board__lede { display: none; }
+[data-shell="land"] .board__title { font-size: 19px; }
+[data-shell="land"] .board__lede { display: none; }
+[data-shell="land"] .specimens { gap: 8px; margin-top: 10px; }
+[data-shell="land"] .specimen { padding: 8px 10px; }
+[data-shell="land"] .specimen .area { padding-bottom: 6px; }
+[data-shell="land"] .specimen .area__name { font-size: 17px; }
+[data-shell="land"] .specimen .ledger { margin-top: 4px; }
+[data-shell="land"] .specimen .ledger li { padding: 2px 0; grid-template-columns: 3ch minmax(0, 1fr) auto; }
+[data-shell="land"] .specimen .ledger b { font-size: 14px; }
+[data-shell="land"] .specimen .ledger span { font-size: 12px; }
+[data-shell="land"] .specimen__rule { display: none; }
+[data-view="headings"] .side, [data-view="headings"] .map-wrap, [data-view="headings"] .tools { display: none; }
+[data-view="headings"] .stage { grid-template: "board" minmax(0, 1fr) / 100% !important; padding-bottom: 0; }
