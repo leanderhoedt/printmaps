@@ -67,7 +67,9 @@ describe("withPlaces", () => {
       [[], ["Ghent 9000"]],
     ])
     let n = 0
+    asked.length = 0
     const restless = await withPlaces(db, (places) => resolvePlace(`input ${n++}`, places))
     expect(restless.value).toEqual({ suggestions: [] })
+    expect(asked).toHaveLength(3) // three lookups, then what it asks reads as no place
   })
 })

@@ -6,14 +6,14 @@ type Row = Place & { input: string; match: "slug" | "name" | "postal" | "prefix"
 /** The places a read's answers named, by slug: what a page shows of them after the read. */
 export type Named = (slug: string) => Place | undefined
 
-/** Most lookups a read takes; a search takes one. */
-const ROUNDS = 4
+/** Most lookups one read takes (a search takes one); what it asks after that reads as no place. */
+const LOOKUPS = 3
 
 /**
  * Runs `read` (a parser, resolution) against the gazetteer without loading it (geo-expansion ticket 02, FR-054): what
  * `read` asks is answered in one indexed query (lookup_places, migration 0050), and `read` runs again with the answers
  * until it asks nothing new. A first run that answers nothing finds the inputs; the value is the run that knew every
- * answer. A read that still asks after ROUNDS lookups gets its value with what it asked last read as no place (and
+ * answer. A read that still asks after LOOKUPS lookups gets its value with what it asked last read as no place (and
  * monitoring hears of it), never an error. Each lookup fails as the pool fails (the public pool gives up after 2 s).
  */
 export async function withPlaces<T>(
@@ -23,7 +23,7 @@ export async function withPlaces<T>(
   const answers = new Map<string, PlaceAnswer & { full: boolean }>()
   const named = new Map<string, Place>()
   const place: Named = (slug) => named.get(slug)
-  for (let round = 1; ; round++) {
+  for (let lookups = 0; ; lookups++) {
     const full = new Set<string>()
     const exact = new Set<string>()
     const value = read({
@@ -38,8 +38,8 @@ export async function withPlaces<T>(
     })
     for (const input of full) exact.delete(input)
     if (!full.size && !exact.size) return { value, place }
-    if (round === ROUNDS) {
-      report({ event: "place_lookup_unsettled", level: "warning", rounds: ROUNDS })
+    if (lookups === LOOKUPS) {
+      report({ event: "place_lookup_unsettled", level: "warning", lookups })
       return { value, place }
     }
     const { rows } = await db.query<Row>(

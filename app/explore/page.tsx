@@ -56,7 +56,8 @@ const m = messages.explore
 // code. A redirect cannot do it here: the shell has streamed, so without JavaScript it would never arrive.
 /**
  * The link as the metadata and the page read it: one place lookup per request (React `cache`, by the link's JSON, as
- * the profile's read; ticket 02). A failed lookup fails both.
+ * the profile's read; ticket 02). A failed lookup fails both. Callers start the facet read before they await the link,
+ * as before ticket 02, so the build's prerender still fills its cache (the error page without a database needs it).
  */
 const readLink = cache(async (link: string) => {
   const facets = await getFacetOptions()
@@ -69,7 +70,8 @@ const readLink = cache(async (link: string) => {
 export async function generateMetadata({ searchParams }: PageProps<"/explore">): Promise<Metadata> {
   // Places are read live (ticket 02). Without the database the page shows the error page: it keeps its title, and
   // has no canonical and is not for search engines.
-  const read = await readLink(JSON.stringify(await searchParams)).catch(() => null)
+  const [params] = await Promise.all([searchParams, getFacetOptions()])
+  const read = await readLink(JSON.stringify(params)).catch(() => null)
   if (!read) return { robots: NOT_FOR_INDEX, title: m.eyebrow, description: m.lede }
   const { parsed } = read
   // The view, the selection and the page are presentation, not the search (ticket 91: a page's canonical is its search).
@@ -126,7 +128,8 @@ const NO_SCRIPT_SHELL = `@media ${PHONE} {
 }`
 
 export default async function ExplorePage({ searchParams }: PageProps<"/explore">) {
-  const read = await readLink(JSON.stringify(await searchParams))
+  const [params] = await Promise.all([searchParams, getFacetOptions()])
+  const read = await readLink(JSON.stringify(params))
   const { place: places, facets } = read
   // The metadata reads the same parse: this page changes its own copy.
   const parsed = { ...read.parsed, query: { ...read.parsed.query } }
