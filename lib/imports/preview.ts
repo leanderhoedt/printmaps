@@ -13,6 +13,7 @@ import {
   type ImportField,
   type Mapping,
   type Problem,
+  type Warning,
 } from "./fields"
 import { autoMapping, readFile, readRows, type ImportRow } from "./rows"
 
@@ -30,6 +31,8 @@ export type FileMatch = {
   differs: ImportField[]
 }
 export type PreviewRow = Pick<ImportRow, "n" | "values" | "problems"> & {
+  /** What the editor reviews; the row is still imported (0049: `review` postal codes, the border tolerance). */
+  warnings: Warning[]
   candidates: DuplicateCandidate[]
   fileMatches: FileMatch[]
   /**
@@ -55,6 +58,9 @@ type Check = {
   candidates: DuplicateCandidate[]
   postal_ok: boolean | null
   point_problem: "uncovered" | "swapped" | "outside" | null
+  /** Why the postal code is refused, by the country's rule (0049): not the place's, not its format, none in use. */
+  postal_problem: "association" | "format" | "none" | null
+  warnings: Warning["code"][]
   refused: ({ listing: string } & (
     | { field: "website" | "email" | "phone" | "description" | "postal_code"; reason: "erased" }
     | { field: "point"; reason: "town_only" }
@@ -139,7 +145,8 @@ export async function previewImport(
   try {
     ;[{ rows: checks }, { rows: matches }] = await Promise.all([
       db.query<Check>(
-        "select n, candidates, postal_ok, point_problem, refused from public.import_check($1, $2, $3)",
+        `select n, candidates, postal_ok, point_problem, refused, postal_problem, warnings
+         from public.import_check($1, $2, $3)`,
         [staff.userId, staff.sessionToken, JSON.stringify(rows.map(checkInput))],
       ),
       db.query<{ n: number; matches: Omit<FileMatch, "differs">[] }>(
@@ -165,6 +172,7 @@ export async function previewImport(
       const check = byRow.get(row.n)
       const place = row.place ? named.get(row.place) : undefined
       const problems: Problem[] = [...row.problems]
+      const warnings: Warning[] = []
       if (check && place) {
         const where = {
           place: place.name_en,
@@ -173,9 +181,20 @@ export async function previewImport(
         if (check.postal_ok === false)
           problems.push({
             field: "postal_code",
-            code: "postal",
+            code:
+              check.postal_problem === "format"
+                ? "postal_format"
+                : check.postal_problem === "none"
+                  ? "postal_none"
+                  : "postal",
             params: { value: row.values.postal_code!, ...where },
           })
+        for (const code of check.warnings)
+          warnings.push(
+            code === "postal_unconfirmed"
+              ? { field: "postal_code", code, params: { value: row.values.postal_code!, ...where } }
+              : { field: "lat", code, params: where },
+          )
         if (check.point_problem)
           problems.push({ field: "lat", code: check.point_problem, params: where })
         for (const r of check.refused) {
@@ -196,6 +215,7 @@ export async function previewImport(
         n: row.n,
         values: row.values,
         problems,
+        warnings,
         candidates,
         fileMatches,
         seen: seenOf(

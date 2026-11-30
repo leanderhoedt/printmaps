@@ -258,7 +258,9 @@ any address. The app's SMTP transport, with TLS:
 Migrated alone, staging has no places and no taxonomy terms. A shop needs a place (`shops.place_id` is required), so
 no shop, not even a synthetic one entered through the staff flows, could exist there. The data paths of the hosted
 plan (publishing, profiles, quick successive edits, privacy removal, markers on the map, the restore drill's erasure
-replay) need them: hence the staging test data below.
+replay) need them: hence the staging test data below. *(Since D-084 §2, 2026-11-29: the hosted database holds no
+shop at all until real, rights-compliant listings are published in a `public` country; those data paths with shops are
+verified locally and in CI, and on the hosted database only what the places and terms alone allow.)*
 
 - **Places:** the only gazetteer in the repository is the labelled local fixture set (five municipalities, "local
   only"); the real one is D-009 (a licensed gazetteer).
@@ -270,8 +272,12 @@ replay) need them: hence the staging test data below.
   `db/staging-test.sql` into the named host and refuses any other. It adds a source "Staging test data", three test
   places in Belgium (`staging-test-town-a` to `-c`, every name marked "(staging test)", approximate points) and three
   active test terms (`staging_test_capability_a`, `_b`, `staging_test_finishing_c`: "Test capability A (staging
-  test)", defined as "Synthetic staging term, not a real capability"). No accounts and no shops: the shops for the
-  hosted data tests are entered through the staff flows. Each insert is idempotent. It never touches
+  test)", defined as "Synthetic staging term, not a real capability"). No accounts and no shops. *(Owner 2026-11-29,
+  D-084 §2, ADR-0012 §2: synthetic shops never exist in the production database, so no test shop is entered through
+  the staff flows on a hosted database any more. Hosted checks use these places and terms, with no shops; publishing
+  paths are tested locally and in CI. Every country is `closed` there until the owner's go makes it `public`, and
+  `pnpm data:guard` fails for any shop, draft or published, on these places, and for a `test` country: RUNBOOK
+  "Country publication".)* Each insert is idempotent. It never touches
   `content/taxonomy/` or a real term's approval; `pnpm content:sync` leaves the `staging_test_` ids alone and refuses
   them in `content/taxonomy`. `pnpm data:guard` lists all of it as a problem, except with `--staging-test-on <host>`
   for that host, so a production check fails if any of it ever got there. Production is a separate branch made from

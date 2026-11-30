@@ -22,6 +22,11 @@ Use these terms consistently in code, tickets, specs and UI.
 | Evidence level | Per-capability source strength: `imported` < `owner_declared` < `editor_verified` (public: Imported / Owner reported / Editor checked) | A Claim (ownership) or a ranking input |
 | Editor checked | `evidence_level=editor_verified`: a specific capability checked against recorded evidence on a date | Guaranteed ongoing quality |
 | Location precision | `exact` / `city` / `hidden` display rule for a shop's point | Data accuracy |
+| Country rules | A country's `countries` row: its postal rule (`place`, `review`, `format`, `none`), calling code, distance unit, address format and publication authorization (ADR-0012 §5) | Proof that the country is covered |
+| Geographic readiness | Derived, never stored: a country has its rules, its polygon and places that passed the load checks, so a shop can reference a place and a point can be checked (ADR-0012 §2) | Publication authorization; directory coverage |
+| Publication authorization | `countries.publication`, set per database by the operator: `closed` (default) publishes nothing; `public` (production, after the owner's go) genuine listings only; `test` (local, CI or a named non-production database only) labelled synthetic listings only. Never set by a migration; setting it publishes no draft | Geographic readiness; a claim that shops are listed there |
+| Directory coverage | Derived from published listings only: the shops actually listed in a country. Every public count and coverage claim comes from it (ADR-0012 §2) | A loaded gazetteer; an authorized country with no listings |
+| Synthetic listing | A labelled test listing: `is_demo`, or on a fixture-gazetteer or staging-test place. Publishes only under `test`; never exists in the production database | A real business |
 | Place (gazetteer) | Authoritative municipality/postal record with aliases used for search and pages (FR-054) | A shop's address text |
 | Reference point | A place's public, documented town-centre point. The marker position and distance origin for city-level listings (ADR-0005). | A shop's hidden location |
 | Ranking distance | Distance used for ordering: exact listings use the true distance; city-level/hidden listings use the expected distance over the municipality, R·f(d/R) (ADR-0005) | A claim about where the shop is |

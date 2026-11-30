@@ -14,7 +14,13 @@ import { safeExternalUrl } from "@/lib/external-link"
 import { checkboxLabel } from "@/lib/field-control"
 import { format, messages } from "@/lib/messages"
 import { CONTACT_FIELDS } from "@/lib/owners"
-import { APPLIED_FIELDS, fieldLabel, reportKindLine, staffReports } from "@/lib/reports"
+import {
+  APPLIED_FIELDS,
+  correctionWarnings,
+  fieldLabel,
+  reportKindLine,
+  staffReports,
+} from "@/lib/reports"
 import { backLink, band, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
@@ -60,6 +66,11 @@ export default async function ReportPage({
   const evidence = safeExternalUrl(report.evidenceUrl)
   const applies =
     report.kind === "correction" && !!report.field && APPLIED_FIELDS.includes(report.field)
+  // Geo-expansion 01 (ADR-0012 §6): a postal code the gazetteer does not confirm is the editor's to check.
+  const warnings =
+    applies && report.field === "postal_code" && report.status === "pending"
+      ? ((await correctionWarnings(appDb(), actor, report.id)) ?? [])
+      : []
 
   return (
     <main id="main" className="page-container flex-1 py-10 md:py-14">
@@ -115,6 +126,9 @@ export default async function ReportPage({
             </div>
             <Field label={m.details} value={report.details} />
           </dl>
+          {warnings.includes("postal_unconfirmed") ? (
+            <p className="mt-5 font-semibold">{m.postalUnconfirmed}</p>
+          ) : null}
           <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2">
             <Link href={`/shops/${report.shopSlug}`} className={cn("text-link", underlineLink)}>
               {m.viewProfile}

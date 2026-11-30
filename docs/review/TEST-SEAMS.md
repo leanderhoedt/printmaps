@@ -258,6 +258,7 @@ The layout is validated in browser renders at 844×390, 667×375 and 740×360. T
 ### S10 Import
 - Dry run → a preview with row-level results and **zero writes** (row counts unchanged).
 - `invalid.csv` → per-row errors: missing name, bad URL, postal code not matching the place, swapped coordinates detected, point outside the coverage countries (pilot: BE polygon). The formula cell is stored as text (FR-036, FR-054). *(Ticket 52: shown as text, never run, and the row refused, so no formula-led value is stored; 57 never stages it.)*
+- *Geo-expansion 01 (ADR-0012 §4, §6):* a row whose point is outside its country's polygon but within the 2 km tolerance (Wattrelos for Ghent), or whose postal code a `review` country's gazetteer does not confirm, is imported with a **warning** the editor sees, never a problem; a `format` country checks the format only, and a `none` country refuses any code (`tests/integration/country-rules.test.ts`).
 - Approve → each created shop has a `source_id` with licence and attribution.
 - Rollback → untouched never-published drafts are deleted and untouched published listings suppressed (D-063, approved 2026-11-12, ADR-0010); claimed, edited, referenced or erased-from listings are left as they are and named under the batch; a second rollback returns the first's record; the record keeps ids and counts only.
 - Possible duplicates → a row like a listing or an earlier row of the file is imported only with the editor's decision (another location, a different business), made on what the preview showed; otherwise skipped as a duplicate, or as stale when the atlas or the file now shows more (ticket 95, D-065). A row the editor skipped stays skipped. An approval sent twice, even at once, is applied once; one sent again after its batch was rolled back is refused until the file is checked again; one with columns other than the checked ones needs a new check.
@@ -272,7 +273,7 @@ The binding acceptance criteria are in `docs/01-PRODUCT-SPEC.md` §4.10. Seams:
 - **FR-051:** S9 `purge(clock)`.
 - **FR-052:** S2 request types and priority queue; S6 identical 404 under temporary suppression.
 - **FR-053:** S4 MFA assurance and DB-privilege test on role assignments; S8 role-grant CLI.
-- **FR-054:** S1 parser table (`Gand`/`9000` → ghent); S8 gazetteer seed and alias-collision check; S10 import rejects postal mismatch, points outside the coverage countries (pilot: BE polygon) and swapped coordinates.
+- **FR-054:** S1 parser table (`Gand`/`9000` → ghent); S8 gazetteer seed and alias-collision check; S10 import rejects postal mismatch, points outside the coverage countries (pilot: BE polygon) and swapped coordinates. *Geo-expansion 01 (D-084):* the postal rule and the publication authorization come from each country's row (`tests/integration/country-rules.test.ts`; publishing under `closed`, `test` and `public`: `tests/integration/listings.test.ts`).
 
 Spec scenarios 14–17 are their end-to-end evidence.
 

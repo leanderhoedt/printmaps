@@ -162,6 +162,7 @@
       "mediaGone": "That image was taken down or withdrawn already.",
       "privacy_match": "This listing may re-create a business removed at someone’s request for privacy reasons. An admin must review it before it can be published, renamed or changed this way.",
       "privacy_erased": "This listing holds a detail erased at someone’s request from a business removed for privacy reasons. Remove that detail first: no review can bring it back.",
+      "publication": "Publishing in this listing’s country is not authorized for it. A closed country publishes nothing; a test database publishes only labelled test listings; a public country only genuine ones. The operator sets this per country.",
       "clear_reason": "Give the review’s reason in 20 to 1000 characters.",
       "clear_names_detail": "The reason may not name a detail that was erased on request.",
       "clear_no_match": "There is nothing to review: the listing no longer matches that removed listing."
@@ -441,6 +442,7 @@
     "kindLine": "{kind} · {field}",
     "ownerKind": "Owner proposal",
     "suggested": "Suggested value",
+    "postalUnconfirmed": "Check before approving: the gazetteer does not confirm this postal code for the listing’s place. Approving applies it as given; the code alone does not prove the address wrong.",
     "evidence": "Where to check it",
     "details": "From the visitor",
     "none": "Not given",
@@ -645,6 +647,8 @@
       "place_unknown": "Place: “{value}” is not in the gazetteer.",
       "place_ambiguous": "Place: “{value}” does not name one place. It could be: {places}.",
       "postal": "Postal code {value} is not in {place}.",
+      "postal_format": "Postal code {value} is not a postal code of {country}.",
+      "postal_none": "{country} has no postal codes: leave the postal code empty.",
       "website": "Website: “{value}” is not a public http or https address.",
       "email": "Email: “{value}” is not an email address.",
       "phone": "Phone: “{value}” is not a phone number.",
@@ -660,6 +664,10 @@
       "capability_repeated": "Capabilities: “{value}” is listed twice.",
       "erased": "{field}: removed from {listing} at someone's request, so it is never imported for that listing.",
       "town_only": "{listing} shows its town only: a map point is never imported for it. An editor clears the mark first."
+    },
+    "warnings": {
+      "postal_unconfirmed": "Check before importing: the gazetteer does not confirm postal code {value} for {place}. It is imported as given; the code alone does not prove the address wrong.",
+      "near_border": "Check before importing: the map point is just outside {country}, within the border tolerance. It is imported as given, but it may belong to the neighbouring country."
     },
     "applyHelp": "Import the ready rows as private drafts, with this source on record. Rows with a problem are not imported; a possible duplicate only when you say what it is. Nothing is merged, and each draft is published, or not, from its own page.",
     "applySubmit": "Import as drafts",

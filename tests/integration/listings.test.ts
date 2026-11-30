@@ -1,7 +1,10 @@
+import postgres from "postgres"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { searchShops } from "../../lib/discovery/search"
 import { changeStatus, setPrecision, staffListings, type Actor } from "../../lib/listings"
+import { STAGING_TEST_SOURCE } from "../../lib/staging-test"
+import { setPublication } from "../../scripts/countries"
 import { testDb } from "../support/db"
 import { isPublishedSlug } from "../support/listing-status"
 import {
@@ -270,5 +273,170 @@ describe("publishing (S2)", () => {
       "slug",
       "status",
     ])
+  })
+})
+
+// Geo-expansion ticket 01 (ADR-0012 §2, D-084 §2): a listing publishes, or is restored, only as its country's
+// publication authorization allows. `closed` (every new row) refuses all; `test` (local, CI or a named non-production
+// database) only labelled synthetic listings: demo, or on a fixture-gazetteer or staging-test place; `public` only
+// genuine ones. The operator sets it (`pnpm countries`, scripts/countries.ts); a change publishes no draft, is audited,
+// and is refused while a published listing there would not be allowed. XT is a fixture country (a user-assigned code).
+describe("publication authorization by country (ADR-0012 §2)", () => {
+  const operator = postgres(process.env.DATABASE_URL_OPERATOR!, { max: 1, onnotice: () => {} })
+  const FIXTURE_SOURCE = "b0000000-0000-4000-8000-000000000002"
+  const TEST_SOURCE = "f0000000-0000-4000-8000-0000000000a1" // a source no guard knows: its places are "genuine"
+  const S = (n: number) => `f0000000-0000-4000-8000-0000000000${String(n).padStart(2, "0")}`
+  const [GENUINE, DEMO, ON_FIXTURE, ON_STAGING, GENUINE_2, DEMO_2] = [1, 2, 3, 4, 5, 6].map(S)
+  let stagingSourceMade = false
+
+  beforeAll(async () => {
+    await db.asAdmin(
+      `insert into public.countries (code, name_en, postal_check, postal_pattern, calling_code, address_format)
+       values ('XT', 'Testland', 'format', '^[0-9]{4}$', '995', '{place} · {country}')`,
+    )
+    await db.asAdmin(
+      `insert into public.sources (id, source_type, name, license, attribution)
+       values ($1, 'other', 'Ticket 01 test places (labelled, local only)', 'Synthetic test data', 'Tests')`,
+      [TEST_SOURCE],
+    )
+    stagingSourceMade = !!(
+      await db.asAdmin(
+        `insert into public.sources (id, source_type, name, license, attribution)
+         values ($1, 'other', 'Staging test data', 'Synthetic test data', 'Tests') on conflict (id) do nothing
+         returning id`,
+        [STAGING_TEST_SOURCE],
+      )
+    ).length
+    await db.asAdmin(
+      `insert into public.places (slug, country, municipality, name_en, name_nl, reference_point, land_area_km2,
+                                  source_id)
+       values ('tap-xt-genuine', 'XT', 'Xt', 'Xt Genuine', 'Xt', 'SRID=4326;POINT(-40 10)', 10, $1),
+              ('tap-xt-fixture', 'XT', 'Xt', 'Xt Fixture', 'Xt', 'SRID=4326;POINT(-40 11)', 10, $2),
+              ('tap-xt-staging', 'XT', 'Xt', 'Xt Staging', 'Xt', 'SRID=4326;POINT(-40 12)', 10, $3)`,
+      [TEST_SOURCE, FIXTURE_SOURCE, STAGING_TEST_SOURCE],
+    )
+    await db.asAdmin(
+      `insert into public.shops (id, slug, name, place_id, location_precision, is_demo)
+       select x.id::uuid, x.slug, x.slug, p.id, 'city', x.demo
+       from (values ($1, 'tap-xt-genuine', 'tap-xt-genuine', false), ($2, 'tap-xt-demo', 'tap-xt-genuine', true),
+                    ($3, 'tap-xt-on-fixture', 'tap-xt-fixture', false), ($4, 'tap-xt-on-staging', 'tap-xt-staging', false),
+                    ($5, 'tap-xt-genuine-2', 'tap-xt-genuine', false), ($6, 'tap-xt-demo-2', 'tap-xt-genuine', true))
+            x (id, slug, place, demo)
+       join public.places p on p.slug = x.place`,
+      [GENUINE, DEMO, ON_FIXTURE, ON_STAGING, GENUINE_2, DEMO_2],
+    )
+  })
+  afterAll(async () => {
+    await db.asAdmin("delete from public.shops where slug like 'tap-xt-%'")
+    await db.asAdmin("delete from public.places where slug like 'tap-xt-%'")
+    await db.asAdmin("delete from public.sources where id = $1", [TEST_SOURCE])
+    if (stagingSourceMade)
+      await db.asAdmin("delete from public.sources where id = $1", [STAGING_TEST_SOURCE])
+    await db.asAdmin("delete from public.countries where code = 'XT'")
+    await operator.end()
+  })
+
+  const statuses = async () =>
+    Object.fromEntries(
+      (
+        await db.asAdmin<{ id: string; s: string }>(
+          "select id, listing_status as s from public.shops where slug like 'tap-xt-%'",
+        )
+      ).map((r) => [r.id, r.s]),
+    )
+  const publicXt = async () =>
+    (
+      await db.asPublic<{ id: string }>(
+        "select id from public.public_shops where country = 'XT' order by id",
+      )
+    ).map((r) => r.id)
+  const publish = (shop: string, seen: "draft" | "suppressed" = "draft") =>
+    changeStatus(app, editor, shop, seen, REASON)
+  const suppress = (shop: string) => changeStatus(app, editor, shop, "published", REASON)
+  const set = (value: "closed" | "test" | "public") =>
+    setPublication(operator, "XT", value, "t-geo01-operator")
+
+  it("closed, the default: nothing publishes, and the refusal is audited", async () => {
+    expect(
+      (
+        await db.asPublic<{ p: string }>(
+          "select publication as p from public.countries where code = 'XT'",
+        )
+      )[0]!.p,
+    ).toBe("closed")
+    for (const shop of [GENUINE, DEMO, ON_FIXTURE])
+      expect(await publish(shop), shop).toBe("publication")
+    expect((await events(GENUINE)).at(-1)).toMatchObject({
+      action: "listing.publication_held",
+      details: { country: "XT", publication: "closed" },
+    })
+    expect(Object.values(await statuses())).toEqual(Array(6).fill("draft"))
+  })
+
+  it("test: only labelled synthetic listings publish; the change itself publishes nothing and is audited", async () => {
+    const before = await statuses()
+    await set("test")
+    expect(await statuses()).toEqual(before)
+    expect(await publicXt()).toEqual([])
+    const [event] = await db.asAdmin<{ actor: string; details: Record<string, string> }>(
+      `select actor, details from public.audit_events where action = 'country.publication_changed'
+       and details->>'country' = 'XT' order by id desc limit 1`,
+    )
+    expect(event).toEqual({
+      actor: "t-geo01-operator",
+      details: { country: "XT", from: "closed", to: "test" },
+    })
+    expect(
+      (
+        await db.asAdmin<{ on: string }>(
+          "select publication_set_on::text as on from public.countries where code = 'XT'",
+        )
+      )[0]!.on,
+    ).toBe((await db.asAdmin<{ d: string }>("select current_date::text as d"))[0]!.d)
+    expect(await publish(DEMO)).toBe("done")
+    expect(await publish(ON_FIXTURE)).toBe("done")
+    expect(await publish(ON_STAGING)).toBe("done")
+    expect(await publish(GENUINE)).toBe("publication")
+    expect(await publicXt()).toEqual([DEMO, ON_FIXTURE, ON_STAGING].sort())
+  })
+
+  it("public: refused while synthetic listings are published there; then only genuine listings publish", async () => {
+    await expect(set("public")).rejects.toThrow(
+      /XT has 3 published listings that public would not allow/,
+    )
+    for (const shop of [DEMO, ON_FIXTURE, ON_STAGING]) expect(await suppress(shop)).toBe("done")
+    const before = await statuses()
+    await set("public")
+    expect(await statuses()).toEqual(before) // no draft changed
+    expect(await publish(GENUINE)).toBe("done")
+    expect(await publish(DEMO_2)).toBe("publication")
+    expect(await publish(DEMO, "suppressed")).toBe("publication") // a restore is checked too
+    expect(await publicXt()).toEqual([GENUINE])
+    expect((await statuses())[GENUINE_2]).toBe("draft")
+  })
+
+  it("lowering: refused while the country has published listings; once suppressed, closed refuses every restore", async () => {
+    await expect(set("closed")).rejects.toThrow(
+      /XT has 1 published listing that closed would not allow/,
+    )
+    await expect(set("test")).rejects.toThrow(
+      /XT has 1 published listing that test would not allow/,
+    )
+    expect(await suppress(GENUINE)).toBe("done")
+    await set("closed")
+    expect(await publish(GENUINE, "suppressed")).toBe("publication")
+    expect(await publicXt()).toEqual([])
+  })
+
+  it("only the operator changes it: no app role writes a country", async () => {
+    for (const pool of [db.pools.app, db.pools.public])
+      await expect(
+        pool.query("update public.countries set publication = 'public' where code = 'XT'"),
+      ).rejects.toMatchObject({
+        code: "42501",
+      })
+    await expect(
+      operator`update public.countries set postal_check = 'none', postal_pattern = null where code = 'XT'`,
+    ).rejects.toMatchObject({ code: "42501" })
   })
 })

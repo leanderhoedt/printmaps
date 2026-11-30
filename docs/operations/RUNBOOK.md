@@ -235,7 +235,8 @@ The hosted drill on Neon is in `LAUNCH-CHECKLIST.md` (H).
   4. Run `pnpm db:migrate` against production.
   5. If the migration adds a login role, run `pnpm db:passwords` (each role gets the password its `DATABASE_URL_*`
      carries).
-  6. Run `pnpm data:guard` with `DEMO_MODE=false` (never `--staging-test-on` against production). It must pass.
+  6. Run `pnpm data:guard` with `DEMO_MODE=false` (never `--staging-test-on` or `--test-on` against production). It
+     must pass.
   7. If the taxonomy changed, run `pnpm content:sync` (no `--demo-on`; it fails on an active draft).
   8. Deploy the build that needs the change. The running build must keep working against the migrated schema until
      then.
@@ -247,6 +248,42 @@ The hosted drill on Neon is in `LAUNCH-CHECKLIST.md` (H).
 - **Never against production:** `pnpm db:reset` and `pnpm db:env` (both refuse non-local hosts), and `pnpm db:seed`
   (it needs `--fixtures-on <host>` and is for development branches only, or `--staging-test-on <host>` for the
   staging branch's synthetic test data, STAGING-CONFIG §7). `pnpm data:guard` fails on either anywhere else.
+
+## Country publication
+
+Geo-expansion ticket 01 (ADR-0012 §2, D-084 §2, migration 0049). Each database authorizes publication per country in
+`countries.publication`. Geographic readiness (rules, polygon, places) and directory coverage (published listings) are
+derived; neither is stored and neither publishes anything.
+
+| Value | Where | What publishes |
+|---|---|---|
+| `closed` | Every database; every new country row (no migration sets another value, Belgium included) | Nothing |
+| `test` | Only a local database, CI, or a non-production database named with `--test-on <host>` | Only labelled synthetic listings: demo, or on a fixture-gazetteer or staging-test place |
+| `public` | Production after the owner's go for that country | Only genuine listings; never a synthetic one |
+
+```sh
+DATABASE_URL_OPERATOR='postgresql://atlas_operator:…' pnpm countries list
+DATABASE_URL_OPERATOR='postgresql://atlas_operator:…' ROLES_ACTOR='your name' pnpm countries publication BE public
+```
+
+- **Production (Neon `main`):** `closed` or `public` only. Set `public` per country only after the owner's written go,
+  which follows D-009 (a licensed gazetteer), D-010 (controller and legal), the launch gates, counsel for that
+  jurisdiction and the moderation capacity of ADR-0012 §10. Record the go and the command's output in
+  docs/review/LANE-LOG.md. Until real, rights-compliant listings are published in a `public` country, the hosted site
+  shows no listings, and that is correct.
+- **Never synthetic shops in production** (owner §2): no demo shop and no shop, draft or published, on a staging-test or
+  fixture place. Hosted checks use the staging-test places and terms only (STAGING-CONFIG §7); publishing paths are
+  tested locally and in CI, where `pnpm db:reset` sets BE, NL and LU to `test`.
+- **`test` elsewhere:** the command refuses it unless the target is local or `--test-on <host>` names the URL's own host
+  (as `pnpm db:seed --fixtures-on`); it refuses `--test-on` with any other host or value. `pnpm data:guard` fails for a
+  `test` country outside a local database and the host named with its own `--test-on <host>`, and, in any hosted
+  database, for every shop on synthetic data. Never pass `--test-on` against production.
+- **What a change does:** one transaction, with the audit event `country.publication_changed` (actor, from, to) and
+  `publication_set_on`. It publishes no draft and restores nothing. Lowering it (or any change) is refused while a
+  published listing there would not be allowed under the new value ("BE has 3 published listings that closed would not
+  allow"): editors suppress them first, each with its reason, then the operator sets it again.
+- **Editors** see a refused publication or restore as "Publishing in this listing's country is not authorized for it"
+  (`listing.publication_held` in the audit log).
 
 ## Deployment checks
 

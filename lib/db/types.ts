@@ -26,6 +26,10 @@ export const ENUMS = {
   report_status: ["pending", "approved", "rejected"],
   media_kind: ["logo", "photo"],
   media_status: ["pending", "approved", "rejected"],
+  // Geo-expansion ticket 01 (migration 0049): a country's rules and its publication authorization.
+  postal_check: ["place", "review", "format", "none"],
+  publication: ["closed", "test", "public"],
+  distance_unit: ["km", "mi"],
 } as const
 
 export type Enum<K extends keyof typeof ENUMS> = (typeof ENUMS)[K][number]

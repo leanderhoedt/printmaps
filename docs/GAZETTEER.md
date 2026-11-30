@@ -7,7 +7,7 @@ FR-054, ADR-0005, D-009, ticket 05. The gazetteer is the `places` table. Every p
 | Column | Meaning |
 |---|---|
 | `slug` | Canonical id in URLs (`ghent`). Permanent: a rename keeps it |
-| `country` | ISO 3166-1 alpha-2 (`BE`, `NL`, `LU`) |
+| `country` | ISO 3166-1 alpha-2 (`BE`, `NL`, `LU`); a country with a `countries` row (foreign key, migration 0049) |
 | `region`, `province` | English names; empty where the level does not exist (Brussels has no province, the Netherlands no region) |
 | `municipality` | Official municipality name, in its official language or languages |
 | `name_en` | English name or exonym, shown in the English interface |
@@ -28,18 +28,43 @@ FR-054, ADR-0005, D-009, ticket 05. The gazetteer is the `places` table. Every p
 - Rotterdam lists only a subset of its postal codes.
 - Seeds run only on a local `pnpm db:reset`, which refuses any database that is not local (`scripts/db.ts`). Never load `db/seed.sql` into a hosted database or a Neon branch: it holds the fixtures and fixture accounts. `pnpm data:guard` reports them anywhere outside the local demo (ticket 06).
 
+## Country rules
+
+Geo-expansion ticket 01 (ADR-0012 §5, §6, migration 0049): one `countries` row per country decides how a shop's postal code is checked, and holds its publication authorization (docs/operations/RUNBOOK.md "Country publication"). A place exists only in a country with a row.
+
+| Column | Meaning |
+|---|---|
+| `postal_check` | `place`: the format, and one of the place's codes (BE, NL, LU). `review`: the format; a code the gazetteer does not confirm is accepted with a warning for the editor (partial postal data never proves an address wrong: US ZIP codes, Canadian FSAs). `format`: the format only. `none`: the country has no postal codes, so a code is refused, naming the country |
+| `postal_pattern` | The format, once spaces are removed and letters upper-cased, anchored (`^[0-9]{4}$`; NL `^([0-9]{4})([A-Z]{2})$`). Empty under `none` |
+| `postal_key` | The part compared with the place's `postal_codes` (NL `^[0-9]{4}`); empty: the whole code |
+| `postal_display` | How a code is stored, as a replacement of the pattern (NL `\1 \2`, `3011 AB`); empty: as normalised |
+| `calling_code`, `trunk_prefix` | For phone numbers (ticket 06). LU has no trunk prefix |
+| `distance_unit`, `address_format` | For display (ticket 12) |
+| `publication`, `publication_set_on` | `closed` (every new row), `test` or `public`, set only by the operator |
+
+Readiness is derived, never stored: a country is ready when it has its row, its polygon in `coverage_areas` and places that passed the load checks. Readiness publishes nothing; only `publication` and published listings do.
+
 ## Coverage boundary
 
 The pilot covers Belgium. Its boundary comes from Natural Earth Admin 0 Countries 1:10m, version 5.1.2, which is public domain ("Made with Natural Earth"). The migration `20261031160000_place_gazetteer.sql` loads it.
 - The boundary is generalised, so the shop check allows 2 km. It catches swapped coordinates and points in another country, but not a point a few hundred metres over the border: Wattrelos (France, 0.6 km out) passes, and Halluin (France) even lies inside the generalised line. Roosendaal (NL, 6 km out) is rejected.
 - Natural Earth 1:10m does not include the Baarle-Hertog enclaves, which lie 3.5 km outside the line: a shop there cannot have a map point until an official boundary is loaded. Until then, list it at city level without a point. Voeren lies 0.1 km outside, within the tolerance.
-- To tighten the check, load an official boundary into `coverage_areas` with its own `sources` row, then lower the tolerance in `check_shop_place`.
+- To tighten the check, load an official boundary into `coverage_areas` with its own `sources` row, then lower the tolerance in `shop_place_check` (migration 0049).
 - To cover a new country, add its boundary row. Until then, a shop in that country can be listed, but it cannot have a map point.
+
+### Border tolerance review (ADR-0012 §4, D-084 §4; ticket 01, 2026-11-30)
+
+- **Why 2 km:** Natural Earth 1:10m generalises borders by up to about 1 km (Wattrelos 0.6 km out, Voeren 0.1 km out, Halluin inside the line) and leaves out enclaves. A tighter tolerance would refuse correct Belgian shops; a wider one would accept more points in the neighbouring country.
+- **What changed:** a point within the tolerance but outside the polygon used to pass silently. It is still accepted (refusing a correct shop is worse), but `shop_place_check` returns the warning `near_border`, which the editor sees at the decision: in the import preview ("Check before importing: the map point is just outside Belgium …"). A correction never changes a point, and a nomination has none, so they have nothing to warn about. A point beyond the tolerance is refused, and swapped coordinates are told apart, as before.
+- **Not changed:** a place's country is its gazetteer country, never the polygon's (ADR-0012 §4: display geography, place assignment, publication and jurisdiction stay apart). The warning asks the editor to check the address; it never moves a shop to another country.
+- **International use:** one tolerance for every country for now. Natural Earth's generalisation is similar across the region; coastal and island countries mostly meet sea, where a point 2 km out is clearly wrong but harmless. A country gets its own tolerance column only if a load shows the need (ADR-0012 §4); revisit when an official boundary is loaded or a wave's load report shows correct places outside their polygon.
 
 ## Shop write validation
 
-The trigger `shops_place_check` checks every insert and every change of the place, postal code or point. It rejects:
-- a postal code that does not have the country's format (BE `9000`, NL `3011 AB`) or is not one of the place's codes ("Postal code 2000 is not in Ghent."); a valid code is stored in that format;
+The trigger `shops_place_check` checks every insert and every change of the place, postal code or point, by the country's rules (`shop_place_check`, migration 0049; the import preview and the correction review read the same function). It rejects:
+- under `place` (BE, NL, LU), a postal code that does not have the country's format (BE `9000`, NL `3011 AB`) or is not one of the place's codes ("Postal code 2000 is not in Ghent."); a valid code is stored in that format;
+- under `review` or `format`, a code in the wrong format ("Postal code 12AB is not a postal code of …"); under `review`, a code the place does not list is accepted with the warning `postal_unconfirmed`;
+- under `none`, any code ("… has no postal codes, so a shop there has none.");
 - a point outside the coverage area of the place's country;
 - swapped coordinates, with its own message ("Latitude and longitude look swapped: …").
 

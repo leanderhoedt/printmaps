@@ -19,7 +19,9 @@ export type Actor = { userId: string; sessionToken: string }
  * privacy_removed: an approved privacy removal locks it until an admin's review (D-068); removal_open: a removal or
  * privacy request about it waits for its decision; privacy_match: it may re-create a business removed for privacy
  * reasons, so an admin must review it first (D-068 safeguards, migration 0042); privacy_erased: it holds a value erased
- * from such a removed listing.
+ * from such a removed listing; publication: the listing's country does not authorize it to be published (closed;
+ * test, which publishes only labelled synthetic listings; public, which publishes only genuine ones: ADR-0012 §2,
+ * migration 0049).
  */
 export type Outcome =
   | "done"
@@ -30,12 +32,14 @@ export type Outcome =
   | "removal_open"
   | "privacy_match"
   | "privacy_erased"
+  | "publication"
 const PASSED: string[] = [
   "done",
   "privacy_removed",
   "removal_open",
   "privacy_match",
   "privacy_erased",
+  "publication",
 ]
 
 /**

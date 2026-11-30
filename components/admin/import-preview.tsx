@@ -89,12 +89,18 @@ function SourceInput({ field, invalid }: { field: SourceField; invalid: boolean 
 }
 
 function Result({ row }: { row: PreviewRow }) {
-  if (!row.problems.length && !row.seen) return <span>{m.ready}</span>
+  if (!row.problems.length && !row.seen && !row.warnings.length) return <span>{m.ready}</span>
   return (
     <ul className="grid gap-1">
       {row.problems.map((p, i) => (
         <li key={i} className="text-destructive">
           {format(m.problems[p.code], { field: m.fields[p.field], ...p.params })}
+        </li>
+      ))}
+      {/* Geo-expansion 01 (ADR-0012 §4, §6): imported all the same, but the editor checks it before deciding. */}
+      {row.warnings.map((w) => (
+        <li key={w.code} className="font-semibold">
+          {format(m.warnings[w.code], w.params)}
         </li>
       ))}
       {row.candidates.map((c) => (

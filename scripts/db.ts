@@ -88,9 +88,25 @@ async function reset(url: string) {
   await run(withDatabase(url, "postgres"), `create database "${database}"`)
   const applied = await migrate(url)
   if (existsSync("db/seed.sql")) await run(url, readFileSync("db/seed.sql", "utf8"))
+  await authorizeLocalTest(url)
   await applyPasswords(url, process.env)
   await seedStaffFactor(url, process.env.MFA_ENCRYPTION_KEY)
   return applied
+}
+
+/**
+ * Geo-expansion ticket 01 (ADR-0012 §2): the local demo's countries are `test`, so its labelled listings publish and no
+ * genuine one does. Local only (reset is), audited by the database's trigger like the operator's command.
+ */
+async function authorizeLocalTest(url: string) {
+  localOnly(url)
+  await run(
+    url,
+    `begin;
+     select set_config('app.actor', 'pnpm db:reset (local)', true);
+     update public.countries set publication = 'test' where code in ('BE', 'NL', 'LU');
+     commit;`,
+  )
 }
 
 /**

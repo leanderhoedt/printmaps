@@ -37,6 +37,8 @@ export type ProblemCode =
   | "place_unknown"
   | "place_ambiguous"
   | "postal"
+  | "postal_format"
+  | "postal_none"
   | "website"
   | "email"
   | "phone"
@@ -53,6 +55,16 @@ export type ProblemCode =
   | "erased"
   | "town_only"
 export type Problem = { field: ImportField; code: ProblemCode; params?: Record<string, string> }
+/**
+ * What the editor reviews before importing a row, which does not refuse it (geo-expansion ticket 01, migration 0049): a
+ * postal code the gazetteer does not confirm (a country whose rule is `review`), a point outside its country's polygon
+ * but within the border tolerance. A message key of admin.imports.warnings.
+ */
+export type Warning = {
+  field: ImportField
+  code: "postal_unconfirmed" | "near_border"
+  params: Record<string, string>
+}
 
 /**
  * The batch's source (docs/05 "Listing source requirements": source, URL or licence, acquisition method, date,

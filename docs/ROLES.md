@@ -7,6 +7,7 @@ Tickets 10 and 16, FR-053, FR-024, FR-026, docs/03 "Authorization / security", D
 | Table | Holds | Who can read | Who can write |
 |---|---|---|---|
 | `role_assignments` | Editor and admin roles | The server, for the verified account (atlas_app reads; no visitor has database access) | Only `atlas_operator` through `pnpm roles`; never `atlas_public` or `atlas_app`, the role that handles requests (FR-053.1) |
+| `countries` | Each country's rules and its publication authorization (geo-expansion 01, ADR-0012 §2, migration 0049) | Public reference data: `atlas_public`, the roles whose shop writes check a place, the publisher, the operator | `publication` only, only `atlas_operator` through `pnpm countries` (audited, dated, refused while published listings there would not be allowed); no app role writes a country; the rules come with migrations and, later, the gazetteer loader (ticket 04) |
 | `shop_memberships` | Which account manages which shop | The server, for the verified account | Only `atlas_operator` today; ticket 39 adds the audited claim decision |
 | `audit_events` | Every insert, update, delete and truncate of a role or membership, staff sign-ins, second-factor events and resets | `atlas_operator` (editors through later admin views); neither app role | Written by triggers, whoever makes the change. `atlas_app` and `atlas_operator` may insert other events (sign-ins, codes, resets; FR-053.6) but cannot set `db_role`, so their rows never pass for trigger-written ones; no login role can change or delete rows |
 
@@ -24,7 +25,7 @@ DATABASE_URL_OPERATOR='postgresql://atlas_operator:…' pnpm roles list
 ```
 
 - The person must have signed in once at `/login`, so that the account exists.
-- `DATABASE_URL_OPERATOR` is the operator's own login role, `atlas_operator` (ADR-0008): it may grant and revoke roles and memberships, issue set-up codes and reset factors, and nothing else. Locally, `pnpm db:env` writes it into `.env.local`, which is local only. On Neon, use the operator role's connection string, set only in the operator's shell for the command. It never goes in a deployed app's environment, CI secrets or the repository.
+- `DATABASE_URL_OPERATOR` is the operator's own login role, `atlas_operator` (ADR-0008): it may grant and revoke roles and memberships, issue set-up codes, reset factors and set a country's publication (`pnpm countries`, docs/operations/RUNBOOK.md "Country publication"), and nothing else. Locally, `pnpm db:env` writes it into `.env.local`, which is local only. On Neon, use the operator role's connection string, set only in the operator's shell for the command. It never goes in a deployed app's environment, CI secrets or the repository.
 - `ROLES_ACTOR` names the operator in the audit event. It defaults to the shell user.
 - Each grant or revocation runs in one transaction with its audit event (`role.granted`, `role.revoked`). If nothing changes, the CLI says so and writes no event.
 - The CLI never prints its connection string, not even when the URL is malformed.

@@ -1,8 +1,10 @@
 // `pnpm data:guard` (ticket 06, FR-050, FR-049): outside demo mode the database holds no published demo shop, no place
 // from the labelled fixture gazetteer and no fixture account (db/seed.sql); and (ticket 42) no position from an
 // OpenStreetMap source while its credit is not shown; and no synthetic staging test data except on the host named with
-// `--staging-test-on <host>` (STAGING-CONFIG §7). Run it against a database before any deployment (ticket 66). It
-// reads with the service role and writes nothing.
+// `--staging-test-on <host>` (STAGING-CONFIG §7); and (geo-expansion ticket 01, ADR-0012 §2) no country set to `test`
+// except locally or on the host named with `--test-on <host>`, and in a hosted database no shop on synthetic data (a
+// demo shop, or one on a fixture or staging test place), draft or published. Run it against a database before any
+// deployment (ticket 66). It reads with the service role and writes nothing.
 import { realpathSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import pg from "pg"
@@ -74,11 +76,55 @@ export const stagingTestExpected = (url: string, confirmedHost: string | undefin
   return !!host && host === confirmedHost
 }
 
+/**
+ * Geo-expansion ticket 01 (ADR-0012 §2): the countries set to `test`, which lets synthetic listings publish. Expected
+ * only on a local database or the non-production host named with `--test-on <host>`.
+ */
+export async function testPublications(db: pg.Pool | pg.Client): Promise<string[]> {
+  const { rows } = await db
+    .query<{ code: string }>(
+      "select code from public.countries where publication = 'test' order by code",
+    )
+    .catch((error: Error) => {
+      throw new Error(`Reading the database failed: ${error.message}`)
+    })
+  return rows.map((r) => `country "${r.code}" is set to test`)
+}
+
+export const testPublicationExpected = (url: string, confirmedHost: string | undefined) =>
+  isLocal(url) || stagingTestExpected(url, confirmedHost)
+
+/**
+ * Every shop on synthetic data, whatever its status: a demo shop, or one on a fixture or staging test place. Synthetic
+ * shops never exist in a hosted database (owner 2026-11-29, D-084 §2), the named staging host included.
+ */
+export async function syntheticShops(db: pg.Pool | pg.Client): Promise<string[]> {
+  const { rows } = await db
+    .query<{ slug: string; status: string }>(
+      `select s.slug, s.listing_status as status from public.shops s join public.places p on p.id = s.place_id
+       where s.is_demo or p.source_id = any ($1::uuid[]) order by s.slug`,
+      [[FIXTURE_GAZETTEER_SOURCE, STAGING_TEST_SOURCE]],
+    )
+    .catch((error: Error) => {
+      throw new Error(`Reading the database failed: ${error.message}`)
+    })
+  return rows.map((r) => `shop "${r.slug}" (${r.status}) on synthetic data`)
+}
+
 /** What fails the check, by kind: staging test data only where it is not expected. */
 export const guardFailures = (
   found: { demo: string[]; osm: string[]; staging: string[] },
   stagingExpected: boolean,
 ) => ({ demo: found.demo, staging: stagingExpected ? [] : found.staging, osm: found.osm })
+
+/** What fails the check of ADR-0012 §2: `test` where it is not expected; a shop on synthetic data in a hosted database. */
+export const publicationFailures = (
+  found: { publication: string[]; synthetic: string[] },
+  { testExpected, hosted }: { testExpected: boolean; hosted: boolean },
+) => ({
+  publication: testExpected ? [] : found.publication,
+  synthetic: hosted ? found.synthetic : [],
+})
 
 /**
  * Positions that come from an OpenStreetMap source (owner 2026-11-18, ticket 42): the map and the link previews would
@@ -122,22 +168,42 @@ if (
   }
   const db = new pg.Client({ connectionString: url })
   await db.connect()
-  const [demo, osm, staging] = await Promise.all([
+  const [demo, osm, staging, publication, synthetic] = await Promise.all([
     demoDataProblems(db),
     osmCreditProblems(db),
     stagingTestItems(db),
+    testPublications(db),
+    syntheticShops(db),
   ]).finally(() => db.end())
+  const named = (flag: string) => {
+    const at = process.argv.indexOf(flag)
+    return at > 0 ? process.argv[at + 1] : undefined
+  }
   // `--staging-test-on <host>`: the staging branch, where the test data belongs (STAGING-CONFIG §7).
-  const flag = process.argv.indexOf("--staging-test-on")
-  const expected = stagingTestExpected(url, flag > 0 ? process.argv[flag + 1] : undefined)
+  const expected = stagingTestExpected(url, named("--staging-test-on"))
   if (expected && staging.length)
     console.log(`Staging test data, expected on this host: ${staging.length} items.`)
-  const failed = guardFailures({ demo, osm, staging }, expected)
+  // `--test-on <host>`: a named non-production database, where a country may be `test` (ADR-0012 §2).
+  const failed = {
+    ...guardFailures({ demo, osm, staging }, expected),
+    ...publicationFailures(
+      { publication, synthetic },
+      { testExpected: testPublicationExpected(url, named("--test-on")), hosted: !isLocal(url) },
+    ),
+  }
   if (failed.demo.length)
     console.error(`Demo data outside demo mode (ticket 06):\n- ${failed.demo.join("\n- ")}`)
   if (failed.staging.length)
     console.error(
       `Staging test data outside the named staging host (STAGING-CONFIG §7):\n- ${failed.staging.join("\n- ")}`,
+    )
+  if (failed.publication.length)
+    console.error(
+      `A country set to test outside a local database or the host named with --test-on (ADR-0012 §2):\n- ${failed.publication.join("\n- ")}`,
+    )
+  if (failed.synthetic.length)
+    console.error(
+      `Shops on synthetic data in a hosted database (ADR-0012 §2):\n- ${failed.synthetic.join("\n- ")}`,
     )
   if (failed.osm.length)
     console.error(
@@ -145,6 +211,6 @@ if (
     )
   if (Object.values(failed).some((list) => list.length)) process.exit(1)
   console.log(
-    "No demo data, no misplaced staging test data, and no OpenStreetMap data shown without its credit.",
+    "No demo data, no misplaced staging test data, no misplaced test publication, no shop on synthetic data in a hosted database, and no OpenStreetMap data shown without its credit.",
   )
 }
