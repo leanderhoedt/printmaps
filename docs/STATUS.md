@@ -1090,3 +1090,17 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
 - Production apply: designed in GAZETTEER ("Production load": a protected GitHub environment with the owner as required
   reviewer), not built; needs the owner's approval and Neon free-tier check first.
 - Wave 0 is complete (tickets 01–04). First GitHub dry run for BE NL LU started (run 46433231788).
+
+### 2026-11-30 — First real gazetteer dry runs (GitHub, nothing written)
+
+- Statbel's land-area file answers GitHub's runners with a bot-protection page, so Belgium cannot run there.
+  Proposal in `docs/gazetteer/be.md`: the owner downloads it once on wifi and municipal totals (about 565 rows,
+  CC BY 4.0) are committed, pinned. **Awaits the owner.**
+- NL LU (run 46442404544): succeeds. 342 municipalities and 100 communes would load, about 0.9 MB, all within the
+  border tolerance. Fixed on the way: the CBS query (`WijkenEnBuurten`), ACT's columns (pinned), the NL map unit
+  (`NLX`), the naming rules (affixes, historic and colloquial names, misleading aliases, Latin-script English names).
+- Still wrong in that run, being fixed on `gazetteer-official-names`: official names (Steenwijkerland, Gulpen-Wittem,
+  Son en Breugel came out as their towns), English names of a different place (Ouderkerk aan de Amstel, Borssele,
+  Almere Stad), descriptive and affixed aliases from GeoNames, and 124 postal rows with pre-merger codes.
+- No production load: it needs the owner's separate approval, the methodology credit wording and the taxonomy-name
+  policy decision.
