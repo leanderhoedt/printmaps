@@ -1061,3 +1061,17 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
   plan's 1 GB per project. The region filter's full scan (10.3 ms at 250k, cached an hour) goes to ticket 03.
 - Production is behind `main`: migrations 0048–0050 wait for the next deliberate deployment (migrate Neon `main` first).
 - Running: geo ticket 03 (same-named places).
+
+### 2026-11-30 — Geo ticket 03 landed: same-named places
+
+- Migration 0051: `places.official_names`, `population`, `source_ref` (unique per source), `region_code`; per-country
+  postal rules on every place write (`postal_fits`, fails closed); `lookup_places` with labels (region, country),
+  population order inside the cap of 20 (search country first for postal codes), qualified names ("Paris, Texas",
+  "Portland, OR") found beyond the top 20; `place_regions()` (indexed, replaces the full scan); `country_at` owned by a
+  new NOLOGIN `geo_reader` (coverage_areas only; ADR-0007 exception note, security-review addendum: owner's sign-off
+  asked). Same-named place pages carry their label in the title; Ghent's is unchanged.
+- Reviewed correction: "9000AB" no longer finds Ghent (it now matches the write path); pinned by a test.
+- Benchmark (250k, local): name 0.89 ms p50, code beside a place 2.11 ms (two rounds), qualified name beyond the top 20
+  1.63 ms, `place_regions()` 6.1 ms vs 9.4 for the old scan; database 238.9 MB.
+- Running: geo ticket 04 (the gazetteer loader; dry run on GitHub's network; production loads only with the owner's
+  approval).
