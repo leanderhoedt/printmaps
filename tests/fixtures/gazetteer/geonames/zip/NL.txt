@@ -6,3 +6,5 @@ NL	1861	Bergen	Noord-Holland	07	Bergen (NH)	0373			52.6692	4.7042	6
 NL	5854	Bergen	Limburg	05	Bergen (L)	0893			51.6017	6.0333	6
 NL	8601	Sneek	Friesland	02	Súdwest-Fryslân	1900			53.0325	5.6589	6
 NL	3011	Rotterdam	Zuid-Holland	11	Rotterdam	0599			51.9225	4.4792	6
+NL	3871	Hoevelaken	Gelderland	03					52.175	5.4583	6
+NL	1860	Bergen	Noord-Holland	07					52.6692	4.7042	6

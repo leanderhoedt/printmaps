@@ -9,3 +9,5 @@
 80000059	90000212	post	L-4001						
 80000060	90000501	lb	Gemeng Klierf	1					
 80000061	90000501	de	Kanton Clervaux						
+80000062	2960316	fr	Luxembourg, chef-lieu de canton.						
+80000063	2960316	lb	Gemeng Lëtzebuerg						

@@ -51,6 +51,11 @@ export type CountryConfig = {
     code: string
     area: string
     unit: "km2" | "ha" | "m2"
+    /**
+     * The national statistics office's name of each municipality, and its language (CBS `Gemeentenaam_1`, ACT
+     * `COMMUNE`): the official name. GeoNames' names are then aliases only. Without it, GeoNames' names are official.
+     */
+    name?: { column: string; language: string }
     prefix?: string
   }
   /** GeoNames' postal file: the column that holds the municipality's code, and a prefix to remove (LU "L-"). */
@@ -136,6 +141,14 @@ export type CountryPlan = {
   }[]
   /** Names still holding an administrative word after the affixes were removed, for review. */
   adminWords: { ref: string; name: string }[]
+  /** Places whose GeoNames name (affixes removed) is not the national official name: the national one is used. */
+  nameDiffers: { ref: string; geonames: string; national: string }[]
+  /** GeoNames' preferred English names the rule did not take (a town found by another name): the owner decides. */
+  englishCandidates: { ref: string; name_en: string; candidate: string }[]
+  /** Aliases left out as descriptions or administrative forms ("Wilz, chef-lieu de canton.", "Gemeng Keel"). */
+  aliasesDropped: { ref: string; name: string; reason: string }[]
+  /** Postal rows whose stale code matched no municipality, joined by their place name to exactly one current town. */
+  postalMatchedByName: number
   boundary: { name: string; bbox: [number, number, number, number]; geometry: unknown } | null
 }
 
@@ -340,6 +353,17 @@ const ADMIN_WORD = new RegExp(
   "iu",
 )
 
+/**
+ * Why a name is no alias, or null: a description (a comma before a lower-case word, or a final full stop: "Wilz,
+ * chef-lieu de canton.", "Katwijk, zh"), or an administrative form ("Gemeng Keel"). "Nuenen, Gerwen en Nederwetten"
+ * stays: its comma comes before a capital.
+ */
+export function aliasRejection(name: string): string | null {
+  if (/,\s*\p{Ll}/u.test(name) || /\.\s*$/u.test(name)) return "a description, not a name"
+  if (hasAdminWord(name)) return "holds an administrative word"
+  return null
+}
+
 /** Whether a name still holds an administrative word, accents and case aside ("Município", "COMMUNES"). */
 export const hasAdminWord = (name: string) =>
   ADMIN_WORD.test(name.normalize("NFD").replace(/\p{M}/gu, ""))
@@ -447,6 +471,10 @@ export function planCountry(
     aliasesMisleading: [],
     exonyms: [],
     adminWords: [],
+    nameDiffers: [],
+    englishCandidates: [],
+    aliasesDropped: [],
+    postalMatchedByName: 0,
     boundary: null,
   }
 
@@ -542,12 +570,15 @@ export function planCountry(
   // "Den Haag" as an alternate), else the highest-ranked seat (PPLC, PPLG, PPLA, …, PPLA5). `isNamesake` says which.
   const inside = new Map<string, Feature[]>()
   const townsByName = new Map<string, Set<string>>() // a current town's folded name → the municipalities it lies in
+  const currentTowns = new Map<string, Feature[]>() // a current town's folded name → the towns of that name
   for (const f of all)
     if (f.featureClass === "P") {
       inside.set(pathOf(f), [...(inside.get(pathOf(f)) ?? []), f])
       if (CURRENT_TOWNS.has(f.featureCode))
-        for (const key of [normalize(f.name), normalize(f.ascii)])
+        for (const key of new Set([normalize(f.name), normalize(f.ascii)])) {
           townsByName.set(key, (townsByName.get(key) ?? new Set()).add(pathOf(f)))
+          currentTowns.set(key, [...(currentTowns.get(key) ?? []), f])
+        }
     }
   const seatOf = (m: Feature): { seat?: Feature; isNamesake: boolean } => {
     const candidates = [...(inside.get(pathOf(m)) ?? [])].sort(
@@ -572,9 +603,12 @@ export function planCountry(
 
   const areas = new Map<string, number>()
   const factor = { km2: 1, ha: 0.01, m2: 0.000001 }[config.landArea.unit]
-  const absent = [config.landArea.code, config.landArea.area].filter(
-    (c) => land[0] && !(c in land[0]),
-  )
+  const nationalNames = new Map<string, string>()
+  const absent = [
+    config.landArea.code,
+    config.landArea.area,
+    config.landArea.name?.column ?? "",
+  ].filter((c) => c && land[0] && !(c in land[0]))
   if (absent.length)
     plan.problems.push(
       `the land-area file has no column ${absent.map((c) => `"${c}"`).join(" or ")}; its columns: ${Object.keys(land[0]!).join(", ")}`,
@@ -585,6 +619,8 @@ export function planCountry(
     if (areas.has(key)) twice.add(key)
     if (key)
       areas.set(key, Number(String(row[config.landArea.area] ?? "").replace(",", ".")) * factor)
+    const name = config.landArea.name && String(row[config.landArea.name.column] ?? "").trim()
+    if (key && name) nationalNames.set(key, name)
   }
   // One row per municipality, or the table means something else (by land type, by year): never pick one silently.
   if (twice.size)
@@ -603,6 +639,7 @@ export function planCountry(
     postals.set(path, (postals.get(path) ?? new Set()).add(stored))
   }
   const byCode = new Map(municipalities.map((m) => [codeOf(m), pathOf(m)]))
+  const byPath = new Set(byCode.values())
   if (config.postal) {
     const joined = COLUMN[config.postal.column]
     const unmatched = new Map<string, { value: string; rows: number; examples: string[] }>()
@@ -611,6 +648,16 @@ export function planCountry(
       const path = byCode.get(r[joined] ?? "")
       if (path) {
         addPostal(path, r[1]!)
+        continue
+      }
+      // A stale code (a merged municipality's, or none): the row's place name, if it is exactly one current town of
+      // the extract, gives that town's municipality (Hellevoetsluis, Hobscheid). Several or none: listed, never a guess.
+      const towns = currentTowns.get(normalize(r[2] ?? "")) ?? []
+      const byName =
+        towns.length === 1 && byPath.has(pathOf(towns[0]!)) ? pathOf(towns[0]!) : undefined
+      if (byName) {
+        plan.postalMatchedByName++
+        addPostal(byName, r[1]!)
         continue
       }
       plan.postalUnmatched++
@@ -649,15 +696,22 @@ export function planCountry(
       config.languages.byCode?.[codeOf(m)] ??
       config.languages.byRegion?.[m.admin[0]] ??
       config.languages.default
-    // Official names: the municipality's own names, else its same-named town's, else (the first language) GeoNames'.
+    // Official names: the national statistics office's name (decision 2026-11-30); without a name column, the
+    // municipality's own GeoNames names, else its same-named town's, else (the first language) GeoNames' own.
     const official: Record<string, string> = {}
-    languages.forEach((lang, i) => {
-      const name =
-        pickFrom(municipalityNames, lang) ??
-        pickFrom(townNames, lang) ??
-        (i === 0 ? m.name : undefined)
-      if (name) official[lang] = name
-    })
+    const national = nationalNames.get(`${config.landArea.prefix ?? ""}${codeOf(m)}`)
+    if (national && config.landArea.name) {
+      official[config.landArea.name.language] = national
+      if (normalize(national) !== normalize(m.name))
+        plan.nameDiffers.push({ ref: m.id, geonames: m.name, national })
+    } else
+      languages.forEach((lang, i) => {
+        const name =
+          pickFrom(municipalityNames, lang) ??
+          pickFrom(townNames, lang) ??
+          (i === 0 ? m.name : undefined)
+        if (name) official[lang] = name
+      })
     const leave = (reason: string) => plan.leftOut.push({ ref: m.id, name: m.name, reason })
     if (!Object.keys(official).length) {
       leave("no official language is configured for its region, so it has no official name")
@@ -686,15 +740,23 @@ export function planCountry(
     // Municipality", GeoNames' "Hoogland Municipality" on Nijkerk), never non-Latin. The manifest's nameEn records the
     // owner's decision; every exonym is listed for review.
     const officialNames = Object.values(official)
-    const local = official[languages[0]!] ?? officialNames[0]!
-    const english = namesIn(townNames, "en").filter((n) => isLatin(n.name))
-    const townEnglish =
-      english.find((n) => n.preferred)?.name ??
-      english.find((n) => !n.short && strip(n.name) === n.name.trim() && !hasAdminWord(n.name))
-        ?.name
+    const local = official[config.landArea.name?.language ?? languages[0]!] ?? officialNames[0]!
+    // GeoNames' preferred English name of the town whose main or ASCII name is exactly the official name (Gent →
+    // Ghent); never one found through an alternate name (The Hague for "'s-Gravenhage": listed for the owner).
+    const preferredEnglish = (town?: Feature) =>
+      town &&
+      namesIn(alternates.get(town.id) ?? [], "en").find((n) => n.preferred && isLatin(n.name))?.name
+    const exactTown = (inside.get(path) ?? [])
+      .filter((p) => [p.name, p.ascii].some((n) => normalize(n) === normalize(local)))
+      .sort((a, b) => b.population - a.population)[0]
+    const townEnglish = preferredEnglish(exactTown)
     const decided = config.nameEn?.[m.id]?.trim()
     const fallback = nameIn("latin", local, m.ascii)
+    // The owner's decision first (it may reject GeoNames' "Flushing"), then GeoNames', then the local name.
     const nameEn = decided || townEnglish || fallback
+    const candidate = isNamesake ? preferredEnglish(seat) : undefined
+    if (!decided && candidate && normalize(candidate) !== normalize(nameEn))
+      plan.englishCandidates.push({ ref: m.id, name_en: nameEn, candidate })
     if (!isLatin(nameEn)) {
       leave(
         "no English name in Latin script (no town's English name, no Latin official name, no ASCII name)",
@@ -721,6 +783,7 @@ export function planCountry(
     const seatNames = seat ? (alternates.get(seat.id) ?? []) : []
     for (const name of [
       m.ascii,
+      m.name,
       ...(seat ? [seat.name, seat.ascii] : []),
       ...[...municipalityNames, ...seatNames]
         .filter((n) => searchLanguages.has(n.lang))
@@ -729,6 +792,11 @@ export function planCountry(
       const key = normalize(name)
       if (!key || keys.has(key)) continue
       keys.add(key)
+      const rejected = aliasRejection(name)
+      if (rejected) {
+        plan.aliasesDropped.push({ ref: m.id, name, reason: rejected })
+        continue
+      }
       // Not misleading: a name of a populated place in another municipality, and of none in this one, is left out.
       const towns = townsByName.get(key)
       if (towns && !towns.has(path)) {

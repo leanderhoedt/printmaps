@@ -25,7 +25,12 @@ Lëtzebuerg", "Kanton Wiltz", "Canton de Wiltz"). Since the naming rules of 2026
 the communes' own names (class A, any language), so these become "Clervaux", "Ettelbruck", "Wolz", "Ulflingen" and
 "Wiltz" (dropped where they repeat a name). Luxembourg opts in to "Stad"/"Stadt" before a capital (`cityPrefixes`),
 so a commune's "Stad Lëtzebuerg" becomes "Lëtzebuerg"; a town's (class P) names are never changed, so the same words
-on a town stay as an alias. **Postal rows matched to no commune:** 104 in that run; the next report lists them by the code in the
-joined column (`admin code2`), with examples, to tell old codes of merged communes (Habscht, Helperknapp,
-Rosport-Mompach, Groussbus-Wal, …) from a mapping error.
+on a town are dropped as aliases, never rewritten. **Official names (decision of 2026-11-30):** ACT's `COMMUNE` (French
+forms, "Habscht" and "Helperknapp" as written there) is the official name; GeoNames' German and Luxembourgish names
+are aliases ("Luxemburg", "Lëtzebuerg"). Aliases that are descriptions ("Wilz, chef-lieu de canton.", "Wormeldange,
+sur la Moselle.") or administrative forms ("Gemeng Keel") are dropped and counted. **Postal rows matched to no
+commune:** run 46442404544 showed rows of Hobscheid, Rosport, Brouch, Born, Greisch, Ansembourg, Buschrodt, Bous and
+Ersange carrying their pre-merger commune codes (Habscht, Rosport-Mompach, Helperknapp, Groussbus-Wal,
+Bous-Waldbredimus); they are now joined by their place name where it is exactly one current town; the rest stay
+listed.
 

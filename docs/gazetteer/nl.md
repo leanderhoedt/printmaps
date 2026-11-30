@@ -21,11 +21,18 @@ fetched every file and refused only NL's polygon code (Boundary, below). Manifes
 | **Known limitations** | Places are municipalities: a village inside a merged municipality is found only through the seat's alias or not at all. Two Bergens (North Holland, Limburg) are named by their municipalities' own names (fixture: "Bergen (NH.)", `bergen-nh`, and "Bergen (L)", `bergen-l`; the real outcome is unverified until the next dry run), and both keep "Bergen" as an alias, so a search for "Bergen" offers both. Natural Earth's NL polygon is generalised like Belgium's. |
 | **Required attribution** | GeoNames (link, CC BY 4.0, changed); "Bron: CBS" / "Source: CBS" with the CC BY 4.0 link and the change (land areas selected); Natural Earth credited anyway. |
 
-**English names to review (owner):** the next dry run lists each place whose English name is not its local name
-(the town's English name, such as "The Hague" for Den Haag). Run 46436922999 showed, under the old rules, "Flushing"
-(Vlissingen) and "Northeast Friesland" (Noardeast-Fryslân). Under the new rules Noardeast-Fryslân keeps its own name
-(its English one is municipality-level); Flushing stays if GeoNames gives the town of Vlissingen that English name,
-unless the owner records "Vlissingen" in the manifest's `nameEn` (by GeoNames id). **Postal rows matched to no municipality:** 20 in run 46436922999; the next
-report lists them by the code in the joined column (`admin code2`), with examples, to tell stale codes of merged
-municipalities from a mapping error.
+**Official names (decision of 2026-11-30):** from CBS's `Gemeentenaam_1` ("De naam van de bestuurlijke gemeente.
+Deze naam volgt de officiële schrijfwijze", `DataProperties`, read 2026-11-30; padded with spaces like the codes),
+added to the manifest's `$select`. Verified with two small requests: GM0518 is "'s-Gravenhage", GM0893 "Bergen (L.)".
+GeoNames' names are aliases only, so run 46442404544's `steenwijk`, `gulpen` and `son` become Steenwijkerland,
+Gulpen-Wittem and Son en Breugel; the outcome is checked by the next dry run. CBS gives one official name: Frisian
+names it uses officially (Súdwest-Fryslân, Noardeast-Fryslân) are stored as the Dutch name.
+
+**English names to review (owner):** only GeoNames' preferred English name of the town of exactly the official name
+counts, so Ouder-Amstel, Borsele, Almere and Bergen (L.) keep their names (run 46442404544 gave them a village's or
+district's). "The Hague" is a town found by its Dutch alternate, not by "'s-Gravenhage": the report lists it, and the
+slug is `s-gravenhage` until the owner records a decision in the manifest's `nameEn`. "Flushing" stays only if
+GeoNames prefers it for the town Vlissingen; the owner can reject it there too. **Postal rows matched to no
+municipality:** run 46442404544 showed 20 rows of Hellevoetsluis without admin2 (merged into Voorne aan Zee in 2023);
+they are now joined by their place name to the one current town of that name.
 

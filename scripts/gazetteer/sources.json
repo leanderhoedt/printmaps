@@ -116,7 +116,7 @@
       "files": [
         {
           "path": "cbs/86165NED-land.json",
-          "url": "https://opendata.cbs.nl/ODataApi/OData/86165NED/TypedDataSet?%24filter=startswith(WijkenEnBuurten%2C%27GM%27)&%24select=WijkenEnBuurten%2COppervlakteLand_116",
+          "url": "https://opendata.cbs.nl/ODataApi/OData/86165NED/TypedDataSet?%24filter=startswith(WijkenEnBuurten%2C%27GM%27)&%24select=WijkenEnBuurten%2CGemeentenaam_1%2COppervlakteLand_116",
           "checksum": null
         }
       ]
@@ -223,7 +223,11 @@
         "code": "WijkenEnBuurten",
         "area": "OppervlakteLand_116",
         "unit": "ha",
-        "prefix": "GM"
+        "prefix": "GM",
+        "name": {
+          "column": "Gemeentenaam_1",
+          "language": "nl"
+        }
       }
     },
     "LU": {
@@ -251,7 +255,11 @@
         "delimiter": ",",
         "code": "CODE_LAU2",
         "area": "SURFACE_GEOMETRIQUE_COMMUNE_[m2]",
-        "unit": "m2"
+        "unit": "m2",
+        "name": {
+          "column": "COMMUNE",
+          "language": "fr"
+        }
       }
     }
   }

@@ -14,7 +14,7 @@
 80000014	2791537	nl	Mechelen	1					
 80000015	2791537	fr	Malines	1					
 80000016	2791537	de	Mecheln						
-80000017	2791537	en	Mechelen						
+80000017	2791537	en	Mechelen	1					
 80000018	2790471	fr	Mons	1					
 80000019	2790471	nl	Bergen	1					
 80000020	2790471	de	Bergen						

@@ -116,8 +116,9 @@ describe("a dry run", () => {
     expect(be.aliasesAdded).toContainEqual({ place: "mons", names: ["Bergen"] })
     expect(report.countries.NL!.polygon).toBe("inserted")
     // Named by the municipality's official name (CBS's "Bergen (L.)"), so the two Bergens differ in name and URL.
-    expect(report.countries.NL!.insert).toContain("bergen-l (Bergen (L))")
-    expect(report.countries.NL!.insert).toContain("the-hague (The Hague)")
+    expect(report.countries.NL!.insert).toContain("bergen-l (Bergen (L.))")
+    // CBS's official name; GeoNames' "The Hague" is found only through an alternate name, so the owner decides.
+    expect(report.countries.NL!.insert).toContain("s-gravenhage ('s-Gravenhage)")
     expect(report.countries.LU!.plan.postalRefused).toEqual([
       { code: "L-999", reason: "does not fit LU's rule" },
     ])
@@ -193,7 +194,7 @@ describe("apply", () => {
       source_ref: "2960317",
       name_en: "Luxembourg",
       name_nl: null,
-      official_names: { lb: "Lëtzebuerg" },
+      official_names: {}, // ACT's COMMUNE is the official name; Lëtzebuerg and Luxemburg are aliases
       region: "Luxembourg",
       region_code: "LU",
       province: null,

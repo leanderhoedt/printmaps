@@ -14,3 +14,4 @@
 90000518	Gemeente Den Haag	Gemeente Den Haag		52.07667	4.29861	A	ADM2	NL		11	0518			0			Europe/Amsterdam	2026-11-29
 2747373	The Hague	The Hague	Den Haag,La Haye,'s-Gravenhage	52.07667	4.29861	P	PPLG	NL		11	0518			474292			Europe/Amsterdam	2026-11-29
 90000519	Leidschenveen	Leidschenveen		52.06806	4.40028	P	PPLA3	NL		11	0518			20000			Europe/Amsterdam	2026-11-29
+2753987	Hoevelaken	Hoevelaken		52.175	5.45833	P	PPL	NL		03	0267			9000			Europe/Amsterdam	2026-11-29

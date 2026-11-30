@@ -19,7 +19,7 @@
           "path": "geonames/alternatenames/BE.txt",
           "url": "https://download.geonames.org/export/dump/alternatenames/BE.zip",
           "member": "BE.txt",
-          "checksum": "sha256:7f527a87f33a83145d8f3cc1cc4c1911c1a3bd2978912182b1f8fe42d4d1c637"
+          "checksum": "sha256:c88695b50c2d6d9898abd8de0242c6075695f66dcc29d47003c9b505f30bd6a0"
         },
         {
           "path": "geonames/zip/BE.txt",
@@ -31,7 +31,7 @@
           "path": "geonames/NL.txt",
           "url": "https://download.geonames.org/export/dump/NL.zip",
           "member": "NL.txt",
-          "checksum": "sha256:2795f014b1bea7300cd8f3b46d128ddc3195df31658ca953e4a8aef9fe43e2a8"
+          "checksum": "sha256:a8b844a669bd92ba1f67c7428a0c89b2f415d1523671494323e6d87064b8b070"
         },
         {
           "path": "geonames/alternatenames/NL.txt",
@@ -43,7 +43,7 @@
           "path": "geonames/zip/NL.txt",
           "url": "https://download.geonames.org/export/zip/NL.zip",
           "member": "NL.txt",
-          "checksum": "sha256:dbb9071cc21d3c9beac88c05869ebce4e30f89830a1820ed0e536a717b0f77fc"
+          "checksum": "sha256:b213764828d39367cc7c9aeba23f517d457f22c16030b817376e7f52a1a94ebb"
         },
         {
           "path": "geonames/LU.txt",
@@ -55,7 +55,7 @@
           "path": "geonames/alternatenames/LU.txt",
           "url": "https://download.geonames.org/export/dump/alternatenames/LU.zip",
           "member": "LU.txt",
-          "checksum": "sha256:465e49f863c6cd8c9ada6719a5aeccc1b5d359c267a1202f9c5e640ed5617a71"
+          "checksum": "sha256:f07ee22d946d5875a86fa3b6d6628208d35cc047b3efc61dd3da8ae2d69ce8b0"
         },
         {
           "path": "geonames/zip/LU.txt",
@@ -116,7 +116,7 @@
         {
           "path": "landarea/nl-cbs-86165NED.json",
           "url": "https://opendata.cbs.nl/ODataApi/OData/86165NED/TypedDataSet",
-          "checksum": "sha256:2f583a8b2d0491fa14fa7d6298d5a3859be8a5e8079a34c90b4f89c5c04e67ac"
+          "checksum": "sha256:c7740f7b5656dba4e711b4497143da8fe8be4f2f295f084bea4f470bcb339e2b"
         }
       ]
     },
@@ -257,7 +257,11 @@
         "code": "WijkenEnBuurten",
         "area": "OppervlakteLand_116",
         "unit": "ha",
-        "prefix": "GM"
+        "prefix": "GM",
+        "name": {
+          "column": "Gemeentenaam_1",
+          "language": "nl"
+        }
       }
     },
     "LU": {
@@ -292,7 +296,11 @@
         "delimiter": ",",
         "code": "CODE_LAU2",
         "area": "SURFACE_GEOMETRIQUE_COMMUNE_[m2]",
-        "unit": "m2"
+        "unit": "m2",
+        "name": {
+          "column": "COMMUNE",
+          "language": "fr"
+        }
       }
     }
   }

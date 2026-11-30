@@ -164,26 +164,34 @@ a unit test keeps its country rules equal to production's.
     Delden" and "Stad aan 't Haringvliet" stay. A name of the place that still holds an administrative word (the same
     list, plus municipio, comune, county, district; compared without accents, so "Município" counts) is listed in the
     report for review.
-  - **Official names** are the municipality's own, only in its official languages (nl, fr, de in their columns, any
-    other in `official_names`): its GeoNames alternate names, preferred first and short names last; else those of its
-    town (the populated place of its name inside it); else GeoNames' own name for the first official language. Never
-    the seat's name when the seat is another town (Sneek is not Súdwest-Fryslân's name), never a historic or
-    colloquial name (GeoNames' isHistoric, isColloquial). `municipality` joins the official names.
-  - **`name_en`** (FR-039, FR-054.1: the established English exonym) is the English name of the town of the
-    municipality's name: its preferred one first, else one that is not historic, colloquial, short or affixed (Ghent,
-    The Hague, Mechelen). Else the local official name if it is in Latin script, else GeoNames' ASCII name: never a
-    Greek or Cyrillic English name. A municipality-level English name is never used ("X Municipality", and GeoNames'
-    "Hoogland Municipality" on Gemeente Nijkerk; Hoogland is a village of Amersfoort). The report lists every English
-    name that differs from the local name, the ASCII fallback included (Θεσσαλονίκη → Thessaloniki); the owner's
-    decisions are recorded per country in the manifest's `nameEn` (by GeoNames id: the manifest check refuses a key
-    that is not an id or a name that is not Latin script, and the plan refuses an id that is no municipality of the
-    extract), and the report keeps listing those too, as decided. A slug's words are the English name, or GeoNames'
-    ASCII name where accents aside it has letters ASCII cannot spell (Łódź → `lodz`; `nameIn`, the one fallback).
+  - **Official names** (decision of 2026-11-30) come from the national statistics table already joined by code
+    for the land area, when the manifest names its name column and language (`landArea.name`: CBS `Gemeentenaam_1`,
+    "the official spelling", Dutch; ACT `COMMUNE`, French): one official name, and GeoNames' names become aliases
+    only. That gives Steenwijkerland, Gulpen-Wittem and Son en Breugel where GeoNames' names led to their seats, and
+    CBS's "Bergen (L.)" and "'s-Gravenhage". The report lists every place whose GeoNames name (affixes removed)
+    differs from the national one. Without a name column (Belgium until Statbel's names are wired): the
+    municipality's own GeoNames names in its official languages (nl, fr, de in their columns, any other in
+    `official_names`), preferred first and short names last; else those of its town (the populated place of its name
+    inside it); else GeoNames' own name for the first official language; never the seat's name when the seat is
+    another town, never a historic or colloquial name. `municipality` joins the official names.
+  - **`name_en`** (FR-039, FR-054.1: the established English exonym), in this order: the owner's decision in the
+    manifest's `nameEn` (by GeoNames id; it can reject an archaic "Flushing"); else GeoNames' *preferred* English name
+    of the town whose main or ASCII name is exactly the official name (Gent → Ghent), never one found through an
+    alternate name and never a plain, historic, short or affixed one; else the local official name if it is in Latin
+    script, else GeoNames' ASCII name: never Greek or Cyrillic. So Ouder-Amstel, Borsele, Almere and Bergen (L.) keep
+    their names, not a village's or a district's. A preferred English name of a town found only by another name (The
+    Hague for CBS's "'s-Gravenhage") is not taken: the report lists it, and the owner decides through `nameEn` (no
+    name is hard-coded). The report lists every English name that differs from the local name, the ASCII fallback
+    included (Θεσσαλονίκη → Thessaloniki), and every decision. The manifest check refuses a `nameEn` key that is not
+    an id or a name that is not Latin script, and the plan an id that is no municipality of the extract. A slug's
+    words are the English name, or GeoNames' ASCII name where accents aside it has letters ASCII cannot spell (Łódź
+    → `lodz`; `nameIn`, the one fallback).
   - **The town of the municipality's name** is found inside its admin path by its main or ASCII name first, then by
     an alternate name that is neither historic nor colloquial (GeoNames names The Hague's town "The Hague", with "Den
     Haag" as its Dutch name), before any seat code; so a larger town whose historic name was the municipality's never
     takes the real town's place. Seat codes rank PPLC, PPLG (seat of government), PPLA … PPLA5.
-  - **Aliases** are the ASCII name, the seat's name and every alternate name in an official language or English,
+  - **Aliases** are GeoNames' name and ASCII name of the municipality, the seat's name and every alternate name in an
+    official language or English,
     Dutch, French or German, historic and colloquial ones included ("Den Bosch", "'s-Gravenhage", "Bois-le-Duc"),
     without GeoNames' codes and links (`post`, `link`, `wkdt`, `unlc` …), each kept once by its search key
     (`normalize`, the same folding as `place_key`). An alias that is the name of a current town (PPL, PPLA…PPLA5, PPLC,
@@ -191,18 +199,23 @@ a unit test keeps its country rules equal to production's.
     one, is left out and listed (it would send a search to the wrong municipality: "Hoogland" on Nijkerk). **Known
     limit:** that filter compares current towns' main and ASCII names only, so a historic or colloquial alias that
     equals an *alternate* name of a town in another municipality is not caught; the report's alias lists are reviewed
-    for such cases. So the ASCII
+    for such cases. An alias that is a description (a comma before a lower-case word, or a final full stop: "Wilz,
+    chef-lieu de canton.", "Katwijk, zh") or still holds an administrative word (a town's "Gemeng Keel") is dropped,
+    counted and shown with examples ("Nuenen, Gerwen en Nederwetten" stays: its comma comes before a capital). So the
+    ASCII
     name is an alias exactly where folding keeps a letter apart: "Lodz" finds Łódź. The difference from shop names,
     stated (ticket 07 owns making them one rule): shop names fold by `fold_text` (migration 0022: `unaccent`, then only
     a–z and digits), so "Łódź" is "lodz" there and Greek or Cyrillic letters vanish; place names keep their letters.
     For Benelux names the two agree.
 - **Region** is the admin1 division's English name (Belgium's mapped to its existing region names, so its filter ids
   stay), `region_code` GeoNames' admin1 code. **Province** comes from the explicit admin2 table (Belgium only).
-- **Postal codes** come from GeoNames' postal file, joined by the municipality's code in the configured column (never by
-  name), and from GeoNames' own `post` names of the municipality and its seat; each is stored as the country's rule
-  reads it (`storedPostal`, the same rule as `postal_fits`; LU's `L-` prefix removed); a code the rule refuses is
-  listed. A postal row whose code names no municipality of the extract is counted, never joined by name, and the
-  report lists the unmatched rows by the value of the joined column, the 15 largest groups with 3 examples each
+- **Postal codes** come from GeoNames' postal file, joined by the municipality's code in the configured column, and
+  from GeoNames' own `post` names of the municipality and its seat; each is stored as the country's rule reads it
+  (`storedPostal`, the same rule as `postal_fits`; LU's `L-` prefix removed); a code the rule refuses is listed. A row
+  whose code names no municipality of the extract (a stale code of a merged municipality: Hellevoetsluis has none,
+  Hobscheid carries its old commune's) is joined by its place name only when that name is exactly one current town
+  (PPL, PPLA…PPLA5, PPLC, PPLG) of the extract, to that town's municipality, and counted; with none or several (two
+  Bergens) it stays unmatched. The report lists the unmatched rows by the value of the joined column, the 15 largest groups with 3 examples each
   (each with the row's place and its admin1, admin2 and admin3 codes) and how many groups it leaves out, so a mapping
   error shows.
 - **Land area** comes from the official table by the municipality's statistical code (its GeoNames admin code with the

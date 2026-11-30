@@ -43,9 +43,11 @@ the file's sha256 and the credit "Source: Statbel, CC BY 4.0; changed: municipal
 Statbel entry then points at that file at a fixed commit and pins its checksum. CC BY 4.0 allows the redistribution
 with that credit. The same download settles the SQLite schema (the manifest's query is a guess). Waiting for the go.
 
-**Names:** the naming rules of 2026-11-30 (docs/GAZETTEER.md "How a place is made") apply as for the Netherlands:
-affixes removed from the municipality's names, the English name the town's English name (else the local official
-name), no alias naming a current town of another municipality. English exonyms are expected for Ghent (Gent),
+**Names:** Statbel's file is not wired yet, so Belgium has no national name column: its official names stay
+GeoNames' (docs/GAZETTEER.md "How a place is made"); Statbel's name columns (Dutch, French, German) are to be declared
+when its source is settled. Otherwise the naming rules of 2026-11-30 apply as for the Netherlands:
+affixes removed from the municipality's names, the English name GeoNames' preferred English name of the town of
+exactly the official name (else the local official name), no alias naming a current town of another municipality. English exonyms are expected for Ghent (Gent),
 Antwerp (Antwerpen), Bruges (Brugge) and Brussels (Bruxelles / Brussel), but **unverified**: they depend on GeoNames'
 English names of those towns, and Belgium has not been dry-run yet (the land-area source blocks it). The report lists
 each, and the manifest's `nameEn` records the owner's decisions.

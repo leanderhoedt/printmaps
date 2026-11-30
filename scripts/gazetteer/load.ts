@@ -46,6 +46,7 @@ const TOLERANCE_M = 2000 // shop_place_check's border tolerance (migration 0049,
 // Baarle-Hertog, 3.5 km) are a few km. Such a place loads only when the manifest acknowledges it (owner §4: never
 // silently permitted; docs/GAZETTEER.md "Border tolerance review").
 const LIMIT_M = 25_000
+const ALIAS_EXAMPLES = 10 // dropped aliases the Markdown report shows; report.json holds them all
 const BYTES_PER_KEY = 208 // place_names, measured by ticket 02 (docs/review/evidence/geo-02-place-lookup)
 
 type Client = pg.Client | pg.PoolClient
@@ -906,7 +907,7 @@ export function renderReport(r: LoadReport): string {
         (n) =>
           `  - more than 25 km outside: ${n.name} (${n.ref}), ${n.metres} m; ${n.acknowledged ? "acknowledged in the manifest (beyondBorder)" : "needs a decision in the manifest's beyondBorder (apply refuses)"}`,
       ),
-      `- Postal codes: ${c.postalCodes} distinct codes by key; ${c.withoutPostal} places without one; ${p.postalUnmatched} postal rows matched no municipality; ${p.postalRefused.length} refused by ${code}'s rule; ${c.postalDropped.length} places with codes the source dropped (kept).`,
+      `- Postal codes: ${c.postalCodes} distinct codes by key; ${c.withoutPostal} places without one; ${p.postalMatchedByName} rows with a stale code joined by their place name to exactly one current town; ${p.postalUnmatched} postal rows matched no municipality; ${p.postalRefused.length} refused by ${code}'s rule; ${c.postalDropped.length} places with codes the source dropped (kept).`,
       ...p.postalRefused.map((x) => `  - refused: ${x.code} (${x.reason})`),
       ...p.postalUnmatchedBy.map(
         (u) =>
@@ -919,6 +920,22 @@ export function renderReport(r: LoadReport): string {
         (x) => `  - dropped by the source, kept for review: ${x.place}: ${x.codes.join(", ")}`,
       ),
       `- Names: ${c.aliasesAdded.reduce((n, a) => n + a.names.length, 0)} aliases added; ${p.aliasCollisions.length} aliases left out as taxonomy collisions; ${p.aliasesMisleading.length} left out as names of a town in another municipality; ${taxonomy.length} places left out by the taxonomy policy (FR-054.4); ${c.sameLabel.length} labels shared by several places; ${p.exonyms.length} English names that are not the local name (review); ${p.adminWords.length} names that still hold an administrative word (review).`,
+      `- Official names: ${p.nameDiffers.length} differ from GeoNames' name (the national statistics name is used); ${p.englishCandidates.length} GeoNames English names not taken (owner decides with nameEn); ${p.aliasesDropped.length} aliases dropped as descriptions or administrative forms.`,
+      ...p.nameDiffers.map(
+        (x) => `  - official name ${x.national} (${x.ref}), GeoNames ${x.geonames} (an alias)`,
+      ),
+      ...p.englishCandidates.map(
+        (x) =>
+          `  - English name ${x.name_en} (${x.ref}); GeoNames prefers "${x.candidate}" for a town found by another name`,
+      ),
+      ...p.aliasesDropped
+        .slice(0, ALIAS_EXAMPLES)
+        .map((x) => `  - alias dropped: "${x.name}" (${x.ref}), ${x.reason}`),
+      ...(p.aliasesDropped.length > ALIAS_EXAMPLES
+        ? [
+            `  - and ${p.aliasesDropped.length - ALIAS_EXAMPLES} more aliases dropped (report.json lists them all)`,
+          ]
+        : []),
       ...p.exonyms.map(
         (x) =>
           `  - English name: ${x.name_en} (${x.ref}), locally ${x.local}; ${x.by === "manifest" ? `decided in the manifest (GeoNames: ${x.geonames ?? "none"})` : x.by === "ascii" ? "GeoNames' ASCII name, as the local name is not in Latin script, for review" : "GeoNames' English name of the town, for review"}`,
