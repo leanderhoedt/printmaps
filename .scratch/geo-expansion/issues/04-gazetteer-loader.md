@@ -1,7 +1,7 @@
 # 04: A reviewed gazetteer load, credited
 
 **Wave:** 0 · International foundation · **Size:** L
-**Status:** ready-for-agent
+**Status:** in-progress (lane `geo-04-gazetteer-loader`, not landed; the GitHub dry run waits for the workflow on `main`)
 **Blocked by:** 01 (Country rules), 03 (Same-named places)
 **Sources:** ADR-0012 §3, §4, §5, §13 · D-084 §3, §4, §5 ("Loader requirements"), §15 · FR-054.1, FR-054.5 · D-009 ·
 docs/GAZETTEER.md "Update procedure" · docs/05 "Listing source" · `scripts/data-guard.ts` · `.github/workflows/tiles.yml`
@@ -35,41 +35,41 @@ changes); roll it back.
 - The land-area source per country is verified before its load (ADR-0012 "Still open").
 
 ## Acceptance criteria
-- [ ] Source versions and checksums are pinned; a changed checksum fails the run.
-- [ ] A load needs the country's `countries` row first (`places.country` and `coverage_areas.country` reference it,
+- [x] Source versions and checksums are pinned; a changed checksum fails the run.
+- [x] A load needs the country's `countries` row first (`places.country` and `coverage_areas.country` reference it,
       migration 0049): the dry run refuses a country without one. The rows come from each country's wave ticket (05,
       11 and on), never from the loader, and are created `closed`.
-- [ ] The dry run lists per country: places, postal codes by key, the polygon (exactly one per code), places left out
+- [x] The dry run lists per country: places, postal codes by key, the polygon (exactly one per code), places left out
       with their reason, alias collisions with the taxonomy, and the expected database and index growth.
-- [ ] A load is one transaction: a failing GAZETTEER step 4 check commits nothing (test with a broken fixture row).
-- [ ] A second identical load changes nothing; a renamed place keeps its slug, URL and shops.
-- [ ] No load deletes or reassigns a place a shop references (test).
-- [ ] The rollback restores the previous state of a fixture load (test).
-- [ ] `pnpm data:guard` fails for a place source without licence or attribution (test).
-- [ ] pgTAP: the loader role can do what the boundary says and nothing else.
-- [ ] `docs/gazetteer/<cc>.md` holds, for each fixture country: source and licence; version and checksum; entity type;
+- [x] A load is one transaction: a failing GAZETTEER step 4 check commits nothing (test with a broken fixture row).
+- [x] A second identical load changes nothing; a renamed place keeps its slug, URL and shops.
+- [x] No load deletes or reassigns a place a shop references (test).
+- [x] The rollback restores the previous state of a fixture load (test).
+- [x] `pnpm data:guard` fails for a place source without licence or attribution (test).
+- [x] pgTAP: the loader role can do what the boundary says and nothing else.
+- [x] `docs/gazetteer/<cc>.md` holds, for each fixture country: source and licence; version and checksum; entity type;
       administrative hierarchy; place coverage and missing entries; postal-code coverage; reference-point provenance;
       land-area provenance; known limitations and required attribution.
 - [ ] The workflow's logs and artifacts contain no credential (checked in the run, linked under `## Comments`).
 - [ ] The dry run measures the 2 km border tolerance (`shop_place_check`, docs/GAZETTEER.md "Border tolerance review")
       on the Americas' borders at 1:10m: US–CA, US–MX and Alaska (each place's reference point inside, within the
       tolerance or beyond it, per country), and the review is updated if correct places fall outside.
-- [ ] Commonly searched names load as aliases (owner §5 "official and commonly searched alternative place names"):
+- [x] Commonly searched names load as aliases (owner §5 "official and commonly searched alternative place names"):
       GeoNames' ASCII name and its alternate names (the search-relevant ones, by language and flags) go into
       `aliases` or ticket 03's `official_names`, so "Lodz" finds Łódź and "Thessaloniki" finds Θεσσαλονίκη (search
       folding keeps letters: `place_key`, ticket 02); the dry run reports the added names and their collisions. Place
       and shop-name folding stay consistent with ticket 07 (one rule for both, or the difference stated).
-- [ ] The loader role writes `places` with no right on `place_names` (its triggers run as `place_indexer`, migration
+- [x] The loader role writes `places` with no right on `place_names` (its triggers run as `place_indexer`, migration
       0050) and its load report includes `place_names` growth (ticket 02 measured about 208 bytes per key).
-- [ ] Ticket 03's columns (migration 0051) are filled: `source_ref` (GeoNames' id; a reload upserts by
+- [x] Ticket 03's columns (migration 0051) are filled: `source_ref` (GeoNames' id; a reload upserts by
       `(source_id, source_ref)` and never writes `slug`), `population`, `official_names`, `region` (admin1's English
       name; Belgium's region names stay exactly as they are, or its filter ids change) and `region_code` (GeoNames'
       admin1 code, so "Portland, OR" finds Portland, Oregon). New slugs come from `newPlaceSlug` (`lib/places.ts`),
       checked against the database's slugs and those given earlier in the same load.
-- [ ] The dry run reports same-named places that share a label within one country and region (two Springfields in one
+- [x] The dry run reports same-named places that share a label within one country and region (two Springfields in one
       state: one label, one qualified name, one place page title; ticket 03's known limit, docs/GAZETTEER.md), with a
       count per country, so a further qualifier (the province) can be decided before the load.
-- [ ] Postal codes are stored as their country's rule reads them (upper case, no spaces, the `postal_key` part): the
+- [x] Postal codes are stored as their country's rule reads them (upper case, no spaces, the `postal_key` part): the
       trigger `places_postal_codes_rule` refuses any other as the loader's role writes (so the role reads `countries`, with
       an RLS policy, and executes `postal_fits`; a country row it cannot see refuses the place),
       and the dry run reports the codes it would refuse, per country, before the load.
@@ -87,3 +87,78 @@ changes); roll it back.
 
 - **2026-11-29:** updated for D-084 §3–§5 (sources with validation, per-country documentation, loader requirements, the
   loader role, separate approval of production loads); `ready-for-agent` by the owner's §5.
+- **2026-11-30, implementation (lane `geo-04-gazetteer-loader`, not landed).** What was built, and the evidence per
+  criterion. Two criteria stay open (workflow run, Americas border measurement); see "Open" below.
+  - **Loader:** `scripts/gazetteer/plan.ts` (pure: manifest checks, checksums, GeoNames, Natural Earth and land-area
+    parsing, the plan per country, slugs), `scripts/gazetteer/load.ts` (`pnpm gazetteer files | dry-run | apply |
+    rollback`: one transaction, rolled back for a dry run; the report; `rollback.json`), manifest
+    `scripts/gazetteer/sources.json`. Procedure: docs/GAZETTEER.md "Update procedure: the gazetteer loader".
+  - **Role (migration 0052):** `gazetteer_loader`, login without a password (set by `pnpm db:env` locally, by `pnpm
+    db:passwords` for an approved hosted load, `DATABASE_URL_LOADER`). It reads every place, inserts and updates places
+    of its own sources (marked `acquisition_method = 'gazetteer loader'`) but never id, slug, country or source_ref,
+    adds a polygon for a country without one, inserts and deletes its own sources rows, deletes a place or polygon it
+    loaded (rollback; the foreign keys keep referenced ones), reads `countries`, executes `postal_fits`; nothing on
+    `place_names`, shops or any other table; owns nothing. pgTAP: `db/tests/gazetteer_loader.test.sql` (17) and the
+    allowlists in `db/tests/public_access.test.sql`. The loader refuses any other role (integration test).
+  - **Checksums:** `sha256:` or `git-blob-sha1:` (Natural Earth 5.1.2 pinned by GitHub's tree API, metadata only, no
+    download); a changed checksum fails the run, a dry run reports an unpinned file's sha256, apply refuses until every
+    file is pinned (`tests/unit/gazetteer-plan.test.ts` "checksums", integration "fails for a changed checksum").
+    GeoNames regenerates daily, so its pins come from the reviewed dry run, which apply then follows.
+  - **countries row first:** integration "refuses a country without its countries row, before any write" (DE). The
+    loader never writes `countries`.
+  - **Dry-run report:** places new, changed, unchanged, left out (with reasons), not in the extract; postal codes by key,
+    places without one, unmatched and refused codes; the polygon (exactly one feature, bounding box, kept or inserted);
+    alias and name collisions with the taxonomy; same-label places; `place_names` keys; measured growth of `places`,
+    `place_names`, `coverage_areas` and the 208-bytes-per-key estimate. Fixture reports:
+    `docs/review/evidence/geo-04-gazetteer-loader/fixture-dry-run-report.md`, `fixture-apply-report.md`.
+  - **One transaction:** integration "a row the database refuses fails the whole load and commits nothing" (a NUL in a
+    name, caught by Postgres after the sources rows and NL's polygon were written: nothing remains).
+  - **Idempotent, stable URLs:** "a second identical load changes nothing" (whole-database state compared; sources rows
+    reused); "a renamed place keeps its slug, its URL and its shops". Upsert by `(source, source_ref)`: one `sources`
+    row per source and version (its version carries a digest of the files' checksums), places matched by `source_ref`
+    within the source's family (its name), so a new GeoNames version updates the same rows; a changed place then
+    points at the new version's row, an unchanged one keeps its own.
+  - **Referenced places:** "never deletes or reassigns a place a shop references" (an extract without Mons keeps it,
+    listed as not in the extract; the rollback of the load that inserted it is refused while a shop uses it, changing
+    nothing). A load deletes nothing; postal codes a source drops stay (a shop may use them).
+  - **Rollback:** "restores the state before each load, newest first" (whole-database state compared; the older load's
+    rollback refuses while a later load changed its rows).
+  - **Data guard:** `placeSourceProblems` (`tests/integration/fixtures.test.ts`); fixture-extract places are reported
+    as fixture data.
+  - **Licence and attribution fail closed:** `sourceProblems` (unit) and integration "fails closed for a source without
+    attribution or with an unreviewed licence" (nothing written); an OpenStreetMap host is refused.
+  - **Per-country documentation:** `docs/gazetteer/be.md`, `nl.md`, `lu.md` (owner §3's nine items, licences quoted
+    with URLs read 2026-11-30; unverified items named).
+  - **Aliases and folding:** unit "loads the ASCII name and English name as aliases where folding keeps letters apart
+    (Lodz, Thessaloniki)"; the report counts aliases and collisions; the difference between place folding
+    (`place_key`) and shop-name folding (`fold_text`) is stated in docs/GAZETTEER.md (ticket 07 owns one rule).
+  - **Ticket 03's columns:** `source_ref` (municipality's GeoNames id), `population`, `official_names`, `region`
+    (admin1, Belgium mapped to its existing names), `region_code` (admin1 code); new slugs from `newPlaceSlug`, most
+    populous first, against the database's and the load's slugs (unit "slugs of new places"; Ghent becomes
+    `ghent-flemish-region-be` beside the fixture `ghent`, the two Dutch Bergens `bergen` and `bergen-limburg-nl`).
+  - **Same-label report:** unit "reports places that share a label in one region".
+  - **Postal codes:** stored by `storedPostal` (= `postal_fits`), refused codes listed per country (LU `L-999` in the
+    fixture), and the trigger refuses others as the loader (pgTAP test 12).
+  - **Workflow:** `.github/workflows/gazetteer.yml`, manual only, input `countries` (validated), pinned actions;
+    disposable Postgres in the runner migrated from the commit; downloads on GitHub's network; dry run; refuses a report
+    holding connection text; uploads `report.md` and `report.json` only. Not run: `workflow_dispatch` needs the file on
+    the default branch, and this lane is not landed or pushed.
+  - **Production apply:** designed, not built (docs/GAZETTEER.md "Production load"): a protected environment
+    `gazetteer-production` with the owner as required reviewer, one secret with the loader role's URL, its password set
+    only for the load; the job is added only after the environment exists. No secret, environment or credential was
+    created; no hosted database was touched.
+  - **Demo (local fixture):** `docs/review/evidence/geo-04-gazetteer-loader/DEMO.md`: dry run (nothing written), apply
+    (19 places, 49 keys, polygons BE, LU, NL), apply again (nothing changes), both rollbacks (back to 5, 16, BE).
+  - **Open:** (1) the workflow's run and its credential check, after landing; (2) the US–CA, US–MX and Alaska border
+    measurement: the dry run measures every country's points (Benelux fixture: Kelmis 821 m within, Baarle-Hertog 3.5
+    km beyond), but US, CA and MX have no `countries` row until tickets 11, 13 and 14; (3) territory-to-country mappings
+    beyond NL's European map unit (overseas regions, AX, FO, GL, disputed areas) with their waves; (4) the unverified
+    source details in `docs/gazetteer/*.md` (postal join columns, Statbel's SQLite schema, ACT's columns, NL's map unit),
+    which the first GitHub dry run settles; (5) the methodology page's credit for GeoNames, Statbel and CBS: wording
+    for the owner (ticket 05) before the first production load.
+  - **Checks, 2026-11-30 (local Docker stack, Postgres 18):** `pnpm check` exit 0 (64 unit files, 539 tests; format,
+    types, lint, contrast); `pnpm test:db` exit 0 (11 files, 111 tests); `pnpm test:integration` exit 1, only
+    `claim-documents.test.ts` (ClamAV "unexpected version", the known local scanner problem): 50 files passed, 526
+    tests passed, 9 skipped, `gazetteer-loader.test.ts` 11 of 11; e2e `shop-profile.spec.ts` "keeps database
+    credentials and server secrets out of client bundles" (now also `DATABASE_URL_LOADER`) exit 0, 1 passed, 1440x900.
+    No UI changed.

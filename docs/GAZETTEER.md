@@ -8,7 +8,7 @@ FR-054, ADR-0005, D-009, ticket 05. The gazetteer is the `places` table. Every p
 |---|---|
 | `slug` | Canonical id in URLs (`ghent`). Permanent: a rename keeps it |
 | `country` | ISO 3166-1 alpha-2 (`BE`, `NL`, `LU`); a country with a `countries` row (foreign key, migration 0049) |
-| `region`, `province` | English names; empty where the level does not exist (Brussels has no province, the Netherlands no region) |
+| `region`, `province` | English names; empty where the level does not exist (Brussels has no province). A loaded place's region is its GeoNames admin1 division (ticket 04): Belgium's three regions under their existing names, the Dutch provinces, the Luxembourg cantons; the province is Belgium's only. The seed's Rotterdam still has the Dutch province as `province` and no region |
 | `municipality` | Official municipality name, in its official language or languages |
 | `name_en` | English name or exonym, shown in the English interface |
 | `name_nl`, `name_fr`, `name_de` | Official names only, in the municipality's official languages |
@@ -101,23 +101,139 @@ No server instance loads the gazetteer. Search, the search box's suggestions, `/
 - **`lookup_places(inputs, prefix_inputs, country_code, search_country)`** answers each input: its `slug`; the places with that `name` (or alias, or official name), or that list it as a `postal` code by their country's rule (above); and for `prefix_inputs` only, when none of those matched, from two characters (code points) and for no postal code, the places a name of which starts with it (`prefix`). A search's phrases and an import's cells are read exactly; only the whole text, a suggestion's text and a single place field are read by the start of a name. Each kind gives at most 20 places, the most populous first (a postal code: the `search_country` first), then by slug: pages show 4 or 5, and the cap keeps one answer small at hundreds of thousands of places. Each row carries the place's region, its country's name and its population (migration 0051). With a country it keeps that country's places and gives no prefix (a place page). It runs as the reader (`atlas_public` reads `places`, `place_names` and `countries`; ADR-0007 §1).
 - **Performance** with 250,000 synthetic places (`docs/review/evidence/geo-02-place-lookup/RESULTS.md`): a name, alias, postal code or slug answers in under a millisecond locally, a two-letter prefix in about 2 ms, and a 5,000-row import's place cells in one call. `place_names` and the postal index add about 380 bytes per place.
 
-## Update procedure (production)
+## Update procedure: the gazetteer loader (geo-expansion ticket 04)
 
-Production needs a licensed gazetteer source (D-009, owner input). Until then, there is no production gazetteer and no import code; this procedure is the contract for that ticket.
-1. **Record the source.** Insert a `sources` row with the name, the licence, the exact version or release date, the attribution text and the origin URL. Keep the source files with their checksum outside the repository, and note where in the lane log.
-2. **Map the fields** to the table above.
-   - Take official names only in the municipality's official languages; exonyms become aliases.
-   - Take the reference point from the source's documented town centre.
-   - Take the land area in km².
-   - Each slug is ASCII, lowercase and hyphenated. Existing slugs never change.
-3. **Load it in one transaction** as an upsert by slug, and record the new `source_id`. Never delete a place that a shop references. Mark a place retired in the lane log, then merge or move its shops first.
-4. **Check before commit:**
-   - every constraint passes (land area > 0, official name, postal-code format, slug);
-   - every existing shop still passes `shops_place_check`, for example `update public.shops set place_id = place_id` inside the transaction;
-   - every place's source has a licence, a version and an attribution, and every reference point lies in its country's coverage area (when the country is covered) and is not swapped;
-   - no place references the fixture source (`Fixture gazetteer (labelled, local only)`);
-   - `pnpm content:sync` reports no alias collision (it reads `place_names`, so the names are the ones just loaded);
-   - the resolution table test passes.
-5. **Review and log.** Use a reviewed lane with the migration or load script, record it in LANE-LOG with source, version, licence and row counts, and update STATUS.
-6. **Attribution:** show the source's required attribution wherever its licence asks (methodology page and the map attribution). An OpenStreetMap source (`source_type = 'osm'`) also needs the credit on the link previews' plate; `pnpm data:guard` fails until it is shown (`osmCreditProblems`, docs/review/evidence/42-og/COMPARISON.md).
-7. **Updates** repeat steps 1–5 with the new version. A changed land area or reference point changes D-028 distances, so run the ranking tests too.
+`pnpm gazetteer` (`scripts/gazetteer/load.ts`, pure planning in `scripts/gazetteer/plan.ts`) turns GeoNames places,
+alternate names and postal codes, Natural Earth polygons and an official land-area table into `places`,
+`coverage_areas` and `sources` rows for a list of countries. ADR-0012 §3–§5 and D-084 §3–§5 set the rules; each
+country's sources, coverage and limits are in `docs/gazetteer/<cc>.md` ([BE](gazetteer/be.md), [NL](gazetteer/nl.md),
+[LU](gazetteer/lu.md)).
+
+### The manifest
+
+`scripts/gazetteer/sources.json` names each source (licence, licence URL, attribution, origin, version) and its files
+(URL, zip member, pinned checksum), and each country's explicit mappings: the GeoNames feature code of a municipality
+(BE `ADM4`, NL and LU `ADM2`), region names where GeoNames' own would change a filter id (Belgium), English province
+names by admin2 code (Belgium), official languages by region and by municipality code (Belgium's German-speaking
+municipalities), prefixes GeoNames puts before a name ("Gemeente ", "Ville de "), the Natural Earth feature by an
+explicit property (never by name), the land-area table's code and area columns and unit, and the postal file's column
+holding the municipality's code. `tests/fixtures/gazetteer/manifest.json` is the same for the labelled fixture extract;
+a unit test keeps its country rules equal to production's.
+
+### Checks before any write (fail closed)
+
+1. Every source has a reviewed licence (`REVIEWED_LICENSES`: CC BY 4.0, public domain, CC0 1.0), an attribution, a
+   version and https URLs; no OpenStreetMap host (ADR-0012 §3). Anything else refuses the whole load.
+2. Every file matches its pinned checksum (`sha256:`, or `git-blob-sha1:` for a file at a git tag, as GitHub's API lists
+   it). A changed checksum fails the run. A dry run accepts a file not pinned yet and reports its sha256; apply refuses
+   until every file is pinned in a reviewed commit. GeoNames regenerates its files daily, so its checksums are pinned
+   from the dry run that is reviewed, and the apply follows that dry run.
+3. The connection is `gazetteer_loader` (`DATABASE_URL_LOADER`), never the owner or another role.
+4. Each country has its `countries` row (its wave ticket creates it, `closed`); exactly one Natural Earth feature for
+   it; a readable land-area table with one row per municipality (the dry run names the file's columns, or a SQLite
+   file's tables, when the configured ones are missing). A fixture manifest loads only into a local database.
+
+### How a place is made
+
+- **The place** is a municipality: a GeoNames feature of the country's level, keyed by its admin codes. Its
+  `source_ref` is the municipality's GeoNames id.
+- **The reference point** is that of the seat: inside the municipality's own admin path, the populated place of its
+  name (GeoNames lists Gent's city as a plain `PPL`), else the highest-ranked seat code (`PPLC`, `PPLA`…`PPLA5`), else
+  the municipality's own point (reported). An impossible coordinate is left out (PostGIS would silently wrap latitude 95
+  to 85).
+- **Names:** official names only in the municipality's official languages (nl, fr, de in their columns, any other in
+  `official_names`), from GeoNames' alternate names, preferred first; GeoNames' own name stands in for the first
+  official language. `name_en` is the English alternate name, else the first official name. `municipality` joins the
+  official names. Aliases are the ASCII name, the seat's name and every alternate name in an official language or
+  English, Dutch, French or German, without historic or colloquial names or GeoNames' codes and links (`post`, `link`,
+  `wkdt`, `unlc` …), each kept once by its search key (`normalize`, the same folding as `place_key`). So the ASCII
+  name is an alias exactly where folding keeps a letter apart: "Lodz" finds Łódź through its alias, and
+  "Thessaloniki" finds Θεσσαλονίκη through GeoNames' English name. The difference from shop names, stated (ticket 07
+  owns making them one rule): shop names fold by `fold_text` (migration 0022: `unaccent`, then only a–z and digits), so
+  "Łódź" is "lodz" there and Greek or Cyrillic letters vanish; place names keep their letters. For Benelux names the
+  two agree.
+- **Region** is the admin1 division's English name (Belgium's mapped to its existing region names, so its filter ids
+  stay), `region_code` GeoNames' admin1 code. **Province** comes from the explicit admin2 table (Belgium only).
+- **Postal codes** come from GeoNames' postal file, joined by the municipality's code in the configured column (never by
+  name), and from GeoNames' own `post` names of the municipality and its seat; each is stored as the country's rule
+  reads it (`storedPostal`, the same rule as `postal_fits`; LU's `L-` prefix removed); a code the rule refuses is
+  listed. A postal row whose code names no municipality of the extract is counted, never joined by name.
+- **Land area** comes from the official table by the municipality's statistical code (its GeoNames admin code with the
+  configured prefix, NL `GM`), converted to km². A place without one, or with a non-positive one, is left out and
+  listed; the country's other places load (owner §3).
+- **Taxonomy collisions** (FR-037): an alias that equals a taxonomy label or alias is dropped and listed; a place whose
+  English or official name does is left out and listed, so `pnpm content:sync` keeps passing.
+- **Border (ADR-0012 §4):** each reference point is measured against its country's polygon: inside; outside but within
+  the 2 km tolerance (loaded, listed for review with its distance); beyond it (left out, swapped coordinates named).
+  Baarle-Hertog's seat lies 3.5 km outside Natural Earth's Belgium and Kelmis' 821 m (the fixture extract). The
+  Americas' borders (US–CA, US–MX, Alaska) are measured the same way when those countries are dry-run (their rows come
+  with tickets 11, 13 and 14); the review above is updated if correct places fall outside.
+
+### One transaction, idempotent, never destructive
+
+- A dry run is the whole load in one transaction that is rolled back; apply commits the same transaction. An advisory
+  lock keeps two loads apart. A row the database refuses (a constraint, the postal trigger, a damaged name) fails the
+  whole load: nothing is committed (`tests/integration/gazetteer-loader.test.ts`).
+- One `sources` row per source and version (the version carries a digest of its files' checksums), marked as the
+  loader's own: a second identical load finds them again and changes nothing.
+- Places upsert by `(source, source_ref)` within the source's family (its name): a new place gets a slug from
+  `newPlaceSlug` (the most populous first, checked against every slug in the database and every slug given earlier in
+  the load); an existing place keeps its slug, id and country (the role cannot write them), and is updated only when its
+  data changed (it then points at the new version's source row). A postal code the source no longer lists stays (a
+  shop may use it; the report lists the place as changed for review).
+- Nothing is deleted by a load. A place missing from a new extract stays, listed as "not in this extract" for an
+  editor; retiring one follows the step below.
+- A polygon is added only for a country without one; an existing one (Belgium's, migration 0002) is kept. Replacing a
+  boundary is a separate reviewed change.
+
+### The report
+
+`report.md` and `report.json` (no data beyond counts and names, no credential): each file's sha256 and pin state; the
+sources rows (inserted or reused); per country the polygon (its name, bounding box, kept or inserted), places new,
+changed, unchanged, left out (with reasons) and not in the extract, reference-point provenance, the border measurement,
+postal codes (distinct keys, places without one, unmatched and refused codes), aliases and taxonomy collisions, labels
+shared by several places in one region (ticket 03's limit: decide a further qualifier before the load), `place_names`
+keys added; and the measured growth of `places`, `place_names` and `coverage_areas` with an estimate of 208 bytes per
+`place_names` key (ticket 02). Apply also writes `rollback.json`: the rows it replaced and the ids it inserted.
+
+### Rollback
+
+`pnpm gazetteer rollback <rollback.json>`, as the loader, in one transaction: restores the rows the load changed,
+deletes the places, polygons and sources rows it inserted. It refuses, changing nothing, when a row changed after the
+load (roll back the later load first) or when a place it inserted is referenced now (a shop or nomination uses it).
+
+### Running it
+
+- **Locally (fixture):** `pnpm gazetteer dry-run --manifest tests/fixtures/gazetteer/manifest.json --dir
+  tests/fixtures/gazetteer --out <dir> BE NL LU`, then `apply` with the same arguments, again (nothing changes), and
+  `pnpm gazetteer rollback <dir>/rollback.json`. Never download a source file locally.
+- **On GitHub (real sources, dry run):** the manual workflow `.github/workflows/gazetteer.yml` ("Gazetteer dry run",
+  input `countries`, default `BE NL LU`) downloads the manifest's files on GitHub's network, migrates a disposable
+  Postgres inside the runner (no fixtures, no secret), runs the dry run and uploads only `report.md` and `report.json`
+  (the step before refuses a report holding connection text). A workflow is dispatchable once it is on `main`.
+
+### Production load (each one approved by the owner; not built)
+
+No hosted database is loaded by this ticket. When the owner approves a load (D-084 §5, §15):
+1. Check Neon's free-tier storage against the dry run's growth figures first (D-084 §15).
+2. Pin every file's checksum from the reviewed dry-run report, in a reviewed lane.
+3. The owner creates a protected GitHub environment `gazetteer-production` with themselves as required reviewer, and
+   in it one secret, `GAZETTEER_LOADER_DATABASE_URL`: the `gazetteer_loader` role's connection to Neon `main` (direct
+   host, `sslmode=require`), its password set just before with `pnpm db:passwords` (operator shell, owner URL never in
+   CI) and changed again after the load. No owner credential goes to CI.
+4. A separate job is added to the workflow in a reviewed lane, only then (adding it earlier would let GitHub create the
+   environment without protection): `environment: gazetteer-production`, the same download step, `pnpm gazetteer
+   dry-run` against production (rolled back) and, after the reviewer's approval of that report, `pnpm gazetteer apply`
+   with `DATABASE_URL_LOADER` from the secret. It uploads the report and `rollback.json` (public geodata, no credential;
+   the credential check above runs first), and the operator keeps `rollback.json` with the lane log.
+5. Record the load in LANE-LOG (sources, versions, checksums, row counts) and STATUS.
+
+Retiring a place: never by a load. Mark it in the lane log, merge or move its shops, then delete it as the owner.
+
+### Attribution
+
+The source's required attribution is shown wherever its licence asks (the methodology page and the map attribution;
+`docs/operations/MAP-LICENSES.md`). `pnpm data:guard` fails for a place or polygon source without a licence or an
+attribution (`placeSourceProblems`), and for an OpenStreetMap source without the OSM credit (`osmCreditProblems`).
+Updates repeat the procedure with the new version. A changed land area or reference point changes D-028 distances, so
+run the ranking tests too.
