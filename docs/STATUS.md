@@ -1047,3 +1047,17 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
   owner URLs no code reads). Owner: reset that password, remove the two lines, make the file mode 600 (Claude's
   permissions refused the edit). The helper scripts now never echo a URL.
 - **Running:** geo ticket 02 (indexed place lookup and the 250,000-place benchmark).
+
+### 2026-11-30 — Geo ticket 02 landed: places resolve in PostgreSQL
+
+- Migration 0050: `place_names` (one row per folded name, kept by a security-definer trigger owned by NOLOGIN
+  `place_indexer`, so writers of `places` need no rights on it), `lookup_places` (security invoker; exact and prefix
+  inputs; at most 20 per kind; ambiguous names never resolve), a GIN index on postal codes. No server keeps the gazetteer
+  in memory any more; Explore makes 2 lookups per request (one per Next render), `/api/shops` 1.
+- **Benchmark, 250,000 synthetic places (local):** name 0.47 ms p50 / 0.61 p95, alias 0.55/0.64, prefix 2 letters
+  1.76/3.88, postal 0.53/0.63, place page 0.45/0.88, a 12-word query 0.78/0.91, CSV 5,000 rows dry run 213/221, 50
+  concurrent clients 2.27/9.87 (11,744 parses/s). No sequential reads. Sizes: `places` 94.7 MB, `place_names` 83.8 MB,
+  postal index 5.7 MB; about 380 bytes per place for this ticket. Neon estimate: full scope 180–290 MB of the free
+  plan's 1 GB per project. The region filter's full scan (10.3 ms at 250k, cached an hour) goes to ticket 03.
+- Production is behind `main`: migrations 0048–0050 wait for the next deliberate deployment (migrate Neon `main` first).
+- Running: geo ticket 03 (same-named places).
