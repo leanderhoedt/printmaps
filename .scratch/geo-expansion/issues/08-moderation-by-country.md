@@ -1,7 +1,7 @@
 # 08: Moderation by country
 
 **Wave:** 1 · Benelux (needed before any country is authorized) · **Size:** M
-**Status:** implemented on lane `geo-08-moderation-by-country` (2026-11-30); not landed; awaiting review
+**Status:** done (landed on lane `geo-08-moderation-by-country`; see docs/review/LANE-LOG.md). Reviewer names still owner's.
 **Blocked by:** 01 (Country rules), 03 (Same-named places)
 **Sources:** ADR-0012 §10 · D-084 §9 · FR-022 (moderation, duplicates by country) · FR-036 (imports) · claims (tickets 33,
 39, 53) · the admin report and stale queue (ticket 58) · docs/05

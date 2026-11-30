@@ -1126,3 +1126,13 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
   "20 00 00" in free text, so it can be re-added there (exact fields are still refused). The alternative scrubs more
   text, such as "200 000". Owner's call.
 - D-087 (owner): review depth proportionate to risk, cheaper subagent models. Next: ticket 08 (moderation by country).
+
+### 2026-11-30 — Geo ticket 08 landed: moderation by country
+
+- Country filter on every admin queue and the report, `country` import column, nomination country choice, in-country
+  place lookup, "today" at UTC+3, claim-evidence guidance for BE/NL/LU, review-capacity record (empty = not ready).
+  Migrations 0055 and 0056 (not yet on Neon `main`).
+- **For the owner:** name the reviewers and their languages per country; approve the new copy (nomination country
+  field, import messages, filter labels, evidence guidance).
+- CI on `main` is red only on 16 browser tests already known to fail on Linux (Firefox map, touch scroll); same set
+  before and after today's lanes.
