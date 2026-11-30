@@ -1,0 +1,156 @@
+{
+  "ranAt": "2026-11-30T10:17:00.654Z",
+  "node": "v26.13.1",
+  "loadSeconds": 13.4,
+  "postgres": "PostgreSQL 18.7 (Debian 18.7-1.pgdg12+5) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+  "counts": {
+    "places": 250005,
+    "place_names": 474522,
+    "countries": 43,
+    "distinct_keys": 258958,
+    "postal_codes": 10000
+  },
+  "sizes": {
+    "database": 217978559,
+    "places_total": 99483648,
+    "places_heap": 55984128,
+    "places_indexes": 43450368,
+    "place_names_total": 98844672,
+    "place_names_heap": 34299904,
+    "place_names_indexes": 64495616,
+    "indexes": {
+      "place_names_pkey": 49315840,
+      "place_names_place_id": 15179776,
+      "places_pkey": 9961472,
+      "places_postal_codes": 6021120,
+      "places_reference_point": 16744448,
+      "places_slug_key": 10698752
+    }
+  },
+  "single": {
+    "name": {
+      "n": 2000,
+      "p50": 0.438,
+      "p95": 0.564,
+      "max": 1.712,
+      "mean": 0.457
+    },
+    "alias": {
+      "n": 2000,
+      "p50": 0.538,
+      "p95": 0.644,
+      "max": 2.078,
+      "mean": 0.553
+    },
+    "prefix2": {
+      "n": 2000,
+      "p50": 1.848,
+      "p95": 3.989,
+      "max": 8.182,
+      "mean": 2.236
+    },
+    "prefix3": {
+      "n": 2000,
+      "p50": 0.7,
+      "p95": 1.771,
+      "max": 14.788,
+      "mean": 1.08
+    },
+    "prefix4": {
+      "n": 2000,
+      "p50": 0.555,
+      "p95": 0.659,
+      "max": 1.797,
+      "mean": 0.569
+    },
+    "postal": {
+      "n": 2000,
+      "p50": 0.517,
+      "p95": 0.615,
+      "max": 8.507,
+      "mean": 0.534
+    },
+    "slug": {
+      "n": 2000,
+      "p50": 0.41,
+      "p95": 0.451,
+      "max": 1.683,
+      "mean": 0.415
+    },
+    "suggest": {
+      "n": 2000,
+      "p50": 0.698,
+      "p95": 1.759,
+      "max": 3.305,
+      "mean": 1.08
+    },
+    "nomination": {
+      "n": 1000,
+      "p50": 0.427,
+      "p95": 0.543,
+      "max": 2.53,
+      "mean": 0.445
+    },
+    "placePage": {
+      "n": 2000,
+      "p50": 0.426,
+      "p95": 0.752,
+      "max": 2.102,
+      "mean": 0.456
+    },
+    "exploreText": {
+      "n": 500,
+      "p50": 0.542,
+      "p95": 0.66,
+      "max": 2.317,
+      "mean": 0.555,
+      "lookupsPerParse": 1
+    }
+  },
+  "import": {
+    "rows": 5000,
+    "placeFound": 2224,
+    "placeAmbiguous": 2276,
+    "placeUnknown": 500,
+    "placeLookup": {
+      "n": 10,
+      "p50": 133.95,
+      "p95": 167.622,
+      "max": 167.622,
+      "mean": 139.504
+    },
+    "wholeDryRun": {
+      "n": 3,
+      "p50": 218.539,
+      "p95": 237.476,
+      "max": 237.476,
+      "mean": 223.199
+    }
+  },
+  "concurrent": {
+    "clients1": {
+      "n": 200,
+      "p50": 0.616,
+      "p95": 1.773,
+      "max": 5.807,
+      "mean": 0.784,
+      "perSecond": 1272
+    },
+    "clients20": {
+      "n": 4000,
+      "p50": 1.301,
+      "p95": 4.139,
+      "max": 11.922,
+      "mean": 1.695,
+      "perSecond": 11261
+    },
+    "clients50": {
+      "n": 10000,
+      "p50": 2.528,
+      "p95": 10.178,
+      "max": 52.593,
+      "mean": 3.499,
+      "perSecond": 12376
+    }
+  }
+}
