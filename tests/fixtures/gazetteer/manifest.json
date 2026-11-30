@@ -272,6 +272,10 @@
           "lb"
         ]
       },
+      "cityPrefixes": [
+        "Stad",
+        "Stadt"
+      ],
       "boundary": {
         "file": "naturalearth/ne_10m_admin_0_countries.geojson",
         "field": "ADM0_A3",

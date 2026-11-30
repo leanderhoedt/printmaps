@@ -66,6 +66,13 @@ export type CountryConfig = {
    * each with the reviewed reason it is still right (owner §4: a discrepancy that large is never silently permitted).
    */
   beyondBorder?: Record<string, string>
+  /**
+   * "Stad"/"Stadt" and the like, removed before a capital only where the country says so ("Stad Lëtzebuerg"); never by
+   * default, since "Stadt Wehlen" and "Stad Delden" are names (ADR-0012 §3: explicit mappings).
+   */
+  cityPrefixes?: string[]
+  /** The owner's decisions on English names, by the municipality's GeoNames id (from the report's review list). */
+  nameEn?: Record<string, string>
 }
 export type Manifest = {
   /** A labelled fixture extract: loads only into a local database. */
@@ -113,11 +120,19 @@ export type CountryPlan = {
   postalUnmatched: number
   /** The unmatched postal rows by the value of the joined column, most first, with a few examples each. */
   postalUnmatchedBy: { value: string; rows: number; examples: string[] }[]
+  /** How many more such groups the report leaves out after the largest POSTAL_GROUPS. */
+  postalUnmatchedHidden: number
   aliasCollisions: { ref: string; name: string; term: string }[]
   /** Aliases left out because they name a populated place of another municipality (GeoNames' Nijkerk: "Hoogland"). */
   aliasesMisleading: { ref: string; name: string; elsewhere: string }[]
   /** Places whose English name is not their local official name (an exonym: Ghent, The Hague), for review. */
-  exonyms: { ref: string; name_en: string; local: string }[]
+  exonyms: {
+    ref: string
+    name_en: string
+    local: string
+    geonames: string | null
+    by: "GeoNames" | "manifest"
+  }[]
   /** Names still holding an administrative word after the affixes were removed, for review. */
   adminWords: { ref: string; name: string }[]
   boundary: { name: string; bbox: [number, number, number, number]; geometry: unknown } | null
@@ -246,7 +261,14 @@ const feature = (r: string[]): Feature => ({
   admin: [r[10] ?? "", r[11] ?? "", r[12] ?? "", r[13] ?? ""],
   population: Number(r[14]) || 0,
 })
-type AltName = { lang: string; name: string; preferred: boolean; short: boolean }
+type AltName = {
+  lang: string
+  name: string
+  preferred: boolean
+  short: boolean
+  historic: boolean
+  colloquial: boolean
+}
 
 // GeoNames' pseudo-languages are codes and links, never names (dump readme: post, link, iata, icao, faac, abbr, …).
 const PSEUDO = new Set([
@@ -265,29 +287,74 @@ const PSEUDO = new Set([
 ])
 // Seats of administrative divisions, the capital first (GeoNames feature codes).
 const SEATS = ["PPLC", "PPLG", "PPLA", "PPLA2", "PPLA3", "PPLA4", "PPLA5"]
-// Administrative affixes GeoNames writes around a municipality's name, in the languages it is read in ("Nijmegen
-// Municipality", "Gemeente Amsterdam", "Ville d'Ettelbruck", "Gemeng Klierf", "Canton de Clervaux", typos included).
-// "Stad"/"Stadt" only before a capital (CITY_BEFORE: "Stad Lëtzebuerg"), never in "Stad aan 't Haringvliet" or
-// "Stadtbredimus".
-const AFFIX_BEFORE =
-  /^(?:(?:gemeente|municipality of|municipio de|comune di|commune de|ville de|gemeng|gemeinde|kanton|canton de)\s+|(?:commune|ville|canton) d['’]\s*)/iu
-// Case-sensitive, so the next word must start with a capital: a separate rule (the one above ignores case).
-const CITY_BEFORE = /^(?:Stad|Stadt)\s+(?=\p{Lu})/u
-const AFFIX_AFTER =
-  /[\s.,]*(?:\bmunicipalit\w*|\bmunicipalty|\(gemeente\)|\(municipality\)|\(commune\))\.?$/iu
-// Words that, left in a name after that, mean an administrative unit rather than a town: the report lists them.
-const ADMIN_WORDS =
-  /\b(?:municipalit\w*|municipalty|gemeente|gemeinde|gemeng|communes?|cantons?|kantons?|comune|municipio|county|district)\b/iu
+// Current populated places (not historic PPLH, destroyed PPLW, abandoned PPLQ, sections PPLX, farm villages PPLF,
+// localities PPLL): only these count as "a town elsewhere" for an alias.
+const CURRENT_TOWNS = new Set(["PPL", "PPLA", "PPLA2", "PPLA3", "PPLA4", "PPLA5", "PPLC", "PPLG"])
+// One list of the administrative words GeoNames writes around a municipality's (class A) name: each word, the words
+// that join it before the name ("" for none: "Gemeente X"; "of": "Municipality of X"; "d'": "Ville d'X"), and whether
+// it also follows the name ("X Municipality", "X (gemeente)"). The stripping and the review of leftover words are both
+// built from it; `review: false` keeps a word out of the review ("ville" would flag "Belleville").
+const ADMIN_AFFIXES: { word: string; joins?: string[]; after?: boolean; review?: boolean }[] = [
+  { word: "municipalit\\p{L}*", joins: ["of", "de", "d'"], after: true },
+  { word: "municipalty", after: true }, // GeoNames' misspelling, "Katwijk Municipalty"
+  { word: "gemeente", joins: [""], after: true },
+  { word: "gemeinde", joins: [""], after: true },
+  { word: "gemeng", joins: [""] },
+  { word: "commune", joins: ["de", "d'", ""], after: true },
+  { word: "ville", joins: ["de", "d'"], review: false },
+  { word: "kanton", joins: [""] },
+  { word: "canton", joins: ["de", "d'", ""] },
+]
+// Reviewed, never removed (no country of ours needs them removed yet).
+const REVIEW_ONLY = ["municipio", "comune", "county", "district"]
+const AFFIX_PASSES = 2 // "Gemeente X Municipality": a prefix and a suffix, each found on its own pass
+const linkPattern = (j: string) =>
+  j === "" ? "\\s+" : j.endsWith("'") ? `\\s+${j.slice(0, -1)}['’]\\s*` : `\\s+${j}\\s+`
+const AFFIX_BEFORE = new RegExp(
+  `^(?:${ADMIN_AFFIXES.flatMap((a) => (a.joins ?? []).map((j) => a.word + linkPattern(j))).join("|")})`,
+  "iu",
+)
+const AFFIX_AFTER = new RegExp(
+  `[\\s.,]*(?:${ADMIN_AFFIXES.filter((a) => a.after)
+    .flatMap((a) => [`(?<![\\p{L}\\p{N}])${a.word}`, `\\(${a.word}\\)`])
+    .join("|")})\\.?$`,
+  "iu",
+)
+const ADMIN_WORD = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:${[
+    ...ADMIN_AFFIXES.filter((a) => a.review !== false).map((a) => a.word),
+    ...REVIEW_ONLY,
+  ]
+    .map((w) => `${w}s?`)
+    .join("|")})(?![\\p{L}\\p{N}])`,
+  "iu",
+)
 
-/** A name without the administrative words GeoNames puts around it (applied to every name read, any language). */
-export function stripAffixes(name: string): string {
+/** Whether a name still holds an administrative word, accents and case aside ("Município", "COMMUNES"). */
+export const hasAdminWord = (name: string) =>
+  ADMIN_WORD.test(name.normalize("NFD").replace(/\p{M}/gu, ""))
+
+/**
+ * An administrative feature's (class A) name without the words GeoNames puts around it, in any language and case.
+ * `cityPrefixes` (the country's opt-in) also removes "Stad X" or "Stadt X", only before a capital letter.
+ */
+export function stripAffixes(name: string, cityPrefixes: readonly string[] = []): string {
   let out = name.trim()
-  for (let i = 0; i < 2; i++)
-    out = out.replace(AFFIX_BEFORE, "").replace(CITY_BEFORE, "").replace(AFFIX_AFTER, "").trim()
+  for (let pass = 0; pass < AFFIX_PASSES; pass++) {
+    out = out.replace(AFFIX_BEFORE, "").replace(AFFIX_AFTER, "").trim()
+    const first = out.match(/^(\S+)\s+(?=\p{Lu})/u)
+    if (first && cityPrefixes.some((c) => c.toLowerCase() === first[1]!.toLowerCase()))
+      out = out.slice(first[0].length)
+  }
   return out || name.trim()
 }
+
+/** Whether every letter of a name is Latin script (an English name never is Greek or Cyrillic). */
+const isLatin = (name: string) => /\p{L}/u.test(name) && !/[^\P{L}\p{Script=Latin}]/u.test(name)
 const LEVEL = { ADM1: 0, ADM2: 1, ADM3: 2, ADM4: 3 } as const
 const COLUMN = { admin1: 4, admin2: 6, admin3: 8 } as const
+const POSTAL_GROUPS = 15 // unmatched postal rows: the largest groups the report lists
+const POSTAL_EXAMPLES = 3 // and the example rows of each
 // Languages whose official names have their own column; any other goes into official_names.
 const COLUMNS = { nl: "name_nl", fr: "name_fr", de: "name_de" } as const
 
@@ -346,6 +413,7 @@ export function planCountry(
     postalRefused: [],
     postalUnmatched: 0,
     postalUnmatchedBy: [],
+    postalUnmatchedHidden: 0,
     aliasCollisions: [],
     aliasesMisleading: [],
     exonyms: [],
@@ -396,10 +464,12 @@ export function planCountry(
     }
   }
 
+  // Affixes come off administrative features' (class A) names only, never a town's (class P).
+  const strip = (name: string) => stripAffixes(name, config.cityPrefixes)
   const all = tsv(read(config.places))
     .map(feature)
     .filter((f) => f.country === code)
-    .map((f) => ({ ...f, name: stripAffixes(f.name), ascii: stripAffixes(f.ascii) }))
+    .map((f) => (f.featureClass === "A" ? { ...f, name: strip(f.name), ascii: strip(f.ascii) } : f))
   const level = LEVEL[config.level]
   const codeOf = (f: Feature) => f.admin[level]!
   // The parent path and the municipality's own code: a seat must lie in the same division, not one of the same code.
@@ -418,13 +488,15 @@ export function planCountry(
   )) {
     if (!id || !name) continue
     if (lang === "post") postOf.set(id, [...(postOf.get(id) ?? []), name])
-    // A historic or colloquial name is never a place's name, nor an alias (GeoNames' isHistoric, isColloquial).
-    if (PSEUDO.has(lang) || colloquial === "1" || historic === "1") continue
-    const entry = {
+    if (PSEUDO.has(lang)) continue
+    // Historic and colloquial names are kept with their flags: never a place's name, but possibly an alias.
+    const entry: AltName = {
       lang,
-      name: stripAffixes(name),
+      name,
       preferred: preferred === "1",
       short: short === "1",
+      historic: historic === "1",
+      colloquial: colloquial === "1",
     }
     alternates.set(id, [...(alternates.get(id) ?? []), entry])
   }
@@ -432,30 +504,31 @@ export function planCountry(
 
   // The seat, inside the municipality's own division (its admin codes, never a name alone): the populated place of its
   // name, by its own name or an alternate name (GeoNames lists Gent's city as a plain PPL, and The Hague's town with
-  // "Den Haag" as an alternate), else the highest-ranked seat (PPLC, PPLG, PPLA, …, PPLA5). `named` says which.
+  // "Den Haag" as an alternate), else the highest-ranked seat (PPLC, PPLG, PPLA, …, PPLA5). `isNamesake` says which.
   const inside = new Map<string, Feature[]>()
-  const townsByName = new Map<string, Set<string>>() // a populated place's folded name → the municipalities it lies in
+  const townsByName = new Map<string, Set<string>>() // a current town's folded name → the municipalities it lies in
   for (const f of all)
     if (f.featureClass === "P") {
       inside.set(pathOf(f), [...(inside.get(pathOf(f)) ?? []), f])
-      for (const key of [normalize(f.name), normalize(f.ascii)])
-        townsByName.set(key, (townsByName.get(key) ?? new Set()).add(pathOf(f)))
+      if (CURRENT_TOWNS.has(f.featureCode))
+        for (const key of [normalize(f.name), normalize(f.ascii)])
+          townsByName.set(key, (townsByName.get(key) ?? new Set()).add(pathOf(f)))
     }
-  const seatOf = (m: Feature): { seat?: Feature; named: boolean } => {
+  const seatOf = (m: Feature): { seat?: Feature; isNamesake: boolean } => {
     const candidates = [...(inside.get(pathOf(m)) ?? [])].sort(
       (a, b) => b.population - a.population,
     )
-    const own = normalize(m.name)
-    const named = candidates.find(
+    const municipalityKey = normalize(m.name)
+    const namesake = candidates.find(
       (p) =>
-        normalize(p.name) === own ||
-        (alternates.get(p.id) ?? []).some((n) => normalize(n.name) === own),
+        normalize(p.name) === municipalityKey ||
+        (alternates.get(p.id) ?? []).some((n) => normalize(n.name) === municipalityKey),
     )
-    if (named) return { seat: named, named: true }
+    if (namesake) return { seat: namesake, isNamesake: true }
     const ranked = candidates
       .filter((p) => SEATS.includes(p.featureCode))
       .sort((a, b) => SEATS.indexOf(a.featureCode) - SEATS.indexOf(b.featureCode))[0]
-    return { seat: ranked, named: false }
+    return { seat: ranked, isNamesake: false }
   }
 
   const areas = new Map<string, number>()
@@ -491,35 +564,49 @@ export function planCountry(
     postals.set(path, (postals.get(path) ?? new Set()).add(stored))
   }
   const byCode = new Map(municipalities.map((m) => [codeOf(m), pathOf(m)]))
-  if (config.postal)
+  if (config.postal) {
+    const joined = COLUMN[config.postal.column]
+    const unmatched = new Map<string, { value: string; rows: number; examples: string[] }>()
     for (const r of tsv(read(config.postal.file))) {
       if (r[0] !== code) continue
-      const path = byCode.get(r[COLUMN[config.postal.column]] ?? "")
-      if (path) addPostal(path, r[1]!)
-      else {
-        plan.postalUnmatched++
-        const value = r[COLUMN[config.postal.column]] || "(empty)"
-        const entry = plan.postalUnmatchedBy.find((u) => u.value === value)
-        const example = `${r[1]} ${r[2] ?? ""}`.trim()
-        if (entry) {
-          entry.rows++
-          if (entry.examples.length < 3) entry.examples.push(example)
-        } else plan.postalUnmatchedBy.push({ value, rows: 1, examples: [example] })
+      const path = byCode.get(r[joined] ?? "")
+      if (path) {
+        addPostal(path, r[1]!)
+        continue
       }
+      plan.postalUnmatched++
+      const value = r[joined] || "(empty)"
+      const group = unmatched.get(value) ?? { value, rows: 0, examples: [] }
+      group.rows++
+      // The row's place and every admin code, so the report shows why it found no municipality.
+      if (group.examples.length < POSTAL_EXAMPLES)
+        group.examples.push(
+          `${r[1]} ${r[2] ?? ""} [admin1 ${r[4] || "-"}, admin2 ${r[6] || "-"}, admin3 ${r[8] || "-"}]`,
+        )
+      unmatched.set(value, group)
     }
-  plan.postalUnmatchedBy.sort((a, b) => b.rows - a.rows || a.value.localeCompare(b.value, "en"))
-  plan.postalUnmatchedBy.splice(15)
+    const groups = [...unmatched.values()].sort(
+      (a, b) => b.rows - a.rows || a.value.localeCompare(b.value, "en"),
+    )
+    plan.postalUnmatchedBy = groups.slice(0, POSTAL_GROUPS)
+    plan.postalUnmatchedHidden = Math.max(0, groups.length - POSTAL_GROUPS)
+  }
 
   const planned: PlannedPlace[] = []
   for (const m of municipalities) {
     const path = pathOf(m)
-    const { seat, named } = seatOf(m)
-    const own = alternates.get(m.id) ?? []
+    const { seat, isNamesake } = seatOf(m)
+    // The municipality's own alternate names, its affixes removed (it is an administrative feature).
+    const municipalityNames = (alternates.get(m.id) ?? []).map((n) => ({
+      ...n,
+      name: strip(n.name),
+    }))
     // The seat speaks for the municipality's names only when it is the town of its name (not Sneek for Súdwest-Fryslân).
-    const town = named && seat ? (alternates.get(seat.id) ?? []) : []
-    const pickFrom = (list: AltName[], lang: string, preferredOnly = false) =>
+    const townNames = isNamesake && seat ? (alternates.get(seat.id) ?? []) : []
+    // A name of the place: never a historic or colloquial one (those may be aliases).
+    const pickFrom = (list: AltName[], lang: string) =>
       list
-        .filter((n) => n.lang === lang && (!preferredOnly || (n.preferred && !n.short)))
+        .filter((n) => n.lang === lang && !n.historic && !n.colloquial)
         .sort(
           (a, b) => Number(b.preferred) - Number(a.preferred) || Number(a.short) - Number(b.short),
         )[0]?.name
@@ -530,7 +617,10 @@ export function planCountry(
     // Official names: the municipality's own names, else its same-named town's, else (the first language) GeoNames'.
     const official: Record<string, string> = {}
     languages.forEach((lang, i) => {
-      const name = pickFrom(own, lang) ?? pickFrom(town, lang) ?? (i === 0 ? m.name : undefined)
+      const name =
+        pickFrom(municipalityNames, lang) ??
+        pickFrom(townNames, lang) ??
+        (i === 0 ? m.name : undefined)
       if (name) official[lang] = name
     })
     const leave = (reason: string) => plan.leftOut.push({ ref: m.id, name: m.name, reason })
@@ -555,27 +645,53 @@ export function planCountry(
       leave(`reference point (${point.lat}, ${point.lng}) is not a coordinate`)
       continue
     }
-    // The English name is the local official name, unless the town of the municipality's name has a distinct
-    // preferred English name (an exonym: Ghent, The Hague); a municipality-level English name ("Nijmegen
-    // Municipality", GeoNames' "Hoogland Municipality" on Nijkerk) never is. Exonyms are listed for review.
-    const local = official[languages[0]!] ?? Object.values(official)[0]!
-    const officialKeys = new Set(Object.values(official).map(normalize))
-    const exonym = pickFrom(town, "en", true)
-    const nameEn = exonym && !officialKeys.has(normalize(exonym)) ? exonym : local
-    if (nameEn !== local) plan.exonyms.push({ ref: m.id, name_en: nameEn, local })
-    const taken = [nameEn, ...Object.values(official)].find((n) => taxonomy.has(normalize(n)))
+    // The English name (FR-039, FR-054.1: the established English exonym): the town of the municipality's name's
+    // English name, preferred first, else one that is not historic, colloquial, short or affixed; else the local
+    // official name in Latin script; else GeoNames' ASCII name. Never a municipality-level English label ("Nijmegen
+    // Municipality", GeoNames' "Hoogland Municipality" on Nijkerk), never non-Latin. The manifest's nameEn records the
+    // owner's decision; every exonym is listed for review.
+    const officialNames = Object.values(official)
+    const local = official[languages[0]!] ?? officialNames[0]!
+    const english = townNames.filter(
+      (n) => n.lang === "en" && !n.historic && !n.colloquial && isLatin(n.name),
+    )
+    const townEnglish =
+      english.find((n) => n.preferred)?.name ??
+      english.find((n) => !n.short && strip(n.name) === n.name.trim() && !hasAdminWord(n.name))
+        ?.name
+    const decided = config.nameEn?.[m.id]?.trim()
+    const fallback = isLatin(local) ? local : m.ascii
+    const nameEn = decided || townEnglish || fallback
+    if (!isLatin(nameEn)) {
+      leave(
+        "no English name in Latin script (no town's English name, no Latin official name, no ASCII name)",
+      )
+      continue
+    }
+    if (decided || (townEnglish && normalize(townEnglish) !== normalize(local)))
+      plan.exonyms.push({
+        ref: m.id,
+        name_en: nameEn,
+        local,
+        geonames: townEnglish ?? null,
+        by: decided ? "manifest" : "GeoNames",
+      })
+    const names = [nameEn, ...officialNames]
+    const taken = names.find((n) => taxonomy.has(normalize(n)))
     if (taken) {
       leave(`"${taken}" is also the taxonomy term "${taxonomy.get(normalize(taken))}"`)
       continue
     }
-    const keys = new Set([nameEn, ...Object.values(official)].map(normalize))
+    const keys = new Set(names.map(normalize))
     const aliases: string[] = []
     const searchLanguages = new Set([...languages, "en", "nl", "fr", "de"])
     const seatNames = seat ? (alternates.get(seat.id) ?? []) : []
     for (const name of [
       m.ascii,
       ...(seat ? [seat.name, seat.ascii] : []),
-      ...[...own, ...seatNames].filter((n) => searchLanguages.has(n.lang)).map((n) => n.name),
+      ...[...municipalityNames, ...seatNames]
+        .filter((n) => searchLanguages.has(n.lang))
+        .map((n) => n.name),
     ]) {
       const key = normalize(name)
       if (!key || keys.has(key)) continue
@@ -590,8 +706,8 @@ export function planCountry(
         plan.aliasCollisions.push({ ref: m.id, name, term: taxonomy.get(key)! })
       else aliases.push(name)
     }
-    for (const name of new Set([nameEn, ...Object.values(official), ...aliases]))
-      if (ADMIN_WORDS.test(name)) plan.adminWords.push({ ref: m.id, name })
+    for (const name of new Set([...names, ...aliases]))
+      if (hasAdminWord(name)) plan.adminWords.push({ ref: m.id, name })
     for (const raw of [...(postOf.get(m.id) ?? []), ...(seat ? (postOf.get(seat.id) ?? []) : [])])
       addPostal(path, raw)
     planned.push({
@@ -605,7 +721,7 @@ export function planCountry(
         Object.entries(official).filter(([lang]) => !(lang in COLUMNS)),
       ),
       aliases,
-      municipality: [...new Set(Object.values(official))].join(" / "),
+      municipality: [...new Set(officialNames)].join(" / "),
       region: config.regions?.[m.admin[0]] ?? admin1.get(`${code}.${m.admin[0]}`) ?? null,
       region_code: m.admin[0] || null,
       province: config.provinces ? (config.provinces[m.admin[1]] ?? null) : null,

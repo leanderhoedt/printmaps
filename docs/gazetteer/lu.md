@@ -21,9 +21,11 @@ dry run (run 46434046978) fetched GeoNames and Natural Earth; the land-area colu
 
 **Names (run 46436922999, fixed 2026-11-30):** GeoNames gives some communes administrative names ("Canton de
 Clervaux", "Ville d'Ettelbruck") and many aliases with affixes ("Gemeng Wolz", "Gemeinde Ulflingen", "Stad
-Lëtzebuerg", "Kanton Wiltz", "Canton de Wiltz"). Since the naming rules of 2026-11-30 the affixes are removed in every
-language, so these become "Clervaux", "Ettelbruck", "Wolz", "Ulflingen", "Lëtzebuerg" and "Wiltz" (dropped where they
-repeat a name). **Postal rows matched to no commune:** 104 in that run; the next report lists them by the code in the
+Lëtzebuerg", "Kanton Wiltz", "Canton de Wiltz"). Since the naming rules of 2026-11-30 the affixes are removed from
+the communes' own names (class A, any language), so these become "Clervaux", "Ettelbruck", "Wolz", "Ulflingen" and
+"Wiltz" (dropped where they repeat a name). Luxembourg opts in to "Stad"/"Stadt" before a capital (`cityPrefixes`),
+so a commune's "Stad Lëtzebuerg" becomes "Lëtzebuerg"; a town's (class P) names are never changed, so the same words
+on a town stay as an alias. **Postal rows matched to no commune:** 104 in that run; the next report lists them by the code in the
 joined column (`admin code2`), with examples, to tell old codes of merged communes (Habscht, Helperknapp,
 Rosport-Mompach, Groussbus-Wal, …) from a mapping error.
 

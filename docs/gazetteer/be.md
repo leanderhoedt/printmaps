@@ -44,7 +44,9 @@ Statbel entry then points at that file at a fixed commit and pins its checksum. 
 with that credit. The same download settles the SQLite schema (the manifest's query is a guess). Waiting for the go.
 
 **Names:** the naming rules of 2026-11-30 (docs/GAZETTEER.md "How a place is made") apply as for the Netherlands:
-affixes removed in every language, the English name the local official name unless the town has a preferred English
-exonym (Ghent for Gent, listed for review), no alias naming a town of another municipality. Not yet checked on real
-Belgian data (the land-area source blocks the dry run).
+affixes removed from the municipality's names, the English name the town's English name (else the local official
+name), no alias naming a current town of another municipality. English exonyms are expected for Ghent (Gent),
+Antwerp (Antwerpen), Bruges (Brugge) and Brussels (Bruxelles / Brussel), but **unverified**: they depend on GeoNames'
+English names of those towns, and Belgium has not been dry-run yet (the land-area source blocks it). The report lists
+each, and the manifest's `nameEn` records the owner's decisions.
 

@@ -7,6 +7,7 @@ import {
   landAreaRows,
   planCountry,
   sharedLabels,
+  hasAdminWord,
   sourceProblems,
   stripAffixes,
   storedPostal,
@@ -48,6 +49,36 @@ const land = (code: string) =>
 const plan = (code: string, taxonomy = new Map<string, string>()) =>
   planCountry(code, manifest.countries[code]!, read, RULES[code]!, taxonomy, land(code))
 const place = (code: string, ref: string) => plan(code).places.find((p) => p.source_ref === ref)
+/** A GeoNames row (19 columns) and an alternate-name row (10), for rules the fixture files do not show. */
+const geoname = (cols: Record<number, string>) =>
+  Array.from({ length: 19 }, (_, i) => cols[i] ?? (i === 14 ? "0" : "")).join("\t")
+const alternate = (id: string, gid: string, lang: string, name: string, flags = "") =>
+  [
+    id,
+    gid,
+    lang,
+    name,
+    flags.includes("p") ? "1" : "",
+    flags.includes("s") ? "1" : "",
+    flags.includes("c") ? "1" : "",
+    flags.includes("h") ? "1" : "",
+    "",
+    "",
+  ].join("\t")
+/** The plan of `code` with rows appended to its files (path → rows). */
+const planWith = (
+  code: string,
+  extra: Record<string, string[]>,
+  landRows: Record<string, unknown>[] = [],
+) =>
+  planCountry(
+    code,
+    manifest.countries[code]!,
+    (path) => (extra[path] ? `${read(path)}${extra[path]!.join("\n")}\n` : read(path)),
+    RULES[code]!,
+    new Map(),
+    [...land(code), ...landRows],
+  )
 
 describe("sources: licence and attribution fail closed", () => {
   it("accepts the fixture manifest", () => {
@@ -200,7 +231,12 @@ describe("planning a country from GeoNames, Natural Earth and a land-area table"
       region: "Walloon Region",
       province: "Hainaut",
     })
-    expect(place("BE", "90063023")).toMatchObject({ name_de: "Eupen", name_fr: null, aliases: [] })
+    // Its historic French name may be an alias (GeoNames' isHistoric), never its name.
+    expect(place("BE", "90063023")).toMatchObject({
+      name_de: "Eupen",
+      name_fr: null,
+      aliases: ["Néau"],
+    })
     expect(place("BE", "90021009")).toMatchObject({
       name_en: "Ixelles",
       name_fr: "Ixelles",
@@ -292,9 +328,11 @@ describe("planning a country from GeoNames, Natural Earth and a land-area table"
         "Kanton Wiltz",
         "Gemeng Klierf",
         "Gemeinde Ulflingen",
-        "Stad Lëtzebuerg",
-        "Stadt Luxemburg",
-      ].map(stripAffixes),
+        "Tapdorf (Gemeinde)",
+        "Commune Tapville",
+        "Municipalité de Tapville",
+        "GEMEENTE AMSTERDAM",
+      ].map((name) => stripAffixes(name)),
     ).toEqual([
       "Nijmegen",
       "Katwijk",
@@ -310,10 +348,15 @@ describe("planning a country from GeoNames, Natural Earth and a land-area table"
       "Wiltz",
       "Klierf",
       "Ulflingen",
-      "Lëtzebuerg",
-      "Luxemburg",
+      "Tapdorf",
+      "Tapville",
+      "Tapville",
+      "AMSTERDAM",
     ])
     for (const name of [
+      "Stadt Wehlen", // a German town: "Stad"/"Stadt" is no affix unless the country opts in
+      "Stad Delden",
+      "Stad Lëtzebuerg",
       "Stad aan 't Haringvliet",
       "Stadtbredimus",
       "Gemeentehuis",
@@ -321,6 +364,41 @@ describe("planning a country from GeoNames, Natural Earth and a land-area table"
       "Ixelles - Elsene",
     ])
       expect(stripAffixes(name)).toBe(name)
+  })
+
+  it("removes Stad or Stadt only where the country opts in, and only before a capital", () => {
+    const city = manifest.countries.LU!.cityPrefixes!
+    expect(city).toEqual(["Stad", "Stadt"])
+    expect(stripAffixes("Stad Lëtzebuerg", city)).toBe("Lëtzebuerg")
+    expect(stripAffixes("Stadt Luxemburg", city)).toBe("Luxemburg")
+    expect(stripAffixes("STAD LËTZEBUERG", city)).toBe("LËTZEBUERG")
+    expect(stripAffixes("Stad aan 't Haringvliet", city)).toBe("Stad aan 't Haringvliet")
+    expect(stripAffixes("Stadtbredimus", city)).toBe("Stadtbredimus")
+  })
+
+  it("flags administrative words whatever their accents or case, from the same list the stripping uses", () => {
+    for (const name of [
+      "Município de Tapópolis",
+      "Tapville Municipalité",
+      "COMMUNES RÉUNIES",
+      "Kantons",
+      "Tap County",
+    ])
+      expect(hasAdminWord(name), name).toBe(true)
+    for (const name of ["Gemeentehuis", "Villeneuve", "Stadt Wehlen", "Den Haag"])
+      expect(hasAdminWord(name), name).toBe(false)
+  })
+
+  it("never strips a town's (class P) names: a town's affixed alternate stays, and is flagged", () => {
+    const voeren = planWith("BE", {
+      "geonames/alternatenames/BE.txt": [
+        alternate("88000001", "90073209", "fr", "Commune de Fouron-Saint-Pierre"),
+      ],
+    })
+    expect(voeren.places.find((p) => p.source_ref === "90073109")?.aliases).toContain(
+      "Commune de Fouron-Saint-Pierre",
+    )
+    expect(voeren.adminWords).toEqual([{ ref: "90073109", name: "Commune de Fouron-Saint-Pierre" }])
   })
 
   it("names a place by its municipality's official name, not a municipality-level English label", () => {
@@ -351,14 +429,153 @@ describe("planning a country from GeoNames, Natural Earth and a land-area table"
     expect(place("NL", "90000518")).toMatchObject({
       name_en: "The Hague",
       name_nl: "Den Haag",
-      aliases: ["La Haye"], // not the historic "'s-Gravenhage" (isHistoric)
+      aliases: ["La Haye", "'s-Gravenhage"], // the historic name is an alias, never the name
       lng: 4.29861,
       point: "seat",
     })
     expect(plan("NL").exonyms).toEqual([
-      { ref: "90000518", name_en: "The Hague", local: "Den Haag" },
+      {
+        ref: "90000518",
+        name_en: "The Hague",
+        local: "Den Haag",
+        geonames: "The Hague",
+        by: "GeoNames",
+      },
     ])
-    expect(plan("BE").exonyms).toEqual([{ ref: "2797657", name_en: "Ghent", local: "Gent" }])
+    expect(plan("BE").exonyms).toEqual([
+      { ref: "2797657", name_en: "Ghent", local: "Gent", geonames: "Ghent", by: "GeoNames" },
+    ])
+  })
+
+  it("takes the town's English name in order: preferred, then any not historic, colloquial, short or affixed", () => {
+    const kelmis = (rows: string[]) =>
+      planWith("BE", { "geonames/alternatenames/BE.txt": rows }).places.find(
+        (p) => p.source_ref === "90063040",
+      )?.name_en
+    const rejected = [
+      alternate("88000011", "90063140", "en", "Calamine", "h"),
+      alternate("88000012", "90063140", "en", "Kel", "s"),
+      alternate("88000013", "90063140", "en", "Kelmis Municipality"),
+    ]
+    expect(kelmis(rejected)).toBe("Kelmis") // none usable: the local official name
+    expect(
+      kelmis([...rejected, alternate("88000014", "90063140", "en", "Kelmis-La Calamine")]),
+    ).toBe("Kelmis-La Calamine")
+    expect(
+      kelmis([
+        ...rejected,
+        alternate("88000014", "90063140", "en", "Kelmis-La Calamine"),
+        alternate("88000015", "90063140", "en", "Neutral Moresnet", "p"),
+      ]),
+    ).toBe("Neutral Moresnet")
+  })
+
+  it("records the owner's decision on an English name in the manifest, and keeps listing it", () => {
+    const config = structuredClone(manifest.countries.NL!)
+    config.nameEn = { "90000518": "Den Haag" }
+    const nl = planCountry("NL", config, read, RULES.NL!, new Map(), land("NL"))
+    expect(nl.places.find((p) => p.source_ref === "90000518")?.name_en).toBe("Den Haag")
+    expect(nl.exonyms).toEqual([
+      {
+        ref: "90000518",
+        name_en: "Den Haag",
+        local: "Den Haag",
+        geonames: "The Hague",
+        by: "manifest",
+      },
+    ])
+  })
+
+  it("drops an alias only for a current town elsewhere (PPL, PPLA–PPLA5, PPLC, PPLG), never a former or a section", () => {
+    const town = (
+      id: string,
+      name: string,
+      featureCode: string,
+      a2: string,
+      a3: string,
+      a4: string,
+    ) =>
+      geoname({
+        0: id,
+        1: name,
+        2: name,
+        4: "51",
+        5: "4",
+        6: "P",
+        7: featureCode,
+        8: "BE",
+        10: "VLG",
+        11: a2,
+        12: a3,
+        13: a4,
+      })
+    const be = planWith("BE", {
+      "geonames/BE.txt": [
+        town("88000021", "Malines", "PPLX", "VOV", "44", "44021"), // a section of Ghent
+        town("88000022", "Bergen", "PPLH", "VAN", "12", "12025"), // a former place in Mechelen
+        town("88000023", "Mecheln", "PPL", "VOV", "44", "44021"), // a current village in Ghent
+      ],
+    })
+    expect(be.places.find((p) => p.source_ref === "90012025")?.aliases).toEqual(["Malines"])
+    expect(be.places.find((p) => p.source_ref === "90053053")?.aliases).toEqual(["Bergen"])
+    expect(be.aliasesMisleading).toEqual([
+      { ref: "90012025", name: "Mecheln", elsewhere: "VLG.VOV.44.44021" },
+    ])
+  })
+
+  it("ranks a seat of government (PPLG) above a provincial seat when no town bears the municipality's name", () => {
+    const row = (cols: Record<number, string>) =>
+      geoname({ 8: "NL", 10: "11", 11: "0999", 14: "1000", ...cols })
+    const nl = planWith(
+      "NL",
+      {
+        "geonames/NL.txt": [
+          row({
+            0: "88000031",
+            1: "Gemeente Tapstad",
+            2: "Gemeente Tapstad",
+            4: "52",
+            5: "4.3",
+            6: "A",
+            7: "ADM2",
+          }),
+          row({
+            0: "88000032",
+            1: "Provinciehuis",
+            2: "Provinciehuis",
+            4: "52.1",
+            5: "4.4",
+            6: "P",
+            7: "PPLA",
+          }),
+          row({
+            0: "88000033",
+            1: "Regeringsdorp",
+            2: "Regeringsdorp",
+            4: "52.2",
+            5: "4.5",
+            6: "P",
+            7: "PPLG",
+          }),
+          row({
+            0: "88000034",
+            1: "Groot Dorp",
+            2: "Groot Dorp",
+            4: "52.3",
+            5: "4.6",
+            6: "P",
+            7: "PPL",
+            14: "90000",
+          }),
+        ],
+      },
+      [{ WijkenEnBuurten: "GM0999", OppervlakteLand_116: "1000" }],
+    )
+    expect(nl.places.find((p) => p.source_ref === "88000031")).toMatchObject({
+      lat: 52.2,
+      lng: 4.5,
+      point: "seat",
+    })
   })
 
   it("flags a name that still holds an administrative word, so a new country's report shows it", () => {
@@ -398,12 +615,38 @@ describe("planning a country from GeoNames, Natural Earth and a land-area table"
   })
 
   it("lists unmatched postal rows by the joined column's value, with examples", () => {
+    // Each example shows the row's admin codes and place, so the report says why it found no municipality.
     expect(plan("NL").postalUnmatchedBy).toEqual([
-      { value: "0599", rows: 1, examples: ["3011 Rotterdam"] },
+      { value: "0599", rows: 1, examples: ["3011 Rotterdam [admin1 11, admin2 0599, admin3 -]"] },
     ])
     expect(plan("BE").postalUnmatchedBy).toEqual([
-      { value: "21004", rows: 1, examples: ["1000 Bruxelles"] },
+      {
+        value: "21004",
+        rows: 1,
+        examples: ["1000 Bruxelles [admin1 BRU, admin2 BRU, admin3 21004]"],
+      },
     ])
+    expect(plan("BE").postalUnmatchedHidden).toBe(0)
+    // Seventeen more groups: fifteen listed, and the report says how many more.
+    const rows = Array.from({ length: 17 }, (_, i) =>
+      [
+        "BE",
+        String(5000 + i),
+        `Tap ${i}`,
+        "",
+        "WAL",
+        "",
+        "WNA",
+        "",
+        String(93000 + i),
+        "50",
+        "4",
+        "4",
+      ].join("\t"),
+    )
+    const many = planWith("BE", { "geonames/zip/BE.txt": rows })
+    expect(many.postalUnmatchedBy).toHaveLength(15)
+    expect(many.postalUnmatchedHidden).toBe(3) // 18 groups (21004 too), 15 listed
   })
 
   it("takes the Netherlands' polygon from its European map unit, not the feature with its Caribbean islands", () => {
@@ -526,12 +769,11 @@ describe("planning a country from GeoNames, Natural Earth and a land-area table"
       new Map(),
       land,
     )
-    // A municipality-level English name is never the place's name (its town's preferred one would be): the ASCII
-    // name is the alias that makes "Thessaloniki" find it.
+    // Never a non-Latin English name: without a town's English name, GeoNames' ASCII name.
     expect(gr.places[0]).toMatchObject({
-      name_en: "Θεσσαλονίκη",
+      name_en: "Thessaloniki",
       official_names: { el: "Θεσσαλονίκη" },
-      aliases: ["Thessaloniki"],
+      aliases: [],
     })
   })
 
