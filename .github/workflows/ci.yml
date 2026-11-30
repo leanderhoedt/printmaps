@@ -21,7 +21,7 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60 # run 46505597960 was cancelled at 45 with the end-to-end suite still running
     env:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
