@@ -1,0 +1,663 @@
+<!-- GitHub Actions run 46451028236 (workflow gazetteer.yml, main at the landing of gazetteer-nl-lu-decisions), 2026-11-30: a dry run in a disposable database; nothing was written anywhere. Copied unchanged from the run's report artifact. -->
+
+# Gazetteer load: dry run
+
+2026-11-30T15:31:16.187Z. Countries: NL, LU.
+
+## Files
+
+| File | Source | Bytes | sha256 | Checksum |
+|---|---|---|---|---|
+| geonames/NL.txt | geonames | 2730850 | 8127e3d3cc3331d9f129b25fe19ff73360b4f286c790d3bd1cfb6876a1bf58ec | unpinned |
+| geonames/alternatenames/NL.txt | geonames | 1707250 | 19dc840ee6c31cd107a431de1ee212ff2c1897ea77e347f2b80bbadf300a691f | unpinned |
+| geonames/zip/NL.txt | geonames | 329707 | df60efa3c9e1c160fff22c8a91f15ec76cb6a23af0b14ac09f5fa6f72ff2f78a | unpinned |
+| geonames/LU.txt | geonames | 179876 | 831a5ab59abd1936b0c4aad933dca6962928b09986c583888a9facc7ac2a0249 | unpinned |
+| geonames/alternatenames/LU.txt | geonames | 343435 | 7bcb57a1ec3e5835b151eaa56da973dd7793e58355cb8836dd24a763228e41b2 | unpinned |
+| geonames/zip/LU.txt | geonames | 321459 | d525683cf9847d52e8ba4c222e71b85664f560af64181ff5ee46cb1c85722396 | unpinned |
+| geonames/admin1CodesASCII.txt | geonames | 151571 | 2e4867f5397acb056ea26377601b57af37cb4c81399770225018e9e439e91ad3 | unpinned |
+| naturalearth/ne_10m_admin_0_countries.geojson | naturalEarth | 13287234 | 239eec57ac17f100a11e2536cffc56752c318b50ae765b0918ff7aab4ce8f255 | match |
+| naturalearth/ne_10m_admin_0_map_units.geojson | naturalEarth | 13526439 | 57da82be755f4afccd8f3b14251bb2752f5df1395f47d2d86f817470c4a48862 | match |
+| cbs/86165NED-land.json | cbs | 46146 | 2e318ac38b87862957e622c40b1a8b88347f5ad3f0affa4fd30f7a58ecc26492 | unpinned |
+| act/commune-canton-district-circonscription-arrondissements.csv | act | 6266 | 382df434bb103d72cde9ad227d4bcbd0518f4d8fddcdf7249a94b291897a52e0 | match |
+
+## Sources
+
+- GeoNames, CC BY 4.0, daily export (the reviewed dry run that pins the checksums records its date); files sha256 bfb0dc552297832b (inserted). Attribution: "GeoNames (geonames.org), CC BY 4.0; changed: places, names and postal codes selected and combined by Print Shop Atlas"
+- Natural Earth Admin 0 1:10m, Public domain, 5.1.2; files sha256 95273de85fb04b67 (inserted). Attribution: "Made with Natural Earth"
+- CBS, Kerncijfers wijken en buurten 2025 (86165NED), CC BY 4.0, 86165NED, updated 2026-10-15; files sha256 3218b47b7a416774 (inserted). Attribution: "Source: CBS (Statistics Netherlands), CC BY 4.0; changed: municipal land areas selected"
+- ACT, Limites administratives du Grand-Duché de Luxembourg (communes), CC0 1.0, commune list 2023 (resource 20240709-164127, 6,266 bytes); files sha256 63afe2abe8fcab1e (inserted). Attribution: "Source: Administration du cadastre et de la topographie (ACT), data.public.lu, CC0"
+
+## NL
+
+- Polygon: Netherlands (bbox 3.349, 50.748, 7.199, 53.558), inserted.
+- Places: 342 new, 0 changed, 0 unchanged, 0 left out, 0 in the database but not in this extract (kept).
+- Reference points: 242 from the seat, 100 from the municipality's own point.
+- Border (2 km tolerance): 339 inside the polygon, 3 outside but within the tolerance, 0 beyond it, 0 more than 25 km outside. All load (the far ones only when the manifest acknowledges them); review each listed place.
+  - within the tolerance: Vlissingen (2745391), 840 m outside
+  - within the tolerance: Vaals (2745904), 1720 m outside
+  - within the tolerance: Borsele (2758588), 563 m outside
+- Postal codes: 4086 distinct codes by key; 0 places without one; 0 rows with a stale code joined through the manifest's postal.staleCodes; 20 rows with a stale code joined by their place name to exactly one current town of their admin1 within 10 km; 0 postal rows matched no municipality; 0 refused by NL's rule; 0 places with codes the source dropped (kept).
+  - joined by name: 3221 Hellevoetsluis to Hellevoetsluis (2754454), 0.8 km away
+  - joined by name: 3222 Hellevoetsluis to Hellevoetsluis (2754454), 0.8 km away
+  - joined by name: 3223 Hellevoetsluis to Hellevoetsluis (2754454), 1.5 km away
+  - joined by name: 3224 Hellevoetsluis to Hellevoetsluis (2754454), 1.2 km away
+  - joined by name: 3225 Hellevoetsluis to Hellevoetsluis (2754454), 2.2 km away
+  - joined by name: 3227 Oudenhoorn to Oudenhoorn (2749044), 0.1 km away
+  - joined by name: 3231 Vierpolders to Vierpolders (2745547), 2.6 km away
+  - joined by name: 3231 Brielle to Brielle (2758326), 0.4 km away
+  - joined by name: 3232 Brielle to Brielle (2758326), 0.7 km away
+  - joined by name: 3232 Vierpolders to Vierpolders (2745547), 1.3 km away
+  - and 10 more rows joined by name (report.json lists them all)
+- Names: 82 aliases added; 0 aliases left out as taxonomy collisions; 2 left out as names of a town in another municipality; 0 places left out by the taxonomy policy (FR-054.4); 0 labels shared by several places; 13 English names that are not the local name (review); 0 names that still hold an administrative word (review).
+- Official names: 9 differ from GeoNames' name (the national statistics name is used); 10 English candidates, 0 of them need a decision in the manifest's nameEn (apply refuses until then); 1 aliases dropped as descriptions or administrative forms.
+  - official name Stein (L.) (2746746), GeoNames Stein (an alias)
+  - official name 's-Gravenhage (2747372), GeoNames Den Haag (an alias)
+  - official name Rijswijk (ZH.) (2748075), GeoNames Rijswijk (an alias)
+  - official name Middelburg (Z.) (2750894), GeoNames Middelburg (an alias)
+  - official name Laren (NH.) (2751873), GeoNames Laren (an alias)
+  - official name Hengelo (O.) (2754392), GeoNames Hengelo (an alias)
+  - official name Bergen (NH.) (2759151), GeoNames Bergen (an alias)
+  - official name Bergen (L.) (2759152), GeoNames Bergen (an alias)
+  - official name Beek (L.) (2759343), GeoNames Beek (an alias)
+  - English candidate "Flushing" for Vlissingen (2745391): decided
+  - English candidate "The Hague" for The Hague (2747372): decided
+  - English candidate "Ouderkerk aan de Amstel" for Ouder-Amstel (2749027): decided
+  - English candidate "Middelburg" for Middelburg (2750894): decided
+  - English candidate "Laren" for Laren (2751873): decided
+  - English candidate "Hengelo" for Hengelo (2754392): decided
+  - English candidate "Borssele" for Borsele (2758588): decided
+  - English candidate "Bergen" for Bergen (Limburg) (2759152): decided
+  - English candidate "Beek" for Beek (2759343): decided
+  - English candidate "Almere Stad" for Almere (6544259): decided
+  - alias dropped: "Katwijk, zh" (2753012), a description, not a name
+  - English name: Vlissingen (2745391), locally Vlissingen; decided in the manifest (GeoNames: none)
+  - English name: Stein (2746746), locally Stein (L.); decided in the manifest (GeoNames: none)
+  - English name: The Hague (2747372), locally 's-Gravenhage; decided in the manifest (GeoNames: none)
+  - English name: Rijswijk (2748075), locally Rijswijk (ZH.); decided in the manifest (GeoNames: none)
+  - English name: Ouder-Amstel (2749027), locally Ouder-Amstel; decided in the manifest (GeoNames: none)
+  - English name: Middelburg (2750894), locally Middelburg (Z.); decided in the manifest (GeoNames: none)
+  - English name: Laren (2751873), locally Laren (NH.); decided in the manifest (GeoNames: none)
+  - English name: Hengelo (2754392), locally Hengelo (O.); decided in the manifest (GeoNames: none)
+  - English name: Borsele (2758588), locally Borsele; decided in the manifest (GeoNames: none)
+  - English name: Bergen (North Holland) (2759151), locally Bergen (NH.); decided in the manifest (GeoNames: none)
+  - English name: Bergen (Limburg) (2759152), locally Bergen (L.); decided in the manifest (GeoNames: none)
+  - English name: Beek (2759343), locally Beek (L.); decided in the manifest (GeoNames: none)
+  - English name: Almere (6544259), locally Almere; decided in the manifest (GeoNames: none)
+  - alias "Hoogland" (2750064) left out: a town of that name lies in another municipality (09.0307)
+  - alias "De Jouwer" (10287303) left out: a town of that name lies in another municipality (04.1969)
+  - aliases of de-fryske-marren: Joure, De Friese Meren
+  - aliases of westerwolde: Sellingen
+  - aliases of noardeast-fryslan: Dokkum, Nordostfriesland, Northeast Friesland
+  - aliases of zoeterwoude: Zoeterwoude-Dorp
+  - aliases of weststellingwerf: Wolvega, Wolvegea
+  - aliases of vlissingen: Flushing, Flessingue
+  - aliases of velsen: Velsen-Zuid
+  - aliases of son-en-breugel: Son
+  - aliases of smallingerland: Drachten
+  - aliases of sint-michielsgestel: Saint-Michel-Gestel
+  - aliases of s-hertogenbosch: Den Bosch, Bois le Duc, Oeteldonk, Herzogenbusch
+  - aliases of the-hague: Den Haag, Leidschenveen, La Haye, Hague
+  - aliases of roosendaal: Roosendaal en Nispen, Rosendael
+  - aliases of roermond: Ruremonde
+  - aliases of ouder-amstel: Ouderkerk aan de Amstel, Ouderkerk a/d Amstel, Ouderkerk-sur-l'Amstel
+  - aliases of nuenen-gerwen-en-nederwetten: Nuenen
+  - aliases of noordwijk: Noordwijk-Binnen
+  - aliases of nijmegen: Nimwegen, Nimègue
+  - aliases of middelburg: Middelbourg
+  - aliases of maastricht: Maestricht
+  - aliases of loon-op-zand: Venloen op Zand
+  - aliases of leiden: Leyde
+  - aliases of krimpen-aan-den-ijssel: Krimpen a/d IJssel, Krimpen aan de IJssel, Krimpen aan de Yssel, Krimpen a/d Yssel, Krimpen aan den Yssel
+  - aliases of kerkrade: Kirchrath
+  - aliases of katwijk: Katwijk aan den Rijn, Katwijk (Zuid-Holland), Katwijk aan de Rijn, Katwijk a/d Rijn
+  - aliases of hoorn: Hoorn NH
+  - aliases of hoeksche-waard: Hoeksewaard
+  - aliases of groningen: Groningue
+  - aliases of berg-en-dal: Groesbeek
+  - aliases of gorinchem: Gorkum
+  - aliases of geertruidenberg: Mont-Sainte-Gertrude
+  - aliases of etten-leur: Etten en Leur
+  - aliases of den-helder: Le Helder
+  - aliases of dantumadiel: Dantumadeel
+  - aliases of culemborg: Culembourg
+  - aliases of capelle-aan-den-ijssel: Capelle a/d IJssel, Capelle aan de IJssel, Capelle aan de Yssel, Capelle a/d Yssel, Capelle aan den Yssel
+  - aliases of bunschoten: Bunschoten-Spakenburg
+  - aliases of borsele: Borssele
+  - aliases of bergeijk: Bergeyk
+  - aliases of bergen-op-zoom: Berg-op-Zoom
+  - aliases of bergen-north-holland: Bergen, Bergen (Nord-Holland)
+  - aliases of bergen-limburg: Bergen
+  - aliases of arnhem: Arnheim
+  - aliases of amsterdam: Aemsterdam, Aemstelredamme, Mokum
+  - aliases of alphen-aan-den-rijn: Alphen a/d Rijn, Alphen aan de Rijn
+  - aliases of gulpen-wittem: Gulpen
+  - aliases of steenwijkerland: Steenwijk
+  - aliases of almere: Almere Stad
+  - aliases of heeze-leende: Heeze
+  - aliases of berkelland: Borculo
+  - aliases of tytsjerksteradiel: Tietjerksteradeel
+  - aliases of sudwest-fryslan: Southwest Friesland
+- Existing places of another source with a new place's label: 0.
+- place_names keys added: 441.
+- New: de-fryske-marren (De Fryske Marren)
+- New: krimpenerwaard (Krimpenerwaard)
+- New: nissewaard (Nissewaard)
+- New: gooise-meren (Gooise Meren)
+- New: meierijstad (Meierijstad)
+- New: waadhoeke (Waadhoeke)
+- New: westerwolde (Westerwolde)
+- New: midden-groningen (Midden-Groningen)
+- New: het-hogeland (Het Hogeland)
+- New: west-betuwe (West Betuwe)
+- New: altena (Altena)
+- New: beekdaelen (Beekdaelen)
+- New: molenlanden (Molenlanden)
+- New: noardeast-fryslan (Noardeast-Fryslân)
+- New: eemsdelta (Eemsdelta)
+- New: land-van-cuijk (Land van Cuijk)
+- New: maashorst (Maashorst)
+- New: dijk-en-waard (Dijk en Waard)
+- New: voorne-aan-zee (Voorne aan Zee)
+- New: zwolle (Zwolle)
+- New: zwijndrecht (Zwijndrecht)
+- New: zutphen (Zutphen)
+- New: zundert (Zundert)
+- New: zoeterwoude (Zoeterwoude)
+- New: zoetermeer (Zoetermeer)
+- New: zevenaar (Zevenaar)
+- New: zeist (Zeist)
+- New: zeewolde (Zeewolde)
+- New: zandvoort (Zandvoort)
+- New: zaltbommel (Zaltbommel)
+- New: zaanstad (Zaanstad)
+- New: woudenberg (Woudenberg)
+- New: woerden (Woerden)
+- New: woensdrecht (Woensdrecht)
+- New: winterswijk (Winterswijk)
+- New: wijk-bij-duurstede (Wijk bij Duurstede)
+- New: wijchen (Wijchen)
+- New: wierden (Wierden)
+- New: weststellingwerf (Weststellingwerf)
+- New: westervoort (Westervoort)
+- New: westerkwartier (Westerkwartier)
+- New: weert (Weert)
+- New: wassenaar (Wassenaar)
+- New: wageningen (Wageningen)
+- New: waddinxveen (Waddinxveen)
+- New: waalwijk (Waalwijk)
+- New: waalre (Waalre)
+- New: vught (Vught)
+- New: voorst (Voorst)
+- New: voorschoten (Voorschoten)
+- New: voerendaal (Voerendaal)
+- New: vlissingen (Vlissingen)
+- New: vlieland (Vlieland)
+- New: vlaardingen (Vlaardingen)
+- New: vijfheerenlanden (Vijfheerenlanden)
+- New: venray (Venray)
+- New: venlo (Venlo)
+- New: velsen (Velsen)
+- New: veldhoven (Veldhoven)
+- New: veere (Veere)
+- New: veenendaal (Veenendaal)
+- New: veendam (Veendam)
+- New: valkenswaard (Valkenswaard)
+- New: vaals (Vaals)
+- New: utrecht (Utrecht)
+- New: urk (Urk)
+- New: uithoorn (Uithoorn)
+- New: uitgeest (Uitgeest)
+- New: tubbergen (Tubbergen)
+- New: tilburg (Tilburg)
+- New: tiel (Tiel)
+- New: tholen (Tholen)
+- New: texel (Texel)
+- New: terschelling (Terschelling)
+- New: terneuzen (Terneuzen)
+- New: stein (Stein)
+- New: steenbergen (Steenbergen)
+- New: staphorst (Staphorst)
+- New: stadskanaal (Stadskanaal)
+- New: son-en-breugel (Son en Breugel)
+- New: someren (Someren)
+- New: soest (Soest)
+- New: smallingerland (Smallingerland)
+- New: sluis (Sluis)
+- New: sliedrecht (Sliedrecht)
+- New: sint-michielsgestel (Sint-Michielsgestel)
+- New: simpelveld (Simpelveld)
+- New: s-hertogenbosch ('s-Hertogenbosch)
+- New: the-hague (The Hague)
+- New: schiermonnikoog (Schiermonnikoog)
+- New: schiedam (Schiedam)
+- New: scherpenzeel (Scherpenzeel)
+- New: schagen (Schagen)
+- New: rucphen (Rucphen)
+- New: rozendaal (Rozendaal)
+- New: rotterdam (Rotterdam)
+- New: roosendaal (Roosendaal)
+- New: roermond (Roermond)
+- New: rijswijk (Rijswijk)
+- New: ridderkerk (Ridderkerk)
+- New: rhenen (Rhenen)
+- New: rheden (Rheden)
+- New: renswoude (Renswoude)
+- New: renkum (Renkum)
+- New: reimerswaal (Reimerswaal)
+- New: raalte (Raalte)
+- New: putten (Putten)
+- New: purmerend (Purmerend)
+- New: papendrecht (Papendrecht)
+- New: oudewater (Oudewater)
+- New: ouder-amstel (Ouder-Amstel)
+- New: oss (Oss)
+- New: opsterland (Opsterland)
+- New: opmeer (Opmeer)
+- New: oostzaan (Oostzaan)
+- New: ooststellingwerf (Ooststellingwerf)
+- New: oosterhout (Oosterhout)
+- New: ommen (Ommen)
+- New: oldenzaal (Oldenzaal)
+- New: oldebroek (Oldebroek)
+- New: oisterwijk (Oisterwijk)
+- New: oirschot (Oirschot)
+- New: oegstgeest (Oegstgeest)
+- New: nunspeet (Nunspeet)
+- New: nuenen-gerwen-en-nederwetten (Nuenen, Gerwen en Nederwetten)
+- New: noordwijk (Noordwijk)
+- New: noordoostpolder (Noordoostpolder)
+- New: nijmegen (Nijmegen)
+- New: nijkerk (Nijkerk)
+- New: nieuwkoop (Nieuwkoop)
+- New: nieuwegein (Nieuwegein)
+- New: nederweert (Nederweert)
+- New: mook-en-middelaar (Mook en Middelaar)
+- New: montfoort (Montfoort)
+- New: middelburg (Middelburg)
+- New: meppel (Meppel)
+- New: meerssen (Meerssen)
+- New: medemblik (Medemblik)
+- New: drimmelen (Drimmelen)
+- New: maastricht (Maastricht)
+- New: maassluis (Maassluis)
+- New: maasdriel (Maasdriel)
+- New: losser (Losser)
+- New: lopik (Lopik)
+- New: loon-op-zand (Loon op Zand)
+- New: lochem (Lochem)
+- New: lisse (Lisse)
+- New: leusden (Leusden)
+- New: lelystad (Lelystad)
+- New: leiderdorp (Leiderdorp)
+- New: leiden (Leiden)
+- New: leeuwarden (Leeuwarden)
+- New: laren (Laren)
+- New: landsmeer (Landsmeer)
+- New: krimpen-aan-den-ijssel (Krimpen aan den IJssel)
+- New: kerkrade (Kerkrade)
+- New: katwijk (Katwijk)
+- New: kapelle (Kapelle)
+- New: kampen (Kampen)
+- New: ijsselstein (IJsselstein)
+- New: hulst (Hulst)
+- New: huizen (Huizen)
+- New: houten (Houten)
+- New: hoorn (Hoorn)
+- New: hoogeveen (Hoogeveen)
+- New: hoeksche-waard (Hoeksche Waard)
+- New: hilversum (Hilversum)
+- New: hilvarenbeek (Hilvarenbeek)
+- New: hillegom (Hillegom)
+- New: heusden (Heusden)
+- New: heumen (Heumen)
+- New: hengelo (Hengelo)
+- New: hendrik-ido-ambacht (Hendrik-Ido-Ambacht)
+- New: helmond (Helmond)
+- New: hellendoorn (Hellendoorn)
+- New: heiloo (Heiloo)
+- New: heerlen (Heerlen)
+- New: heerenveen (Heerenveen)
+- New: heerde (Heerde)
+- New: heemstede (Heemstede)
+- New: heemskerk (Heemskerk)
+- New: hattem (Hattem)
+- New: harlingen (Harlingen)
+- New: hardinxveld-giessendam (Hardinxveld-Giessendam)
+- New: harderwijk (Harderwijk)
+- New: hardenberg (Hardenberg)
+- New: haarlemmermeer (Haarlemmermeer)
+- New: haarlem (Haarlem)
+- New: haaksbergen (Haaksbergen)
+- New: groningen (Groningen)
+- New: berg-en-dal (Berg en Dal)
+- New: gouda (Gouda)
+- New: gorinchem (Gorinchem)
+- New: goirle (Goirle)
+- New: goes (Goes)
+- New: gilze-en-rijen (Gilze en Rijen)
+- New: gennep (Gennep)
+- New: geertruidenberg (Geertruidenberg)
+- New: etten-leur (Etten-Leur)
+- New: ermelo (Ermelo)
+- New: epe (Epe)
+- New: enschede (Enschede)
+- New: enkhuizen (Enkhuizen)
+- New: emmen (Emmen)
+- New: elburg (Elburg)
+- New: eindhoven (Eindhoven)
+- New: eersel (Eersel)
+- New: eemnes (Eemnes)
+- New: ede (Ede)
+- New: edam-volendam (Edam-Volendam)
+- New: echt-susteren (Echt-Susteren)
+- New: duiven (Duiven)
+- New: druten (Druten)
+- New: dronten (Dronten)
+- New: dordrecht (Dordrecht)
+- New: utrechtse-heuvelrug (Utrechtse Heuvelrug)
+- New: dongen (Dongen)
+- New: doetinchem (Doetinchem)
+- New: doesburg (Doesburg)
+- New: diemen (Diemen)
+- New: deventer (Deventer)
+- New: deurne (Deurne)
+- New: den-helder (Den Helder)
+- New: delft (Delft)
+- New: de-bilt (De Bilt)
+- New: dantumadiel (Dantumadiel)
+- New: dalfsen (Dalfsen)
+- New: culemborg (Culemborg)
+- New: coevorden (Coevorden)
+- New: castricum (Castricum)
+- New: capelle-aan-den-ijssel (Capelle aan den IJssel)
+- New: buren (Buren)
+- New: bunschoten (Bunschoten)
+- New: bunnik (Bunnik)
+- New: brunssum (Brunssum)
+- New: brummen (Brummen)
+- New: waterland (Waterland)
+- New: breda (Breda)
+- New: boxtel (Boxtel)
+- New: borsele (Borsele)
+- New: borne (Borne)
+- New: borger-odoorn (Borger-Odoorn)
+- New: boekel (Boekel)
+- New: bloemendaal (Bloemendaal)
+- New: blaricum (Blaricum)
+- New: bladel (Bladel)
+- New: beverwijk (Beverwijk)
+- New: beuningen (Beuningen)
+- New: best (Best)
+- New: bergeijk (Bergeijk)
+- New: bergen-op-zoom (Bergen op Zoom)
+- New: bergen-north-holland (Bergen (North Holland))
+- New: bergen-limburg (Bergen (Limburg))
+- New: beesel (Beesel)
+- New: beek (Beek)
+- New: barneveld (Barneveld)
+- New: barendrecht (Barendrecht)
+- New: baarn (Baarn)
+- New: baarle-nassau (Baarle-Nassau)
+- New: asten (Asten)
+- New: assen (Assen)
+- New: arnhem (Arnhem)
+- New: apeldoorn (Apeldoorn)
+- New: amsterdam (Amsterdam)
+- New: amstelveen (Amstelveen)
+- New: amersfoort (Amersfoort)
+- New: ameland (Ameland)
+- New: alphen-aan-den-rijn (Alphen aan den Rijn)
+- New: almelo (Almelo)
+- New: alkmaar (Alkmaar)
+- New: alblasserdam (Alblasserdam)
+- New: achtkarspelen (Achtkarspelen)
+- New: aalten (Aalten)
+- New: aalsmeer (Aalsmeer)
+- New: wijdemeren (Wijdemeren)
+- New: moerdijk (Moerdijk)
+- New: koggenland (Koggenland)
+- New: pijnacker-nootdorp (Pijnacker-Nootdorp)
+- New: oude-ijsselstreek (Oude IJsselstreek)
+- New: kaag-en-braassem (Kaag en Braassem)
+- New: gulpen-wittem (Gulpen-Wittem)
+- New: leudal (Leudal)
+- New: de-wolden (De Wolden)
+- New: oost-gelre (Oost Gelre)
+- New: rijssen-holten (Rijssen-Holten)
+- New: geldrop-mierlo (Geldrop-Mierlo)
+- New: horst-aan-de-maas (Horst aan de Maas)
+- New: pekela (Pekela)
+- New: steenwijkerland (Steenwijkerland)
+- New: lingewaard (Lingewaard)
+- New: stede-broec (Stede Broec)
+- New: westerveld (Westerveld)
+- New: albrandswaard (Albrandswaard)
+- New: maasgouw (Maasgouw)
+- New: twenterand (Twenterand)
+- New: olst-wijhe (Olst-Wijhe)
+- New: alphen-chaam (Alphen-Chaam)
+- New: de-ronde-venen (De Ronde Venen)
+- New: schouwen-duiveland (Schouwen-Duiveland)
+- New: leidschendam-voorburg (Leidschendam-Voorburg)
+- New: noord-beveland (Noord-Beveland)
+- New: drechterland (Drechterland)
+- New: sittard-geleen (Sittard-Geleen)
+- New: montferland (Montferland)
+- New: landgraaf (Landgraaf)
+- New: almere (Almere)
+- New: zwartewaterland (Zwartewaterland)
+- New: westland (Westland)
+- New: midden-delfland (Midden-Delfland)
+- New: wormerland (Wormerland)
+- New: roerdalen (Roerdalen)
+- New: west-maas-en-waal (West Maas en Waal)
+- New: laarbeek (Laarbeek)
+- New: bernheze (Bernheze)
+- New: neder-betuwe (Neder-Betuwe)
+- New: halderberge (Halderberge)
+- New: overbetuwe (Overbetuwe)
+- New: heeze-leende (Heeze-Leende)
+- New: gemert-bakel (Gemert-Bakel)
+- New: reusel-de-mierden (Reusel-De Mierden)
+- New: tynaarlo (Tynaarlo)
+- New: dinkelland (Dinkelland)
+- New: berkelland (Berkelland)
+- New: noordenveld (Noordenveld)
+- New: cranendonck (Cranendonck)
+- New: hof-van-twente (Hof van Twente)
+- New: bronckhorst (Bronckhorst)
+- New: lansingerland (Lansingerland)
+- New: teylingen (Teylingen)
+- New: aa-en-hunze (Aa en Hunze)
+- New: midden-drenthe (Midden-Drenthe)
+- New: valkenburg-aan-de-geul (Valkenburg aan de Geul)
+- New: tytsjerksteradiel (Tytsjerksteradiel)
+- New: oldambt (Oldambt)
+- New: zuidplas (Zuidplas)
+- New: peel-en-maas (Peel en Maas)
+- New: eijsden-margraten (Eijsden-Margraten)
+- New: stichtse-vecht (Stichtse Vecht)
+- New: sudwest-fryslan (Súdwest-Fryslân)
+- New: bodegraven-reeuwijk (Bodegraven-Reeuwijk)
+- New: hollands-kroon (Hollands Kroon)
+- New: goeree-overflakkee (Goeree-Overflakkee)
+
+## LU
+
+- Polygon: Luxembourg (bbox 5.715, 49.441, 6.503, 50.175), inserted.
+- Places: 100 new, 0 changed, 0 unchanged, 0 left out, 0 in the database but not in this extract (kept).
+- Reference points: 99 from the seat, 1 from the municipality's own point.
+- Border (2 km tolerance): 91 inside the polygon, 9 outside but within the tolerance, 0 beyond it, 0 more than 25 km outside. All load (the far ones only when the manifest acknowledges them); review each listed place.
+  - within the tolerance: Rosport-Mompach (13732427), 827 m outside
+  - within the tolerance: Grevenmacher (2960516), 152 m outside
+  - within the tolerance: Echternach (2960631), 738 m outside
+  - within the tolerance: Reisdorf (6693311), 20 m outside
+  - within the tolerance: Vianden (6693333), 1123 m outside
+  - within the tolerance: Wormeldange (6693347), 646 m outside
+  - within the tolerance: Schengen (6693353), 1256 m outside
+  - within the tolerance: Remich (6693354), 1171 m outside
+  - within the tolerance: Stadtbredimus (6693355), 990 m outside
+- Postal codes: 4332 distinct codes by key; 0 places without one; 104 rows with a stale code joined through the manifest's postal.staleCodes; 0 rows with a stale code joined by their place name to exactly one current town of their admin1 within 10 km; 0 postal rows matched no municipality; 0 refused by LU's rule; 0 places with codes the source dropped (kept).
+  - joined by the map: L-8370 Hobscheid, CA.05 to 0103
+  - joined by the map: L-8371 Hobscheid, CA.05 to 0103
+  - joined by the map: L-8372 Hobscheid, CA.05 to 0103
+  - joined by the map: L-8373 Hobscheid, CA.05 to 0103
+  - joined by the map: L-8374 Hobscheid, CA.05 to 0103
+  - joined by the map: L-8375 Hobscheid, CA.05 to 0103
+  - joined by the map: L-8460 Eischen, CA.05 to 0103
+  - joined by the map: L-8461 Eischen, CA.05 to 0103
+  - joined by the map: L-8462 Eischen, CA.05 to 0103
+  - joined by the map: L-8463 Eischen, CA.05 to 0103
+  - and 94 more rows joined by the map (report.json lists them all)
+- Names: 30 aliases added; 0 aliases left out as taxonomy collisions; 0 left out as names of a town in another municipality; 0 places left out by the taxonomy policy (FR-054.4); 0 labels shared by several places; 3 English names that are not the local name (review); 0 names that still hold an administrative word (review).
+- Official names: 1 differ from GeoNames' name (the national statistics name is used); 3 English candidates, 0 of them need a decision in the manifest's nameEn (apply refuses until then); 26 aliases dropped as descriptions or administrative forms.
+  - official name Redange/Attert (6693317), GeoNames Redange-sur-Attert (an alias)
+  - English candidate "Luxembourg City" for Luxembourg City (2960317): decided
+  - English candidate "Redange" for Redange (6693317): decided
+  - English candidate "Hobscheid" for Habscht (13732425): decided
+  - alias dropped: "Wilz, chef-lieu de canton." (2959978), a description, not a name
+  - alias dropped: "Gemeng Ëlwen" (2960031), holds an administrative word
+  - alias dropped: "Gemeng Péiteng" (2960188), holds an administrative word
+  - alias dropped: "Gemeng Keel" (2960392), holds an administrative word
+  - alias dropped: "Gemeng Ettelbréck" (2960590), holds an administrative word
+  - alias dropped: "Echternach, chef-lieu de district et siége du commandement des troupes luxembourgeoises." (2960631), a description, not a name
+  - alias dropped: "Gemeng Diddeleng" (2960635), holds an administrative word
+  - alias dropped: "Gemeng Déifferdeng" (2960652), holds an administrative word
+  - alias dropped: "Diekirch, chef-lieu de district et d'arrondissement judiciaire." (2960658), a description, not a name
+  - alias dropped: "Gemeng Beetebuerg" (2960778), holds an administrative word
+  - and 16 more aliases dropped (report.json lists them all)
+  - English name: Luxembourg City (2960317), locally Luxembourg; decided in the manifest (GeoNames: Luxembourg)
+  - English name: Redange (6693317), locally Redange/Attert; decided in the manifest (GeoNames: none)
+  - English name: Habscht (13732425), locally Habscht; decided in the manifest (GeoNames: none)
+  - aliases of parc-hosingen: Hosingen
+  - aliases of groussbus-wal: Grosbous
+  - aliases of helperknapp: Tuntange, Tënten, Tuntingen
+  - aliases of bous-waldbredimus: Bous
+  - aliases of rosport-mompach: Rosport
+  - aliases of wiltz: Wolz
+  - aliases of luxembourg-city: Stad Lëtzebuerg, Ville de Luxembourg, Stadt Luxemburg
+  - aliases of kayl: Keel
+  - aliases of echternach: Eechternoach
+  - aliases of diekirch: Dikrech
+  - aliases of feulen: Niederfeulen
+  - aliases of lac-de-la-haute-sure: Bavigne
+  - aliases of esch-sur-alzette: Esch-an-der-Alzig
+  - aliases of clervaux: Cliärref
+  - aliases of erpeldange-sur-sure: Erpeldange
+  - aliases of rambrouch: Rammerich
+  - aliases of redange: Redange-sur-Attert
+  - aliases of waldbillig: Bëlleg
+  - aliases of flaxweiler: Fluessweller
+  - aliases of kiischpelt: Wilwerwiltz
+  - aliases of preizerdaul: Bettborn
+  - aliases of vallee-de-l-ernz: Medernach, la Vallée de l'Ernz, Ärenzdallgemeng
+  - aliases of kaerjeng: Kaeerjeng, Bascharage
+- Existing places of another source with a new place's label: 0.
+- place_names keys added: 234.
+- New: parc-hosingen (Parc Hosingen)
+- New: groussbus-wal (Groussbus-Wal)
+- New: helperknapp (Helperknapp)
+- New: habscht (Habscht)
+- New: bous-waldbredimus (Bous-Waldbredimus)
+- New: rosport-mompach (Rosport-Mompach)
+- New: wiltz (Wiltz)
+- New: troisvierges (Troisvierges)
+- New: schifflange (Schifflange)
+- New: sanem (Sanem)
+- New: rumelange (Rumelange)
+- New: petange (Pétange)
+- New: luxembourg-city (Luxembourg City)
+- New: kayl (Kayl)
+- New: grevenmacher (Grevenmacher)
+- New: ettelbruck (Ettelbruck)
+- New: echternach (Echternach)
+- New: dudelange (Dudelange)
+- New: differdange (Differdange)
+- New: diekirch (Diekirch)
+- New: bettembourg (Bettembourg)
+- New: feulen (Feulen)
+- New: lac-de-la-haute-sure (Lac de la Haute-Sûre)
+- New: dippach (Dippach)
+- New: garnich (Garnich)
+- New: kehlen (Kehlen)
+- New: koerich (Koerich)
+- New: kopstal (Kopstal)
+- New: mamer (Mamer)
+- New: steinfort (Steinfort)
+- New: esch-sur-alzette (Esch-sur-Alzette)
+- New: frisange (Frisange)
+- New: leudelange (Leudelange)
+- New: mondercange (Mondercange)
+- New: reckange-sur-mess (Reckange-sur-Mess)
+- New: roeser (Roeser)
+- New: bertrange (Bertrange)
+- New: contern (Contern)
+- New: hesperange (Hesperange)
+- New: niederanven (Niederanven)
+- New: sandweiler (Sandweiler)
+- New: schuttrange (Schuttrange)
+- New: steinsel (Steinsel)
+- New: strassen (Strassen)
+- New: walferdange (Walferdange)
+- New: weiler-la-tour (Weiler-la-Tour)
+- New: colmar-berg (Colmar-Berg)
+- New: bissen (Bissen)
+- New: fischbach (Fischbach)
+- New: heffingen (Heffingen)
+- New: larochette (Larochette)
+- New: lintgen (Lintgen)
+- New: lorentzweiler (Lorentzweiler)
+- New: mersch (Mersch)
+- New: nommern (Nommern)
+- New: wincrange (Wincrange)
+- New: clervaux (Clervaux)
+- New: weiswampach (Weiswampach)
+- New: bettendorf (Bettendorf)
+- New: bourscheid (Bourscheid)
+- New: erpeldange-sur-sure (Erpeldange-sur-Sûre)
+- New: mertzig (Mertzig)
+- New: reisdorf (Reisdorf)
+- New: schieren (Schieren)
+- New: beckerich (Beckerich)
+- New: ell (Ell)
+- New: rambrouch (Rambrouch)
+- New: redange (Redange)
+- New: saeul (Saeul)
+- New: useldange (Useldange)
+- New: vichten (Vichten)
+- New: boulaide (Boulaide)
+- New: esch-sur-sure (Esch-sur-Sûre)
+- New: goesdorf (Goesdorf)
+- New: winseler (Winseler)
+- New: tandel (Tandel)
+- New: putscheid (Putscheid)
+- New: vianden (Vianden)
+- New: beaufort (Beaufort)
+- New: bech (Bech)
+- New: berdorf (Berdorf)
+- New: consdorf (Consdorf)
+- New: waldbillig (Waldbillig)
+- New: betzdorf (Betzdorf)
+- New: biwer (Biwer)
+- New: flaxweiler (Flaxweiler)
+- New: junglinster (Junglinster)
+- New: manternach (Manternach)
+- New: mertert (Mertert)
+- New: wormeldange (Wormeldange)
+- New: dalheim (Dalheim)
+- New: lenningen (Lenningen)
+- New: mondorf-les-bains (Mondorf-les-Bains)
+- New: schengen (Schengen)
+- New: remich (Remich)
+- New: stadtbredimus (Stadtbredimus)
+- New: kiischpelt (Kiischpelt)
+- New: preizerdaul (Préizerdaul)
+- New: vallee-de-l-ernz (Vallée de l'Ernz)
+- New: kaerjeng (Käerjeng)
+
+## Database growth
+
+- places: 548864 bytes
+- place_names: 188416 bytes
+- coverage_areas: 8192 bytes
+- place_names_estimate: 140400 bytes

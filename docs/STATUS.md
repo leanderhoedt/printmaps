@@ -1104,3 +1104,15 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
   Almere Stad), descriptive and affixed aliases from GeoNames, and 124 postal rows with pre-merger codes.
 - No production load: it needs the owner's separate approval, the methodology credit wording and the taxonomy-name
   policy decision.
+
+### 2026-11-30 — NL and LU ready for a load decision (dry run clean)
+
+- GitHub run 46451028236 (report: `docs/review/evidence/geo-04-gazetteer-loader/dry-run-nl-lu-2026-11-30.md`):
+  342 NL municipalities and 100 LU communes, official names from CBS and ACT (D-085), other official languages
+  (fy, de, lb) from GeoNames, 0 English names awaiting a decision, every postal row joined (NL 20 by place name, LU 104
+  through the manifest's merger map), about 0.9 MB.
+- The 16 English-name decisions (`nameEn`, docs/gazetteer/nl.md and lu.md) are Claude's proposals for the owner's
+  review with the load approval (e.g. Vlissingen not Flushing, The Hague, Luxembourg City, Bergen (Limburg)).
+- A production load still needs: the owner's approval, Neon `main` migrated (0048–0052), the methodology credit
+  wording (data guard), the taxonomy-name policy, and the loader role's password set by the operator.
+- Belgium waits for the owner's choice of land-area source (Statbel blocks GitHub's runners).
