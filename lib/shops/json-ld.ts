@@ -1,7 +1,7 @@
 // The profile's structured data (ticket 09, FR-042): a LocalBusiness from public fields only. A field we do not know
 // is left out, never guessed; there are no coordinates, ratings or opening hours.
 import { safeExternalUrl } from "@/lib/external-link"
-import { phoneDisplay } from "@/lib/shops/phone"
+import { phoneText } from "@/lib/shops/phone"
 
 import type { ShopProfile } from "./profile"
 
@@ -30,9 +30,7 @@ export function shopJsonLd(shop: PublicShop, siteUrl: string) {
     ...(website ? { url: website } : {}),
     ...(shop.description ? { description: shop.description } : {}),
     ...(shop.publicEmail ? { email: shop.publicEmail } : {}),
-    ...(shop.publicPhone
-      ? { telephone: phoneDisplay(shop.publicPhone, shop.country)?.text ?? shop.publicPhone }
-      : {}),
+    ...(shop.publicPhone ? { telephone: phoneText(shop.publicPhone, shop.country) } : {}),
     address: {
       "@type": "PostalAddress",
       addressLocality: shop.place,

@@ -54,10 +54,9 @@ test("contact details appear only with a recorded permission, and link straight 
   await expect(
     contact.getByRole("link", { name: "hello@demo-print-house-01.example" }),
   ).toHaveAttribute("href", "mailto:hello@demo-print-house-01.example")
-  await expect(contact.getByRole("link", { name: "+32 000 00 00 01" })).toHaveAttribute(
-    "href",
-    "tel:+32000000001",
-  )
+  // The fixture's number is in no allocated range (never a real one): shown as stored, without a link (ticket 06).
+  await expect(contact).toContainText("+32 000 00 00 01")
+  await expect(contact.getByRole("link", { name: "+32 000 00 00 01" })).toHaveCount(0)
   await expect(contact).not.toContainText("Not public")
   // D07 has an address on file but no recorded permission: it stays private.
   await page.goto("/shops/demo-copy-shop-07")

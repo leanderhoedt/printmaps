@@ -8,10 +8,12 @@ import { testDb } from "../support/db"
 import { removeStaffAccounts, staffAccount, staffSession } from "../support/staff-session"
 
 // Geo-expansion ticket 06 (ADR-0012 §7, D-084 §7, D-052): a phone number is read in its listing's country and stored
-// in E.164 (lib/shops/phone.ts, lib/owners.ts), and erasure (migration 0053) keeps finding every number erased before,
-// however it is written, while a number erased now is found in its national and international forms. Fixture listings
-// in Ghent and in places made here; the US, Italy and the UK get a fixture country row only when the database has none
-// (real codes: the phone library reads real regions), removed afterwards with everything made here.
+// in E.164 (lib/shops/phone.ts, lib/owners.ts), and erasure (migrations 0053, 0054; D-086) keeps finding every number
+// erased before, however it is written, while a number erased now is found in its national and international forms.
+// Fixture listings in Ghent and in places made here; the US, Italy and the UK get a fixture country row only when the
+// database has none (real codes: the phone library reads real regions), removed afterwards with everything made here.
+// The numbers are test fixtures, never a shop's: the UK's are Ofcom's drama range, the US's NANP's fictional 555-01xx,
+// the others numbers in allocated ranges (the full metadata refuses the rest).
 const db = testDb()
 const app = db.pools.app
 const run = `tap-geo06-${Date.now()}`
@@ -104,7 +106,7 @@ afterAll(async () => {
 describe("an owner's phone number, read in the listing's country", () => {
   it("is stored in E.164: BE, NANP, Italy's kept 0, the UK nationally and internationally", async () => {
     for (const [key, written, e164] of [
-      ["BE", "09 123 45 67", "+3291234567"],
+      ["BE", "09 223 45 67", "+3292234567"],
       ["US", "(212) 555-0100", "+12125550100"],
       ["IT", "06 1234 5678", "+390612345678"],
       ["GB", "020 7946 0000", "+442079460000"],
@@ -119,12 +121,13 @@ describe("an owner's phone number, read in the listing's country", () => {
   })
 
   it("is refused when it is not valid in the listing's country, and the message names the country", async () => {
-    expect(await proposeEdit(app, owner, shops.US!, "public_phone", "09 123 45 67")).toBe("invalid")
-    expect(await proposeEdit(app, owner, shops.BE!, "public_phone", "12345")).toBe("invalid")
+    expect(await proposeEdit(app, owner, shops.US!, "public_phone", "09 223 45 67")).toBe("invalid")
+    // In no allocated Belgian range: refused, though its length is a Belgian number's.
+    expect(await proposeEdit(app, owner, shops.BE!, "public_phone", "09 123 45 67")).toBe("invalid")
     const [us] = (await ownerShops(app, owner))!.filter((s) => s.id === shops.US)
-    expect(us).toMatchObject({ country: "US", countryName: "United States" })
-    expect(proposalError("public_phone", "09 123 45 67", us)).toContain("United States")
-    expect(proposalError("public_phone", "(212) 555-0100", us)).toBeNull()
+    expect(us).toMatchObject({ country: "US" })
+    expect(proposalError("public_phone", "09 223 45 67", us!)).toContain("United States")
+    expect(proposalError("public_phone", "(212) 555-0100", us!)).toBeNull()
   })
 })
 
@@ -159,14 +162,14 @@ describe("erasure keeps matching (D-052, ADR-0012 §7)", () => {
       [
         "BE",
         "BE",
-        "09 123 45 67",
+        "09 223 45 67",
         [
-          "+32 9 123 45 67",
-          "+32 (0)9 123 45 67",
-          "0032 9 123 45 67",
-          "09/123.45.67",
-          "+3291234567",
-          "Call +32 9 123 45 67 today",
+          "+32 9 223 45 67",
+          "+32 (0)9 223 45 67",
+          "0032 9 223 45 67",
+          "09/223.45.67",
+          "+3292234567",
+          "Call +32 9 223 45 67 today",
         ],
       ],
       ["NL", "NL", "010 123 4567", ["+31 10 123 4567", "+31 (0)10 123 4567", "+31101234567"]],
@@ -179,7 +182,7 @@ describe("erasure keeps matching (D-052, ADR-0012 §7)", () => {
       for (const alternate of alternates)
         expect(await erased(shops[key]!, alternate), `${value} as ${alternate}`).toBe(true)
     }
-    expect(await erased(shops.BE!, "+32 9 765 43 21")).toBe(false)
+    expect(await erased(shops.BE!, "+32 9 233 45 67")).toBe(false)
     expect(await erased(shops.LU!, "+352 621 123 457")).toBe(false)
   })
 
@@ -228,15 +231,35 @@ describe("erasure keeps matching (D-052, ADR-0012 §7)", () => {
     }
   })
 
+  it("compares a short national number as a whole value only, never as a number inside text (D-086)", async () => {
+    const shop = shops.LU!
+    const text = "Runs up to 200 000 sheets a day; open until 20:00:00."
+    await db.asAdmin(
+      "update public.shops set public_phone = '+352 20 00 00', description = $2 where id = $1",
+      [shop, text],
+    )
+    await erase(shop)
+    const [after] = await db.asAdmin<{ description: string }>(
+      "select description from public.shops where id = $1",
+      [shop],
+    )
+    expect(after!.description).toBe(text) // nothing scrubbed
+    expect(await erased(shop, text)).toBe(false)
+    expect(await erased(shop, "20:00:00")).toBe(false)
+    // The number itself, as a field's whole value, in any form.
+    for (const written of ["+352 20 00 00", "00352 200 000", "20 00 00", "200000"])
+      expect(await erased(shop, written), written).toBe(true)
+  })
+
   it("never brings an erased Ghent number back through an owner, a correction or an import", async () => {
     const shop = shops.BE!
     const name = `Demo Phone Shop BE ${run}`
     await db.asAdmin(
-      "update public.shops set public_phone = '+3291234567', contact_permission_on = current_date, contact_source = 'self_report' where id = $1",
+      "update public.shops set public_phone = '+3292234567', contact_permission_on = current_date, contact_source = 'self_report' where id = $1",
       [shop],
     )
     await erase(shop)
-    const written = "+32 (0)9 123 45 67"
+    const written = "+32 (0)9 223 45 67"
     expect(await proposeEdit(app, owner, shop, "public_phone", written)).toBe("erased")
     // A visitor's correction of the description carrying it: the editor's approval refuses it.
     const sent = await submitReport(

@@ -309,7 +309,7 @@ describe("an editor deciding an owner's proposal", () => {
     expect(await published(D(7))).toMatchObject({ public_email: null, public_phone: null })
     const [d7] = (await ownerShops(app, owner1))!.filter((s) => s.id === D(7))
     expect(d7).toMatchObject({ publicEmail: null, contactHeld: ["public_email"] })
-    expect(await proposeEdit(app, owner1, D(7), "public_phone", "+32 9 123 45 67")).toBe("done")
+    expect(await proposeEdit(app, owner1, D(7), "public_phone", "+32 9 223 45 67")).toBe("done")
     const [phone] = await pendingOf(D(7))
     // Alone it would show the email the owner never gave: not applied, nothing changes.
     expect(await decideReport(app, editor, phone!.id, "approved", REASON, "")).toMatchObject({
@@ -327,7 +327,7 @@ describe("an editor deciding an owner's proposal", () => {
     })
     // Stored in E.164, read in the listing's country (geo-expansion ticket 06).
     expect(await published(D(7))).toMatchObject({
-      public_phone: "+3291234567",
+      public_phone: "+3292234567",
       public_email: "hello@copy-shop-07.example",
     })
     expect(await stored(D(7))).toMatchObject({
@@ -345,10 +345,10 @@ describe("an editor deciding an owner's proposal", () => {
         before: original[D(7)]!.public_email,
         after: "hello@copy-shop-07.example",
       },
-      { field: "public_phone", before: null, after: "+3291234567" },
+      { field: "public_phone", before: null, after: "+3292234567" },
     ])
     // Now both are the owner's: a new phone alone applies.
-    expect(await proposeEdit(app, owner1, D(7), "public_phone", "+32 9 765 43 21")).toBe("done")
+    expect(await proposeEdit(app, owner1, D(7), "public_phone", "+32 9 233 45 67")).toBe("done")
     const [next] = await pendingOf(D(7))
     expect((await decideReport(app, editor, next!.id, "approved", REASON, "")).outcome).toBe("done")
   })

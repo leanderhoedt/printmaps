@@ -67,6 +67,8 @@ describe("monitoring redaction", () => {
     "0161 496 0000",
     "07700 900123",
     "+44 (0)20 7946 0000",
+    "0471123456", // without separators, from the trunk 0
+    "0612345678",
   ])("redacts the phone number %s", (phone) => {
     const out = redact(`Proposal failed for ${phone}, retrying`)
     expect(out).toBe("Proposal failed for [phone], retrying")
@@ -75,7 +77,8 @@ describe("monitoring redaction", () => {
   it("leaves dates, times, durations and ids alone", () => {
     const text =
       "at 2026-11-30T19:16:42.123Z (30.11.2026, 01-12-2026, 2026/11/30) run 46451028236 took 1234 ms, code 22023, " +
-      "listing d0000000-0000-4000-8000-000000000011, version 1.13.16, row 12 of 250"
+      "listing d0000000-0000-4000-8000-000000000011, version 1.13.16, row 12 of 250, on 30 11 2026, " +
+      "rows 10 20 30, total 12 345 678"
     expect(redact(text)).toBe(text)
   })
 

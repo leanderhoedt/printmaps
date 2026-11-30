@@ -52,9 +52,8 @@ const m = messages.profile
 const country = (code: string) => new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code
 // Contact values become links only when they are plainly an address or a number, so no stored text can add mail headers
 // or other URL parts once owners edit them. A phone number valid in the listing's country shows in international format
-// and links its E.164 form (geo-expansion ticket 06); another stored value keeps its digits-only link.
+// and links its E.164 form (geo-expansion ticket 06, lib/shops/phone.ts); another stored value is shown as text.
 const EMAIL = /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/
-const PHONE = /^\+?[0-9 ()-]{6,24}$/
 
 export async function generateMetadata({ params }: PageProps<"/shops/[slug]">): Promise<Metadata> {
   const shop = await getPublishedShop((await params).slug)
@@ -398,13 +397,6 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
                 ) : phone ? (
                   <a href={phone.href} className={underlineLink}>
                     {phone.text}
-                  </a>
-                ) : PHONE.test(shop.publicPhone) ? (
-                  <a
-                    href={`tel:${shop.publicPhone.replace(/[^+0-9]/g, "")}`}
-                    className={underlineLink}
-                  >
-                    {shop.publicPhone}
                   </a>
                 ) : (
                   shop.publicPhone

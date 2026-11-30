@@ -376,7 +376,7 @@ describe("CSV import: approve and roll back (S10)", () => {
         "Demo Twinsett Press,Ghent,9000,,\n" + // 5: another spelling
         "Demo Chain Copy,Ghent,9000,https://demo-chain-copy.example/,\n" + // 6
         "Demo Chain Copy,Antwerp,2000,https://demo-chain-copy.example/,\n" + // 7: a branch elsewhere
-        "Demo Twinset Studio,Antwerp,2000,https://demo-twinset.example/,+32 3 000 00 09\n" + // 8: same website, other values
+        "Demo Twinset Studio,Antwerp,2000,https://demo-twinset.example/,+32 3 222 00 09\n" + // 8: same website, other values (a fixture number in an allocated range)
         "Démo Ateliér Unique,Liège,4000,,\n", // 9: nothing alike
     )
     const preview = await check(file)

@@ -22,7 +22,7 @@ import { preptaPanel } from "@/lib/prepta"
 import { ownerPanelClaim } from "@/lib/prepta-panel"
 import { NOT_FOR_INDEX } from "@/lib/seo"
 import { formatDate } from "@/lib/shops/capability-labels"
-import { phoneDisplay } from "@/lib/shops/phone"
+import { phoneText } from "@/lib/shops/phone"
 import { siteUrl } from "@/lib/site-url"
 import { backLink, band, cardTitle, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
@@ -48,7 +48,7 @@ const FIELDS: { field: OwnerField; type?: "url" | "email" | "tel"; multiline?: t
 
 /** A value as the profile shows it: a phone number in international format (geo-expansion ticket 06). */
 const asShown = (shop: OwnerShop, field: OwnerField, value: string) =>
-  field === "public_phone" ? (phoneDisplay(value, shop.country)?.text ?? value) : value
+  field === "public_phone" ? phoneText(value, shop.country) : value
 
 /** What the profile shows for a field now: a contact detail on file without permission is "not shown publicly". */
 function shown(shop: OwnerShop, field: OwnerField) {

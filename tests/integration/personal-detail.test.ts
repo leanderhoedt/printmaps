@@ -24,7 +24,7 @@ const run = `t92-${Date.now()}`
 const OWNER1 = "c0000000-0000-4000-8000-000000000003"
 let EDITOR = "" // this file's own editor (staffAccount, beforeAll)
 const EMAIL = `private.person.${Date.now()}@example.com`
-const PHONE = "+32 9 123 45 67"
+const PHONE = "+32 9 223 45 67" // a test fixture in an allocated range (ticket 06 reads numbers with full metadata)
 const NAME = "Jan Example"
 const DESCRIPTION = `Run by ${NAME}, who answers on ${PHONE}. Risograph and letterpress.`
 const REASON = "A person's own detail, not the business's"
@@ -230,7 +230,7 @@ describe("removing one personal detail (FR-052.7)", () => {
     // The named data is refused inside any description, however it is spaced or cased.
     for (const [value, outcome] of [
       ["Risograph. Ask for JAN  example.", "erased"],
-      ["Risograph. Call +3291234567.", "erased"],
+      ["Risograph. Call +3292234567.", "erased"],
       ["Risograph and letterpress since 1990, run by Janet Examples.", "done"],
     ])
       expect(await proposeEdit(app, owner, shop, "description", value!), value).toBe(outcome)
@@ -263,7 +263,7 @@ describe("removing one personal detail (FR-052.7)", () => {
     // might have left them).
     await db.asAdmin("update public.shops set description = $2, public_phone = $3 where id = $1", [
       shop,
-      "Risograph and letterpress. Call 09/123.45.67.",
+      "Risograph and letterpress. Call 09/223.45.67.",
       PHONE,
     ])
     expect(
@@ -276,7 +276,7 @@ describe("removing one personal detail (FR-052.7)", () => {
       public_phone: null,
       description: "Risograph and letterpress. Call [removed on request].",
     })
-    for (const written of ["+32 (0)9 123 45 67", "0032 9 123 45 67", "09 123 45 67", "+3291234567"])
+    for (const written of ["+32 (0)9 223 45 67", "0032 9 223 45 67", "09 223 45 67", "+3292234567"])
       expect(await proposeEdit(app, owner, shop, "public_phone", written), written).toBe("erased")
   })
 

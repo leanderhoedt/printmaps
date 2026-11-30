@@ -1,14 +1,15 @@
 import "server-only"
 
-import { isSupportedCountry, parsePhoneNumberFromString } from "libphonenumber-js/min"
+import { isSupportedCountry, parsePhoneNumberFromString } from "libphonenumber-js/max"
 
 // Geo-expansion ticket 06 (ADR-0012 §7, D-084 §7): the one place a phone number is read. A number an owner proposes or
 // an import carries is read with its listing's country as the default region (a valid international number is
 // accepted as such), stored in E.164 and shown in international format. A valid number is never proof that it is the
-// shop's: D-042's permission rules decide what is public. libphonenumber-js's `min` metadata (~80 kB) validates by
-// length and leading digits, which is the check the ticket asks for ("invalid for its country"); `max` refuses real
-// Belgian forms such as 09 123 45 67. Server-only: no client bundle carries the library (tests/e2e/shop-profile.spec.ts
-// scans for it). Erasure compares numbers in the database, without this module (migration 0053 phone_words).
+// shop's: D-042's permission rules decide what is public. libphonenumber-js's full (`max`) metadata, so a number is
+// valid only in an allocated range of its country (`min` checks the length alone and takes 09 123 45 67 or
+// 0400 00 00 00); its size does not matter, as it is server-only: no client bundle carries the library
+// (tests/e2e/shop-profile.spec.ts scans for it). Erasure compares numbers in the database, without this module
+// (migrations 0053, 0054: phone_words).
 
 const read = (text: string, country: string | null) => {
   const number = parsePhoneNumberFromString(text.trim(), {
@@ -30,3 +31,7 @@ export function phoneDisplay(stored: string, country: string | null) {
   const number = read(stored, country)
   return number ? { text: number.formatInternational(), href: number.getURI() } : null
 }
+
+/** A stored number as text: its international format, or as stored when it is not a valid number there. */
+export const phoneText = (stored: string, country: string | null) =>
+  phoneDisplay(stored, country)?.text ?? stored

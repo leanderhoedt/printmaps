@@ -176,8 +176,7 @@ select bag_eq($$
     ('owner_editor', 'public.claims', 'created_at,ended_at,id,shop_id,status,user_id'),
     ('owner_editor', 'public.reports', 'created_at,field,id,owner_id,shop_id,status,suggested_value'),
     ('owner_editor', 'public.shop_memberships', 'shop_id,user_id'),
-    ('owner_editor', 'public.countries', 'code,name_en'), -- geo-expansion ticket 06: owner_shops names the country
-    ('owner_editor', 'public.places', 'country,id'),
+    ('owner_editor', 'public.places', 'country,id'), -- geo-expansion ticket 06: owner_shops gives the country's code
     ('owner_editor', 'public.shops', 'contact_permission_on,contact_source,description,id,last_owner_update_at,listing_status,name,owner_confirmed_at,place_id,public_email,public_phone,slug,website'),
     ('place_indexer', 'public.place_names', 'key,place_id,population,slug'),
     ('projection_reader', 'public.places', 'aliases,country,id,land_area_km2,municipality,name_de,name_en,name_fr,name_nl,official_names,population,postal_codes,province,reference_point,region,region_code,slug,source_id,source_ref'),

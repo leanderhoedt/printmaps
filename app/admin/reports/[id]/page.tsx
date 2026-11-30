@@ -16,6 +16,7 @@ import { listingWarnings } from "@/lib/listings"
 import { format, messages } from "@/lib/messages"
 import { CONTACT_FIELDS } from "@/lib/owners"
 import { APPLIED_FIELDS, fieldLabel, reportKindLine, staffReports } from "@/lib/reports"
+import { phoneText } from "@/lib/shops/phone"
 import { backLink, band, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
@@ -31,6 +32,10 @@ const m = messages.admin.reports
 const target = (received: string) =>
   new Date(Date.parse(received) + 7 * 86_400_000).toISOString().slice(0, 10)
 const today = () => new Date().toISOString().slice(0, 10)
+
+/** A value as the editor reads it: a phone number in international format (geo-expansion ticket 06; stored in E.164). */
+const shownValue = (field: string | null, value: string) =>
+  field === "public_phone" ? phoneText(value, null) : value
 
 function Field({ label, value }: { label: string; value: string | null }) {
   return (
@@ -103,7 +108,10 @@ export default async function ReportPage({
           <p className="font-semibold">{reportKindLine(report)}</p>
           <dl className="mt-5 grid gap-5">
             {report.kind === "correction" ? (
-              <Field label={m.suggested} value={report.suggestedValue} />
+              <Field
+                label={m.suggested}
+                value={report.suggestedValue && shownValue(report.field, report.suggestedValue)}
+              />
             ) : null}
             <div className="grid gap-1">
               <dt className="t-label text-muted-foreground">{m.evidence}</dt>
@@ -184,7 +192,7 @@ export default async function ReportPage({
               </p>
               {report.kind === "removal_privacy" && report.listingValue !== null ? (
                 <p className="mt-2 text-(length:--fs-small) break-words">
-                  {format(m.listingValue, { value: report.listingValue })}
+                  {format(m.listingValue, { value: shownValue(report.field, report.listingValue) })}
                 </p>
               ) : null}
               <form action={decideReportAction} className="mt-5 grid gap-5">
@@ -299,8 +307,8 @@ export default async function ReportPage({
                 <p className="break-words">
                   {format(m.revision, {
                     field: fieldLabel(report.field),
-                    before: report.before ?? m.none,
-                    after: report.after,
+                    before: report.before ? shownValue(report.field, report.before) : m.none,
+                    after: shownValue(report.field, report.after),
                   })}
                 </p>
               ) : null}

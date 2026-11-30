@@ -32,7 +32,7 @@ const PREFIX = runPrefix("d068")
 const OWNER = "c0000000-0000-4000-8000-000000000004"
 const GHENT = "a0000000-0000-4000-8000-000000000001"
 const REASON = "The person asked to be removed and the listing names them"
-const PHONE = "+32 9 555 66 77"
+const PHONE = "+32 9 265 00 00" // a test fixture in an allocated range (ticket 06 reads numbers with full metadata)
 let editor: Awaited<ReturnType<typeof staffAccount>>
 let admin: Awaited<ReturnType<typeof staffAccount>>
 let owner: Awaited<ReturnType<typeof staffSession>>
@@ -272,7 +272,7 @@ describe("D-068: privacy removals", () => {
       "select (to_jsonb(r))::text as text from public.shop_revisions r where shop_id = $1",
       [shop],
     )
-    for (const { text } of history) expect(text).not.toContain("555 66 77")
+    for (const { text } of history) expect(text).not.toContain("265 00 00")
     expect(await proposeEdit(app, owner, shop, "public_phone", PHONE)).toBe("erased")
   })
 
@@ -286,7 +286,7 @@ describe("D-068: privacy removals", () => {
     expect(events.map((e) => e.action)).toEqual(
       expect.arrayContaining(["listing.restore_refused", "listing.republication_reviewed"]),
     )
-    for (const e of events) expect(JSON.stringify(e.details)).not.toContain("555 66 77")
+    for (const e of events) expect(JSON.stringify(e.details)).not.toContain("265 00 00")
   })
 
   it("the lock outlives its request: when the owner who asked is forgotten, the listing stays removed", async () => {

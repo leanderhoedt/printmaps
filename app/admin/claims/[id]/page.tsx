@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { staffPage } from "@/lib/auth/staff"
 import { staffClaims } from "@/lib/claims"
+import { phoneText } from "@/lib/shops/phone"
 import { staffClaimDocuments } from "@/lib/claim-documents"
 import { appDb } from "@/lib/db/pool"
 import { format, messages } from "@/lib/messages"
@@ -79,7 +80,9 @@ export default async function ClaimPage({ params, searchParams }: PageProps<"/ad
   const owners = claim.owners.join(", ")
   const signals = [
     claim.domainEmail ? m.domainEmail : m.noDomainEmail,
-    claim.callback && claim.publicPhone ? format(m.callback, { phone: claim.publicPhone }) : null,
+    claim.callback && claim.publicPhone
+      ? format(m.callback, { phone: phoneText(claim.publicPhone, null) }) // stored in E.164 (ticket 06)
+      : null,
     claim.otherEvidence ? m.other : null,
   ].filter((s): s is string => s !== null)
 

@@ -31,7 +31,7 @@ test("an owner's description is published only after an editor approves it; conf
   const { rows } = await admin.query<{ id: string }>(
     `insert into public.shops (slug, name, place_id, location_precision, listing_status, is_demo, last_owner_update_at,
                                public_phone, contact_permission_on, contact_source)
-     select $1, $2, p.id, 'city', 'published', true, '2026-01-05', '+3291234567', current_date, 'self_report'
+     select $1, $2, p.id, 'city', 'published', true, '2026-01-05', '+3292234567', current_date, 'self_report'
      from public.places p where p.slug = 'ghent'
      returning id`,
     [SLUG, NAME],
@@ -45,10 +45,11 @@ test("an owner's description is published only after an editor approves it; conf
   const profile = `/shops/${SLUG}`
   await page.goto(profile)
   await expect(page.getByRole("main")).toContainText("last owner update 05 Jan 2026")
-  // Geo-expansion ticket 06: a number stored in E.164 shows in international format and links E.164.
+  // Geo-expansion ticket 06: a number stored in E.164 (a test fixture in an allocated range) shows in international
+  // format and links E.164.
   await expect(
-    page.getByRole("region", { name: "Contact" }).getByRole("link", { name: "+32 9 123 45 67" }),
-  ).toHaveAttribute("href", "tel:+3291234567")
+    page.getByRole("region", { name: "Contact" }).getByRole("link", { name: "+32 9 223 45 67" }),
+  ).toHaveAttribute("href", "tel:+3292234567")
   // A valid number is never proof that it is the shop's (ADR-0012 §7).
   await expect(page.getByRole("region", { name: "Contact" })).not.toContainText(/verified/i)
 
@@ -62,7 +63,7 @@ test("an owner's description is published only after an editor approves it; conf
   // Geo-expansion ticket 06: the owner's form reads a number in the listing's country and names it when it is not
   // valid there (nothing is sent).
   const phone = page.getByRole("region", { name: "Public phone" })
-  await expect(phone).toContainText("+32 9 123 45 67") // what the profile shows now
+  await expect(phone).toContainText("+32 9 223 45 67") // what the profile shows now
   await phone.getByLabel("Public phone").fill("12345")
   await phone.getByRole("button", { name: "Send for review" }).click()
   await expect(phone).toContainText(

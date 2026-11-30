@@ -12,10 +12,13 @@ international format. A valid format never proves the number belongs to the shop
 unchanged. Erasure keeps matching every number erased before, however it is written, and the error log redacts national
 formats beyond Belgium's.
 
-**Demo:** Propose `09 123 45 67` for a Ghent shop (stored `+3291234567`, shown `+32 9 123 45 67`, linked
-`tel:+3291234567`); `(212) 555-0100` for a New York fixture; `06 1234 5678` for a Rome fixture (`+390612345678`, the 0
-kept); `020 7946 0000` and `+44 20 7946 0000` for a London fixture (both `+442079460000`). Then erase a Ghent number and
-try to bring it back as `+32 (0)9 123 45 67` through a correction and an import: refused both times.
+**Demo:** Propose `09 223 45 67` for a Ghent shop (stored `+3292234567`, shown `+32 9 223 45 67`, linked
+`tel:+3292234567`); `(212) 555-0100` for a New York fixture; `06 1234 5678` for a Rome fixture (`+390612345678`, the 0
+kept); `020 7946 0000` and `+44 20 7946 0000` for a London fixture (both `+442079460000`). `09 123 45 67`, in no
+allocated Belgian range, is refused. Then erase the Ghent number and try to bring it back as `+32 (0)9 223 45 67`: an
+owner's proposal and an import are refused; a visitor's correction is received, then refused when an editor approves
+it. (Test fixtures, never a shop's: the UK and US numbers are Ofcom's drama range and NANP's fictional 555-01xx, the
+others numbers in allocated ranges, in labelled local fixtures only.) Erasure matching: D-086.
 
 ## Boundaries
 - **In:** libphonenumber-js pinned to a reviewed version, server-side only, behind one small module; owner proposals,
@@ -32,8 +35,9 @@ try to bring it back as `+32 (0)9 123 45 67` through a correction and an import:
 - [x] Every number erased before this change is still found in each alternate formatting (corpus test over the fixture
       erasures), and `erased_words` gives byte-identical output for BE, NL and LU values.
 - [x] No erased detail returns through an import, a correction or an owner proposal (integration tests).
-- [x] A number invalid for its country is refused with a message naming the country, in the owner form, the editor form
-      and the import preview; a valid number is never labelled as verified.
+- [x] A number invalid for its country is refused with a message naming the country, in the owner form and the import
+      preview; a valid number is never labelled as verified.
+- N/A The editor form: no editor phone input exists (editors decide owner proposals, stored in E.164, and imports).
 - [x] Log redaction covers the national forms above and leaves dates, times and ids alone.
 - [x] The client bundle does not contain the phone library (bundle scan).
 
@@ -52,13 +56,12 @@ try to bring it back as `+32 (0)9 123 45 67` through a correction and an import:
   the owner's regression list).
 - **2026-11-30 (Claude, lane `geo-06-phone-numbers`, not landed; `/code-review` not run yet):** implemented test-first.
   - **Library:** `libphonenumber-js` 1.13.16 (MIT, no dependencies, published 2026-11-10; 1.13.17 is newer than two
-    weeks), exact in `package.json` and the lockfile. `min` metadata: `max` refuses the demo's own `09 123 45 67`
-    (Belgian `09 1…` is unallocated), and `min` validates length and leading digits, which is "invalid for its country".
+    weeks), exact in `package.json` and the lockfile. (`min` metadata at first; the review moved it to `max`, below.)
     Behind `lib/shops/phone.ts` (`server-only`): `toE164(text, country)` (strict: the whole text is the number; an
     extension is refused, never cut off; a region without rules reads international numbers only) and
     `phoneDisplay(stored, country)` (international format, `tel:` E.164; null for a stored value that is not valid).
-  - **Owner form:** `owner_shops` returns the listing's country and its name (migration 0053; `owner_editor` reads
-    `shops.place_id`, `places (id, country)`, `countries (code, name_en)`). `proposeEdit` reads the number there and
+  - **Owner form:** `owner_shops` returns the listing's country (0053 with its name; 0054 the code only, see below;
+    `owner_editor` reads `shops.place_id`, `places (id, country)`). `proposeEdit` reads the number there and
     stores E.164; `proposalError` names the country (`messages/en/owner.json` `errors.public_phone`: "Enter a number
     that's valid in {country}, or the full number with its country code, like +32 9 123 45 67."). The dashboard shows
     the current and waiting number in international format.
@@ -69,7 +72,7 @@ try to bring it back as `+32 (0)9 123 45 67` through a correction and an import:
     not imported (D-064); `checkInput` sends the cell as written, and `is_erased` compares it in every form.
   - **Profile:** `app/shops/[slug]/page.tsx` shows a valid number in international format linked to E.164, and keeps
     the digits-only link for a stored value that is not valid (the demo fixtures' `+32 000 00 00 01`); JSON-LD
-    `telephone` in international format. No results card shows a phone.
+    `telephone` in international format. No results card shows a phone. (The review dropped the digits-only link, below.)
   - **Erasure (0053):** `erased_words` unchanged. `phone_words` gives a value's words with each number of 8+ digits in
     its international form (`+`/`00` marks international, `(0)` dropped; other digits read in the listing's country;
     calling codes and trunk prefixes from `countries`) or, `domestic`, the listing's own numbers without their calling
@@ -100,3 +103,30 @@ try to bring it back as `+32 (0)9 123 45 67` through a correction and an import:
   - **Docs:** `docs/ROLES.md` (owner_editor's new reads), `docs/operations/RETENTION.md` (one hash per form).
   - **Not done / for the owner:** stored numbers are not rewritten (Out); the admin claim page still shows the stored
     callback number as stored.
+- **2026-11-30 (Claude, same lane, two-axis review fixes; not landed):**
+  - **Full metadata:** `lib/shops/phone.ts` reads with `libphonenumber-js/max`: `min` only checks length, so it took
+    unallocated numbers. `tests/unit/phone.test.ts` shows `max` refusing BE `09 123 45 67`, `02 000 00 00`,
+    `0400 00 00 00`, `0800 00 000`, NL `06 00000000` and LU `20 00 00`. Fixtures moved to allocated-range numbers
+    (`09 223 45 67`, `+32 9 233 45 67`, `+32 9 265 00 00`, `+32 3 222 00 09`), labelled; Ofcom's 01632 960xxx is
+    invalid in `max`, so the UK keeps 020 7946 0xxx; NANP 555-01xx is valid. The demo shops' `+32 000 00 00 01` is in
+    no range: the profile shows it as text, unlinked (`tests/e2e/profile.spec.ts`).
+  - **Short national numbers (D-086, `db/migrations/0054_phone_short_numbers.sql`):** the national form drops the
+    calling code only for 8 national digits or more; a value written as one number is also compared exactly, at any
+    length; text is scrubbed of a short number only with its calling code or trunk prefix. Erasing LU `+352 20 00 00`
+    neither refuses nor scrubs "runs up to 200 000" or "20:00:00", and `20 00 00` as a whole value is still refused;
+    `621 123 456` (the LU bug) is still caught (`tests/integration/phone-numbers.test.ts`). The three recorded forms
+    are D-086 in `docs/DECISIONS.md`, Claude's implementation decision within ADR-0012 §7.
+  - **Least privilege:** `owner_shops` returns the country code only; the name comes from `Intl.DisplayNames`;
+    `owner_editor` no longer reads `countries` (pgTAP allowlist, `docs/ROLES.md`).
+  - **Redaction:** no longer touches `30 11 2026`, `rows 10 20 30` or `12 345 678`; adds `0471123456`, `0612345678`;
+    run ids stay (`tests/unit/monitoring.test.ts`).
+  - **Display:** staff pages (`app/admin/reports/[id]`, `app/admin/claims/[id]`) and the owner dashboard show numbers
+    through `phoneText` (international format; a stored national value without the listing's country stays as stored
+    on the staff pages, which have no country). The profile uses `phone.ts` only.
+  - **Smells:** one `ownerShop` read per proposal (passed to `proposeEdit`); one `fieldError` formatter; `proposalError`
+    requires the listing; its comment says what the database checks again.
+  - **Commands (exit codes):** `pnpm check` 0 (625 unit tests); `pnpm test:db` 0; `pnpm test:integration` 1, only
+    `claim-documents` (ClamAV, known), 546 passed; `pnpm test:e2e` shop-profile, profile, dashboard, imports, admin,
+    claims at 1440x900-light and 390x844-light 0 (47 passed, 15 skipped); the publishing specs (owner, imports,
+    personal-detail, claim-decisions, report, removal; `--no-deps`) 1 once, report-publishing comparing the profile while
+    its map still loaded, then 0 alone; `pnpm build` 0; `pnpm budget` 0.

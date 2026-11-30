@@ -51,8 +51,8 @@ describe("shopJsonLd", () => {
       description: "Offset and digital.",
     })
     // Geo-expansion ticket 06: a valid number in its international format, a stored national one included.
-    expect(shopJsonLd({ ...base, publicPhone: "09 123 45 67" }, site).telephone).toBe(
-      "+32 9 123 45 67",
+    expect(shopJsonLd({ ...base, publicPhone: "09 223 45 67" }, site).telephone).toBe(
+      "+32 9 223 45 67",
     )
     expect(
       shopJsonLd({ ...base, country: "US", publicPhone: "+12125550100" }, site).telephone,

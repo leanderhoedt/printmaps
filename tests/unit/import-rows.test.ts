@@ -134,8 +134,8 @@ describe("readRows", () => {
       })),
     ])
     const records = parseCsv(
-      "name,place,phone\nShop A,ghent,09 123 45 67\nShop B,new-york,(212) 555-0100\nShop C,rome,06 1234 5678\n" +
-        "Shop D,ghent,+44 20 7946 0000\nShop E,new-york,09 123 45 67\nShop F,ghent,12345\n",
+      "name,place,phone\nShop A,ghent,09 223 45 67\nShop B,new-york,(212) 555-0100\nShop C,rome,06 1234 5678\n" +
+        "Shop D,ghent,+44 20 7946 0000\nShop E,new-york,09 223 45 67\nShop F,ghent,12345\n",
     )!
     const read = readRows(records, autoMapping(records[0]!), places, TERMS)
     expect(read.slice(0, 4).map((r) => r.problems)).toEqual([[], [], [], []])
@@ -144,7 +144,7 @@ describe("readRows", () => {
         {
           field: "phone",
           code: "phone",
-          params: { value: "09 123 45 67", country: "United States" },
+          params: { value: "09 223 45 67", country: "United States" },
         },
       ],
       [{ field: "phone", code: "phone", params: { value: "12345", country: "Belgium" } }],

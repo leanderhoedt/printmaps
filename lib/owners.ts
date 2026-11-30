@@ -44,9 +44,8 @@ export type OwnerShop = {
   contactHeld: OwnerField[]
   /** Each field's proposal waiting for an editor. */
   pending: Partial<Record<OwnerField, string>>
-  /** The listing's country (its code and name): a phone number is read there (geo-expansion ticket 06). */
+  /** The listing's country (ISO code): a phone number is read there (geo-expansion ticket 06). */
   country: string
-  countryName: string
 }
 
 export type OwnerClaim = {
@@ -68,7 +67,7 @@ export const ownerShops = (db: Db, account: Account) =>
     .query<OwnerShop>(
       `select id, slug, name, listing_status as "listingStatus", last_owner_update_at as "lastOwnerUpdateAt",
               owner_confirmed_at as "ownerConfirmedAt", description, website, public_email as "publicEmail", public_phone as "publicPhone",
-              contact_held as "contactHeld", pending, country, country_name as "countryName"
+              contact_held as "contactHeld", pending, country
        from public.owner_shops($1, $2)`,
       [account.userId, account.sessionToken],
     )
@@ -130,23 +129,31 @@ export async function ownerAccess(
 }
 
 const e = messages.owner.errors
+const countryName = (code: string) =>
+  new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code
+
+/** A field's error message; a phone number's names the listing's country, where it is read. */
+export const fieldError = (field: OwnerField, listing: Pick<OwnerShop, "country">) =>
+  field === "public_phone"
+    ? format(e.public_phone, { country: countryName(listing.country) })
+    : e[field]
 
 /**
- * The error for a proposed value, or null: the database checks the same rules again. A phone number is read in the
- * listing's country (`listing`, from ownerShops), and its error names that country.
+ * The error for a proposed value, or null. The database checks the length, the email's and the website's rules again,
+ * and that a phone number holds digits and punctuation only; whether the number is valid in the listing's country is
+ * this check alone (lib/shops/phone.ts).
  */
 export function proposalError(
   field: OwnerField,
   value: string,
-  listing?: Pick<OwnerShop, "country" | "countryName">,
+  listing: Pick<OwnerShop, "country">,
 ): string | null {
   const length = [...value].length
-  const phone = () => format(e.public_phone, { country: listing?.countryName ?? "" })
-  if (length < 1 || length > 500) return field === "public_phone" ? phone() : e[field]
+  if (length < 1 || length > 500) return fieldError(field, listing)
   if (field === "website" && !isPublicWebsite(value)) return e.website
   if (field === "public_email" && (!normalizeEmail(value) || !EMAIL.test(value) || length > 254))
     return e.public_email
-  if (field === "public_phone" && !toE164(value, listing?.country ?? null)) return phone()
+  if (field === "public_phone" && !toE164(value, listing.country)) return fieldError(field, listing)
   return null
 }
 
@@ -156,21 +163,24 @@ export const ownerShop = async (db: Db, account: Account, shop: string) =>
 
 export type ProposalOutcome = "done" | "invalid" | "refused" | "erased"
 
-/** Sends a proposal for one field of a listing the account manages; a waiting one for that field is replaced. */
+/**
+ * Sends a proposal for one field of a listing the account manages; a waiting one for that field is replaced. `listing`:
+ * the caller's ownerShop answer for `shop`, else it is read here (a phone number is read in its country).
+ */
 export async function proposeEdit(
   db: Db,
   account: Account,
   shop: string,
   field: OwnerField,
   value: string,
+  listing?: Pick<OwnerShop, "id" | "country">,
 ): Promise<ProposalOutcome> {
   if (!z.uuid().safeParse(shop).success || !(OWNER_FIELDS as readonly string[]).includes(field))
     return "invalid"
   const trimmed = value.trim()
-  // A phone number is read in the listing's country, so the listing comes first.
-  const listing = field === "public_phone" ? await ownerShop(db, account, shop) : undefined
-  if (listing === null) return "refused"
-  if (proposalError(field, trimmed, listing)) return "invalid"
+  const managed = listing ?? (await ownerShop(db, account, shop))
+  if (!managed || managed.id !== shop) return "refused"
+  if (proposalError(field, trimmed, managed)) return "invalid"
   // A website is stored as the browser would follow it; an email as the sign-in form normalises one; a phone number
   // in E.164.
   const stored =
@@ -179,7 +189,7 @@ export async function proposeEdit(
       : field === "public_email"
         ? normalizeEmail(trimmed)
         : field === "public_phone"
-          ? toE164(trimmed, listing!.country)
+          ? toE164(trimmed, managed.country)
           : trimmed
   try {
     await db.query("select public.propose_owner_edit($1, $2, $3, $4, $5)", [
