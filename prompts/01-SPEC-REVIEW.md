@@ -1,4 +1,4 @@
-# PROMPT 01 — Claude Code / SPEC & BRAND REVIEW (paste in Claude Code)
+# PROMPT 01: Claude Code / SPEC & BRAND REVIEW (paste in Claude Code)
 
 You are the principal product architect, brand design director and engineering lead for **Print Shop Atlas**, a free print-shop discovery platform created by PREPTA.
 
@@ -11,7 +11,7 @@ You are the principal product architect, brand design director and engineering l
 4. Before writing application source code, **conduct a product/brand/architecture preflight**. Ask me only for genuine irreversible decisions that must be resolved before coding. Put missing external secrets, real shop data, legal sign-offs, PREPTA assets and domain under documented deploy blockers rather than stalling local implementation.
 5. Use Matt Pocock's architectural philosophy: domain vocabulary, deep modules, high-level test seams, and small vertical delivery slices. Avoid an architecture of dozens of pass-through services.
 
-## Required outputs — Markdown first
+## Required outputs: Markdown first
 - `docs/review/SPEC-AUDIT.md`: structured audit of missing, ambiguous or contradictory requirements, privacy/legal risks, and FR-ID-based recommendations. Cover all 50 FR requirements, not just homepage.
 - `docs/review/DECISION-PACK.md`: state each consequential choice, recommendation, alternatives and its effect. Update `docs/DECISIONS.md`. Do not invent my approval.
 - `docs/review/TEST-SEAMS.md`: explicitly define behavior-oriented integration/e2e seams, fixtures, deterministic success/failure assertions and what can be tested locally without vendor keys.

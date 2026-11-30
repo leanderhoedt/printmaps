@@ -324,14 +324,14 @@ function writeBoard() {
   const pages = parseAxe(path.join(here, 'axe-results.txt')), self = parseAxe(path.join(here, 'axe-board.txt'), 'review/index.html');
   const ixFile = path.join(here, 'interaction-results.txt');
   const ixLines = existsSync(ixFile) ? readFileSync(ixFile, 'utf8').split('\n').filter((l) => /^(ok  |FAIL) /.test(l)) : [];
-  const ixHtml = ixLines.length ? `<table class="rv-table"><caption><code>node docs/brand/tools/landing-interaction-check.mjs</code> (landing + explore, live MapLibre), run for the D-025 P1 round: ${ixLines.filter((l) => l.startsWith('ok')).length} of ${ixLines.length} pass.</caption><thead><tr><th scope="col">Result</th><th scope="col">Check — observed</th></tr></thead><tbody>`
+  const ixHtml = ixLines.length ? `<table class="rv-table"><caption><code>node docs/brand/tools/landing-interaction-check.mjs</code> (landing + explore, live MapLibre), run for the D-025 P1 round: ${ixLines.filter((l) => l.startsWith('ok')).length} of ${ixLines.length} pass.</caption><thead><tr><th scope="col">Result</th><th scope="col">Check, observed</th></tr></thead><tbody>`
     + ixLines.map((l) => `<tr><td>${l.startsWith('ok') ? 'ok' : '<strong>FAIL</strong>'}</td><td>${esc(l.slice(5))}</td></tr>`).join('') + '</tbody></table>' : '';
   const axeHtml = (Object.keys(pages).length ? axeTable(pages, 'axe-core 4.10.2 (wcag2a/aa, wcag21a/aa, wcag22aa, best-practice) + horizontal overflow, <code>docs/brand/tools/axe-check.mjs</code> over http:') : '<p class="rv-note">axe results not recorded yet (<code>review/axe-results.txt</code>).</p>')
     + (Object.keys(self).length ? axeTable(self, 'This board (<code>review/index.html</code>), same tool:') : '');
   // Token contrast pairs from docs/brand/tools/contrast.mjs (approved tokens only).
   const contrastOut = spawnSync('node', [path.join(brand, 'tools/contrast.mjs')], { encoding: 'utf8' }).stdout || '';
   const contrastTables = ['light', 'dark'].map((mode) => {
-    const block = contrastOut.split(`#### Approved A — final tokens (${mode})`)[1]?.split('####')[0] || '';
+    const block = contrastOut.split(`#### Approved A, final tokens (${mode})`)[1]?.split('####')[0] || '';
     const rows = block.split('\n').filter((l) => l.startsWith('| `'));
     return `<table class="rv-table"><caption>Approved tokens, ${mode} (<code>node docs/brand/tools/contrast.mjs</code>)</caption><thead><tr><th scope="col">Foreground</th><th scope="col">Background</th><th scope="col">Ratio</th><th scope="col">Use</th><th scope="col">Needs</th><th scope="col">Result</th><th scope="col">Note</th></tr></thead><tbody>`
       + rows.map((l) => `<tr>${l.split('|').slice(1, -1).map((c) => `<td>${esc(c.trim().replace(/`/g, ''))}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
@@ -339,8 +339,8 @@ function writeBoard() {
 
   const preptaRows = man.prepta.map((p) => {
     if (p.none) return `<tr><td>${esc(p.page)}<br><code>${esc(p.url)}</code> · ${esc(p.vp)}</td><td colspan="6">No rendered PREPTA text on this screen.</td></tr>`;
-    const b = p.brand, ratioTxt = b ? `${(p.size / b.size).toFixed(2)}×` : '—';
-    return `<tr><td>${esc(p.page)}<br><code>${esc(p.url)}</code> · ${esc(p.vp)}</td><td>${esc(p.where)}</td><td>“${esc(p.text)}”</td><td>${p.size}px · ${esc(p.weight)} · ${esc(p.family)}<br>${esc(p.fg || '')} on ${esc(p.bg)} · ${p.contrast ?? '—'}:1</td><td>${b ? `${b.size}px · ${esc(b.weight)} · ${esc(b.family)}` : 'no wordmark on this screen'}</td><td>${ratioTxt}</td><td><img src="shots/${esc(p.file)}" width="${p.w}" height="${p.h}" alt="Crop: ${esc(p.text.slice(0, 80))}" loading="lazy" class="rv-crop"><span class="rv-px"><code>${esc(p.file)}</code> · ${p.w}×${p.h} px at 1×</span></td></tr>`;
+    const b = p.brand, ratioTxt = b ? `${(p.size / b.size).toFixed(2)}×` : '-';
+    return `<tr><td>${esc(p.page)}<br><code>${esc(p.url)}</code> · ${esc(p.vp)}</td><td>${esc(p.where)}</td><td>“${esc(p.text)}”</td><td>${p.size}px · ${esc(p.weight)} · ${esc(p.family)}<br>${esc(p.fg || '')} on ${esc(p.bg)} · ${p.contrast ?? '-'}:1</td><td>${b ? `${b.size}px · ${esc(b.weight)} · ${esc(b.family)}` : 'no wordmark on this screen'}</td><td>${ratioTxt}</td><td><img src="shots/${esc(p.file)}" width="${p.w}" height="${p.h}" alt="Crop: ${esc(p.text.slice(0, 80))}" loading="lazy" class="rv-crop"><span class="rv-px"><code>${esc(p.file)}</code> · ${p.w}×${p.h} px at 1×</span></td></tr>`;
   }).join('');
 
   const R = (status, feature, where, evidence) => `<tr><td><span class="rv-status rv-status--${status.toLowerCase().replace(' ', '-')}">${status}</span></td><td>${feature}</td><td>${where}</td><td>${evidence}</td></tr>`;
@@ -375,7 +375,7 @@ function writeBoard() {
       R('WORKING', 'Zoom, locate and attribution stay above the sheet’s edge at every snap: attribution on the sheet edge, zoom and locate stacked on the right (in the Map | List row on narrow or short screens and at near-full)', 'landing, explore (phones)', 'check “phone shell” at five sizes'),
       R('WORKING', 'A drag on the sheet scrolls the list (<code>overscroll-behavior: contain</code>) or moves the sheet (handle, header), never the map or the page; where nothing can scroll (short list, empty states) the gesture stops at the sheet', 'phones', 'touch guard in <code>setupSheetGestures()</code> (on the notice, and on the sheet only while the list can’t scroll, so list scrolling stays on the compositor); checks “A · …”, “list drag leaves the map still”. The bottom-90px page scroll in review 2 was a harness artefact (headless window shorter than the emulated viewport); the check grows the window.'),
       R('WORKING', 'Map | List switch on the map: keeps query, place, filters, selection and camera (same map instance); <code>view=</code> in the URL, <code>sessionStorage</code> memory', 'landing, explore (phones)', 'check “Map | List switch …”; shots <code>explore-375-list.png</code>, <code>explore-320-list.png</code>, <code>explore-430-list.png</code>'),
-      R('WORKING', 'Plate signatures on the live map: grid-reference rulers, crop corners, “Plate 02 — Ghent” chip (subtle on phones; the chip gives way to the controls on narrow or short screens)', 'landing, explore', 'landing.css; DESIGN-TOKENS S3/S4'),
+      R('WORKING', 'Plate signatures on the live map: grid-reference rulers, crop corners, “Plate 02: Ghent” chip (subtle on phones; the chip gives way to the controls on narrow or short screens)', 'landing, explore', 'landing.css; DESIGN-TOKENS S3/S4'),
       R('WORKING', 'Landscape phones (D-031, prototype): landscape and ≤ 500px tall at any width → compact header, results panel left (search, count, list; scrolls on its own), map right with Filters and Map | List beside the search row; Map / List expand one side; rotation keeps camera, selection, filters, query and the map instance', 'landing, explore', 'landing.css landscape block, atlas-map.js <code>land</code>; checks “D-031 · …” at 844×390, 667×375, 740×360; real-device safe areas not tested'),
       R('NOT BUILT', 'Location-denied manual city input', 'phones', 'COMPONENT-STATES §3a'),
       R('NOT BUILT', 'Process chips and In-house only above the map on phones (COMPONENT-STATES §3a); “Update results when the map moves” toggle', 'landing, explore (phones)', 'This round follows the P1 brief (Search + Filters in one row); the chips are in the Filters sheet'),
@@ -424,7 +424,7 @@ function writeBoard() {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>D-025 review board — Print Shop Atlas</title>
+<title>D-025 review board: Print Shop Atlas</title>
 <meta name="description" content="Consolidated visual review board for the owner's D-025 decision: real browser renders of the landing, explore, profile, claim, social and logo validation designs, with a functionality reality table. Generated by review/capture.mjs.">
 <script>(function () { var t = new URLSearchParams(location.search).get('theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; })();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">

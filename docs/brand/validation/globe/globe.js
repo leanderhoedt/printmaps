@@ -281,7 +281,7 @@ if (VIEW === 'transition') {
     place(map, mk, countryItems(map));
   }
   parts.side.innerHTML = panel(inView);
-  const cap = { world: 'The world · globe', region: 'Europe · 50.0° N 4.5° E · globe', country: 'Plate 01 — Belgium · 50.50° N 4.47° E' }[VIEW];
+  const cap = { world: 'The world · globe', region: 'Europe · 50.0° N 4.5° E · globe', country: 'Plate 01: Belgium · 50.50° N 4.47° E' }[VIEW];
   parts.bl.innerHTML = `<p class="plate-cap">${cap}</p>`;
   window.__map = map;
 }

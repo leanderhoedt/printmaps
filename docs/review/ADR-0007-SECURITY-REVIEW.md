@@ -124,7 +124,7 @@ Migration: `supabase/migrations/20261031100000_public_read_hardening.sql`.
 - **`tests/e2e/shop-profile.spec.ts`** (S6 and S7): the request matrix, the identical and uncacheable 404s, the published controls, a forged server action, and client prefetch and navigation.
 - Results with exit codes: `docs/review/LANE-LOG.md`, lane `adr-0007-security-review`.
 
-## Addendum — 2026-10-31: `ranking_reader` and `search_shops` (ticket 08)
+## Addendum: 2026-10-31: `ranking_reader` and `search_shops` (ticket 08)
 
 The ADR-0007 amendment of 2026-10-31 asks for a security review of any function that reads the listing tables. Reviewed by Claude, with two independent review agents (standards and spec) on lane `t08-explore-list`; evidence is in the tests named here.
 
@@ -142,7 +142,7 @@ The ADR-0007 amendment of 2026-10-31 asks for a security review of any function 
 
 Residual: an exact listing's ranking distance is the distance to its published point, which the map will also show (ADR-0005 §1); repeated searches from different places could triangulate it, which is acceptable because that point is public by design. Hidden and city-level points are never used.
 
-## Addendum — 2026-10-31: profile columns in `public_shops` (ticket 09)
+## Addendum: 2026-10-31: profile columns in `public_shops` (ticket 09)
 
 The ADR-0007 amendment asks for a migration and a security review for each new column a projection exposes. Migration `20261031220000_profile_projection.sql` grants `projection_reader` three more columns of `shops` (`catalogue_number`, `contact_permission_on`, `contact_source`) and appends `place_slug`, `country` and `catalogue_number` to `public_shops`. Reviewed by Claude, with two independent review agents (standards and spec) on lane `t09-shop-profile`.
 
@@ -157,7 +157,7 @@ The ADR-0007 amendment asks for a migration and a security review for each new c
 
 Residual: a failed publish transaction can skip a number (sequences are not transactional); a gap says only that a publish was attempted, never which listing.
 
-## Addendum — 2026-10-31: the admin area and staff factors (ticket 16)
+## Addendum: 2026-10-31: the admin area and staff factors (ticket 16)
 
 Reviewed by Claude, with two independent review agents (standards and spec) on lane `t16-editor-mfa-admin`; the design changed after their first pass (set-up codes, 404 for non-staff, origin-pinned refusal fetch).
 

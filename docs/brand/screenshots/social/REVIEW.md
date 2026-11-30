@@ -62,7 +62,7 @@ The dashed 2 km "city-level area" circle was removed from **every** asset that d
 - Re-shot at exact sizes: `share-d10-4x5`, `share-d10-story`, `ig-cover`, `story`, `story-guides`, `og-home`, `og-city`, `preview-crop-board`, plus the logo boards that embed the cover.
 
 ## Fix, 2026-10-30: after the independent D-025 re-review
-- **No rank-like numbers on shop assets.** "No. 001 · Ghent" read as "#1 in Ghent", so the share templates now say "Print shop · Ghent" and the shop OG says "Ghent · demo data". Catalogue numbers stay on profiles. The series titles ("The Print Map — No. 01") are issue numbers and stay.
+- **No rank-like numbers on shop assets.** "No. 001 · Ghent" read as "#1 in Ghent", so the share templates now say "Print shop · Ghent" and the shop OG says "Ghent · demo data". Catalogue numbers stay on profiles. The series titles ("The Print Map: No. 01") are issue numbers and stay.
 - **D10 share card:** the negative line "No in-house capability confirmed yet" is gone. The capability row already says *Not confirmed* with its evidence label.
 - **Disclosure sizes:** the OSM credit and the precision line in share insets are 26px (were 20–22), the story credit is 26px (was 22), and the OG map credit is 20px (was 16).
 - "Find us on / Print Shop Atlas" breaks before the product name instead of leaving "Atlas" alone.

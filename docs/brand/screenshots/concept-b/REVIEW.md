@@ -1,4 +1,4 @@
-# Concept B — Workshop Index · screenshot review
+# Concept B: Workshop Index · screenshot review
 
 **Prototype:** `docs/brand/prototypes/concept-b-workshop-index.html`. It is a single file: inline CSS, SVG and about 15 lines of JS. Its only external resource is the Google Fonts stylesheet (Archivo variable, Martian Mono).
 **Status:** ILLUSTRATIVE CONCEPT · DEMO DATA. All shops are fictional `Demo …` fixtures, and nothing here is a real directory.

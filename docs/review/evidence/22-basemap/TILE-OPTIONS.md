@@ -37,7 +37,7 @@ attribution metadata "© OpenStreetMap"). [measured]
 | Extract | bbox | max z | Time | Size | Tiles |
 |---|---|---|---|---|---|
 | Belgium | 2.5,49.45,6.45,51.55 | 15 | 133.7 s | 1,311,204,410 B | 145,839 (141,384 unique) |
-| Belgium | same | 14 | dry run | 577 MB | — |
+| Belgium | same | 14 | dry run | 577 MB | - |
 | Benelux | 2.5,49.4,7.25,53.6 | 15 | 311.4 s (first attempt: network timeout at 87%) | 2,739,634,478 B | 356,250 |
 | The app's pan bounds | -2.5,47.2,10.5,54.8 | 15 | dry run | 8.9 GB | 1,742,240 |
 

@@ -30,7 +30,7 @@ Checkpoints, not permission to omit requirements. A milestone is reached when al
 <!-- generated: milestones -->
 | Milestone | P0 tickets | P1 / P2 |
 |---|---|---|
-| A · Technical foundation | 01, 02, 03, 04, 05, 06, 07, 10, 16, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88 | — |
+| A · Technical foundation | 01, 02, 03, 04, 05, 06, 07, 10, 16, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88 | - |
 | B · Discoverable atlas | 08, 09, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 25, 27, 28, 34, 35, 62, 89, 90, 91 | 69, 71, 72, 96, 97 |
 | C · Organic distribution | 24, 29, 30, 40, 41, 42, 43, 44, 45, 46, 63, 99 | 70, 73 |
 | D · Shop participation | 26, 31, 32, 33, 36, 37, 38, 39, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 93, 94, 95, 98 | 75, 76, 78, 100, 106 |
@@ -385,7 +385,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 <!-- generated: inventory-P0 -->
 | # | Ticket | Milestone | Size | Status | Blocked by |
 |---|---|---|---|---|---|
-| 01 | Walking skeleton: a demo shop profile served from the database | A | L | done | — |
+| 01 | Walking skeleton: a demo shop profile served from the database | A | L | done | - |
 | 02 | Reproducible offline setup, CI workflow and early quality gates | A | M | done | 01 |
 | 03 | Taxonomy from `content/` with an idempotent sync | A | M | blocked | 01 |
 | 04 | Site header, footer, maker credit and message catalogue | A | M | done | 01 |
@@ -453,7 +453,7 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 66 | Production readiness without deploying | E | M | ready-for-human | 02, 64 |
 | 67 | Real-device validation on iOS and Android browsers (human) | E | M | ready-for-human | 18, 19, 34, 35, 36 |
 | 68 | Launch readiness: licensed data and Gate C sign-offs (human) | E | L | ready-for-human | 65, 66, 67, 87, 88, 89, 90, 91, 92, 93, 94, 95, 98, 99, 102, 103, 104 |
-| 79 | Neon migration plan, dependency inventory and ADR-0008 | A | M | done | — |
+| 79 | Neon migration plan, dependency inventory and ADR-0008 | A | M | done | - |
 | 80 | Local Postgres + PostGIS stack, migration runner and scripts | A | M | done | 79 |
 | 81 | Baseline schema and security model on plain Postgres | A | L | done | 80 |
 | 82 | Server data access on pg: public reads, nominations and caching | A | L | done | 81 |
@@ -472,9 +472,9 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 | 95 | CSV import: possible duplicates within one file | D | S | done | 57 |
 | 98 | Claim evidence: malware scan and safe handling of PDFs (release blocker) | D | M | done | 53 |
 | 99 | The R2 storage adapter, verified locally (hosted gate apart) | C | M | ready-for-human | 54 |
-| 102 | A profile can keep showing the first of two quick changes (found by the final regression) | E | M | done | — |
-| 103 | The landscape side panel moves when the page starts running (CLS 0.33–0.79 on landscape phones) | E | M | done | — |
-| 104 | Count the browser's street-tile failures as a daily signal | E | S | done | — |
+| 102 | A profile can keep showing the first of two quick changes (found by the final regression) | E | M | done | - |
+| 103 | The landscape side panel moves when the page starts running (CLS 0.33–0.79 on landscape phones) | E | M | done | - |
+| 104 | Count the browser's street-tile failures as a daily signal | E | S | done | - |
 <!-- /generated -->
 
 ### P1
@@ -483,11 +483,11 @@ A ticket can start once every ticket it is blocked by has landed. Tickets in one
 |---|---|---|---|---|---|
 | 69 | Consistency polish from the visual review | B | S | ready-for-agent | 11, 19, 23 |
 | 70 | Growth funnel report | C | M | ready-for-agent | 44, 58 |
-| 96 | Landing map and "In this view" past 50 published shops | B | S | needs-triage | — |
-| 97 | At 844×340 a first wheel over the side panel can scroll the page (dark theme) | B | S | ready-for-human | — |
+| 96 | Landing map and "In this view" past 50 published shops | B | S | needs-triage | - |
+| 97 | At 844×340 a first wheel over the side panel can scroll the page (dark theme) | B | S | ready-for-human | - |
 | 100 | PDF claim evidence through a normaliser in the isolated scanner | D | M | needs-triage | 98 |
-| 101 | The phone results sheet moves after load (CLS 0.735 on Explore) | E | S | done | — |
-| 105 | Signed out, the claim's evidence step was an empty page without JavaScript | E | S | done | — |
+| 101 | The phone results sheet moves after load (CLS 0.735 on Explore) | E | S | done | - |
+| 105 | Signed out, the claim's evidence step was an empty page without JavaScript | E | S | done | - |
 | 106 | Owners and imports record a shop's client type, with its evidence | D | M | needs-triage | 62 |
 <!-- /generated -->
 

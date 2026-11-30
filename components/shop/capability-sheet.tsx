@@ -133,7 +133,7 @@ export function CapabilitySheet({
         {PROVISIONS.map((p) => (
           <div key={p}>
             <dt className="inline font-semibold">{provisionLabel(p)}</dt>{" "}
-            <dd className="inline text-muted-foreground">— {provisionTooltip(p)}</dd>
+            <dd className="inline text-muted-foreground">: {provisionTooltip(p)}</dd>
           </div>
         ))}
       </dl>

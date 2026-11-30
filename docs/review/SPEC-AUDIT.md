@@ -1,4 +1,4 @@
-# Spec Audit — PSA-SPEC-001 v1.0
+# Spec Audit: PSA-SPEC-001 v1.0
 
 **Date:** 2026-10-29 · **Phase:** Gate A (pre-implementation) · **Status:** Proposed. Nothing here changes the canonical spec until a human approves it.
 **Inputs read in full:** `CLAUDE.md`, `GLOSSARY.md`, `README.md`, `docs/01`–`06`, `docs/DECISIONS.md`, `docs/STATUS.md`, `docs/adr/0001`, `prompts/01`, `prompts/02`, Matt Pocock `implement`, `implement-spec` and `to-tickets` skills.
@@ -130,36 +130,36 @@ Legend: ✓ clear and testable as written · ◐ testable once the referenced ru
 |---|---|---|---|---|---|
 | 001 | ◐ | The example hero copy omits geography and maker, which FR-001 requires. "Atlas preview" with no data risks fake pins. | The hero must include "Starting in Belgium" and "built by PREPTA". Chips only for taxonomy with ≥ 1 published shop. The preview plots only real published markers, otherwise an honest empty plate. | S6, S7 | ✓ |
 | 002 | ◐ | No `/stories` route; no "corrections"/"contact" targets; contact address unknown | `/methodology#corrections`, `/contact` (G-09), Stories hidden | S7 | ✓ (contact blocked for prod) |
-| 003 | ✓ | — | Counts come from published, non-demo rows and are invalidated on publish/suppress | S6, S8 | ✓ |
+| 003 | ✓ | - | Counts come from published, non-demo rows and are invalidated on publish/suppress | S6, S8 | ✓ |
 | 004 | ✓ | Token contrast failures (C-06) | `contrast.mjs` in CI; axe on all public routes; keyboard path test | S7 | ✓ |
 | 005 | ◐ | Viewport behaviour and announcements are undefined | A-04; phones default to list | S7 | ✓ |
 | 006 | ◐ | Parsing undefined; specialty search implied by copy | A-03; NL/FR aliases (G-15) | S1, S7 | ✓ |
 | 007 | ◐ | `in_house_only`, region and trade semantics | A-01, A-17, A-18; counts are total matches, not page size | S1 | ✓ |
 | 008 | ◐ | URL schema undefined | A-04; round-trip property test | S1, S7 | ✓ |
 | 009 | ◐ | Where clustering happens; co-located shops | Server returns points ≤ 500 per bbox, else grid aggregates. A-15. Popover content is escaped text. | S1, S7 | ✓ |
-| 010 | ✓ | — | `/explore` SSR list + native GET filter form (works with JS off); tiles-down banner | S7 | ✓ |
+| 010 | ✓ | - | `/explore` SSR list + native GET filter form (works with JS off); tiles-down banner | S7 | ✓ |
 | 011 | ◐ | Ranking formula undefined | A-02; invariance tests (claim, media, completeness don't change order) | S1 | ✓ |
 | 012 | ◐ | Precise coordinates could leak via URL or logs | A-04 rounding; no coordinate logging; permission only on button press | S7, S9 | ✓ |
 | 013 | ◐ | What "validated destinations" means | Write-time validation: `https?:` only, no credentials, punycode shown for IDN, no redirector (R-11) | S2, S7 | ✓ |
 | 014 | ◐ | No location precision; "last checked" ambiguous | G-07; show "Editor checked" and "Owner updated" dates separately | S6, S7 | ✓ |
-| 015 | ✓ | — | "Not provided" rendering; label truthfulness test | S6 | ✓ |
+| 015 | ✓ | - | "Not provided" rendering; label truthfulness test | S6 | ✓ |
 | 016 | ◐ | Rights scope missing | G-10; alt text required to publish media | S5 | ✓ |
-| 017 | ✓ | — | OG uses a public-field allowlist; works signed out | S5, S6 | ✓ |
+| 017 | ✓ | - | OG uses a public-field allowlist; works signed out | S5, S6 | ✓ |
 | 018 | ◐ | Public vs owner export scope | A-10 | S5 | ✓ |
 | 019 | ◐ | Policy undefined | A-05 + G-06 | S6 | ✓ |
 | 020 | ◐ | URL requirement; bot defence | A-09; honeypot + min-fill-time + rate limit; no CAPTCHA unless abuse is observed | S2 | ✓ |
 | 021 | ◐ | No removal/privacy type | G-02; evidence URL optional | S2 | ✓ |
-| 022 | ✓ | — | Dedupe signals as the FR states: canonical URL (website domain), normalised name (case/diacritics/legal suffixes BV, BVBA, SRL, NV, SA stripped), **proximity** (≤ 150 m when coordinates exist, same postal code when only a city is given) and **country**. Optional enterprise number (KBO/BCE) is an extra signal. Ambiguous cases go to a human. | S2 | ✓ |
+| 022 | ✓ | - | Dedupe signals as the FR states: canonical URL (website domain), normalised name (case/diacritics/legal suffixes BV, BVBA, SRL, NV, SA stripped), **proximity** (≤ 150 m when coordinates exist, same postal code when only a city is given) and **country**. Optional enterprise number (KBO/BCE) is an extra signal. Ambiguous cases go to a human. | S2 | ✓ |
 | 023 | ◐ | Notification consent storage/retention | Separate `notify_email` with consent timestamp; purged per G-01 | S2, S9 | ✓ |
 | 024 | ◐ | Server-verified session; enumeration; admin strength | Verify on the server every request (confirm the current Supabase SSR API at build time); R-18; G-04 | S3, S4, S11 | ✓ (local inbox) |
 | 025 | ◐ | Evidence types and conflict handling | Evidence: role statement + optional private document + email-at-domain signal + editor callback note. A competing claim freezes auto-paths and notifies existing owners. | S3 | ✓ |
 | 026 | ◐ | Auto-publish undefined | A-13; owner edits create a proposal; evidence downgrade (R-08) | S3 | ✓ |
-| 027 | ✓ | — | Owner exports need no marketing opt-in | S5 | ✓ |
+| 027 | ✓ | - | Owner exports need no marketing opt-in | S5 | ✓ |
 | 028 | ◐ | Erasure vs audit | Audit keeps a pseudonymous actor ID; the user row is erased; legal hold flag (**Counsel**) | S3, S9 | ✓ |
 | 029 | ◐ | Labels and "reviewed" semantics | AM-07, A-08 | S6 | ✓ |
 | 030 | ◐ | "Sponsor" wording | AM-08; text-only credit until assets are approved | S8 | ✓ (URL blocked) |
 | 031 | ◐ | Verification mechanism | A-12; feature-flagged; owner-only | S3, S8 | ✓ with a test-only `.example` URL; prod blocked |
-| 032 | ✓ | — | Ranking invariance + no newsletter + no contact export tests | S1, S9 | ✓ |
+| 032 | ✓ | - | Ranking invariance + no newsletter + no contact export tests | S1, S9 | ✓ |
 | 033 | ◐ | Scope too narrow | G-03 | S9 | ✓ |
 | 034 | ◐ | "Stale" undefined | A-07 | S2 | ✓ |
 | 035 | ◐ | Merge semantics | Merge: slugs → 308, memberships move (conflicts → editor), capabilities union keeping each fact's provenance, media move with rights | S2 | ✓ |
@@ -167,16 +167,16 @@ Legend: ✓ clear and testable as written · ◐ testable once the referenced ru
 | 037 | ✗ | Taxonomy source of truth conflict | C-02 / AM-10 | S8 | ✓ |
 | 038 | ◐ | Metric definitions | A-19; counts from DB only | S2 | ✓ |
 | 039 | ◐ | Gazetteer, thresholds, approval metadata, slug language | G-05, A-06; English exonyms as canonical slugs, NL/FR aliases redirect (`/places/be/gent` → `/places/be/ghent`) | S6 | ✓ |
-| 040 | ✓ | — | Satori needs TTF/OTF/WOFF (not WOFF2); counts from DB | S5 | ✓ |
-| 041 | ✓ | — | Byte-level PNG checks (TEST-SEAMS S5) | S5 | ✓ |
+| 040 | ✓ | - | Satori needs TTF/OTF/WOFF (not WOFF2); counts from DB | S5 | ✓ |
+| 041 | ✓ | - | Byte-level PNG checks (TEST-SEAMS S5) | S5 | ✓ |
 | 042 | ◐ | "Localized geography assumptions" | A-11; no `aggregateRating` | S6 | ✓ |
-| 043 | ✓ | — | Must include the A-02 formula and the AM-07 label meanings | S8 | ✓ |
+| 043 | ✓ | - | Must include the A-02 formula and the AM-07 label meanings | S8 | ✓ |
 | 044 | ◐ | `/launch` vs `/press` | `/press` only (AM-12) | S8 | ✓ |
-| 045 | ✓ | — | JS-disabled e2e on `/`, `/explore`, profile | S7 | ✓ |
-| 046 | ✓ | — | Caps: `pageSize ≤ 50`, `q ≤ 100` chars, bbox ≤ 3° × 3°, ≤ 500 points then aggregates, radius ≤ 50 km | S1 | ✓ |
-| 047 | ✓ | — | Adapters with fake failure modes; public search uses no external geocoder | S7 | ✓ |
-| 048 | ✓ | — | Cache-tag invalidation via an adapter that records calls in tests | S6 | ✓ |
-| 049 | ✓ | — | Public projection views; anon role can read only those | S4, S6 | ✓ |
+| 045 | ✓ | - | JS-disabled e2e on `/`, `/explore`, profile | S7 | ✓ |
+| 046 | ✓ | - | Caps: `pageSize ≤ 50`, `q ≤ 100` chars, bbox ≤ 3° × 3°, ≤ 500 points then aggregates, radius ≤ 50 km | S1 | ✓ |
+| 047 | ✓ | - | Adapters with fake failure modes; public search uses no external geocoder | S7 | ✓ |
+| 048 | ✓ | - | Cache-tag invalidation via an adapter that records calls in tests | S6 | ✓ |
+| 049 | ✓ | - | Public projection views; anon role can read only those | S4, S6 | ✓ |
 | 050 | ◐ | Docker prerequisite; CI needs a remote; demo guard | G-16; document Docker; CI workflow written but runs only once a remote exists (blocked) | S8 | ✓ local · CI blocked |
 
 ## 7. Scenario coverage (spec §8)

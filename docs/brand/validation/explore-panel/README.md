@@ -64,7 +64,7 @@ Every view at `1440x900`, `390x844` and `844x390`, in `light` and `dark`: 30 fil
 
 | Data | Source | Licence |
 |---|---|---|
-| Shops, positions, descriptions, capabilities, dates, "Demo Register" | Invented for this review; websites go nowhere. | — |
+| Shops, positions, descriptions, capabilities, dates, "Demo Register" | Invented for this review; websites go nowhere. | - |
 | `media/logo-*.svg` (4) | Drawn for this file. Fictional; no real brand. | Part of this repository |
 | `media/photo-*.svg` (2) | Drawn stand-ins for an owner-supplied photograph. Not photographs, not a real shop. | Part of this repository |
 | Base map: Natural Earth 1:10m layers and the OpenStreetMap Ghent extract | Already in the repository: `../landing/data/` (Natural Earth v5.1.2; OSM extract approved for prototypes by D-030). The extract stands in for the production street tiles, which draw from zoom 11. | Natural Earth public domain; OpenStreetMap ODbL, credited "© OpenStreetMap contributors" on the map |

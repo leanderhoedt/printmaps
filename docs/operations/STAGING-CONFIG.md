@@ -135,7 +135,7 @@ passwords again. To end staging: `neon branches delete staging --project-id oran
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | `smtp.resend.com`, `465`, `resend`, a Resend API key, `hello@mail.printshopmap.com` | Set 2026-11-29 (the key Sensitive, from `.env.staging.local`, never printed) |
 | `MEDIA_STORE`, `R2_*` | Empty at first (uploads unavailable). After LAUNCH-CHECKLIST D: `r2`, `auto`, the two staging buckets and their token | Section 3 |
 | `NEXT_PUBLIC_MAP_STYLE_URL`, `NEXT_PUBLIC_PREPTA_URL`, `NEXT_PUBLIC_PREPTA_DISPLAY_NAME`, `OWNER_AUTOPUBLISH_FIELDS`, `GEOCODER_API_KEY`, `NEXT_PUBLIC_ANALYTICS_KEY`, `CLAMD_URL`, `CLAIM_PDF_EVIDENCE`, `CLIENT_IP_HEADER`, `MEDIA_DIR` | Empty or unset | Fixed |
-| `DATABASE_URL_ADMIN`, `DATABASE_URL_OPERATOR`, `ROLES_ACTOR`, `LOCAL_INBOX_URL`, `AUTH_VERIFY_URL` | **Never** (the build refuses the first four) | — |
+| `DATABASE_URL_ADMIN`, `DATABASE_URL_OPERATOR`, `ROLES_ACTOR`, `LOCAL_INBOX_URL`, `AUTH_VERIFY_URL` | **Never** (the build refuses the first four) | - |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | Never set by hand: Vercel gives it to deployments itself once the bypass exists. The operator's copy lives only in the shell, for `pnpm auth:verify` | Vercel |
 
 ## 3. Cloudflare: free plans (needs the owner's new account)

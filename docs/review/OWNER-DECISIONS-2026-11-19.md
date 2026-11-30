@@ -14,10 +14,10 @@ is `STAGING-DECISIONS-2026-11-19.md`.
 | O-5 | **N-2:** the beacon's counts are read only by the staff dashboard (database grants); nothing trust-critical reads them. | Accept the analytics-quality risk, with the platform's per-IP rule (LAUNCH-CHECKLIST J). | `SECURITY-N1-N4-2026-11-19.md` |
 | O-6 | **N-3:** link previews are now kept per process by their content (65 ms → 5 ms for a repeat; never stale); share images are drawn every request. | Accept the remaining cost, with the per-IP rule on the image routes (J). | same |
 | O-7 | **Staging with ticket 103 open.** The instruction puts mobile performance before staging; landscape phones still shift on load (CLS 0.33–0.79, ticket 103, P0). Staging's hosted checks (LAUNCH-CHECKLIST section 2) do not touch the landscape layout. | Fix 103 first, as the instruction says; or allow staging to start while 103 is worked on. | `evidence/101-cls/README.md` "Not fixed here" |
-| — | **N-4: closed.** The advisory was withdrawn; the audit passes at its threshold without an exception. | Nothing to decide. | same |
-| — | **N-5, as directed:** tiles are watched by several signals (RUNBOOK); counting the browser's tile failures is ticket 104 (P0, not built yet). | Nothing to decide now; thresholds with the tile host. | RUNBOOK "Monitoring and alerting" |
-| — | **N-7, done:** demo previews and their link titles say "Demo:". | Nothing to decide. | `evidence/42-og/COMPARISON.md` |
-| — | **N-8, as directed:** no client-address header is trusted until staging shows its provenance (LAUNCH-CHECKLIST A step 14). | Nothing to decide until the hosting choice. | STAGING S-12 |
+| - | **N-4: closed.** The advisory was withdrawn; the audit passes at its threshold without an exception. | Nothing to decide. | same |
+| - | **N-5, as directed:** tiles are watched by several signals (RUNBOOK); counting the browser's tile failures is ticket 104 (P0, not built yet). | Nothing to decide now; thresholds with the tile host. | RUNBOOK "Monitoring and alerting" |
+| - | **N-7, done:** demo previews and their link titles say "Demo:". | Nothing to decide. | `evidence/42-og/COMPARISON.md` |
+| - | **N-8, as directed:** no client-address header is trusted until staging shows its provenance (LAUNCH-CHECKLIST A step 14). | Nothing to decide until the hosting choice. | STAGING S-12 |
 
 New launch blockers, work rather than decisions: ticket 103 (P0, landscape phones still shift when the page runs) and
 ticket 104 (P0, the browser's tile failures counted, N-5).
@@ -34,7 +34,7 @@ ticket 104 (P0, the browser's tile failures counted, N-5).
 | O-6 | Conditionally approved; protection asked for | Bounded drawing per server process, strictly per module instance (`SECURITY-O5-O6-2026-11-20.md`); the hosted per-IP rule pending |
 | O-7 | Staging blocked until ticket 103 is fixed (and 104 done) | Both on main (`3b16232f`); the final regression and ticket 103's measurements on that tree: STATUS 2026-11-20; staging still needs the explicit authorisation and the accounts of `STAGING-DECISIONS-2026-11-20.md` |
 
-**R-103 — resolved 2026-11-22 (D-081):** the owner approved "Explicit URL view selection wins. A fresh Explore link without a view parameter uses the approved mobile map-first default", with the view kept during active navigation; now 0 on every size. The record of 2026-11-20 follows. **R-103 (new, 2026-11-20, for the owner's decision; not accepted on the owner's behalf).** One case stays above ticket
+**R-103, resolved 2026-11-22 (D-081):** the owner approved "Explicit URL view selection wins. A fresh Explore link without a view parameter uses the approved mobile map-first default", with the view kept during active navigation; now 0 on every size. The record of 2026-11-20 follows. **R-103 (new, 2026-11-20, for the owner's decision; not accepted on the owner's behalf).** One case stays above ticket
 103's 0.1 target. A List view kept only in the tab's session, on a new full load of a link without `view=list`,
 shifts 0.30 at 844×390 (0 at 667×325): the server draws both sides, then the page widens the list over the map.
 Reload, Back and any link with `view=list` open from the server without a shift; the representative matrix (240

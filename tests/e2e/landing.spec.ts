@@ -18,7 +18,7 @@ test("the promise, the place and the maker; accessible and without overflow", as
     "Find the right print shop, not just the nearest one.",
   )
   const main = page.getByRole("main")
-  await expect(main).toContainText("A field guide to print shops — starting in Belgium")
+  await expect(main).toContainText("A field guide to print shops, starting in Belgium")
   await expect(main).toContainText(
     "Search by city, process or finishing. See who prints in-house, and go straight to the shop.",
   )

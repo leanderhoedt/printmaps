@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg">
 <!--
-  Print Shop Atlas — S9 icon sprite (Direction A: Printed Atlas). Original drawings, not Lucide or stock.
+  Print Shop Atlas: S9 icon sprite (Direction A: Printed Atlas). Original drawings, not Lucide or stock.
   Grid 24px · stroke 1.5px · square caps · miter joins · 2px padding. Colour = currentColor.
   Use:  <svg class="icon" aria-hidden="true"><use href="icons.svg#p-offset_sheetfed"/></svg>
   IDs:  p-<process taxonomy id> · f-<finishing taxonomy id> · geo-point · ui-<glyph> · logo-mark · logo-mark-small · logo-mark-lg
-  Note: browsers block external sprites on file:// — preview over http (see screenshots/system/REVIEW.md).
+  Note: browsers block external sprites on file://, preview over http (see screenshots/system/REVIEW.md).
 -->
 
 <!-- ============ Logo: Mark 1 "Sheet Point", validated geometry from docs/brand/logo/ (LOGO-SPEC §2–3).

@@ -1,4 +1,4 @@
-# ADR 0008 — Move from Supabase to Neon Postgres and self-hosted Better Auth (D-044)
+# ADR 0008: Move from Supabase to Neon Postgres and self-hosted Better Auth (D-044)
 
 **Status:** Accepted by the project owner, 2026-10-31 ("I have already made the final decision to migrate Print Shop Atlas from Supabase to Neon, including replacing Supabase Auth. This is a HIGH-priority infrastructure migration and is authorized for implementation in development."). The architecture below is Claude's implementation choice under that decision; the owner may veto any part.
 **Date:** 2026-10-31
@@ -77,7 +77,7 @@ FR-024, FR-047, FR-049, FR-051.1, FR-053 (all items), FR-019, FR-048, FR-054; D-
 
 When Neon's Managed Better Auth supports MFA and endpoint restriction; when media storage is chosen (ticket 54).
 
-## Amendment — 2026-11-07: listing changes (ticket 25)
+## Amendment: 2026-11-07: listing changes (ticket 25)
 
 The blast radius above still holds for listings. Publishing, suppressing, restoring and precision changes run through `security definer` functions owned by `listing_publisher` (NOLOGIN; it may update only a listing's status, precision, the status's reason and time). `atlas_app` may execute them but holds no listing-table privilege. The functions check, in the database, the role in `role_assignments` and the caller's Better Auth session **token**: live, signed in within 12 hours, owned by the actor, and stepped up with a registered factor. `atlas_app` reads step-ups but never `auth.session`, so `DATABASE_URL_APP` alone still cannot act as an editor (it would also need `DATABASE_URL_AUTH` or a staff member's cookie). Tests: `tests/integration/listings.test.ts` (the app role with a step-up's ids, an expired session, a sign-in 13 hours old, another account's session, an unregistered factor), `db/tests/listing_publisher.test.sql` and the role allowlists in `db/tests/public_access.test.sql` (it reads only `id`, `token`, `userId`, `expiresAt` and `createdAt` of a session, and nothing else in schema `auth`). The token travels as a bind parameter of those calls, so it would appear in any database log that records statement parameters: keep parameter logging off for `atlas_app` (`log_statement`, `auto_explain`, `log_min_duration_statement` with parameters) and check Neon's logging settings before production (ticket 66). The token alone does not sign anyone in: the cookie also carries Better Auth's signature.
 

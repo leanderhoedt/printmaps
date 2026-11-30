@@ -1,4 +1,4 @@
-# PRINT SHOP ATLAS — Product Requirements & Acceptance Specification
+# PRINT SHOP ATLAS: Product Requirements & Acceptance Specification
 
 **Document ID:** PSA-SPEC-001  
 **Version:** 1.4 | 2026-11-29. v1.1: DP-AM (owner-approved 2026-10-29), FR-051–FR-054 added. v1.2: owner-approved D-026 (map-first phones), AM-16 (unified search), AM-17 (nomination URL optional), D-027 (headline + attribution), D-028 (precision-aware distance, ADR-0005). v1.3: owner-approved D-025 (validation set), D-028 formula and viewport rule with clarifications, D-031 (landscape side panel), selected-shop journey (release-critical), map quality and real-device validation. v1.4: owner-approved D-084 (geography, ADR-0012): §0.3, FR-001, FR-003, FR-005, FR-009, FR-039, FR-042, FR-043, FR-046, FR-054.  
@@ -7,7 +7,7 @@
 **Implementation:** Claude Code + Matt Pocock engineering skills, local Markdown issue tracker  
 **Canonical references:** `CLAUDE.md`, `docs/02-BRAND-SYSTEM.md`, `docs/03-ARCHITECTURE.md`, `docs/04-GROWTH.md`, `docs/05-TRUST-AND-PRIVACY.md`, `docs/06-QUALITY-AND-OPERATIONS.md`, `GLOSSARY.md`.
 
-> **Single-sentence product definition:** A free, exceptionally designed, searchable atlas of real print shops and their declared or verified production capabilities—created by PREPTA, with rankings and editorial decisions kept separate from PREPTA marketing.
+> **Single-sentence product definition:** A free, exceptionally designed, searchable atlas of real print shops and their declared or verified production capabilities, created by PREPTA, with rankings and editorial decisions kept separate from PREPTA marketing.
 
 > **Critical rule:** Do not build a glorified PREPTA landing page. Visitors must derive value even if they never engage with PREPTA. Do not conceal PREPTA's involvement, fabricate shop data, make unsupported verification claims, or use paid affiliation to change organic search results.
 
@@ -371,7 +371,7 @@ See `docs/02-BRAND-SYSTEM.md` for binding requirements. Product work must not st
 - Make the brand feel like **a well-designed printed field guide crossed with an atlas**: typography, editorial grids, paper/ink contrast, precise cartographic UI, sparing halftone/registration motifs.
 - PREPTA maker relationship is disclosed at minimum on homepage, About, methodology, footer, owner-resource panel and press/launch copy.
 
-## 8. Evidence of completion — test scenarios
+## 8. Evidence of completion, test scenarios
 
 At minimum, demonstrate these end-to-end tests with **labeled synthetic development fixtures only**:
 
@@ -413,7 +413,7 @@ At minimum, demonstrate these end-to-end tests with **labeled synthetic developm
 
 ### Gate A: spec/brand, before feature implementation
 - Product spec, design system, page flows, data schema and legal/data source assumptions are documented in Markdown.
-- Present **two clearly differentiated brand directions** with real interface compositions (hero, map/list, profile and social asset)—not just color swatches. Select one and record in ADR. Until human selects, code can use provisional documented direction but no public-brand claims.
+- Present **two clearly differentiated brand directions** with real interface compositions (hero, map/list, profile and social asset)-not just color swatches. Select one and record in ADR. Until human selects, code can use provisional documented direction but no public-brand claims.
 - Confirm public-facing PREPTA URL, logo/ownership permission and starter geography; if unavailable, place env configurable placeholder and track blocker, do not guess.
 - **State 2026-10-29:** Direction A + Mark 1 approved with conditions (ADR-0003). Validation designs (desktop/mobile landing with interactive map, shop page, Instagram 4:5 and 9:16, OG card, claim flow) still need owner approval before tickets. PREPTA URL/assets and the starter city cluster are still blockers (D-008, D-009).
 - **State 2026-10-30:** validation designs approved (D-025); frontend stack locked (D-032); tickets generated in `.scratch/atlas-v1/`. PREPTA URL/assets, the starter dataset and the pilot city cluster remain blockers for production only (D-004, D-008, D-009).
@@ -430,7 +430,7 @@ At minimum, demonstrate these end-to-end tests with **labeled synthetic developm
 - One human has checked 20+ representative real profiles; no dev fixtures are publicly exposed.
 - No automated public launch, social posting, importing external data or purchasing services without explicit authorization.
 
-## 11. Open questions — safe defaults, not coding blockers
+## 11. Open questions, safe defaults, not coding blockers
 - **Final brand name/domain:** working name only; keep configurable.
 - **PREPTA brand assets and current URL:** owner will supply; refer to env `NEXT_PUBLIC_PREPTA_URL` (optional) and `public/brand/prepta.*` added only with permission. No fabricated logos.
 - **Launch shop dataset:** real-source selection pending; implement robust importer and create labeled synthetic examples for tests. Never call test fixtures real.
@@ -447,4 +447,4 @@ At minimum, demonstrate these end-to-end tests with **labeled synthetic developm
 
 ---
 
-**Specification complete:** Build a real, trustable and distinctive platform—not a static design exercise, a mock product, or a vehicle for concealed promotion.
+**Specification complete:** Build a real, trustable and distinctive platform, not a static design exercise, a mock product, or a vehicle for concealed promotion.

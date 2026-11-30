@@ -15,7 +15,7 @@ const NEED = { text: 4.5, large: 3, ui: 3 };
 
 // [foreground, background, use, note, expect='pass'|'fail']
 const concepts = {
-  'Concept A — Printed Atlas (light)': {
+  'Concept A: Printed Atlas (light)': {
     t: { paper: '#F7F4ED', panel: '#FFFEFB', ink: '#192126', muted: '#59636A', line: '#D9D7CF', vermillion: '#EC5037', 'vermillion-ink': '#C2381F', cobalt: '#2B52CE', sage: '#C7D9CE', focus: '#205CCB', error: '#B72626', white: '#FFFFFF' },
     pairs: [
       ['ink', 'paper', 'text', 'body copy'],
@@ -37,7 +37,7 @@ const concepts = {
       ['error', 'paper', 'text', 'error text'],
     ],
   },
-  'Concept A — Printed Atlas (dark)': {
+  'Concept A: Printed Atlas (dark)': {
     t: { paper: '#151A1D', panel: '#222B30', ink: '#F7F4ED', muted: '#BAC5CB', vermillion: '#FF7A60', cobalt: '#89A2FF', sage: '#31433A', focus: '#B7C5FF', error: '#FF9A9A' },
     pairs: [
       ['ink', 'paper', 'text', 'body copy'],
@@ -53,7 +53,7 @@ const concepts = {
       ['ink', 'sage', 'text', 'copy on sage band'],
     ],
   },
-  'Approved A — final tokens (light)': {
+  'Approved A, final tokens (light)': {
     t: { paper: '#F7F4ED', panel: '#FFFEFB', 'panel-2': '#FBF1EA', ink: '#192126', muted: '#59636A', 'vermillion-ink': '#C2381F', vermillion: '#EC5037', cobalt: '#2B52CE', sage: '#C7D9CE', focus: '#205CCB', error: '#B72626', 'on-accent': '#FFFFFF', 'map-land': '#F1ECE2', 'map-label': '#59636A', 'cobalt-dark': '#89A2FF', 'muted-dark': '#BAC5CB' },
     pairs: [
       ['ink', 'paper', 'text', 'body'], ['muted', 'paper', 'text', 'secondary'], ['muted', 'panel', 'text', 'secondary on cards'],
@@ -68,7 +68,7 @@ const concepts = {
       ['muted-dark', 'ink', 'text', 'social: ink plate secondary text'],
     ],
   },
-  'Approved A — final tokens (dark)': {
+  'Approved A, final tokens (dark)': {
     t: { paper: '#151A1D', panel: '#222B30', 'panel-2': '#2A2422', ink: '#F7F4ED', muted: '#BAC5CB', 'vermillion-ink': '#FF7A60', cobalt: '#89A2FF', sage: '#31433A', focus: '#B7C5FF', error: '#FF9A9A', 'on-accent': '#151A1D', 'map-land': '#1C2226', 'map-label': '#BAC5CB' },
     pairs: [
       ['ink', 'paper', 'text', 'body'], ['muted', 'paper', 'text', 'secondary'], ['muted', 'panel', 'text', 'secondary on cards'],
@@ -80,7 +80,7 @@ const concepts = {
       ['on-accent', 'ink', 'text', 'dark marker numeral on light marker'], ['vermillion-ink', 'map-land', 'ui', 'dark selected marker against the map'],
     ],
   },
-  'Concept B — Workshop Index (light)': {
+  'Concept B: Workshop Index (light)': {
     t: { sheet: '#F1F3F4', panel: '#FFFFFF', tint: '#E4E8EA', carbon: '#121518', graphite: '#3B4248', steel: '#5F6870', rule: '#C8CED2', signal: '#FFD400', error: '#C42B1C', white: '#FFFFFF' },
     pairs: [
       ['carbon', 'sheet', 'text', 'body copy'],
@@ -98,7 +98,7 @@ const concepts = {
       ['error', 'sheet', 'text', 'error text'],
     ],
   },
-  'Concept B — Workshop Index (dark)': {
+  'Concept B: Workshop Index (dark)': {
     t: { sheet: '#0E1113', panel: '#171B1F', carbon: '#EEF1F2', graphite: '#C3CAD0', steel: '#97A1A9', signal: '#FFD400', error: '#FF8A7A', ink: '#121518' },
     pairs: [
       ['carbon', 'sheet', 'text', 'body copy'],

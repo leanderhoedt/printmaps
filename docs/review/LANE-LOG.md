@@ -1,4 +1,4 @@
-# Lane Log — landed GitButler lanes
+# Lane Log, landed GitButler lanes
 
 One entry per lane: what it contains, how it was verified and reviewed, which findings were fixed, and its commit references. Landing policy: owner authorisation of 2026-10-29 (land after green checks + `/code-review`, no unresolved critical/high findings; branding/architecture/irreversible/production changes still need the owner).
 
@@ -1164,7 +1164,7 @@ Content: owner ruling 2026-11-06 §4 (Neon dependencies) and §1 (organisation, 
 |---|---|
 | Commits | `f99f629`, `419cc64` |
 | Checks | Final tree, below (`neon-tooling`, `auth-db-role` and `t88-neon-dev` applied together): `pnpm db:reset` 0 · `pnpm check` 0 (format, typecheck, lint, 254 unit, contrast) · `pnpm test:db` PASS (58) · `pnpm test:integration` 111/111 · `pnpm test:e2e` 0 (564 passed, 136 skipped as E2E-SKIPS; two earlier full runs each had one load-related timeout, fixed without changing an assertion) · `pnpm budget` 0 · `pnpm auth:verify` 13/13 against a local production build · `pnpm secrets:scan` 0 (71 commits) · `pnpm audit:deps` 0 (1 low, 1 moderate advisory; the gate fails on high) |
-| Review | Two passes (one agent, both axes, with `auth-db-role`). First pass: "high" that the runbook named the Prepta organisation against D-044 — the review predated the owner's ruling; resolved by recording it (D-048) and rewriting the scope; lows: neon.ts never applied by the runbook (now step 1 and 4), project name, Postgres major. Second pass: no finding |
+| Review | Two passes (one agent, both axes, with `auth-db-role`). First pass: "high" that the runbook named the Prepta organisation against D-044, the review predated the owner's ruling; resolved by recording it (D-048) and rewriting the scope; lows: neon.ts never applied by the runbook (now step 1 and 4), project name, Postgres major. Second pass: no finding |
 | Landed | By `but land neon-tooling --yes` after `but pull --check` |
 
 ## auth-db-role

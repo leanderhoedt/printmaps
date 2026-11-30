@@ -5,7 +5,7 @@ public_access after test 10, discovery test 6). Every test that ran without fixt
 Locally, after the bag_eq change: `pnpm test:db` exit 0, "Files=8, Tests=74 … Result: PASS".
 Connections (node pg, each staging URL from .env.staging.local): atlas_public, atlas_app, atlas_auth and atlas_operator
 log in as themselves; on the client side the socket is TLSv1.3 with an authorised certificate (sslmode=verify-full).
-`neon config plan --branch staging`: "No changes — branch staging already matches the policy."
+`neon config plan --branch staging`: "No changes, branch staging already matches the policy."
 
 /tests/activity_check.test.sql ...... ok
 /tests/discovery.test.sql ........... 

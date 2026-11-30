@@ -1,4 +1,4 @@
-/* Print Shop Atlas — deterministic generators for brand signatures (DESIGN-TOKENS §5).
+/* Print Shop Atlas, deterministic generators for brand signatures (DESIGN-TOKENS §5).
    S6 contour field: 6–9 nested, slightly irregular closed paths, seeded by the city slug (same slug → same fingerprint).
    S7 halftone: 8px dot grid, radius 0.6–2.2px scaled by real shop density. Only call it with real (or labelled demo) points.
    Browser: <script src="signatures.js"></script> → psaSignatures.contour(slug, opts) / .halftone(points, opts) return SVG strings.

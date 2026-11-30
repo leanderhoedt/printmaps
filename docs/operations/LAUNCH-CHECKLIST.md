@@ -39,7 +39,7 @@ any secret-looking `NEXT_PUBLIC_` variable. A local site URL skips these checks 
 | [ ] | `DATABASE_URL_ADMIN` | **Never** (operator and CI only) | Yes | Operator (Neon `neondb_owner`) | Direct host. Not in the app's or a preview's environment. |
 | [ ] | `NEXT_PUBLIC_MAP_TILES_URL` | Required (or the style URL) | No (public) | Owner: tile host (D-057) | `https://tiles.<domain>/<archive>.json`. Setting it in production needs the owner's approval. |
 | [ ] | `NEXT_PUBLIC_MAP_STYLE_URL` | Empty | No (public) | Owner (DP-16) | Empty: D-057 chose the tiles URL. |
-| [ ] | `LOCAL_INBOX_URL` | **Never** | No | — | Unset. |
+| [ ] | `LOCAL_INBOX_URL` | **Never** | No | - | Unset. |
 | [ ] | `SMTP_HOST` | Required | No | Owner: provider (DP-29) | The provider's SMTP host; the build refuses none or a local one (ticket 66). |
 | [ ] | `SMTP_PORT` | Optional (587) | No | Owner (DP-29) | 587 (STARTTLS) or 465 (TLS); TLS is required either way. |
 | [ ] | `SMTP_USER` | With `SMTP_PASSWORD`, if the provider needs a login | Yes | Owner (DP-29) | The build refuses one without the other. |
@@ -58,17 +58,17 @@ any secret-looking `NEXT_PUBLIC_` variable. A local site URL skips these checks 
 | [ ] | `CRON_SECRET` | Required | Yes | Operator generates | A long random value. |
 | [ ] | `NEXT_PUBLIC_PREPTA_URL` | Optional | No (public) | Owner (D-008) | Only the URL the owner supplies, https. Never invented. |
 | [ ] | `NEXT_PUBLIC_PREPTA_DISPLAY_NAME` | Optional | No (public) | Owner (D-008) | For the owner panel (ticket 56). |
-| [ ] | `OWNER_AUTOPUBLISH_FIELDS` | Empty | No | — | Empty until an ADR allows a field (FR-026). |
-| [ ] | `GEOCODER_API_KEY` | Empty | Yes | — | No ticket uses a geocoder. |
-| [ ] | `NEXT_PUBLIC_ANALYTICS_KEY` | Empty | No (public) | — | Needs DP-13, consent and legal review first. |
-| [ ] | `DEMO_MODE` | `false` | No | — | `false`; `pnpm data:guard` passes (G6). |
-| [ ] | `MEDIA_DIR` | Empty | No | — | The local disk store only. |
+| [ ] | `OWNER_AUTOPUBLISH_FIELDS` | Empty | No | - | Empty until an ADR allows a field (FR-026). |
+| [ ] | `GEOCODER_API_KEY` | Empty | Yes | - | No ticket uses a geocoder. |
+| [ ] | `NEXT_PUBLIC_ANALYTICS_KEY` | Empty | No (public) | - | Needs DP-13, consent and legal review first. |
+| [ ] | `DEMO_MODE` | `false` | No | - | `false`; `pnpm data:guard` passes (G6). |
+| [ ] | `MEDIA_DIR` | Empty | No | - | The local disk store only. |
 | [ ] | `CLAMD_URL` | Empty until E passes | No | Owner: scanner host | `tcp://host:port` on a private network. |
 | [ ] | `CLAIM_PDF_EVIDENCE` | Off | No | Owner turns it on | Off until ticket 100 (a PDF normaliser in the scanner) is done and the owner turns it on. |
 | [ ] | `CLIENT_IP_HEADER` | Behind more than one proxy | No | Owner, with the hosting choice | The platform's own client-address header for the rate limits (ticket 64 F2); empty behind one proxy. A step 14. |
 | [ ] | `MEDIA_STORE` | Empty until D passes | No | Owner switches it | `r2` only after the R2 gate passes and the owner approves. |
 | [ ] | `R2_ENDPOINT` | With `MEDIA_STORE=r2` | No | Owner: Cloudflare account | `https://<account id>.r2.cloudflarestorage.com`. |
-| [ ] | `R2_REGION` | With `MEDIA_STORE=r2` | No | — | `auto`. |
+| [ ] | `R2_REGION` | With `MEDIA_STORE=r2` | No | - | `auto`. |
 | [ ] | `R2_ACCESS_KEY_ID` | With `MEDIA_STORE=r2` | Yes | Owner: Cloudflare account | A token scoped to the two buckets only. |
 | [ ] | `R2_SECRET_ACCESS_KEY` | With `MEDIA_STORE=r2` | Yes | Owner: Cloudflare account | As above. |
 | [ ] | `R2_MEDIA_BUCKET` | With `MEDIA_STORE=r2` | No | Owner: Cloudflare account | Private. Not the evidence bucket. |
@@ -374,13 +374,13 @@ On the production build on the hosted stack, with synthetic data only (docs/revi
 | Who holds the operator credentials | NEON-CUTOVER "Owner inputs" 3 | G, staff grants |
 | Where `BETTER_AUTH_SECRET` and `MFA_ENCRYPTION_KEY` are backed up | NEON-CUTOVER §6 | Cutover |
 | Incident contacts, first responder, who may roll back | RUNBOOK | Launch |
-| Severity levels and the two-week escalation | RUNBOOK, FRESHNESS.md (Claude's proposals) | — |
+| Severity levels and the two-week escalation | RUNBOOK, FRESHNESS.md (Claude's proposals) | - |
 | Data controller and counsel | D-010 | Section 4 |
 | Licensed data | D-009 | Launch |
 | PREPTA URL and assets | D-008 | Optional link |
 | Git remote | IMPLEMENTATION-PATH §3 | CI |
 | The script policy's residual risk (`script-src 'unsafe-inline'` under Partial Prerendering), accept or narrow | O-4, `docs/review/CSP-RISK-2026-11-20.md`; the owner allowed it for protected staging only (2026-11-22) | Public launch |
-| ~~Ticket 103's one case above 0.1 (a List view kept only in the session)~~ Resolved 2026-11-22: the owner ruled, now 0 | R-103, D-081 | — |
+| ~~Ticket 103's one case above 0.1 (a List view kept only in the session)~~ Resolved 2026-11-22: the owner ruled, now 0 | R-103, D-081 | - |
 | Staging: the existing Neon project's `staging` branch, Vercel Pro and its protection, the testers | `docs/review/STAGING-DECISIONS-2026-11-20.md` | Staging |
 
 ## 6. Launch sign-off

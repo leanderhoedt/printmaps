@@ -1,4 +1,4 @@
-# TECHNICAL ARCHITECTURE — Print Shop Atlas
+# TECHNICAL ARCHITECTURE: Print Shop Atlas
 
 **Status:** The frontend stack below is **locked** (ADR-0006, owner clarification 2026-10-30). The rest is a proposed baseline, confirmed via ADR during planning. Aim for production integrity and easy local development, not unnecessary microservices.
 

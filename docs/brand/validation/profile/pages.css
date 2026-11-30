@@ -26,7 +26,7 @@
 .masthead__report a { color: var(--color-text); }
 .masthead .plate__frame { aspect-ratio: 720 / 693.7; container-type: inline-size; } /* plate-ghent.svg viewBox, so % pins map 1:1 */
 
-/* candidate: specimen strip — in-house capabilities as large pictograms (S9) */
+/* candidate: specimen strip, in-house capabilities as large pictograms (S9) */
 .specimens { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .specimens li { display: grid; justify-items: center; gap: 6px; min-width: 92px; padding: 12px 12px 10px; border: var(--bw-hair) solid var(--color-border); border-radius: var(--r-control); background: var(--color-surface); text-align: center; font: 500 12px/1.25 var(--font-text); }
 .specimens li .icon { width: 32px; height: 32px; }

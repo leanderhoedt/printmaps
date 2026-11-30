@@ -71,15 +71,15 @@ After, every layout shift while the page loads and its map gets ready:
 | Size | Theme | Explore before | after | Landing before | after |
 |---|---|---|---|---|---|
 | 412×823 | light | 0.735 | **0** | 0.198 | **0** |
-| 412×823 `view=list` | light | — | **0** | | |
-| 360×780 `view=list` | dark | — | **0** | | |
+| 412×823 `view=list` | light | - | **0** | | |
+| 360×780 `view=list` | dark | - | **0** | | |
 | 390×844 | light | 0.726 | **0** | 0.200 | **0** |
-| 390×844 | dark | — | **0** | — | **0** |
+| 390×844 | dark | - | **0** | - | **0** |
 | 360×780 | light | 0.761 | **0** | 0.155 | 0.008 |
-| 360×780 | dark | — | **0** | — | 0.008 |
-| 430×932 | light | — | **0** | — | 0.011 |
-| 375×560 | light | — | **0** | — | **0** |
-| 768×1024 | light | — | **0** | — | **0** |
+| 360×780 | dark | - | **0** | - | 0.008 |
+| 430×932 | light | - | **0** | - | 0.011 |
+| 375×560 | light | - | **0** | - | **0** |
+| 768×1024 | light | - | **0** | - | **0** |
 
 The landing's remaining 0.008–0.011: where its first card is shorter than the band, the page sets the half sheet
 lower than the band, once, without animation.

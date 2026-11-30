@@ -1,4 +1,4 @@
-# PROMPT 02 — Claude Code / IMPLEMENT FULL SPEC (paste after brand approval + tickets)
+# PROMPT 02: Claude Code / IMPLEMENT FULL SPEC (paste after brand approval + tickets)
 
 You are the principal engineer and design engineer implementing **Print Shop Atlas** end-to-end. This is a real product build, not a static prototype. Use the existing spec pack as your contract and deliver every `MUST` capability with credible local tests and working screens.
 

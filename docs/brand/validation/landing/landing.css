@@ -1,4 +1,4 @@
-/* Landing + explore validation designs — page layout only. Every component comes from ../../system/atlas.css (not forked). */
+/* Landing + explore validation designs, page layout only. Every component comes from ../../system/atlas.css (not forked). */
 
 @property --panel-w { syntax: "<length>"; inherits: true; initial-value: 312px; }   /* computed, so atlas-map.js can read it in px */
 @property --inset-l { syntax: "<length>"; inherits: true; initial-value: 0px; }
@@ -81,7 +81,7 @@ html:not(.js) .lp-cta, .lp-cta-phone { display: none; }
 .lp-plate-chip .plate-caption__title { display: block; }
 .lp-hero .lp-crop, .lp-hero .lp-ruler, .lp-hero .lp-plate-chip { display: none; }
 
-/* Static plate (SVG) — same tokens as the live style. Text is set in viewBox units (13.5 ≈ 12px at the 0.9× desktop plate). */
+/* Static plate (SVG), same tokens as the live style. Text is set in viewBox units (13.5 ≈ 12px at the 0.9× desktop plate). */
 .pl-sea { fill: var(--map-water); }
 .pl-contour { fill: none; stroke: color-mix(in srgb, var(--map-water) 78%, var(--ink)); stroke-width: .8; }
 .pl-land { fill: color-mix(in srgb, var(--map-land) 78%, var(--map-water)); fill-rule: evenodd; }

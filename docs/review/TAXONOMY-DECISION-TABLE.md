@@ -117,7 +117,7 @@ A group selects every shop with any member term (OR). A shop never carries the g
 | `corrugated_packaging` | Corrugated packaging | Golfkartonverpakking (check) | Emballage en carton ondulé | Printed boxes, trays and displays made from corrugated board. | EN corrugated boxes, shipping boxes · NL golfkarton · FR carton ondulé | Printed boxes, trays, point-of-sale displays | Unprinted stock boxes | When listed shops report it | ☐ |
 | `textiles` | Textiles | Textielbedrukking | Impression textile (check) | Garments, bags and fabrics decorated with print, for example by screen printing, DTF, sublimation or heat-transfer vinyl. Embroidery is not print (Q5). (Δ) | EN garment printing, custom T-shirts, merch · NL textiel, textieldruk · FR textile, marquage textile (often includes embroidery) | Garments, bags, fabric by the metre | Embroidery (NL borduren, FR broderie) | When listed shops report it | ☐ |
 | `mailing` | Mailing services (Q4) | Mailing (check: also means e-mail) | Mise sous pli (check) | Addressing, enveloping and posting printed mail on a client's behalf. Not e-mail campaigns. (Δ) | EN direct mail, lettershop · NL mailing · FR publipostage, mise sous pli (check) | Physical mail preparation | E-mail campaigns; printing the mail piece itself | No: a service (Q4) | ☐ |
-| `trade_print` | Trade print | Drukwerk voor wederverkopers (check) | Impression en marque blanche (check) | Printing for other printers, agencies and resellers, who sell it on under their own name. | EN trade printer, white label · NL — · FR marque blanche (check) | White-label production | Print sold to end clients; brokering without production | Never: a client type; "Serves the trade" (ticket 62) (Q4) | ☐ |
+| `trade_print` | Trade print | Drukwerk voor wederverkopers (check) | Impression en marque blanche (check) | Printing for other printers, agencies and resellers, who sell it on under their own name. | EN trade printer, white label · NL - · FR marque blanche (check) | White-label production | Print sold to end clients; brokering without production | Never: a client type; "Serves the trade" (ticket 62) (Q4) | ☐ |
 
 ## 3. Distinctions that are easy to confuse
 
@@ -129,7 +129,7 @@ A group selects every shop with any member term (OR). A shop never carries the g
 | `digital_contour_cutting` | Digitally controlled blade: cutting table, plotter | Any: through, or the face only (then also `kiss_cutting`) | Contour-cut stickers, short-run boxes from a cutting table | A die cutter |
 | `kiss_cutting` | Die or blade, set to cut the face only | Top layer, backing intact | Sticker sheets, labels on a liner | Says nothing about the tool |
 | `laser_cutting` | Laser beam | Through | Laser-cut invitations, acrylic shapes | Engraving only (Q3) |
-| (no term) | Guillotine | Straight trims | — | Never counts as any cutting term |
+| (no term) | Guillotine | Straight trims | - | Never counts as any cutting term |
 
 One rule: `die_cutting`, `digital_contour_cutting` and `laser_cutting` name the **tool**, whatever the depth; `kiss_cutting` names the **depth** (the face only). A shop reports each it offers. A kiss-cut sticker made on a plotter carries `kiss_cutting` and `digital_contour_cutting`, not `die_cutting`. The Cutting group finds all of them; a result shows only the terms that shop reported.
 

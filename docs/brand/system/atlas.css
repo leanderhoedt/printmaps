@@ -1,14 +1,14 @@
 /* =============================================================================================
-   Print Shop Atlas — atlas.css · design system v1 · Direction A "Printed Atlas" (approved 2026-10-29)
+   Print Shop Atlas, atlas.css · design system v1 · Direction A "Printed Atlas" (approved 2026-10-29)
    Source of truth: docs/brand/DESIGN-TOKENS.md. Where this file and a prototype differ, the tokens doc wins.
 
    Fonts   Each page loads Space Grotesk 500/700, IBM Plex Sans 400/500/600, IBM Plex Mono 400/500.
-           Preview pages use the Google Fonts stylesheet; production self-hosts (next/font) — no third-party
+           Preview pages use the Google Fonts stylesheet; production self-hosts (next/font), no third-party
            font requests, and the social/OG renderer embeds static TTF instances.
    Icons   icons.svg (S9 sprite):  <svg class="icon" aria-hidden="true"><use href="icons.svg#p-digital"/></svg>
    MapLibre  Load maplibre-gl.css BEFORE this file and give the map container class "atlas-map".
            Pass compact:false to AttributionControl so provider credit stays visible at every width.
-           HTML markers: MapLibre writes `transform` on the marker root — .marker/.cluster never use it.
+           HTML markers: MapLibre writes `transform` on the marker root - .marker/.cluster never use it.
 
     1 Raw tokens        6 Brand & chrome     11 Directory card     16 Forms & dialog
     2 Aliases & scales  7 Buttons            12 Map: markers, ctrl  17 Profile parts
@@ -588,7 +588,7 @@ p { margin: 0; text-wrap: pretty; }
 
 /* ---------- 19 · PREPTA attribution & the owner-only resource panel ---------- */
 /* "A project by PREPTA": text only, --muted, cap height ≤ 40% of the wordmark's, never before the product name.
-   The resource panel appears only in owner areas, only when NEXT_PUBLIC_PREPTA_URL + approved copy exist —
+   The resource panel appears only in owner areas, only when NEXT_PUBLIC_PREPTA_URL + approved copy exist -
    never in search, map, profiles or ranking. */
 .attribution { font: 400 14px/1.45 var(--font-text); color: var(--color-text-secondary); }
 .attribution a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }

@@ -65,7 +65,7 @@
   },
   "inProgress": "In progress",
   "jointReview": "Joint review",
-  "noDecision": "—",
+  "noDecision": "-",
   "mailFailed": "We couldn’t send the confirmation email. Your claim is saved, and this page shows its progress.",
   "errors": {
     "role": "Choose your role at the business.",

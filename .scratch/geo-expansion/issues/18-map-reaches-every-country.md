@@ -23,7 +23,7 @@ note; no street tile is requested below zoom 11.
   for those countries and the oceans, words in messages; views wider than the search limit (`MAX_BOX_DEG2`,
   `lib/discovery/query.ts:51-52`) answered with a note, never an unbounded query; the antimeridian handled; the landing
   map and static plate (`landing-map.tsx`, `atlas-plate.tsx`) keeping their approved framing until copy changes.
-- **Out:** the globe projection, totals and their design (09); the street tiles; the plate caption "Plate 01 — Belgium"
+- **Out:** the globe projection, totals and their design (09); the street tiles; the plate caption "Plate 01: Belgium"
   (copy, with the owner).
 
 ## Acceptance criteria

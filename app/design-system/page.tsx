@@ -217,9 +217,9 @@ export default function DesignSystemPage() {
           </p>
         </Specimen>
         <Specimen label="Label · IBM Plex Mono 500">
-          <p className="t-label">A field guide to print shops — starting in Belgium</p>
+          <p className="t-label">A field guide to print shops, starting in Belgium</p>
           <p className="t-num mt-2 font-mono text-(length:--fs-small)">
-            PLATE 01 — GHENT · 51.05° N 3.72° E
+            PLATE 01: GHENT · 51.05° N 3.72° E
           </p>
         </Specimen>
       </Section>

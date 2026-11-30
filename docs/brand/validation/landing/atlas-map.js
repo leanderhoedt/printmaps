@@ -1,4 +1,4 @@
-/* Print Shop Atlas — live map for the landing + /explore validation designs (ES module).
+/* Print Shop Atlas, live map for the landing + /explore validation designs (ES module).
    Progressive enhancement (CONSISTENCY-AUDIT K-04): the server-rendered static plate, list, search form and city links
    work without JS. On idle or first interaction this loads MapLibre GL JS 4.7.1 (pinned, SRI) and hydrates the live map.
    Contract with atlas.css: map container inside .atlas-map; AttributionControl({compact:false}); HTML markers are the
@@ -300,8 +300,8 @@ function setPlace(key, opts) {
   if (input) input.placeholder = c ? 'Add a shop name' : 'Ghent, risograph, foil…';   // COPY §3 (AM-16 approved)
   const plates = { ghent: '02', antwerp: '03', brussels: '04', liege: '05' }, ctr = c && cityCenter(state.place);
   // S3: the plate caption (and the map's caption chip) names what is framed, with city-level coordinates.
-  $$('.plate-caption__title').forEach((cap) => { cap.textContent = c ? `Plate ${plates[state.place]} — ${c.label.toUpperCase()} · ${ctr[1].toFixed(2)}° N ${ctr[0].toFixed(2)}° E` : 'Plate 01 — Belgium · 50.50° N 4.47° E'; });
-  $$('.lp-plate-chip .plate-caption__title').forEach((cap) => { cap.textContent = c ? `Plate ${plates[state.place]} — ${c.label}` : 'Plate 01 — Belgium'; });   // the chip stays short
+  $$('.plate-caption__title').forEach((cap) => { cap.textContent = c ? `Plate ${plates[state.place]} - ${c.label.toUpperCase()} · ${ctr[1].toFixed(2)}° N ${ctr[0].toFixed(2)}° E` : 'Plate 01: Belgium · 50.50° N 4.47° E'; });
+  $$('.lp-plate-chip .plate-caption__title').forEach((cap) => { cap.textContent = c ? `Plate ${plates[state.place]} - ${c.label}` : 'Plate 01: Belgium'; });   // the chip stays short
   syncUrl();
   if (!opts || opts.move !== false) frame();
   if (!map) refresh();

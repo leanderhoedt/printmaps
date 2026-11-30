@@ -1,4 +1,4 @@
-# Print Shop Atlas — Ubiquitous Language
+# Print Shop Atlas: Ubiquitous Language
 
 Use these terms consistently in code, tickets, specs and UI.
 

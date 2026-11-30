@@ -1,4 +1,4 @@
-# ADR 0002 — GitButler lanes per change, no worktrees
+# ADR 0002: GitButler lanes per change, no worktrees
 
 **Status:** Accepted. Explicit instruction from the project owner, 2026-10-29: "for any change it is ALWAYS in a new gitbutler lane and NEVER use worktrees".
 **Date:** 2026-10-29
@@ -36,8 +36,8 @@ Process only. Supports FR traceability (spec §12) and `docs/06` "Git changes ar
 ## Revisit trigger
 The owner allows worktrees or stacking, or a forge remote with PR review is added (then lanes go through `but pr new`).
 
-## Amendment — 2026-10-29: durable landing authorisation
-**Status:** Accepted. Project owner answer to the landing question ("Option 1 — Land after green checks"), 2026-10-29.
+## Amendment: 2026-10-29: durable landing authorisation
+**Status:** Accepted. Project owner answer to the landing question ("Option 1: Land after green checks"), 2026-10-29.
 
 - Claude may land completed, independent lanes without asking. Required beforehand:
   - acceptance criteria and relevant tests, lint, typecheck and build pass;
@@ -48,7 +48,7 @@ The owner allows worktrees or stacking, or a forge remote with PR review is adde
 - **Still requires the owner:** major changes to branding, logo, visual identity or positioning; major architecture changes; irreversible database migrations; production deployment. Landing never authorises deployment.
 - The first application was `starter-pack-import` then `gate-a-review`, landed as `2bb1410` and `a1d6950`/`ba9539e`.
 
-## Amendment — 2026-10-31: raw git is read-only, enforced by a hook
+## Amendment: 2026-10-31: raw git is read-only, enforced by a hook
 **Status:** Recorded by Claude on 2026-10-31 in answer to the owner's request ("Investigate the recurring use of raw git-index mutation commands and strengthen the GitButler workflow instructions"); the owner may change it.
 
 - **What happened:** (1) Wave 2: plain `git status` and `git diff --cached` showed GitButler's stale index as "staged" work. That was a misreading, not a write (`docs/review/GIT-INDEX.md`), but plain git without `GIT_OPTIONAL_LOCKS=0` can refresh the index. (2) Wave 3, D-037 lane: a `git rm --cached` while a route file was replaced by a page: a real raw index write.

@@ -1,4 +1,4 @@
-# Brand Validation — Direction A "Printed Atlas"
+# Brand Validation: Direction A "Printed Atlas"
 
 **Status: APPROVED (D-025, 2026-10-30).** Prepared 2026-10-30 by Claude and revised the same day after the owner-approved P1 round (D-025 Option 1, D-029 logo, D-030 basemap). This is the validation set the owner asked for before implementation (ADR-0003 §6). The before/after assessment is in `VISUAL-REVIEW.md`. Section 9 lists the implementation baselines.
 Everything shown is **ILLUSTRATIVE · DEMO DATA**: fictional `Demo …` shops, city-level locations, `.example` domains.
@@ -88,7 +88,7 @@ Why, in brief:
 |---|---|
 | S1 numbered label markers (vermilion selected, ink clusters); identical unnumbered markers on promotional assets | landing, explore, profile share card; IG cover, OG, shop share templates |
 | S2 crop-mark frame | landing plate, explore map corners, profile masthead and plate, IG, story, OG |
-| S3 plate caption / S4 grid refs | landing ("Plate 01 — Belgium", "Plate 02 — Ghent"), explore (plate chip + rulers, also on phones), profile, IG |
+| S3 plate caption / S4 grid refs | landing ("Plate 01: Belgium", "Plate 02: Ghent"), explore (plate chip + rulers, also on phones), profile, IG |
 | S6 contour field | landing hero, empty states, claim screens, social grounds |
 | S7 halftone density (from data) | IG cover "shops per square" |
 | S8 sample stripe | footers, social |
@@ -96,7 +96,7 @@ Why, in brief:
 
 ## 5. Three-second test
 
-On phones the landing opens on the full-bleed live map with a compact H1 and the search over it (D-026). On desktop, above the fold, the landing shows the eyebrow "A field guide to print shops — starting in Belgium", the H1, a labelled search ("Search a city, postal code or print shop") with a primary button, popular-process chips, city links and the live map. It is **designed** so a visitor can tell at a glance that they can find print shops by place and process, for free. **It has not been tested with users yet.**
+On phones the landing opens on the full-bleed live map with a compact H1 and the search over it (D-026). On desktop, above the fold, the landing shows the eyebrow "A field guide to print shops, starting in Belgium", the H1, a labelled search ("Search a city, postal code or print shop") with a primary button, popular-process chips, city links and the live map. It is **designed** so a visitor can tell at a glance that they can find print shops by place and process, for free. **It has not been tested with users yet.**
 **Recommended before launch:** a moderated 5-second test with 5 print buyers or designers. It needs no tracking, so no consent issue. This checks the proposed H1 (D-027) against the editorial line.
 
 ## 6. PREPTA relationship

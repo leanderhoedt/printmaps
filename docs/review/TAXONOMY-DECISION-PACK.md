@@ -72,7 +72,7 @@ Status: **drafted** (the wording is complete, defaults included, but the owner r
 | 33  | `laser_cutting`        | finishing | Laser cutting / Lasersnijden / Découpe laser                                  | needs a decision                 | Engraving; non-print materials                           |
 | 34  | `white_ink`            | finishing | White ink / Witte inkt / Encre blanche                                        | consider deactivating or merging | An ink, not a finishing                                  |
 | 35  | `digital_contour_cutting` | finishing | Digital contour cutting / Contoursnijden (?) / Découpe numérique (?)     | new draft (§0)                   | Inactive; overlap with `laser_cutting` open              |
-| 36  | `kiss_cutting`         | finishing | Kiss cutting / — (?) / Découpe mi-chair (?)                                   | new draft (§0)                   | A cutting depth; inactive                                |
+| 36  | `kiss_cutting`         | finishing | Kiss cutting / - (?) / Découpe mi-chair (?)                                   | new draft (§0)                   | A cutting depth; inactive                                |
 | G   | `offset` (group)       | process   | Offset / Offset / Offset                                                      | ruled in principle (§0)          | Schema change for definition, aliases, approval pending  |
 
 **Counts (36 terms):** drafted 19 · ruled 4 (`large_format`, `uv_print`, `gravure`, `die_cutting`) · new drafts 2 · needs a decision 7 · consider deactivating or merging 4. Demo terms: `digital`, `offset_sheetfed`, `foil`, `binding` drafted; `die_cutting` ruled die-only. No term is approved.
@@ -288,7 +288,7 @@ Status: **drafted** (the wording is complete, defaults included, but the owner r
 - **Includes / excludes:** Includes knife tables, flatbed cutters and plotters cutting along a printed contour. Excludes die cutting. Laser cutting fits the owner's words ("digitally controlled cutting without a physical die"); whether it stays a separate term or joins this one is open (decision 9).
 - **Overlaps:** `die_cutting`, `kiss_cutting`, `laser_cutting`, `stickers_labels`. **Open:** NL and FR terms need the trade check; "digital die cutting" is a marketing phrase that could imply a die. Inactive until approved.
 
-#### `kiss_cutting` · finishing (new draft, §0): EN Kiss cutting · NL — (?) · FR Découpe mi-chair (?)
+#### `kiss_cutting` · finishing (new draft, §0): EN Kiss cutting · NL - (?) · FR Découpe mi-chair (?)
 
 - **Definition (draft):** Cutting through the top layer of self-adhesive material but not its backing, so shapes peel off a sheet or roll. A cutting depth, done with a die or a digital cutter; it says nothing about which machine a shop uses.
 - **Aliases:** NL none yet (trade check; "kiss-cut" is used in Dutch) · FR découpe mi-chair (?) · EN kiss cut

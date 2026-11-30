@@ -1,4 +1,4 @@
-# ADR 0004 — Taxonomy and editorial content source of truth
+# ADR 0004: Taxonomy and editorial content source of truth
 
 **Status:** Accepted. AM-10, approved by the project owner as part of DP-AM on 2026-10-29.
 **Date:** 2026-10-29

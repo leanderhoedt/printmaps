@@ -1,4 +1,4 @@
-# Shop profile + public "gone" pages — validation design review (Direction A)
+# Shop profile + public "gone" pages, validation design review (Direction A)
 
 **Pages** (in `docs/brand/validation/profile/`):
 - `profile-claimed.html`: D01 Demo Print House 01, `location_precision=exact`.

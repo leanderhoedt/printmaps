@@ -1,4 +1,4 @@
-# BRAND-SYSTEM — Print Shop Atlas
+# BRAND-SYSTEM: Print Shop Atlas
 
 **Status:** Direction A (Printed Atlas) approved 2026-10-29 with conditions (ADR-0003). Final tokens: `docs/brand/DESIGN-TOKENS.md`; copy: `docs/brand/COPY.md`. Concept B is kept below as the Gate A record. **Role:** Binding visual/content requirements; do not claim these are PREPTA's existing colors or design assets. **Implementation in code:** Tailwind v4 + shadcn/ui, section "Tailwind and shadcn/ui integration" below (ADR-0006).
 
@@ -18,10 +18,10 @@
 
 ## Two visual territories to present at Gate A
 
-### Concept A — The Printed Atlas (preferred initial hypothesis)
+### Concept A: The Printed Atlas (preferred initial hypothesis)
 A modern editorial field guide. Warm ivory canvas, strong near-black display type, vivid vermilion/cobalt accents, modular print-production tags, subtle crop marks and registration cues. Maps have approachable neutral basemap; markers are little numbered/coordinated labels, not random colored teardrops. Use ample negative space. Strong typography is the main illustration.
 
-### Concept B — The Print Workshop Index
+### Concept B: The Print Workshop Index
 More industrial/minimal. Cool white, carbon and bright signal-yellow; typography reminiscent of industrial indexing and sample labels, bold vertical rail, strong black-and-white production photography. Map UI resembles a precise production control interface without becoming dark admin software.
 
 **Gate output:** two responsive page comps each for (1) landing hero and atlas preview, (2) discover map/list, (3) one shop profile, (4) one Instagram carousel cover. Document why one is selected. Implement the chosen concept consistently, rather than mixing directions.
@@ -70,7 +70,7 @@ These are proposed brand colors, **not verified PREPTA colors**. Test WCAG text 
 - **Map:** serious cartographic legibility first. Keep attribution visible, reduce visual competition with site chrome, never imply tiles are the atlas's own creation.
 
 ## Logo requirements
-Create 3 original vector explorations. Prioritize simple wordmark `PRINT SHOP ATLAS` plus a custom mark based on sheet registration / map grid / printer's alignment—not literal printer clip art. Must work at 24px, in 1 color, and with paper-dark inversion. Provide SVG source in repo; test favicon at 16/32px. **Do not recreate StartupMap's logo or trade dress.** Avoid using PREPTA's identity without supplied official assets. Logo decision documented in `docs/adr/`.
+Create 3 original vector explorations. Prioritize simple wordmark `PRINT SHOP ATLAS` plus a custom mark based on sheet registration / map grid / printer's alignment, not literal printer clip art. Must work at 24px, in 1 color, and with paper-dark inversion. Provide SVG source in repo; test favicon at 16/32px. **Do not recreate StartupMap's logo or trade dress.** Avoid using PREPTA's identity without supplied official assets. Logo decision documented in `docs/adr/`.
 
 ## Visual assets and photography
 - Favor authentic process photography, materials, close-up finishing techniques, printed matter, machinery, owner-authorized portraits.
@@ -156,7 +156,7 @@ The approved Printed Atlas brand is the single design source of truth. The app i
 - Owner CTA: `Is this your shop? Claim this profile`.
 - Nomination CTA: `Know a shop we missed? Add it`.
 - Evidence label: `Owner reported · updated 12 Oct 2026` (date from data).
-- Bad empty state: `No perfect match. Try fewer filters—or suggest a printer.`
+- Bad empty state: `No perfect match. Try fewer filters, or suggest a printer.`
 - Footer: `Print Shop Atlas is a free print-industry resource, a project by PREPTA. Listings are never ranked by commercial affiliation.`
 
 ## Brand QA and design vetoes

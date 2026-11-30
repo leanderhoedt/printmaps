@@ -6,7 +6,7 @@
 - **Geography only.** No shop, business or point-of-interest data was taken from OpenStreetMap. The demo shops in `../shops-demo.geojson` are fictional fixtures at synthetic positions, kept in a separate file.
 
 ## Owner requirements (D-030, verbatim, 2026-10-30)
-> I approve **Option 1 — OpenStreetMap extract for the Ghent prototype only**.
+> I approve **Option 1: OpenStreetMap extract for the Ghent prototype only**.
 > 1. Use a small, appropriately licensed OSM-derived geographic extract covering Ghent, with sufficient street and neighborhood detail for realistic map validation.
 > 2. Apply the approved Printed Atlas visual identity, including ivory, ink and vermilion. The basemap should feel distinctive and editorial, not like a generic Google Maps clone.
 > 3. Ensure streets, waterways, parks, neighborhoods and labels are readable at relevant zoom levels.

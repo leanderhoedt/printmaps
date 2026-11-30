@@ -1,4 +1,4 @@
-# Test Seams — Print Shop Atlas
+# Test Seams: Print Shop Atlas
 
 **Date:** 2026-10-29 · **Status:** Proposed. Agree before `/to-tickets`, then preserve (spec §8).
 **Principle:** test observable behaviour at a few deep boundaries.
@@ -32,7 +32,7 @@
 | **S10 Import** | `lib/imports`: `previewImport(csv, mapping)`, `approveImport`, `rollbackImport` | 036 | integration | ✓ |
 | **S11 Mail** | `MailTransport` contract: `SmtpTransport` against the local stack's Mailpit SMTP (ticket 66; `LocalInbox`, its HTTP API sender, before) and `FakeTransport` (fail modes) | 023–025 | contract + e2e | ✓ (real SMTP is staging-only) |
 
-## 2. Fixture set — `fixtures/demo/` (labelled synthetic)
+## 2. Fixture set - `fixtures/demo/` (labelled synthetic)
 
 Users: `U-ADMIN` (admin), `U-EDITOR` (editor), `U-OWNER1` (owns D01), `U-OWNER2` (owns D05), `U-STRANGER` (authenticated, no memberships), plus anon.
 
@@ -212,7 +212,7 @@ Ghent coordinates are placed so the exact-shop distance order from the Ghent ref
 |---|---|---|
 | J1 Ghent → offset → profile → website | desktop, mobile | Link `href=https://demo-print-house-01.example`, `target=_blank`, `rel` contains `noopener` and `noreferrer` |
 | J2 map/list toggle + in-house + reload | mobile 390 | URL params and result IDs are identical after reload, `view=list` restored (scenario 2) |
-| J3 tiles aborted | desktop, mobile | Banner "Map unavailable — the list still works"; the list filters; the profile opens (scenario 9) |
+| J3 tiles aborted | desktop, mobile | Banner "Map unavailable, the list still works"; the list filters; the profile opens (scenario 9) |
 | J4 JS disabled | desktop | `/explore?place=ghent&process=offset_sheetfed` HTML lists D01, D03; the GET form submits |
 | J5 keyboard only | desktop | Skip link → search → filters → first card → profile → website, each with a visible focus indicator (computed outline ≥ 2px) |
 | J6 axe | all | 0 serious/critical violations on `/`, `/explore`, profile, `/add-shop`, `/about`, `/methodology` |

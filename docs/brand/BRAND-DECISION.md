@@ -1,11 +1,11 @@
-# Brand Decision — Gate A
+# Brand Decision: Gate A
 
 **Status: APPROVED 2026-10-29: Direction A (Printed Atlas) + Mark 1 (Sheet Point), with conditions (ADR-0003).** The mark is subject to final visual validation. The validation designs need owner approval before `/to-tickets`. This is not a public launch approval (Gate C).
 **Date prepared:** 2026-10-29 · **Prepared by:** Claude (brand/engineering lead role). This is a recommendation, not a decision.
 
 ## 1. How to review
 
-| What | Concept A — Printed Atlas | Concept B — Workshop Index |
+| What | Concept A: Printed Atlas | Concept B: Workshop Index |
 |---|---|---|
 | Spec (tokens, type, motifs, states, mobile, rights) | `CONCEPT-A-PRINTED-ATLAS.md` | `CONCEPT-B-WORKSHOP-INDEX.md` |
 | Live prototype (open in a browser; fonts need network) | `prototypes/concept-a-printed-atlas.html` | `prototypes/concept-b-workshop-index.html` |
@@ -19,7 +19,7 @@ Everything shown is **ILLUSTRATIVE CONCEPT · DEMO DATA**. All 10 shops are fict
 
 ## 2. Side by side
 
-| | Concept A — Printed Atlas | Concept B — Workshop Index |
+| | Concept A: Printed Atlas | Concept B: Workshop Index |
 |---|---|---|
 | Home | ![A home](screenshots/concept-a/home-1440.png) | ![B home](screenshots/concept-b/home-1440.png) |
 | Explore | ![A explore](screenshots/concept-a/explore-1440.png) | ![B explore](screenshots/concept-b/explore-1440.png) |
@@ -52,7 +52,7 @@ These scores are judgment (1–5), weighted by the spec's priorities. Measured e
 
 ## 4. Recommendation
 
-**Choose Concept A — The Printed Atlas, with Mark 1 (Sheet Point).**
+**Choose Concept A: The Printed Atlas, with Mark 1 (Sheet Point).**
 
 Why:
 1. It is the direction the product's promise needs. "Find the right print shop" is a trust and evidence problem, and A makes evidence (provision, source, date, claimed vs reviewed) the visual hero.
@@ -73,10 +73,10 @@ Board: `marks/index.html`, rendered at `screenshots/marks-board-1440.png`. All t
 
 | Option | Idea | Small sizes | Risk | Fits |
 |---|---|---|---|---|
-| **Mark 1 — Sheet Point** *(recommended)* | Press sheet (also a map tile) inside crop marks, with one located shop | Crop marks drop below 24px. The favicon variant (ink square + vermilion point) is crisp at 16px. | A square-with-dot is simple, so trademark clearance must confirm it's distinct | A (B with a yellow point) |
-| Mark 2 — Quadrant Register | Registration target; the filled quadrant reads as a grid reference | Crosshair muddies at 16px | **Reads as a gun-sight / targeting reticle**, an unwanted connotation | A or B |
-| Mark 3 — Ruled Index | Index rail, ruler ticks, boxed shop square (B's selected marker) | Ticks blur at 16px; reads as bar + square | Can read as a text-alignment/list UI icon | B |
-| Text-only wordmark | "Print Shop Atlas" set in the concept display face | — | Weakest favicon and social avatar | Either |
+| **Mark 1: Sheet Point** *(recommended)* | Press sheet (also a map tile) inside crop marks, with one located shop | Crop marks drop below 24px. The favicon variant (ink square + vermilion point) is crisp at 16px. | A square-with-dot is simple, so trademark clearance must confirm it's distinct | A (B with a yellow point) |
+| Mark 2: Quadrant Register | Registration target; the filled quadrant reads as a grid reference | Crosshair muddies at 16px | **Reads as a gun-sight / targeting reticle**, an unwanted connotation | A or B |
+| Mark 3: Ruled Index | Index rail, ruler ticks, boxed shop square (B's selected marker) | Ticks blur at 16px; reads as bar + square | Can read as a text-alignment/list UI icon | B |
+| Text-only wordmark | "Print Shop Atlas" set in the concept display face | - | Weakest favicon and social avatar | Either |
 
 Wordmark: "Print Shop Atlas" in Space Grotesk 700, tracking −0.02em, mixed case (A). Or "PRINT SHOP ATLAS" in Archivo 68% width, weight 850, word-spacing 0.16em (B). Both are working names; trademark and domain clearance happen at Gate C (D-001).
 
@@ -107,7 +107,7 @@ Rejected-concept files stay in the repo as a record.
 
 ## 8. Approval record (filled in by a human)
 
-- Direction: ☑ A — Printed Atlas  ☐ B — Workshop Index  ☐ Revise
+- Direction: ☑ A: Printed Atlas  ☐ B: Workshop Index  ☐ Revise
 - Mark: ☑ 1 Sheet Point (subject to final visual validation)  ☐ 2  ☐ 3  ☐ Text-only
 - Approved by: project owner (in-session answer) · Date: 2026-10-29
 - Notes:

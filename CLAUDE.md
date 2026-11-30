@@ -1,4 +1,4 @@
-# Claude Code Operating Contract — Print Shop Atlas
+# Claude Code Operating Contract: Print Shop Atlas
 
 **Read this file first, each session.** You are building a real software product from an extensive spec, not just a front-end mockup.
 
@@ -6,12 +6,12 @@
 Build **Print Shop Atlas**, a distinctive capability-led public directory of print shops created by PREPTA. Users must get value without ever visiting PREPTA. Be openly transparent about PREPTA authorship while keeping organic listing/search unbiased.
 
 ## Authoritative Markdown source order
-1. `docs/01-PRODUCT-SPEC.md` — 54 requirements (FR-001–FR-054 since v1.1), journeys, non-goals, gates.
-2. `docs/02-BRAND-SYSTEM.md` — priority-one art direction and identity.
-3. `docs/05-TRUST-AND-PRIVACY.md` — non-negotiable data, disclosure and rights safeguards.
-4. `docs/03-ARCHITECTURE.md` — technical baseline and deep module seams. The frontend stack is locked there and in `docs/adr/0006-frontend-stack-nextjs-shadcn-tailwind.md`.
-5. `docs/04-GROWTH.md` — share assets, Reddit/Instagram and PREPTA role.
-6. `docs/06-QUALITY-AND-OPERATIONS.md` — test and release rules.
+1. `docs/01-PRODUCT-SPEC.md`: 54 requirements (FR-001–FR-054 since v1.1), journeys, non-goals, gates.
+2. `docs/02-BRAND-SYSTEM.md`, priority-one art direction and identity.
+3. `docs/05-TRUST-AND-PRIVACY.md`, non-negotiable data, disclosure and rights safeguards.
+4. `docs/03-ARCHITECTURE.md`, technical baseline and deep module seams. The frontend stack is locked there and in `docs/adr/0006-frontend-stack-nextjs-shadcn-tailwind.md`.
+5. `docs/04-GROWTH.md`, share assets, Reddit/Instagram and PREPTA role.
+6. `docs/06-QUALITY-AND-OPERATIONS.md`, test and release rules.
 7. `GLOSSARY.md`, `docs/DECISIONS.md`, `docs/STATUS.md`, ADRs and skill-managed Markdown tickets.
 
 If documents disagree, stop, explain the inconsistency and write an ADR before implementing contradictory requirements. Never silently weaken transparency/privacy/brand requirements.

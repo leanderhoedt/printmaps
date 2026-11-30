@@ -1,4 +1,4 @@
-/* Print Shop Atlas — helpers shared by the live map (atlas-map.js, browser) and the static build (data/build-plate.mjs,
+/* Print Shop Atlas, helpers shared by the live map (atlas-map.js, browser) and the static build (data/build-plate.mjs,
    Node): provision/evidence labels (COPY §6), escaping, dates, distance, ranking (FR-011) and the result card. No DOM and
    no Node APIs here. Every data value that reaches HTML goes through esc(). */
 
