@@ -1075,3 +1075,18 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
   1.63 ms, `place_regions()` 6.1 ms vs 9.4 for the old scan; database 238.9 MB.
 - Running: geo ticket 04 (the gazetteer loader; dry run on GitHub's network; production loads only with the owner's
   approval).
+
+### 2026-11-30 — Geo ticket 04 landed: the gazetteer loader (Wave 0 complete)
+
+- `pnpm gazetteer` (files, dry-run, apply, rollback) and `.github/workflows/gazetteer.yml` (manual; a disposable
+  Postgres in the runner; downloads on GitHub's network; dry run only; uploads only the report, after a credential
+  check). Migration 0052: login role `gazetteer_loader` (no password until an operator sets it for an approved load;
+  writes only its own sources' places and polygons; nothing on `place_names` or shops; the loader mark reserved).
+- Rules: places match by (source, source_ref) and never change slug; an existing place with the same label needs an
+  explicit `use`/`distinct`; places 2–25 km outside their country are loaded and listed, beyond 25 km they need an
+  acknowledgement; dropped postal codes are kept and listed; a place whose name is a taxonomy term is left out and
+  listed (**owner to approve this policy**); the methodology page must carry each source's attribution (data guard),
+  **wording awaits the owner**.
+- Production apply: designed in GAZETTEER ("Production load": a protected GitHub environment with the owner as required
+  reviewer), not built; needs the owner's approval and Neon free-tier check first.
+- Wave 0 is complete (tickets 01–04). First GitHub dry run for BE NL LU started (run 46433231788).
