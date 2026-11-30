@@ -7,3 +7,6 @@ NL.02	Friesland	Friesland	2755812
 NL.05	Limburg	Limburg	2751596
 NL.07	North Holland	North Holland	2749879
 NL.09	Utrecht	Utrecht	2745909
+NL.03	Gelderland	Gelderland	2755634
+NL.11	South Holland	South Holland	2743698
+LU.CL	Clervaux	Clervaux	2960566

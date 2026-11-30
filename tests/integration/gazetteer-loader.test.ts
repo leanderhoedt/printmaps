@@ -115,11 +115,13 @@ describe("a dry run", () => {
     ])
     expect(be.aliasesAdded).toContainEqual({ place: "mons", names: ["Bergen"] })
     expect(report.countries.NL!.polygon).toBe("inserted")
-    expect(report.countries.NL!.insert).toContain("bergen-limburg-nl (Bergen)")
+    // Named by the municipality's official name (CBS's "Bergen (L.)"), so the two Bergens differ in name and URL.
+    expect(report.countries.NL!.insert).toContain("bergen-l (Bergen (L))")
+    expect(report.countries.NL!.insert).toContain("the-hague (The Hague)")
     expect(report.countries.LU!.plan.postalRefused).toEqual([
       { code: "L-999", reason: "does not fit LU's rule" },
     ])
-    expect(report.growth.place_names_estimate).toBe((20 + 9 + 6) * 208)
+    expect(report.growth.place_names_estimate).toBe((20 + 13 + 8) * 208)
   })
 
   it("refuses a country without its countries row, before any write", async () => {
@@ -183,7 +185,7 @@ describe("apply", () => {
        from public.places p join public.sources s on s.id = p.source_id
        where s.acquisition_method = 'gazetteer loader' order by p.slug`,
     )
-    expect(places).toHaveLength(15)
+    expect(places).toHaveLength(18)
     expect(places.find((p) => p.slug === "luxembourg")).toEqual({
       slug: "luxembourg",
       country: "LU",
@@ -249,16 +251,16 @@ describe("apply", () => {
        select 'tap-gz-mechelen', 'Demo Mechelen print', id, 'city', true from public.places where slug = 'mechelen'`,
     )
     const renamed = changedExtract("geonames/alternatenames/BE.txt", (text) =>
-      text.replace("\ten\tMechelen\t", "\ten\tMechelen-on-Dyle\t"),
+      text.replace("\tnl\tMechelen\t1\t", "\tnl\tMechelen-aan-de-Dijle\t1\t"),
     )
     try {
       const { report } = await load(true, renamed)
-      expect(report.countries.BE!.update).toEqual(["mechelen (Mechelen-on-Dyle)"])
+      expect(report.countries.BE!.update).toEqual(["mechelen (Mechelen-aan-de-Dijle)"])
       const [place] = await db.asAdmin<{ slug: string; name_en: string; shops: number }>(
         `select p.slug, p.name_en, (select count(*) from public.shops s where s.place_id = p.id) as shops
          from public.places p where p.source_ref = '90012025'`,
       )
-      expect(place).toEqual({ slug: "mechelen", name_en: "Mechelen-on-Dyle", shops: 1 })
+      expect(place).toEqual({ slug: "mechelen", name_en: "Mechelen-aan-de-Dijle", shops: 1 })
     } finally {
       renamed.done()
     }

@@ -13,3 +13,11 @@
 80000048	90001900	nl	Súdwest-Fryslân						
 80000049	90001901	fy	Snits						
 80000050	90001901	nl	Sneek						
+80000051	90000344	en	Utrecht Municipality	1					
+80000052	2750064	en	Hoogland Municipality	1					
+80000053	2750064	en	Nijkerk Municipality						
+80000054	2750065	nl	Nijkerk	1					
+80000055	2747373	nl	Den Haag	1					
+80000056	2747373	en	The Hague	1					
+80000057	2747373	fr	La Haye						
+80000058	2747373	nl	's-Gravenhage				1		

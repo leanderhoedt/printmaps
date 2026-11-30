@@ -8,6 +8,7 @@ import {
   planCountry,
   sharedLabels,
   sourceProblems,
+  stripAffixes,
   storedPostal,
   type CountryRule,
   type Manifest,
@@ -254,13 +255,14 @@ describe("planning a country from GeoNames, Natural Earth and a land-area table"
       land_area_km2: 164.94,
       aliases: [],
     })
+    // The municipality's own official name, not its town's: "Bergen (NH.)", as CBS names it.
     expect(place("NL", "90000373")).toMatchObject({
-      name_en: "Bergen",
+      name_en: "Bergen (NH.)",
       name_nl: "Bergen (NH.)",
       region: "North Holland",
     })
     expect(place("NL", "90000893")).toMatchObject({
-      name_en: "Bergen",
+      name_en: "Bergen (L)",
       name_nl: "Bergen (L)",
       region: "Limburg",
     })
@@ -271,6 +273,137 @@ describe("planning a country from GeoNames, Natural Earth and a land-area table"
       lng: 5.65889,
       point: "seat",
     })
+  })
+
+  it("removes administrative affixes in every language, and never from a real name", () => {
+    expect(
+      [
+        "Nijmegen Municipality",
+        "Katwijk Municipalty",
+        "Ameland Municipalitye",
+        "Groningen. Municipality",
+        "Kaag en Braassem  Municipality",
+        "Municipality of Delft",
+        "Gemeente Den Haag",
+        "Leiden (gemeente)",
+        "Commune de Mons",
+        "Ville d'Ettelbruck",
+        "Canton de Clervaux",
+        "Kanton Wiltz",
+        "Gemeng Klierf",
+        "Gemeinde Ulflingen",
+        "Stad Lëtzebuerg",
+        "Stadt Luxemburg",
+      ].map(stripAffixes),
+    ).toEqual([
+      "Nijmegen",
+      "Katwijk",
+      "Ameland",
+      "Groningen",
+      "Kaag en Braassem",
+      "Delft",
+      "Den Haag",
+      "Leiden",
+      "Mons",
+      "Ettelbruck",
+      "Clervaux",
+      "Wiltz",
+      "Klierf",
+      "Ulflingen",
+      "Lëtzebuerg",
+      "Luxemburg",
+    ])
+    for (const name of [
+      "Stad aan 't Haringvliet",
+      "Stadtbredimus",
+      "Gemeentehuis",
+      "Canton",
+      "Ixelles - Elsene",
+    ])
+      expect(stripAffixes(name)).toBe(name)
+  })
+
+  it("names a place by its municipality's official name, not a municipality-level English label", () => {
+    // GeoNames' preferred English name of Utrecht's municipality is "Utrecht Municipality": only an affixed form.
+    expect(place("NL", "90000344")).toMatchObject({ name_en: "Utrecht", name_nl: "Utrecht" })
+    // GeoNames labels Gemeente Nijkerk "Hoogland Municipality"; Hoogland is a village of Amersfoort, so neither its
+    // name nor an alias: listed as misleading.
+    const nl = plan("NL")
+    expect(place("NL", "2750064")).toMatchObject({
+      name_en: "Nijkerk",
+      name_nl: "Nijkerk",
+      aliases: [],
+    })
+    expect(nl.aliasesMisleading).toEqual([
+      { ref: "2750064", name: "Hoogland", elsewhere: "09.0307" },
+    ])
+    // "Canton de Clervaux" is the commune Clervaux; its Luxembourgish "Gemeng Klierf" is an official name.
+    expect(place("LU", "90000501")).toMatchObject({
+      name_en: "Clervaux",
+      name_fr: "Clervaux",
+      name_de: "Clervaux",
+      official_names: { lb: "Klierf" },
+    })
+  })
+
+  it("takes an exonym only from the town of the municipality's name, found by an alternate name too, and lists it", () => {
+    // The Hague's town is "The Hague" in GeoNames with "Den Haag" as its Dutch name; a decoy seat code elsewhere loses.
+    expect(place("NL", "90000518")).toMatchObject({
+      name_en: "The Hague",
+      name_nl: "Den Haag",
+      aliases: ["La Haye"], // not the historic "'s-Gravenhage" (isHistoric)
+      lng: 4.29861,
+      point: "seat",
+    })
+    expect(plan("NL").exonyms).toEqual([
+      { ref: "90000518", name_en: "The Hague", local: "Den Haag" },
+    ])
+    expect(plan("BE").exonyms).toEqual([{ ref: "2797657", name_en: "Ghent", local: "Gent" }])
+  })
+
+  it("flags a name that still holds an administrative word, so a new country's report shows it", () => {
+    const row = [
+      "99000001",
+      "Communes réunies de Tapville",
+      "Communes reunies de Tapville",
+      "",
+      "50.5",
+      "4.5",
+      "A",
+      "ADM4",
+      "BE",
+      "",
+      "WAL",
+      "WNA",
+      "92",
+      "92999",
+      "0",
+      "",
+      "",
+      "",
+      "",
+    ].join("\t")
+    const config = manifest.countries.BE!
+    const be = planCountry(
+      "BE",
+      config,
+      (path) => (path === config.places ? `${read(path)}${row}\n` : read(path)),
+      RULES.BE!,
+      new Map(),
+      [...land("BE"), { CD_REFNIS: "92999", MS_AREA_KM2: "10" }],
+    )
+    expect(be.adminWords).toEqual([{ ref: "99000001", name: "Communes réunies de Tapville" }])
+    expect(plan("BE").adminWords).toEqual([])
+    expect(plan("NL").adminWords).toEqual([])
+  })
+
+  it("lists unmatched postal rows by the joined column's value, with examples", () => {
+    expect(plan("NL").postalUnmatchedBy).toEqual([
+      { value: "0599", rows: 1, examples: ["3011 Rotterdam"] },
+    ])
+    expect(plan("BE").postalUnmatchedBy).toEqual([
+      { value: "21004", rows: 1, examples: ["1000 Bruxelles"] },
+    ])
   })
 
   it("takes the Netherlands' polygon from its European map unit, not the feature with its Caribbean islands", () => {
@@ -393,10 +526,12 @@ describe("planning a country from GeoNames, Natural Earth and a land-area table"
       new Map(),
       land,
     )
+    // A municipality-level English name is never the place's name (its town's preferred one would be): the ASCII
+    // name is the alias that makes "Thessaloniki" find it.
     expect(gr.places[0]).toMatchObject({
-      name_en: "Thessaloniki",
+      name_en: "Θεσσαλονίκη",
       official_names: { el: "Θεσσαλονίκη" },
-      aliases: [],
+      aliases: ["Thessaloniki"],
     })
   })
 

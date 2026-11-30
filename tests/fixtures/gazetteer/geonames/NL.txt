@@ -8,3 +8,9 @@
 90000894	Bergen	Bergen		51.60167	6.03333	P	PPLA2	NL		05	0893			3200			Europe/Amsterdam	2026-11-29
 90001900	Gemeente Súdwest-Fryslân	Gemeente Sudwest-Fryslan		52.98	5.53	A	ADM2	NL		02	1900			91960			Europe/Amsterdam	2026-11-29
 90001901	Sneek	Sneek	Snits	53.0325	5.65889	P	PPLA2	NL		02	1900			33855			Europe/Amsterdam	2026-11-29
+2750064	Gemeente Nijkerk	Gemeente Nijkerk		52.21694	5.48306	A	ADM2	NL		03	0267			0			Europe/Amsterdam	2026-11-29
+2750065	Nijkerk	Nijkerk		52.22	5.48611	P	PPL	NL		03	0267			23690			Europe/Amsterdam	2026-11-29
+2753686	Hoogland	Hoogland		52.1825	5.37361	P	PPL	NL		09	0307			11000			Europe/Amsterdam	2026-11-29
+90000518	Gemeente Den Haag	Gemeente Den Haag		52.07667	4.29861	A	ADM2	NL		11	0518			0			Europe/Amsterdam	2026-11-29
+2747373	The Hague	The Hague	Den Haag,La Haye,'s-Gravenhage	52.07667	4.29861	P	PPLG	NL		11	0518			474292			Europe/Amsterdam	2026-11-29
+90000519	Leidschenveen	Leidschenveen		52.06806	4.40028	P	PPLA3	NL		11	0518			20000			Europe/Amsterdam	2026-11-29

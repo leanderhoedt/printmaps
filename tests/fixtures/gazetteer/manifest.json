@@ -31,13 +31,13 @@
           "path": "geonames/NL.txt",
           "url": "https://download.geonames.org/export/dump/NL.zip",
           "member": "NL.txt",
-          "checksum": "sha256:f0e0e3003eb89c8097a4c6be3c3c9e319bf6e964f72c01d12aa47b893f0ff321"
+          "checksum": "sha256:2795f014b1bea7300cd8f3b46d128ddc3195df31658ca953e4a8aef9fe43e2a8"
         },
         {
           "path": "geonames/alternatenames/NL.txt",
           "url": "https://download.geonames.org/export/dump/alternatenames/NL.zip",
           "member": "NL.txt",
-          "checksum": "sha256:95e80109ea01400e4c57fedc94d0d14b81c07dd6b8d64b5f08ec9123b390b979"
+          "checksum": "sha256:73cc3ae5b1afa94f0f2037cf4c34654f6c2bb233c08959372818cc042cfde036"
         },
         {
           "path": "geonames/zip/NL.txt",
@@ -49,13 +49,13 @@
           "path": "geonames/LU.txt",
           "url": "https://download.geonames.org/export/dump/LU.zip",
           "member": "LU.txt",
-          "checksum": "sha256:34cb4599a99043d595fff7bed8a364838252e3b907f2aec408f3f5fa66da5a76"
+          "checksum": "sha256:a3b2b5c22d2cd722015587e85eae17ea4f95a21c790edbc9ab182bf539a531ca"
         },
         {
           "path": "geonames/alternatenames/LU.txt",
           "url": "https://download.geonames.org/export/dump/alternatenames/LU.zip",
           "member": "LU.txt",
-          "checksum": "sha256:2b9a9d9b10ee816fc57d5544b1768443c50c33771759e8203174014a7bbd1bc9"
+          "checksum": "sha256:465e49f863c6cd8c9ada6719a5aeccc1b5d359c267a1202f9c5e640ed5617a71"
         },
         {
           "path": "geonames/zip/LU.txt",
@@ -66,7 +66,7 @@
         {
           "path": "geonames/admin1CodesASCII.txt",
           "url": "https://download.geonames.org/export/dump/admin1CodesASCII.txt",
-          "checksum": "sha256:43252b69fd60d246d22b477b4eea53709e96361ecc093a4043ccd4d4b0a7962b"
+          "checksum": "sha256:f82a9eb3f9f94cfa0c754bfaa6c00ff7a7321502583aefb55eacec8aca4413b3"
         }
       ]
     },
@@ -116,7 +116,7 @@
         {
           "path": "landarea/nl-cbs-86165NED.json",
           "url": "https://opendata.cbs.nl/ODataApi/OData/86165NED/TypedDataSet",
-          "checksum": "sha256:3c888ed9b8c91bb3a788e0dfdc81b2c8b7f0e4a628ad2944756617917db4a764"
+          "checksum": "sha256:2f583a8b2d0491fa14fa7d6298d5a3859be8a5e8079a34c90b4f89c5c04e67ac"
         }
       ]
     },
@@ -131,7 +131,7 @@
         {
           "path": "landarea/lu-act.csv",
           "url": "https://data.public.lu/fr/datasets/limites-administratives-du-grand-duche-de-luxembourg/",
-          "checksum": "sha256:b72bc59a2c98027f054eda0a360e5b564ceab7a8efcadc135787adcf4c5f31bb"
+          "checksum": "sha256:6a3abb874c6fcc98c760434adb09e39d39c5c79b163d34e6c0d03e5dee2d7bf1"
         }
       ]
     }
@@ -242,9 +242,6 @@
           ]
         }
       },
-      "stripPrefixes": [
-        "Gemeente "
-      ],
       "boundary": {
         "file": "naturalearth/ne_10m_admin_0_map_units.geojson",
         "field": "GU_A3",
@@ -275,10 +272,6 @@
           "lb"
         ]
       },
-      "stripPrefixes": [
-        "Ville de ",
-        "Commune de "
-      ],
       "boundary": {
         "file": "naturalearth/ne_10m_admin_0_countries.geojson",
         "field": "ADM0_A3",

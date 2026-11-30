@@ -43,3 +43,8 @@ the file's sha256 and the credit "Source: Statbel, CC BY 4.0; changed: municipal
 Statbel entry then points at that file at a fixed commit and pins its checksum. CC BY 4.0 allows the redistribution
 with that credit. The same download settles the SQLite schema (the manifest's query is a guess). Waiting for the go.
 
+**Names:** the naming rules of 2026-11-30 (docs/GAZETTEER.md "How a place is made") apply as for the Netherlands:
+affixes removed in every language, the English name the local official name unless the town has a preferred English
+exonym (Ghent for Gent, listed for review), no alias naming a town of another municipality. Not yet checked on real
+Belgian data (the land-area source blocks the dry run).
+

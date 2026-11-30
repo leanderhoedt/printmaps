@@ -208,7 +208,6 @@
           "02": ["nl", "fy"]
         }
       },
-      "stripPrefixes": ["Gemeente "],
       "boundary": {
         "file": "naturalearth/ne_10m_admin_0_map_units.geojson",
         "field": "GU_A3",
@@ -235,7 +234,6 @@
       "languages": {
         "default": ["fr", "de", "lb"]
       },
-      "stripPrefixes": ["Ville de ", "Commune de "],
       "boundary": {
         "file": "naturalearth/ne_10m_admin_0_countries.geojson",
         "field": "ADM0_A3",

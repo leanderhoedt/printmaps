@@ -7,3 +7,5 @@
 80000057	90000212	fr	Esch-sur-Alzette	1					
 80000058	90000212	de	Esch an der Alzette						
 80000059	90000212	post	L-4001						
+80000060	90000501	lb	Gemeng Klierf	1					
+80000061	90000501	de	Kanton Clervaux						

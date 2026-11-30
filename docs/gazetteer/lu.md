@@ -18,3 +18,12 @@ dry run (run 46434046978) fetched GeoNames and Natural Earth; the land-area colu
 | **Land-area provenance** | ACT's commune list (2023, of 2024-07-09), joined by `CODE_LAU2` = GeoNames admin2 code; m² converted to km². |
 | **Known limitations** | `L-1009` typed by a visitor is not read as a code yet (docs/GAZETTEER.md); the loader stores `1009`. |
 | **Required attribution** | GeoNames (link, CC BY 4.0, changed); ACT credited though CC0 asks for nothing; Natural Earth credited anyway. |
+
+**Names (run 46436922999, fixed 2026-11-30):** GeoNames gives some communes administrative names ("Canton de
+Clervaux", "Ville d'Ettelbruck") and many aliases with affixes ("Gemeng Wolz", "Gemeinde Ulflingen", "Stad
+Lëtzebuerg", "Kanton Wiltz", "Canton de Wiltz"). Since the naming rules of 2026-11-30 the affixes are removed in every
+language, so these become "Clervaux", "Ettelbruck", "Wolz", "Ulflingen", "Lëtzebuerg" and "Wiltz" (dropped where they
+repeat a name). **Postal rows matched to no commune:** 104 in that run; the next report lists them by the code in the
+joined column (`admin code2`), with examples, to tell old codes of merged communes (Habscht, Helperknapp,
+Rosport-Mompach, Groussbus-Wal, …) from a mapping error.
+

@@ -908,10 +908,20 @@ export function renderReport(r: LoadReport): string {
       ),
       `- Postal codes: ${c.postalCodes} distinct codes by key; ${c.withoutPostal} places without one; ${p.postalUnmatched} postal rows matched no municipality; ${p.postalRefused.length} refused by ${code}'s rule; ${c.postalDropped.length} places with codes the source dropped (kept).`,
       ...p.postalRefused.map((x) => `  - refused: ${x.code} (${x.reason})`),
+      ...p.postalUnmatchedBy.map(
+        (u) =>
+          `  - unmatched: ${u.rows} row(s) whose joined column holds "${u.value}", no municipality of the extract (e.g. ${u.examples.join("; ")})`,
+      ),
       ...c.postalDropped.map(
         (x) => `  - dropped by the source, kept for review: ${x.place}: ${x.codes.join(", ")}`,
       ),
-      `- Names: ${c.aliasesAdded.reduce((n, a) => n + a.names.length, 0)} aliases added; ${p.aliasCollisions.length} aliases left out as taxonomy collisions; ${taxonomy.length} places left out by the taxonomy policy (FR-054.4); ${c.sameLabel.length} labels shared by several places.`,
+      `- Names: ${c.aliasesAdded.reduce((n, a) => n + a.names.length, 0)} aliases added; ${p.aliasCollisions.length} aliases left out as taxonomy collisions; ${p.aliasesMisleading.length} left out as names of a town in another municipality; ${taxonomy.length} places left out by the taxonomy policy (FR-054.4); ${c.sameLabel.length} labels shared by several places; ${p.exonyms.length} English names that are not the local name (review); ${p.adminWords.length} names that still hold an administrative word (review).`,
+      ...p.exonyms.map((x) => `  - English name: ${x.name_en} (${x.ref}), locally ${x.local}`),
+      ...p.adminWords.map((x) => `  - administrative word left in "${x.name}" (${x.ref})`),
+      ...p.aliasesMisleading.map(
+        (x) =>
+          `  - alias "${x.name}" (${x.ref}) left out: a town of that name lies in another municipality (${x.elsewhere})`,
+      ),
       ...c.aliasesAdded.map((a) => `  - aliases of ${a.place}: ${a.names.join(", ")}`),
       ...p.aliasCollisions.map(
         (x) => `  - alias "${x.name}" (${x.ref}) left out: it is the taxonomy term "${x.term}"`,
