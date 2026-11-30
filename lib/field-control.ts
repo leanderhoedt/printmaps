@@ -34,5 +34,9 @@ export const checkboxLabel =
 const chipShape =
   "inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-card px-3.5 text-(length:--fs-small) font-medium t-fade hover:border-ink pointer-coarse:min-h-11 max-md:min-h-11"
 export const facetChip = `${chipShape} cursor-pointer select-none has-checked:border-ink has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus`
-/** The same chip as a link (the landing's popular processes, ticket 23): unpressed, it leads into Explore. */
-export const chipLink = `${chipShape} text-foreground no-underline`
+/**
+ * The same chip as a link (the landing's popular processes, ticket 23): unpressed, it leads into Explore. As the current
+ * choice (`aria-current="page"`, the admin country filter, geo-expansion ticket 08) it is on: ink fill and paper label,
+ * and its caller adds the tick.
+ */
+export const chipLink = `${chipShape} text-foreground no-underline aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-paper`

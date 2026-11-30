@@ -66,22 +66,30 @@ NL row of the review-capacity record.
     as. `tests/e2e/imports.spec.ts`, `tests/unit/import-rows.test.ts`, `tests/unit/places.test.ts`, integration above.
   - **Nomination (AC3):** optional country choice, none by default. `tests/integration/nominations.test.ts` (fixture
     Bulgaria sharing `1000`), `tests/e2e/add-shop.spec.ts`.
-  - **Date (AC4):** "no later than today" now means today anywhere on Earth (UTC+14), in the app (`latestToday`) and in
-    `import_apply` (migration 0055). Claude's choice: an editor's own time zone is never refused; at most a few hours of
-    "tomorrow" in Belgium get through. `tests/unit/import-rows.test.ts` (fixed clock, 00:30 Athens, winter and summer),
-    integration above.
+  - **Date (AC4):** "no later than today" means today at UTC+3, the latest time of any country in the rollout
+    (ADR-0012 §1; nothing in scope is further east), in the app (`latestToday`) and in `import_apply` (migration 0056).
+    Belgium's tomorrow is refused until late evening (21:00 UTC). `tests/unit/import-rows.test.ts` (00:30 Athens accepted;
+    Belgian tomorrow refused at 12:00 UTC; winter and summer), integration above.
   - **Guidance (AC5):** `docs/operations/CLAIM-EVIDENCE.md`, shown on the claim page (not a legal assessment).
     `tests/unit/claim-evidence.test.tsx`, `tests/e2e/admin-countries.spec.ts`. The build traces the file into the claim
     page.
   - **Review capacity (AC6):** `docs/operations/REVIEW-CAPACITY.md`, every cell empty ("not ready"), cited by RUNBOOK
     "Country publication". `pnpm countries publication` does not enforce it.
-  - **Known limits:** the filter is applied to what each queue already lists (50 latest decisions, 200 waiting images,
-    100 batches, 500 stale records before the report's filter counts); a batch whose drafts were all deleted by a
-    rollback has no country and shows only under "All countries".
+  - **Known limits:** nominations, claims, reports, media and batches are filtered after each queue's cap (50 latest
+    decisions, 200 waiting images, 100 batches): skipped on purpose, fine at current volume. The stale queue is filtered
+    in the database before its 500-record limit. A batch whose drafts were all deleted by a rollback has no country and
+    shows only under "All countries".
   - **For the owner:** name the reviewers and languages per country; approve the new copy (nomination country field and
     error, import `country` messages, the evidence guidance's words).
   - **Checks:** `pnpm check` exit 0 (unit 639); `pnpm test:db` exit 0; `pnpm test:integration` 553 passed, 9 skipped,
     `claim-documents` failed (ClamAV unhealthy, known); `pnpm build` and `pnpm budget` exit 0; e2e imports, add-shop,
     admin-countries, admin-report, claims, admin at 1440 and 390: 32 passed, 10 skipped (run-once tests); publishing
     (imports, claim decisions, nomination) 3 passed.
+- **2026-11-30, review round** (two-axis review of a755b3b2, no blocker). Filter chips with the selected state of
+  COMPONENT-STATES §2 (ink fill, paper label, tick) instead of buttons (`tests/unit/country-filter-chips.test.tsx`);
+  migration 0056: `lookup_places` finds a named country's places by the start of their names (was the global top 20
+  filtered afterwards), and the UTC+3 date; claim, nomination and report pages lead back to the filter, also after a
+  decision (`lib/country-filter.ts` `keepCountry`); BE sole traders, personal identification numbers and the KVK cost
+  beside its citation in CLAIM-EVIDENCE; e2e shows media and batches of another country hidden and a signed-in account
+  without a role getting the 404.
 

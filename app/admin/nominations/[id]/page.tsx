@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { staffPage } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
 import { safeExternalUrl } from "@/lib/external-link"
+import { countryParam, keepCountry } from "@/lib/country-filter"
 import { nominationDuplicates } from "@/lib/duplicates"
 import { staffNominations } from "@/lib/listings"
 import { format, messages } from "@/lib/messages"
@@ -48,6 +49,7 @@ export default async function NominationPage({
   const nomination = nominations.find((n) => n.id === id)
   if (!nomination) notFound()
   const query = await searchParams
+  const filter = countryParam.parse(query.country) // the queue's, to lead back to
   const done =
     typeof query.done === "string" && Object.hasOwn(m.done, query.done) ? query.done : null
   const error =
@@ -59,7 +61,7 @@ export default async function NominationPage({
 
   return (
     <main id="main" className="page-container flex-1 py-10 md:py-14">
-      <Link href="/admin/nominations" className={backLink}>
+      <Link href={keepCountry("/admin/nominations", filter)} className={backLink}>
         {m.back}
       </Link>
       <h1 className="t-h1 mt-4 break-words">{nomination.shopName}</h1>
@@ -114,7 +116,7 @@ export default async function NominationPage({
             <p className="mt-2 text-(length:--fs-small)">
               {m.duplicateOf}{" "}
               <Link
-                href={`/admin/nominations/${nomination.possibleDuplicateOf}`}
+                href={keepCountry(`/admin/nominations/${nomination.possibleDuplicateOf}`, filter)}
                 className={cn("text-link", underlineLink)}
               >
                 {m.earlier}
@@ -173,6 +175,7 @@ export default async function NominationPage({
               <p className="mt-2 text-(length:--fs-small)">{m.decisionHelp}</p>
               <form action={decideNomination} className="mt-5 grid gap-5">
                 <input type="hidden" name="submission" value={nomination.id} />
+                {filter ? <input type="hidden" name="country" value={filter} /> : null}
                 <div className="grid gap-2">
                   <Label htmlFor="reason">{m.reasonLabel}</Label>
                   <Textarea

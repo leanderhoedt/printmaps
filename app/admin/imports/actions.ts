@@ -5,6 +5,7 @@ import { redirect } from "next/navigation"
 import { z } from "zod"
 
 import { staffSession } from "@/lib/auth/staff"
+import { keepCountry } from "@/lib/country-filter"
 import { appDb, publicDb } from "@/lib/db/pool"
 import { getFacetOptions } from "@/lib/discovery/facets"
 import { FACETS } from "@/lib/discovery/query"
@@ -180,23 +181,16 @@ export async function checkImport(_: PreviewState, data: FormData): Promise<Prev
   return state
 }
 
-const rollback = z.object({
-  batch: z.uuid(),
-  reason: z.string().trim().min(3).max(500),
-  /** The batches' country filter, kept after the rollback (geo-expansion ticket 08). */
-  country: z
-    .string()
-    .regex(/^[A-Z]{2}$/)
-    .optional()
-    .catch(undefined),
-})
+const rollback = z.object({ batch: z.uuid(), reason: z.string().trim().min(3).max(500) })
 
 /** Ticket 57: rolls a batch back (lib/imports/batches); a suppressed listing's public pages follow at once. */
 export async function rollBackImport(data: FormData) {
   const { access, user, sessionToken } = await staffSession()
   if (access.status !== "allowed" || !user || !sessionToken) redirect("/admin")
   const parsed = rollback.safeParse(Object.fromEntries(data))
-  if (!parsed.success) redirect("/admin/imports?error=invalid")
+  // Back to the batches, keeping their country filter (geo-expansion ticket 08).
+  const back = (query: string) => keepCountry(`/admin/imports?${query}`, data.get("country"))
+  if (!parsed.success) redirect(back("error=invalid"))
   const done = await rollbackImport(
     appDb(),
     { userId: user.id, sessionToken },
@@ -204,8 +198,7 @@ export async function rollBackImport(data: FormData) {
     parsed.data.reason,
   )
   if (!done) redirect("/admin/mfa")
-  const kept = parsed.data.country ? `&country=${parsed.data.country}` : ""
-  if (done === "gone") redirect(`/admin/imports?error=gone${kept}`)
+  if (done === "gone") redirect(back("error=gone"))
   for (const shop of done.suppressed) for (const tag of publicTags(shop)) updateTag(tag)
-  redirect(`/admin/imports?done=rolled_back${kept}`)
+  redirect(back("done=rolled_back"))
 }

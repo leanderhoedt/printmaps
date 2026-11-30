@@ -6,6 +6,7 @@ import { ReviewBadge } from "@/components/admin/review-badge"
 import { staffPage } from "@/lib/auth/staff"
 import { staffClaims, type StaffClaim } from "@/lib/claims"
 import { appDb } from "@/lib/db/pool"
+import { keepCountry } from "@/lib/country-filter"
 import { format, messages } from "@/lib/messages"
 import { filterByCountry } from "@/lib/record-countries"
 import { backLink, cardTitle, panel, underlineLink } from "@/lib/surface"
@@ -25,11 +26,14 @@ function Group({
   title,
   empty,
   claims,
+  country,
 }: {
   id: string
   title: string
   empty: string
   claims: StaffClaim[]
+  /** The queue's filter, which a record's page leads back to (geo-expansion ticket 08). */
+  country: string | null
 }) {
   return (
     <section aria-labelledby={id} className="mt-12">
@@ -41,7 +45,7 @@ function Group({
           {claims.map((c) => (
             <li key={c.id} className={cn(panel, "grid justify-items-start gap-1.5 px-5 py-4")}>
               <Link
-                href={`/admin/claims/${c.id}`}
+                href={keepCountry(`/admin/claims/${c.id}`, country)}
                 aria-label={format(m.review, { shop: c.shopName, claimant: c.claimant })}
                 className={cn(cardTitle, underlineLink)}
               >
@@ -94,12 +98,14 @@ export default async function ClaimsPage({ searchParams }: PageProps<"/admin/cla
         id="pending"
         title={m.pendingTitle}
         empty={m.pendingEmpty}
+        country={view.selected}
         claims={claims.filter((c) => c.status === "pending")}
       />
       <Group
         id="decided"
         title={m.decidedTitle}
         empty={m.decidedEmpty}
+        country={view.selected}
         claims={claims.filter((c) => c.status !== "pending")}
       />
     </main>

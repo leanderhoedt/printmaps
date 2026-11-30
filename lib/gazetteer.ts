@@ -27,7 +27,8 @@ const LOOKUPS = 3
  * when an input has a digit (a postal code can need it). The lookup then puts that country's places first. An input
  * asked with another country (`exact(input, country)`, a code beside a place of that country) is looked up with that
  * country first, in a query of its own in the same round. An input read in one country only (`inCountry`, ticket 08)
- * is looked up with that `country_code`, in a query of its own too; its answers are kept under "=<code>".
+ * is looked up with that `country_code`, the start of its names too, in a query of its own; its answers are kept under
+ * "=<code>".
  */
 export async function withPlaces<T>(
   db: Db,
@@ -71,7 +72,7 @@ export async function withPlaces<T>(
         const first = `=${only}`
         const known = answered(first).get(input)
         if (known) return known
-        ask(first).exact.add(input)
+        ask(first).full.add(input)
         return NO_ANSWER
       },
       place,

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation"
 import { z } from "zod"
 
 import { staffSession } from "@/lib/auth/staff"
+import { keepCountry } from "@/lib/country-filter"
 import { appDb } from "@/lib/db/pool"
 import { publicTags } from "@/lib/listings"
 import { removalDecisionMail } from "@/lib/mail/templates"
@@ -29,13 +30,17 @@ const decision = z.object({
   coarsen: z.literal("on").optional(), // other personal data: the town only (a home address)
 })
 
+/** Back to the report, keeping the queue's filter (geo-expansion ticket 08). */
+const back = (form: FormData, report: string, query: string) =>
+  keepCountry(`/admin/reports/${report}?${query}`, form.get("country"))
+
 export async function decideReportAction(form: FormData) {
   const { access, user, sessionToken } = await staffSession()
   if (access.status !== "allowed" || !user || !sessionToken) redirect("/admin") // Proxy answers 404 or 403 there
   const report = z.uuid().safeParse(form.get("report")).data
   if (!report) redirect("/admin/reports")
   const parsed = decision.safeParse(Object.fromEntries(form))
-  if (!parsed.success) redirect(`/admin/reports/${report}?error=invalid`)
+  if (!parsed.success) redirect(back(form, report, "error=invalid"))
   const d = parsed.data
   const actor = { userId: user.id, sessionToken }
   const result = await decideReport(
@@ -49,7 +54,7 @@ export async function decideReportAction(form: FormData) {
     d.erase,
     d.coarsen === "on",
   )
-  if (result.outcome !== "done") redirect(`/admin/reports/${report}?error=${result.outcome}`)
+  if (result.outcome !== "done") redirect(back(form, report, `error=${result.outcome}`))
   if (result.changed) for (const tag of publicTags(result.shop!)) updateTag(tag)
   // Ticket 47 (FR-052.3–5): the decision itself hid or restored a removal request's listing (decide_report); here the
   // requester gets the decision and its reason, never an internal note.
@@ -64,10 +69,10 @@ export async function decideReportAction(form: FormData) {
           : notice.detail
             ? "removalDetailApproved" // ticket 92: one detail, the listing stays
             : "removalApproved"
-    redirect(`/admin/reports/${report}?done=${done}${sent ? "" : "Quiet"}`)
+    redirect(back(form, report, `done=${done}${sent ? "" : "Quiet"}`))
   }
   const done = result.changed ? "applied" : d.decision
-  redirect(`/admin/reports/${report}?done=${done}`)
+  redirect(back(form, report, `done=${done}`))
 }
 
 const sendRemovalNotice = async (notice: NonNullable<Awaited<ReturnType<typeof removalNotice>>>) =>
@@ -99,10 +104,10 @@ export async function hideListingAction(form: FormData) {
   const report = z.uuid().safeParse(form.get("report")).data
   if (!report) redirect("/admin/reports")
   const outcome = await hideForRemoval(appDb(), actor, report, messages.admin.reports.hideReason)
-  if (outcome !== "done") redirect(`/admin/reports/${report}?error=${outcome}`)
+  if (outcome !== "done") redirect(back(form, report, `error=${outcome}`))
   const listing = (await staffReports(appDb(), actor))?.find((r) => r.id === report)?.shopId
   if (listing) for (const tag of publicTags(listing)) updateTag(tag)
-  redirect(`/admin/reports/${report}?done=hidden`)
+  redirect(back(form, report, "done=hidden"))
 }
 
 /** Ticket 47 (FR-052.4): sends a decided request's notice again, for a mail that could not be sent. */
@@ -112,8 +117,7 @@ export async function resendNoticeAction(form: FormData) {
   if (!report) redirect("/admin/reports")
   const notice = await removalNotice(appDb(), actor, report)
   // Ticket 61 (FR-051): the address goes 30 days after the last notice, and with it the resend.
-  if (!notice) redirect(`/admin/reports/${report}?error=address_gone`)
-  redirect(
-    `/admin/reports/${report}?done=${(await sendRemovalNotice(notice)) ? "noticeSent" : "noticeFailed"}`,
-  )
+  if (!notice) redirect(back(form, report, "error=address_gone"))
+  const sent = (await sendRemovalNotice(notice)) ? "noticeSent" : "noticeFailed"
+  redirect(back(form, report, `done=${sent}`))
 }

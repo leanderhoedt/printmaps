@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 import { z } from "zod"
 
 import { staffSession } from "@/lib/auth/staff"
+import { keepCountry } from "@/lib/country-filter"
 import { appDb } from "@/lib/db/pool"
 import { decideSubmission } from "@/lib/listings"
 import { nominationNotAddedMail } from "@/lib/mail/templates"
@@ -27,16 +28,18 @@ export async function decideNomination(form: FormData) {
   const submission = z.uuid().safeParse(form.get("submission")).data
   if (!submission) redirect("/admin/nominations")
   const parsed = decision.safeParse(Object.fromEntries(form))
-  if (!parsed.success) redirect(`/admin/nominations/${submission}?error=invalid`)
+  // Back to the nomination, keeping the queue's filter (geo-expansion ticket 08).
+  const back = (query: string) =>
+    keepCountry(`/admin/nominations/${submission}?${query}`, form.get("country"))
+  if (!parsed.success) redirect(back("error=invalid"))
   const d = parsed.data
   const actor = { userId: user.id, sessionToken }
   const result = await decideSubmission(appDb(), actor, submission, d.decision, d.reason, d.note)
-  if (result.outcome !== "done")
-    redirect(`/admin/nominations/${submission}?error=${result.outcome}`)
+  if (result.outcome !== "done") redirect(back(`error=${result.outcome}`))
   if (result.shop) redirect(`/admin/listings/${result.shop}?done=approved`)
   const sent = result.notify
     ? (await mailTransport().send(nominationNotAddedMail(result.notify, d.reason))).ok
     : null
   const done = sent === null ? "rejectedQuiet" : sent ? "rejectedSent" : "rejectedFailed"
-  redirect(`/admin/nominations/${submission}?done=${done}`)
+  redirect(back(`done=${done}`))
 }

@@ -63,22 +63,17 @@ describe("place resolution over an answer", () => {
 
 // Geo-expansion ticket 08: a country the user named (a nomination's choice, an import row) restricts the reading.
 describe("place resolution in a named country", () => {
+  // The country's own answer (the database reads exact names and prefixes there); nothing from elsewhere is read.
   const inNl: Places = {
-    answer: (input) => ({ ...NO_ANSWER, prefix: input === "Rot" ? ["gent-rot", "rotterdam"] : [] }),
+    answer: () => ({ ...NO_ANSWER, prefix: ["gent-rot"] }),
     exact: () => NO_ANSWER,
     inCountry: (input) => ({
       ...NO_ANSWER,
       slug: input === "bergen-nh",
       exact: input === "Bergen" ? ["bergen-nh"] : input === "Twice" ? ["a", "b"] : [],
+      prefix: input === "Rot" ? ["rotterdam"] : [],
     }),
-    place: (slug) => ({
-      id: slug,
-      slug,
-      country: slug === "gent-rot" ? "BE" : "NL",
-      name_en: slug,
-      region: null,
-      country_name: slug,
-    }),
+    place: () => undefined,
   }
   it("matches the one place of that country, or its slug", () => {
     expect(findPlaceIn("Bergen", inNl, "NL")).toEqual({ place: "bergen-nh", suggestions: [] })

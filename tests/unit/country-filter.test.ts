@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { byCountry } from "../../lib/country-filter"
+import { byCountry, countryParam, keepCountry } from "../../lib/country-filter"
 
 // Geo-expansion ticket 08 (ADR-0012 §10): the admin queues' country filter. A record may be in several countries (an
 // import batch); counts are of what waits.
@@ -54,5 +54,22 @@ describe("byCountry", () => {
   it("ignores anything that is not a country the atlas has", () => {
     for (const requested of ["XX", "nl", ["NL"], ""])
       expect(filter(requested).selected, String(requested)).toBeNull()
+  })
+})
+
+describe("keeping the filter", () => {
+  it("reads a two-letter code, and anything else as none", () => {
+    expect(countryParam.parse("NL")).toBe("NL")
+    for (const value of ["nl", "NLD", "", ["NL"], null, undefined, "N&x=1"])
+      expect(countryParam.parse(value), String(value)).toBeUndefined()
+  })
+
+  it("adds the code to a link or a redirect, with or without a query", () => {
+    expect(keepCountry("/admin/claims", "NL")).toBe("/admin/claims?country=NL")
+    expect(keepCountry("/admin/claims/x?done=approved", "NL")).toBe(
+      "/admin/claims/x?done=approved&country=NL",
+    )
+    expect(keepCountry("/admin/claims", null)).toBe("/admin/claims")
+    expect(keepCountry("/admin/claims", "https://evil.example")).toBe("/admin/claims")
   })
 })

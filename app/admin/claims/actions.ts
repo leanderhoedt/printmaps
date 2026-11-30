@@ -7,6 +7,7 @@ import { z } from "zod"
 import { recordEvent } from "@/lib/activity"
 import { staffSession } from "@/lib/auth/staff"
 import { decideClaim } from "@/lib/claims"
+import { keepCountry } from "@/lib/country-filter"
 import { appDb } from "@/lib/db/pool"
 import { publicTags } from "@/lib/listings"
 import { claimApprovedMail, claimNotApprovedMail, ownershipEndedMail } from "@/lib/mail/templates"
@@ -33,7 +34,10 @@ export async function decideClaimAction(form: FormData) {
   const claim = z.uuid().safeParse(form.get("claim")).data
   if (!claim) redirect("/admin/claims")
   const parsed = decision.safeParse(Object.fromEntries(form))
-  if (!parsed.success) redirect(`/admin/claims/${claim}?error=invalid`)
+  // Back to the claim, keeping the queue's filter (geo-expansion ticket 08).
+  const back = (query: string) =>
+    keepCountry(`/admin/claims/${claim}?${query}`, form.get("country"))
+  if (!parsed.success) redirect(back("error=invalid"))
   const d = parsed.data
   const result = await decideClaim(
     appDb(),
@@ -44,7 +48,7 @@ export async function decideClaimAction(form: FormData) {
     d.note,
     d.override,
   )
-  if (result.outcome !== "done") redirect(`/admin/claims/${claim}?error=${result.outcome}`)
+  if (result.outcome !== "done") redirect(back(`error=${result.outcome}`))
   if (d.decision === "approved") {
     for (const tag of publicTags(result.shop!)) updateTag(tag)
     await recordEvent(appDb(), "listing_claim_approved", "") // ticket 48 (44): a count, nothing of the claim
@@ -65,5 +69,5 @@ export async function decideClaimAction(form: FormData) {
       ),
     ])
   ).every((r) => r.ok)
-  redirect(`/admin/claims/${claim}?done=${d.decision}${sent ? "Sent" : "Failed"}`)
+  redirect(back(`done=${d.decision}${sent ? "Sent" : "Failed"}`))
 }

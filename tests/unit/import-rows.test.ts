@@ -319,7 +319,8 @@ describe("readRows with a country column", () => {
   })
 })
 
-// Geo-expansion ticket 08: "today" is not judged in Brussels alone (it is still yesterday there at 00:30 in Athens).
+// Geo-expansion ticket 08: "today" is not judged in Brussels alone (it is still yesterday there at 00:30 in Athens), but
+// in the latest time of the rollout (ADR-0012 §1), UTC+3.
 describe("the date data was obtained", () => {
   const source = (captured: string) => ({
     name: "Demo source",
@@ -341,4 +342,17 @@ describe("the date data was obtained", () => {
       invalid: ["captured"],
     })
   })
+
+  // The date becomes a public `confirmed_at`: at midday, tomorrow in Belgium is not accepted.
+  it.each([
+    ["winter", "2026-12-14T12:00:00Z", "2026-12-14", "2026-12-15"],
+    ["summer", "2026-07-14T12:00:00Z", "2026-07-14", "2026-07-15"],
+  ])(
+    "refuses tomorrow's Belgian date at 12:00 UTC (%s)",
+    (_, now, belgianToday, belgianTomorrow) => {
+      const today = latestToday(new Date(now))
+      expect(readSource(source(belgianToday), today)).toMatchObject({ invalid: [] })
+      expect(readSource(source(belgianTomorrow), today)).toEqual({ invalid: ["captured"] })
+    },
+  )
 })

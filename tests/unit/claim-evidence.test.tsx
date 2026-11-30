@@ -35,6 +35,28 @@ describe("claim evidence guidance", () => {
   })
 })
 
+describe("what the guidance says", () => {
+  const html = (tokens: Parameters<typeof MarkdownBody>[0]["tokens"]) =>
+    renderToStaticMarkup(<MarkdownBody tokens={tokens} />)
+  const guidance = readEvidenceGuidance()
+
+  it("says how a Belgian sole trader is evidenced, citing the FPS Economy's statement", () => {
+    const belgium = html(guidance.countries.get("BE")!)
+    expect(belgium).toContain("sole trader")
+    expect(belgium).toContain('href="https://economie.fgov.be/en/crossroads-bank-enterprises-0"')
+  })
+
+  it("rules out personal identification numbers, not a business's numbers", () => {
+    expect(html(guidance.general)).toContain("personal identification numbers")
+  })
+
+  it("states what a KVK document costs only beside the page that says so", () => {
+    const items = html(guidance.countries.get("NL")!).split("<li>")
+    for (const item of items.filter((i) => i.includes("costs money")))
+      expect(item).toContain("what-information-does-the-dutch-business-register-contain")
+  })
+})
+
 describe("the review-capacity record", () => {
   const doc = (name: string) => readFileSync(`docs/operations/${name}`, "utf8")
 

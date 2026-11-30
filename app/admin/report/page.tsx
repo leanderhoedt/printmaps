@@ -14,7 +14,7 @@ import {
 import { staffReport, staffStaleQueue, type StaleRecord } from "@/lib/admin-report"
 import { staffPage } from "@/lib/auth/staff"
 import { countryNames } from "@/lib/countries"
-import { byCountry } from "@/lib/country-filter"
+import { byCountry, keepCountry } from "@/lib/country-filter"
 import { appDb, publicDb } from "@/lib/db/pool"
 import { format, messages } from "@/lib/messages"
 import { backLink, panel, underlineLink } from "@/lib/surface"
@@ -203,7 +203,7 @@ export default async function ReportPage({ searchParams }: PageProps<"/admin/rep
                 <TableRow key={`${record.kind}-${record.id}`}>
                   <TableCell>{m.kinds[record.kind]}</TableCell>
                   <TableHead scope="row" className="font-normal">
-                    <Link href={recordHref(record)} className={underlineLink}>
+                    <Link href={keepCountry(recordHref(record), country)} className={underlineLink}>
                       {record.label ?? m.open}
                     </Link>
                   </TableHead>

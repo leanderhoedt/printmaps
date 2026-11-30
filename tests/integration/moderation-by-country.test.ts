@@ -11,6 +11,8 @@ import {
   type Preview,
 } from "../../lib/imports/preview"
 import { autoMapping, parseCsv, type ImportSource } from "../../lib/imports/rows"
+import { FakeTransport } from "../../lib/mail/transport"
+import { submitNomination } from "../../lib/nominations"
 import { staffRecordCountries } from "../../lib/record-countries"
 import { testDb } from "../support/db"
 import { removeStaffAccounts, runPrefix, staffAccount } from "../support/staff-session"
@@ -50,7 +52,7 @@ async function cleanup() {
   await db.asAdmin(`delete from public.import_batches where id in (${batches})`)
   await db.asAdmin("delete from public.sources where name like 'Demo country fixtures %'")
   await db.asAdmin("delete from public.submissions where id = any($1::uuid[])", [made.submissions])
-  await db.asAdmin("delete from public.places where slug in ('mbc-mons', 'mbc-bergen')")
+  await db.asAdmin("delete from public.places where slug like 'mbc-%'")
 }
 
 beforeAll(async () => {
@@ -134,10 +136,10 @@ describe("importing with a country column", () => {
     )
   }
 
-  it("the database takes a date that is today somewhere, and refuses a later one", async () => {
+  it("the database takes today at UTC+3, the latest in the rollout, and refuses a later date", async () => {
     const [day] = await db.asAdmin<{ today: string; later: string }>(
-      `select to_char(now() at time zone 'Pacific/Kiritimati', 'YYYY-MM-DD') as today,
-              to_char((now() at time zone 'Pacific/Kiritimati') + interval '1 day', 'YYYY-MM-DD') as later`,
+      `select to_char((now() at time zone 'UTC') + interval '3 hours', 'YYYY-MM-DD') as today,
+              to_char((now() at time zone 'UTC') + interval '27 hours', 'YYYY-MM-DD') as later`,
     )
     await expect(apply(day!.later)).rejects.toMatchObject({ code: "22023" })
     const done = (await apply(day!.today)) as Applied
@@ -147,6 +149,59 @@ describe("importing with a country column", () => {
       [done.batch],
     )
     expect(shop).toEqual({ slug: "mbc-bergen" })
+  })
+})
+
+// Review of ticket 08: 21 Belgian places start the same way and are far more populous than the one Dutch one, so a
+// start-of-name search over every country (its first 20) never reaches it. Labelled `mbc-zzqx-` places.
+describe("a start of a name in a named country", () => {
+  beforeAll(async () => {
+    await db.asAdmin(
+      `insert into public.places (slug, country, name_en, name_nl, municipality, population, reference_point,
+                                  land_area_km2, source_id)
+       select 'mbc-zzqx-' || n, 'BE', 'Zzqxford ' || n, 'Zzqxford ' || n, 'Zzqxford ' || n, 100000 + n,
+              'SRID=4326;POINT(4 51)'::extensions.geography, 10, $1::uuid
+       from generate_series(1, 21) n
+       union all
+       select 'mbc-zzqx-nl', 'NL', 'Zzqxdam', 'Zzqxdam', 'Zzqxdam', 5, 'SRID=4326;POINT(4.7 52.6)'::extensions.geography, 10, $1::uuid`,
+      [FIXTURE_SOURCE],
+    )
+  })
+
+  it("an import row with that country is offered the place there", async () => {
+    const file = csv(`name,place,country\nDemo Country ${run} Z,Zzqx,NL\n`)
+    const preview = (await previewImport(app, editor, file, () => null, context)) as Preview
+    expect(preview.rows[0]!.problems).toEqual([
+      expect.objectContaining({
+        code: "place_ambiguous",
+        params: { value: "Zzqx", places: "Zzqxdam, Netherlands" },
+      }),
+    ])
+  })
+
+  it("so is a nomination with that country", async () => {
+    const state = await submitNomination(
+      {
+        name: `Demo Country ${run} Z`,
+        country: "NL",
+        place: "Zzqx",
+        website: "",
+        identification: "Labelled synthetic nomination",
+        context: "",
+        email: "",
+        notify: false,
+        confirmed: "",
+        trap: "",
+      },
+      "203.0.113.250",
+      {
+        db: app,
+        publicDb: db.pools.public,
+        transport: new FakeTransport(),
+        hmacSecret: process.env.ABUSE_HMAC_SECRET,
+      },
+    )
+    expect(state.status === "invalid" && state.errors.place).toMatch(/Zzqxdam, Netherlands\./)
   })
 })
 

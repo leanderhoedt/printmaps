@@ -302,11 +302,13 @@ const isDay = (value: string) => {
 }
 
 /**
- * The latest calendar day anywhere on Earth (UTC+14), YYYY-MM-DD: data obtained "today" where the editor is, is never
- * "later" (geo-expansion ticket 08; migration 0055's import_apply checks the same).
+ * Today at UTC+3, YYYY-MM-DD, the latest time of any country in the rollout (ADR-0012 §1: summer time in Greece,
+ * Cyprus, Finland, the Baltics, Bulgaria, Romania, Moldova and Ukraine): data obtained today there is never "later",
+ * and Belgium's tomorrow is not accepted until late evening (geo-expansion ticket 08; migration 0056's import_apply
+ * checks the same).
  */
 export const latestToday = (now = new Date()) =>
-  new Date(now.getTime() + 14 * 3_600_000).toISOString().slice(0, 10)
+  new Date(now.getTime() + 3 * 3_600_000).toISOString().slice(0, 10)
 
 const text = (min: number, max: number) => z.string().trim().min(min).max(max)
 /** The batch's source (lib/imports/fields.ts); `today` is YYYY-MM-DD, and the data cannot be obtained later. */

@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { staffPage } from "@/lib/auth/staff"
+import { countryParam, keepCountry } from "@/lib/country-filter"
 import { appDb } from "@/lib/db/pool"
 import { safeExternalUrl } from "@/lib/external-link"
 import { checkboxLabel } from "@/lib/field-control"
@@ -59,6 +60,8 @@ export default async function ReportPage({
   const report = reports.find((r) => r.id === id)
   if (!report) notFound()
   const query = await searchParams
+  const filter = countryParam.parse(query.country) // the queue's, to lead back to
+  const kept = filter ? <input type="hidden" name="country" value={filter} /> : null
   const done =
     typeof query.done === "string" && Object.hasOwn(m.done, query.done) ? query.done : null
   const error =
@@ -77,7 +80,7 @@ export default async function ReportPage({
 
   return (
     <main id="main" className="page-container flex-1 py-10 md:py-14">
-      <Link href="/admin/reports" className={backLink}>
+      <Link href={keepCountry("/admin/reports", filter)} className={backLink}>
         {m.back}
       </Link>
       <h1 className="t-h1 mt-4 break-words">{report.shopName}</h1>
@@ -161,6 +164,7 @@ export default async function ReportPage({
             ) : (
               <form action={hideListingAction} className="grid justify-items-start gap-3">
                 <input type="hidden" name="report" value={report.id} />
+                {kept}
                 <input type="hidden" name="shop" value={report.shopId} />
                 <p className="text-(length:--fs-small)">{m.hideHelp}</p>
                 <Button type="submit" variant="destructive">
@@ -197,6 +201,7 @@ export default async function ReportPage({
               ) : null}
               <form action={decideReportAction} className="mt-5 grid gap-5">
                 <input type="hidden" name="report" value={report.id} />
+                {kept}
                 <div className="grid gap-2">
                   <Label htmlFor="reason">{m.reasonLabel}</Label>
                   <Textarea
@@ -315,6 +320,7 @@ export default async function ReportPage({
               {report.kind === "removal_privacy" ? (
                 <form action={resendNoticeAction}>
                   <input type="hidden" name="report" value={report.id} />
+                  {kept}
                   <Button type="submit" variant="secondary">
                     {m.resend}
                   </Button>

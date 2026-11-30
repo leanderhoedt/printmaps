@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { staffPage } from "@/lib/auth/staff"
 import { readEvidenceGuidance } from "@/lib/claim-evidence"
 import { countryNames } from "@/lib/countries"
+import { countryParam, keepCountry } from "@/lib/country-filter"
 import { staffClaims } from "@/lib/claims"
 import { phoneText } from "@/lib/shops/phone"
 import { staffClaimDocuments } from "@/lib/claim-documents"
@@ -88,6 +89,7 @@ export default async function ClaimPage({ params, searchParams }: PageProps<"/ad
   const country = (code && names.get(code)) ?? code ?? ""
   const section = code ? guidance.countries.get(code) : undefined
   const query = await searchParams
+  const filter = countryParam.parse(query.country) // the queue's, to lead back to
   const done =
     typeof query.done === "string" && Object.hasOwn(m.done, query.done) ? query.done : null
   const error =
@@ -103,7 +105,7 @@ export default async function ClaimPage({ params, searchParams }: PageProps<"/ad
 
   return (
     <main id="main" className="page-container flex-1 py-10 md:py-14">
-      <Link href="/admin/claims" className={backLink}>
+      <Link href={keepCountry("/admin/claims", filter)} className={backLink}>
         {m.back}
       </Link>
       <h1 className="t-h1 mt-4 break-words">{claim.shopName}</h1>
@@ -201,7 +203,7 @@ export default async function ClaimPage({ params, searchParams }: PageProps<"/ad
                   <li key={o.id} className="flex flex-wrap items-center gap-2">
                     <ReviewBadge status={o.status} />
                     <Link
-                      href={`/admin/claims/${o.id}`}
+                      href={keepCountry(`/admin/claims/${o.id}`, filter)}
                       className={cn("break-all text-link", underlineLink)}
                     >
                       {o.claimant}
@@ -222,6 +224,7 @@ export default async function ClaimPage({ params, searchParams }: PageProps<"/ad
               <p className="mt-2 text-(length:--fs-small)">{m.decisionHelp}</p>
               <form action={decideClaimAction} className="mt-5 grid gap-5">
                 <input type="hidden" name="claim" value={claim.id} />
+                {filter ? <input type="hidden" name="country" value={filter} /> : null}
                 <Reason
                   id="reason"
                   name="reason"

@@ -5,6 +5,7 @@ import { CountryFilter } from "@/components/admin/country-filter"
 import { ReviewBadge } from "@/components/admin/review-badge"
 import { staffPage } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
+import { keepCountry } from "@/lib/country-filter"
 import { format, messages } from "@/lib/messages"
 import { filterByCountry } from "@/lib/record-countries"
 import { reportKindLine, staffReports, type StaffReport } from "@/lib/reports"
@@ -25,11 +26,14 @@ function Group({
   title,
   empty,
   reports,
+  country,
 }: {
   id: string
   title: string
   empty: string
   reports: StaffReport[]
+  /** The queue's filter, which a record's page leads back to (geo-expansion ticket 08). */
+  country: string | null
 }) {
   return (
     <section aria-labelledby={id} className="mt-12">
@@ -41,7 +45,7 @@ function Group({
           {reports.map((r) => (
             <li key={r.id} className={cn(panel, "grid justify-items-start gap-1.5 px-5 py-4")}>
               <Link
-                href={`/admin/reports/${r.id}`}
+                href={keepCountry(`/admin/reports/${r.id}`, country)}
                 aria-label={format(m.review, { shop: r.shopName })}
                 className={cn(cardTitle, underlineLink, "break-words")}
               >
@@ -102,12 +106,14 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
         id="pending"
         title={m.pendingTitle}
         empty={m.pendingEmpty}
+        country={view.selected}
         reports={reports.filter((r) => r.status === "pending")}
       />
       <Group
         id="decided"
         title={m.decidedTitle}
         empty={m.decidedEmpty}
+        country={view.selected}
         reports={reports.filter((r) => r.status !== "pending")}
       />
     </main>

@@ -53,12 +53,8 @@ export function fixturePlaces(list: FixturePlace[]): Places {
   return {
     answer,
     exact: answer,
-    inCountry: (input, country) => {
-      const found = answer(input)
-      const there = (slug: string) =>
-        (list.find((p) => p.slug === slug)?.country ?? "BE") === country
-      return { ...found, slug: found.slug && there(input), exact: found.exact.filter(there) }
-    },
+    inCountry: (input, country) =>
+      fixturePlaces(list.filter((p) => (p.country ?? "BE") === country)).answer(input),
     place: (slug) => {
       const p = list.find((p) => p.slug === slug)
       const country = p?.country ?? "BE"
