@@ -27,6 +27,7 @@ import {
   filterIds,
   parseQuery,
   boxWidthKm,
+  readBox,
   scaleBox,
   SCOPES,
   searchFor,
@@ -37,6 +38,7 @@ import { getFacetOptions } from "@/lib/discovery/facets"
 import { exploreRobots, NOT_FOR_INDEX } from "@/lib/seo"
 import { publicDb } from "@/lib/db/pool"
 import { withPlaces, type Named } from "@/lib/gazetteer"
+import { placeLabel } from "@/lib/places"
 import { placePoint, scopeSteps, searchShops, viewCityLevel } from "@/lib/discovery/search"
 import { ActivityBeacon } from "@/components/activity/activity-beacon"
 import { PHONE, RESULTS_LIST } from "@/lib/map/shell"
@@ -92,8 +94,12 @@ const linkParams = (key: string) => {
 const readLink = cache(async (key: string) => {
   const params = linkParams(key)
   const facets = await getFacetOptions()
-  const { value, place } = await withPlaces(publicDb(), (places) =>
-    parseQuery(params, places, facets),
+  // A bare postal code resolves in the country of the view's centre (ticket 03).
+  const view = typeof params.bbox === "string" ? readBox(params.bbox) : null
+  const { value, place } = await withPlaces(
+    publicDb(),
+    (places) => parseQuery(params, places, facets),
+    view,
   )
   return { parsed: frozen(value), placeOf: place, facets }
 })
@@ -124,7 +130,10 @@ export async function generateMetadata({ searchParams }: PageProps<"/explore">):
 
 const placeNotice = (template: string, place: string) => around(template, "place").join(place)
 
-/** "… Did you mean Ghent, Gentbrugge?": up to five places the input could mean, each a link to its search. */
+/**
+ * "… Did you mean Paris, Île-de-France, France; Paris, Texas, United States?": up to five places the input could mean,
+ * most populous first, each a link to its search, labelled with where it is (ticket 03).
+ */
 function PlaceSuggestions({
   lead,
   slugs,
@@ -137,14 +146,17 @@ function PlaceSuggestions({
   return (
     <p>
       {lead}{" "}
-      {slugs.slice(0, 5).map((slug, i) => (
-        <span key={slug}>
-          {i ? ", " : ""}
-          <Link href={exploreHref({ place: slug })} className="font-medium">
-            {placeOf(slug)?.name_en ?? slug}
-          </Link>
-        </span>
-      ))}
+      {slugs.slice(0, 5).map((slug, i) => {
+        const place = placeOf(slug)
+        return (
+          <span key={slug}>
+            {i ? "; " : ""}
+            <Link href={exploreHref({ place: slug })} className="font-medium">
+              {place ? placeLabel(place) : slug}
+            </Link>
+          </span>
+        )
+      })}
       ?
     </p>
   )

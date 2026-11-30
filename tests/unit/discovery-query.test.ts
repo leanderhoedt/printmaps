@@ -366,8 +366,8 @@ describe("filters in the link", () => {
       { id: "cutting", label: "Cutting", members: [{ id: "die_cutting", label: "Die cutting" }] },
     ],
     region: [
-      { id: "flemish-region", label: "Flemish Region" },
-      { id: "walloon-region", label: "Walloon Region" },
+      { id: "flemish-region", label: "Flemish Region", country: "BE", name: "Flemish Region" },
+      { id: "walloon-region", label: "Walloon Region", country: "BE", name: "Walloon Region" },
     ],
     trade: false,
   }
@@ -436,14 +436,14 @@ describe("filters in the link", () => {
     expect(parseQuery({ process: "digital" }, PLACES)).toMatchObject({ query: {}, dropped: true })
   })
 
-  it("expands a group to its terms and a region slug to its name for the search", () => {
+  it("expands a group to its terms and a region slug to its country and name for the search", () => {
     const search = searchFor(
       { place: "ghent", process: ["offset"], region: ["flemish-region"], inHouse: true },
       FACETS,
     )
     expect(search).toMatchObject({
       terms: { process: ["offset_sheetfed", "offset_web"] },
-      regions: ["Flemish Region"],
+      regions: ["BE:Flemish Region"],
       inHouse: true,
     })
     expect(searchFor({}, FACETS)).toMatchObject({ terms: {}, regions: undefined, inHouse: false })

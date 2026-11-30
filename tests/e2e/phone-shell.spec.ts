@@ -186,7 +186,9 @@ test(
     await expect(shell(page)).toHaveAttribute("data-snap", "full")
     // A suggestion's link has no view: the page keeps the one on show.
     await search.fill("Gen")
-    await expect(page.getByRole("option", { name: /^Ghent\s*Place$/ })).toBeVisible()
+    await expect(
+      page.getByRole("option", { name: /^Ghent, Flemish Region, Belgium\s*Place$/ }),
+    ).toBeVisible()
     for (let step = 0; step < 8; step++) {
       await search.press("ArrowDown")
       if (await page.getByRole("option", { name: /^Ghent/, selected: true }).count()) break

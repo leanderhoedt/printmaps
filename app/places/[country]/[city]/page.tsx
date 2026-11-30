@@ -88,6 +88,8 @@ export default async function PlacePage({ params }: PageProps<"/places/[country]
       <header className="max-w-reading">
         <p className="t-label text-muted-foreground">{m.eyebrow}</p>
         <h1 className="t-h1 mt-4 break-words">{format(m.title, { place: place.name })}</h1>
+        {/* Where the place is: it tells same-named places apart (geo-expansion ticket 03). */}
+        <p className="t-label mt-2 text-muted-foreground">{place.where}</p>
         {shownIntro ? (
           <div className="mt-4 grid gap-2">
             {shownIntro.approved ? null : (

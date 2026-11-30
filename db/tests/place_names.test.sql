@@ -1,6 +1,7 @@
 -- Geo-expansion ticket 02 (migration 0050, ADR-0012 §5, ADR-0007 §1): place_names follows places for any writer of
 -- places, which needs no right on place_names (the trigger runs as place_indexer); an unchanged place writes nothing;
--- the public role reads place names and writes none. Everything runs in one transaction that is rolled back.
+-- the public role reads place names and writes none. Ticket 03 (migration 0051): official_names give keys, and each key
+-- carries the place's population. Everything runs in one transaction that is rolled back.
 begin;
 -- The checks switch roles. On Neon the migration owner is not a superuser, so it takes membership for this
 -- transaction only (rolled back).
@@ -9,7 +10,7 @@ create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
 grant usage on schema extensions to atlas_public;
 grant execute on all functions in schema extensions to atlas_public;
-select plan(10);
+select plan(12);
 
 -- A writer with rights on places only, as ticket 04's loader role will be.
 create role tap_place_writer nologin;
@@ -58,9 +59,19 @@ select bag_eq($$ select key, slug from public.place_names
   'the old alias is gone, the new one is there, every key carries the new slug');
 
 set local role tap_place_writer;
+select lives_ok($$ update public.places set official_names = '{"el": "Τάπνεϊμς"}', population = 1234
+                   where slug = 'tap-names-2' $$,
+  'a writer of places sets an official name in another language and a population');
+reset role;
+select bag_eq($$ select key, population from public.place_names
+                 where place_id = (select id from public.places where slug = 'tap-names-2') $$,
+  $$ values ('tapnames', 1234::bigint), ('tapnamen', 1234), ('tapother', 1234), ('ταπνειμς', 1234) $$,
+  'the official name is a key, and every key carries the population');
+
+set local role tap_place_writer;
 delete from public.places where slug = 'tap-names-2';
 reset role;
-select is_empty($$ select key from public.place_names where key like 'tap%' $$,
+select is_empty($$ select key from public.place_names where key like 'tap%' or key like 'ταπ%' $$,
   'a deleted place takes its keys');
 
 set local role atlas_public;

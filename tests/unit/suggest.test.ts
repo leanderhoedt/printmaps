@@ -17,8 +17,8 @@ const place = (slug: string, name_en: string, more: Partial<FixturePlace> = {}):
   ...more,
 })
 const PLACES = fixturePlaces([
-  place("ghent", "Ghent", { name_nl: "Gent", name_fr: "Gand" }),
-  place("genk", "Genk"),
+  place("ghent", "Ghent", { name_nl: "Gent", name_fr: "Gand", region: "Flemish Region" }),
+  place("genk", "Genk", { region: "Flemish Region" }),
 ])
 const FACETS: FacetOptions = {
   process: [{ id: "digital", label: "Digital", members: [{ id: "digital", label: "Digital" }] }],
@@ -40,8 +40,8 @@ const FACETS: FacetOptions = {
 describe("suggestNames (ticket 19)", () => {
   it("suggests places and specialties by the start of a name, each with its search", () => {
     expect(suggestNames("Gen", PLACES, FACETS)).toEqual([
-      { kind: "place", label: "Genk", href: "/explore?place=genk" },
-      { kind: "place", label: "Ghent", href: "/explore?place=ghent" },
+      { kind: "place", label: "Genk, Flemish Region, Belgium", href: "/explore?place=genk" },
+      { kind: "place", label: "Ghent, Flemish Region, Belgium", href: "/explore?place=ghent" },
     ])
   })
 
@@ -78,7 +78,7 @@ describe("suggestNames (ticket 19)", () => {
     const astral = fixturePlaces([place("tap-astral", "𝔸𝔹tap")])
     expect(suggestNames("𝔸", astral, FACETS)).toEqual([])
     expect(suggestNames("𝔸𝔹", astral, FACETS)).toEqual([
-      { kind: "place", label: "𝔸𝔹tap", href: "/explore?place=tap-astral" },
+      { kind: "place", label: "𝔸𝔹tap, Belgium", href: "/explore?place=tap-astral" },
     ])
   })
 })

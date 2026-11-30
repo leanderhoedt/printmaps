@@ -2,7 +2,7 @@ import "server-only"
 
 import { z } from "zod"
 
-import { findPlace, NO_PLACES, type Places } from "@/lib/places"
+import { findPlace, NO_PLACES, placeLabel, type Places } from "@/lib/places"
 
 import {
   collapse,
@@ -41,7 +41,8 @@ import {
  *   cursor    the previous answer's nextCursor, for the same sort
  *   trade     "1": only shops that report serving the trade (ticket 62), while Explore offers that switch
  */
-export type ApiIssue = { param: string; message: string; suggestions?: string[] }
+/** `suggestions`: place slugs, most populous first; `labels`: where each is ("Paris, Texas, United States"). */
+export type ApiIssue = { param: string; message: string; suggestions?: string[]; labels?: string[] }
 const MAX_RADIUS_KM = 60
 const API_HELP: Record<string, string> = {
   place: `place takes a Belgian place name, postal code or slug of at most ${MAX_PLACE} characters.`,
@@ -156,18 +157,24 @@ export function parseApiQuery(
   if (p.place !== undefined) {
     const found =
       p.place === textPlace ? { place: textPlace, suggestions: [] } : findPlace(p.place, places)
-    if (!found.place)
+    if (!found.place) {
+      const suggestions = found.suggestions.slice(0, 5)
       return {
         issues: [
-          found.suggestions.length
+          suggestions.length
             ? {
                 param: "place",
                 message: "No single place has this name; use one of the suggested slugs.",
-                suggestions: found.suggestions.slice(0, 5),
+                suggestions,
+                labels: suggestions.flatMap((s) => {
+                  const place = places.place(s)
+                  return place ? [placeLabel(place)] : []
+                }),
               }
             : { param: "place", message: "No Belgian place has this name or postal code." },
         ],
       }
+    }
     place = found.place
   }
   // Filters (ticket 13): known option ids only, as on Explore; an unknown value is a 400 (TEST-SEAMS S1).

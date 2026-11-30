@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 
 import { parseApiQuery } from "@/lib/discovery/api-query"
-import { encodeCursor } from "@/lib/discovery/query"
+import { encodeCursor, readBox } from "@/lib/discovery/query"
 import { getFacetOptions } from "@/lib/discovery/facets"
 import { searchShops, viewCityLevel, type ShopResult } from "@/lib/discovery/search"
 import { publicDb } from "@/lib/db/pool"
@@ -24,8 +24,12 @@ export async function GET(request: NextRequest) {
   const params = new URLSearchParams(request.nextUrl.search)
   try {
     const facets = await getFacetOptions()
-    const { value: parsed } = await withPlaces(publicDb(), (places) =>
-      parseApiQuery(params, places, facets),
+    // A bare postal code resolves in the country of the view's centre (ticket 03).
+    const view = readBox(params.get("bbox") ?? "")
+    const { value: parsed } = await withPlaces(
+      publicDb(),
+      (places) => parseApiQuery(params, places, facets),
+      view,
     )
     if ("issues" in parsed) return json({ error: "invalid_request", issues: parsed.issues }, 400)
     const { search } = parsed

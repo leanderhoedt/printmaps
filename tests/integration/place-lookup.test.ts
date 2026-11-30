@@ -232,6 +232,7 @@ describe("place pages read one place (FR-039)", () => {
       slug: "ghent",
       country: "be",
       name: "Ghent",
+      where: "Flemish Region, Belgium", // ticket 03
       canonical: true,
     })
     expect(await findPlacePage("be", "gent")).toMatchObject({ slug: "ghent", canonical: false })
@@ -316,7 +317,14 @@ describe("the lookup is indexed (EXPLAIN of the function's own statement)", () =
         )
         expect(plan).toBeDefined()
         const scans = nodes(plan!)
-        expect(scans.filter((n) => n["Node Type"] === "Seq Scan")).toEqual([])
+        // The places and their names, never read whole. Ticket 03: the postal rules come from countries, one row per
+        // country (a few hundred at most), read whole by design.
+        expect(
+          scans
+            .filter((n) => n["Node Type"] === "Seq Scan")
+            .map((n) => n["Relation Name"])
+            .filter((r) => r !== "countries"),
+        ).toEqual([])
         const indexes = scans.flatMap((n) => n["Index Name"] ?? [])
         for (const index of ["places_slug_key", "places_postal_codes", "place_names_pkey"])
           expect(indexes, index).toContain(index)

@@ -1,4 +1,4 @@
-import { normalize, resolvePlace, type Places } from "@/lib/places"
+import { normalize, placeLabel, resolvePlace, type Places } from "@/lib/places"
 
 import {
   exploreHref,
@@ -16,7 +16,8 @@ import {
  * the link it opens. Places and specialties come from the gazetteer and the active taxonomy (labels and reviewed
  * aliases, by the start of a word); shops from the server's name search. A suggestion is a link to a search the box
  * could also reach, never a new kind of result, and implies nothing about a shop. When the words before the last read
- * as a place or specialties ("Gent dig"), the last word's suggestions keep them ("Digital, Ghent").
+ * as a place or specialties ("Gent dig"), the last word's suggestions keep them ("Digital, Ghent"). A place says where it
+ * is ("Paris, Texas, United States"), the most populous first (geo-expansion ticket 03).
  */
 export type Suggestion = { kind: "place" | "specialty" | "shop"; label: string; href: string }
 
@@ -61,7 +62,7 @@ export function suggestNames(text: string, places: Places, facets: FacetOptions)
     const resolved = resolvePlace(query, places)
     for (const slug of (resolved.place ? [resolved.place] : resolved.suggestions).slice(0, EACH)) {
       const place = places.place(slug)
-      if (place) add("place", place.name_en, { place: slug }, within)
+      if (place) add("place", placeLabel(place), { place: slug }, within)
     }
   }
   for (const { query, within } of tries) {

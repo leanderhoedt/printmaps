@@ -1,35 +1,48 @@
-// Place resolution (ticket 05, FR-054.2, docs/GAZETTEER.md; geo-expansion ticket 02). The database reads an input
-// (lookup_places, migration 0050: by slug, name, alias, postal code or the start of a name, by index); these pure
-// functions turn its answer into a place or suggestions, so search parsing (S1), the API, suggestions, nominations and
-// imports apply one rule. No imports: `pnpm content:sync` loads this file with Node's type stripping.
+// Place resolution (ticket 05, FR-054.2, docs/GAZETTEER.md; geo-expansion tickets 02 and 03). The database reads an
+// input (lookup_places, migrations 0050 and 0051: by slug, name, alias, official name, postal code or the start of a
+// name, by index); these pure functions turn its answer into a place or suggestions, so search parsing (S1), the API,
+// suggestions, nominations and imports apply one rule. No imports: `pnpm content:sync` loads this file with Node's
+// type stripping.
 
-/** A place as a lookup names it. */
-export type Place = { id: string; slug: string; country: string; name_en: string }
+/** A place as a lookup names it: with its region and its country's name, which tell same-named places apart. */
+export type Place = {
+  id: string
+  slug: string
+  country: string
+  name_en: string
+  region: string | null
+  country_name: string
+}
 
-/** What the gazetteer holds for one input: each list by slug, at most 20 (lookup_places). */
+/** What the gazetteer holds for one input: each list most populous first, then by slug (lookup_places). */
 export type PlaceAnswer = {
   /** The input is this place's slug. */
   readonly slug: boolean
-  /** Places one of whose names or aliases equals the input once normalised, or that list it as a postal code. */
+  /** Places one of whose names equals the input once normalised, or that list it as a postal code. */
   readonly exact: readonly string[]
   /** Places a name of which starts with the input, when none matched exactly (and it is no postal code). */
   readonly prefix: readonly string[]
+  /** `exact` holds the places of a postal code, at most 20 per country (each country reads it by its own rule). */
+  readonly postal: boolean
 }
 
 /**
  * The gazetteer as resolution reads it: the whole answer for an input, its exact part only (no start-of-name search:
- * a search's phrases, an import's cells), and the places the answers named.
+ * a search's phrases, an import's cells), the places the answers named, and the search's country: the country of the
+ * map view's centre, where a bare postal code resolves first (ADR-0012 §6).
  */
 export type Places = {
   answer: (input: string) => PlaceAnswer
-  exact: (input: string) => Pick<PlaceAnswer, "slug" | "exact">
+  exact: (input: string) => Pick<PlaceAnswer, "slug" | "exact" | "postal">
   place: (slug: string) => Place | undefined
+  country?: string
 }
 
 export const NO_ANSWER: PlaceAnswer = Object.freeze({
   slug: false,
   exact: Object.freeze([]),
   prefix: Object.freeze([]),
+  postal: false,
 })
 /** No place at all: what a search reads when a link already names its place. */
 export const NO_PLACES: Places = {
@@ -41,6 +54,13 @@ export const NO_PLACES: Places = {
 /** A place page's address (ticket 40): `/places/be/ghent`. */
 export const placePath = (country: string, slug: string) =>
   `/places/${country.toLowerCase()}/${slug}`
+
+/** Where a place is: "Texas, United States" (its region, if it has one, and its country). */
+export const placeWhere = (place: Pick<Place, "region" | "country_name">) =>
+  [place.region, place.country_name].filter(Boolean).join(", ")
+
+/** A place as suggestions name it (ADR-0012 §6): "Paris, Texas, United States". Resolution reads it back. */
+export const placeLabel = (place: Place) => `${place.name_en}, ${placeWhere(place)}`
 
 /**
  * Lower case, no accents, punctuation as single spaces: `Liège` → `liege`, `Sint-Niklaas` → `sint niklaas`. Letters
@@ -56,32 +76,92 @@ export const normalize = (text: string) =>
     .trim()
 
 /**
+ * The places an input names exactly. A postal code's places in the search's `country` come first: if it has any, only
+ * those (`1000` on a view of Belgium is Brussels, not Sofia). A name keeps all of its places: population orders them, it
+ * never picks one. Text like a label, "Paris, Texas" or "Paris, Texas, United States" (a name, then the region or
+ * country of each place meant), names the places of that name there, when the whole text names none.
+ */
+function named(input: string, places: Places, country: string | undefined): readonly string[] {
+  const [name = "", ...rest] = input.split(",").map(normalize)
+  const where = rest.filter(Boolean)
+  // Asked whenever there is a comma, so one lookup answers both.
+  const within = name && where.length ? places.exact(name).exact : []
+  const { exact, postal } = places.exact(input)
+  if (exact.length) {
+    const local = postal && country ? exact.filter((s) => places.place(s)?.country === country) : []
+    return local.length ? local : exact
+  }
+  return within.filter((slug) => {
+    const place = places.place(slug)
+    return (
+      place &&
+      where.every((w) =>
+        [place.region, place.country_name, place.country].some((n) => n && normalize(n) === w),
+      )
+    )
+  })
+}
+
+/**
  * Resolves user input to one place, or to suggestions. A name, alias or postal code (`9000`, NL `3011 AB`) that fits
  * exactly one place matches it. Input that fits several places, or only the start of names, returns suggestions and
- * never a match.
+ * never a match. `country`: the search's (ADR-0012 §6), for a postal code.
  */
 export function resolvePlace(
   input: string,
   places: Places,
+  country = places.country,
 ): { place?: string; suggestions: string[] } {
-  const { exact, prefix } = places.answer(input)
-  if (exact.length === 1) return { place: exact[0], suggestions: [] }
-  return { suggestions: [...(exact.length ? exact : prefix)] }
+  const fits = named(input, places, country)
+  if (fits.length === 1) return { place: fits[0], suggestions: [] }
+  return { suggestions: [...(fits.length ? fits : places.answer(input).prefix)] }
 }
 
 /** A place by its slug, or as resolvePlace reads a name in any language or a postal code. */
 export function findPlace(
   input: string,
   places: Places,
+  country = places.country,
 ): { place?: string; suggestions: string[] } {
-  return places.answer(input).slug ? { place: input, suggestions: [] } : resolvePlace(input, places)
+  return places.answer(input).slug
+    ? { place: input, suggestions: [] }
+    : resolvePlace(input, places, country)
 }
 
 /**
  * The places a slug, name, alias or postal code names exactly, as findPlace reads it (one: that place; several: an
  * ambiguous name), for reading every phrase of a search (ticket 19). It asks for no start-of-name search.
  */
-export function exactPlaces(input: string, places: Places): readonly string[] {
-  const answer = places.exact(input)
-  return answer.slug ? [input] : answer.exact
+export function exactPlaces(
+  input: string,
+  places: Places,
+  country = places.country,
+): readonly string[] {
+  return places.exact(input).slug ? [input] : named(input, places, country)
+}
+
+/** A name as a slug's words: `Sint-Niklaas` → `sint-niklaas`; nothing for a name with no ASCII letter or digit. */
+const slugWords = (...parts: (string | null)[]) =>
+  parts
+    .filter(Boolean)
+    .join(" ")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+
+/**
+ * A new place's slug (ADR-0012 §5): its English name (`paris`), else with its region and country when that is taken
+ * (`paris-texas-us`), else with its source's id (`paris-4717560`). `name` is the name in ASCII (GeoNames' ASCII name;
+ * ticket 07 owns names in other scripts). Slugs are global and never change: a reload matches a place by its source id
+ * and keeps the slug it has.
+ */
+export function newPlaceSlug(
+  place: { name: string; region: string | null; country: string; sourceRef: string },
+  taken: (slug: string) => boolean,
+): string {
+  const name = slugWords(place.name) || "place"
+  const qualified = `${name}-${slugWords(place.region, place.country)}`
+  return [name, qualified].find((slug) => !taken(slug)) ?? `${name}-${slugWords(place.sourceRef)}`
 }

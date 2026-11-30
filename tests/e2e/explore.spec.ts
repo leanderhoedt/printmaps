@@ -208,7 +208,11 @@ test("an unknown place is named and the list falls back to every shop by name; a
   const names = await cardNames(page)
   expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "en")))
   await page.goto("/explore?place=Bru")
-  const suggestion = page.getByRole("link", { name: "Brussels", exact: true })
+  // Each suggestion says where it is (geo-expansion ticket 03).
+  const suggestion = page.getByRole("link", {
+    name: "Brussels, Brussels-Capital Region, Belgium",
+    exact: true,
+  })
   await expect(suggestion).toHaveAttribute("href", "/explore?place=brussels")
   await expectAccessible(page)
 })
@@ -236,10 +240,9 @@ test("text that could be a place offers it; text that matches nothing offers to 
 }) => {
   await page.goto("/explore?q=Bru")
   await expect(page.getByRole("main")).toContainText("Looking for a place? Did you mean")
-  await expect(page.getByRole("link", { name: "Brussels", exact: true })).toHaveAttribute(
-    "href",
-    "/explore?place=brussels",
-  )
+  await expect(
+    page.getByRole("link", { name: "Brussels, Brussels-Capital Region, Belgium", exact: true }),
+  ).toHaveAttribute("href", "/explore?place=brussels")
   expect(await cardNames(page)).toContain("Demo Brussels Print 13") // "Bru" starts one of its words
   await page.goto("/explore?q=Zzyzx%20Qwrt")
   await expect(page.getByRole("main")).toContainText("No perfect match.")

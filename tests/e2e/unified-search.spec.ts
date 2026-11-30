@@ -107,7 +107,9 @@ test(
     oncePerEngine(info)
     await page.goto("/explore")
     await box(page).fill("Gen")
-    await expect(page.getByRole("option", { name: /^Ghent\s*Place$/ })).toBeVisible()
+    await expect(
+      page.getByRole("option", { name: /^Ghent, Flemish Region, Belgium\s*Place$/ }),
+    ).toBeVisible()
     await expect(box(page)).toHaveAttribute("aria-expanded", "true")
     await box(page).press("Escape")
     await expect(page.getByRole("listbox")).toBeHidden()

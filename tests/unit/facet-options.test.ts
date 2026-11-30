@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest"
 vi.mock("server-only", () => ({}))
 vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }))
 vi.mock("@/lib/db/pool", () => ({ publicDb: () => ({}) }))
-const { facetOptionsOf, regionSlug } = await import("../../lib/discovery/facets")
+const { facetOptionsOf, regionOptions, regionSlug } = await import("../../lib/discovery/facets")
 
 // Ticket 13 (D-035, spec §3 "Offset group"): a group is one choice standing for its active terms, at its first term's
 // place; an ungrouped term stands alone; a client type is never a chip: the client type `trade` offers the trade switch
@@ -63,5 +63,22 @@ describe("facet options", () => {
     expect(regionSlug("Flemish Region")).toBe("flemish-region")
     expect(regionSlug("Brussels-Capital Region")).toBe("brussels-capital-region")
     expect(regionSlug("Région wallonne")).toBe("region-wallonne")
+  })
+
+  // Geo-expansion ticket 03 (ADR-0012 §6): one value per region and country; Belgian ids stay as links carry them.
+  it("scopes region values by country, keeping Belgian ids, and names the country once there are several", () => {
+    const be = { country: "BE", region: "Flemish Region", country_name: "Belgium" }
+    expect(regionOptions([be])).toEqual([
+      { id: "flemish-region", label: "Flemish Region", country: "BE", name: "Flemish Region" },
+    ])
+    expect(
+      regionOptions([
+        { country: "BE", region: "Limburg", country_name: "Belgium" },
+        { country: "NL", region: "Limburg", country_name: "Netherlands" },
+      ]),
+    ).toEqual([
+      { id: "limburg", label: "Limburg, Belgium", country: "BE", name: "Limburg" },
+      { id: "limburg-nl", label: "Limburg, Netherlands", country: "NL", name: "Limburg" },
+    ])
   })
 })

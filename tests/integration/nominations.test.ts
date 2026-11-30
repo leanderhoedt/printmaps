@@ -147,7 +147,9 @@ describe("nominating a shop", () => {
       ip(),
       deps(),
     )
-    expect(state.status === "invalid" && state.errors.place).toMatch(/Did you mean: Brussels\./)
+    expect(state.status === "invalid" && state.errors.place).toMatch(
+      /Did you mean: Brussels, Brussels-Capital Region, Belgium\./, // where it is (geo-expansion ticket 03)
+    )
   })
 
   it("lets a bot that fills the honeypot believe it succeeded, and stores nothing", async () => {

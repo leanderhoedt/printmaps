@@ -84,11 +84,12 @@ test("answers 400 for every limit and malformed value, naming the parameter and 
   const byName = await ok(request, "sort=name&pageSize=2")
   const crossed = await get(request, `cursor=${byName.nextCursor}`)
   expect(crossed.status).toBe(400)
-  // A partial or ambiguous place names the places it could mean.
+  // A partial or ambiguous place names the places it could mean, each with where it is (geo-expansion ticket 03).
   const ambiguous = JSON.parse((await get(request, "place=Bru")).text) as {
-    issues: { suggestions?: string[] }[]
+    issues: { suggestions?: string[]; labels?: string[] }[]
   }
   expect(ambiguous.issues[0]!.suggestions).toContain("brussels")
+  expect(ambiguous.issues[0]!.labels).toContain("Brussels, Brussels-Capital Region, Belgium")
 })
 
 test("returns public fields only, published listings only, and never a stored point", async ({

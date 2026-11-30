@@ -11,10 +11,11 @@ import { normalize } from "@/lib/places"
 import { FACETS, type Facet, type FacetOption, type FacetOptions } from "./query"
 
 // What Explore can filter by (ticket 13, FR-007, D-035): the active taxonomy terms per facet, a group such as Offset as
-// one choice standing for its active members (OR), in the taxonomy's order, and the gazetteer's regions. Inactive terms
-// never appear: their definitions are not approved yet. Changes only with a taxonomy or gazetteer sync. Ticket 62: the
-// trade switch, offered while the client type `trade` is active and a published listing reports it, so it never offers
-// a filter that can only find nothing (TAXONOMY-DECISIONS-2026-11-14 §6).
+// one choice standing for its active members (OR), in the taxonomy's order, and the gazetteer's regions, each in its
+// country (geo-expansion ticket 03). Inactive terms never appear: their definitions are not approved yet. Changes only
+// with a taxonomy or gazetteer sync. Ticket 62: the trade switch, offered while the client type `trade` is active and
+// a published listing reports it, so it never offers a filter that can only find nothing
+// (TAXONOMY-DECISIONS-2026-11-14 §6).
 
 type Term = {
   id: string
@@ -63,6 +64,25 @@ export function facetOptionsOf(terms: Term[], groups: { id: string; label: strin
 /** A region's slug for links: "Flemish Region" → "flemish-region". */
 export const regionSlug = (name: string) => normalize(name).trim().replace(/\s+/g, "-")
 
+/**
+ * The region filter's values (ticket 03, ADR-0012 §6): one per region and country, so a name used in two countries
+ * gives two values. A Belgian region keeps the id links already carry (`flemish-region`, `limburg`); any other
+ * country's gets its code after it (`limburg-nl`). Once the regions span several countries, each label names its
+ * country ("Limburg, Netherlands").
+ */
+export function regionOptions(rows: { country: string; region: string; country_name: string }[]) {
+  const several = new Set(rows.map((r) => r.country)).size > 1
+  return rows.map((r) => ({
+    id:
+      r.country === "BE"
+        ? regionSlug(r.region)
+        : `${regionSlug(r.region)}-${r.country.toLowerCase()}`,
+    label: several ? `${r.region}, ${r.country_name}` : r.region,
+    country: r.country,
+    name: r.region,
+  }))
+}
+
 /** The taxonomy's facets and the gazetteer's regions: they change only with a sync, so they are cached. */
 async function syncedFacetOptions(): Promise<FacetOptions> {
   "use cache"
@@ -76,14 +96,12 @@ async function syncedFacetOptions(): Promise<FacetOptions> {
       "select id, kind, label, group_id, reviewed_aliases from public.taxonomy_terms where active order by kind, sort, id",
     ),
     db.query<{ id: string; label: string }>("select id, label from public.taxonomy_groups"),
-    db.query<{ region: string }>(
-      "select distinct region from public.places where region is not null order by region",
+    // By index, one probe per region (migration 0051), never every place.
+    db.query<{ country: string; region: string; country_name: string }>(
+      "select country, region, country_name from public.place_regions()",
     ),
   ])
-  return {
-    ...facetOptionsOf(terms.rows, groups.rows),
-    region: regions.rows.map((r) => ({ id: regionSlug(r.region), label: r.region })),
-  }
+  return { ...facetOptionsOf(terms.rows, groups.rows), region: regionOptions(regions.rows) }
 }
 
 /**

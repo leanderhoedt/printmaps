@@ -126,9 +126,11 @@ export type FacetOption = {
   label: string
   members: { id: string; label: string; aliases?: string[] }[]
 }
-/** What can be filtered by: the active taxonomy, and the gazetteer's regions (`id` is a slug, `label` the name). */
+/** A region filter value (ticket 03): a region of one country; `id` is the link's slug. */
+export type RegionOption = { id: string; label: string; country: string; name: string }
+/** What can be filtered by: the active taxonomy, and the gazetteer's regions, each in its country. */
 export type FacetOptions = Record<Facet, FacetOption[]> & {
-  region: { id: string; label: string }[]
+  region: RegionOption[]
   /** Ticket 62: "Serves the trade (as reported)" is offered (lib/discovery/facets.ts says when). */
   trade: boolean
 }
@@ -163,7 +165,7 @@ export type Search = {
   bbox?: Box
   /** Term ids per facet, groups expanded; absent: not filtered. */
   terms?: Partial<Record<Facet, string[]>>
-  regions?: string[] // region names, as the gazetteer holds them
+  regions?: string[] // regions as `<country>:<name>` ("BE:Flemish Region"), as listing_matches compares them
   inHouse?: boolean
   clientTypes?: string[] // client-type term ids (ticket 62): shops that report one of them
 }
@@ -313,7 +315,12 @@ export function readSearch(
       // A group's label right after a word not read ("kiss cutting" while kiss cutting is not offered) names a method
       // of the group, not the group: it stays name text, so the group never stands in for a specific method (D-062).
       const term = labelled?.group && parts.at(-1)?.word !== undefined ? undefined : labelled
-      const named = exactPlaces(phrase, places)
+      // After a place, a postal code is read in its country ("Brussels 1000", ADR-0012 §6).
+      const named = exactPlaces(
+        phrase,
+        places,
+        (place && places.place(place)?.country) || places.country,
+      )
       // The place again, by another name or its postal code ("Ghent 9000"), says nothing new.
       if (place && !term && named.length === 1 && named[0] === place) {
         taken = n
@@ -532,7 +539,7 @@ export function decodeCursor(text: string): Cursor | null {
   }
 }
 
-/** The search an Explore link asks for: groups expand to their terms, region slugs to the gazetteer's names. */
+/** The search an Explore link asks for: groups expand to their terms, region slugs to their country and name. */
 export function searchFor(query: DiscoveryQuery, facets: FacetOptions = NO_FACETS): Search {
   const scope = query.within ?? DEFAULT_SCOPE
   const terms: Partial<Record<Facet, string[]>> = {}
@@ -545,7 +552,9 @@ export function searchFor(query: DiscoveryQuery, facets: FacetOptions = NO_FACET
     )
     if (ids.length) terms[facet] = [...new Set(ids)]
   }
-  const regions = facets.region.filter((r) => query.region?.includes(r.id)).map((r) => r.label)
+  const regions = facets.region
+    .filter((r) => query.region?.includes(r.id))
+    .map((r) => `${r.country}:${r.name}`)
   return {
     place: query.place,
     text: query.q,

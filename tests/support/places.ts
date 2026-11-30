@@ -1,7 +1,8 @@
 import { normalize, type PlaceAnswer, type Places } from "../../lib/places"
 
-// A gazetteer double for unit tests of the parsers: what lookup_places (migration 0050) answers, over a small inline
-// list. tests/integration/place-lookup.test.ts holds the database to the same rules.
+// A gazetteer double for unit tests of the parsers: what lookup_places (migrations 0050, 0051) answers, over a small
+// inline list, for Belgian-style four-digit postal codes. tests/integration/place-lookup.test.ts and
+// same-named-places.test.ts hold the database to the same rules.
 export type FixturePlace = {
   slug: string
   name_en: string
@@ -11,7 +12,9 @@ export type FixturePlace = {
   aliases: string[]
   postal_codes: string[]
   country?: string
+  region?: string | null
 }
+const COUNTRY_NAMES: Record<string, string> = { BE: "Belgium", NL: "Netherlands", LU: "Luxembourg" }
 
 export function fixturePlaces(list: FixturePlace[]): Places {
   const names = (p: FixturePlace) =>
@@ -32,6 +35,7 @@ export function fixturePlaces(list: FixturePlace[]): Places {
       : []
     return {
       slug: list.some((p) => p.slug === input),
+      postal: Boolean(postal),
       exact,
       // Two characters as Postgres counts them: code points.
       prefix:
@@ -45,7 +49,17 @@ export function fixturePlaces(list: FixturePlace[]): Places {
     exact: answer,
     place: (slug) => {
       const p = list.find((p) => p.slug === slug)
-      return p && { id: p.slug, slug: p.slug, country: p.country ?? "BE", name_en: p.name_en }
+      const country = p?.country ?? "BE"
+      return (
+        p && {
+          id: p.slug,
+          slug: p.slug,
+          country,
+          name_en: p.name_en,
+          region: p.region ?? null,
+          country_name: COUNTRY_NAMES[country] ?? country,
+        }
+      )
     },
   }
 }

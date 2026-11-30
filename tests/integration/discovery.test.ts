@@ -539,8 +539,8 @@ describe("Filters (ticket 13)", () => {
     expect(await ids("ghent", { processes: ["risograph"] })).toEqual([]) // D02's risograph is not active yet (D-035)
   })
 
-  it("filters by region from the gazetteer", async () => {
-    const flemish = await ids("", { regions: ["Flemish Region"] })
+  it("filters by region from the gazetteer, a region of one country (`BE:Flemish Region`, ticket 03)", async () => {
+    const flemish = await ids("", { regions: ["BE:Flemish Region"] })
     expect(flemish).toEqual(expect.arrayContaining([D(1), D(12)]))
     expect(flemish).not.toContain(D(11)) // Liège, Walloon Region
     expect(flemish).not.toContain(D(13)) // Brussels-Capital Region

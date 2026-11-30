@@ -15,6 +15,7 @@ const PLACES = fixturePlaces([
     name_de: null,
     aliases: ["Gand"],
     postal_codes: ["9000"],
+    region: "Flemish Region",
   },
   {
     slug: "genk",
@@ -24,6 +25,7 @@ const PLACES = fixturePlaces([
     name_de: null,
     aliases: [],
     postal_codes: ["3600"],
+    region: "Flemish Region",
   },
 ])
 const TERMS = new Map([
@@ -106,7 +108,14 @@ describe("readRows", () => {
     )
     expect(read.map((r) => r.place)).toEqual(["ghent", "ghent", null, null])
     expect(read[2]!.problems).toEqual([
-      { field: "place", code: "place_ambiguous", params: { value: "Ge", places: "genk, ghent" } },
+      {
+        field: "place",
+        code: "place_ambiguous",
+        params: {
+          value: "Ge",
+          places: "Genk, Flemish Region, Belgium; Ghent, Flemish Region, Belgium",
+        },
+      },
     ])
     expect(read[3]!.problems[0]!.code).toBe("place_unknown")
   })

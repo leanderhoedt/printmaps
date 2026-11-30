@@ -5,13 +5,20 @@ import { join } from "node:path"
 
 import { publicDb } from "@/lib/db/pool"
 import { placeIndexable, placeIntro } from "@/lib/place-intros"
-import { placePath } from "@/lib/places"
+import { placePath, placeWhere } from "@/lib/places"
 
 /**
  * The place a /places/<country>/<city> path names (ticket 40, FR-039, FR-054): by its canonical slug (the English
  * exonym), or by any other name or alias of a place in that country, which the page redirects to the slug with a 308.
  */
-export type PlaceMatch = { slug: string; country: string; name: string; canonical: boolean }
+export type PlaceMatch = {
+  slug: string
+  country: string
+  name: string
+  /** Its region and country ("Texas, United States"): what tells same-named places apart (ticket 03). */
+  where: string
+  canonical: boolean
+}
 
 export async function findPlacePage(country: string, city: string): Promise<PlaceMatch | null> {
   const code = country.toLowerCase()
@@ -22,11 +29,14 @@ export async function findPlacePage(country: string, city: string): Promise<Plac
     input: string
     slug: string
     name_en: string
+    region: string | null
+    country_name: string
     match: string
-  }>("select input, slug, name_en, match from public.lookup_places($1, country_code => $2)", [
-    [city, name],
-    code.toUpperCase(),
-  ])
+  }>(
+    `select input, slug, name_en, region, country_name, match
+     from public.lookup_places($1, country_code => $2)`,
+    [[city, name], code.toUpperCase()],
+  )
   // The slug itself, or else the one place that has this name: an ambiguous name never picks a place (FR-054.2,
   // GAZETTEER "Ambiguous names"), so it answers 404 rather than a permanent redirect to either. A postal code or the
   // start of a name is no place's name.
@@ -38,6 +48,7 @@ export async function findPlacePage(country: string, city: string): Promise<Plac
         slug: place.slug,
         country: code,
         name: place.name_en,
+        where: placeWhere(place),
         canonical: Boolean(exact) && code === country,
       }
     : null

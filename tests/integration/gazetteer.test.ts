@@ -109,7 +109,9 @@ describe("the gazetteer schema (FR-054.1, .5)", () => {
     const cases: [string, Row, string][] = [
       ["tap-zero-area", { land_area_km2: 0 }, "places_land_area_km2_check"],
       ["tap-no-official-name", { name_nl: null }, "places_official_name"],
-      ["tap-bad-postal-code", { postal_codes: ["90000"] }, "places_postal_codes_format"],
+      // Ticket 03: a generic shape (any country's code, as stored: upper case, no spaces); each country's format is
+      // its countries row's (tests/integration/same-named-places.test.ts).
+      ["tap-bad-postal-code", { postal_codes: ["9000 ab"] }, "places_postal_codes_format"],
       ["tap-empty-postal-code", { postal_codes: [""] }, "places_postal_codes_format"],
     ]
     for (const [slug, change, constraint] of cases) {

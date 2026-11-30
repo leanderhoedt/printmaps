@@ -1,0 +1,445 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
+
+import { parseApiQuery } from "../../lib/discovery/api-query"
+import { getFacetOptions } from "../../lib/discovery/facets"
+import { NO_FACETS, parseQuery, searchFor } from "../../lib/discovery/query"
+import { withPlaces } from "../../lib/gazetteer"
+import { findPlacePage } from "../../lib/place-pages"
+import { exactPlaces, findPlace, placeLabel, resolvePlace, type Places } from "../../lib/places"
+import { testDb } from "../support/db"
+
+vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} })) // getFacetOptions, outside Next.js
+
+// Geo-expansion ticket 03 (ADR-0012 §5, §6; D-084 §5, §6; FR-054.1–2, FR-007, FR-039): same-named places are told
+// apart. Labelled `snp-` fixture places this file adds and deletes, in fixture rows for FR, US and BG it adds only when
+// the database has none (and then deletes): Paris in France and in Texas, Portland in Oregon and in Maine, Sofia (1000
+// like Brussels), and a region named Limburg in Belgium and in the Netherlands. Populations are rounded public figures.
+const db = testDb()
+const FIXTURE_SOURCE = "b0000000-0000-4000-8000-000000000002"
+
+const COUNTRIES = [
+  ["FR", "France", "place", "^[0-9]{5}$", "33"],
+  ["US", "United States", "review", "^[0-9]{5}$", "1"],
+  ["BG", "Bulgaria", "place", "^[0-9]{4}$", "359"],
+] as const
+type Fixture = {
+  slug: string
+  country: string
+  region: string
+  name: string
+  official: Record<string, string>
+  population: number
+  postal: string[]
+  aliases?: string[]
+}
+const PLACES: Fixture[] = [
+  {
+    slug: "snp-paris",
+    country: "FR",
+    region: "Île-de-France",
+    name: "Paris",
+    official: { fr: "Paris" },
+    population: 2_100_000,
+    postal: ["75001", "75002"],
+  },
+  {
+    slug: "snp-paris-texas-us",
+    country: "US",
+    region: "Texas",
+    name: "Paris",
+    official: { en: "Paris" },
+    population: 25_000,
+    postal: ["75460"],
+  },
+  {
+    slug: "snp-portland-oregon-us",
+    country: "US",
+    region: "Oregon",
+    name: "Portland",
+    official: { en: "Portland" },
+    population: 650_000,
+    postal: ["97201"],
+  },
+  {
+    slug: "snp-portland-maine-us",
+    country: "US",
+    region: "Maine",
+    name: "Portland",
+    official: { en: "Portland" },
+    population: 68_000,
+    postal: ["04101"],
+  },
+  {
+    slug: "snp-sofia",
+    country: "BG",
+    region: "Sofia City",
+    name: "Sofia",
+    official: { bg: "София" },
+    population: 1_290_000,
+    postal: ["1000"],
+    aliases: ["Sofiya"],
+  },
+  {
+    slug: "snp-hasselt",
+    country: "BE",
+    region: "Limburg",
+    name: "Hasselt",
+    official: { nl: "Hasselt" },
+    population: 80_000,
+    postal: [],
+  },
+  {
+    slug: "snp-maastricht",
+    country: "NL",
+    region: "Limburg",
+    name: "Maastricht",
+    official: { nl: "Maastricht" },
+    population: 120_000,
+    postal: [],
+  },
+]
+const SLUGS = PLACES.map((p) => p.slug)
+let added: string[] = []
+const shops: string[] = []
+
+beforeAll(async () => {
+  await db.asAdmin("delete from public.shops where slug like 'snp-%'")
+  await db.asAdmin("delete from public.places where slug like 'snp-%'")
+  const rows = await db.asAdmin<{ code: string }>(
+    `insert into public.countries (code, name_en, postal_check, postal_pattern, calling_code, address_format)
+     select * from unnest($1::text[], $2::text[], $3::public.postal_check[], $4::text[], $5::text[]) as c,
+            lateral (select '{place}, {postal} · {country}') f
+     on conflict (code) do nothing returning code`,
+    [0, 1, 2, 3, 4].map((i) => COUNTRIES.map((c) => c[i])),
+  )
+  added = rows.map((r) => r.code)
+  for (const p of PLACES)
+    await db.asAdmin(
+      `insert into public.places (slug, country, region, name_en, official_names, population, postal_codes, aliases,
+                                  municipality, reference_point, land_area_km2, source_id)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $4, 'SRID=4326;POINT(4 51)', 10, $9)`,
+      [
+        p.slug,
+        p.country,
+        p.region,
+        p.name,
+        JSON.stringify(p.official),
+        p.population,
+        p.postal,
+        p.aliases ?? [],
+        FIXTURE_SOURCE,
+      ],
+    )
+  for (const place of ["snp-hasselt", "snp-maastricht"]) {
+    const [row] = await db.asAdmin<{ id: string }>(
+      `insert into public.shops (slug, name, place_id, location_precision, listing_status, is_demo)
+       select $1, $2, id, 'city', 'published', true from public.places where slug = $3 returning id`,
+      [`${place}-shop`, `Demo ${place}`, place],
+    )
+    shops.push(row!.id)
+  }
+})
+afterAll(async () => {
+  await db.asAdmin("delete from public.shops where id = any($1::uuid[])", [shops])
+  await db.asAdmin("delete from public.places where slug = any($1)", [SLUGS])
+  await db.asAdmin("delete from public.places where slug like 'snp-%'")
+  await db.asAdmin("delete from public.countries where code = any($1)", [added])
+  await db.end()
+})
+
+/** Reads as the server does, as the public role; `view`: the map's view, west, south, east, north. */
+const read = <T>(fn: (places: Places) => T, view?: [number, number, number, number]) =>
+  withPlaces(db.pools.public, fn, view).then((r) => r.value)
+const labels = (slugs: readonly string[], places: Places) =>
+  slugs.map((s) => placeLabel(places.place(s)!))
+const BELGIUM: [number, number, number, number] = [4.2, 50.7, 4.5, 50.9] // a view around Brussels
+
+describe("same names in several places (ADR-0012 §6, D-084 §5)", () => {
+  it("Paris and Portland suggest every place, most populous first, labelled, and never pick one", async () => {
+    const [paris, portland, labelled] = await read((places) => [
+      resolvePlace("Paris", places),
+      resolvePlace("Portland", places),
+      labels(
+        [
+          ...resolvePlace("Paris", places).suggestions,
+          ...resolvePlace("Portland", places).suggestions,
+        ],
+        places,
+      ),
+    ])
+    expect(paris).toEqual({ suggestions: ["snp-paris", "snp-paris-texas-us"] })
+    expect(portland).toEqual({ suggestions: ["snp-portland-oregon-us", "snp-portland-maine-us"] })
+    expect(labelled).toEqual([
+      "Paris, Île-de-France, France",
+      "Paris, Texas, United States",
+      "Portland, Oregon, United States",
+      "Portland, Maine, United States",
+    ])
+  })
+
+  it("a label, or a name with its region or country, names one of them", async () => {
+    const found = await read((places) =>
+      [
+        "Paris, Texas",
+        "Paris, Texas, United States",
+        "Portland, Maine",
+        "paris, france",
+        "Paris, Nowhere",
+      ].map((input) => resolvePlace(input, places)),
+    )
+    expect(found.map((f) => f.place)).toEqual([
+      "snp-paris-texas-us",
+      "snp-paris-texas-us",
+      "snp-portland-maine-us",
+      "snp-paris",
+      undefined,
+    ])
+    expect(await read((places) => exactPlaces("Portland, Oregon", places))).toEqual([
+      "snp-portland-oregon-us",
+    ])
+    expect(await read((places) => findPlace("Paris, United States", places))).toEqual({
+      place: "snp-paris-texas-us",
+      suggestions: [],
+    })
+  })
+
+  it("the search box reads a label as its place", async () => {
+    const parsed = await read((places) => parseQuery({ q: "Paris, Texas" }, places, NO_FACETS))
+    expect(parsed.query).toEqual({ place: "snp-paris-texas-us" })
+    const ambiguous = await read((places) => parseQuery({ q: "Paris" }, places, NO_FACETS))
+    expect(ambiguous.query.place).toBeUndefined()
+    expect(ambiguous.suggestions).toEqual(["snp-paris", "snp-paris-texas-us"])
+  })
+})
+
+describe("postal codes by country (FR-054.2 with Belgium as the search's country)", () => {
+  it("1000 resolves in the search's country, and without one suggests each place with its country", async () => {
+    const inBelgium = await read((places) => resolvePlace("1000", places), BELGIUM)
+    expect(inBelgium).toEqual({ place: "brussels", suggestions: [] })
+    const [anywhere, named] = await read((places) => {
+      const found = resolvePlace("1000", places)
+      return [found, labels(found.suggestions, places)] as const
+    })
+    expect(anywhere).toEqual({ suggestions: ["snp-sofia", "brussels"] })
+    expect(named).toEqual([
+      "Sofia, Sofia City, Bulgaria",
+      "Brussels, Brussels-Capital Region, Belgium",
+    ])
+  })
+
+  it("the FR-054.2 table holds with Belgium as the search's country", async () => {
+    const cases = [
+      [["Gent", "Gand", "Ghent", "9000"], "ghent"],
+      [["Bruxelles", "Brussel", "Brussels", "1000"], "brussels"],
+    ] as const
+    const found = await read(
+      (places) => cases.map(([inputs]) => inputs.map((input) => resolvePlace(input, places).place)),
+      BELGIUM,
+    )
+    cases.forEach(([inputs, slug], i) =>
+      inputs.forEach((input, j) => expect(found[i]![j], input).toBe(slug)),
+    )
+  })
+
+  it("Explore and the API read a bare postal code in the view's country", async () => {
+    const box = BELGIUM.join(",")
+    const explore = await read(
+      (places) => parseQuery({ q: "1000", bbox: box }, places, NO_FACETS),
+      BELGIUM,
+    )
+    expect(explore.query.place).toBe("brussels")
+    const nowhere = await read((places) => parseQuery({ q: "1000" }, places, NO_FACETS))
+    expect(nowhere.query.place).toBeUndefined()
+    expect(nowhere.suggestions).toEqual(["snp-sofia", "brussels"])
+    const api = await read(
+      (places) =>
+        parseApiQuery(new URLSearchParams({ place: "1000", bbox: box }), places, NO_FACETS),
+      BELGIUM,
+    )
+    expect("search" in api && api.search.place).toBe("brussels")
+    const ambiguous = await read((places) =>
+      parseApiQuery(new URLSearchParams({ place: "1000" }), places, NO_FACETS),
+    )
+    expect(ambiguous).toEqual({
+      issues: [
+        expect.objectContaining({
+          param: "place",
+          suggestions: ["snp-sofia", "brussels"],
+          labels: ["Sofia, Sofia City, Bulgaria", "Brussels, Brussels-Capital Region, Belgium"],
+        }),
+      ],
+    })
+  })
+
+  it("a postal code after a place is read in that place's country", async () => {
+    const parsed = await read((places) => parseQuery({ q: "Brussels 1000" }, places, NO_FACETS))
+    expect(parsed.query).toEqual({ place: "brussels" })
+  })
+
+  it("reads each country's format: NL 3011 AB, BE 9000, a US code under the review rule", async () => {
+    const found = await read((places) =>
+      ["3011 AB", "3011ab", "3011", "9000", "75460", "97201", "04101", "99999", "75001"].map(
+        (input) => resolvePlace(input, places).place,
+      ),
+    )
+    expect(found).toEqual([
+      "rotterdam",
+      "rotterdam",
+      "rotterdam",
+      "ghent",
+      "snp-paris-texas-us",
+      "snp-portland-oregon-us",
+      "snp-portland-maine-us",
+      undefined,
+      "snp-paris",
+    ])
+  })
+})
+
+describe("official and alternative names (ADR-0012 §5)", () => {
+  it("matches official names in any language and script, and aliases", async () => {
+    const found = await read((places) =>
+      ["София", "софия", "Sofiya", "Sofia"].map((input) => resolvePlace(input, places).place),
+    )
+    expect(found).toEqual(["snp-sofia", "snp-sofia", "snp-sofia", "snp-sofia"])
+  })
+
+  it("a place needs an official name: in a name column or in official_names", async () => {
+    await expect(
+      db.asAdmin(
+        `insert into public.places (slug, country, name_en, municipality, reference_point, land_area_km2, source_id)
+         values ('snp-nameless', 'BE', 'Nameless', 'Nameless', 'SRID=4326;POINT(4 51)', 1, $1)`,
+        [FIXTURE_SOURCE],
+      ),
+    ).rejects.toThrow(/places_official_name/)
+    await expect(
+      db.asAdmin(
+        `insert into public.places (slug, country, name_en, official_names, municipality, reference_point,
+                                    land_area_km2, source_id)
+         values ('snp-bad-names', 'BE', 'Bad', '{"nl": ""}', 'Bad', 'SRID=4326;POINT(4 51)', 1, $1)`,
+        [FIXTURE_SOURCE],
+      ),
+    ).rejects.toThrow(/places_official_names_shape/)
+  })
+
+  it("postal codes take any country's shape, upper case, and nothing else", async () => {
+    await db.asAdmin(
+      "update public.places set postal_codes = '{K1A,SW1A,1000-001}' where slug = 'snp-hasselt'",
+    )
+    await expect(
+      db.asAdmin("update public.places set postal_codes = '{k1a}' where slug = 'snp-hasselt'"),
+    ).rejects.toThrow(/places_postal_codes_format/)
+    await expect(
+      db.asAdmin(
+        "update public.places set postal_codes = '{\"1000 AB\"}' where slug = 'snp-hasselt'",
+      ),
+    ).rejects.toThrow(/places_postal_codes_format/)
+    await db.asAdmin("update public.places set postal_codes = '{}' where slug = 'snp-hasselt'")
+  })
+})
+
+describe("stable URLs across source updates (ADR-0012 §5)", () => {
+  it("a reload that renames a place, matched by its source id, keeps its slug and its page", async () => {
+    const upsert = (name: string) =>
+      db.asAdmin(
+        `insert into public.places (slug, country, region, name_en, official_names, source_ref, municipality,
+                                    reference_point, land_area_km2, source_id)
+         values ('snp-reload-new-slug', 'BE', 'Flemish Region', $1, jsonb_build_object('nl', $1::text), '2797656', $1,
+                 'SRID=4326;POINT(4 51)', 10, $2)
+         on conflict (source_id, source_ref) do update
+           set name_en = excluded.name_en, official_names = excluded.official_names,
+               municipality = excluded.municipality`,
+        [name, FIXTURE_SOURCE],
+      )
+    await upsert("Snpoldname")
+    await db.asAdmin(
+      "update public.places set slug = 'snp-reload' where source_ref = '2797656' and source_id = $1",
+      [FIXTURE_SOURCE],
+    )
+    await upsert("Snpnewname")
+    const rows = await db.asAdmin<{ slug: string; name_en: string }>(
+      "select slug, name_en from public.places where source_ref = '2797656'",
+    )
+    expect(rows).toEqual([{ slug: "snp-reload", name_en: "Snpnewname" }])
+    expect(await read((places) => resolvePlace("Snpnewname", places))).toEqual({
+      place: "snp-reload",
+      suggestions: [],
+    })
+    expect(await read((places) => resolvePlace("Snpoldname", places))).toEqual({ suggestions: [] })
+    expect(await findPlacePage("be", "snp-reload")).toMatchObject({
+      slug: "snp-reload",
+      canonical: true,
+    })
+    await expect(
+      db.asAdmin(
+        `insert into public.places (slug, country, name_en, name_nl, source_ref, municipality, reference_point,
+                                    land_area_km2, source_id)
+         values ('snp-reload-twin', 'BE', 'Twin', 'Twin', '2797656', 'Twin', 'SRID=4326;POINT(4 51)', 1, $1)`,
+        [FIXTURE_SOURCE],
+      ),
+    ).rejects.toThrow(/places_source_ref_key/)
+  })
+})
+
+describe("place pages say where the place is", () => {
+  it("names the region and the country", async () => {
+    expect(await findPlacePage("us", "snp-paris-texas-us")).toMatchObject({
+      name: "Paris",
+      where: "Texas, United States",
+    })
+    expect(await findPlacePage("be", "ghent")).toMatchObject({ where: "Flemish Region, Belgium" })
+  })
+})
+
+describe("region filters by country (FR-007, ADR-0012 §6)", () => {
+  it("a region name used in two countries gives two filter values; Belgian ids stay", async () => {
+    const regions = (await getFacetOptions()).region
+    expect(regions.filter((r) => r.name === "Limburg")).toEqual([
+      { id: "limburg", label: "Limburg, Belgium", country: "BE", name: "Limburg" },
+      { id: "limburg-nl", label: "Limburg, Netherlands", country: "NL", name: "Limburg" },
+    ])
+    expect(regions.find((r) => r.id === "flemish-region")).toMatchObject({ country: "BE" })
+  })
+
+  it("each filter value finds only its own country's shops", async () => {
+    const facets = await getFacetOptions()
+    const shopsIn = async (region: string) =>
+      (
+        await db.asPublic<{ id: string }>(
+          "select id from public.search_shops(place_slug => null, regions => $1)",
+          [searchFor({ region: [region] }, facets).regions],
+        )
+      ).map((r) => r.id)
+    const [be, nl] = shops
+    expect(await shopsIn("limburg")).toEqual([be])
+    expect(await shopsIn("limburg-nl")).toEqual([nl])
+  })
+
+  it("reads the regions by index, one probe per region, never every place", async () => {
+    const client = await db.pools.admin.connect()
+    const notices: string[] = []
+    const listen = (n: { message?: string }) => notices.push(n.message ?? "")
+    client.on("notice", listen)
+    try {
+      await client.query("begin")
+      for (const set of [
+        "load 'auto_explain'",
+        "set local auto_explain.log_min_duration = 0",
+        "set local auto_explain.log_level = notice",
+        "set local auto_explain.log_nested_statements = on",
+        // A handful of places: without this any table that small is read whole (as in place-lookup.test.ts).
+        "set local enable_seqscan = off",
+        "set local role atlas_public",
+      ])
+        await client.query(set)
+      await client.query("select * from public.place_regions()")
+      await client.query("rollback")
+    } finally {
+      client.off("notice", listen)
+      client.release()
+    }
+    const plan = notices.find((n) => n.includes("with recursive")) ?? ""
+    expect(plan).toMatch(/Index Only Scan using places_country_region/)
+    expect(plan).not.toMatch(/Seq Scan on places/)
+  })
+})

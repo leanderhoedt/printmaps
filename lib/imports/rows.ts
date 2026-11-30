@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 import { isPublicWebsite, safeExternalUrl } from "@/lib/external-link"
-import { exactPlaces, normalize, resolvePlace, type Places } from "@/lib/places"
+import { exactPlaces, normalize, placeLabel, resolvePlace, type Places } from "@/lib/places"
 import { EMAIL, PHONE } from "@/lib/shops/contact-rules"
 
 import {
@@ -207,7 +207,17 @@ export function readRows(
       const near = exact.length ? exact : resolvePlace(v.place, places).suggestions
       if (exact.length === 1) place = exact[0]!
       else if (near.length)
-        problem("place", "place_ambiguous", { value: v.place, places: near.join(", ") })
+        // Where each is, most populous first (ticket 03); a cell reads a label back as its place.
+        problem("place", "place_ambiguous", {
+          value: v.place,
+          places: near
+            .slice(0, 5)
+            .map((slug) => {
+              const place = places.place(slug)
+              return place ? placeLabel(place) : slug
+            })
+            .join("; "),
+        })
       else problem("place", "place_unknown", { value: v.place })
     }
 

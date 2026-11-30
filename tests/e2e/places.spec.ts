@@ -12,6 +12,8 @@ test("Ghent lists its own published shops under its draft intro, with honest str
 }) => {
   await page.goto("/places/be/ghent")
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Print shops in Ghent")
+  // Where it is, which tells same-named places apart (geo-expansion ticket 03).
+  await expect(page.getByText("Flemish Region, Belgium", { exact: true })).toBeVisible()
   await expect(page.getByText("Draft intro, not yet approved")).toBeVisible() // demo mode (D-035)
   const count = await page.locator("[data-shop-card]").count()
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(

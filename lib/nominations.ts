@@ -11,7 +11,7 @@ import { nominationReceivedMail } from "@/lib/mail/templates"
 import type { MailTransport } from "@/lib/mail/transport"
 import { messages } from "@/lib/messages"
 import { withPlaces } from "@/lib/gazetteer"
-import { normalize, resolvePlace } from "@/lib/places"
+import { normalize, placeLabel, resolvePlace } from "@/lib/places"
 import { report } from "@/lib/monitoring"
 
 // Public shop nominations (ticket 26, FR-020/AM-17, FR-022, FR-023, D-024, D-040). Anyone may suggest a shop without an
@@ -120,7 +120,11 @@ export async function submitNomination(
       : { suggestions: [] }
     return {
       place: found.place ? places.place(found.place) : undefined,
-      names: found.suggestions.flatMap((slug) => places.place(slug)?.name_en ?? []),
+      // Where each is (ticket 03): "Paris, Texas, United States", which the form also reads back as that place.
+      names: found.suggestions.flatMap((slug) => {
+        const place = places.place(slug)
+        return place ? [placeLabel(place)] : []
+      }),
     }
   }).then(
     (r) => r.value,
@@ -130,7 +134,7 @@ export async function submitNomination(
   const { place } = resolved
   if (!place && !errors.place) {
     const names = resolved.names.slice(0, 5)
-    errors.place = names.length ? `${t.placeAmbiguous} ${names.join(", ")}.` : t.place
+    errors.place = names.length ? `${t.placeAmbiguous} ${names.join("; ")}.` : t.place
   }
   if (Object.keys(errors).length || !place) return { status: "invalid", errors, input }
   const website = input.website ? safeExternalUrl(input.website) : null

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   exactPlaces,
   findPlace,
+  newPlaceSlug,
   normalize,
   NO_ANSWER,
   resolvePlace,
@@ -55,5 +56,29 @@ describe("place resolution over an answer", () => {
     expect(findPlace("bergen-nh", places)).toEqual({ place: "bergen-nh", suggestions: [] })
     expect(exactPlaces("bergen-nh", places)).toEqual(["bergen-nh"])
     expect(resolvePlace("bergen-nh", places)).toEqual({ suggestions: [] })
+  })
+})
+
+// Geo-expansion ticket 03 (ADR-0012 §5): a new place's slug is its name, then name-region-country, then name and the
+// source's id; slugs stay global and never change.
+describe("a new place's slug", () => {
+  const paris = { name: "Paris", region: "Texas", country: "US", sourceRef: "4717560" }
+  it("is the name while it is free", () => {
+    expect(newPlaceSlug(paris, () => false)).toBe("paris")
+    expect(newPlaceSlug({ ...paris, name: "Sint-Niklaas", region: null }, () => false)).toBe(
+      "sint-niklaas",
+    )
+  })
+  it("adds the region and country when the name is taken", () => {
+    expect(newPlaceSlug(paris, (s) => s === "paris")).toBe("paris-texas-us")
+    expect(newPlaceSlug({ ...paris, region: null }, (s) => s === "paris")).toBe("paris-us")
+    expect(
+      newPlaceSlug({ ...paris, region: "Île-de-France", country: "FR" }, (s) => s === "paris"),
+    ).toBe("paris-ile-de-france-fr")
+  })
+  it("adds the source's id when the qualified name is taken too", () => {
+    expect(newPlaceSlug(paris, (s) => s === "paris" || s === "paris-texas-us")).toBe(
+      "paris-4717560",
+    )
   })
 })
