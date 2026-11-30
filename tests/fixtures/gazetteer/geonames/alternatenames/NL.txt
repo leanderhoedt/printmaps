@@ -1,0 +1,15 @@
+80000036	2759794	nl	Amsterdam	1					
+80000037	2759794	en	Amsterdam						
+80000038	2759794	fy	Amsterdam						
+80000039	2759794	pt	Amsterdão						
+80000040	2759794	post	1011						
+80000041	2745912	nl	Utrecht	1					
+80000042	2745912	en	Utrecht						
+80000043	2745912	nl	Trecht			1			
+80000044	90000373	nl	Bergen (NH.)		1				
+80000045	90000374	en	Bergen						
+80000046	90000894	en	Bergen						
+80000047	90001900	fy	Súdwest-Fryslân	1					
+80000048	90001900	nl	Súdwest-Fryslân						
+80000049	90001901	fy	Snits						
+80000050	90001901	nl	Sneek						

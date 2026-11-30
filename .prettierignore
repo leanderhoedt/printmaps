@@ -9,3 +9,5 @@ public
 docs
 *.md
 lib/db/types.ts
+# Checksummed source extracts: their bytes are pinned in a manifest (docs/GAZETTEER.md).
+tests/fixtures/gazetteer

@@ -1,0 +1,88 @@
+# The gazetteer dry run (geo-expansion ticket 04, ADR-0012 §3, D-084 §5, docs/GAZETTEER.md "Update procedure"): it
+# downloads the manifest's source files for the chosen countries (scripts/gazetteer/sources.json) on GitHub's network,
+# never through a laptop, and runs the loader's dry run, one transaction that is rolled back, against a disposable
+# Postgres started inside this runner and migrated from this commit (no fixtures, no hosted database, no secret). The
+# loader checks each file against its pinned checksum (a changed one fails the run) and each source's licence and
+# attribution before anything else. Only the report is uploaded: counts, names and checksums, never the data or a
+# credential. Manual only. A production load is a separate job behind the owner's approval (docs/GAZETTEER.md
+# "Production load"); this workflow has none.
+name: Gazetteer dry run
+
+on:
+  workflow_dispatch:
+    inputs:
+      countries:
+        description: "ISO 3166-1 codes, space-separated; each needs its countries row and a manifest entry"
+        default: "BE NL LU"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gazetteer
+  cancel-in-progress: false
+
+jobs:
+  dry-run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      COUNTRIES: ${{ inputs.countries }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Inputs
+        # Passed through env, never into the script text; it must look as expected.
+        run: |
+          [[ "$COUNTRIES" =~ ^[A-Z]{2}( [A-Z]{2}){0,40}$ ]] || { echo "countries must be ISO codes separated by spaces"; exit 1; }
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0 (version from packageManager)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Disposable database (Postgres + PostGIS in this runner, this commit's migrations, no fixtures)
+        # The login roles get random local passwords (pnpm db:env), the loader's among them; nothing leaves the runner.
+        run: |
+          docker compose up -d --build --wait db
+          pnpm db:env
+          pnpm db:migrate
+          pnpm db:passwords
+
+      - name: Download the sources on GitHub's network
+        # The loader lists url, path and zip member per file; it checks every checksum before reading a byte.
+        run: |
+          mkdir -p "$RUNNER_TEMP/sources"
+          pnpm --silent gazetteer files $COUNTRIES > "$RUNNER_TEMP/files.tsv"
+          while IFS=$'\t' read -r url path member; do
+            mkdir -p "$RUNNER_TEMP/sources/$(dirname "$path")"
+            if [ -n "$member" ]; then
+              curl -sSfL --retry 3 -o "$RUNNER_TEMP/download.zip" "$url"
+              unzip -p "$RUNNER_TEMP/download.zip" "$member" > "$RUNNER_TEMP/sources/$path"
+            else
+              curl -sSfL --retry 3 -o "$RUNNER_TEMP/sources/$path" "$url"
+            fi
+          done < "$RUNNER_TEMP/files.tsv"
+          ls -l -R "$RUNNER_TEMP/sources"
+
+      - name: Dry run (one transaction, rolled back)
+        run: pnpm gazetteer dry-run --dir "$RUNNER_TEMP/sources" --out "$RUNNER_TEMP/report" $COUNTRIES
+
+      - name: No credential in the report
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/report"
+          if grep -rEl "postgres(ql)?://|DATABASE_URL" "$RUNNER_TEMP/report"; then
+            echo "The report holds connection text: not uploaded."; exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: success() || failure()
+        with:
+          name: gazetteer-dry-run
+          path: |
+            ${{ runner.temp }}/report/report.md
+            ${{ runner.temp }}/report/report.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - if: always()
+        run: docker compose down

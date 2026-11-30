@@ -1,0 +1,35 @@
+80000001	2797657	nl	Gent	1					
+80000002	2797656	en	Ghent	1					
+80000003	2797656	nl	Gent	1					
+80000004	2797656	fr	Gand	1					
+80000005	2797656	de	Gent						
+80000006	2797656	it	Gand						
+80000007	2797656	es	Gante						
+80000008	2797656	ja	ヘント						
+80000009	2797656	la	Ganda				1		
+80000010	2797656	post	9000						
+80000011	2797656	link	https://en.wikipedia.org/wiki/Ghent						
+80000012	2797656	wkdt	Q1296						
+80000013	2797656	unlc	BEGNE						
+80000014	2791537	nl	Mechelen	1					
+80000015	2791537	fr	Malines	1					
+80000016	2791537	de	Mecheln						
+80000017	2791537	en	Mechelen						
+80000018	2790471	fr	Mons	1					
+80000019	2790471	nl	Bergen	1					
+80000020	2790471	de	Bergen						
+80000021	2790471	en	Mons						
+80000022	2799369	de	Eupen	1					
+80000023	2799369	fr	Eupen						
+80000024	2799369	fr	Néau				1		
+80000025	90021009	fr	Ixelles	1					
+80000026	90021009	nl	Elsene	1					
+80000027	90021109	en	Ixelles						
+80000028	90021109	de	Ixelles						
+80000029	90013102	nl	Baarle-Hertog	1					
+80000030	90013102	fr	Baerle-Duc						
+80000031	90063140	de	Kelmis	1					
+80000032	90063140	fr	La Calamine						
+80000033	90073109	nl	Voeren	1					
+80000034	90073109	fr	Fourons						
+80000035	90073209	fr	Fouron-le-Comte						

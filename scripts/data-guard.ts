@@ -4,7 +4,8 @@
 // `--staging-test-on <host>` (STAGING-CONFIG §7); and (geo-expansion ticket 01, ADR-0012 §2) no country set to `test`
 // and no shop on synthetic data (a demo shop, or one on a fixture or staging test place), draft or published, except
 // locally or on the non-production host named with `--test-on <host>`. Run it against a database before any
-// deployment (ticket 66). It reads with the service role and writes nothing.
+// deployment (ticket 66). And (geo-expansion ticket 04, ADR-0012 §3) no place or polygon from a source without its
+// licence and attribution. It reads with the service role and writes nothing.
 import { realpathSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import pg from "pg"
@@ -30,8 +31,11 @@ export async function demoDataProblems(db: pg.Pool | pg.Client): Promise<string[
     db.query<{ slug: string }>(
       "select slug from public.shops where is_demo and listing_status = 'published' order by slug",
     ),
+    // The fixture gazetteer, and a labelled fixture extract the gazetteer loader loaded (ticket 04: its sources are
+    // named "Fixture …", and the loader refuses to load one anywhere but locally).
     db.query<{ slug: string }>(
-      "select slug from public.places where source_id = $1 order by slug",
+      `select p.slug from public.places p join public.sources s on s.id = p.source_id
+       where p.source_id = $1 or s.name like 'Fixture %' order by p.slug`,
       [FIXTURE_GAZETTEER_SOURCE],
     ),
     // The fixture accounts (ticket 10) carry roles; one left behind in a hosted database would be an admin nobody owns.
@@ -157,6 +161,49 @@ export async function osmCreditProblems(
   return rows.map((r) => `${r.kind} "${r.slug}" comes from an OpenStreetMap source`)
 }
 
+/**
+ * Geo-expansion ticket 04 (ADR-0012 §3, D-084 §3): every source a place or a coverage polygon comes from names its
+ * licence and the attribution that licence asks for, so the methodology page and the map can credit it. The gazetteer
+ * loader refuses such a source before it writes (scripts/gazetteer/plan.ts sourceProblems); this finds one that got in
+ * another way.
+ */
+export async function placeSourceProblems(
+  db: pg.Pool | pg.PoolClient | pg.Client,
+): Promise<string[]> {
+  const { rows } = await db
+    .query<{
+      name: string
+      places: number
+      polygons: number
+      license: boolean
+      attribution: boolean
+    }>(
+      `select s.name,
+              (select count(*)::int from public.places p where p.source_id = s.id) as places,
+              (select count(*)::int from public.coverage_areas c where c.source_id = s.id) as polygons,
+              coalesce(trim(s.license), '') <> '' as license, coalesce(trim(s.attribution), '') <> '' as attribution
+       from public.sources s
+       where (exists (select from public.places p where p.source_id = s.id)
+              or exists (select from public.coverage_areas c where c.source_id = s.id))
+         and (coalesce(trim(s.license), '') = '' or coalesce(trim(s.attribution), '') = '')
+       order by s.name`,
+    )
+    .catch((error: Error) => {
+      throw new Error(`Reading the database failed: ${error.message}`)
+    })
+  const uses = (r: (typeof rows)[number]) =>
+    [
+      r.places ? `${r.places} place${r.places === 1 ? "" : "s"}` : "",
+      r.polygons ? `${r.polygons} polygon${r.polygons === 1 ? "" : "s"}` : "",
+    ]
+      .filter(Boolean)
+      .join(", ")
+  return rows.map(
+    (r) =>
+      `source "${r.name}" (${uses(r)}) has no ${[!r.license && "licence", !r.attribution && "attribution"].filter(Boolean).join(" and no ")}`,
+  )
+}
+
 // Run as a script, not when a test imports the module.
 if (
   process.argv[1] &&
@@ -173,12 +220,13 @@ if (
   }
   const db = new pg.Client({ connectionString: url })
   await db.connect()
-  const [demo, osm, staging, publication, synthetic] = await Promise.all([
+  const [demo, osm, staging, publication, synthetic, credits] = await Promise.all([
     demoDataProblems(db),
     osmCreditProblems(db),
     stagingTestItems(db),
     testPublications(db),
     syntheticShops(db),
+    placeSourceProblems(db),
   ]).finally(() => db.end())
   const named = (flag: string) => {
     const at = process.argv.indexOf(flag)
@@ -190,6 +238,7 @@ if (
     console.log(`Staging test data, expected on this host: ${staging.length} items.`)
   // `--test-on <host>`: a named non-production database, where a country may be `test` (ADR-0012 §2).
   const failed = {
+    credits,
     ...guardFailures({ demo, osm, staging }, expected),
     ...publicationFailures(
       { publication, synthetic },
@@ -210,12 +259,16 @@ if (
     console.error(
       `Shops on synthetic data outside a local database or the host named with --test-on (ADR-0012 §2):\n- ${failed.synthetic.join("\n- ")}`,
     )
+  if (failed.credits.length)
+    console.error(
+      `A place or polygon source without its licence or attribution (ADR-0012 §3):\n- ${failed.credits.join("\n- ")}`,
+    )
   if (failed.osm.length)
     console.error(
       `OpenStreetMap data without its credit on the map and link previews (ticket 42):\n- ${failed.osm.join("\n- ")}`,
     )
   if (Object.values(failed).some((list) => list.length)) process.exit(1)
   console.log(
-    "No demo data, no misplaced staging test data, no misplaced test publication or synthetic shop, and no OpenStreetMap data shown without its credit.",
+    "No demo data, no misplaced staging test data, no misplaced test publication or synthetic shop, no place source without its licence and attribution, and no OpenStreetMap data shown without its credit.",
   )
 }

@@ -1,0 +1,4 @@
+2960317	Ville de Luxembourg	Ville de Luxembourg		49.61	6.13	A	ADM2	LU		LU	0304			0			Europe/Luxembourg	2026-11-29
+2960316	Luxembourg	Luxembourg	Letzebuerg,Luxemburg,Lëtzebuerg	49.61167	6.13	P	PPLC	LU		LU	0304			132780			Europe/Luxembourg	2026-11-29
+90000211	Esch-sur-Alzette	Esch-sur-Alzette		49.5	5.98	A	ADM2	LU		ES	0211			0			Europe/Luxembourg	2026-11-29
+90000212	Esch-sur-Alzette	Esch-sur-Alzette	Esch-Uelzecht	49.49583	5.98056	P	PPLA	LU		ES	0211			36625			Europe/Luxembourg	2026-11-29

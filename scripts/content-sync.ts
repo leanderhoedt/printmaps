@@ -267,6 +267,18 @@ function plan<Row extends { id: string; kind: Kind }>(what: string, stored: Row[
   return { problems, added, changed, unchanged: wanted.length - added.length - changed.length }
 }
 
+/**
+ * Every name search could confuse with a place, by group or term: labels and every alias, reviewed or not (one that
+ * reaches search later must not collide either). content:sync and the gazetteer loader (ticket 04) check the same set.
+ */
+export const taxonomyNames = ({
+  groups,
+  terms,
+}: Pick<ReturnType<typeof readTaxonomy>, "groups" | "terms">) => [
+  ...groups.map((g) => ["group", g.id, [g.label]] as const),
+  ...terms.map((t) => ["term", t.id, [t.label, ...t.aliases_nl, ...t.aliases_fr]] as const),
+]
+
 /** Brings taxonomy_groups and taxonomy_terms in line with the sources; writes only rows that differ. */
 export async function syncTaxonomy(
   db: pg.Pool | pg.Client,
@@ -274,11 +286,7 @@ export async function syncTaxonomy(
   options: { demo: boolean },
 ): Promise<SyncReport> {
   const { groups, terms, draftsActivated } = readTaxonomy(sources, options)
-  const named = [
-    ...groups.map((g) => ["group", g.id, [g.label]] as const),
-    // Every alias, reviewed or not: one that reaches search later must not collide either.
-    ...terms.map((t) => ["term", t.id, [t.label, ...t.aliases_nl, ...t.aliases_fr]] as const),
-  ]
+  const named = taxonomyNames({ groups, terms })
   const [storedGroups, storedTerms, places] = await Promise.all([
     db.query("select id, kind, label from public.taxonomy_groups"),
     db.query(`select id, kind, label, definition, aliases_nl, aliases_fr, reviewed_aliases, sort, active, group_id

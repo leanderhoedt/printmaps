@@ -1,0 +1,9 @@
+80000051	2960316	lb	Lëtzebuerg	1					
+80000052	2960316	fr	Luxembourg	1					
+80000053	2960316	de	Luxemburg	1					
+80000054	2960316	en	Luxembourg	1					
+80000055	2960316	nl	Luxemburg						
+80000056	90000212	lb	Esch-Uelzecht	1					
+80000057	90000212	fr	Esch-sur-Alzette	1					
+80000058	90000212	de	Esch an der Alzette						
+80000059	90000212	post	L-4001						

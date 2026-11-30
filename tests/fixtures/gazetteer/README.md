@@ -1,0 +1,20 @@
+# Gazetteer fixture extract (labelled, local only)
+
+Geo-expansion ticket 04. A small extract in the real formats of the gazetteer loader's sources, written by hand (never
+downloaded) for `tests/unit/gazetteer-plan.test.ts`, `tests/integration/gazetteer-loader.test.ts` and the demo in
+docs/GAZETTEER.md. `manifest.json` pins every file's sha256: change a file and its checksum together, or the loader
+refuses it. The files are outside Prettier (`.prettierignore`) so their bytes stay as pinned. Its sources are named
+"Fixture …", the loader refuses to load it anywhere but a local database, and `pnpm data:guard` reports its places.
+
+| Files | Format | What is real |
+|---|---|---|
+| `geonames/{BE,NL,LU}.txt` | GeoNames' `geoname` table (19 tab-separated columns) | Names, admin codes (NIS, CBS, canton), feature codes and the ids 2797656/2797657 (Gent), 2759793/2759794 (Amsterdam), 2745912 (Utrecht), 2791537 (Mechelen), 2790471 (Mons), 2799369 (Eupen), 2960316/2960317 (Luxembourg), 3337388 are GeoNames' own (geonames.org pages, 2026-11-30). Ids starting with 9 are invented (no such GeoNames id). Points and populations are approximate. |
+| `geonames/alternatenames/*.txt` | GeoNames' alternateNamesV2 (10 columns) | Exonyms and official names are public facts; ids are invented. |
+| `geonames/zip/*.txt` | GeoNames' postal codes (12 columns) | Codes are public facts. Which column holds the municipality's code is the manifest's assumption, to be confirmed by the first dry run on real files. `L-999` is a deliberately broken row (refused). |
+| `geonames/admin1CodesASCII.txt` | GeoNames' admin1 codes | Codes and names as on geonames.org; LU.ES's id is invented. |
+| `naturalearth/*.geojson` | Natural Earth admin-0 GeoJSON | Belgium is migration 0002's Natural Earth 1:10m polygon (5.1.2, rounded). The Netherlands, its Caribbean square and Luxembourg are rough hand-drawn outlines, not Natural Earth's. |
+| `landarea/be-statbel.csv`, `nl-cbs-86165NED.json`, `lu-act.csv` | Stand-ins: a CSV for Statbel and ACT (their real formats are not verified), CBS's OData answer (padded codes, hectares) | Areas are rounded public figures; Lontzen is left out on purpose (no land area). |
+
+Credit: names and codes in GeoNames' format follow GeoNames (geonames.org, CC BY 4.0); areas follow Statbel (CC BY
+4.0), CBS (CC BY 4.0) and ACT (CC0); Belgium's outline is made with Natural Earth (public domain). Written for tests
+only; never load it into a hosted database.

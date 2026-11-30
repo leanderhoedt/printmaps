@@ -1,0 +1,10 @@
+2759793	Gemeente Amsterdam	Gemeente Amsterdam		52.37403	4.88969	A	ADM2	NL		07	0363			0			Europe/Amsterdam	2026-11-29
+2759794	Amsterdam	Amsterdam	Amsterdam,Amsterdão	52.37403	4.88969	P	PPLC	NL		07	0363			741636			Europe/Amsterdam	2026-11-29
+90000344	Gemeente Utrecht	Gemeente Utrecht		52.09	5.12	A	ADM2	NL		09	0344			0			Europe/Amsterdam	2026-11-29
+2745912	Utrecht	Utrecht	Trecht	52.09083	5.12222	P	PPLA	NL		09	0344			290529			Europe/Amsterdam	2026-11-29
+90000373	Gemeente Bergen (NH)	Gemeente Bergen (NH)		52.67	4.7	A	ADM2	NL		07	0373			29941			Europe/Amsterdam	2026-11-29
+90000374	Bergen	Bergen		52.66917	4.70417	P	PPLA2	NL		07	0373			13060			Europe/Amsterdam	2026-11-29
+90000893	Gemeente Bergen (L)	Gemeente Bergen (L)		51.6	6.05	A	ADM2	NL		05	0893			13110			Europe/Amsterdam	2026-11-29
+90000894	Bergen	Bergen		51.60167	6.03333	P	PPLA2	NL		05	0893			3200			Europe/Amsterdam	2026-11-29
+90001900	Gemeente Súdwest-Fryslân	Gemeente Sudwest-Fryslan		52.98	5.53	A	ADM2	NL		02	1900			91960			Europe/Amsterdam	2026-11-29
+90001901	Sneek	Sneek	Snits	53.0325	5.65889	P	PPLA2	NL		02	1900			33855			Europe/Amsterdam	2026-11-29

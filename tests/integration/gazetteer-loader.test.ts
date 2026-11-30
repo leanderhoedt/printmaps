@@ -1,0 +1,299 @@
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import pg from "pg"
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
+
+import { rollbackLoad, runLoad, type Rollback } from "../../scripts/gazetteer/load"
+import { sha256, type Manifest } from "../../scripts/gazetteer/plan"
+import { testDb } from "../support/db"
+
+// Geo-expansion ticket 04 (ADR-0012 §3–§5, D-084 §5 "Loader requirements"): the gazetteer loader on the labelled
+// fixture extract (tests/fixtures/gazetteer), against the local database, as the least-privileged gazetteer_loader
+// role (migration 0052). Every test removes what it loaded (afterEach, as the migration owner).
+const db = testDb()
+const FIXTURE = "tests/fixtures/gazetteer"
+const fixture = JSON.parse(readFileSync(`${FIXTURE}/manifest.json`, "utf8")) as Manifest
+const COUNTRIES = ["BE", "NL", "LU"]
+const taxonomy = new Map<string, string>() // the real taxonomy has no fixture name; collisions: tests/unit
+let loader: pg.Client
+
+beforeAll(async () => {
+  if (!process.env.DATABASE_URL_LOADER) throw new Error("Set DATABASE_URL_LOADER (pnpm db:env).")
+  loader = new pg.Client({ connectionString: process.env.DATABASE_URL_LOADER })
+  await loader.connect()
+})
+afterEach(async () => {
+  await db.asAdmin("delete from public.shops where slug like 'tap-gz-%'")
+  await db.asAdmin(`delete from public.places where source_id in
+                      (select id from public.sources where acquisition_method = 'gazetteer loader')`)
+  await db.asAdmin(`delete from public.coverage_areas where source_id in
+                      (select id from public.sources where acquisition_method = 'gazetteer loader')`)
+  await db.asAdmin("delete from public.sources where acquisition_method = 'gazetteer loader'")
+})
+afterAll(async () => {
+  await loader.end()
+  await db.end()
+})
+
+const load = (
+  apply: boolean,
+  options: { manifest?: Manifest; dir?: string; countries?: string[] } = {},
+) =>
+  runLoad(loader, {
+    manifest: options.manifest ?? fixture,
+    dir: options.dir ?? FIXTURE,
+    countries: options.countries ?? COUNTRIES,
+    apply,
+    taxonomy,
+    now: new Date("2026-11-30T12:00:00Z"),
+  })
+
+/** Every row a load could touch, as text, so two states compare exactly. */
+const state = async () =>
+  (
+    await db.asAdmin<{ state: string }>(
+      `select (select coalesce(string_agg(p::text, '|' order by p.id), '') from public.places p) ||
+              (select coalesce(string_agg(c::text, '|' order by c.country), '') from public.coverage_areas c) ||
+              (select coalesce(string_agg(s::text, '|' order by s.id), '') from public.sources s) ||
+              (select coalesce(string_agg(n::text, '|' order by n.key, n.place_id), '') from public.place_names n)
+              as state`,
+    )
+  )[0]!.state
+
+/** A copy of the fixture extract whose `path` file `change` rewrites, with its checksum pinned again. */
+function changedExtract(path: string, change: (text: string) => string) {
+  const dir = mkdtempSync(join(tmpdir(), "gazetteer-"))
+  cpSync(FIXTURE, dir, { recursive: true })
+  const text = change(readFileSync(join(dir, path), "utf8"))
+  writeFileSync(join(dir, path), text)
+  const manifest = structuredClone(fixture)
+  for (const s of Object.values(manifest.sources))
+    for (const f of s.files) if (f.path === path) f.checksum = `sha256:${sha256(Buffer.from(text))}`
+  return { dir, manifest, done: () => rmSync(dir, { recursive: true }) }
+}
+
+describe("a dry run", () => {
+  it("writes nothing and reports each country: places, left out, border, postal codes, names, growth", async () => {
+    const before = await state()
+    const { report, rollback } = await load(false)
+    expect(await state()).toBe(before)
+    expect(rollback).toBeNull()
+    expect(report.mode).toBe("dry run")
+    expect(report.refused).toEqual([])
+    const be = report.countries.BE!
+    expect(be.polygon).toBe("kept") // migration 0002's Belgium stays as it is
+    expect(be.insert).toEqual([
+      "ghent-flemish-region-be (Ghent)", // the fixture gazetteer's `ghent` keeps its slug
+      "mechelen (Mechelen)",
+      "ixelles (Ixelles)",
+      "mons (Mons)",
+      "eupen (Eupen)",
+      "kelmis (Kelmis)",
+      "voeren (Voeren)",
+    ])
+    expect(be.plan.leftOut.map((l) => l.reason)).toEqual([
+      "no land area for code 63048 in landarea/be-statbel.csv",
+      "reference point 3.5 km outside BE's polygon (tolerance 2 km)", // Baarle-Hertog's enclave
+    ])
+    expect(be.border).toEqual({
+      inside: 6,
+      near: [{ ref: "90063040", name: "Kelmis", metres: 821 }],
+    })
+    expect(report.countries.NL!.polygon).toBe("inserted")
+    expect(report.countries.NL!.insert).toContain("bergen-limburg-nl (Bergen)")
+    expect(report.countries.LU!.plan.postalRefused).toEqual([
+      { code: "L-999", reason: "does not fit LU's rule" },
+    ])
+    expect(report.growth.place_names_estimate).toBe((18 + 9 + 6) * 208)
+  })
+
+  it("refuses a country without its countries row, before any write", async () => {
+    const manifest = structuredClone(fixture)
+    manifest.countries.DE = manifest.countries.LU!
+    const before = await state()
+    const { report } = await load(true, { manifest, countries: ["LU", "DE"] })
+    expect(report.refused).toEqual([
+      "DE: no countries row; its wave ticket creates it (closed) before a load",
+    ])
+    expect(await state()).toBe(before)
+  })
+})
+
+describe("before any write", () => {
+  it("fails closed for a source without attribution or with an unreviewed licence", async () => {
+    const manifest = structuredClone(fixture)
+    manifest.sources.cbs!.attribution = ""
+    manifest.sources.act!.license = "All rights reserved"
+    const before = await state()
+    await expect(load(true, { manifest })).rejects.toThrow(
+      'The sources are not approved for loading:\n- source "cbs": no attribution\n- source "act": licence "All rights reserved" is not a reviewed licence',
+    )
+    expect(await state()).toBe(before)
+  })
+
+  it("fails for a changed checksum, and applies only files whose checksums are pinned", async () => {
+    const manifest = structuredClone(fixture)
+    manifest.sources.geonames!.files[0]!.checksum = `sha256:${"0".repeat(64)}`
+    await expect(load(false, { manifest })).rejects.toThrow(/^Checksum changed: geonames\/BE\.txt/)
+    manifest.sources.geonames!.files[0]!.checksum = null
+    await expect(load(false, { manifest })).resolves.toBeDefined() // a dry run reports the checksum to pin
+    await expect(load(true, { manifest })).rejects.toThrow("Pin every file's checksum")
+  })
+
+  it("refuses any role but the loader's", async () => {
+    const admin = await db.pools.admin.connect()
+    try {
+      await expect(
+        runLoad(admin, {
+          manifest: fixture,
+          dir: FIXTURE,
+          countries: COUNTRIES,
+          apply: true,
+          taxonomy,
+        }),
+      ).rejects.toThrow("Connect as gazetteer_loader (DATABASE_URL_LOADER), not as postgres.")
+    } finally {
+      admin.release()
+    }
+  })
+})
+
+describe("apply", () => {
+  it("loads in one transaction, through the database's own checks, as the loader", async () => {
+    const { report, rollback } = await load(true)
+    expect(report.mode).toBe("applied")
+    const places = await db.asAdmin<Record<string, unknown>>(
+      `select p.slug, p.country, p.source_ref, p.name_en, p.name_nl, p.official_names, p.region, p.region_code,
+              p.province, p.postal_codes, p.population, p.land_area_km2, s.name as source
+       from public.places p join public.sources s on s.id = p.source_id
+       where s.acquisition_method = 'gazetteer loader' order by p.slug`,
+    )
+    expect(places).toHaveLength(14)
+    expect(places.find((p) => p.slug === "luxembourg")).toEqual({
+      slug: "luxembourg",
+      country: "LU",
+      source_ref: "2960317",
+      name_en: "Luxembourg",
+      name_nl: null,
+      official_names: { lb: "Lëtzebuerg" },
+      region: "Luxembourg",
+      region_code: "LU",
+      province: null,
+      postal_codes: ["1009", "1010"],
+      population: 132780,
+      land_area_km2: 51.46,
+      source: "Fixture GeoNames extract (labelled, local only)",
+    })
+    // The search reads the new places by index: their names, aliases and official names are in place_names.
+    const [hit] = await db.asPublic<{ slug: string }>(
+      "select slug from public.lookup_places(array['Fourons']) where match = 'name'",
+    )
+    expect(hit?.slug).toBe("voeren")
+    expect(rollback?.coverage.sort()).toEqual(["LU", "NL"])
+  })
+
+  it("a row the database refuses fails the whole load and commits nothing", async () => {
+    // A NUL inside a name (a damaged file): only Postgres catches it, after the sources rows and NL's polygon.
+    const broken = changedExtract("geonames/alternatenames/NL.txt", (text) =>
+      text.replace("\ten\tUtrecht\t", "\ten\tUtr\u0000echt\t"),
+    )
+    try {
+      const before = await state()
+      await expect(load(true, broken)).rejects.toThrow(/unsupported Unicode escape sequence/)
+      expect(await state()).toBe(before) // no sources row, no polygon, no place
+    } finally {
+      broken.done()
+    }
+  })
+
+  it("a second identical load changes nothing", async () => {
+    await load(true)
+    const after = await state()
+    const { report, rollback } = await load(true)
+    expect(await state()).toBe(after)
+    expect(report.sources.every((s) => s.row === "reused")).toBe(true)
+    for (const c of Object.values(report.countries)) {
+      expect(c.insert).toEqual([])
+      expect(c.update).toEqual([])
+    }
+    expect(report.countries.BE!.unchanged).toBe(7)
+    expect(rollback).toEqual({ ...rollback, sources: [], coverage: [], inserted: [], updated: [] })
+  })
+
+  it("a renamed place keeps its slug, its URL and its shops", async () => {
+    await load(true)
+    await db.asAdmin(
+      `insert into public.shops (slug, name, place_id, location_precision, is_demo)
+       select 'tap-gz-mechelen', 'Demo Mechelen print', id, 'city', true from public.places where slug = 'mechelen'`,
+    )
+    const renamed = changedExtract("geonames/alternatenames/BE.txt", (text) =>
+      text.replace("\ten\tMechelen\t", "\ten\tMechelen-on-Dyle\t"),
+    )
+    try {
+      const { report } = await load(true, renamed)
+      expect(report.countries.BE!.update).toEqual(["mechelen (Mechelen-on-Dyle)"])
+      const [place] = await db.asAdmin<{ slug: string; name_en: string; shops: number }>(
+        `select p.slug, p.name_en, (select count(*) from public.shops s where s.place_id = p.id) as shops
+         from public.places p where p.source_ref = '90012025'`,
+      )
+      expect(place).toEqual({ slug: "mechelen", name_en: "Mechelen-on-Dyle", shops: 1 })
+    } finally {
+      renamed.done()
+    }
+  })
+
+  it("never deletes or reassigns a place a shop references", async () => {
+    const first = (await load(true)).rollback!
+    await db.asAdmin(
+      `insert into public.shops (slug, name, place_id, location_precision, is_demo)
+       select 'tap-gz-mons', 'Demo Mons print', id, 'city', true from public.places where slug = 'mons'`,
+    )
+    // An extract without Mons: the place stays, listed as not in the extract.
+    const without = changedExtract("geonames/BE.txt", (text) =>
+      text
+        .split("\n")
+        .filter((line) => !line.includes("\t53053\t"))
+        .join("\n"),
+    )
+    try {
+      const { report } = await load(true, without)
+      expect(report.countries.BE!.notInExtract).toEqual(["mons (Mons)"])
+      expect(
+        await db.asAdmin("select slug, country from public.places where slug = 'mons'"),
+      ).toEqual([{ slug: "mons", country: "BE" }])
+      // Rolling back the load that inserted Mons is refused while a shop uses it, and changes nothing.
+      const before = await state()
+      await expect(rollbackLoad(loader, first)).rejects.toThrow(
+        "A place this load inserted is referenced now (a shop or nomination uses it): nothing was rolled back.",
+      )
+      expect(await state()).toBe(before)
+    } finally {
+      without.done()
+    }
+  })
+})
+
+describe("rollback", () => {
+  it("restores the state before each load, newest first", async () => {
+    const empty = await state()
+    const first = (await load(true)).rollback!
+    const afterFirst = await state()
+    const renamed = changedExtract("geonames/alternatenames/BE.txt", (text) =>
+      text.replace("\tfr\tMalines\t", "\tfr\tMalines-sur-Dyle\t"),
+    )
+    let second: Rollback
+    try {
+      second = (await load(true, renamed)).rollback!
+    } finally {
+      renamed.done()
+    }
+    expect(second.updated.map((u) => u.after.slug)).toEqual(["mechelen"])
+    // The first load's rows changed since, so its rollback waits for the second's.
+    await expect(rollbackLoad(loader, first)).rejects.toThrow("changed after this load (mechelen)")
+    await rollbackLoad(loader, second)
+    expect(await state()).toBe(afterFirst)
+    await rollbackLoad(loader, first)
+    expect(await state()).toBe(empty)
+  })
+})

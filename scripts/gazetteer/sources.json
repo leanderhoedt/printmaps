@@ -1,0 +1,259 @@
+{
+  "fixture": false,
+  "sources": {
+    "geonames": {
+      "name": "GeoNames",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "GeoNames (geonames.org), CC BY 4.0; places, names and postal codes selected and combined by Print Shop Atlas",
+      "originUrl": "https://www.geonames.org/",
+      "version": "daily export (the reviewed dry run that pins the checksums records its date)",
+      "files": [
+        {
+          "path": "geonames/BE.txt",
+          "url": "https://download.geonames.org/export/dump/BE.zip",
+          "member": "BE.txt",
+          "checksum": null
+        },
+        {
+          "path": "geonames/alternatenames/BE.txt",
+          "url": "https://download.geonames.org/export/dump/alternatenames/BE.zip",
+          "member": "BE.txt",
+          "checksum": null
+        },
+        {
+          "path": "geonames/zip/BE.txt",
+          "url": "https://download.geonames.org/export/zip/BE.zip",
+          "member": "BE.txt",
+          "checksum": null
+        },
+        {
+          "path": "geonames/NL.txt",
+          "url": "https://download.geonames.org/export/dump/NL.zip",
+          "member": "NL.txt",
+          "checksum": null
+        },
+        {
+          "path": "geonames/alternatenames/NL.txt",
+          "url": "https://download.geonames.org/export/dump/alternatenames/NL.zip",
+          "member": "NL.txt",
+          "checksum": null
+        },
+        {
+          "path": "geonames/zip/NL.txt",
+          "url": "https://download.geonames.org/export/zip/NL.zip",
+          "member": "NL.txt",
+          "checksum": null
+        },
+        {
+          "path": "geonames/LU.txt",
+          "url": "https://download.geonames.org/export/dump/LU.zip",
+          "member": "LU.txt",
+          "checksum": null
+        },
+        {
+          "path": "geonames/alternatenames/LU.txt",
+          "url": "https://download.geonames.org/export/dump/alternatenames/LU.zip",
+          "member": "LU.txt",
+          "checksum": null
+        },
+        {
+          "path": "geonames/zip/LU.txt",
+          "url": "https://download.geonames.org/export/zip/LU.zip",
+          "member": "LU.txt",
+          "checksum": null
+        },
+        {
+          "path": "geonames/admin1CodesASCII.txt",
+          "url": "https://download.geonames.org/export/dump/admin1CodesASCII.txt",
+          "checksum": null
+        }
+      ]
+    },
+    "naturalEarth": {
+      "name": "Natural Earth Admin 0 1:10m",
+      "license": "Public domain",
+      "licenseUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
+      "attribution": "Made with Natural Earth",
+      "originUrl": "https://www.naturalearthdata.com/",
+      "version": "5.1.2",
+      "files": [
+        {
+          "path": "naturalearth/ne_10m_admin_0_countries.geojson",
+          "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/f1890d9f152c896d250a77557a5751a93d494776/geojson/ne_10m_admin_0_countries.geojson",
+          "checksum": "git-blob-sha1:5ebc66e25fc1af01edaebe9375c546655e04cf1e"
+        },
+        {
+          "path": "naturalearth/ne_10m_admin_0_map_units.geojson",
+          "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/f1890d9f152c896d250a77557a5751a93d494776/geojson/ne_10m_admin_0_map_units.geojson",
+          "checksum": "git-blob-sha1:003025bf947f0c083318dfdb86a69b8dd0678947"
+        }
+      ]
+    },
+    "statbel": {
+      "name": "Statbel, land cover according to the Land Register by municipality",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://statbel.fgov.be/en/cc-40",
+      "attribution": "Source: Statbel (Directorate-general Statistics - Statistics Belgium), CC BY 4.0; municipality areas selected",
+      "originUrl": "https://statbel.fgov.be/en/open-data/land-cover-according-land-register",
+      "version": "1983-2026 release (reference date of the latest year read)",
+      "files": [
+        {
+          "path": "statbel/TF_EAE_LAND_OCCUPTN.sqlite",
+          "url": "https://statbel.fgov.be/sites/default/files/files/opendata/Bodembezetting%20volgens%20het%20Kadasterregister/TF_EAE_LAND_OCCUPTN_sqlite.zip",
+          "member": "*.sqlite",
+          "checksum": null
+        }
+      ]
+    },
+    "cbs": {
+      "name": "CBS, Kerncijfers wijken en buurten 2025 (86165NED)",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "attribution": "Source: CBS (Statistics Netherlands), CC BY 4.0; municipal land areas selected",
+      "originUrl": "https://www.cbs.nl/nl-nl/cijfers/detail/86165ned",
+      "version": "86165NED, updated 2026-10-15",
+      "files": [
+        {
+          "path": "cbs/86165NED-land.json",
+          "url": "https://opendata.cbs.nl/ODataApi/OData/86165NED/TypedDataSet?%24filter=startswith(Codering_3%2C%27GM%27)&%24select=Codering_3%2COppervlakteLand_116",
+          "checksum": null
+        }
+      ]
+    },
+    "act": {
+      "name": "ACT, Limites administratives du Grand-Duché de Luxembourg (communes)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "Source: Administration du cadastre et de la topographie (ACT), data.public.lu, CC0",
+      "originUrl": "https://data.public.lu/fr/datasets/limites-administratives-du-grand-duche-de-luxembourg/",
+      "version": "commune list 2023 (resource of 2024-07-09)",
+      "files": [
+        {
+          "path": "act/commune-canton-district-circonscription-arrondissements.csv",
+          "url": "https://download.data.public.lu/resources/limites-administratives-du-grand-duche-de-luxembourg/20240709-164127/commune-canton-district-circonscription-arrondissements.csv",
+          "checksum": null
+        }
+      ]
+    }
+  },
+  "countries": {
+    "BE": {
+      "level": "ADM4",
+      "places": "geonames/BE.txt",
+      "alternateNames": "geonames/alternatenames/BE.txt",
+      "admin1": "geonames/admin1CodesASCII.txt",
+      "regions": {
+        "BRU": "Brussels-Capital Region",
+        "VLG": "Flemish Region",
+        "WAL": "Walloon Region"
+      },
+      "provinces": {
+        "VAN": "Antwerp",
+        "VBR": "Flemish Brabant",
+        "VLI": "Limburg",
+        "VOV": "East Flanders",
+        "VWV": "West Flanders",
+        "WBR": "Walloon Brabant",
+        "WHT": "Hainaut",
+        "WLG": "Liège",
+        "WLX": "Luxembourg",
+        "WNA": "Namur"
+      },
+      "languages": {
+        "default": [],
+        "byRegion": {
+          "VLG": ["nl"],
+          "WAL": ["fr"],
+          "BRU": ["fr", "nl"]
+        },
+        "byCode": {
+          "63001": ["de"],
+          "63012": ["de"],
+          "63013": ["de"],
+          "63023": ["de"],
+          "63040": ["de"],
+          "63048": ["de"],
+          "63061": ["de"],
+          "63067": ["de"],
+          "63087": ["de"]
+        }
+      },
+      "boundary": {
+        "file": "naturalearth/ne_10m_admin_0_countries.geojson",
+        "field": "ADM0_A3",
+        "value": "BEL"
+      },
+      "postal": {
+        "file": "geonames/zip/BE.txt",
+        "column": "admin3"
+      },
+      "landArea": {
+        "file": "statbel/TF_EAE_LAND_OCCUPTN.sqlite",
+        "format": "sqlite",
+        "query": "select CD_REFNIS as code, MS_TOT_SUR as area from TF_EAE_LAND_OCCUPTN where CD_YEAR = (select max(CD_YEAR) from TF_EAE_LAND_OCCUPTN)",
+        "code": "code",
+        "area": "area",
+        "unit": "km2"
+      }
+    },
+    "NL": {
+      "level": "ADM2",
+      "places": "geonames/NL.txt",
+      "alternateNames": "geonames/alternatenames/NL.txt",
+      "admin1": "geonames/admin1CodesASCII.txt",
+      "languages": {
+        "default": ["nl"],
+        "byRegion": {
+          "02": ["nl", "fy"]
+        }
+      },
+      "stripPrefixes": ["Gemeente "],
+      "boundary": {
+        "file": "naturalearth/ne_10m_admin_0_map_units.geojson",
+        "field": "GU_A3",
+        "value": "NLD"
+      },
+      "postal": {
+        "file": "geonames/zip/NL.txt",
+        "column": "admin2"
+      },
+      "landArea": {
+        "file": "cbs/86165NED-land.json",
+        "format": "json",
+        "code": "Codering_3",
+        "area": "OppervlakteLand_116",
+        "unit": "ha",
+        "prefix": "GM"
+      }
+    },
+    "LU": {
+      "level": "ADM2",
+      "places": "geonames/LU.txt",
+      "alternateNames": "geonames/alternatenames/LU.txt",
+      "admin1": "geonames/admin1CodesASCII.txt",
+      "languages": {
+        "default": ["fr", "de", "lb"]
+      },
+      "stripPrefixes": ["Ville de ", "Commune de "],
+      "boundary": {
+        "file": "naturalearth/ne_10m_admin_0_countries.geojson",
+        "field": "ADM0_A3",
+        "value": "LUX"
+      },
+      "postal": {
+        "file": "geonames/zip/LU.txt",
+        "column": "admin2",
+        "strip": "L-"
+      },
+      "landArea": {
+        "file": "act/commune-canton-district-circonscription-arrondissements.csv",
+        "format": "csv",
+        "delimiter": ",",
+        "code": "LAU2",
+        "area": "SURFACE",
+        "unit": "km2"
+      }
+    }
+  }
+}

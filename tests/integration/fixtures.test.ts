@@ -2,7 +2,12 @@ import { execFileSync } from "node:child_process"
 import { afterAll, describe, expect, it } from "vitest"
 
 import { isLocal } from "../../lib/demo-mode"
-import { demoDataProblems, guardMode, osmCreditProblems } from "../../scripts/data-guard"
+import {
+  demoDataProblems,
+  guardMode,
+  osmCreditProblems,
+  placeSourceProblems,
+} from "../../scripts/data-guard"
 import { testDb } from "../support/db"
 
 // Ticket 06 (TEST-SEAMS §2, FR-049, FR-050): the labelled fixture set D01–D22 loads deterministically; public reads see
@@ -140,6 +145,36 @@ describe("demo fixtures D01–D22", () => {
       expect(await osmCreditProblems(client)).toEqual([
         'place "antwerp" comes from an OpenStreetMap source',
         'published shop "demo-print-house-01" comes from an OpenStreetMap source',
+      ])
+    } finally {
+      await client.query("rollback")
+      client.release()
+    }
+  })
+
+  // Geo-expansion ticket 04 (ADR-0012 §3, D-084 §3): the guard fails for a place or polygon source without a licence
+  // or an attribution, so no gazetteer row is shown without the credit its licence asks for.
+  it("report a place or polygon source without a licence or attribution", async () => {
+    expect(await placeSourceProblems(db.pools.admin)).toEqual([]) // every source the fixtures use has both
+    const client = await db.pools.admin.connect()
+    try {
+      await client.query("begin")
+      const { rows } = await client.query<{ id: string; name: string }>(
+        `insert into public.sources (source_type, name, license, attribution)
+         values ('other', 'Tap gazetteer without attribution', 'CC BY 4.0', null),
+                ('other', 'Tap boundary without licence', ' ', 'Tap credit')
+         returning id, name`,
+      )
+      const id = (name: string) => rows.find((r) => r.name === name)!.id
+      await client.query("update public.places set source_id = $1 where slug = 'antwerp'", [
+        id("Tap gazetteer without attribution"),
+      ])
+      await client.query("update public.coverage_areas set source_id = $1 where country = 'BE'", [
+        id("Tap boundary without licence"),
+      ])
+      expect(await placeSourceProblems(client)).toEqual([
+        'source "Tap boundary without licence" (1 polygon) has no licence',
+        'source "Tap gazetteer without attribution" (1 place) has no attribution',
       ])
     } finally {
       await client.query("rollback")
