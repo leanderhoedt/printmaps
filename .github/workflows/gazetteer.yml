@@ -57,8 +57,15 @@ jobs:
           pnpm --silent gazetteer files $COUNTRIES > "$RUNNER_TEMP/files.tsv"
           while IFS=$'\t' read -r url path member; do
             mkdir -p "$RUNNER_TEMP/sources/$(dirname "$path")"
+            echo "Downloading $url"
             if [ -n "$member" ]; then
               curl -sSfL --retry 3 -o "$RUNNER_TEMP/download.zip" "$url"
+              # A server can answer a data centre with an HTML page instead of the file: name it, show its start.
+              if ! unzip -tq "$RUNNER_TEMP/download.zip" > /dev/null 2>&1; then
+                echo "::error::Not a ZIP from $url ($(file -b "$RUNNER_TEMP/download.zip" | cut -c1-100))"
+                head -c 400 "$RUNNER_TEMP/download.zip" | tr -cd '[:print:]\n' | head -n 8
+                exit 1
+              fi
               unzip -p "$RUNNER_TEMP/download.zip" "$member" > "$RUNNER_TEMP/sources/$path"
             else
               curl -sSfL --retry 3 -o "$RUNNER_TEMP/sources/$path" "$url"
