@@ -49,7 +49,7 @@
           "path": "geonames/LU.txt",
           "url": "https://download.geonames.org/export/dump/LU.zip",
           "member": "LU.txt",
-          "checksum": "sha256:dfe04a239ece9b9e2eb489b8d182beb479120e940e47ce1d6268328a4640d4d7"
+          "checksum": "sha256:34cb4599a99043d595fff7bed8a364838252e3b907f2aec408f3f5fa66da5a76"
         },
         {
           "path": "geonames/alternatenames/LU.txt",
@@ -61,7 +61,7 @@
           "path": "geonames/zip/LU.txt",
           "url": "https://download.geonames.org/export/zip/LU.zip",
           "member": "LU.txt",
-          "checksum": "sha256:86a2db83af0e0a0267bcfe369c8596079e72b46e2e14d421b2b38bc2b19befc8"
+          "checksum": "sha256:e00129f5ad202ab1f2a6deaa6bbc85d06ba757383c8154ea2328f73d113cf90e"
         },
         {
           "path": "geonames/admin1CodesASCII.txt",
@@ -116,7 +116,7 @@
         {
           "path": "landarea/nl-cbs-86165NED.json",
           "url": "https://opendata.cbs.nl/ODataApi/OData/86165NED/TypedDataSet",
-          "checksum": "sha256:8f9aa4e1a43124dcca474380bfb431fde2e57abac98a8d037f1960c9da53a519"
+          "checksum": "sha256:3c888ed9b8c91bb3a788e0dfdc81b2c8b7f0e4a628ad2944756617917db4a764"
         }
       ]
     },
@@ -131,7 +131,7 @@
         {
           "path": "landarea/lu-act.csv",
           "url": "https://data.public.lu/fr/datasets/limites-administratives-du-grand-duche-de-luxembourg/",
-          "checksum": "sha256:7f97aa299f5b1398fb81f09fea6f016a72c7d1b90e851b3b71cb22c6f7d25e33"
+          "checksum": "sha256:b72bc59a2c98027f054eda0a360e5b564ceab7a8efcadc135787adcf4c5f31bb"
         }
       ]
     }
@@ -257,7 +257,7 @@
       "landArea": {
         "file": "landarea/nl-cbs-86165NED.json",
         "format": "json",
-        "code": "Codering_3",
+        "code": "WijkenEnBuurten",
         "area": "OppervlakteLand_116",
         "unit": "ha",
         "prefix": "GM"
@@ -293,9 +293,9 @@
         "file": "landarea/lu-act.csv",
         "format": "csv",
         "delimiter": ",",
-        "code": "LAU2",
-        "area": "SURFACE_KM2",
-        "unit": "km2"
+        "code": "CODE_LAU2",
+        "area": "SURFACE_GEOMETRIQUE_COMMUNE_[m2]",
+        "unit": "m2"
       }
     }
   }

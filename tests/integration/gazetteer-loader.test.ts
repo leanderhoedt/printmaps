@@ -196,7 +196,7 @@ describe("apply", () => {
       province: null,
       postal_codes: ["1009", "1010"],
       population: 132780,
-      land_area_km2: 51.46,
+      land_area_km2: 51.737, // ACT: 51,736,603 m²
       source: "Fixture GeoNames extract (labelled, local only)",
     })
     // The search reads the new places by index: their names, aliases and official names are in place_names.

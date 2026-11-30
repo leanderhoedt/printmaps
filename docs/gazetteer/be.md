@@ -1,9 +1,11 @@
 # Belgium (BE): gazetteer sources
 
-Geo-expansion ticket 04 (ADR-0012 §3, D-084 §3), Wave 1. **State (2026-11-30): not loaded anywhere.** The loader and
-its fixture extract are tested locally; the first dry run on real sources runs on GitHub once
-`.github/workflows/gazetteer.yml` is on `main`. Checked facts carry their source and date; anything unverified says
-so. Manifest: `scripts/gazetteer/sources.json`, country `BE`.
+Geo-expansion ticket 04 (ADR-0012 §3, D-084 §3), Wave 1. **State (2026-11-30): not loaded anywhere.** The first GitHub
+dry run (run 46433707392, BE NL LU) fetched GeoNames and Natural Earth, but Statbel's
+`TF_EAE_LAND_OCCUPTN_sqlite.zip` answers GitHub's runner with an HTML bot-protection page (a normal client gets the ZIP):
+**Belgium's land-area source is not reachable from GitHub's network.** Until a source is chosen (below, "Land-area
+source: options"), every Belgian place would be left out for want of a land area. Checked facts carry their source and
+date; anything unverified says so. Manifest: `scripts/gazetteer/sources.json`, country `BE`.
 
 | Item | Belgium |
 |---|---|
@@ -20,3 +22,24 @@ so. Manifest: `scripts/gazetteer/sources.json`, country `BE`.
 | **Land-area provenance** | Statbel's total municipal area, joined by NIS code. **Unverified:** the SQLite file's table and columns, and whether a municipality has one row (the table is by cadastral type and year). The manifest's query is a guess; a dry run whose query fails refuses Belgium and names the file's tables and columns, and a code listed twice refuses it too. Alternatives if the SQLite file does not fit: Statbel's population density table (XLSX, 1 January 2026), Eurostat's LAU file (XLSX; "total area … if available"). Both need an XLSX reader the loader does not have. |
 | **Known limitations** | Natural Earth 1:10m omits the Baarle-Hertog enclaves and generalises the border (Kelmis' seat 821 m outside, within the tolerance, listed for review). A seat's point is a town centre, not a centroid. GeoNames' daily files change, so a dry run's pins hold for one export. |
 | **Required attribution** | GeoNames (link, CC BY 4.0, changed: selected, mapped and combined); "Source: Statbel" with the CC BY 4.0 link and the change (areas selected); Natural Earth credited anyway. Carried in `sources.attribution`; the methodology page's wording needs the owner (ticket 05) before the first production load. |
+
+## Land-area source: options (2026-11-30, for the owner)
+
+Statbel's file host refuses data-centre clients, so the workflow cannot fetch it. Checked:
+
+| Candidate | Reachable from GitHub? | Licence (read 2026-11-30) | Fit |
+|---|---|---|---|
+| Statbel, the same SQLite file | No (bot protection on `statbel.fgov.be/sites/default/files`, run 46433707392) | CC BY 4.0 ([statbel.fgov.be/en/cc-40](https://statbel.fgov.be/en/cc-40)) | The intended source; its table and columns are still unverified |
+| Statbel BE.STAT (`bestat.statbel.fgov.be/bestat/api/views/<id>/result/…`) | Unknown; only PDF results were found, no CSV or JSON endpoint confirmed | CC BY 4.0 (Statbel) | Same publisher; needs a view of area per municipality and a machine format, neither confirmed |
+| Eurostat LAU lists (XLSX, "total population and total area" per LAU "if available", [page](https://ec.europa.eu/eurostat/web/nuts/local-administrative-units)) | Likely (ec.europa.eu) | Eurostat copyright notice: reuse, commercial included, with acknowledgement (CC BY 4.0, Decision 2011/833/EU), third-party material excepted ([notice](https://ec.europa.eu/eurostat/en/help/copyright-notice)); the LAU page's own "non-commercial … if all sources are properly mentioned" sentence appears to concern the historical population collection (to confirm) | XLSX only: the loader would need an XLSX reader; Belgian areas there come from Statbel |
+| Eurostat GISCO LAU (`AREA_KM2`, [page](https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units/local-administrative-units)) | Likely | **Not usable as is:** "the data will not be used for commercial purposes", and "© EuroGeographics for the administrative boundaries" must be shown; commercial use needs a EuroGeographics licence ([download rules](https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units)) | Atlas by PREPTA is a commercial context: rejected |
+| NGI-IGN AdminVector (boundaries) | Unknown (geo.be) | **Conflicting:** one catalogue lists CC BY 4.0, another "Commercial use of the data under any form is strictly forbidden" ([transportdata.be](https://transportdata.be/dataset/a6d3411e-6bdc-496e-84d3-915b0eb8ff95)) | Boundaries only: an area computed from polygons, not a published figure (a methodology change) |
+| FPS Finance (cadastre) open data | Root page answers 403 to a plain client | Custom FPS Finance licence based on Creative Commons (not a standard one) | Parcels, not municipal totals |
+
+**Proposal (smallest compliant change, not built):** the owner downloads Statbel's `TF_EAE_LAND_OCCUPTN_sqlite.zip` once
+on an ordinary connection; the operator extracts one row per municipality (REFNIS code, total area in km², reference
+year) into a small CSV (about 565 rows, about 15 KB), committed in a reviewed lane with the source URL, retrieval date,
+the file's sha256 and the credit "Source: Statbel, CC BY 4.0; changed: municipal totals extracted". The manifest's
+Statbel entry then points at that file at a fixed commit and pins its checksum. CC BY 4.0 allows the redistribution
+with that credit. The same download settles the SQLite schema (the manifest's query is a guess). Waiting for the go.
+

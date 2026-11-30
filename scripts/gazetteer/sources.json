@@ -116,7 +116,7 @@
       "files": [
         {
           "path": "cbs/86165NED-land.json",
-          "url": "https://opendata.cbs.nl/ODataApi/OData/86165NED/TypedDataSet?%24filter=startswith(Codering_3%2C%27GM%27)&%24select=Codering_3%2COppervlakteLand_116",
+          "url": "https://opendata.cbs.nl/ODataApi/OData/86165NED/TypedDataSet?%24filter=startswith(WijkenEnBuurten%2C%27GM%27)&%24select=WijkenEnBuurten%2COppervlakteLand_116",
           "checksum": null
         }
       ]
@@ -127,12 +127,12 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "attribution": "Source: Administration du cadastre et de la topographie (ACT), data.public.lu, CC0",
       "originUrl": "https://data.public.lu/fr/datasets/limites-administratives-du-grand-duche-de-luxembourg/",
-      "version": "commune list 2023 (resource of 2024-07-09)",
+      "version": "commune list 2023 (resource 20240709-164127, 6,266 bytes)",
       "files": [
         {
           "path": "act/commune-canton-district-circonscription-arrondissements.csv",
           "url": "https://download.data.public.lu/resources/limites-administratives-du-grand-duche-de-luxembourg/20240709-164127/commune-canton-district-circonscription-arrondissements.csv",
-          "checksum": null
+          "checksum": "sha256:382df434bb103d72cde9ad227d4bcbd0518f4d8fddcdf7249a94b291897a52e0"
         }
       ]
     }
@@ -221,7 +221,7 @@
       "landArea": {
         "file": "cbs/86165NED-land.json",
         "format": "json",
-        "code": "Codering_3",
+        "code": "WijkenEnBuurten",
         "area": "OppervlakteLand_116",
         "unit": "ha",
         "prefix": "GM"
@@ -250,9 +250,9 @@
         "file": "act/commune-canton-district-circonscription-arrondissements.csv",
         "format": "csv",
         "delimiter": ",",
-        "code": "LAU2",
-        "area": "SURFACE",
-        "unit": "km2"
+        "code": "CODE_LAU2",
+        "area": "SURFACE_GEOMETRIQUE_COMMUNE_[m2]",
+        "unit": "m2"
       }
     }
   }

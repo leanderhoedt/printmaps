@@ -1,4 +1,4 @@
 LU	L-1009	Luxembourg	Luxembourg	LU	Luxembourg	0304			49.6117	6.13	4
 LU	L-1010	Luxembourg	Luxembourg	LU	Luxembourg	0304			49.6117	6.13	4
-LU	L-4002	Esch-sur-Alzette	Esch-sur-Alzette	ES	Esch-sur-Alzette	0211			49.4958	5.9806	4
-LU	L-999	Esch-sur-Alzette	Esch-sur-Alzette	ES	Esch-sur-Alzette	0211			49.4958	5.9806	1
+LU	L-4002	Esch-sur-Alzette	Esch-sur-Alzette	ES	Esch-sur-Alzette	0204			49.4958	5.9806	4
+LU	L-999	Esch-sur-Alzette	Esch-sur-Alzette	ES	Esch-sur-Alzette	0204			49.4958	5.9806	1

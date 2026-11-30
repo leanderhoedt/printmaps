@@ -13,7 +13,9 @@ refuses it. The files are outside Prettier (`.prettierignore`) so their bytes st
 | `geonames/zip/*.txt` | GeoNames' postal codes (12 columns) | Codes are public facts. Which column holds the municipality's code is the manifest's assumption, to be confirmed by the first dry run on real files. `L-999` is a deliberately broken row (refused). |
 | `geonames/admin1CodesASCII.txt` | GeoNames' admin1 codes | Codes and names as on geonames.org; LU.ES's id is invented. |
 | `naturalearth/*.geojson` | Natural Earth admin-0 GeoJSON | Belgium is migration 0002's Natural Earth 1:10m polygon (5.1.2, rounded). The Netherlands, its Caribbean square and Luxembourg are rough hand-drawn outlines, not Natural Earth's. |
-| `landarea/be-statbel.csv`, `nl-cbs-86165NED.json`, `lu-act.csv` | Stand-ins: a CSV for Statbel and ACT (their real formats are not verified), CBS's OData answer (padded codes, hectares) | Areas are rounded public figures; Lontzen is left out on purpose (no land area). |
+| `landarea/be-statbel.csv` | A stand-in CSV for Statbel (its real file is not verified) | Areas are rounded public figures; Lontzen is left out on purpose (no land area). |
+| `landarea/nl-cbs-86165NED.json` | CBS's OData answer as verified 2026-11-30 (`WijkenEnBuurten` key padded with spaces, hectares) | Areas are rounded public figures, not CBS's current ones. |
+| `landarea/lu-act.csv` | ACT's commune list as verified 2026-11-30 (byte-order mark, CRLF, m²) | Luxembourg's and Esch-sur-Alzette's real rows. Esch's code is its real LAU2 code, 0204, in `geonames/LU.txt` too. |
 
 Credit: names and codes in GeoNames' format follow GeoNames (geonames.org, CC BY 4.0); areas follow Statbel (CC BY
 4.0), CBS (CC BY 4.0) and ACT (CC0); Belgium's outline is made with Natural Earth (public domain). Written for tests
