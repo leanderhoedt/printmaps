@@ -20,3 +20,12 @@ describe("redact", () => {
     ).toBe("pg_prove -U postgres")
   })
 })
+
+describe("redact with a malformed escape in the password", () => {
+  it("still hides the raw password when decoding it fails", () => {
+    const url = "postgres://u:Ab%zz9xQ7mK2pL5@db.example.test/atlas"
+    expect(redact("auth failed for Ab%zz9xQ7mK2pL5", url, "DATABASE_URL_LOADER")).toBe(
+      "auth failed for <password>",
+    )
+  })
+})

@@ -9,7 +9,7 @@ grant gazetteer_loader to current_user;
 create extension if not exists pgtap with schema extensions;
 set search_path = extensions, public;
 grant execute on all functions in schema extensions to gazetteer_loader;
-select plan(21);
+select plan(24);
 
 select ok(not has_table_privilege('gazetteer_loader', 'public.place_names', 'SELECT,INSERT,UPDATE,DELETE'),
   'the loader has no right on place_names (its triggers run as place_indexer)');
@@ -31,6 +31,27 @@ select is_empty($$
   select c.relname from pg_class c where c.relowner = 'gazetteer_loader'::regrole
   union all select p.proname from pg_proc p where p.proowner = 'gazetteer_loader'::regrole $$,
   'the loader owns nothing, so it holds no owner privilege');
+
+-- The two `for all` policies check new rows as they filter old ones: the loader's mark, inline.
+select is_empty($$
+  select policyname from pg_policies
+  where policyname in ('loader keeps its own sources', 'loader writes places of its own sources')
+    and (with_check is distinct from qual or with_check not like '%acquisition_method = ''gazetteer loader''::text%') $$,
+  'the loader''s two for-all policies check new rows by the same inline mark as they read old ones');
+select is((select count(*) from pg_policies
+           where policyname in ('loader keeps its own sources', 'loader writes places of its own sources')),
+  2::bigint, 'both for-all policies exist');
+-- An import's security definer functions run as catalogue_importer: the mark trigger refuses that writer too.
+grant catalogue_importer to current_user;
+grant usage on schema extensions to catalogue_importer; -- pgTAP's functions, rolled back with everything else
+grant execute on all functions in schema extensions to catalogue_importer;
+set local role catalogue_importer;
+select throws_ok($$
+  insert into public.sources (source_type, name, license, attribution, acquisition_method)
+  values ('other', 'Tap import', 'CC BY 4.0', 'Tap', 'gazetteer loader') $$,
+  '23514', 'The acquisition method "gazetteer loader" is reserved for the gazetteer loader.',
+  'an import (its functions run as catalogue_importer) cannot mark a source as the loader''s');
+reset role;
 
 create temporary table tap_ids (name text primary key, id uuid);
 create temporary table tap_counts (name text primary key, n bigint);

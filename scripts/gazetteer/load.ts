@@ -41,6 +41,11 @@ import {
 export const MANIFEST = "scripts/gazetteer/sources.json"
 export const LOADER_ROLE = "gazetteer_loader"
 const TOLERANCE_M = 2000 // shop_place_check's border tolerance (migration 0049, docs/GAZETTEER.md)
+// Beyond this, a reference point is far more likely a wrong country or coordinate than a border artefact: 12.5 times the
+// tolerance, while Natural Earth 1:10m generalises by about 1 km and its known omissions (enclaves such as
+// Baarle-Hertog, 3.5 km) are a few km. Such a place loads only when the manifest acknowledges it (owner §4: never
+// silently permitted; docs/GAZETTEER.md "Border tolerance review").
+const LIMIT_M = 25_000
 const BYTES_PER_KEY = 208 // place_names, measured by ticket 02 (docs/review/evidence/geo-02-place-lookup)
 
 type Client = pg.Client | pg.PoolClient
@@ -73,7 +78,12 @@ type CountryReport = {
   unchanged: number
   notInExtract: string[]
   /** Reference points against the country's polygon: inside, within the 2 km tolerance, beyond it (all loaded). */
-  border: { inside: number; near: Measured[]; beyond: Measured[] }
+  border: {
+    inside: number
+    near: Measured[]
+    beyond: Measured[]
+    far: (Measured & { acknowledged: boolean })[]
+  }
   points: { seat: number; municipality: number }
   aliasesAdded: { place: string; names: string[] }[]
   postalCodes: number
@@ -227,8 +237,9 @@ function normalizeValue(value: unknown): unknown {
 }
 const same = (a: unknown, b: unknown) =>
   JSON.stringify(normalizeValue(a)) === JSON.stringify(normalizeValue(b))
+// A label as search reads it: name and region folded by place_key's rule (normalize), as place_within compares them.
 const labelKey = (country: string, name: string, region: string | null) =>
-  `${country}|${normalize(name)}|${region ?? ""}`
+  `${country}|${normalize(name)}|${normalize(region ?? "")}`
 
 async function assertLoader(db: Client) {
   const { rows } = await db.query<{ role: string }>("select current_user as role")
@@ -422,8 +433,10 @@ async function writePolygons(
  */
 async function measureBorder(
   db: Client,
+  options: Options,
   plans: CountryPlan[],
   reports: Record<string, CountryReport>,
+  refused: string[],
 ) {
   const all: Planned[] = plans.flatMap((plan) =>
     plan.places.map((p) => ({ ...p, country: plan.country })),
@@ -460,7 +473,17 @@ async function measureBorder(
         reason: "reference point looks swapped (latitude and longitude): not a valid point",
       })
       continue
-    } else c.border.beyond.push(measured)
+    } else if (b.metres <= LIMIT_M) c.border.beyond.push(measured)
+    else {
+      // Far beyond: a decision in the manifest (beyondBorder, the reviewed reason) or no apply.
+      const acknowledged =
+        !!options.manifest.countries[p.country]!.beyondBorder?.[p.source_ref]?.trim()
+      c.border.far.push({ ...measured, acknowledged })
+      if (!acknowledged && options.apply)
+        refused.push(
+          `${p.country}: ${p.name_en} (${p.source_ref}) lies ${(b.metres / 1000).toFixed(1)} km outside ${p.country}'s polygon; acknowledge it in the manifest's beyondBorder with the reviewed reason, or correct the source`,
+        )
+    }
     loadable.push(p)
   }
   return loadable
@@ -708,7 +731,7 @@ export async function runLoad(
       update: [],
       unchanged: 0,
       notInExtract: [],
-      border: { inside: 0, near: [], beyond: [] },
+      border: { inside: 0, near: [], beyond: [], far: [] },
       points: {
         seat: places.filter((p) => p.point === "seat").length,
         municipality: places.filter((p) => p.point === "municipality").length,
@@ -739,7 +762,7 @@ export async function runLoad(
     const sourceIds = await writeSources(db, options.manifest, files, report, rollback)
     for (const code of await writePolygons(db, options.manifest, plans, sourceIds, rollback))
       report.countries[code]!.polygon = "inserted"
-    const loadable = await measureBorder(db, plans, report.countries)
+    const loadable = await measureBorder(db, options, plans, report.countries, report.refused)
     const diff = await diffPlaces(
       db,
       options,
@@ -822,10 +845,8 @@ export async function rollbackLoad(db: Client, rollback: Rollback) {
       "A place",
       "a shop or nomination uses it",
     )
-    await db.query(
-      "delete from public.coverage_areas where country = any($1) and source_id = any($2)",
-      [rollback.coverage, rollback.sources],
-    )
+    // The polygons this load added, by country (the key); the loader's policy lets it delete only its own.
+    await db.query("delete from public.coverage_areas where country = any($1)", [rollback.coverage])
     await refusedIfReferenced(
       db.query("delete from public.sources where id = any($1)", [rollback.sources]),
       "A sources row",
@@ -873,13 +894,17 @@ export function renderReport(r: LoadReport): string {
       `- Polygon: ${p.boundary?.name ?? "none"} (bbox ${p.boundary?.bbox.map((n) => n.toFixed(3)).join(", ") ?? "-"}), ${c.polygon}.`,
       `- Places: ${c.insert.length} new, ${c.update.length} changed, ${c.unchanged} unchanged, ${p.leftOut.length} left out, ${c.notInExtract.length} in the database but not in this extract (kept).`,
       `- Reference points: ${c.points.seat} from the seat, ${c.points.municipality} from the municipality's own point.`,
-      `- Border (2 km tolerance): ${c.border.inside} inside the polygon, ${c.border.near.length} outside but within the tolerance, ${c.border.beyond.length} beyond it. All load; review each listed place.`,
+      `- Border (2 km tolerance): ${c.border.inside} inside the polygon, ${c.border.near.length} outside but within the tolerance, ${c.border.beyond.length} beyond it, ${c.border.far.length} more than 25 km outside. All load (the far ones only when the manifest acknowledges them); review each listed place.`,
       ...c.border.near.map(
         (n) => `  - within the tolerance: ${n.name} (${n.ref}), ${n.metres} m outside`,
       ),
       ...c.border.beyond.map(
         (n) =>
           `  - beyond the tolerance: ${n.name} (${n.ref}), ${n.metres} m outside; a shop there is listed at city level, without a map point`,
+      ),
+      ...c.border.far.map(
+        (n) =>
+          `  - more than 25 km outside: ${n.name} (${n.ref}), ${n.metres} m; ${n.acknowledged ? "acknowledged in the manifest (beyondBorder)" : "needs a decision in the manifest's beyondBorder (apply refuses)"}`,
       ),
       `- Postal codes: ${c.postalCodes} distinct codes by key; ${c.withoutPostal} places without one; ${p.postalUnmatched} postal rows matched no municipality; ${p.postalRefused.length} refused by ${code}'s rule; ${c.postalDropped.length} places with codes the source dropped (kept).`,
       ...p.postalRefused.map((x) => `  - refused: ${x.code} (${x.reason})`),

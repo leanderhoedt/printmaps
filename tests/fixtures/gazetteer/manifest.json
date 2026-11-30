@@ -5,7 +5,7 @@
       "name": "Fixture GeoNames extract (labelled, local only)",
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "attribution": "Fixture rows in GeoNames' format (geonames.org, CC BY 4.0), written by hand for tests",
+      "attribution": "Fixture rows in GeoNames' format (geonames.org, CC BY 4.0), written by hand for tests; changed: selected",
       "originUrl": "https://www.geonames.org/",
       "version": "fixture-2026-11-30",
       "files": [
@@ -94,7 +94,7 @@
       "name": "Fixture Statbel municipality areas (labelled, local only)",
       "license": "CC BY 4.0",
       "licenseUrl": "https://statbel.fgov.be/en/cc-40",
-      "attribution": "Source: Statbel (fixture values, rounded)",
+      "attribution": "Source: Statbel (fixture values), CC BY 4.0; changed: rounded",
       "originUrl": "https://statbel.fgov.be/en/open-data/land-cover-according-land-register",
       "version": "fixture-2026-11-30",
       "files": [
@@ -109,7 +109,7 @@
       "name": "Fixture CBS municipal land areas (labelled, local only)",
       "license": "CC BY 4.0",
       "licenseUrl": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
-      "attribution": "Source: CBS (fixture values, rounded)",
+      "attribution": "Source: CBS (fixture values), CC BY 4.0; changed: rounded",
       "originUrl": "https://www.cbs.nl/nl-nl/cijfers/detail/86165ned",
       "version": "fixture-2026-11-30",
       "files": [

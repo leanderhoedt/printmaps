@@ -104,6 +104,7 @@ describe("a dry run", () => {
       inside: 6,
       near: [{ ref: "90063040", name: "Kelmis", metres: 821 }],
       beyond: [{ ref: "90013002", name: "Baarle-Hertog", metres: 3540 }],
+      far: [],
     })
     // The seed's `ghent` has Ghent's label: the fixture manifest declares the new place distinct.
     expect(be.existing).toEqual([
@@ -412,7 +413,8 @@ describe("the loader's own rows", () => {
         rows: [source],
       } = await loader.query<{ id: string }>(
         `insert into public.sources (source_type, name, license, attribution, version, acquisition_method)
-         values ('other', 'GeoNames', 'CC BY 4.0', 'GeoNames, CC BY 4.0', 'tap', $1) returning id`,
+         values ('other', 'GeoNames', 'CC BY 4.0', 'GeoNames (geonames.org), CC BY 4.0; changed: selected', 'tap', $1)
+         returning id`,
         [LOADER_MARK],
       )
       await loader.query(
@@ -421,14 +423,67 @@ describe("the loader's own rows", () => {
          values ('tap-gz-credit', 'BE', '990009', $1, 'Tapcredit', 'Tapcredit', 'Tapcredit', 'SRID=4326;POINT(4 51)', 1)`,
         [source!.id],
       )
-      expect(await gazetteerCreditProblems(loader, "Base map: Natural Earth.")).toEqual([
-        'source "GeoNames" is not credited on content/pages/methodology.md',
+      // A bare name is not the credit: the attribution, with its change note, word for word.
+      expect(
+        await gazetteerCreditProblems(loader, "Base map: Natural Earth. Places: GeoNames."),
+      ).toEqual([
+        'source "GeoNames": its attribution is not on content/pages/methodology.md: "GeoNames (geonames.org), CC BY 4.0; changed: selected"',
       ])
       expect(
-        await gazetteerCreditProblems(loader, "Places: GeoNames (CC BY 4.0), changed."),
+        await gazetteerCreditProblems(
+          loader,
+          "Places: GeoNames (geonames.org),\nCC BY 4.0; changed: selected.",
+        ),
       ).toEqual([])
+      await loader.query(
+        "update public.sources set attribution = 'GeoNames, CC BY 4.0' where id = $1",
+        [source!.id],
+      )
+      expect(await gazetteerCreditProblems(loader, "GeoNames, CC BY 4.0")).toEqual([
+        'source "GeoNames": its attribution does not say the data was changed',
+      ])
     } finally {
       await loader.query("rollback")
     }
+  })
+})
+
+describe("far from the border, and rollback of polygons", () => {
+  it("lists a place more than 25 km outside its polygon, and applies it only once the manifest acknowledges it", async () => {
+    // Eupen's seat moved 36.8 km into Germany: a wrong point or country, never silently permitted (owner §4).
+    const far = changedExtract("geonames/BE.txt", (text) =>
+      text.replace("\t50.6304\t6.0361\t", "\t50.6304\t6.8\t"),
+    )
+    try {
+      const dry = await load(false, far)
+      expect(dry.report.refused).toEqual([])
+      expect(dry.report.countries.BE!.border.far).toEqual([
+        { ref: "90063023", name: "Eupen", metres: 36786, acknowledged: false },
+      ])
+      const before = await state()
+      const refused = await load(true, far)
+      expect(refused.report.refused).toEqual([
+        "BE: Eupen (90063023) lies 36.8 km outside BE's polygon; acknowledge it in the manifest's beyondBorder with the reviewed reason, or correct the source",
+      ])
+      expect(await state()).toBe(before)
+      far.manifest.countries.BE!.beyondBorder = { "90063023": "Test: reviewed and kept on purpose" }
+      const applied = await load(true, far)
+      expect(applied.report.countries.BE!.border.far).toEqual([
+        { ref: "90063023", name: "Eupen", metres: 36786, acknowledged: true },
+      ])
+      expect(applied.report.countries.BE!.insert).toContain("eupen (Eupen)")
+    } finally {
+      far.done()
+    }
+  })
+
+  it("removes the polygon a load added when that load reused an existing Natural Earth sources row", async () => {
+    await load(true, { countries: ["BE"] }) // records the Natural Earth row; Belgium keeps its polygon
+    const before = await state()
+    const { report, rollback: lu } = await load(true, { countries: ["LU"] })
+    expect(report.sources.find((r) => r.key === "naturalEarth")?.row).toBe("reused")
+    expect(lu!.coverage).toEqual(["LU"]) // added under the reused row, which the rollback does not delete
+    await rollbackLoad(loader, lu!)
+    expect(await state()).toBe(before)
   })
 })

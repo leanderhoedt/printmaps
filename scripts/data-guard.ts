@@ -205,31 +205,22 @@ export async function placeSourceProblems(
   )
 }
 
-/**
- * The credits the methodology page must carry for the gazetteer loader's sources (geo-expansion ticket 04, ADR-0012
- * §3: GeoNames, Statbel and CBS under CC BY 4.0, ACT under CC0 credited all the same), by the start of the source's
- * name. A public-domain source needs none (Natural Earth is credited anyway).
- */
-export const METHODOLOGY_CREDITS: [string, RegExp][] = [
-  ["GeoNames", /GeoNames/],
-  ["Statbel", /Statbel/],
-  ["CBS", /\bCBS\b/],
-  ["ACT", /Administration du cadastre et de la topographie/],
-]
 export const METHODOLOGY_PAGE = "content/pages/methodology.md"
 
 /**
- * While the gazetteer loader's places exist, each of its sources is credited on the methodology page (`methodology`,
- * the page's text). It fails until the owner approves the credit's words (ticket 05), as osmCreditProblems does for
- * OpenStreetMap: no loaded place is shown without the credit its licence asks for.
+ * Geo-expansion ticket 04 (ADR-0012 §3): while the gazetteer loader's places exist, the methodology page (`methodology`,
+ * its text) carries each of its sources' attribution word for word, public-domain sources aside, and a CC BY source's
+ * attribution says the data was changed (the loader checks that too, before it writes). It fails until the owner
+ * approves the credit's words (ticket 05), as osmCreditProblems does for OpenStreetMap: no loaded place is shown
+ * without the credit its licence asks for.
  */
 export async function gazetteerCreditProblems(
   db: pg.Pool | pg.PoolClient | pg.Client,
   methodology: string,
 ): Promise<string[]> {
   const { rows } = await db
-    .query<{ name: string; license: string }>(
-      `select s.name, s.license from public.sources s
+    .query<{ name: string; license: string; attribution: string | null }>(
+      `select s.name, s.license, s.attribution from public.sources s
        where s.acquisition_method = $1
          and exists (select from public.places p join public.sources o on o.id = p.source_id
                      where o.acquisition_method = $1)
@@ -239,14 +230,18 @@ export async function gazetteerCreditProblems(
     .catch((error: Error) => {
       throw new Error(`Reading the database failed: ${error.message}`)
     })
+  const flat = (text: string) => text.replace(/\s+/g, " ").trim()
+  const page = flat(methodology)
   return rows.flatMap((r) => {
-    if (r.license === "Public domain") return []
-    const credit = METHODOLOGY_CREDITS.find(([start]) => r.name.startsWith(start))
-    if (!credit)
-      return [`source "${r.name}" has no methodology credit rule (scripts/data-guard.ts)`]
-    return credit[1].test(methodology)
+    const license = r.license.trim()
+    const attribution = flat(r.attribution ?? "")
+    if (license === "Public domain") return []
+    if (!attribution) return [`source "${r.name}" has no attribution`]
+    if (license.startsWith("CC BY") && !/\bchanged\b/i.test(attribution))
+      return [`source "${r.name}": its attribution does not say the data was changed`]
+    return page.includes(attribution)
       ? []
-      : [`source "${r.name}" is not credited on ${METHODOLOGY_PAGE}`]
+      : [`source "${r.name}": its attribution is not on ${METHODOLOGY_PAGE}: "${attribution}"`]
   })
 }
 

@@ -67,7 +67,11 @@ The pilot covers Belgium. Its boundary comes from Natural Earth Admin 0 Countrie
   one) and is listed at city level, as Baarle-Hertog's above. Measured on the labelled fixture extract (Natural Earth's
   Belgium of migration 0002): Kelmis' seat 821 m outside (within), Baarle-Hertog's seat 3,540 m outside (beyond: the
   enclave the generalised line leaves out); the other six Belgian, five Dutch (hand-drawn outline) and two Luxembourg
-  points inside. The real Benelux figures come with the first GitHub dry run; the US–CA, US–MX and Alaska figures with
+  points inside. More than 25 km outside (12.5 times the tolerance; Natural Earth 1:10m generalises by about 1 km and
+  its known omissions are a few km, so such a point is more likely a wrong country or coordinate) a place loads only
+  when the country's `beyondBorder` in the manifest acknowledges it with the reviewed reason: the dry run lists it as
+  needing that decision and apply refuses without it (owner §4: never silently permitted). The real Benelux figures
+  come with the first GitHub dry run; the US–CA, US–MX and Alaska figures with
   the dry runs of tickets 11, 13 and 14, which create those countries' rows. This section is updated with each.
 - **International use:** one tolerance for every country for now. Natural Earth's generalisation is similar across the region; coastal and island countries mostly meet sea, where a point 2 km out is clearly wrong but harmless. A country gets its own tolerance column only if a load shows the need (ADR-0012 §4); revisit when an official boundary is loaded or a wave's load report shows correct places outside their polygon.
 
@@ -130,8 +134,9 @@ a unit test keeps its country rules equal to production's.
 
 ### Checks before any write (fail closed)
 
-1. Every source has a reviewed licence (`REVIEWED_LICENSES`: CC BY 4.0, public domain, CC0 1.0), an attribution, a
-   version and https URLs; no OpenStreetMap host (ADR-0012 §3). Anything else refuses the whole load.
+1. Every source has a reviewed licence (`REVIEWED_LICENSES`: CC BY 4.0, public domain, CC0 1.0), an attribution (under
+   CC BY one that says the data was changed, ADR-0012 §3), a version and https URLs; no OpenStreetMap host (ADR-0012
+   §3). Anything else refuses the whole load.
 2. Every file matches its pinned checksum (`sha256:`, or `git-blob-sha1:` for a file at a git tag, as GitHub's API lists
    it). A changed checksum fails the run. A dry run accepts a file not pinned yet and reports its sha256; apply refuses
    until every file is pinned in a reviewed commit. GeoNames regenerates its files daily, so its checksums are pinned
@@ -176,7 +181,7 @@ a unit test keeps its country rules equal to production's.
 - **Border (ADR-0012 §4):** each reference point is measured against its country's polygon: inside; outside but within
   the 2 km tolerance; beyond it. Every such place loads and is listed for review with its distance (see "Border
   tolerance review" above): a place beyond the tolerance keeps its point, and its shops are listed at city level
-  without a map point. Only a point that looks swapped (latitude and longitude exchanged: outside, and inside once
+  without a map point. Beyond 25 km it needs the manifest's `beyondBorder` acknowledgement, or apply refuses. Only a point that looks swapped (latitude and longitude exchanged: outside, and inside once
   swapped back) is left out as an invalid point, listed.
 
 ### One transaction, idempotent, never destructive
@@ -224,7 +229,7 @@ place with an existing place's label and its decision, `place_names` keys added;
 ### Rollback
 
 `pnpm gazetteer rollback <rollback.json>`, as the loader, in one transaction: restores the places and sources rows the
-load changed, deletes the places, polygons and sources rows it inserted. It refuses, changing nothing, when a row
+load changed, deletes the places, polygons (by country, whichever source row they used) and sources rows it inserted. It refuses, changing nothing, when a row
 changed after the load (roll back the later load first) or when a row it inserted is referenced now (a shop or
 nomination uses a place). A `rollback.json` is valid only until a later load touches the same rows.
 
@@ -267,8 +272,9 @@ Retiring a place: never by a load. Mark it in the lane log, merge or move its sh
 The source's required attribution is shown wherever its licence asks (the methodology page and the map attribution;
 `docs/operations/MAP-LICENSES.md`). `pnpm data:guard` fails for a place or polygon source without a licence or an
 attribution (`placeSourceProblems`); while the loader's places exist, for each of its sources (GeoNames, Statbel, CBS,
-ACT; public-domain sources aside) not credited on `content/pages/methodology.md` (`gazetteerCreditProblems`, which
-fails until the owner approves the credit's words, ticket 05); and for an OpenStreetMap source without the OSM credit
+ACT; public-domain sources aside) whose attribution is not on `content/pages/methodology.md` word for word, or, under
+CC BY, does not say the data was changed (`gazetteerCreditProblems`; the loader refuses such an attribution before it
+writes; the check fails until the owner approves the credit's words, ticket 05); and for an OpenStreetMap source without the OSM credit
 (`osmCreditProblems`).
 Updates repeat the procedure with the new version. A changed land area or reference point changes D-028 distances, so
 run the ranking tests too.

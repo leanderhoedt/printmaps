@@ -1,4 +1,4 @@
-## Local fixture demo, 2026-11-30T13:43Z (after the review round)
+## Local fixture demo, 2026-11-30T13:53Z (after the final review round)
 
 Columns: places | place_names keys | polygons | the loader's sources rows.
 

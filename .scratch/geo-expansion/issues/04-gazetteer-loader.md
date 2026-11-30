@@ -93,12 +93,13 @@ changes); roll it back.
     parsing, the plan per country, slugs), `scripts/gazetteer/load.ts` (`pnpm gazetteer files | dry-run | apply |
     rollback`: one transaction, rolled back for a dry run; the report; `rollback.json`), manifest
     `scripts/gazetteer/sources.json`. Procedure: docs/GAZETTEER.md "Update procedure: the gazetteer loader".
-  - **Role (migration 0052):** `gazetteer_loader`, login without a password (set by `pnpm db:env` locally, by `pnpm
-    db:passwords` for an approved hosted load, `DATABASE_URL_LOADER`). It reads every place, inserts and updates places
-    of its own sources (marked `acquisition_method = 'gazetteer loader'`) but never id, slug, country or source_ref,
-    adds a polygon for a country without one, inserts and deletes its own sources rows, deletes a place or polygon it
-    loaded (rollback; the foreign keys keep referenced ones), reads `countries`, executes `postal_fits`; nothing on
-    `place_names`, shops or any other table; owns nothing. pgTAP: `db/tests/gazetteer_loader.test.sql` (17) and the
+  - **Role (migration 0052, as amended in the review rounds):** `gazetteer_loader`, login without a password (set by
+    `pnpm db:env` locally, by `pnpm db:passwords --loader` for an approved hosted load, `DATABASE_URL_LOADER`). It reads
+    every place, inserts and updates places of its own sources (marked `acquisition_method = 'gazetteer loader'`) but
+    never id, slug, country, source_id or source_ref, adds a polygon for a country without one (no update), inserts,
+    updates (origin, licence, attribution, version, date) and deletes its own sources rows, deletes a place or polygon
+    it loaded (rollback; the foreign keys keep referenced ones), reads `countries`, executes `postal_fits`; nothing on
+    `place_names`, shops or any other table; owns nothing. pgTAP: `db/tests/gazetteer_loader.test.sql` (24) and the
     allowlists in `db/tests/public_access.test.sql`. The loader refuses any other role (integration test).
   - **Checksums:** `sha256:` or `git-blob-sha1:` (Natural Earth 5.1.2 pinned by GitHub's tree API, metadata only, no
     download); a changed checksum fails the run, a dry run reports an unpinned file's sha256, apply refuses until every
@@ -114,10 +115,9 @@ changes); roll it back.
   - **One transaction:** integration "a row the database refuses fails the whole load and commits nothing" (a NUL in a
     name, caught by Postgres after the sources rows and NL's polygon were written: nothing remains).
   - **Idempotent, stable URLs:** "a second identical load changes nothing" (whole-database state compared; sources rows
-    reused); "a renamed place keeps its slug, its URL and its shops". Upsert by `(source, source_ref)`: one `sources`
-    row per source and version (its version carries a digest of the files' checksums), places matched by `source_ref`
-    within the source's family (its name), so a new GeoNames version updates the same rows; a changed place then
-    points at the new version's row, an unchanged one keeps its own.
+    reused); "a renamed place keeps its slug, its URL and its shops". Upsert by `(source_id, source_ref)` (review
+    round): one `sources` row per source, found by its name, whose version (with a digest of the files' checksums) a
+    new version updates; a source_ref the country has under another loader source refuses the load.
   - **Referenced places:** "never deletes or reassigns a place a shop references" (an extract without Mons keeps it,
     listed as not in the extract; the rollback of the load that inserted it is refused while a shop uses it, changing
     nothing). A load deletes nothing; postal codes a source drops stay (a shop may use them).
@@ -141,8 +141,11 @@ changes); roll it back.
     fixture), and the trigger refuses others as the loader (pgTAP test 12).
   - **Workflow:** `.github/workflows/gazetteer.yml`, manual only, input `countries` (validated), pinned actions;
     disposable Postgres in the runner migrated from the commit; downloads on GitHub's network; dry run; refuses a report
-    holding connection text; uploads `report.md` and `report.json` only. Not run: `workflow_dispatch` needs the file on
-    the default branch, and this lane is not landed or pushed.
+    holding connection text; uploads `report.md` and `report.json` only, behind that check. **Deviation from the
+    Boundary** ("publishes the report and the load file as artifacts"): no load file is uploaded, by the coordinator's
+    brief for this ticket (the dry run uploads no data); an apply recomputes the load from the same pinned files, and a
+    production apply keeps its `rollback.json` with the load's evidence (docs/GAZETTEER.md "Production load"). Not
+    run: `workflow_dispatch` needs the file on the default branch, and this lane is not landed or pushed.
   - **Production apply:** designed, not built (docs/GAZETTEER.md "Production load"): a protected environment
     `gazetteer-production` with the owner as required reviewer, one secret with the loader role's URL, its password set
     only for the load; the job is added only after the environment exists. No secret, environment or credential was
@@ -205,3 +208,19 @@ changes); roll it back.
     `filters.spec.ts` and `shop-profile.spec.ts` on 1440x900-light (the seed's region labels changed) exit 0, 17 passed,
     2 skipped. Fixture demo (`docs/review/evidence/geo-04-gazetteer-loader/DEMO.md`): dry run, apply, apply again, both
     rollbacks, each exit 0; 5/16/BE → 20/51/BE,LU,NL → unchanged → 5/16/BE.
+- **2026-11-30, final review round.** (1) More than 25 km outside its polygon (12.5 times the tolerance; Natural
+  Earth's generalisation is about 1 km and its known omissions a few km), a place needs the manifest's `beyondBorder`
+  acknowledgement: the dry run lists it, apply refuses without it (integration test, Eupen moved 36.8 km). (2) Rollback
+  deletes the polygons it added by country, whatever source row they used (test: a load under a reused Natural Earth
+  row). (3) `gazetteerCreditProblems` requires each source's attribution word for word on the methodology page, and a
+  CC BY attribution must say the data was changed (the loader refuses one that does not); `METHODOLOGY_CREDITS` is
+  gone; attributions in both manifests now carry "changed: …". (4) `redact` replaces the raw password before, and apart
+  from, the decoded one (unit test with a malformed `%`). (5) pgTAP: both for-all policies' `with check` equal their
+  `using` and name the mark; the mark trigger refuses catalogue_importer, the role an import's functions run as. (6)
+  ADR-0008's row names the loader's update right on its own sources; this ticket's implementation comment corrected;
+  MAP-LICENSES names the credit check; labels fold region and name (place_key's rule). (7) Workflow artifacts: the
+  deviation from the Boundary is recorded under "Workflow" above.
+
+  Checks: `pnpm check` exit 0 (65 files, 542 tests); `pnpm test:db` exit 0 (11 files, 118 tests); integration
+  `gazetteer-loader`, `fixtures`, `db-migrate` exit 0 (3 files, 36 tests); fixture demo each step exit 0 (5/16/BE →
+  20/51/BE,LU,NL → unchanged → 5/16/BE).

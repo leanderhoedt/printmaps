@@ -3,15 +3,19 @@
 export function redact(message: string, url: string | undefined, name: string) {
   if (!url) return message
   let out = message.replaceAll(url, `<${name}>`)
+  let password = ""
   try {
-    const { password } = new URL(url)
-    // A real password is long and random; a short local one ("postgres") would also hide ordinary words.
-    if (password.length >= 12)
-      out = out
-        .replaceAll(password, "<password>")
-        .replaceAll(decodeURIComponent(password), "<password>")
+    password = new URL(url).password
   } catch {
-    // Not a URL: nothing more to hide.
+    return out // not a URL: nothing more to hide
+  }
+  // A real password is long and random; a short local one ("postgres") would also hide ordinary words.
+  if (password.length < 12) return out
+  out = out.replaceAll(password, "<password>")
+  try {
+    out = out.replaceAll(decodeURIComponent(password), "<password>")
+  } catch {
+    // A malformed escape: the raw form above is already hidden.
   }
   return out
 }

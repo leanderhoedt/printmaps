@@ -1,6 +1,6 @@
 # Gazetteer load: dry run (labelled fixture extract)
 
-2026-11-30T13:43:16.631Z. Countries: BE, NL, LU.
+2026-11-30T13:53:13.561Z. Countries: BE, NL, LU.
 
 ## Files
 
@@ -24,10 +24,10 @@
 
 ## Sources
 
-- Fixture GeoNames extract (labelled, local only), CC BY 4.0, fixture-2026-11-30; files sha256 faedd10a44b7e00c (inserted). Attribution: "Fixture rows in GeoNames' format (geonames.org, CC BY 4.0), written by hand for tests"
+- Fixture GeoNames extract (labelled, local only), CC BY 4.0, fixture-2026-11-30; files sha256 faedd10a44b7e00c (inserted). Attribution: "Fixture rows in GeoNames' format (geonames.org, CC BY 4.0), written by hand for tests; changed: selected"
 - Fixture Natural Earth extract (labelled, local only), Public domain, fixture-2026-11-30; files sha256 24585005fb23a37c (inserted). Attribution: "Made with Natural Earth (fixture: Belgium as migration 0002, the Netherlands and Luxembourg hand-drawn)"
-- Fixture Statbel municipality areas (labelled, local only), CC BY 4.0, fixture-2026-11-30; files sha256 e0c4a4a28000cd57 (inserted). Attribution: "Source: Statbel (fixture values, rounded)"
-- Fixture CBS municipal land areas (labelled, local only), CC BY 4.0, fixture-2026-11-30; files sha256 f81fdc022663f0b4 (inserted). Attribution: "Source: CBS (fixture values, rounded)"
+- Fixture Statbel municipality areas (labelled, local only), CC BY 4.0, fixture-2026-11-30; files sha256 e0c4a4a28000cd57 (inserted). Attribution: "Source: Statbel (fixture values), CC BY 4.0; changed: rounded"
+- Fixture CBS municipal land areas (labelled, local only), CC BY 4.0, fixture-2026-11-30; files sha256 f81fdc022663f0b4 (inserted). Attribution: "Source: CBS (fixture values), CC BY 4.0; changed: rounded"
 - Fixture ACT commune areas (labelled, local only), CC0 1.0, fixture-2026-11-30; files sha256 e7361d32be77bd49 (inserted). Attribution: "Source: Administration du cadastre et de la topographie, data.public.lu (fixture values)"
 
 ## BE
@@ -35,7 +35,7 @@
 - Polygon: Belgium (bbox 2.522, 49.495, 6.375, 51.496), kept.
 - Places: 8 new, 0 changed, 0 unchanged, 1 left out, 0 in the database but not in this extract (kept).
 - Reference points: 7 from the seat, 1 from the municipality's own point.
-- Border (2 km tolerance): 6 inside the polygon, 1 outside but within the tolerance, 1 beyond it. All load; review each listed place.
+- Border (2 km tolerance): 6 inside the polygon, 1 outside but within the tolerance, 1 beyond it, 0 more than 25 km outside. All load (the far ones only when the manifest acknowledges them); review each listed place.
   - within the tolerance: Kelmis (90063040), 821 m outside
   - beyond the tolerance: Baarle-Hertog (90013002), 3540 m outside; a shop there is listed at city level, without a map point
 - Postal codes: 39 distinct codes by key; 0 places without one; 1 postal rows matched no municipality; 0 refused by BE's rule; 0 places with codes the source dropped (kept).
@@ -66,7 +66,7 @@
 - Polygon: Netherlands (bbox 3.370, 50.750, 7.200, 53.450), inserted.
 - Places: 5 new, 0 changed, 0 unchanged, 0 left out, 0 in the database but not in this extract (kept).
 - Reference points: 5 from the seat, 0 from the municipality's own point.
-- Border (2 km tolerance): 5 inside the polygon, 0 outside but within the tolerance, 0 beyond it. All load; review each listed place.
+- Border (2 km tolerance): 5 inside the polygon, 0 outside but within the tolerance, 0 beyond it, 0 more than 25 km outside. All load (the far ones only when the manifest acknowledges them); review each listed place.
 - Postal codes: 7 distinct codes by key; 0 places without one; 1 postal rows matched no municipality; 0 refused by NL's rule; 0 places with codes the source dropped (kept).
 - Names: 2 aliases added; 0 aliases left out as taxonomy collisions; 0 places left out by the taxonomy policy (FR-054.4); 0 labels shared by several places.
   - aliases of sudwest-fryslan: Sneek, Snits
@@ -83,7 +83,7 @@
 - Polygon: Luxembourg (bbox 5.730, 49.460, 6.530, 50.160), inserted.
 - Places: 2 new, 0 changed, 0 unchanged, 0 left out, 0 in the database but not in this extract (kept).
 - Reference points: 2 from the seat, 0 from the municipality's own point.
-- Border (2 km tolerance): 2 inside the polygon, 0 outside but within the tolerance, 0 beyond it. All load; review each listed place.
+- Border (2 km tolerance): 2 inside the polygon, 0 outside but within the tolerance, 0 beyond it, 0 more than 25 km outside. All load (the far ones only when the manifest acknowledges them); review each listed place.
 - Postal codes: 4 distinct codes by key; 0 places without one; 0 postal rows matched no municipality; 1 refused by LU's rule; 0 places with codes the source dropped (kept).
   - refused: L-999 (does not fit LU's rule)
 - Names: 0 aliases added; 0 aliases left out as taxonomy collisions; 0 places left out by the taxonomy policy (FR-054.4); 0 labels shared by several places.

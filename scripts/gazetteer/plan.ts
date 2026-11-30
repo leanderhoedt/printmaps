@@ -63,6 +63,11 @@ export type CountryConfig = {
    * `distinct` the existing place it is not (it is loaded). Without one, apply refuses the load.
    */
   existingPlaces?: Record<string, { use: string } | { distinct: string }>
+  /**
+   * Places whose reference point lies more than 25 km outside the country's polygon (load.ts LIMIT_M), by source_ref,
+   * each with the reviewed reason it is still right (owner §4: a discrepancy that large is never silently permitted).
+   */
+  beyondBorder?: Record<string, string>
 }
 export type Manifest = {
   /** A labelled fixture extract: loads only into a local database. */
@@ -125,6 +130,9 @@ export function sourceProblems(manifest: Manifest): string[] {
     if (!REVIEWED_LICENSES.includes(s.license?.trim()))
       problems.push(`${where}: licence "${s.license ?? ""}" is not a reviewed licence`)
     if (!s.attribution?.trim()) problems.push(`${where}: no attribution`)
+    // CC BY asks to say the data was changed (ADR-0012 §3); the attribution carries it to the methodology page.
+    else if (s.license?.trim().startsWith("CC BY") && !/\bchanged\b/i.test(s.attribution))
+      problems.push(`${where}: the attribution does not say the data was changed`)
     if (!s.version?.trim()) problems.push(`${where}: no version`)
     for (const url of [s.originUrl, s.licenseUrl, ...s.files.map((f) => f.url)]) {
       if (!/^https:\/\/[^/]+\//.test(url ?? ""))
@@ -521,7 +529,7 @@ export function planCountry(
 export function sharedLabels(places: { place: string; name: string; region: string | null }[]) {
   const labels = new Map<string, { label: string; places: string[] }>()
   for (const p of places) {
-    const key = `${normalize(p.name)}|${p.region ?? ""}`
+    const key = `${normalize(p.name)}|${normalize(p.region ?? "")}`
     const label = labels.get(key) ?? {
       label: [p.name, p.region].filter(Boolean).join(", "),
       places: [],

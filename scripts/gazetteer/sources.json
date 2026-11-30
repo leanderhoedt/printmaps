@@ -5,7 +5,7 @@
       "name": "GeoNames",
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "attribution": "GeoNames (geonames.org), CC BY 4.0; places, names and postal codes selected and combined by Print Shop Atlas",
+      "attribution": "GeoNames (geonames.org), CC BY 4.0; changed: places, names and postal codes selected and combined by Print Shop Atlas",
       "originUrl": "https://www.geonames.org/",
       "version": "daily export (the reviewed dry run that pins the checksums records its date)",
       "files": [
@@ -94,7 +94,7 @@
       "name": "Statbel, land cover according to the Land Register by municipality",
       "license": "CC BY 4.0",
       "licenseUrl": "https://statbel.fgov.be/en/cc-40",
-      "attribution": "Source: Statbel (Directorate-general Statistics - Statistics Belgium), CC BY 4.0; municipality areas selected",
+      "attribution": "Source: Statbel (Directorate-general Statistics - Statistics Belgium), CC BY 4.0; changed: municipality areas selected",
       "originUrl": "https://statbel.fgov.be/en/open-data/land-cover-according-land-register",
       "version": "1983-2026 release (reference date of the latest year read)",
       "files": [
@@ -110,7 +110,7 @@
       "name": "CBS, Kerncijfers wijken en buurten 2025 (86165NED)",
       "license": "CC BY 4.0",
       "licenseUrl": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
-      "attribution": "Source: CBS (Statistics Netherlands), CC BY 4.0; municipal land areas selected",
+      "attribution": "Source: CBS (Statistics Netherlands), CC BY 4.0; changed: municipal land areas selected",
       "originUrl": "https://www.cbs.nl/nl-nl/cijfers/detail/86165ned",
       "version": "86165NED, updated 2026-10-15",
       "files": [
