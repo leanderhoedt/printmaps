@@ -212,7 +212,7 @@
       "boundary": {
         "file": "naturalearth/ne_10m_admin_0_map_units.geojson",
         "field": "GU_A3",
-        "value": "NLD"
+        "value": "NLX"
       },
       "postal": {
         "file": "geonames/zip/NL.txt",

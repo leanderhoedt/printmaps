@@ -440,12 +440,12 @@ describe("planning a country from GeoNames, Natural Earth and a land-area table"
 
   it("names the candidate map units when the configured one is missing (the next report says which code)", () => {
     const config = structuredClone(manifest.countries.NL!)
-    config.boundary.value = "NLX"
+    config.boundary.value = "NLZ"
     expect(planCountry("NL", config, read, RULES.NL!, new Map(), land("NL")).problems).toEqual([
-      "0 Natural Earth features have GU_A3 = NLX; exactly one is needed. Candidates in " +
-        'naturalearth/ne_10m_admin_0_map_units.geojson: "Netherlands" (TYPE -, ADM0_A3 NLD, SOV_A3 -, GU_A3 NLD, ' +
+      "0 Natural Earth features have GU_A3 = NLZ; exactly one is needed. Candidates in " +
+        'naturalearth/ne_10m_admin_0_map_units.geojson: "Netherlands" (TYPE -, ADM0_A3 NLD, SOV_A3 -, GU_A3 NLX, ' +
         'SU_A3 -, BRK_A3 -, bbox 3.37,50.75,7.20,53.45); "Caribbean Netherlands" (TYPE -, ADM0_A3 NLD, SOV_A3 -, ' +
-        "GU_A3 BES, SU_A3 -, BRK_A3 -, bbox -68.42,12.03,-68.19,12.31)",
+        "GU_A3 NLY, SU_A3 -, BRK_A3 -, bbox -68.42,12.03,-68.19,12.31)",
     ])
     config.boundary.value = "ZZZ"
     const atlantis = { ...RULES.NL!, code: "ZZ", name_en: "Atlantis" }

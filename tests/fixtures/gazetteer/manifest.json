@@ -86,7 +86,7 @@
         {
           "path": "naturalearth/ne_10m_admin_0_map_units.geojson",
           "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/f1890d9f152c896d250a77557a5751a93d494776/geojson/ne_10m_admin_0_map_units.geojson",
-          "checksum": "sha256:9ec03fa485dde772b088d12cdfaa2709a4f5c2fb466efe306972e0f2fb6c5728"
+          "checksum": "sha256:c6542b217f3bfb656c1a9171b67ee4956e0cc577ba5d0eaf13f4a468284115b1"
         }
       ]
     },
@@ -248,7 +248,7 @@
       "boundary": {
         "file": "naturalearth/ne_10m_admin_0_map_units.geojson",
         "field": "GU_A3",
-        "value": "NLD"
+        "value": "NLX"
       },
       "postal": {
         "file": "geonames/zip/NL.txt",
