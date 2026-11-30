@@ -131,7 +131,8 @@ export type CountryPlan = {
     name_en: string
     local: string
     geonames: string | null
-    by: "GeoNames" | "manifest"
+    /** GeoNames' English name of the town, the manifest's decision, or GeoNames' ASCII name (a non-Latin local name). */
+    by: "GeoNames" | "manifest" | "ascii"
   }[]
   /** Names still holding an administrative word after the affixes were removed, for review. */
   adminWords: { ref: string; name: string }[]
@@ -180,6 +181,15 @@ export function sourceProblems(manifest: Manifest): string[] {
       c.postal?.file,
     ])
       if (file && !paths.has(file)) problems.push(`country ${code}: "${file}" belongs to no source`)
+    for (const [id, name] of Object.entries(c.nameEn ?? {})) {
+      if (!/^[1-9][0-9]*$/.test(id))
+        problems.push(`country ${code}: nameEn key "${id}" is not a GeoNames id`)
+      else if (typeof name !== "string" || !isLatin(name.trim()))
+        problems.push(`country ${code}: nameEn for ${id} is not a name in Latin script`)
+    }
+    for (const prefix of c.cityPrefixes ?? [])
+      if (typeof prefix !== "string" || !/^\p{L}+$/u.test(prefix))
+        problems.push(`country ${code}: cityPrefixes "${prefix}" is not one word`)
   }
   return problems
 }
@@ -351,6 +361,25 @@ export function stripAffixes(name: string, cityPrefixes: readonly string[] = [])
 
 /** Whether every letter of a name is Latin script (an English name never is Greek or Cyrillic). */
 const isLatin = (name: string) => /\p{L}/u.test(name) && !/[^\P{L}\p{Script=Latin}]/u.test(name)
+
+/**
+ * The one ASCII fallback: `name` when it fits `script`, else GeoNames' ASCII name. "latin" for an English name (Łódź
+ * stays Łódź; Θεσσαλονίκη becomes Thessaloniki); "ascii" for a slug's words, letters ASCII spells once accents are
+ * removed (Liège stays, Łódź becomes Lodz, as slugify would lose its Ł).
+ */
+export function nameIn(script: "latin" | "ascii", name: string, ascii: string) {
+  const fits =
+    script === "latin"
+      ? isLatin(name)
+      : /^[\x20-\x7e]+$/.test(name.normalize("NFD").replace(/\p{M}/gu, ""))
+  return fits || !ascii.trim() ? name : ascii
+}
+
+/** A list's names in one language that may name a place (never historic or colloquial): preferred first, short last. */
+const namesIn = (list: AltName[], lang: string) =>
+  list
+    .filter((n) => n.lang === lang && !n.historic && !n.colloquial)
+    .sort((a, b) => Number(b.preferred) - Number(a.preferred) || Number(a.short) - Number(b.short))
 const LEVEL = { ADM1: 0, ADM2: 1, ADM3: 2, ADM4: 3 } as const
 const COLUMN = { admin1: 4, admin2: 6, admin3: 8 } as const
 const POSTAL_GROUPS = 15 // unmatched postal rows: the largest groups the report lists
@@ -481,6 +510,12 @@ export function planCountry(
     plan.problems.push(
       `no municipality (GeoNames feature code ${config.level}) in ${config.places}`,
     )
+  const municipalityIds = new Set(municipalities.map((m) => m.id))
+  for (const id of Object.keys(config.nameEn ?? {}))
+    if (!municipalityIds.has(id))
+      plan.problems.push(
+        `the manifest's nameEn names ${id}, which is no municipality of ${config.places}`,
+      )
   const alternates = new Map<string, AltName[]>()
   const postOf = new Map<string, string[]>() // GeoNames' own postal codes of a feature ("post" alternate names)
   for (const [, id, lang = "", name = "", preferred, short, colloquial, historic] of tsv(
@@ -518,12 +553,16 @@ export function planCountry(
     const candidates = [...(inside.get(pathOf(m)) ?? [])].sort(
       (a, b) => b.population - a.population,
     )
+    // By its main or ASCII name first; only then by an alternate that may name it (not historic or colloquial), so a
+    // larger town whose historic name was the municipality's never takes the real town's place.
     const municipalityKey = normalize(m.name)
-    const namesake = candidates.find(
-      (p) =>
-        normalize(p.name) === municipalityKey ||
-        (alternates.get(p.id) ?? []).some((n) => normalize(n.name) === municipalityKey),
-    )
+    const namesake =
+      candidates.find((p) => [p.name, p.ascii].some((n) => normalize(n) === municipalityKey)) ??
+      candidates.find((p) =>
+        (alternates.get(p.id) ?? []).some(
+          (n) => !n.historic && !n.colloquial && normalize(n.name) === municipalityKey,
+        ),
+      )
     if (namesake) return { seat: namesake, isNamesake: true }
     const ranked = candidates
       .filter((p) => SEATS.includes(p.featureCode))
@@ -581,7 +620,9 @@ export function planCountry(
       // The row's place and every admin code, so the report shows why it found no municipality.
       if (group.examples.length < POSTAL_EXAMPLES)
         group.examples.push(
-          `${r[1]} ${r[2] ?? ""} [admin1 ${r[4] || "-"}, admin2 ${r[6] || "-"}, admin3 ${r[8] || "-"}]`,
+          `${r[1]} ${r[2] ?? ""} [${Object.entries(COLUMN)
+            .map(([column, i]) => `${column} ${r[i] || "-"}`)
+            .join(", ")}]`,
         )
       unmatched.set(value, group)
     }
@@ -603,13 +644,7 @@ export function planCountry(
     }))
     // The seat speaks for the municipality's names only when it is the town of its name (not Sneek for Súdwest-Fryslân).
     const townNames = isNamesake && seat ? (alternates.get(seat.id) ?? []) : []
-    // A name of the place: never a historic or colloquial one (those may be aliases).
-    const pickFrom = (list: AltName[], lang: string) =>
-      list
-        .filter((n) => n.lang === lang && !n.historic && !n.colloquial)
-        .sort(
-          (a, b) => Number(b.preferred) - Number(a.preferred) || Number(a.short) - Number(b.short),
-        )[0]?.name
+    const pickFrom = (list: AltName[], lang: string) => namesIn(list, lang)[0]?.name
     const languages =
       config.languages.byCode?.[codeOf(m)] ??
       config.languages.byRegion?.[m.admin[0]] ??
@@ -652,15 +687,13 @@ export function planCountry(
     // owner's decision; every exonym is listed for review.
     const officialNames = Object.values(official)
     const local = official[languages[0]!] ?? officialNames[0]!
-    const english = townNames.filter(
-      (n) => n.lang === "en" && !n.historic && !n.colloquial && isLatin(n.name),
-    )
+    const english = namesIn(townNames, "en").filter((n) => isLatin(n.name))
     const townEnglish =
       english.find((n) => n.preferred)?.name ??
       english.find((n) => !n.short && strip(n.name) === n.name.trim() && !hasAdminWord(n.name))
         ?.name
     const decided = config.nameEn?.[m.id]?.trim()
-    const fallback = isLatin(local) ? local : m.ascii
+    const fallback = nameIn("latin", local, m.ascii)
     const nameEn = decided || townEnglish || fallback
     if (!isLatin(nameEn)) {
       leave(
@@ -668,13 +701,13 @@ export function planCountry(
       )
       continue
     }
-    if (decided || (townEnglish && normalize(townEnglish) !== normalize(local)))
+    if (decided || normalize(nameEn) !== normalize(local))
       plan.exonyms.push({
         ref: m.id,
         name_en: nameEn,
         local,
         geonames: townEnglish ?? null,
-        by: decided ? "manifest" : "GeoNames",
+        by: decided ? "manifest" : townEnglish ? "GeoNames" : "ascii",
       })
     const names = [nameEn, ...officialNames]
     const taken = names.find((n) => taxonomy.has(normalize(n)))
@@ -772,7 +805,7 @@ export function assignSlugs(
       (b.population ?? 0) - (a.population ?? 0) || a.source_ref.localeCompare(b.source_ref, "en"),
   )
   for (const p of order) {
-    const name = /[a-z0-9]/i.test(p.name_en.normalize("NFD")) ? p.name_en : p.ascii
+    const name = nameIn("ascii", p.name_en, p.ascii)
     const slug = newPlaceSlug(
       { name, region: p.region, country: p.country, sourceRef: p.source_ref },
       (s) => used.has(s),

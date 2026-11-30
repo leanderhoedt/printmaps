@@ -921,7 +921,7 @@ export function renderReport(r: LoadReport): string {
       `- Names: ${c.aliasesAdded.reduce((n, a) => n + a.names.length, 0)} aliases added; ${p.aliasCollisions.length} aliases left out as taxonomy collisions; ${p.aliasesMisleading.length} left out as names of a town in another municipality; ${taxonomy.length} places left out by the taxonomy policy (FR-054.4); ${c.sameLabel.length} labels shared by several places; ${p.exonyms.length} English names that are not the local name (review); ${p.adminWords.length} names that still hold an administrative word (review).`,
       ...p.exonyms.map(
         (x) =>
-          `  - English name: ${x.name_en} (${x.ref}), locally ${x.local}; ${x.by === "manifest" ? `decided in the manifest (GeoNames: ${x.geonames ?? "none"})` : "GeoNames' English name of the town, for review"}`,
+          `  - English name: ${x.name_en} (${x.ref}), locally ${x.local}; ${x.by === "manifest" ? `decided in the manifest (GeoNames: ${x.geonames ?? "none"})` : x.by === "ascii" ? "GeoNames' ASCII name, as the local name is not in Latin script, for review" : "GeoNames' English name of the town, for review"}`,
       ),
       ...p.adminWords.map((x) => `  - administrative word left in "${x.name}" (${x.ref})`),
       ...p.aliasesMisleading.map(

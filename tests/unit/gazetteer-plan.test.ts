@@ -99,6 +99,20 @@ describe("sources: licence and attribution fail closed", () => {
     ])
   })
 
+  it("refuses an English-name decision that is not a GeoNames id and a Latin name, and a malformed city prefix", () => {
+    const broken: Manifest = structuredClone(manifest)
+    broken.countries.NL!.nameEn = { gent: "Ghent", "2747373": "", "2759794": "Άμστερνταμ" }
+    broken.countries.LU!.cityPrefixes = ["Stad", "", "Stad de"]
+    // Integer-like ids come first in an object, as JSON.parse keeps them.
+    expect(sourceProblems(broken)).toEqual([
+      "country NL: nameEn for 2747373 is not a name in Latin script",
+      "country NL: nameEn for 2759794 is not a name in Latin script",
+      'country NL: nameEn key "gent" is not a GeoNames id',
+      'country LU: cityPrefixes "" is not one word',
+      'country LU: cityPrefixes "Stad de" is not one word',
+    ])
+  })
+
   it("refuses a country file that belongs to no source", () => {
     const broken: Manifest = structuredClone(manifest)
     broken.countries.BE!.landArea.file = "elsewhere/be.csv"
@@ -173,17 +187,31 @@ describe("slugs of new places (newPlaceSlug, ADR-0012 §5)", () => {
           country: "NL",
         },
         {
+          // A Latin English name with letters ASCII cannot spell: the slug's words come from GeoNames' ASCII name.
           source_ref: "3",
-          name_en: "Θήβα",
-          ascii: "Thiva",
+          name_en: "Łódź",
+          ascii: "Lodz",
           region: null,
           population: null,
-          country: "GR",
+          country: "PL",
+        },
+        {
+          source_ref: "4",
+          name_en: "Liège",
+          ascii: "Liege",
+          region: null,
+          population: null,
+          country: "BE",
         },
       ],
       new Set(["ghent", "bergen-limburg-nl"]),
     )
-    expect(Object.fromEntries(slugs)).toEqual({ "1": "bergen", "2": "bergen-2", "3": "thiva" })
+    expect(Object.fromEntries(slugs)).toEqual({
+      "1": "bergen",
+      "2": "bergen-2",
+      "3": "lodz",
+      "4": "liege",
+    })
   })
 })
 
@@ -291,7 +319,7 @@ describe("planning a country from GeoNames, Natural Earth and a land-area table"
       land_area_km2: 164.94,
       aliases: [],
     })
-    // The municipality's own official name, not its town's: "Bergen (NH.)", as CBS names it.
+    // The municipality's own official name, not its town's: "Bergen (NH.)".
     expect(place("NL", "90000373")).toMatchObject({
       name_en: "Bergen (NH.)",
       name_nl: "Bergen (NH.)",
@@ -521,6 +549,95 @@ describe("planning a country from GeoNames, Natural Earth and a land-area table"
     expect(be.aliasesMisleading).toEqual([
       { ref: "90012025", name: "Mecheln", elsewhere: "VLG.VOV.44.44021" },
     ])
+  })
+
+  it("finds the town of the municipality's name by its main name before any alternate, never by a historic one", () => {
+    // Reviewer's case: a larger town whose historic Dutch name is the municipality's must not take its place.
+    const row = (cols: Record<number, string>) =>
+      geoname({ 8: "NL", 10: "11", 11: "0999", ...cols })
+    const nl = planWith(
+      "NL",
+      {
+        "geonames/NL.txt": [
+          row({
+            0: "88000041",
+            1: "Gemeente Tapstad",
+            2: "Gemeente Tapstad",
+            4: "52",
+            5: "4.3",
+            6: "A",
+            7: "ADM2",
+          }),
+          row({
+            0: "88000042",
+            1: "Tapstad",
+            2: "Tapstad",
+            4: "52.1",
+            5: "4.4",
+            6: "P",
+            7: "PPL",
+            14: "500",
+          }),
+          row({
+            0: "88000043",
+            1: "Groot Dorp",
+            2: "Groot Dorp",
+            4: "52.2",
+            5: "4.5",
+            6: "P",
+            7: "PPL",
+            14: "90000",
+          }),
+        ],
+        "geonames/alternatenames/NL.txt": [
+          alternate("88000051", "88000043", "nl", "Tapstad", "h"),
+          alternate("88000052", "88000043", "en", "Big Village", "p"),
+        ],
+      },
+      [{ WijkenEnBuurten: "GM0999", OppervlakteLand_116: "1000" }],
+    )
+    expect(nl.places.find((p) => p.source_ref === "88000041")).toMatchObject({
+      name_en: "Tapstad",
+      lat: 52.1,
+      lng: 4.4,
+      point: "seat",
+    })
+    // A colloquial alternate does not make a namesake either: without the main-name town, the seat codes decide.
+    const colloquial = planWith(
+      "NL",
+      {
+        "geonames/NL.txt": [
+          row({
+            0: "88000041",
+            1: "Gemeente Tapstad",
+            2: "Gemeente Tapstad",
+            4: "52",
+            5: "4.3",
+            6: "A",
+            7: "ADM2",
+          }),
+          row({
+            0: "88000043",
+            1: "Groot Dorp",
+            2: "Groot Dorp",
+            4: "52.2",
+            5: "4.5",
+            6: "P",
+            7: "PPL",
+            14: "90000",
+          }),
+        ],
+        "geonames/alternatenames/NL.txt": [
+          alternate("88000051", "88000043", "nl", "Tapstad", "c"),
+          alternate("88000052", "88000043", "en", "Big Village", "p"),
+        ],
+      },
+      [{ WijkenEnBuurten: "GM0999", OppervlakteLand_116: "1000" }],
+    )
+    expect(colloquial.places.find((p) => p.source_ref === "88000041")).toMatchObject({
+      name_en: "Tapstad",
+      point: "municipality",
+    })
   })
 
   it("ranks a seat of government (PPLG) above a provincial seat when no town bears the municipality's name", () => {
@@ -769,12 +886,15 @@ describe("planning a country from GeoNames, Natural Earth and a land-area table"
       new Map(),
       land,
     )
-    // Never a non-Latin English name: without a town's English name, GeoNames' ASCII name.
+    // Never a non-Latin English name: without a town's English name, GeoNames' ASCII name, listed for review.
     expect(gr.places[0]).toMatchObject({
       name_en: "Thessaloniki",
       official_names: { el: "Θεσσαλονίκη" },
       aliases: [],
     })
+    expect(gr.exonyms).toEqual([
+      { ref: "734077", name_en: "Thessaloniki", local: "Θεσσαλονίκη", geonames: null, by: "ascii" },
+    ])
   })
 
   it("leaves out a place whose point is no coordinate, which PostGIS would silently wrap", () => {
@@ -829,6 +949,14 @@ describe("planning a country from GeoNames, Natural Earth and a land-area table"
     expect(planCountry("ZZ", config, read, atlantis, new Map(), land("NL")).problems).toContain(
       "0 Natural Earth features have GU_A3 = ZZZ; exactly one is needed. No feature of " +
         "naturalearth/ne_10m_admin_0_map_units.geojson names ZZ, ZZZ or Atlantis",
+    )
+  })
+
+  it("refuses an English-name decision for no municipality of the extract", () => {
+    const config = structuredClone(manifest.countries.NL!)
+    config.nameEn = { "123456": "Nowhere" }
+    expect(planCountry("NL", config, read, RULES.NL!, new Map(), land("NL")).problems).toContain(
+      "the manifest's nameEn names 123456, which is no municipality of geonames/NL.txt",
     )
   })
 

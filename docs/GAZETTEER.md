@@ -174,17 +174,24 @@ a unit test keeps its country rules equal to production's.
     The Hague, Mechelen). Else the local official name if it is in Latin script, else GeoNames' ASCII name: never a
     Greek or Cyrillic English name. A municipality-level English name is never used ("X Municipality", and GeoNames'
     "Hoogland Municipality" on Gemeente Nijkerk; Hoogland is a village of Amersfoort). The report lists every English
-    name that differs from the local name; the owner's decisions are recorded per country in the manifest's `nameEn`
-    (by GeoNames id), and the report keeps listing those too, as decided.
-  - **The town of the municipality's name** is found inside its admin path by its own name or an alternate name
-    (GeoNames names The Hague's town "The Hague", with "Den Haag" as its Dutch name), before any seat code; seat codes
-    rank PPLC, PPLG (seat of government), PPLA … PPLA5.
+    name that differs from the local name, the ASCII fallback included (Θεσσαλονίκη → Thessaloniki); the owner's
+    decisions are recorded per country in the manifest's `nameEn` (by GeoNames id: the manifest check refuses a key
+    that is not an id or a name that is not Latin script, and the plan refuses an id that is no municipality of the
+    extract), and the report keeps listing those too, as decided. A slug's words are the English name, or GeoNames'
+    ASCII name where accents aside it has letters ASCII cannot spell (Łódź → `lodz`; `nameIn`, the one fallback).
+  - **The town of the municipality's name** is found inside its admin path by its main or ASCII name first, then by
+    an alternate name that is neither historic nor colloquial (GeoNames names The Hague's town "The Hague", with "Den
+    Haag" as its Dutch name), before any seat code; so a larger town whose historic name was the municipality's never
+    takes the real town's place. Seat codes rank PPLC, PPLG (seat of government), PPLA … PPLA5.
   - **Aliases** are the ASCII name, the seat's name and every alternate name in an official language or English,
     Dutch, French or German, historic and colloquial ones included ("Den Bosch", "'s-Gravenhage", "Bois-le-Duc"),
     without GeoNames' codes and links (`post`, `link`, `wkdt`, `unlc` …), each kept once by its search key
     (`normalize`, the same folding as `place_key`). An alias that is the name of a current town (PPL, PPLA…PPLA5, PPLC,
     PPLG; not a former PPLH, a section PPLX, PPLQ, PPLW, PPLF or PPLL) in another municipality, and of none in this
-    one, is left out and listed (it would send a search to the wrong municipality: "Hoogland" on Nijkerk). So the ASCII
+    one, is left out and listed (it would send a search to the wrong municipality: "Hoogland" on Nijkerk). **Known
+    limit:** that filter compares current towns' main and ASCII names only, so a historic or colloquial alias that
+    equals an *alternate* name of a town in another municipality is not caught; the report's alias lists are reviewed
+    for such cases. So the ASCII
     name is an alias exactly where folding keeps a letter apart: "Lodz" finds Łódź. The difference from shop names,
     stated (ticket 07 owns making them one rule): shop names fold by `fold_text` (migration 0022: `unaccent`, then only
     a–z and digits), so "Łódź" is "lodz" there and Greek or Cyrillic letters vanish; place names keep their letters.
