@@ -212,6 +212,11 @@
         "file": "geonames/zip/BE.txt",
         "column": "admin3"
       },
+      "existingPlaces": {
+        "2797657": {
+          "distinct": "ghent"
+        }
+      },
       "landArea": {
         "file": "landarea/be-statbel.csv",
         "format": "csv",

@@ -13,6 +13,7 @@ import postgres from "postgres"
 
 import { ENUMS, type Enum } from "../lib/db/types.ts"
 import { isLocal, targetHost } from "../lib/demo-mode.ts"
+import { redact } from "./redact.ts"
 
 export type Publication = Enum<"publication">
 type Sql = postgres.Sql
@@ -99,7 +100,7 @@ if (
   } catch (error) {
     // Only the message: a driver error can hold the connection string.
     console.error(
-      error instanceof Error ? error.message.replaceAll(url, "<DATABASE_URL_OPERATOR>") : "Failed.",
+      error instanceof Error ? redact(error.message, url, "DATABASE_URL_OPERATOR") : "Failed.",
     )
     process.exitCode = 1
   } finally {

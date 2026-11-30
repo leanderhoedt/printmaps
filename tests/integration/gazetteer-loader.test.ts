@@ -4,6 +4,8 @@ import { join } from "node:path"
 import pg from "pg"
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
 
+import { LOADER_MARK } from "../../lib/gazetteer-source"
+import { demoDataProblems, gazetteerCreditProblems } from "../../scripts/data-guard"
 import { rollbackLoad, runLoad, type Rollback } from "../../scripts/gazetteer/load"
 import { sha256, type Manifest } from "../../scripts/gazetteer/plan"
 import { testDb } from "../support/db"
@@ -86,6 +88,7 @@ describe("a dry run", () => {
     expect(be.insert).toEqual([
       "ghent-flemish-region-be (Ghent)", // the fixture gazetteer's `ghent` keeps its slug
       "mechelen (Mechelen)",
+      "baarle-hertog (Baarle-Hertog)",
       "ixelles (Ixelles)",
       "mons (Mons)",
       "eupen (Eupen)",
@@ -94,18 +97,28 @@ describe("a dry run", () => {
     ])
     expect(be.plan.leftOut.map((l) => l.reason)).toEqual([
       "no land area for code 63048 in landarea/be-statbel.csv",
-      "reference point 3.5 km outside BE's polygon (tolerance 2 km)", // Baarle-Hertog's enclave
     ])
+    // Every place loads: its country is the gazetteer's. Kelmis is within the tolerance; Baarle-Hertog's seat lies in
+    // an enclave Natural Earth leaves out, so a shop there is listed at city level without a map point.
     expect(be.border).toEqual({
       inside: 6,
       near: [{ ref: "90063040", name: "Kelmis", metres: 821 }],
+      beyond: [{ ref: "90013002", name: "Baarle-Hertog", metres: 3540 }],
     })
+    // The seed's `ghent` has Ghent's label: the fixture manifest declares the new place distinct.
+    expect(be.existing).toEqual([
+      { ref: "2797657", name: "Ghent", place: "ghent", decision: "distinct" },
+    ])
+    expect(be.sameLabel).toEqual([
+      { label: "Ghent, Flemish Region", places: ["ghent", "ghent-flemish-region-be"] },
+    ])
+    expect(be.aliasesAdded).toContainEqual({ place: "mons", names: ["Bergen"] })
     expect(report.countries.NL!.polygon).toBe("inserted")
     expect(report.countries.NL!.insert).toContain("bergen-limburg-nl (Bergen)")
     expect(report.countries.LU!.plan.postalRefused).toEqual([
       { code: "L-999", reason: "does not fit LU's rule" },
     ])
-    expect(report.growth.place_names_estimate).toBe((18 + 9 + 6) * 208)
+    expect(report.growth.place_names_estimate).toBe((20 + 9 + 6) * 208)
   })
 
   it("refuses a country without its countries row, before any write", async () => {
@@ -169,7 +182,7 @@ describe("apply", () => {
        from public.places p join public.sources s on s.id = p.source_id
        where s.acquisition_method = 'gazetteer loader' order by p.slug`,
     )
-    expect(places).toHaveLength(14)
+    expect(places).toHaveLength(15)
     expect(places.find((p) => p.slug === "luxembourg")).toEqual({
       slug: "luxembourg",
       country: "LU",
@@ -217,8 +230,15 @@ describe("apply", () => {
       expect(c.insert).toEqual([])
       expect(c.update).toEqual([])
     }
-    expect(report.countries.BE!.unchanged).toBe(7)
-    expect(rollback).toEqual({ ...rollback, sources: [], coverage: [], inserted: [], updated: [] })
+    expect(report.countries.BE!.unchanged).toBe(8)
+    expect(rollback).toEqual({
+      ...rollback,
+      sources: [],
+      sourcesUpdated: [],
+      coverage: [],
+      inserted: [],
+      updated: [],
+    })
   })
 
   it("a renamed place keeps its slug, its URL and its shops", async () => {
@@ -295,5 +315,120 @@ describe("rollback", () => {
     expect(await state()).toBe(afterFirst)
     await rollbackLoad(loader, first)
     expect(await state()).toBe(empty)
+  })
+})
+
+describe("matching and duplicates", () => {
+  it("matches places by (source_id, source_ref): a renamed source cannot duplicate them", async () => {
+    await load(true)
+    const manifest = structuredClone(fixture)
+    manifest.sources.geonames!.name = "Fixture GeoNames extract, renamed"
+    const before = await state()
+    const { report } = await load(true, { manifest })
+    expect(report.refused).toContain(
+      'LU: source_ref 2960317 is already the place "luxembourg" of the loader\'s source "Fixture GeoNames extract (labelled, local only)"; a renamed source would duplicate it',
+    )
+    expect(await state()).toBe(before)
+  })
+
+  it("refuses to apply a new place with an existing place's label until the manifest decides, and lists it", async () => {
+    const manifest = structuredClone(fixture)
+    delete manifest.countries.BE!.existingPlaces
+    const dry = await load(false, { manifest })
+    expect(dry.report.refused).toEqual([])
+    expect(dry.report.countries.BE!.existing).toEqual([
+      { ref: "2797657", name: "Ghent", place: "ghent", decision: "unmapped" },
+    ])
+    const before = await state()
+    const { report } = await load(true, { manifest })
+    expect(report.refused).toEqual([
+      'BE: Ghent (2797657) has the label of the existing place "ghent"; say in the manifest\'s existingPlaces whether to use it or load a distinct place',
+    ])
+    expect(await state()).toBe(before)
+  })
+
+  it("loads no duplicate where the manifest says an existing place stands for it", async () => {
+    const manifest = structuredClone(fixture)
+    manifest.countries.BE!.existingPlaces = { "2797657": { use: "ghent" } }
+    const { report } = await load(true, { manifest })
+    expect(report.countries.BE!.existing).toEqual([
+      { ref: "2797657", name: "Ghent", place: "ghent", decision: "use" },
+    ])
+    expect(report.countries.BE!.insert).not.toContain("ghent-flemish-region-be (Ghent)")
+    expect(await db.asAdmin("select slug from public.places where source_ref = '2797657'")).toEqual(
+      [],
+    )
+  })
+
+  it("keeps a postal code the source dropped, and lists it for review", async () => {
+    await load(true)
+    const dropped = changedExtract("geonames/zip/BE.txt", (text) =>
+      text
+        .split("\n")
+        .filter((line) => !line.startsWith("BE\t9052\t"))
+        .join("\n"),
+    )
+    try {
+      const { report } = await load(true, dropped)
+      expect(report.countries.BE!.postalDropped).toEqual([
+        { place: "ghent-flemish-region-be", codes: ["9052"] },
+      ])
+      const [ghent] = await db.asAdmin<{ postal_codes: string[] }>(
+        "select postal_codes from public.places where slug = 'ghent-flemish-region-be'",
+      )
+      expect(ghent?.postal_codes).toContain("9052")
+    } finally {
+      dropped.done()
+    }
+  })
+})
+
+describe("the loader's own rows", () => {
+  it("uses the mark of lib/gazetteer-source.ts, which no other writer may use", async () => {
+    const policies = await db.asAdmin<{ qual: string }>(
+      "select coalesce(qual, with_check) as qual from pg_policies where 'gazetteer_loader' = any(roles) and policyname <> 'loader reads places' and policyname <> 'loader reads coverage' and policyname <> 'loader reads country rules'",
+    )
+    expect(policies).toHaveLength(4)
+    for (const p of policies) expect(p.qual).toContain(`'${LOADER_MARK}'::text`)
+    await expect(
+      db.asAdmin(
+        "insert into public.sources (source_type, name, license, attribution, acquisition_method) values ('other', 'Tap', 'CC BY 4.0', 'Tap', $1)",
+        [LOADER_MARK],
+      ),
+    ).rejects.toThrow(
+      'The acquisition method "gazetteer loader" is reserved for the gazetteer loader.',
+    )
+  })
+
+  it("marks a fixture extract's rows, so the data guard reports its places as fixture data", async () => {
+    await load(true)
+    expect(await demoDataProblems(db.pools.admin)).toContain('fixture place "mons"')
+  })
+
+  it("fails the data guard while a loaded source is not credited on the methodology page (ticket 05's words)", async () => {
+    await loader.query("begin")
+    try {
+      const {
+        rows: [source],
+      } = await loader.query<{ id: string }>(
+        `insert into public.sources (source_type, name, license, attribution, version, acquisition_method)
+         values ('other', 'GeoNames', 'CC BY 4.0', 'GeoNames, CC BY 4.0', 'tap', $1) returning id`,
+        [LOADER_MARK],
+      )
+      await loader.query(
+        `insert into public.places (slug, country, source_ref, source_id, name_en, name_nl, municipality,
+                                    reference_point, land_area_km2)
+         values ('tap-gz-credit', 'BE', '990009', $1, 'Tapcredit', 'Tapcredit', 'Tapcredit', 'SRID=4326;POINT(4 51)', 1)`,
+        [source!.id],
+      )
+      expect(await gazetteerCreditProblems(loader, "Base map: Natural Earth.")).toEqual([
+        'source "GeoNames" is not credited on content/pages/methodology.md',
+      ])
+      expect(
+        await gazetteerCreditProblems(loader, "Places: GeoNames (CC BY 4.0), changed."),
+      ).toEqual([])
+    } finally {
+      await loader.query("rollback")
+    }
   })
 })

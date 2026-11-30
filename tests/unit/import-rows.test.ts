@@ -204,6 +204,10 @@ describe("readSource", () => {
     expect(readSource({ ...source, url: "http://10.0.0.1/data" }, "2026-11-10").invalid).toEqual([
       "url",
     ])
+    // The gazetteer loader's mark is reserved (geo-expansion ticket 04, migration 0052).
+    expect(
+      readSource({ ...source, acquisition: " Gazetteer Loader " }, "2026-11-10").invalid,
+    ).toEqual(["acquisition"])
     expect(readSource({}, "2026-11-10").invalid).toEqual([
       "name",
       "type",

@@ -6,11 +6,12 @@
 // locally or on the non-production host named with `--test-on <host>`. Run it against a database before any
 // deployment (ticket 66). And (geo-expansion ticket 04, ADR-0012 §3) no place or polygon from a source without its
 // licence and attribution. It reads with the service role and writes nothing.
-import { realpathSync } from "node:fs"
+import { readFileSync, realpathSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import pg from "pg"
 
 import { demoModeProblem, isDemoMode, isLocal, targetHost } from "../lib/demo-mode.ts"
+import { FIXTURE_USE, LOADER_MARK } from "../lib/gazetteer-source.ts"
 import { STAGING_TEST_SOURCE, STAGING_TEST_TERM_PREFIX } from "../lib/staging-test.ts"
 
 export const FIXTURE_GAZETTEER_SOURCE = "b0000000-0000-4000-8000-000000000002"
@@ -31,12 +32,12 @@ export async function demoDataProblems(db: pg.Pool | pg.Client): Promise<string[
     db.query<{ slug: string }>(
       "select slug from public.shops where is_demo and listing_status = 'published' order by slug",
     ),
-    // The fixture gazetteer, and a labelled fixture extract the gazetteer loader loaded (ticket 04: its sources are
-    // named "Fixture …", and the loader refuses to load one anywhere but locally).
+    // The fixture gazetteer, and a labelled fixture extract the gazetteer loader loaded (ticket 04: the loader marks
+    // its sources rows with FIXTURE_USE, and refuses to load a fixture anywhere but locally).
     db.query<{ slug: string }>(
       `select p.slug from public.places p join public.sources s on s.id = p.source_id
-       where p.source_id = $1 or s.name like 'Fixture %' order by p.slug`,
-      [FIXTURE_GAZETTEER_SOURCE],
+       where p.source_id = $1 or (s.acquisition_method = $2 and s.allowed_use = $3) order by p.slug`,
+      [FIXTURE_GAZETTEER_SOURCE, LOADER_MARK, FIXTURE_USE],
     ),
     // The fixture accounts (ticket 10) carry roles; one left behind in a hosted database would be an admin nobody owns.
     db.query<{ email: string }>(
@@ -204,6 +205,51 @@ export async function placeSourceProblems(
   )
 }
 
+/**
+ * The credits the methodology page must carry for the gazetteer loader's sources (geo-expansion ticket 04, ADR-0012
+ * §3: GeoNames, Statbel and CBS under CC BY 4.0, ACT under CC0 credited all the same), by the start of the source's
+ * name. A public-domain source needs none (Natural Earth is credited anyway).
+ */
+export const METHODOLOGY_CREDITS: [string, RegExp][] = [
+  ["GeoNames", /GeoNames/],
+  ["Statbel", /Statbel/],
+  ["CBS", /\bCBS\b/],
+  ["ACT", /Administration du cadastre et de la topographie/],
+]
+export const METHODOLOGY_PAGE = "content/pages/methodology.md"
+
+/**
+ * While the gazetteer loader's places exist, each of its sources is credited on the methodology page (`methodology`,
+ * the page's text). It fails until the owner approves the credit's words (ticket 05), as osmCreditProblems does for
+ * OpenStreetMap: no loaded place is shown without the credit its licence asks for.
+ */
+export async function gazetteerCreditProblems(
+  db: pg.Pool | pg.PoolClient | pg.Client,
+  methodology: string,
+): Promise<string[]> {
+  const { rows } = await db
+    .query<{ name: string; license: string }>(
+      `select s.name, s.license from public.sources s
+       where s.acquisition_method = $1
+         and exists (select from public.places p join public.sources o on o.id = p.source_id
+                     where o.acquisition_method = $1)
+       order by s.name`,
+      [LOADER_MARK],
+    )
+    .catch((error: Error) => {
+      throw new Error(`Reading the database failed: ${error.message}`)
+    })
+  return rows.flatMap((r) => {
+    if (r.license === "Public domain") return []
+    const credit = METHODOLOGY_CREDITS.find(([start]) => r.name.startsWith(start))
+    if (!credit)
+      return [`source "${r.name}" has no methodology credit rule (scripts/data-guard.ts)`]
+    return credit[1].test(methodology)
+      ? []
+      : [`source "${r.name}" is not credited on ${METHODOLOGY_PAGE}`]
+  })
+}
+
 // Run as a script, not when a test imports the module.
 if (
   process.argv[1] &&
@@ -220,13 +266,14 @@ if (
   }
   const db = new pg.Client({ connectionString: url })
   await db.connect()
-  const [demo, osm, staging, publication, synthetic, credits] = await Promise.all([
+  const [demo, osm, staging, publication, synthetic, credits, methodology] = await Promise.all([
     demoDataProblems(db),
     osmCreditProblems(db),
     stagingTestItems(db),
     testPublications(db),
     syntheticShops(db),
     placeSourceProblems(db),
+    gazetteerCreditProblems(db, readFileSync(METHODOLOGY_PAGE, "utf8")),
   ]).finally(() => db.end())
   const named = (flag: string) => {
     const at = process.argv.indexOf(flag)
@@ -239,6 +286,7 @@ if (
   // `--test-on <host>`: a named non-production database, where a country may be `test` (ADR-0012 §2).
   const failed = {
     credits,
+    methodology,
     ...guardFailures({ demo, osm, staging }, expected),
     ...publicationFailures(
       { publication, synthetic },
@@ -263,12 +311,16 @@ if (
     console.error(
       `A place or polygon source without its licence or attribution (ADR-0012 §3):\n- ${failed.credits.join("\n- ")}`,
     )
+  if (failed.methodology.length)
+    console.error(
+      `Gazetteer places without their sources' credit on the methodology page (ADR-0012 §3, ticket 04):\n- ${failed.methodology.join("\n- ")}`,
+    )
   if (failed.osm.length)
     console.error(
       `OpenStreetMap data without its credit on the map and link previews (ticket 42):\n- ${failed.osm.join("\n- ")}`,
     )
   if (Object.values(failed).some((list) => list.length)) process.exit(1)
   console.log(
-    "No demo data, no misplaced staging test data, no misplaced test publication or synthetic shop, no place source without its licence and attribution, and no OpenStreetMap data shown without its credit.",
+    "No demo data, no misplaced staging test data, no misplaced test publication or synthetic shop, no place source without its licence and attribution or its methodology credit, and no OpenStreetMap data shown without its credit.",
   )
 }

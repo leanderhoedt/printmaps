@@ -57,6 +57,12 @@ export type CountryConfig = {
   }
   /** GeoNames' postal file: the column that holds the municipality's code, and a prefix to remove (LU "L-"). */
   postal?: { file: string; column: "admin1" | "admin2" | "admin3"; strip?: string }
+  /**
+   * Decisions for new places whose label an existing place of another source already has (owner §3: no silent
+   * duplicate): by the new place's source_ref, `use` names the existing place that stands for it (it is not loaded),
+   * `distinct` the existing place it is not (it is loaded). Without one, apply refuses the load.
+   */
+  existingPlaces?: Record<string, { use: string } | { distinct: string }>
 }
 export type Manifest = {
   /** A labelled fixture extract: loads only into a local database. */
@@ -103,8 +109,6 @@ export type CountryPlan = {
   postalRefused: { code: string; reason: string }[]
   postalUnmatched: number
   aliasCollisions: { ref: string; name: string; term: string }[]
-  /** Places that share a label (English name and region) with another place of the country (ticket 03's limit). */
-  sameLabel: { label: string; refs: string[] }[]
   boundary: { name: string; bbox: [number, number, number, number]; geometry: unknown } | null
 }
 
@@ -291,7 +295,6 @@ export function planCountry(
     postalRefused: [],
     postalUnmatched: 0,
     aliasCollisions: [],
-    sameLabel: [],
     boundary: null,
   }
 
@@ -507,18 +510,25 @@ export function planCountry(
     })
   }
   plan.places = planned.sort((a, b) => a.source_ref.localeCompare(b.source_ref, "en"))
-
-  const labels = new Map<string, { label: string; refs: string[] }>()
-  for (const p of plan.places) {
-    const key = `${normalize(p.name_en)}|${p.region ?? ""}`
-    const label = labels.get(key) ?? {
-      label: [p.name_en, p.region].filter(Boolean).join(", "),
-      refs: [],
-    }
-    labels.set(key, { ...label, refs: [...label.refs, p.source_ref] })
-  }
-  plan.sameLabel = [...labels.values()].filter((l) => l.refs.length > 1)
   return plan
+}
+
+/**
+ * The labels (English name and region, as search folds them) that several places of one country share: one label, one
+ * qualified name, one place page title (ticket 03's limit). load.ts gives it the database's places and the load's new
+ * ones together.
+ */
+export function sharedLabels(places: { place: string; name: string; region: string | null }[]) {
+  const labels = new Map<string, { label: string; places: string[] }>()
+  for (const p of places) {
+    const key = `${normalize(p.name)}|${p.region ?? ""}`
+    const label = labels.get(key) ?? {
+      label: [p.name, p.region].filter(Boolean).join(", "),
+      places: [],
+    }
+    labels.set(key, { ...label, places: [...label.places, p.place] })
+  }
+  return [...labels.values()].filter((l) => l.places.length > 1)
 }
 
 /**

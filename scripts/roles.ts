@@ -10,6 +10,8 @@ import { userInfo } from "node:os"
 import { fileURLToPath } from "node:url"
 import postgres from "postgres"
 
+import { redact } from "./redact.ts"
+
 export const ROLES = ["editor", "admin"] as const
 export type Role = (typeof ROLES)[number]
 type Sql = postgres.Sql
@@ -173,7 +175,7 @@ if (
   } catch (error) {
     // Only the message: a driver error object can hold the connection string, password included.
     console.error(
-      error instanceof Error ? error.message.replace(url, "<DATABASE_URL_OPERATOR>") : "Failed.",
+      error instanceof Error ? redact(error.message, url, "DATABASE_URL_OPERATOR") : "Failed.",
     )
     process.exitCode = 1
   } finally {

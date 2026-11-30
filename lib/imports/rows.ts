@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { isPublicWebsite, safeExternalUrl } from "@/lib/external-link"
+import { LOADER_MARK } from "@/lib/gazetteer-source"
 import { messages } from "@/lib/messages"
 import { exactPlaces, labelOf, normalize, resolvePlace, type Places } from "@/lib/places"
 import { EMAIL, PHONE } from "@/lib/shops/contact-rules"
@@ -277,7 +278,8 @@ const sourceSchema = (today: string) =>
     type: z.enum(SOURCE_TYPES),
     url: z.union([z.literal(""), z.string().trim().refine(isPublicWebsite)]).optional(),
     licence: text(2, 200),
-    acquisition: text(3, 500),
+    // The gazetteer loader's mark is reserved (migration 0052 refuses it from any other writer).
+    acquisition: text(3, 500).refine((v) => v.toLowerCase() !== LOADER_MARK),
     captured: z
       .string()
       .trim()

@@ -42,12 +42,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Disposable database (Postgres + PostGIS in this runner, this commit's migrations, no fixtures)
-        # The login roles get random local passwords (pnpm db:env), the loader's among them; nothing leaves the runner.
+        # Random local passwords (pnpm db:env); only the loader's is set, the one role the dry run uses. Nothing leaves
+        # the runner.
         run: |
           docker compose up -d --build --wait db
           pnpm db:env
           pnpm db:migrate
-          pnpm db:passwords
+          pnpm db:passwords --loader
 
       - name: Download the sources on GitHub's network
         # The loader lists url, path and zip member per file; it checks every checksum before reading a byte.
@@ -69,14 +70,16 @@ jobs:
         run: pnpm gazetteer dry-run --dir "$RUNNER_TEMP/sources" --out "$RUNNER_TEMP/report" $COUNTRIES
 
       - name: No credential in the report
+        id: credentials
         if: always()
         run: |
           mkdir -p "$RUNNER_TEMP/report"
           if grep -rEl "postgres(ql)?://|DATABASE_URL" "$RUNNER_TEMP/report"; then
             echo "The report holds connection text: not uploaded."; exit 1
           fi
+      # The only upload, and only when the check above passed: a report it refused is never published.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: success() || failure()
+        if: always() && steps.credentials.outcome == 'success'
         with:
           name: gazetteer-dry-run
           path: |

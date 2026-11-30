@@ -6,6 +6,7 @@ import {
   checksumState,
   landAreaRows,
   planCountry,
+  sharedLabels,
   sourceProblems,
   storedPostal,
   type CountryRule,
@@ -270,7 +271,6 @@ describe("planning a country from GeoNames, Natural Earth and a land-area table"
       lng: 5.65889,
       point: "seat",
     })
-    expect(plan("NL").sameLabel).toEqual([]) // the two Bergens are told apart by their region
   })
 
   it("takes the Netherlands' polygon from its European map unit, not the feature with its Caribbean islands", () => {
@@ -307,23 +307,6 @@ describe("planning a country from GeoNames, Natural Earth and a land-area table"
       name: "Mons",
       reason: '"Mons" is also the taxonomy term "tap_name_term"',
     })
-  })
-
-  it("reports places that share a label in one region (ticket 03's limit)", () => {
-    const config = manifest.countries.NL!
-    const extra =
-      "90000375\tGemeente Bergen\tGemeente Bergen\t\t52.6\t4.75\tA\tADM2\tNL\t\t07\t0375\t\t\t0\t\t\tEurope/Amsterdam\t2026-11-29\n"
-    const nl = planCountry(
-      "NL",
-      config,
-      (path) => (path === config.places ? read(path) + extra : read(path)),
-      RULES.NL!,
-      new Map(),
-      [...land("NL"), { Codering_3: "GM0375", OppervlakteLand_116: "1000" }],
-    )
-    expect(nl.sameLabel).toEqual([
-      { label: "Bergen, North Holland", refs: ["90000373", "90000375"] },
-    ])
   })
 
   it("loads the ASCII name and English name as aliases where folding keeps letters apart (Lodz, Thessaloniki)", () => {
@@ -439,6 +422,22 @@ describe("planning a country from GeoNames, Natural Earth and a land-area table"
     ])
   })
 
+  it("finds labels several places of a country share (ticket 03's limit), as search folds them", () => {
+    expect(
+      sharedLabels([
+        { place: "ghent", name: "Ghent", region: "Flemish Region" },
+        { place: "ghent-flemish-region-be", name: "Ghent", region: "Flemish Region" },
+        { place: "bergen", name: "Bergen", region: "North Holland" },
+        { place: "bergen-limburg-nl", name: "Bergen", region: "Limburg" },
+        { place: "liege", name: "Liège", region: "Walloon Region" },
+        { place: "liege-2", name: "Liege", region: "Walloon Region" },
+      ]),
+    ).toEqual([
+      { label: "Ghent, Flemish Region", places: ["ghent", "ghent-flemish-region-be"] },
+      { label: "Liège, Walloon Region", places: ["liege", "liege-2"] },
+    ])
+  })
+
   it("refuses a country without exactly one polygon, or with a land-area table it cannot read", () => {
     const config = structuredClone(manifest.countries.BE!)
     config.boundary.value = "XXX"
@@ -472,8 +471,13 @@ describe("the production manifest", () => {
     ])
   })
   it("uses the country rules the fixture tests (only the land-area files differ)", () => {
+    // The land-area files differ, and the fixture's decision about the seed's `ghent` (existingPlaces).
     const rules = (m: Manifest, code: string) =>
-      Object.fromEntries(Object.entries(m.countries[code]!).filter(([key]) => key !== "landArea"))
+      Object.fromEntries(
+        Object.entries(m.countries[code]!).filter(
+          ([key]) => key !== "landArea" && key !== "existingPlaces",
+        ),
+      )
     for (const code of ["BE", "NL", "LU"])
       expect(rules(production, code), code).toEqual(rules(manifest, code))
   })
