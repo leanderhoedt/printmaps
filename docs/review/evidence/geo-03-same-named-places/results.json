@@ -1,0 +1,359 @@
+{
+  "ranAt": "2026-11-30T11:37:44.894Z",
+  "node": "v26.13.1",
+  "loadSeconds": 16.5,
+  "postgres": "PostgreSQL 18.7 (Debian 18.7-1.pgdg12+5) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+  "counts": {
+    "places": 250005,
+    "place_names": 499504,
+    "countries": 43,
+    "distinct_keys": 279804,
+    "postal_codes": 62717
+  },
+  "sizes": {
+    "database": 250984127,
+    "places_total": 129245184,
+    "places_heap": 62308352,
+    "places_indexes": 66887680,
+    "place_names_total": 102023168,
+    "place_names_heap": 40230912,
+    "place_names_indexes": 61743104,
+    "indexes": {
+      "place_names_pkey": 46276608,
+      "place_names_place_id": 15466496,
+      "places_country_region": 2359296,
+      "places_pkey": 9846784,
+      "places_postal_codes": 8912896,
+      "places_reference_point": 16793600,
+      "places_slug_key": 11247616,
+      "places_source_ref_key": 17702912
+    }
+  },
+  "single": {
+    "name": {
+      "n": 2000,
+      "p50": 0.671,
+      "p95": 0.905,
+      "max": 3.083,
+      "mean": 0.714
+    },
+    "alias": {
+      "n": 2000,
+      "p50": 0.801,
+      "p95": 1.007,
+      "max": 5.461,
+      "mean": 0.836
+    },
+    "prefix2": {
+      "n": 2000,
+      "p50": 2.104,
+      "p95": 4.5,
+      "max": 6.51,
+      "mean": 2.541
+    },
+    "prefix3": {
+      "n": 2000,
+      "p50": 0.949,
+      "p95": 2.148,
+      "max": 3.19,
+      "mean": 1.365
+    },
+    "prefix4": {
+      "n": 2000,
+      "p50": 0.804,
+      "p95": 1.195,
+      "max": 3.331,
+      "mean": 0.864
+    },
+    "postal": {
+      "n": 2000,
+      "p50": 0.916,
+      "p95": 1.05,
+      "max": 2.817,
+      "mean": 0.907
+    },
+    "slug": {
+      "n": 2000,
+      "p50": 0.666,
+      "p95": 0.741,
+      "max": 1.434,
+      "mean": 0.675
+    },
+    "suggest": {
+      "n": 2000,
+      "p50": 1.037,
+      "p95": 2.244,
+      "max": 4.253,
+      "mean": 1.425
+    },
+    "nomination": {
+      "n": 1000,
+      "p50": 0.704,
+      "p95": 1.026,
+      "max": 2.515,
+      "mean": 0.763
+    },
+    "placePage": {
+      "n": 2000,
+      "p50": 0.637,
+      "p95": 1.16,
+      "max": 3.737,
+      "mean": 0.688
+    },
+    "exploreText": {
+      "n": 500,
+      "p50": 0.752,
+      "p95": 0.9,
+      "max": 2.613,
+      "mean": 0.775,
+      "lookupsPerParse": 1
+    },
+    "exploreLongText": {
+      "n": 200,
+      "p50": 1.084,
+      "p95": 1.16,
+      "max": 1.295,
+      "mean": 1.089,
+      "lookupsPerParse": 1
+    },
+    "apiTextNamesPlace": {
+      "n": 500,
+      "p50": 0.727,
+      "p95": 0.922,
+      "max": 1.211,
+      "mean": 0.763,
+      "lookupsPerParse": 1
+    }
+  },
+  "sameNamed": {
+    "places": [
+      {
+        "name": "Paris",
+        "places": 60
+      },
+      {
+        "name": "Portland",
+        "places": 40
+      },
+      {
+        "name": "Springfield",
+        "places": 120
+      }
+    ],
+    "springfield": {
+      "suggestions": 20,
+      "first5": [
+        "Springfield, Region 18, Synthetic country QV",
+        "Springfield, Region 21, Synthetic country XC",
+        "Springfield, Region 22, Synthetic country XH",
+        "Springfield, Region 16, Synthetic country XD",
+        "Springfield, Region 12, Synthetic country XV"
+      ]
+    },
+    "parisPortlandSpringfield": {
+      "n": 1000,
+      "p50": 0.857,
+      "p95": 1.171,
+      "max": 8.729,
+      "mean": 0.916
+    },
+    "sharedNames": {
+      "n": 1000,
+      "p50": 0.89,
+      "p95": 1.077,
+      "max": 4.359,
+      "mean": 0.921
+    },
+    "suggestTwoAndThreeLetters": {
+      "n": 1000,
+      "p50": 1.926,
+      "p95": 3.174,
+      "max": 6.054,
+      "mean": 1.8
+    }
+  },
+  "postalRules": {
+    "fourDigits": {
+      "n": 1000,
+      "p50": 0.916,
+      "p95": 1.007,
+      "max": 3.088,
+      "mean": 0.915
+    },
+    "fiveDigits": {
+      "n": 1000,
+      "p50": 0.661,
+      "p95": 0.723,
+      "max": 1.038,
+      "mean": 0.667
+    },
+    "digitsAndLetters": {
+      "n": 1000,
+      "p50": 0.767,
+      "p95": 0.913,
+      "max": 2.88,
+      "mean": 0.793
+    },
+    "fourDigitsWithAViewOfBelgium": {
+      "n": 1000,
+      "p50": 0.993,
+      "p95": 1.101,
+      "max": 1.796,
+      "mean": 1.001
+    },
+    "oneCodeAcrossCountries": {
+      "code": "6387",
+      "suggestions": 45
+    },
+    "code1000OnAViewOfBelgium": {
+      "place": "brussels",
+      "suggestions": []
+    },
+    "code1000WithoutAView": {
+      "suggestions": 46
+    }
+  },
+  "import": {
+    "rows": 5000,
+    "placeFound": 2274,
+    "placeAmbiguous": 2226,
+    "placeUnknown": 500,
+    "placeLookup": {
+      "n": 10,
+      "p50": 183.619,
+      "p95": 201.499,
+      "max": 201.499,
+      "mean": 184.108
+    },
+    "wholeDryRun": {
+      "n": 3,
+      "p50": 267.728,
+      "p95": 275.434,
+      "max": 275.434,
+      "mean": 269.026
+    }
+  },
+  "concurrent": {
+    "clients1": {
+      "n": 200,
+      "p50": 0.861,
+      "p95": 2.161,
+      "max": 4.368,
+      "mean": 1.026,
+      "perSecond": 973
+    },
+    "clients20": {
+      "n": 4000,
+      "p50": 1.878,
+      "p95": 5.246,
+      "max": 51.764,
+      "mean": 2.525,
+      "perSecond": 7376
+    },
+    "clients50": {
+      "n": 10000,
+      "p50": 3.28,
+      "p95": 13.833,
+      "max": 57.971,
+      "mean": 4.769,
+      "perSecond": 8904
+    }
+  },
+  "regionFacet": {
+    "before": {
+      "n": 30,
+      "p50": 9.035,
+      "p95": 9.457,
+      "max": 9.634,
+      "mean": 9.082,
+      "regions": 28,
+      "plan": [
+        "Unique (actual time=8.005..8.805 rows=28.00 loops=1)",
+        "  Buffers: shared hit=306",
+        "  ->  Gather Merge (actual time=8.004..8.801 rows=78.00 loops=1)",
+        "        Workers Planned: 2",
+        "        Workers Launched: 2",
+        "        Buffers: shared hit=306",
+        "        ->  Sort (actual time=7.064..7.065 rows=26.00 loops=3)",
+        "              Sort Key: region",
+        "              Sort Method: quicksort  Memory: 25kB",
+        "              Buffers: shared hit=306",
+        "              Worker 0:  Sort Method: quicksort  Memory: 25kB",
+        "              Worker 1:  Sort Method: quicksort  Memory: 25kB",
+        "              ->  HashAggregate (actual time=7.047..7.048 rows=26.00 loops=3)",
+        "                    Group Key: region",
+        "                    Batches: 1  Memory Usage: 32kB",
+        "                    Buffers: shared hit=290",
+        "                    Worker 0:  Batches: 1  Memory Usage: 32kB",
+        "                    Worker 1:  Batches: 1  Memory Usage: 32kB",
+        "                    ->  Parallel Index Only Scan using places_country_region on places (actual time=0.009..2.809 rows=83334.67 loops=3)",
+        "                          Heap Fetches: 0",
+        "                          Index Searches: 1",
+        "                          Buffers: shared hit=290",
+        "Planning:",
+        "  Buffers: shared hit=3",
+        "Planning Time: 0.037 ms",
+        "Execution Time: 8.813 ms"
+      ]
+    },
+    "after": {
+      "n": 200,
+      "p50": 5.858,
+      "p95": 6.275,
+      "max": 6.613,
+      "mean": 5.876,
+      "pairs": 1003,
+      "plan": [
+        "duration: 7.259 ms  plan:",
+        "Query Text: ",
+        "  with recursive pairs as (",
+        "    (select p.country, p.region from public.places p where p.region is not null",
+        "     order by p.country, p.region limit 1)",
+        "    union all",
+        "    select n.country, n.region from pairs cross join lateral (",
+        "      select p.country, p.region from public.places p",
+        "      where p.region is not null and (p.country, p.region) > (pairs.country, pairs.region)",
+        "      order by p.country, p.region limit 1) n",
+        "  )",
+        "  select pairs.country, pairs.region, c.name_en from pairs join public.countries c on c.code = pairs.country",
+        "  order by pairs.region, pairs.country",
+        "",
+        "Sort  (cost=57.40..57.66 rows=101 width=96) (actual time=7.164..7.188 rows=1003.00 loops=1)",
+        "  Sort Key: pairs.region, pairs.country",
+        "  Sort Method: quicksort  Memory: 79kB",
+        "  Buffers: shared hit=2012 read=287 written=2",
+        "  CTE pairs",
+        "    ->  Recursive Union  (cost=0.29..36.04 rows=101 width=12) (actual time=0.096..6.376 rows=1003.00 loops=1)",
+        "          Storage: Memory  Maximum Storage: 33kB",
+        "          Buffers: shared hit=2008 read=287 written=2",
+        "          ->  Limit  (cost=0.29..0.31 rows=1 width=12) (actual time=0.096..0.096 rows=1.00 loops=1)",
+        "                Buffers: shared hit=1 read=2",
+        "                ->  Index Only Scan using places_country_region on places p  (cost=0.29..4902.37 rows=250005 width=12) (actual time=0.095..0.095 rows=1.00 loops=1)",
+        "                      Heap Fetches: 0",
+        "                      Index Searches: 1",
+        "                      Buffers: shared hit=1 read=2",
+        "          ->  Nested Loop  (cost=0.29..3.47 rows=10 width=12) (actual time=0.006..0.006 rows=1.00 loops=1003)",
+        "                Buffers: shared hit=2007 read=285 written=2",
+        "                ->  WorkTable Scan on pairs pairs_1  (cost=0.00..0.20 rows=10 width=64) (actual time=0.000..0.000 rows=1.00 loops=1003)",
+        "                ->  Limit  (cost=0.29..0.32 rows=1 width=12) (actual time=0.006..0.006 rows=1.00 loops=1003)",
+        "                      Buffers: shared hit=2007 read=285 written=2",
+        "                      ->  Index Only Scan using places_country_region on places p_1  (cost=0.29..1842.66 rows=83335 width=12) (actual time=0.006..0.006 rows=1.00 loops=1003)",
+        "                            Index Cond: (ROW(country, region) > ROW(pairs_1.country, pairs_1.region))",
+        "                            Heap Fetches: 0",
+        "                            Index Searches: 1003",
+        "                            Buffers: shared hit=2007 read=285 written=2",
+        "  ->  Hash Join  (cost=3.28..18.00 rows=101 width=96) (actual time=6.552..6.603 rows=1003.00 loops=1)",
+        "        Hash Cond: (c.code = pairs.country)",
+        "        Buffers: shared hit=2009 read=287 written=2",
+        "        ->  Seq Scan on countries c  (cost=0.00..12.70 rows=270 width=64) (actual time=0.006..0.008 rows=43.00 loops=1)",
+        "              Buffers: shared hit=1",
+        "        ->  Hash  (cost=2.02..2.02 rows=101 width=64) (actual time=6.539..6.539 rows=1003.00 loops=1)",
+        "              Buckets: 1024  Batches: 1  Memory Usage: 52kB",
+        "              Buffers: shared hit=2008 read=287 written=2",
+        "              ->  CTE Scan on pairs  (cost=0.00..2.02 rows=101 width=64) (actual time=0.097..6.470 rows=1003.00 loops=1)",
+        "                    Storage: Memory  Maximum Storage: 56kB",
+        "                    Buffers: shared hit=2008 read=287 written=2"
+      ]
+    }
+  }
+}
