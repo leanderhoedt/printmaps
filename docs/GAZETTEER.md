@@ -8,7 +8,7 @@ FR-054, ADR-0005, D-009, ticket 05. The gazetteer is the `places` table. Every p
 |---|---|
 | `slug` | Canonical id in URLs (`ghent`). Permanent: a rename keeps it |
 | `country` | ISO 3166-1 alpha-2 (`BE`, `NL`, `LU`); a country with a `countries` row (foreign key, migration 0049) |
-| `region`, `province` | English names; empty where the level does not exist (Brussels has no province). A loaded place's region is its GeoNames admin1 division (ticket 04): Belgium's three regions under their existing names, the Dutch provinces, the Luxembourg cantons; the province is Belgium's only. The seed's Rotterdam still has the Dutch province as `province` and no region |
+| `region`, `province` | English names; empty where the level does not exist (Brussels has no province). A place's region is its GeoNames admin1 division (ticket 04): Belgium's three regions under their existing names, the Dutch provinces (the seed's Rotterdam: South Holland), the Luxembourg cantons; the province is Belgium's only |
 | `municipality` | Official municipality name, in its official language or languages |
 | `name_en` | English name or exonym, shown in the English interface |
 | `name_nl`, `name_fr`, `name_de` | Official names only, in the municipality's official languages |
@@ -61,6 +61,14 @@ The pilot covers Belgium. Its boundary comes from Natural Earth Admin 0 Countrie
 - **Why 2 km:** Natural Earth 1:10m generalises borders by up to about 1 km (Wattrelos 0.6 km out, Voeren 0.1 km out, Halluin inside the line) and leaves out enclaves. A tighter tolerance would refuse correct Belgian shops; a wider one would accept more points in the neighbouring country.
 - **What changed:** a point within the tolerance but outside the polygon used to pass silently. It is still accepted (refusing a correct shop is worse), but `shop_place_check` returns the warning `near_border`, which the editor sees at each decision: in the import preview ("Check before importing: the map point is just outside Belgium …") and again on the listing's page, where it is published (`listing_warnings`); a publication despite a warning is recorded in the audit log (`listing.published_with_warnings`). A correction never changes a point, and a nomination has none, so they have nothing to warn about. A point beyond the tolerance is refused, and swapped coordinates are told apart, as before.
 - **Not changed:** a place's country is its gazetteer country, never the polygon's (ADR-0012 §4: display geography, place assignment, publication and jurisdiction stay apart). The warning asks the editor to check the address; it never moves a shop to another country.
+- **At load (ticket 04):** the loader measures every place's reference point against its country's polygon. A place
+  always loads, whatever the distance: its country is the gazetteer's (ADR-0012 §4). Within the tolerance it is listed
+  for review with its distance; beyond it, it is listed too, and a shop there gets no map point (the shop check refuses
+  one) and is listed at city level, as Baarle-Hertog's above. Measured on the labelled fixture extract (Natural Earth's
+  Belgium of migration 0002): Kelmis' seat 821 m outside (within), Baarle-Hertog's seat 3,540 m outside (beyond: the
+  enclave the generalised line leaves out); the other six Belgian, five Dutch (hand-drawn outline) and two Luxembourg
+  points inside. The real Benelux figures come with the first GitHub dry run; the US–CA, US–MX and Alaska figures with
+  the dry runs of tickets 11, 13 and 14, which create those countries' rows. This section is updated with each.
 - **International use:** one tolerance for every country for now. Natural Earth's generalisation is similar across the region; coastal and island countries mostly meet sea, where a point 2 km out is clearly wrong but harmless. A country gets its own tolerance column only if a load shows the need (ADR-0012 §4); revisit when an official boundary is loaded or a wave's load report shows correct places outside their polygon.
 
 ## Shop write validation
@@ -161,46 +169,64 @@ a unit test keeps its country rules equal to production's.
 - **Land area** comes from the official table by the municipality's statistical code (its GeoNames admin code with the
   configured prefix, NL `GM`), converted to km². A place without one, or with a non-positive one, is left out and
   listed; the country's other places load (owner §3).
-- **Taxonomy collisions** (FR-037): an alias that equals a taxonomy label or alias is dropped and listed; a place whose
-  English or official name does is left out and listed, so `pnpm content:sync` keeps passing.
+- **Taxonomy collisions, a policy for the owner to see** (FR-037, FR-054.4: a place name may not equal a taxonomy
+  label or alias): an alias that does is dropped; a place whose English or official name does is **left out entirely**
+  (it is not loaded under another name). The report lists each alias and each place, so the owner can decide (rename
+  the term, or load the place by hand under a reviewed name); `pnpm content:sync` keeps passing.
 - **Border (ADR-0012 §4):** each reference point is measured against its country's polygon: inside; outside but within
-  the 2 km tolerance (loaded, listed for review with its distance); beyond it (left out, swapped coordinates named).
-  Baarle-Hertog's seat lies 3.5 km outside Natural Earth's Belgium and Kelmis' 821 m (the fixture extract). The
-  Americas' borders (US–CA, US–MX, Alaska) are measured the same way when those countries are dry-run (their rows come
-  with tickets 11, 13 and 14); the review above is updated if correct places fall outside.
+  the 2 km tolerance; beyond it. Every such place loads and is listed for review with its distance (see "Border
+  tolerance review" above): a place beyond the tolerance keeps its point, and its shops are listed at city level
+  without a map point. Only a point that looks swapped (latitude and longitude exchanged: outside, and inside once
+  swapped back) is left out as an invalid point, listed.
 
 ### One transaction, idempotent, never destructive
 
 - A dry run is the whole load in one transaction that is rolled back; apply commits the same transaction. An advisory
   lock keeps two loads apart. A row the database refuses (a constraint, the postal trigger, a damaged name) fails the
   whole load: nothing is committed (`tests/integration/gazetteer-loader.test.ts`).
-- One `sources` row per source and version (the version carries a digest of its files' checksums), marked as the
-  loader's own: a second identical load finds them again and changes nothing.
-- Places upsert by `(source, source_ref)` within the source's family (its name): a new place gets a slug from
-  `newPlaceSlug` (the most populous first, checked against every slug in the database and every slug given earlier in
-  the load); an existing place keeps its slug, id and country (the role cannot write them), and is updated only when its
-  data changed (it then points at the new version's source row). A postal code the source no longer lists stays (a
-  shop may use it; the report lists the place as changed for review).
+- One `sources` row per source, the loader's own (marked `acquisition_method = 'gazetteer loader'`, `LOADER_MARK`;
+  migration 0052 reserves the mark for the loader, and an import may not use it), found by the source's name. A new
+  version updates its version (with a digest of its files' checksums), licence, attribution and origin; a second
+  identical load writes nothing. A fixture manifest's rows also carry `allowed_use = FIXTURE_USE`, by which `pnpm
+  data:guard` reports their places as fixture data.
+- Places upsert by `(source_id, source_ref)`: a new place gets a slug from `newPlaceSlug` (the most populous first,
+  checked against every slug in the database and every slug given earlier in the load); an existing place keeps its
+  slug, id, country and source (the role cannot write them), and is updated only when its data changed. A source_ref
+  the country already has under another of the loader's sources refuses the load, so renaming a source in the manifest
+  can never duplicate its places.
+- **No silent duplicate of an existing place** (owner §3): a new place whose label (English name and region, folded)
+  an existing place of another source has needs a decision in the country's `existingPlaces` (manifest): `{"use":
+  "<slug>"}`, that place stands for it and the new one is not loaded (attaching the existing place to the source is an
+  owner step: the loader cannot write another source's place); or `{"distinct": "<slug>"}`, it is a different place
+  and loads. Without a decision the dry run lists the pair and apply is refused. The fixture manifest declares
+  GeoNames' Gent distinct from the seed's `ghent`.
+- A postal code the source no longer lists stays on the place (a shop may use it); the report lists it per place as
+  "dropped by the source" for an editor to review.
 - Nothing is deleted by a load. A place missing from a new extract stays, listed as "not in this extract" for an
   editor; retiring one follows the step below.
-- A polygon is added only for a country without one; an existing one (Belgium's, migration 0002) is kept. Replacing a
-  boundary is a separate reviewed change.
+- A polygon is added only for a country without one; an existing one (Belgium's, migration 0002) is kept. The role
+  cannot update a polygon and deletes only its own (a rollback), so a load never replaces one. Replacing a boundary is a
+  separate reviewed change.
 
 ### The report
 
 `report.md` and `report.json` (no data beyond counts and names, no credential): each file's sha256 and pin state; the
-sources rows (inserted or reused); per country the polygon (its name, bounding box, kept or inserted), places new,
-changed, unchanged, left out (with reasons) and not in the extract, reference-point provenance, the border measurement,
-postal codes (distinct keys, places without one, unmatched and refused codes), aliases and taxonomy collisions, labels
-shared by several places in one region (ticket 03's limit: decide a further qualifier before the load), `place_names`
-keys added; and the measured growth of `places`, `place_names` and `coverage_areas` with an estimate of 208 bytes per
-`place_names` key (ticket 02). Apply also writes `rollback.json`: the rows it replaced and the ids it inserted.
+sources rows (inserted, reused or updated from a version); per country the polygon (its name, bounding box, kept or
+inserted), places new, changed, unchanged, left out (with reasons) and not in the extract, reference-point
+provenance, the border measurement (each place within or beyond the tolerance, with its distance), postal codes
+(distinct keys, places without one, unmatched and refused codes, codes the source dropped per place), the aliases
+added per place, each alias and each place left out for a taxonomy name, the labels several places of the country
+share in the database and the load together (ticket 03's limit: decide a further qualifier before the load), each new
+place with an existing place's label and its decision, `place_names` keys added; and the measured growth of `places`,
+`place_names` and `coverage_areas` with an estimate of 208 bytes per `place_names` key (ticket 02). Apply also writes
+`rollback.json`: the rows it replaced and the ids it inserted.
 
 ### Rollback
 
-`pnpm gazetteer rollback <rollback.json>`, as the loader, in one transaction: restores the rows the load changed,
-deletes the places, polygons and sources rows it inserted. It refuses, changing nothing, when a row changed after the
-load (roll back the later load first) or when a place it inserted is referenced now (a shop or nomination uses it).
+`pnpm gazetteer rollback <rollback.json>`, as the loader, in one transaction: restores the places and sources rows the
+load changed, deletes the places, polygons and sources rows it inserted. It refuses, changing nothing, when a row
+changed after the load (roll back the later load first) or when a row it inserted is referenced now (a shop or
+nomination uses a place). A `rollback.json` is valid only until a later load touches the same rows.
 
 ### Running it
 
@@ -209,24 +235,30 @@ load (roll back the later load first) or when a place it inserted is referenced 
   `pnpm gazetteer rollback <dir>/rollback.json`. Never download a source file locally.
 - **On GitHub (real sources, dry run):** the manual workflow `.github/workflows/gazetteer.yml` ("Gazetteer dry run",
   input `countries`, default `BE NL LU`) downloads the manifest's files on GitHub's network, migrates a disposable
-  Postgres inside the runner (no fixtures, no secret), runs the dry run and uploads only `report.md` and `report.json`
-  (the step before refuses a report holding connection text). A workflow is dispatchable once it is on `main`.
+  Postgres inside the runner (no fixtures, no secret; only the loader gets a password, `pnpm db:passwords --loader`),
+  runs the dry run and uploads only `report.md` and `report.json`, and only when the step before it found no
+  connection text in them (its only upload). A workflow is dispatchable once it is on `main`.
 
 ### Production load (each one approved by the owner; not built)
 
 No hosted database is loaded by this ticket. When the owner approves a load (D-084 §5, §15):
 1. Check Neon's free-tier storage against the dry run's growth figures first (D-084 §15).
-2. Pin every file's checksum from the reviewed dry-run report, in a reviewed lane.
+2. Pin every file's checksum from the reviewed dry-run report, in a reviewed lane. GeoNames regenerates its files
+   daily, so its pins hold only for the files of the day they were downloaded: the production load uses that day's
+   files (the same run), or the pins come again from a fresh reviewed dry run.
 3. The owner creates a protected GitHub environment `gazetteer-production` with themselves as required reviewer, and
    in it one secret, `GAZETTEER_LOADER_DATABASE_URL`: the `gazetteer_loader` role's connection to Neon `main` (direct
-   host, `sslmode=require`), its password set just before with `pnpm db:passwords` (operator shell, owner URL never in
-   CI) and changed again after the load. No owner credential goes to CI.
+   host, `sslmode=require`), its password set just before with `pnpm db:passwords --loader` (operator shell, owner URL
+   never in CI; a routine `pnpm db:passwords` never sets it) and changed again after the load. No owner credential goes
+   to CI.
 4. A separate job is added to the workflow in a reviewed lane, only then (adding it earlier would let GitHub create the
    environment without protection): `environment: gazetteer-production`, the same download step, `pnpm gazetteer
    dry-run` against production (rolled back) and, after the reviewer's approval of that report, `pnpm gazetteer apply`
-   with `DATABASE_URL_LOADER` from the secret. It uploads the report and `rollback.json` (public geodata, no credential;
-   the credential check above runs first), and the operator keeps `rollback.json` with the lane log.
-5. Record the load in LANE-LOG (sources, versions, checksums, row counts) and STATUS.
+   with `DATABASE_URL_LOADER` from the secret. It uploads the report and `rollback.json` only after the credential check
+   passed (public geodata, no credential).
+5. Commit the report and `rollback.json` with the load's evidence, in the reviewed lane that records the load in
+   LANE-LOG (sources, versions, checksums, row counts) and STATUS. The rollback is valid only until a later load
+   touches the same rows; a later load's own `rollback.json` comes first.
 
 Retiring a place: never by a load. Mark it in the lane log, merge or move its shops, then delete it as the owner.
 
@@ -234,6 +266,9 @@ Retiring a place: never by a load. Mark it in the lane log, merge or move its sh
 
 The source's required attribution is shown wherever its licence asks (the methodology page and the map attribution;
 `docs/operations/MAP-LICENSES.md`). `pnpm data:guard` fails for a place or polygon source without a licence or an
-attribution (`placeSourceProblems`), and for an OpenStreetMap source without the OSM credit (`osmCreditProblems`).
+attribution (`placeSourceProblems`); while the loader's places exist, for each of its sources (GeoNames, Statbel, CBS,
+ACT; public-domain sources aside) not credited on `content/pages/methodology.md` (`gazetteerCreditProblems`, which
+fails until the owner approves the credit's words, ticket 05); and for an OpenStreetMap source without the OSM credit
+(`osmCreditProblems`).
 Updates repeat the procedure with the new version. A changed land area or reference point changes D-028 distances, so
 run the ranking tests too.

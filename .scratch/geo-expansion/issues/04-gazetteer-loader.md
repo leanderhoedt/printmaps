@@ -162,3 +162,46 @@ changes); roll it back.
     tests passed, 9 skipped, `gazetteer-loader.test.ts` 11 of 11; e2e `shop-profile.spec.ts` "keeps database
     credentials and server secrets out of client bundles" (now also `DATABASE_URL_LOADER`) exit 0, 1 passed, 1440x900.
     No UI changed.
+- **2026-11-30, review round (two-axis review; fixes on the same lane).**
+  1. Workflow: the only upload runs `if: always() && steps.credentials.outcome == 'success'`, so a report the
+     credential check refuses is never published.
+  2. `pnpm db:passwords` sets the routine login roles only; `--loader` sets the loader's alone (ADR-0008 row,
+     docs/ROLES.md). `tests/integration/db-migrate.test.ts` "db passwords" runs both. Local `db:env`/`db:reset` set
+     both.
+  3. Border: no place is dropped for its distance (ADR-0012 §4: the country is the gazetteer's). Within or beyond the
+     2 km tolerance it loads and is listed with its distance; beyond it, its shops are listed at city level without a
+     map point (the shop check refuses one). Baarle-Hertog (3,540 m) now loads; only a swapped point (an invalid one) is
+     left out. docs/GAZETTEER.md "Border tolerance review" carries the fixture figures and when the real ones come.
+  4. Upsert by `(source_id, source_ref)`: one sources row per source, its version updated (rollback restores it); a
+     source_ref the country has under another loader source refuses the load (test: a renamed source).
+  5. Labels against the database: the report's same-label list includes existing places (`ghent` and
+     `ghent-flemish-region-be` now listed). A new place with an existing place's label from another source needs the
+     manifest's `existingPlaces` decision (`use` the existing place, or `distinct`); without one the dry run lists it
+     and apply refuses (tests for unmapped, use and distinct). The fixture manifest declares Gent distinct from the
+     seed's `ghent`.
+  6. Postal codes the source drops stay and are listed per place as "dropped by the source" (test).
+  7. The report lists the aliases added per place, and each alias or place left out for a taxonomy name.
+  8. `gazetteerCreditProblems` (`pnpm data:guard`): while loader places exist, each loader source (public domain aside)
+     must be credited on `content/pages/methodology.md`. It fails until the owner approves the words (ticket 05), so the
+     definition of done stays open on purpose.
+  9. **Policy for the owner:** a place whose English or official name equals a taxonomy label or alias is left out
+     entirely (FR-054.4); the report lists each such place and alias (docs/GAZETTEER.md "How a place is made").
+  10. NL convention: `region` is the province; the seed's Rotterdam now has region "South Holland" and no province
+      (`tests/integration/gazetteer.test.ts` updated).
+  11. Production load: `rollback.json` is committed with the load's evidence in the lane that records it in LANE-LOG,
+      valid only until a later load touches the same rows; GeoNames pins hold only for that day's files.
+  12–16. The mark `gazetteer loader` is one constant (`lib/gazetteer-source.ts`), reserved by migration 0052's trigger
+      `sources_loader_mark` (no other writer, an import's security definer functions included; imports' form refuses it
+      too); policies inline `where acquisition_method = 'gazetteer loader'` (a test ties the literal to the constant). The
+      loader cannot update any polygon and deletes only its own. pgTAP: moving an own place to another source and
+      deleting an own source a place uses are refused; the mark is refused for the owner. `runLoad` is split into named
+      steps (preflight, planCountries, writeSources, writePolygons, measureBorder, diffPlaces, writePlaces); one
+      `redact` helper (`scripts/redact.ts`) for db, countries, roles and the loader; fixture-extract places are found by
+      `allowed_use = FIXTURE_USE`, not by name.
+  - Migration 0052 was amended in place (not landed anywhere); the local database was reset with `pnpm db:reset`.
+  - **Checks after the review round, 2026-11-30:** `pnpm check` exit 0 (65 files, 541 tests); `pnpm test:db` exit 0
+    (11 files, 115 tests); `pnpm test:integration` exit 1, only `claim-documents.test.ts` (ClamAV): 50 files passed, 536
+    tests passed, 9 skipped (`gazetteer-loader.test.ts` 18 of 18, `db-migrate.test.ts` with "db passwords"); e2e
+    `filters.spec.ts` and `shop-profile.spec.ts` on 1440x900-light (the seed's region labels changed) exit 0, 17 passed,
+    2 skipped. Fixture demo (`docs/review/evidence/geo-04-gazetteer-loader/DEMO.md`): dry run, apply, apply again, both
+    rollbacks, each exit 0; 5/16/BE → 20/51/BE,LU,NL → unchanged → 5/16/BE.

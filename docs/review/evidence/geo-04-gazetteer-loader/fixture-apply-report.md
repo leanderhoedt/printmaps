@@ -1,6 +1,6 @@
 # Gazetteer load: applied (labelled fixture extract)
 
-2026-11-30T13:24:58.925Z. Countries: BE, NL, LU.
+2026-11-30T13:43:17.013Z. Countries: BE, NL, LU.
 
 ## Files
 
@@ -33,17 +33,28 @@
 ## BE
 
 - Polygon: Belgium (bbox 2.522, 49.495, 6.375, 51.496), kept.
-- Places: 7 new, 0 changed, 0 unchanged, 2 left out, 0 in the database but not in this extract (kept).
+- Places: 8 new, 0 changed, 0 unchanged, 1 left out, 0 in the database but not in this extract (kept).
 - Reference points: 7 from the seat, 1 from the municipality's own point.
-- Border (2 km tolerance): 6 inside the polygon, 1 outside but within the tolerance, 1 beyond it (left out).
-  - within the tolerance, for review: Kelmis (90063040), 821 m outside
-- Postal codes: 39 distinct codes by key; 0 places without one; 1 postal rows matched no municipality; 0 refused by BE's rule.
-- Names: 10 aliases; 0 left out as taxonomy collisions; 0 labels shared by several places.
-- place_names keys added: 18.
+- Border (2 km tolerance): 6 inside the polygon, 1 outside but within the tolerance, 1 beyond it. All load; review each listed place.
+  - within the tolerance: Kelmis (90063040), 821 m outside
+  - beyond the tolerance: Baarle-Hertog (90013002), 3540 m outside; a shop there is listed at city level, without a map point
+- Postal codes: 39 distinct codes by key; 0 places without one; 1 postal rows matched no municipality; 0 refused by BE's rule; 0 places with codes the source dropped (kept).
+- Names: 10 aliases added; 0 aliases left out as taxonomy collisions; 0 places left out by the taxonomy policy (FR-054.4); 1 labels shared by several places.
+  - aliases of ghent-flemish-region-be: Gand
+  - aliases of mechelen: Malines, Mecheln
+  - aliases of baarle-hertog: Baerle-Duc
+  - aliases of ixelles: Ixelles - Elsene
+  - aliases of mons: Bergen
+  - aliases of kelmis: La Calamine
+  - aliases of voeren: 's-Gravenvoeren, Fourons, Fouron-le-Comte
+  - same label "Ghent, Flemish Region": ghent, ghent-flemish-region-be
+- Existing places of another source with a new place's label: 1.
+  - Ghent (2797657) and "ghent": declared distinct (loaded)
+- place_names keys added: 20.
 - Left out: Lontzen (90063048): no land area for code 63048 in landarea/be-statbel.csv
-- Left out: Baarle-Hertog (90013002): reference point 3.5 km outside BE's polygon (tolerance 2 km)
 - New: ghent-flemish-region-be (Ghent)
 - New: mechelen (Mechelen)
+- New: baarle-hertog (Baarle-Hertog)
 - New: ixelles (Ixelles)
 - New: mons (Mons)
 - New: eupen (Eupen)
@@ -55,9 +66,11 @@
 - Polygon: Netherlands (bbox 3.370, 50.750, 7.200, 53.450), inserted.
 - Places: 5 new, 0 changed, 0 unchanged, 0 left out, 0 in the database but not in this extract (kept).
 - Reference points: 5 from the seat, 0 from the municipality's own point.
-- Border (2 km tolerance): 5 inside the polygon, 0 outside but within the tolerance, 0 beyond it (left out).
-- Postal codes: 7 distinct codes by key; 0 places without one; 1 postal rows matched no municipality; 0 refused by NL's rule.
-- Names: 2 aliases; 0 left out as taxonomy collisions; 0 labels shared by several places.
+- Border (2 km tolerance): 5 inside the polygon, 0 outside but within the tolerance, 0 beyond it. All load; review each listed place.
+- Postal codes: 7 distinct codes by key; 0 places without one; 1 postal rows matched no municipality; 0 refused by NL's rule; 0 places with codes the source dropped (kept).
+- Names: 2 aliases added; 0 aliases left out as taxonomy collisions; 0 places left out by the taxonomy policy (FR-054.4); 0 labels shared by several places.
+  - aliases of sudwest-fryslan: Sneek, Snits
+- Existing places of another source with a new place's label: 0.
 - place_names keys added: 9.
 - New: amsterdam (Amsterdam)
 - New: utrecht (Utrecht)
@@ -70,17 +83,18 @@
 - Polygon: Luxembourg (bbox 5.730, 49.460, 6.530, 50.160), inserted.
 - Places: 2 new, 0 changed, 0 unchanged, 0 left out, 0 in the database but not in this extract (kept).
 - Reference points: 2 from the seat, 0 from the municipality's own point.
-- Border (2 km tolerance): 2 inside the polygon, 0 outside but within the tolerance, 0 beyond it (left out).
-- Postal codes: 4 distinct codes by key; 0 places without one; 0 postal rows matched no municipality; 1 refused by LU's rule.
+- Border (2 km tolerance): 2 inside the polygon, 0 outside but within the tolerance, 0 beyond it. All load; review each listed place.
+- Postal codes: 4 distinct codes by key; 0 places without one; 0 postal rows matched no municipality; 1 refused by LU's rule; 0 places with codes the source dropped (kept).
   - refused: L-999 (does not fit LU's rule)
-- Names: 0 aliases; 0 left out as taxonomy collisions; 0 labels shared by several places.
+- Names: 0 aliases added; 0 aliases left out as taxonomy collisions; 0 places left out by the taxonomy policy (FR-054.4); 0 labels shared by several places.
+- Existing places of another source with a new place's label: 0.
 - place_names keys added: 6.
 - New: luxembourg (Luxembourg)
 - New: esch-sur-alzette (Esch-sur-Alzette)
 
 ## Database growth
 
-- places: 8192 bytes
-- place_names: 0 bytes
+- places: 0 bytes
+- place_names: 8192 bytes
 - coverage_areas: 0 bytes
-- place_names_estimate: 6864 bytes
+- place_names_estimate: 7280 bytes
