@@ -11,9 +11,11 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { checkboxLabel } from "@/lib/field-control"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
 import { around } from "@/lib/message-format"
 import nominateMessages from "@/messages/en/nominate.json"
+import type { Country } from "@/lib/countries"
 import type { NominationField, NominationInput, NominationState } from "@/lib/nominations"
 import { band } from "@/lib/surface"
 
@@ -49,7 +51,7 @@ function Received({ shopName, restart }: { shopName: string; restart: () => void
   )
 }
 
-function NominationFlow({ restart }: { restart: () => void }) {
+function NominationFlow({ countries, restart }: { countries: Country[]; restart: () => void }) {
   const [state, action, pending] = useActionState(nominate, { status: "idle" } as NominationState)
   const summary = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -97,6 +99,26 @@ function NominationFlow({ restart }: { restart: () => void }) {
               autoComplete="off"
               defaultValue={input.name}
             />
+          )}
+        </Field>
+        {/* Ticket 08: where the place is read; none chosen by default. */}
+        <Field id="country" label={m.countryLabel} hint={m.countryHint}>
+          {(aria) => (
+            // As the checkbox below: React resets the form after an answer, so a new key keeps the choice.
+            <NativeSelect
+              key={input.country ?? ""}
+              {...aria}
+              name="country"
+              defaultValue={input.country ?? ""}
+              className="w-full"
+            >
+              <NativeSelectOption value="">{m.countryNone}</NativeSelectOption>
+              {countries.map((c) => (
+                <NativeSelectOption key={c.code} value={c.code}>
+                  {c.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
           )}
         </Field>
         <Field id="place" label={m.placeLabel} hint={m.placeHint} error={errors.place}>
@@ -205,7 +227,7 @@ function NominationFlow({ restart }: { restart: () => void }) {
 }
 
 /** "Suggest another shop" starts again with an empty form. */
-export function NominationForm() {
+export function NominationForm({ countries }: { countries: Country[] }) {
   const [round, setRound] = useState(0)
-  return <NominationFlow key={round} restart={() => setRound((r) => r + 1)} />
+  return <NominationFlow key={round} countries={countries} restart={() => setRound((r) => r + 1)} />
 }

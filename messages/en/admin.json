@@ -9,6 +9,14 @@
   },
   "sessionEnds": "This admin session ends at {time} UTC, 12 hours after you signed in. Then sign in again.",
   "queuesTitle": "Queues",
+  "countryFilter": {
+    "label": "Filter by country",
+    "all": "All countries",
+    "option": "{name} ({n})",
+    "waiting": "Counts show what is waiting.",
+    "listings": "Counts show listings.",
+    "batches": "Counts show imported batches."
+  },
   "queuesEmptyTitle": "No queues yet.",
   "queuesEmptyBody": "More queues appear here as their review tools are built.",
   "mfaLink": "Two-step verification",
@@ -342,6 +350,9 @@
       "refused": "Your session can’t make this decision. Enter a code at two-step verification and try again."
     },
     "endedBadge": "Ownership ended",
+    "evidenceTitle": "Evidence in {country}",
+    "evidenceNone": "No written guidance for {country} yet.",
+    "evidenceEvery": "In every country",
     "documentsTitle": "Documents",
     "documentsHelp": "Private to editors. Each link works for five minutes and only for you. A document is evidence to weigh, never proof of ownership by itself.",
     "documentsNone": "No document.",
@@ -610,12 +621,13 @@
       "wide": "The file has more than 50 columns. Keep only the columns to import."
     },
     "mappingTitle": "Columns",
-    "mappingHelp": "Each field reads the column chosen here. The name and the place are required. Email and phone are checked and shown, but not imported yet.",
+    "mappingHelp": "Each field reads the column chosen here. The name and the place are required; a country (ISO code or English name) says which country the place is in. Email and phone are checked and shown, but not imported yet.",
     "columnsMissing": "Choose the columns for the name and the place.",
     "notMapped": "Not in this file",
     "fields": {
       "name": "Name",
       "place": "Place",
+      "country": "Country",
       "postal_code": "Postal code",
       "website": "Website",
       "email": "Email",
@@ -650,6 +662,8 @@
       "place_missing": "No place.",
       "place_unknown": "Place: “{value}” is not in the gazetteer.",
       "place_ambiguous": "Place: “{value}” does not name one place. It could be: {places}.",
+      "place_unknown_in": "Place: “{value}” is not in the gazetteer for {country}.",
+      "country_unknown": "Country: “{value}” is not a country in the gazetteer. Use its ISO code or English name.",
       "postal": "Postal code {value} is not in {place}.",
       "postal_format": "Postal code {value} is not a postal code of {country}.",
       "postal_none": "{country} has no postal codes: leave the postal code empty.",

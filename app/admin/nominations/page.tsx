@@ -1,11 +1,13 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
+import { CountryFilter } from "@/components/admin/country-filter"
 import { ReviewBadge } from "@/components/admin/review-badge"
 import { staffPage } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
 import { staffNominations, type StaffNomination } from "@/lib/listings"
 import { format, messages } from "@/lib/messages"
+import { filterByCountry } from "@/lib/record-countries"
 import { backLink, cardTitle, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
@@ -64,10 +66,20 @@ function Group({
   )
 }
 
-export default async function NominationsPage() {
+export default async function NominationsPage({ searchParams }: PageProps<"/admin/nominations">) {
   const { actor } = await staffPage()
-  const nominations = await staffNominations(appDb(), actor)
-  if (!nominations) redirect("/admin/mfa") // the database did not find this session's code
+  const all = await staffNominations(appDb(), actor)
+  const view =
+    all &&
+    (await filterByCountry(
+      actor,
+      all,
+      (n) => n.id,
+      (await searchParams).country,
+      (n) => n.status === "pending",
+    ))
+  if (!view) redirect("/admin/mfa") // the database did not find this session's code
+  const nominations = view.shown
   return (
     <main id="main" className="page-container flex-1 py-10 md:py-14">
       <Link href="/admin" className={backLink}>
@@ -75,6 +87,11 @@ export default async function NominationsPage() {
       </Link>
       <h1 className="t-h1 mt-4">{m.title}</h1>
       <p className="mt-4 max-w-reading">{m.lede}</p>
+      <CountryFilter
+        path="/admin/nominations"
+        view={view}
+        note={messages.admin.countryFilter.waiting}
+      />
       <Group
         id="pending"
         title={m.pendingTitle}

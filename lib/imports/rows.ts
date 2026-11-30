@@ -3,7 +3,15 @@ import { z } from "zod"
 import { isPublicWebsite, safeExternalUrl } from "@/lib/external-link"
 import { LOADER_MARK } from "@/lib/gazetteer-source"
 import { messages } from "@/lib/messages"
-import { exactPlaces, labelOf, normalize, resolvePlace, type Places } from "@/lib/places"
+import type { Country } from "@/lib/countries"
+import {
+  exactPlaces,
+  findPlaceIn,
+  labelOf,
+  normalize,
+  resolvePlace,
+  type Places,
+} from "@/lib/places"
 import { EMAIL } from "@/lib/shops/contact-rules"
 import { toE164 } from "@/lib/shops/phone"
 
@@ -68,6 +76,7 @@ const HEADERS: Record<ImportField, string[]> = {
     "ville",
     "commune",
   ],
+  country: ["country", "country code", "land", "pays"],
   postal_code: ["postal code", "postcode", "zip", "zip code", "code postal"],
   website: ["website", "url", "site", "web", "site web", "site internet"],
   email: ["email", "e mail", "mail", "courriel"],
@@ -174,12 +183,20 @@ const coordinate = (text: string) => {
   return /^-?\d{1,3}(?:\.\d+)?$/.test(value) ? Number(value) : null
 }
 
-/** Reads every data row through the mapping. `terms`: the active terms an import may list, by id. */
+/** A row's country cell: an ISO code or the English name, as `countries` has them (geo-expansion ticket 08). */
+const countryOf = (value: string, countries: readonly Country[]) =>
+  countries.find((c) => c.code === value.toUpperCase() || normalize(c.name) === normalize(value))
+
+/**
+ * Reads every data row through the mapping. `terms`: the active terms an import may list, by id; `countries`: what a
+ * row's `country` cell may name.
+ */
 export function readRows(
   records: string[][],
   mapping: Mapping,
   places: Places,
   terms: Map<string, string>,
+  countries: readonly Country[] = [],
 ): ImportRow[] {
   return records.slice(1).map((record, index) => {
     const values: ImportRow["values"] = {}
@@ -202,12 +219,20 @@ export function readRows(
     else if (!flagged("name") && ([...v.name].length < 2 || [...v.name].length > 120))
       problem("name", "name_length")
 
+    // Ticket 08: a country in the row restricts its place to that country.
+    const country = v.country && !flagged("country") ? countryOf(v.country, countries) : undefined
+    if (v.country && !flagged("country") && !country)
+      problem("country", "country_unknown", { value: v.country })
+
     let place: string | null = null
     if (!v.place) problem("place", "place_missing")
-    else if (!flagged("place")) {
+    else if (!flagged("place") && !flagged("country")) {
       // A slug, name, alias or postal code; the start of a name only for a value that names no place.
-      const exact = exactPlaces(v.place, places)
-      const near = exact.length ? exact : resolvePlace(v.place, places).suggestions
+      const found = country ? findPlaceIn(v.place, places, country.code) : null
+      const exact = found ? (found.place ? [found.place] : []) : exactPlaces(v.place, places)
+      const near = exact.length
+        ? exact
+        : (found?.suggestions ?? resolvePlace(v.place, places).suggestions)
       if (exact.length === 1) place = exact[0]!
       else if (near.length)
         // Every place the lookup gave (at most 20), most populous first, with where it is (ticket 03); a cell reads a
@@ -216,6 +241,8 @@ export function readRows(
           value: v.place,
           places: near.map((slug) => labelOf(slug, places)).join(messages.lists.placeSeparator),
         })
+      else if (country)
+        problem("place", "place_unknown_in", { value: v.place, country: country.name })
       else problem("place", "place_unknown", { value: v.place })
     }
 
@@ -273,6 +300,13 @@ const isDay = (value: string) => {
     day.toISOString().startsWith(value)
   )
 }
+
+/**
+ * The latest calendar day anywhere on Earth (UTC+14), YYYY-MM-DD: data obtained "today" where the editor is, is never
+ * "later" (geo-expansion ticket 08; migration 0055's import_apply checks the same).
+ */
+export const latestToday = (now = new Date()) =>
+  new Date(now.getTime() + 14 * 3_600_000).toISOString().slice(0, 10)
 
 const text = (min: number, max: number) => z.string().trim().min(min).max(max)
 /** The batch's source (lib/imports/fields.ts); `today` is YYYY-MM-DD, and the data cannot be obtained later. */

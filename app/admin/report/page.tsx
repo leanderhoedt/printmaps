@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
+import { CountryFilter } from "@/components/admin/country-filter"
 import {
   Table,
   TableBody,
@@ -12,7 +13,9 @@ import {
 } from "@/components/ui/table"
 import { staffReport, staffStaleQueue, type StaleRecord } from "@/lib/admin-report"
 import { staffPage } from "@/lib/auth/staff"
-import { appDb } from "@/lib/db/pool"
+import { countryNames } from "@/lib/countries"
+import { byCountry } from "@/lib/country-filter"
+import { appDb, publicDb } from "@/lib/db/pool"
 import { format, messages } from "@/lib/messages"
 import { backLink, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
@@ -58,13 +61,24 @@ function Figure({ label, value }: { label: string; value: string | number }) {
   )
 }
 
-export default async function ReportPage() {
+export default async function ReportPage({ searchParams }: PageProps<"/admin/report">) {
   const { actor } = await staffPage()
+  const { country: requested } = await searchParams
+  const names = await countryNames(publicDb())
+  const country = typeof requested === "string" && names.has(requested) ? requested : null
   const [report, stale] = await Promise.all([
-    staffReport(appDb(), actor),
-    staffStaleQueue(appDb(), actor),
+    staffReport(appDb(), actor, country),
+    staffStaleQueue(appDb(), actor, country),
   ])
   if (!report || !stale) redirect("/admin/mfa") // the database did not find this session's step-up
+  // The filter's options (ticket 08): every country with records, and its listings, whatever the filter.
+  const listings = new Map(report.countries.map((c) => [c.code, c.listings]))
+  const { options } = byCountry(report.countries, (c) => [c.code], names, country)
+  const filter = {
+    selected: country,
+    total: [...listings.values()].reduce((a, b) => a + b, 0),
+    options: options.map((o) => ({ ...o, count: listings.get(o.code) ?? 0 })),
+  }
 
   return (
     <main id="main" className="page-container flex-1 py-10 md:py-14">
@@ -75,6 +89,11 @@ export default async function ReportPage() {
       <p className="mt-4 max-w-reading">
         {format(m.lede, { at: report.at.slice(0, 16).replace("T", " ") })}
       </p>
+      <CountryFilter
+        path="/admin/report"
+        view={filter}
+        note={messages.admin.countryFilter.listings}
+      />
 
       <section aria-labelledby="listings" className="mt-12">
         <h2 id="listings" className="t-h2">
@@ -163,7 +182,7 @@ export default async function ReportPage() {
 
       <section aria-labelledby="stale" className="mt-12">
         <h2 id="stale" className="t-h2">
-          {m.staleTitle}
+          {m.staleTitle} <span className="t-label text-muted-foreground">{stale.length}</span>
         </h2>
         <p className="mt-3 max-w-reading">{m.staleLede}</p>
         {stale.length ? (

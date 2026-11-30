@@ -26,7 +26,8 @@ const LOOKUPS = 3
  * polygon holds the view's centre (country_at, none when several or none do) is read in the same query, once, and only
  * when an input has a digit (a postal code can need it). The lookup then puts that country's places first. An input
  * asked with another country (`exact(input, country)`, a code beside a place of that country) is looked up with that
- * country first, in a query of its own in the same round.
+ * country first, in a query of its own in the same round. An input read in one country only (`inCountry`, ticket 08)
+ * is looked up with that `country_code`, in a query of its own too; its answers are kept under "=<code>".
  */
 export async function withPlaces<T>(
   db: Db,
@@ -66,6 +67,13 @@ export async function withPlaces<T>(
         ask(first).exact.add(input)
         return NO_ANSWER
       },
+      inCountry: (input, only) => {
+        const first = `=${only}`
+        const known = answered(first).get(input)
+        if (known) return known
+        ask(first).exact.add(input)
+        return NO_ANSWER
+      },
       place,
       country,
       view,
@@ -79,6 +87,7 @@ export async function withPlaces<T>(
     await Promise.all(
       [...asks].map(async ([first, { full, exact }]) => {
         const inputs = [...exact, ...full]
+        const only = first.startsWith("=") ? first.slice(1) : null
         const box =
           !first && !located && inputs.some((input) => /\d/.test(input)) ? viewed : undefined
         const centre = box ? [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] : [null, null]
@@ -88,9 +97,10 @@ export async function withPlaces<T>(
           `with v as (select coalesce($5::text, public.country_at($3, $4)) as country)
            select l.input, l.id, l.slug, l.country, l.name_en, l.region, l.country_name, l.match,
                   v.country as view_country
-           from v left join lateral public.lookup_places($1, $2, search_country => v.country) l on true
+           from v left join lateral public.lookup_places($1, $2, country_code => $6, search_country => v.country) l
+             on true
            order by l.population desc nulls last, l.slug collate "C"`,
-          [[...exact], [...full], ...centre, first || country || null],
+          [[...exact], [...full], ...centre, only ?? (first || country || null), only],
         )
         if (box) {
           located = true

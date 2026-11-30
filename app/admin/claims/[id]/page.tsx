@@ -4,15 +4,19 @@ import { z } from "zod"
 
 import { ReviewBadge } from "@/components/admin/review-badge"
 import { AlertBanner } from "@/components/brand/alert-banner"
+import { MarkdownBody } from "@/components/editorial/markdown"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { staffPage } from "@/lib/auth/staff"
+import { readEvidenceGuidance } from "@/lib/claim-evidence"
+import { countryNames } from "@/lib/countries"
 import { staffClaims } from "@/lib/claims"
 import { phoneText } from "@/lib/shops/phone"
 import { staffClaimDocuments } from "@/lib/claim-documents"
-import { appDb } from "@/lib/db/pool"
+import { appDb, publicDb } from "@/lib/db/pool"
 import { format, messages } from "@/lib/messages"
+import { staffRecordCountries } from "@/lib/record-countries"
 import { backLink, band, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
@@ -21,8 +25,11 @@ import { decideClaimAction } from "../actions"
 // Ticket 39 (FR-025, FR-029, FR-024): one claim with the full picture: the claimant's role and signals (none of them
 // approves), their notes, the listing's current owner and every other claim on it, then the decision: approve as the
 // one owner (over an existing owner only with an override reason) or reject, with a reason and an optional internal
-// note. Everything the claimant typed is shown as text.
+// note. Everything the claimant typed is shown as text. Geo-expansion ticket 08: the written evidence guidance for the
+// listing's country (docs/operations/CLAIM-EVIDENCE.md).
 export const instant = false
+
+const guidance = readEvidenceGuidance()
 
 const m = messages.admin.claims
 const roles = messages.claim.roles
@@ -72,6 +79,14 @@ export default async function ClaimPage({ params, searchParams }: PageProps<"/ad
   const documents = claim ? await staffClaimDocuments(appDb(), actor, claim.id) : null
   if (!claim) notFound()
   const others = claims.filter((c) => c.shopId === claim.shopId && c.id !== claim.id)
+  const [countries, names] = await Promise.all([
+    staffRecordCountries(appDb(), actor, [claim.shopId]),
+    countryNames(publicDb()),
+  ])
+  if (!countries) redirect("/admin/mfa")
+  const code = countries.get(claim.shopId)?.[0]
+  const country = (code && names.get(code)) ?? code ?? ""
+  const section = code ? guidance.countries.get(code) : undefined
   const query = await searchParams
   const done =
     typeof query.done === "string" && Object.hasOwn(m.done, query.done) ? query.done : null
@@ -158,6 +173,19 @@ export default async function ClaimPage({ params, searchParams }: PageProps<"/ad
               <p className="mt-1">{m.documentsNone}</p>
             )}
           </div>
+        </section>
+
+        <section aria-labelledby="claim-evidence" className={cn(panel, "p-6")}>
+          <h2 id="claim-evidence" className="t-h3">
+            {format(m.evidenceTitle, { country })}
+          </h2>
+          {section ? (
+            <MarkdownBody tokens={section} />
+          ) : (
+            <p className="mt-4">{format(m.evidenceNone, { country })}</p>
+          )}
+          <h3 className="mt-8 font-semibold">{m.evidenceEvery}</h3>
+          <MarkdownBody tokens={guidance.general} />
         </section>
 
         <section aria-labelledby="claim-owner" className={cn(panel, "grid gap-3 p-6")}>

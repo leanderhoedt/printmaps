@@ -1,12 +1,14 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
+import { CountryFilter } from "@/components/admin/country-filter"
 import { StatusBadge } from "@/components/admin/status-badge"
 import { staffPage } from "@/lib/auth/staff"
 import { staffCapabilityProposals } from "@/lib/capability-updates"
 import { appDb } from "@/lib/db/pool"
 import { staffListings, type ListingStatus, type StaffListing } from "@/lib/listings"
 import { format, messages } from "@/lib/messages"
+import { filterByCountry } from "@/lib/record-countries"
 import { backLink, cardTitle, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
@@ -69,13 +71,15 @@ function Group({
   )
 }
 
-export default async function ListingsPage() {
+export default async function ListingsPage({ searchParams }: PageProps<"/admin/listings">) {
   const { actor } = await staffPage()
-  const [listings, proposals] = await Promise.all([
+  const [all, proposals] = await Promise.all([
     staffListings(appDb(), actor),
     staffCapabilityProposals(appDb(), actor),
   ])
-  if (!listings || !proposals) redirect("/admin/mfa") // the database did not find this session's code
+  const view = all && (await filterByCountry(actor, all, (l) => l.id, (await searchParams).country))
+  if (!view || !proposals) redirect("/admin/mfa") // the database did not find this session's code
+  const listings = view.shown
   const having = (...statuses: ListingStatus[]) =>
     listings.filter((l) => statuses.includes(l.status))
   return (
@@ -85,6 +89,11 @@ export default async function ListingsPage() {
       </Link>
       <h1 className="t-h1 mt-4">{m.title}</h1>
       <p className="mt-4 max-w-reading">{m.lede}</p>
+      <CountryFilter
+        path="/admin/listings"
+        view={view}
+        note={messages.admin.countryFilter.listings}
+      />
       <Group
         id="capability-updates"
         title={m.capabilityUpdatesTitle}

@@ -1,7 +1,7 @@
 # 08: Moderation by country
 
 **Wave:** 1 · Benelux (needed before any country is authorized) · **Size:** M
-**Status:** needs-triage
+**Status:** implemented on lane `geo-08-moderation-by-country` (2026-11-30); not landed; awaiting review
 **Blocked by:** 01 (Country rules), 03 (Same-named places)
 **Sources:** ADR-0012 §10 · D-084 §9 · FR-022 (moderation, duplicates by country) · FR-036 (imports) · claims (tickets 33,
 39, 53) · the admin report and stale queue (ticket 58) · docs/05
@@ -30,15 +30,15 @@ NL row of the review-capacity record.
   reviewer may use translation help, but consequential legal or evidentiary decisions get human verification.
 
 ## Acceptance criteria
-- [ ] Each admin queue and the admin report filter by country; staff-only, 404 for others as today.
-- [ ] The import preview resolves "Bergen" with `country = NL` and flags it without one (`tests/e2e/imports.spec.ts`).
-- [ ] A nomination's place resolves within a country (geo-expansion ticket 03 review): the form takes the country (a
+- [x] Each admin queue and the admin report filter by country; staff-only, 404 for others as today.
+- [x] The import preview resolves "Bergen" with `country = NL` and flags it without one (`tests/e2e/imports.spec.ts`).
+- [x] A nomination's place resolves within a country (geo-expansion ticket 03 review): the form takes the country (a
       choice, defaulting to none), so a Benelux nomination with a bare postal code (`1000`) stays one place once a
       country sharing it (BG, SI, MK, CH) loads; without a country, a shared code lists its places labelled with their
       country, as today (tests with a fixture country sharing `1000`).
-- [ ] A date entered as today at 00:30 in Athens is accepted (test with a fixed clock).
-- [ ] BE, NL and LU have evidence guidance; the claim page shows the right section.
-- [ ] The review-capacity record exists, with an empty row meaning "not ready", and the authorization runbook (01) cites
+- [x] A date entered as today at 00:30 in Athens is accepted (test with a fixed clock).
+- [x] BE, NL and LU have evidence guidance; the claim page shows the right section.
+- [x] The review-capacity record exists, with an empty row meaning "not ready", and the authorization runbook (01) cites
       it as a precondition for `public`.
 
 ## Verification
@@ -47,9 +47,41 @@ NL row of the review-capacity record.
 - Standard gates (`.scratch/atlas-v1/spec.md` §6).
 
 ## Definition of done
-- [ ] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
+- [x] Every acceptance criterion checked, with the test file or evidence linked under `## Comments`.
 - [ ] atlas-v1 spec §6 definition of done met.
 
 ## Comments
 
 - **2026-11-29:** placed in Wave 1 and updated for D-084 §9 (review capacity before activation, no invented editors).
+- **2026-11-30, implementation** (lane `geo-08-moderation-by-country`; not landed, no `/code-review` yet, migration 0055
+  not on Neon).
+  - **Filter (AC1):** `?country=XX` links with counts on nominations, claims, reports (removal and privacy requests are
+    in that queue), listings, media, import batches, and the report with its stale queue. Filtering is server-side
+    (`lib/country-filter.ts`, `lib/record-countries.ts`; migration 0055 `staff_record_countries`, `staff_report` and
+    `staff_stale_queue` by country, as `atlas_reporter`). `/admin/privacy` is the access-request export form and
+    `/admin/activity` holds no country, so neither has a filter. Evidence: `tests/e2e/admin-countries.spec.ts` (axe,
+    overflow, signed-out 404; 1440 and 390), `tests/integration/moderation-by-country.test.ts`,
+    `tests/unit/country-filter.test.ts`, `db/tests/public_access.test.sql`.
+  - **Import (AC2):** optional `country` column (ISO code or English name); the preview shows what each place was read
+    as. `tests/e2e/imports.spec.ts`, `tests/unit/import-rows.test.ts`, `tests/unit/places.test.ts`, integration above.
+  - **Nomination (AC3):** optional country choice, none by default. `tests/integration/nominations.test.ts` (fixture
+    Bulgaria sharing `1000`), `tests/e2e/add-shop.spec.ts`.
+  - **Date (AC4):** "no later than today" now means today anywhere on Earth (UTC+14), in the app (`latestToday`) and in
+    `import_apply` (migration 0055). Claude's choice: an editor's own time zone is never refused; at most a few hours of
+    "tomorrow" in Belgium get through. `tests/unit/import-rows.test.ts` (fixed clock, 00:30 Athens, winter and summer),
+    integration above.
+  - **Guidance (AC5):** `docs/operations/CLAIM-EVIDENCE.md`, shown on the claim page (not a legal assessment).
+    `tests/unit/claim-evidence.test.tsx`, `tests/e2e/admin-countries.spec.ts`. The build traces the file into the claim
+    page.
+  - **Review capacity (AC6):** `docs/operations/REVIEW-CAPACITY.md`, every cell empty ("not ready"), cited by RUNBOOK
+    "Country publication". `pnpm countries publication` does not enforce it.
+  - **Known limits:** the filter is applied to what each queue already lists (50 latest decisions, 200 waiting images,
+    100 batches, 500 stale records before the report's filter counts); a batch whose drafts were all deleted by a
+    rollback has no country and shows only under "All countries".
+  - **For the owner:** name the reviewers and languages per country; approve the new copy (nomination country field and
+    error, import `country` messages, the evidence guidance's words).
+  - **Checks:** `pnpm check` exit 0 (unit 639); `pnpm test:db` exit 0; `pnpm test:integration` 553 passed, 9 skipped,
+    `claim-documents` failed (ClamAV unhealthy, known); `pnpm build` and `pnpm budget` exit 0; e2e imports, add-shop,
+    admin-countries, admin-report, claims, admin at 1440 and 390: 32 passed, 10 skipped (run-once tests); publishing
+    (imports, claim decisions, nomination) 3 passed.
+

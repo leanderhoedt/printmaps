@@ -5,7 +5,8 @@ import type { Db } from "@/lib/db/pool"
 
 /*
  * Ticket 58 (FR-038, FR-034, FR-052; migration 0041): the admin report and the stale-records queue, as the database
- * counts them for stepped-up staff. Null when the session is refused (the page sends the visitor to step up).
+ * counts them for stepped-up staff, for one country or all (geo-expansion ticket 08, migration 0055). Null when the
+ * session is refused (the page sends the visitor to step up).
  */
 export type QueueLatency = {
   decided: number
@@ -14,6 +15,8 @@ export type QueueLatency = {
   oldestDays: number | null
 }
 export type AdminReport = {
+  /** Every country with records, with its listings, whatever the filter. */
+  countries: { code: string; listings: number }[]
   listings: Partial<Record<"draft" | "published" | "suppressed" | "archived", number>>
   unclaimed: number
   moderation: Record<"claims" | "nominations" | "reports" | "media", QueueLatency>
@@ -44,11 +47,15 @@ export type StaleRecord = {
 
 const refused = (error: unknown) => (error as { code?: string }).code === "42501"
 
-export async function staffReport(db: Db, staff: Account): Promise<AdminReport | null> {
+export async function staffReport(
+  db: Db,
+  staff: Account,
+  country: string | null = null,
+): Promise<AdminReport | null> {
   try {
     const { rows } = await db.query<{ report: AdminReport }>(
-      "select public.staff_report($1, $2) as report",
-      [staff.userId, staff.sessionToken],
+      "select public.staff_report($1, $2, $3) as report",
+      [staff.userId, staff.sessionToken, country],
     )
     return rows[0]!.report
   } catch (error) {
@@ -57,12 +64,16 @@ export async function staffReport(db: Db, staff: Account): Promise<AdminReport |
   }
 }
 
-export async function staffStaleQueue(db: Db, staff: Account): Promise<StaleRecord[] | null> {
+export async function staffStaleQueue(
+  db: Db,
+  staff: Account,
+  country: string | null = null,
+): Promise<StaleRecord[] | null> {
   try {
     const { rows } = await db.query<StaleRecord>(
       `select kind, id, shop_id as "shopId", label, since::text, threshold_days as "thresholdDays"
-       from public.staff_stale_queue($1, $2)`,
-      [staff.userId, staff.sessionToken],
+       from public.staff_stale_queue($1, $2, $3)`,
+      [staff.userId, staff.sessionToken, country],
     )
     return rows
   } catch (error) {

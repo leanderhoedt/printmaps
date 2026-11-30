@@ -4,6 +4,7 @@
 export const IMPORT_FIELDS = [
   "name",
   "place",
+  "country",
   "postal_code",
   "website",
   "email",
@@ -36,6 +37,8 @@ export type ProblemCode =
   | "place_missing"
   | "place_unknown"
   | "place_ambiguous"
+  | "place_unknown_in"
+  | "country_unknown"
   | "postal"
   | "postal_format"
   | "postal_none"

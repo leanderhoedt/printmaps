@@ -4,6 +4,9 @@
   "lede": "Know a print shop that should be in the atlas? Tell us about it.",
   "notice": "Every nomination is checked by an editor before anything is published. Your notes and contact details are never shown publicly.",
   "nameLabel": "Shop name",
+  "countryLabel": "Country (optional)",
+  "countryHint": "Choose it when the town or postcode could be in more than one country.",
+  "countryNone": "Not chosen",
   "placeLabel": "City or postcode",
   "placeHint": "For example Ghent, Gand or 9000.",
   "websiteLabel": "Website (optional)",
@@ -29,6 +32,7 @@
   "errors": {
     "name": "Enter the shop's name.",
     "place": "We couldn't find that place. Try the city name or the postcode.",
+    "placeInCountry": "We couldn't find that place in the chosen country, {country}. Check the country, or try the postcode.",
     "placeAmbiguous": "That matches more than one place, or only part of a name. Did you mean:",
     "website": "Enter a website address that starts with https:// or http://, or leave it empty.",
     "identification": "Without a website, tell us how an editor can identify the shop (at least 10 characters).",

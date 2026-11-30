@@ -36,6 +36,8 @@ export type Places = {
   answer: (input: string) => PlaceAnswer
   /** `country`: read a postal code with that country's places first (else the search's country's). */
   exact: (input: string, country?: string) => Pick<PlaceAnswer, "slug" | "exact" | "postal">
+  /** The input read among one country's places only (geo-expansion ticket 08); no start-of-name search. */
+  inCountry: (input: string, country: string) => Pick<PlaceAnswer, "slug" | "exact" | "postal">
   place: (slug: string) => Place | undefined
   country?: string
   view?: (box: readonly [number, number, number, number]) => void
@@ -54,6 +56,7 @@ export const NO_ANSWER: PlaceAnswer = Object.freeze({
 export const NO_PLACES: Places = {
   answer: () => NO_ANSWER,
   exact: () => NO_ANSWER,
+  inCountry: () => NO_ANSWER,
   place: () => undefined,
 }
 
@@ -127,6 +130,25 @@ export function resolvePlace(
   const fits = named(input, places, country)
   if (fits.length === 1) return { place: fits[0], suggestions: [] }
   return { suggestions: [...(fits.length ? fits : places.answer(input).prefix)] }
+}
+
+/**
+ * An input read in a country the user named (a nomination's choice, an import row's `country`; geo-expansion ticket 08):
+ * the one place there it names (slug, name or postal code), else the places there it names, else those there whose name
+ * it starts.
+ */
+export function findPlaceIn(
+  input: string,
+  places: Places,
+  country: string,
+): { place?: string; suggestions: string[] } {
+  const found = places.inCountry(input, country)
+  if (found.slug) return { place: input, suggestions: [] }
+  if (found.exact.length === 1) return { place: found.exact[0], suggestions: [] }
+  if (found.exact.length) return { suggestions: [...found.exact] }
+  return {
+    suggestions: places.answer(input).prefix.filter((s) => places.place(s)?.country === country),
+  }
 }
 
 /** A place by its slug, or as resolvePlace reads a name in any language or a postal code. */

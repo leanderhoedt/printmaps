@@ -2,6 +2,7 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 
 import { rollBackImport } from "@/app/admin/imports/actions"
+import { CountryFilter } from "@/components/admin/country-filter"
 import { ImportPreview } from "@/components/admin/import-preview"
 import { AlertBanner } from "@/components/brand/alert-banner"
 import { ConfirmSubmit } from "@/components/forms/confirm-submit"
@@ -11,6 +12,7 @@ import { staffPage } from "@/lib/auth/staff"
 import { appDb } from "@/lib/db/pool"
 import { staffImportBatches } from "@/lib/imports/batches"
 import { format, messages } from "@/lib/messages"
+import { filterByCountry } from "@/lib/record-countries"
 import { formatDate } from "@/lib/shops/capability-labels"
 import { backLink, band, cardTitle, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
@@ -25,9 +27,11 @@ export const metadata = { title: m.title }
 
 export default async function ImportsPage({ searchParams }: PageProps<"/admin/imports">) {
   const { actor } = await staffPage()
-  const batches = await staffImportBatches(appDb(), actor)
-  if (!batches) redirect("/admin/mfa")
-  const { done, error } = await searchParams
+  const all = await staffImportBatches(appDb(), actor)
+  const { done, error, country } = await searchParams
+  const view = all && (await filterByCountry(actor, all, (b) => b.id, country))
+  if (!view) redirect("/admin/mfa")
+  const batches = view.shown
   return (
     <main id="main" className="page-container flex-1 py-10 md:py-14">
       <Link href="/admin" className={backLink}>
@@ -51,6 +55,11 @@ export default async function ImportsPage({ searchParams }: PageProps<"/admin/im
         <h2 id="batches-title" className="t-h2">
           {m.batchesTitle}
         </h2>
+        <CountryFilter
+          path="/admin/imports"
+          view={view}
+          note={messages.admin.countryFilter.batches}
+        />
         {batches.length ? (
           <ul className="mt-6 grid gap-4">
             {batches.map((b) => (
@@ -97,6 +106,9 @@ export default async function ImportsPage({ searchParams }: PageProps<"/admin/im
                     className="grid max-w-reading gap-3"
                   >
                     <input type="hidden" name="batch" value={b.id} />
+                    {view.selected ? (
+                      <input type="hidden" name="country" value={view.selected} />
+                    ) : null}
                     <FormField id={`rollback-${b.id}-reason`} label={m.rollbackReason}>
                       {(aria) => (
                         <Textarea

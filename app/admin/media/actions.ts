@@ -23,6 +23,12 @@ const decision = z.object({
   media: z.uuid(),
   decision: z.enum(["approved", "rejected"]),
   reason: z.string().max(500).default(""),
+  /** The queue's country filter, kept after the decision (geo-expansion ticket 08). */
+  country: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .optional()
+    .catch(undefined),
 })
 
 /** Approves or rejects a waiting image; the listing's public pages are refreshed (they show images from ticket 54). */
@@ -30,6 +36,7 @@ export async function decideMediaAction(form: FormData) {
   const actor = await staff()
   const parsed = decision.safeParse(Object.fromEntries(form))
   if (!parsed.success) redirect("/admin/media?error=gone")
+  const kept = parsed.data.country ? `&country=${parsed.data.country}` : ""
   const done = await decideMedia(
     appDb(),
     actor,
@@ -38,7 +45,7 @@ export async function decideMediaAction(form: FormData) {
     parsed.data.reason,
   )
   if (!done) redirect("/admin/mfa")
-  if (done.status !== "done") redirect(`/admin/media?error=${done.status}`)
+  if (done.status !== "done") redirect(`/admin/media?error=${done.status}${kept}`)
   for (const tag of publicTags(done.shop)) updateTag(tag)
-  redirect(`/admin/media?done=${parsed.data.decision}`)
+  redirect(`/admin/media?done=${parsed.data.decision}${kept}`)
 }

@@ -35,6 +35,7 @@ test("/add-shop: the form, the moderation notice and the header link, accessible
     page.getByRole("checkbox", { name: "Email me about this suggestion" }),
   ).not.toBeChecked()
   await expect(page.getByLabel("Website (optional)")).toBeVisible()
+  await expect(page.getByLabel("Country (optional)")).toHaveValue("") // ticket 08: none by default
   await expectAccessible(page)
   await expectNoOverflow(page)
 })
@@ -71,6 +72,26 @@ test(
     await admin.query("delete from public.submissions where shop_name = $1", [name])
   },
 )
+
+// Geo-expansion ticket 08 (ADR-0012 §6): the chosen country is where the place is read, and the choice survives an error.
+test("a chosen country is where the place is read", async ({ page }, info) => {
+  await ownClient(page)
+  const name = uniqueName(info.project.name)
+  await page.goto("/add-shop")
+  await page.getByLabel("Shop name").fill(name)
+  await page.getByLabel("Country (optional)").selectOption("NL")
+  await page.getByLabel("City or postcode").fill("Ghent")
+  await page.getByLabel("Website (optional)").fill("https://demo-country-choice.example/")
+  await page.getByRole("button", { name: "Send suggestion" }).click()
+  await expect(page.getByLabel("City or postcode")).toHaveAccessibleDescription(
+    /We couldn't find that place in the chosen country, Netherlands\./,
+  )
+  await expect(page.getByLabel("Country (optional)")).toHaveValue("NL")
+  await page.getByLabel("Country (optional)").selectOption("BE")
+  await page.getByRole("button", { name: "Send suggestion" }).click()
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Thank you.")
+  await admin.query("delete from public.submissions where shop_name = $1", [name])
+})
 
 test("missing details: a summary takes focus and each error is linked to its field", async ({
   page,

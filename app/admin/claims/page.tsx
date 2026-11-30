@@ -1,11 +1,13 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
+import { CountryFilter } from "@/components/admin/country-filter"
 import { ReviewBadge } from "@/components/admin/review-badge"
 import { staffPage } from "@/lib/auth/staff"
 import { staffClaims, type StaffClaim } from "@/lib/claims"
 import { appDb } from "@/lib/db/pool"
 import { format, messages } from "@/lib/messages"
+import { filterByCountry } from "@/lib/record-countries"
 import { backLink, cardTitle, panel, underlineLink } from "@/lib/surface"
 import { cn } from "@/lib/utils"
 
@@ -66,10 +68,20 @@ function Group({
   )
 }
 
-export default async function ClaimsPage() {
+export default async function ClaimsPage({ searchParams }: PageProps<"/admin/claims">) {
   const { actor } = await staffPage()
-  const claims = await staffClaims(appDb(), actor)
-  if (!claims) redirect("/admin/mfa") // the database did not find this session's code
+  const all = await staffClaims(appDb(), actor)
+  const view =
+    all &&
+    (await filterByCountry(
+      actor,
+      all,
+      (c) => c.shopId,
+      (await searchParams).country,
+      (c) => c.status === "pending",
+    ))
+  if (!view) redirect("/admin/mfa") // the database did not find this session's code
+  const claims = view.shown
   return (
     <main id="main" className="page-container flex-1 py-10 md:py-14">
       <Link href="/admin" className={backLink}>
@@ -77,6 +89,7 @@ export default async function ClaimsPage() {
       </Link>
       <h1 className="t-h1 mt-4">{m.title}</h1>
       <p className="mt-4 max-w-reading">{m.lede}</p>
+      <CountryFilter path="/admin/claims" view={view} note={messages.admin.countryFilter.waiting} />
       <Group
         id="pending"
         title={m.pendingTitle}

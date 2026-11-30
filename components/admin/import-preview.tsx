@@ -360,6 +360,12 @@ export function ImportPreview() {
                     </TableCell>
                     <TableCell className="max-w-40 break-words whitespace-normal">
                       {row.values.place ?? <NotGiven />}
+                      {/* Ticket 08: what the value was read as, so a shared name's country shows. */}
+                      {row.resolved ? (
+                        <span className="block t-caption text-muted-foreground">
+                          {row.resolved}
+                        </span>
+                      ) : null}
                     </TableCell>
                     <TableCell className="min-w-48 break-words whitespace-normal">
                       {/* What each other mapped column gave, so a wrong mapping shows. */}

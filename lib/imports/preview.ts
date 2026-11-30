@@ -3,9 +3,11 @@ import "server-only"
 import { createHash } from "node:crypto"
 
 import type { Account } from "@/lib/claims"
+import { listCountries } from "@/lib/countries"
 import type { Db } from "@/lib/db/pool"
 import type { DuplicateCandidate } from "@/lib/duplicates"
 import { withPlaces } from "@/lib/gazetteer"
+import { placeLabel } from "@/lib/places"
 
 import {
   IMPORT_FIELDS,
@@ -31,6 +33,8 @@ export type FileMatch = {
   differs: ImportField[]
 }
 export type PreviewRow = Pick<ImportRow, "n" | "values" | "problems"> & {
+  /** The place the row's value was read as, as suggestions name it: "Bergen, North Holland, Netherlands". */
+  resolved: string | null
   /** What the editor reviews; the row is still imported (0049: `review` postal codes, the border tolerance). */
   warnings: Warning[]
   candidates: DuplicateCandidate[]
@@ -90,13 +94,14 @@ export const seenOf = (candidates: string[], earlier: number[]) =>
 
 /**
  * The fields two rows both give, with different values: what an editor weighs before calling them one business. The
- * place compares as read ("Gent" and "Ghent" are one place).
+ * place compares as read ("Gent" and "Ghent" are one place), and a country only through it ("NL", "Netherlands").
  */
 const differing = (a: ImportRow, b: ImportRow) =>
   IMPORT_FIELDS.filter((f) =>
     f === "place"
       ? a.place !== b.place
-      : a.values[f] &&
+      : f !== "country" &&
+        a.values[f] &&
         b.values[f] &&
         a.values[f]!.trim().toLowerCase() !== b.values[f]!.trim().toLowerCase(),
   )
@@ -121,15 +126,16 @@ export type ImportContext = { publicDb: Db; terms: Map<string, string> }
 
 /**
  * The file's rows and the places they name: the place cells' exact names in one indexed lookup (lookup_places), then
- * the start of a name only for the cells that name no place.
+ * the start of a name only for the cells that name no place; a row's `country` restricts its place (ticket 08).
  */
 export async function readPlacedRows(
   records: string[][],
   mapping: Mapping,
   { publicDb, terms }: ImportContext,
 ) {
+  const countries = await listCountries(publicDb)
   const { value: rows, place } = await withPlaces(publicDb, (places) =>
-    readRows(records, mapping, places, terms),
+    readRows(records, mapping, places, terms, countries),
   )
   return { rows, place }
 }
@@ -233,6 +239,7 @@ export async function previewImport(
       return {
         n: row.n,
         values: row.values,
+        resolved: place ? placeLabel(place) : null,
         problems,
         warnings,
         candidates,

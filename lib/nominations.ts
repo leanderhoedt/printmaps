@@ -9,19 +9,22 @@ import type { Db } from "@/lib/db/pool"
 import { isPublicWebsite, safeExternalUrl } from "@/lib/external-link"
 import { nominationReceivedMail } from "@/lib/mail/templates"
 import type { MailTransport } from "@/lib/mail/transport"
-import { messages } from "@/lib/messages"
+import { format, messages } from "@/lib/messages"
+import { listCountries } from "@/lib/countries"
 import { withPlaces } from "@/lib/gazetteer"
-import { labelOf, normalize, resolvePlace } from "@/lib/places"
+import { findPlaceIn, labelOf, normalize, resolvePlace } from "@/lib/places"
 import { report } from "@/lib/monitoring"
 
 // Public shop nominations (ticket 26, FR-020/AM-17, FR-022, FR-023, D-024, D-040). Anyone may suggest a shop without an
-// account. Nothing becomes public: a nomination waits for an editor (ticket 32), and submitter data is never shown.
+// account. A country, if chosen, is where the place is read (geo-expansion ticket 08, ADR-0012 §6). Nothing becomes public: a nomination waits for an editor (ticket 32), and submitter data is never shown.
 // Fuzzy duplicate signals (similar names, proximity, country) are ticket 37; here, an exact name in the same place or
 // the same website host. Reads go through atlas_public, as any visitor reads; atlas_app only writes the private
 // tables and counts requests (ADR-0007 §1, ADR-0008).
 
 export type NominationInput = {
   name: string
+  /** The country's code, or "" for none. */
+  country: string
   place: string
   website: string
   identification: string
@@ -52,6 +55,7 @@ const text = (value: FormDataEntryValue | null) => (typeof value === "string" ? 
 /** The form's fields, as plain trimmed text. */
 export const nominationInput = (form: FormData): NominationInput => ({
   name: text(form.get("name")),
+  country: text(form.get("country")),
   place: text(form.get("place")),
   website: text(form.get("website")),
   identification: text(form.get("identification")),
@@ -87,6 +91,29 @@ const fields = z.object({
   notify: z.boolean(),
 })
 
+/**
+ * The typed place, and what to suggest when it names none or several. A chosen country (one the atlas has; anything else
+ * is no choice) restricts it (geo-expansion ticket 08).
+ */
+async function readPlace(db: Db, input: NominationInput) {
+  const country = input.country
+    ? (await listCountries(db)).find((c) => c.code === input.country)
+    : undefined
+  const { value } = await withPlaces(db, (places) => {
+    const found: { place?: string; suggestions: string[] } = !input.place
+      ? { suggestions: [] }
+      : country
+        ? findPlaceIn(input.place, places, country.code)
+        : resolvePlace(input.place, places)
+    return {
+      place: found.place ? places.place(found.place) : undefined,
+      // Where each is (ticket 03): "Paris, Texas, United States", which the form also reads back as that place.
+      names: found.suggestions.map((slug) => labelOf(slug, places)),
+    }
+  })
+  return { ...value, country }
+}
+
 export async function submitNomination(
   input: NominationInput,
   ip: string,
@@ -114,26 +141,16 @@ export async function submitNomination(
   // Ticket 02: one indexed lookup of the typed place (lookup_places) on every post that names one, valid or not, before
   // the rate limit like the duplicate check (public data). Until then a 10-minute copy of the gazetteer per server
   // instance answered without the database.
-  const resolved = await withPlaces(deps.publicDb, (places) => {
-    const found: { place?: string; suggestions: string[] } = input.place
-      ? resolvePlace(input.place, places)
-      : { suggestions: [] }
-    return {
-      place: found.place ? places.place(found.place) : undefined,
-      // Where each is (ticket 03): "Paris, Texas, United States", which the form also reads back as that place.
-      names: found.suggestions.map((slug) => labelOf(slug, places)),
-    }
-  }).then(
-    (r) => r.value,
-    () => null,
-  )
+  const resolved = await readPlace(deps.publicDb, input).catch(() => null)
   if (!resolved) return failed("gazetteer")
-  const { place } = resolved
+  const { place, country } = resolved
   if (!place && !errors.place) {
     const names = resolved.names.slice(0, 5)
     errors.place = names.length
       ? `${t.placeAmbiguous} ${names.join(messages.lists.placeSeparator)}.`
-      : t.place
+      : country && input.place
+        ? format(t.placeInCountry, { country: country.name })
+        : t.place
   }
   if (Object.keys(errors).length || !place) return { status: "invalid", errors, input }
   const website = input.website ? safeExternalUrl(input.website) : null

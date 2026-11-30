@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   exactPlaces,
   findPlace,
+  findPlaceIn,
   newPlaceSlug,
   normalize,
   NO_ANSWER,
@@ -18,6 +19,7 @@ import { PLACE_KEYS } from "../support/place-keys"
 const answering = (answers: Record<string, Partial<PlaceAnswer>>): Places => ({
   answer: (input) => ({ ...NO_ANSWER, ...answers[input] }),
   exact: (input) => ({ ...NO_ANSWER, ...answers[input], prefix: [] }),
+  inCountry: () => NO_ANSWER,
   place: () => undefined,
 })
 
@@ -56,6 +58,36 @@ describe("place resolution over an answer", () => {
     expect(findPlace("bergen-nh", places)).toEqual({ place: "bergen-nh", suggestions: [] })
     expect(exactPlaces("bergen-nh", places)).toEqual(["bergen-nh"])
     expect(resolvePlace("bergen-nh", places)).toEqual({ suggestions: [] })
+  })
+})
+
+// Geo-expansion ticket 08: a country the user named (a nomination's choice, an import row) restricts the reading.
+describe("place resolution in a named country", () => {
+  const inNl: Places = {
+    answer: (input) => ({ ...NO_ANSWER, prefix: input === "Rot" ? ["gent-rot", "rotterdam"] : [] }),
+    exact: () => NO_ANSWER,
+    inCountry: (input) => ({
+      ...NO_ANSWER,
+      slug: input === "bergen-nh",
+      exact: input === "Bergen" ? ["bergen-nh"] : input === "Twice" ? ["a", "b"] : [],
+    }),
+    place: (slug) => ({
+      id: slug,
+      slug,
+      country: slug === "gent-rot" ? "BE" : "NL",
+      name_en: slug,
+      region: null,
+      country_name: slug,
+    }),
+  }
+  it("matches the one place of that country, or its slug", () => {
+    expect(findPlaceIn("Bergen", inNl, "NL")).toEqual({ place: "bergen-nh", suggestions: [] })
+    expect(findPlaceIn("bergen-nh", inNl, "NL")).toEqual({ place: "bergen-nh", suggestions: [] })
+  })
+  it("never picks one of several, and suggests by the start of a name only in that country", () => {
+    expect(findPlaceIn("Twice", inNl, "NL")).toEqual({ suggestions: ["a", "b"] })
+    expect(findPlaceIn("Rot", inNl, "NL")).toEqual({ suggestions: ["rotterdam"] })
+    expect(findPlaceIn("Nowhere", inNl, "NL")).toEqual({ suggestions: [] })
   })
 })
 

@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest"
 
 import { MAX_BYTES } from "../../lib/imports/fields"
-import { autoMapping, parseCsv, readFile, readRows, readSource } from "../../lib/imports/rows"
+import {
+  autoMapping,
+  latestToday,
+  parseCsv,
+  readFile,
+  readRows,
+  readSource,
+} from "../../lib/imports/rows"
 import { fixturePlaces } from "../support/places"
 
 // Ticket 52 (FR-036, FR-054.3): reading a CSV file for the dry run, before the database's checks (integration:
@@ -248,5 +255,90 @@ describe("readSource", () => {
       "attribution",
       "allowedUse",
     ])
+  })
+})
+
+// Geo-expansion ticket 08 (ADR-0012 §10): an optional `country` column, an ISO code or an English name.
+describe("readRows with a country column", () => {
+  const COUNTRIES = [
+    { code: "BE", name: "Belgium" },
+    { code: "NL", name: "Netherlands" },
+  ]
+  const places = fixturePlaces(
+    (
+      [
+        ["mons", "BE", "Mons", ["Bergen"]],
+        ["bergen-nh", "NL", "Bergen", []],
+        ["rotterdam", "NL", "Rotterdam", []],
+      ] as const
+    ).map(([slug, country, name_en, aliases]) => ({
+      slug,
+      country,
+      name_en,
+      name_nl: null,
+      name_fr: null,
+      name_de: null,
+      aliases: [...aliases],
+      postal_codes: [],
+    })),
+  )
+  const read = (text: string) => {
+    const records = parseCsv(text)!
+    return readRows(records, autoMapping(records[0]!), places, TERMS, COUNTRIES)
+  }
+
+  it("reads the column by its English, Dutch or French header", () => {
+    for (const header of ["country", "Country code", "Land", "Pays"])
+      expect(autoMapping(["name", "place", header]).country, header).toBe(2)
+  })
+
+  it("resolves a place within the row's country, and flags a shared name without one", () => {
+    const rows = read(
+      "name,place,country\nShop A,Bergen,NL\nShop B,Bergen,netherlands\nShop C,Bergen,BE\nShop D,Bergen,\n",
+    )
+    expect(rows.map((r) => [r.place, r.problems.map((p) => p.code)])).toEqual([
+      ["bergen-nh", []],
+      ["bergen-nh", []],
+      ["mons", []],
+      [null, ["place_ambiguous"]],
+    ])
+  })
+
+  it("names an unknown country, and a place that is not in the named one", () => {
+    const rows = read("name,place,country\nShop A,Bergen,Holland\nShop B,Rotterdam,BE\n")
+    expect(rows.map((r) => r.problems)).toEqual([
+      [{ field: "country", code: "country_unknown", params: { value: "Holland" } }],
+      [
+        {
+          field: "place",
+          code: "place_unknown_in",
+          params: { value: "Rotterdam", country: "Belgium" },
+        },
+      ],
+    ])
+  })
+})
+
+// Geo-expansion ticket 08: "today" is not judged in Brussels alone (it is still yesterday there at 00:30 in Athens).
+describe("the date data was obtained", () => {
+  const source = (captured: string) => ({
+    name: "Demo source",
+    type: "other",
+    licence: "Test fixtures",
+    acquisition: "Written for the tests",
+    captured,
+    attribution: "Print Shop Atlas tests",
+    allowedUse: "Labelled synthetic rows only.",
+  })
+  it.each([
+    ["winter", "2026-12-14T22:30:00Z", "2026-12-15"],
+    ["summer", "2026-07-14T21:30:00Z", "2026-07-15"],
+  ])("accepts today at 00:30 in Athens (%s), and refuses a later day", (_, now, athensToday) => {
+    const today = latestToday(new Date(now))
+    expect(readSource(source(athensToday), today)).toMatchObject({ invalid: [] })
+    const later = new Date(Date.parse(`${athensToday}T00:00:00Z`) + 2 * 86_400_000)
+    expect(readSource(source(later.toISOString().slice(0, 10)), today)).toEqual({
+      invalid: ["captured"],
+    })
   })
 })

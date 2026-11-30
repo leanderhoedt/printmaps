@@ -22,7 +22,7 @@ import {
 import { applyImport, rollbackImport, type Applied, type Decision } from "@/lib/imports/batches"
 import { previewImport, type Preview } from "@/lib/imports/preview"
 import { publicTags } from "@/lib/listings"
-import { readSource } from "@/lib/imports/rows"
+import { latestToday, readSource } from "@/lib/imports/rows"
 import { report } from "@/lib/monitoring"
 
 // Ticket 52 (FR-036): the import's dry run. It reads the staff decision itself (Proxy and the page are not trusted
@@ -88,16 +88,12 @@ function readDecisions(data: FormData): Record<string, Decision> {
   return decisions
 }
 
-/** Today in Belgium, YYYY-MM-DD: data obtained today is never "later". */
-const today = () =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Brussels" }).format(new Date())
-
 export async function checkImport(_: PreviewState, data: FormData): Promise<PreviewState> {
   const { access, user, sessionToken } = await staffSession()
   if (access.status !== "allowed" || !user || !sessionToken) redirect("/admin")
   const source = readSource(
     Object.fromEntries(SOURCE_FIELDS.map((f) => [f, data.get(f) ?? undefined])),
-    today(),
+    latestToday(),
   )
   // Apart, so a mapping that does not parse never drops the file.
   const input = {
@@ -184,7 +180,16 @@ export async function checkImport(_: PreviewState, data: FormData): Promise<Prev
   return state
 }
 
-const rollback = z.object({ batch: z.uuid(), reason: z.string().trim().min(3).max(500) })
+const rollback = z.object({
+  batch: z.uuid(),
+  reason: z.string().trim().min(3).max(500),
+  /** The batches' country filter, kept after the rollback (geo-expansion ticket 08). */
+  country: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .optional()
+    .catch(undefined),
+})
 
 /** Ticket 57: rolls a batch back (lib/imports/batches); a suppressed listing's public pages follow at once. */
 export async function rollBackImport(data: FormData) {
@@ -199,7 +204,8 @@ export async function rollBackImport(data: FormData) {
     parsed.data.reason,
   )
   if (!done) redirect("/admin/mfa")
-  if (done === "gone") redirect("/admin/imports?error=gone")
+  const kept = parsed.data.country ? `&country=${parsed.data.country}` : ""
+  if (done === "gone") redirect(`/admin/imports?error=gone${kept}`)
   for (const shop of done.suppressed) for (const tag of publicTags(shop)) updateTag(tag)
-  redirect("/admin/imports?done=rolled_back")
+  redirect(`/admin/imports?done=rolled_back${kept}`)
 }

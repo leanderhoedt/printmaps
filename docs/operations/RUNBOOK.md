@@ -268,8 +268,9 @@ DATABASE_URL_OPERATOR='postgresql://atlas_operator:…' ROLES_ACTOR='your name' 
 
 - **Production (Neon `main`):** `closed` or `public` only. Set `public` per country only after the owner's written go,
   which follows D-009 (a licensed gazetteer), D-010 (controller and legal), the launch gates, counsel for that
-  jurisdiction and the moderation capacity of ADR-0012 §10. Record the go and the command's output in
-  docs/review/LANE-LOG.md. Until real, rights-compliant listings are published in a `public` country, the hosted site
+  jurisdiction and the moderation capacity of ADR-0012 §10: every cell of the country's row in
+  [REVIEW-CAPACITY.md](REVIEW-CAPACITY.md) filled with a real reviewer and their languages (an empty cell means not
+  ready). Record the go and the command's output in docs/review/LANE-LOG.md. Until real, rights-compliant listings are published in a `public` country, the hosted site
   shows no listings, and that is correct.
 - **Never synthetic shops in production** (owner §2): no demo shop and no shop, draft or published, on a staging-test or
   fixture place. Hosted checks use the staging-test places and terms only (STAGING-CONFIG §7); publishing paths are

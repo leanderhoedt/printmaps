@@ -133,3 +133,68 @@ test("an editor checks a CSV file: one problem per bad row, duplicates named, no
     await editor.remove()
   }
 })
+
+// Geo-expansion ticket 08 (ADR-0012 §10): an optional country column. "Bergen" is both Mons's Dutch name and a Dutch
+// municipality; labelled fixture places this test adds and deletes.
+test("a country column reads Bergen as the Dutch place; without it the row is flagged", async ({
+  page,
+}, info) => {
+  once(info)
+  test.setTimeout(180_000)
+  const editor = await account("countries")
+  const slugs = ["e2e-mons", "e2e-bergen-nl"]
+  try {
+    for (const [slug, country, name, aliases] of [
+      [slugs[0], "BE", "Mons", ["Bergen"]],
+      [slugs[1], "NL", "Bergen", []],
+    ] as const)
+      await admin.query(
+        `insert into public.places (slug, country, name_en, name_nl, aliases, municipality, reference_point,
+                                    land_area_km2, source_id)
+         values ($1, $2, $3, $3, $4, $3, 'SRID=4326;POINT(4.7 52.6)', 10, 'b0000000-0000-4000-8000-000000000002')`,
+        [slug, country, name, aliases],
+      )
+    await signInByMail(page, editor.email)
+    await page.goto("/admin/mfa")
+    await enrol(page)
+    await page.goto("/admin/imports")
+    const source = page.getByRole("group", { name: "Where the data comes from" })
+    await source.getByLabel("Source name").fill("Demo country fixtures")
+    await source.getByLabel("Kind of source").selectOption("other")
+    await source.getByLabel("Licence").fill("Test fixtures, no licence needed")
+    await source.getByLabel("How it was obtained").fill("Written for the tests")
+    await source.getByLabel("Date obtained").fill("2026-11-01")
+    await source.getByLabel("Attribution").fill("Print Shop Atlas tests")
+    await source.getByLabel("Allowed use").fill("Labelled synthetic rows, written for these tests.")
+    await page.getByLabel("CSV file").setInputFiles({
+      name: "bergen.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        "name,place,country\nDemo Country NL,Bergen,NL\nDemo Country Without,Bergen,\n",
+      ),
+    })
+    await page.getByRole("button", { name: "Check the file" }).click()
+    await expect(page.getByRole("status").filter({ hasText: "rows:" })).toContainText(
+      "2 rows: 1 ready, 1 with problems",
+    )
+    const columns = page.getByRole("group", { name: "Columns" })
+    await expect(columns.getByLabel("Country")).toHaveValue("2")
+    const row = (n: number) =>
+      page
+        .getByRole("table")
+        .getByRole("row")
+        .filter({ has: page.getByRole("cell", { name: String(n), exact: true }) })
+    await expect(row(2)).toContainText("Bergen, Netherlands")
+    await expect(row(2)).toContainText("Ready")
+    await expect(row(3)).toContainText("does not name one place")
+    await expect(row(3)).toContainText("Mons, Belgium")
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      await expectNoOverflow(page)
+      await expectAccessible(page)
+    }
+  } finally {
+    await admin.query("delete from public.places where slug = any($1)", [slugs])
+    await editor.remove()
+  }
+})

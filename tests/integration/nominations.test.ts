@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 
 import { FakeTransport } from "../../lib/mail/transport"
 import { submitNomination, type NominationDeps, type NominationInput } from "../../lib/nominations"
@@ -12,6 +12,7 @@ const GHENT = "a0000000-0000-4000-8000-000000000001"
 
 const blank: NominationInput = {
   name: "",
+  country: "",
   place: "",
   website: "",
   identification: "",
@@ -150,6 +151,70 @@ describe("nominating a shop", () => {
     expect(state.status === "invalid" && state.errors.place).toMatch(
       /Did you mean: Brussels, Brussels-Capital Region, Belgium\./, // where it is (geo-expansion ticket 03)
     )
+  })
+
+  // Geo-expansion ticket 08 (ADR-0012 §6; ticket 03's review): a country sharing a postal code with Belgium, so a bare
+  // 1000 names two places until the visitor says the country. A labelled `g08-` fixture place, deleted after.
+  describe("with a country that shares a postal code", () => {
+    let added = 0
+    beforeAll(async () => {
+      added = (
+        await db.asAdmin(
+          `insert into public.countries (code, name_en, postal_check, postal_pattern, calling_code, address_format)
+           values ('BG', 'Bulgaria', 'place', '^[0-9]{4}$', '359', '{place}, {postal} · {country}')
+           on conflict (code) do nothing returning code`,
+        )
+      ).length
+      await db.asAdmin("delete from public.places where slug = 'g08-sofia'")
+      await db.asAdmin(
+        `insert into public.places (slug, country, name_en, official_names, population, postal_codes, municipality,
+                                    reference_point, land_area_km2, source_id)
+         values ('g08-sofia', 'BG', 'Sofia', '{"bg": "София"}', 1290000, '{1000}', 'Sofia',
+                 'SRID=4326;POINT(23.32 42.7)', 10, 'b0000000-0000-4000-8000-000000000002')`,
+      )
+    })
+    afterAll(async () => {
+      await db.asAdmin(
+        "delete from public.submissions where trim(shop_name) ilike 'Demo Nominated%'",
+      )
+      await db.asAdmin("delete from public.places where slug = 'g08-sofia'")
+      if (added) await db.asAdmin("delete from public.countries where code = 'BG'")
+    })
+    const send = async (fields: Partial<NominationInput>) => {
+      const nomination = input({ identification: "x".repeat(20), ...fields })
+      const state = await submitNomination(nomination, ip(), deps())
+      const [row] = await db.asAdmin<{ slug: string }>(
+        `select p.slug from public.submissions s join public.places p on p.id = s.place_id
+         where s.shop_name = $1`,
+        [nomination.name],
+      )
+      return { state, place: row?.slug }
+    }
+
+    it("without a country, lists the shared code's places with their countries", async () => {
+      const { state } = await send({ place: "1000" })
+      expect(state.status === "invalid" && state.errors.place).toMatch(
+        /Sofia, Bulgaria.*Brussels, Brussels-Capital Region, Belgium/,
+      )
+    })
+
+    it("with a country, the code names that country's one place", async () => {
+      expect((await send({ place: "1000", country: "BE" })).place).toBe("brussels")
+      expect((await send({ place: "1000", country: "BG" })).place).toBe("g08-sofia")
+    })
+
+    it("with a country, a name is read there too, and a place not there names the country", async () => {
+      expect((await send({ place: "Gand", country: "BE" })).place).toBe("ghent")
+      const { state } = await send({ place: "Gent", country: "NL" })
+      expect(state.status === "invalid" && state.errors.place).toBe(
+        "We couldn't find that place in the chosen country, Netherlands. Check the country, or try the postcode.",
+      )
+      // A partial name is still suggested, from that country only.
+      const partial = await send({ place: "Bru", country: "BG" })
+      expect(partial.state.status === "invalid" && partial.state.errors.place).not.toMatch(
+        /Brussels/,
+      )
+    })
   })
 
   it("lets a bot that fills the honeypot believe it succeeded, and stores nothing", async () => {
