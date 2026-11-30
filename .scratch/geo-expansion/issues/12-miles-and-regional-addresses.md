@@ -1,7 +1,7 @@
 # 12: Units and regional addresses
 
 **Wave:** 0 · International foundation · **Size:** S
-**Status:** in-progress (lane `geo-12-units-and-addresses`; not landed)
+**Status:** done (landed on lane `geo-12-units-and-addresses`; see docs/review/LANE-LOG.md)
 **Blocked by:** 01 (Country rules), 03 (Same-named places)
 **Sources:** ADR-0012 §6, §8 · D-084 §6, §8 · ADR-0005 §4 (the shown distance is the ranking distance) · D-045 (radius
 steps) · FR-014 (profile address) · FR-039 (schema markup)

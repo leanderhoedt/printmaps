@@ -1136,3 +1136,15 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
   field, import messages, filter labels, evidence guidance).
 - CI on `main` is red only on 16 browser tests already known to fail on Linux (Firefox map, touch scroll); same set
   before and after today's lanes.
+
+### 2026-11-30 — Geo ticket 12 landed: miles and regional addresses
+
+- Miles (10/20/40 mi) for US, GB, PR, VI; km elsewhere; ranking, storage and the `radiusKm` API stay in km; region in
+  address lines where the country needs it; BE/NL/LU output unchanged. No migration.
+- **For the owner:** (1) mile steps query whole km (16/32/64), so shops up to about 100–400 m inside the shown radius can
+  fall in the next step; exact steps need a migration; (2) 40 mi (64 km) exceeds the API's 60 km, so the phone filter
+  button shows no count for it; raising the API maximum to 64 is your call; (3) methodology needs approved mile copy
+  before a miles country publishes.
+- Benelux code prerequisites (01–04, 06, 08, 12) are all on `main`. Ticket 05 (validation) now waits on owner
+  approvals: production migrations 0048–0056, the NL/LU load, the credit wording, the taxonomy-name policy, Belgium's
+  land-area source, reviewers.
