@@ -124,7 +124,7 @@ test("masthead, breadcrumb, legend, canonical link and honest JSON-LD", async ({
     "/places/be/ghent", // its place page (ticket 40)
   )
   await expect(page.getByRole("main")).toContainText(
-    "In-house: Production happens at this shop, as reported.",
+    "In-house - Production happens at this shop, as reported.", // the owner's separator (3b9418be)
   )
   const sources = page.getByRole("region", { name: "Sources & freshness" })
   await expect(sources.getByRole("listitem")).toHaveText([
