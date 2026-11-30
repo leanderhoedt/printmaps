@@ -34,9 +34,31 @@ CBS's answer without a name refuses the country.
 official name is taken by itself, so Ouder-Amstel, Borsele, Almere and Bergen (L.) keep their names (run 46442404544
 gave them a village's or district's). Every other English candidate needs a decision in the manifest's `nameEn`
 before any apply: "The Hague" is a town found by its Dutch alternate, not by "'s-Gravenhage", so the dry run lists it
-as "decision needed" and apply refuses until the owner records "The Hague" or "'s-Gravenhage". "Flushing" is taken
+as "decision needed" and apply refuses until `nameEn` records "The Hague" or "'s-Gravenhage". "Flushing" is taken
 only if GeoNames prefers it for the town Vlissingen; otherwise it waits for a decision too ("Vlissingen" rejects it).
-The production manifest records no decision yet. **Postal rows matched to no municipality:** run 46442404544 showed
+
+**`nameEn` in the production manifest (2026-11-30): Claude's proposals, not the owner's decisions.** The owner
+reviews them with the approval of the production load. They settle the 10 candidates of run 46448892748 (its plan
+then has no "decision needed") and drop the province suffix CBS adds to six names; the official Dutch name keeps it.
+
+| GeoNames id | Official name (CBS) | `nameEn` | Why |
+|---|---|---|---|
+| 2745391 | Vlissingen | Vlissingen | rejects the archaic "Flushing" |
+| 2747372 | 's-Gravenhage | The Hague | the established English name |
+| 2749027 | Ouder-Amstel | Ouder-Amstel | rejects "Ouderkerk aan de Amstel", a village |
+| 2750894 | Middelburg (Z.) | Middelburg | suffix dropped |
+| 2751873 | Laren (NH.) | Laren | suffix dropped |
+| 2754392 | Hengelo (O.) | Hengelo | suffix dropped |
+| 2758588 | Borsele | Borsele | rejects "Borssele", a village |
+| 2759152 | Bergen (L.) | Bergen (Limburg) | two municipalities named Bergen: the province, in English |
+| 2759151 | Bergen (NH.) | Bergen (North Holland) | the same (no candidate: suffix only) |
+| 2759343 | Beek (L.) | Beek | suffix dropped |
+| 6544259 | Almere | Almere | rejects "Almere Stad", a district |
+| 2746746 | Stein (L.) | Stein | suffix dropped (no candidate) |
+| 2748075 | Rijswijk (ZH.) | Rijswijk | suffix dropped (no candidate) |
+
+A decision may name a municipality without candidates (Stein, Rijswijk, Bergen (NH.)); the plan only checks that the
+id is a municipality of the extract. **Postal rows matched to no municipality:** run 46442404544 showed
 20 rows of Hellevoetsluis without admin2 (merged into Voorne aan Zee in 2023); they are joined by their place name
 to the one current town of that name in the row's province (admin1) within 10 km of the row's point.
 

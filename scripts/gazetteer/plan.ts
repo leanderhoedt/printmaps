@@ -59,8 +59,18 @@ export type CountryConfig = {
     name?: { column: string; language: string }
     prefix?: string
   }
-  /** GeoNames' postal file: the column that holds the municipality's code, and a prefix to remove (LU "L-"). */
-  postal?: { file: string; column: "admin1" | "admin2" | "admin3"; strip?: string }
+  /**
+   * GeoNames' postal file: the column that holds the municipality's code, and a prefix to remove (LU "L-").
+   * `staleCodes` maps a merged municipality's old code, as "<admin1>.<code>" (the row's admin1 and joined column,
+   * LU "EC.06" for Mompach), to its current municipality's code ("1006", Rosport-Mompach): ADR-0012 §3's explicit
+   * mappings, applied before the name fallback.
+   */
+  postal?: {
+    file: string
+    column: "admin1" | "admin2" | "admin3"
+    strip?: string
+    staleCodes?: Record<string, string>
+  }
   /**
    * Decisions for new places whose label an existing place of another source already has (owner §3: no silent
    * duplicate): by the new place's source_ref, `use` names the existing place that stands for it (it is not loaded),
@@ -165,6 +175,8 @@ export type CountryPlan = {
    * the row's admin1 within 10 km of the row's point (km: null when the row has none).
    */
   postalMatchedByName: { postal: string; place: string; town: string; km: number | null }[]
+  /** Postal rows whose stale code the manifest's postal.staleCodes maps to a current municipality's code. */
+  postalMatchedByMap: { postal: string; place: string; stale: string; code: string }[]
   boundary: { name: string; bbox: [number, number, number, number]; geometry: unknown } | null
 }
 
@@ -222,6 +234,14 @@ export function sourceProblems(manifest: Manifest): string[] {
       problems.push(
         `country ${code}: landArea.name language "${c.landArea.name.language}" is not a two-letter language code`,
       )
+    for (const [stale, target] of Object.entries(c.postal?.staleCodes ?? {})) {
+      if (!/^[^.\s]+\.[^.\s]+$/.test(stale))
+        problems.push(`country ${code}: postal.staleCodes key "${stale}" is not "<admin1>.<code>"`)
+      else if (typeof target !== "string" || !target.trim())
+        problems.push(
+          `country ${code}: postal.staleCodes for "${stale}" names no municipality code`,
+        )
+    }
     for (const prefix of c.cityPrefixes ?? [])
       if (typeof prefix !== "string" || !/^\p{L}+$/u.test(prefix))
         problems.push(`country ${code}: cityPrefixes "${prefix}" is not one word`)
@@ -507,6 +527,7 @@ export function planCountry(
     englishCandidates: [],
     aliasesDropped: [],
     postalMatchedByName: [],
+    postalMatchedByMap: [],
     boundary: null,
   }
 
@@ -678,6 +699,12 @@ export function planCountry(
   }
   const byCode = new Map(municipalities.map((m) => [codeOf(m), pathOf(m)]))
   const byPath = new Set(byCode.values())
+  const staleCodes = config.postal?.staleCodes ?? {}
+  for (const [stale, target] of Object.entries(staleCodes))
+    if (!byCode.has(target))
+      plan.problems.push(
+        `the manifest's postal.staleCodes maps ${stale} to ${target}, which is no municipality code of ${config.places}`,
+      )
   if (config.postal) {
     const joined = COLUMN[config.postal.column]
     const unmatched = new Map<string, { value: string; rows: number; examples: string[] }>()
@@ -686,6 +713,13 @@ export function planCountry(
       const path = byCode.get(r[joined] ?? "")
       if (path) {
         addPostal(path, r[1]!)
+        continue
+      }
+      const stale = `${r[COLUMN.admin1]}.${r[joined]}`
+      const mapped = staleCodes[stale]
+      if (mapped && byCode.has(mapped)) {
+        plan.postalMatchedByMap.push({ postal: r[1]!, place: r[2]!, stale, code: mapped })
+        addPostal(byCode.get(mapped)!, r[1]!)
         continue
       }
       // A stale code (a merged municipality's, or none; ADR-0012 §3): the row's place name, if it is exactly one
@@ -738,7 +772,11 @@ export function planCountry(
       name: strip(n.name),
     }))
     // The seat speaks for the municipality's names only when it is the town of its name (not Sneek for Súdwest-Fryslân).
-    const townNames = isNamesake && seat ? (alternates.get(seat.id) ?? []) : []
+    // A town's alternate used for the municipality's name names the municipality: its affixes come off ("Gemeng Mamer"
+    // on the town Mamer), and one that still holds an administrative word is skipped.
+    const townNames = (isNamesake && seat ? (alternates.get(seat.id) ?? []) : [])
+      .map((n) => ({ ...n, name: strip(n.name) }))
+      .filter((n) => !hasAdminWord(n.name))
     const pickFrom = (list: AltName[], lang: string) => namesIn(list, lang)[0]?.name
     const languages =
       config.languages.byCode?.[codeOf(m)] ??

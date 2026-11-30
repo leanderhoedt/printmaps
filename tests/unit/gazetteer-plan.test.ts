@@ -124,6 +124,15 @@ describe("sources: licence and attribution fail closed", () => {
     ])
   })
 
+  it("refuses a stale postal code mapping that is not admin1.code to a municipality code", () => {
+    const broken: Manifest = structuredClone(manifest)
+    broken.countries.LU!.postal!.staleCodes = { "EC.06": "0501", "06": "0501", "EC.07": " " }
+    expect(sourceProblems(broken)).toEqual([
+      'country LU: postal.staleCodes key "06" is not "<admin1>.<code>"',
+      'country LU: postal.staleCodes for "EC.07" names no municipality code',
+    ])
+  })
+
   it("refuses a country file that belongs to no source", () => {
     const broken: Manifest = structuredClone(manifest)
     broken.countries.BE!.landArea.file = "elsewhere/be.csv"
@@ -483,6 +492,15 @@ describe("planning a country from GeoNames, Natural Earth and a land-area table"
       name_nl: null, // Dutch is not an official language of Luxembourg
       official_names: { lb: "Klierf" },
     })
+    // A town's alternate taken as the municipality's official name names the municipality: its affixes come off,
+    // and one that still holds an administrative word is skipped (GeoNames' "Gemeng Mamer" on the town Mamer).
+    const esch = planWith("LU", {
+      "geonames/alternatenames/LU.txt": [
+        alternate("88000061", "90000212", "de", "Esch County", "p"),
+        alternate("88000062", "90000212", "de", "Gemeinde Esch-Alzette", "p"),
+      ],
+    }).places.find((p) => p.source_ref === "90000211")
+    expect(esch?.name_de).toBe("Esch-Alzette")
     // Friesland's languages are Dutch and Frisian; Amsterdam's town has a Frisian name, but North Holland's only
     // official language is Dutch.
     expect(place("NL", "90001900")?.official_names).toEqual({ fy: "Súdwest-Fryslân" })
@@ -644,10 +662,23 @@ describe("planning a country from GeoNames, Natural Earth and a land-area table"
       { ref: "90000518", name_en: "'s-Gravenhage", candidate: "The Hague", status: "decided" },
     ])
     const config = structuredClone(manifest.countries.NL!)
-    config.nameEn = { "90000518": "The Hague" }
+    // A decision may name a municipality without candidates: CBS's province suffix dropped from the English name.
+    config.nameEn = { "90000518": "The Hague", "90000373": "Bergen (North Holland)" }
     const decided = planCountry("NL", config, read, RULES.NL!, new Map(), land("NL"))
+    expect(decided.problems).toEqual([])
     expect(decided.places.find((p) => p.source_ref === "90000518")?.name_en).toBe("The Hague")
+    expect(decided.places.find((p) => p.source_ref === "90000373")).toMatchObject({
+      name_en: "Bergen (North Holland)",
+      name_nl: "Bergen (NH.)",
+    })
     expect(decided.exonyms).toEqual([
+      {
+        ref: "90000373",
+        name_en: "Bergen (North Holland)",
+        local: "Bergen (NH.)",
+        geonames: null,
+        by: "manifest",
+      },
       {
         ref: "90000518",
         name_en: "The Hague",
@@ -904,6 +935,38 @@ describe("planning a country from GeoNames, Natural Earth and a land-area table"
     expect(
       rows(["NL\t1863\tBergen\tNoord-Holland\t07\t\t\t\t\t\t\t6"]).postalMatchedByName,
     ).toContainEqual({ postal: "1863", place: "Bergen", town: "Bergen (90000374)", km: null })
+  })
+
+  it("joins a postal row with a stale code through the manifest's map (admin1.code), before any name, and lists it", () => {
+    // Merged communes' old codes (ADR-0012 §3: explicit mappings): EC 06, Mompach, is now in a commune of the extract.
+    const rows = [
+      "LU\tL-6231\tLilien\tEchternach\tEC\tEchternach\t06\t\t\t49.79\t6.4\t6",
+      // Its place name is exactly one current town nearby, but the map comes first.
+      "LU\tL-4003\tEsch-sur-Alzette\tEsch-sur-Alzette\tES\tEsch-sur-Alzette\t11\t\t\t49.4958\t5.9806\t4",
+    ]
+    const config = structuredClone(manifest.countries.LU!)
+    config.postal!.staleCodes = { "EC.06": "0501", "ES.11": "0304" }
+    const read2 = (path: string) =>
+      path === "geonames/zip/LU.txt" ? `${read(path)}${rows.join("\n")}\n` : read(path)
+    const lu = planCountry("LU", config, read2, RULES.LU!, new Map(), land("LU"))
+    expect(lu.problems).toEqual([])
+    expect(lu.postalMatchedByMap).toEqual([
+      { postal: "L-6231", place: "Lilien", stale: "EC.06", code: "0501" },
+      { postal: "L-4003", place: "Esch-sur-Alzette", stale: "ES.11", code: "0304" },
+    ])
+    expect(lu.places.find((p) => p.source_ref === "90000501")?.postal_codes).toContain("6231")
+    expect(lu.places.find((p) => p.source_ref === "2960317")?.postal_codes).toContain("4003")
+    expect(lu.postalMatchedByName).toEqual([])
+    expect(lu.postalUnmatched).toBe(0)
+    // Without the map, Lilien matches nothing (listed).
+    expect(planWith("LU", { "geonames/zip/LU.txt": rows.slice(0, 1) }).postalUnmatchedBy).toEqual([
+      { value: "06", rows: 1, examples: ["L-6231 Lilien [admin1 EC, admin2 06, admin3 -]"] },
+    ])
+    // A target that is no municipality code of the extract refuses the country.
+    config.postal!.staleCodes = { "EC.06": "1006" }
+    expect(planCountry("LU", config, read, RULES.LU!, new Map(), land("LU")).problems).toEqual([
+      "the manifest's postal.staleCodes maps EC.06 to 1006, which is no municipality code of geonames/LU.txt",
+    ])
   })
 
   it("lists unmatched postal rows by the joined column's value, with examples", () => {
@@ -1165,14 +1228,15 @@ describe("the production manifest", () => {
     ])
   })
   it("uses the country rules the fixture tests (only the land-area files differ)", () => {
-    // The land-area files differ, and the fixture's decisions: the seed's `ghent` (existingPlaces) and its English
-    // names (nameEn; the production manifest has none until the owner decides).
-    const rules = (m: Manifest, code: string) =>
-      Object.fromEntries(
-        Object.entries(m.countries[code]!).filter(
-          ([key]) => !["landArea", "existingPlaces", "nameEn"].includes(key),
-        ),
-      )
+    // The land-area files differ, and the decisions and mappings of real codes and ids: existingPlaces (the seed's
+    // `ghent`), nameEn and postal.staleCodes.
+    const rules = (m: Manifest, code: string) => {
+      const c = structuredClone(m.countries[code]!)
+      delete c.existingPlaces
+      delete c.nameEn
+      delete c.postal?.staleCodes
+      return { ...c, landArea: undefined }
+    }
     for (const code of ["BE", "NL", "LU"])
       expect(rules(production, code), code).toEqual(rules(manifest, code))
   })

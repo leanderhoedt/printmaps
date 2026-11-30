@@ -174,7 +174,8 @@ a unit test keeps its country rules equal to production's.
     whose GeoNames name (affixes removed) differs from the national one. A code of that table with a blank name
     refuses the country. Every other official language (and all of them without a name column: Belgium until
     Statbel's names are wired) comes from GeoNames: the municipality's own names, preferred first and short names
-    last; else those of its namesake town (the current town of its name inside it); else GeoNames' own name for the
+    last; else those of its namesake town (the current town of its name inside it), affixes removed as they then name
+    the municipality ("Gemeng Mamer" is "Mamer") and skipped if one still holds an administrative word; else GeoNames' own name for the
     first official language; never the seat's name when the seat is another town, never a historic or colloquial
     name. So Luxembourg is fr "Luxembourg" (ACT), de "Luxemburg", lb "Lëtzebuerg", and Leeuwarden keeps fy
     "Ljouwert". `municipality` joins the official names.
@@ -221,7 +222,10 @@ a unit test keeps its country rules equal to production's.
   from GeoNames' own `post` names of the municipality and its seat; each is stored as the country's rule reads it
   (`storedPostal`, the same rule as `postal_fits`; LU's `L-` prefix removed); a code the rule refuses is listed. A row
   whose code names no municipality of the extract (a stale code of a merged municipality: Hellevoetsluis has none,
-  Hobscheid carries its old commune's) is joined by its place name only when that name is exactly one current town
+  Hobscheid carries its old commune's) is joined first through the manifest's explicit map, `postal.staleCodes`
+  (`"<admin1>.<code>"` to the current municipality's code, ADR-0012 §3: LU's communes merged in 2018 and 2023; a
+  target that is no municipality code of the extract refuses the country; the report lists each row it joins), else
+  by its place name only when that name is exactly one current town
   (PPL, PPLA…PPLA5, PPLC, PPLG) of the extract in the row's admin1 and within 10 km of the row's point (a row without
   a point: admin1 alone; [D-085](DECISIONS.md)), to that town's municipality; the report lists each such row (the
   first 10, and how many more). With none or several it stays unmatched. The report lists the unmatched rows by the value of the joined column, the 15 largest groups with 3 examples each

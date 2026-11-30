@@ -931,8 +931,13 @@ export function renderReport(r: LoadReport): string {
         (n) =>
           `  - more than 25 km outside: ${n.name} (${n.ref}), ${n.metres} m; ${n.acknowledged ? "acknowledged in the manifest (beyondBorder)" : "needs a decision in the manifest's beyondBorder (apply refuses)"}`,
       ),
-      `- Postal codes: ${c.postalCodes} distinct codes by key; ${c.withoutPostal} places without one; ${p.postalMatchedByName.length} rows with a stale code joined by their place name to exactly one current town of their admin1 within 10 km; ${p.postalUnmatched} postal rows matched no municipality; ${p.postalRefused.length} refused by ${code}'s rule; ${c.postalDropped.length} places with codes the source dropped (kept).`,
+      `- Postal codes: ${c.postalCodes} distinct codes by key; ${c.withoutPostal} places without one; ${p.postalMatchedByMap.length} rows with a stale code joined through the manifest's postal.staleCodes; ${p.postalMatchedByName.length} rows with a stale code joined by their place name to exactly one current town of their admin1 within 10 km; ${p.postalUnmatched} postal rows matched no municipality; ${p.postalRefused.length} refused by ${code}'s rule; ${c.postalDropped.length} places with codes the source dropped (kept).`,
       ...p.postalRefused.map((x) => `  - refused: ${x.code} (${x.reason})`),
+      ...capped(
+        p.postalMatchedByMap,
+        (x) => `  - joined by the map: ${x.postal} ${x.place}, ${x.stale} to ${x.code}`,
+        "rows joined by the map",
+      ),
       ...capped(
         p.postalMatchedByName,
         (x) =>

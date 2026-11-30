@@ -27,12 +27,46 @@ the communes' own names (class A, any language), so these become "Clervaux", "Et
 so a commune's "Stad Lëtzebuerg" becomes "Lëtzebuerg"; a town's (class P) names are never changed, so the same words
 on a town are dropped as aliases, never rewritten. **Official names (D-085):** ACT's `COMMUNE` (French forms,
 "Habscht" and "Helperknapp" as written there) is the French name only; the German and Luxembourgish names stay
-GeoNames' (the commune's own, else its namesake town's: de "Luxemburg", lb "Lëtzebuerg"). Aliases that are
+GeoNames' (the commune's own, else its namesake town's: de "Luxemburg", lb "Lëtzebuerg"). A town's name used for
+the commune names the commune, so its affixes come off ("Gemeng Mamer", "Gemeng Sandweiler", "Gemeng Esch-Sauer",
+"Gemeng Bech" and "Gemeng Munneref" in run 46448892748 become "Mamer" …), and one that still holds an
+administrative word is skipped. Aliases that are
 descriptions ("Wilz, chef-lieu de canton.", "Wormeldange, sur la Moselle.") or administrative forms ("Gemeng Keel")
 are dropped and counted. **Postal rows matched to no
 commune:** run 46442404544 showed rows of Hobscheid, Rosport, Brouch, Born, Greisch, Ansembourg, Buschrodt, Bous and
 Ersange carrying their pre-merger commune codes (Habscht, Rosport-Mompach, Helperknapp, Groussbus-Wal,
 Bous-Waldbredimus); they are joined by their place name where it is exactly one current town of the row's canton
-(admin1) within 10 km of the row's point; the rest stay listed. Whether the postal file's admin1 codes are GeoNames'
-canton codes is **unverified** (if not, no row is joined by name and all stay listed).
+(admin1) within 10 km of the row's point (84 rows in run 46448892748: the canton codes match). The 20 rows left
+carried old two-digit commune codes, so the manifest maps those codes explicitly (`postal.staleCodes`, ADR-0012 §3),
+before the name fallback:
+
+| Row (admin1.admin2) | Old commune | Now in (ACT code) | Evidence |
+|---|---|---|---|
+| EC.06 | Mompach | Rosport-Mompach (1006) | run 46448892748's unmatched rows Lilien, Born; [citypopulation](https://www.citypopulation.de/en/luxembourg/echternach/G086__rosport_mompach) lists both in Rosport-Mompach |
+| EC.07 | Rosport | Rosport-Mompach (1006) | rows Girst, Hinkel (Rosport-Mompach localities) |
+| ME.03 | Boevange-sur-Attert | Helperknapp (0403) | rows Bill, Finsterthal, Openthalt (Finsterthal: Helperknapp) |
+| ME.11 | Tuntange | Helperknapp (0403) | rows Marienthal, Claushof (Marienthal: Helperknapp) |
+| CA.05 | Hobscheid | Habscht (0103) | run 46442404544's groups (the coordinator's table); in run 46448892748 all its rows were joined by name already |
+| CA.10 | Septfontaines | Habscht (0103) | rows Leesbach, Roodt/Eisch (Roodt/Eisch: Habscht) |
+| RD.07 | Grosbous | Groussbus-Wal (0711) | row Lehrhof, a locality of Grosbous, now [Groussbus-Wal](https://www.citypopulation.de/en/luxembourg/redange/groussbus_wal/331__lehrhof); Grosbous' and Dellen's rows were joined by name |
+| RD.13 | Wahl | Groussbus-Wal (0711) | run 46442404544's groups; all rows joined by name in run 46448892748 |
+| RM.00 | Bous | Bous-Waldbredimus (1209) | the same |
+| RM.08 | Waldbredimus | Bous-Waldbredimus (1209) | the same |
+
+The mergers ([elections.public.lu](https://elections.public.lu/en/fusion-communes.html), read 2026-11-30): Habscht
+and Helperknapp (law of 15 April 2016) and Rosport-Mompach (law of 16 June 2017) from 1 January 2018; Groussbus-Wal
+and Bous-Waldbredimus from 1 September 2023. The current codes are ACT's `CODE_LAU2` (the pinned 2023 list,
+re-read 2026-11-30, checksum unchanged), which is GeoNames' admin2 code. Every row joined by name in run 46448892748
+is a village of these ten old communes, so no older merger (Schengen, Käerjeng, 2011) left stale codes. Not verified:
+the admin codes of the rows already joined by name (the report does not show them), so CA.05, RD.13, RM.00 and RM.08
+rest on run 46442404544's groups. A target that is no commune code of the extract refuses the country at plan time.
+
+**`nameEn` in the production manifest (2026-11-30): Claude's proposals, not the owner's decisions;** the owner
+reviews them with the approval of the production load. They settle run 46448892748's three candidates:
+
+| GeoNames id | Official name (ACT) | `nameEn` | Why |
+|---|---|---|---|
+| 2960317 | Luxembourg | Luxembourg City | GeoNames' candidate, distinct from the country |
+| 6693317 | Redange/Attert | Redange | GeoNames' candidate |
+| 13732425 | Habscht | Habscht | rejects "Hobscheid", a village of the merged commune |
 

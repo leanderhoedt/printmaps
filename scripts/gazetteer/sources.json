@@ -228,6 +228,21 @@
           "column": "Gemeentenaam_1",
           "language": "nl"
         }
+      },
+      "nameEn": {
+        "2745391": "Vlissingen",
+        "2747372": "The Hague",
+        "2749027": "Ouder-Amstel",
+        "2750894": "Middelburg",
+        "2751873": "Laren",
+        "2754392": "Hengelo",
+        "2758588": "Borsele",
+        "2759152": "Bergen (Limburg)",
+        "2759151": "Bergen (North Holland)",
+        "2759343": "Beek",
+        "6544259": "Almere",
+        "2746746": "Stein",
+        "2748075": "Rijswijk"
       }
     },
     "LU": {
@@ -247,7 +262,19 @@
       "postal": {
         "file": "geonames/zip/LU.txt",
         "column": "admin2",
-        "strip": "L-"
+        "strip": "L-",
+        "staleCodes": {
+          "CA.05": "0103",
+          "CA.10": "0103",
+          "EC.06": "1006",
+          "EC.07": "1006",
+          "ME.03": "0403",
+          "ME.11": "0403",
+          "RD.07": "0711",
+          "RD.13": "0711",
+          "RM.00": "1209",
+          "RM.08": "1209"
+        }
       },
       "landArea": {
         "file": "act/commune-canton-district-circonscription-arrondissements.csv",
@@ -260,6 +287,11 @@
           "column": "COMMUNE",
           "language": "fr"
         }
+      },
+      "nameEn": {
+        "2960317": "Luxembourg City",
+        "6693317": "Redange",
+        "13732425": "Habscht"
       }
     }
   }
