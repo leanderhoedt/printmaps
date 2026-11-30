@@ -712,7 +712,8 @@ const sizes = async (db: Client) =>
 /**
  * One load: every country's plan, written in one transaction (rolled back for a dry run, committed for apply). Throws,
  * writing nothing, when a source fails its licence check, a file its checksum, or the role is not the loader's; a
- * refusal (a missing countries row, a source_ref of another source, an unmapped duplicate on apply) writes nothing.
+ * refusal (a missing countries row, a source_ref of another source, an unmapped duplicate or an undecided English name on
+ * apply) writes nothing.
  */
 export async function runLoad(
   db: Client,

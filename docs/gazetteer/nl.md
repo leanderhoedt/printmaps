@@ -21,7 +21,7 @@ fetched every file and refused only NL's polygon code (Boundary, below). Manifes
 | **Known limitations** | Places are municipalities: a village inside a merged municipality is found only through the seat's alias or not at all. Two Bergens (North Holland, Limburg) are named by CBS's official names ("Bergen (NH.)", `bergen-nh`, and "Bergen (L.)", `bergen-l`; verified at CBS for GM0893, the slugs unverified until the next dry run), and both keep "Bergen" as an alias, so a search for "Bergen" offers both. Natural Earth's NL polygon is generalised like Belgium's. |
 | **Required attribution** | GeoNames (link, CC BY 4.0, changed); "Bron: CBS" / "Source: CBS" with the CC BY 4.0 link and the change (land areas selected); Natural Earth credited anyway. |
 
-**Official names (decision of 2026-11-30):** from CBS's `Gemeentenaam_1` ("De naam van de bestuurlijke gemeente.
+**Official names (D-085, Claude's implementation decision):** from CBS's `Gemeentenaam_1` ("De naam van de bestuurlijke gemeente.
 Deze naam volgt de officiële schrijfwijze", `DataProperties`, read 2026-11-30; padded with spaces like the codes),
 added to the manifest's `$select`. Verified with two small requests: GM0518 is "'s-Gravenhage", GM0893 "Bergen (L.)".
 GeoNames' names are aliases only, so run 46442404544's `steenwijk`, `gulpen` and `son` become Steenwijkerland,
@@ -30,7 +30,7 @@ In Friesland (`languages.byRegion` `02`: nl, fy) the Frisian name stays GeoNames
 namesake town's: Leeuwarden keeps fy "Ljouwert"); CBS's Frisian names (Súdwest-Fryslân) are its Dutch name. A code in
 CBS's answer without a name refuses the country.
 
-**English names to review (owner, D-085):** only GeoNames' preferred English name of the town of exactly the
+**English names to review (D-085; the owner sees each decision with the load approval):** only GeoNames' preferred English name of the town of exactly the
 official name is taken by itself, so Ouder-Amstel, Borsele, Almere and Bergen (L.) keep their names (run 46442404544
 gave them a village's or district's). Every other English candidate needs a decision in the manifest's `nameEn`
 before any apply: "The Hague" is a town found by its Dutch alternate, not by "'s-Gravenhage", so the dry run lists it
