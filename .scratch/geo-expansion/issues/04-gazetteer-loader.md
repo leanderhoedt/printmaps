@@ -54,6 +54,13 @@ changes); roll it back.
 - [ ] The dry run measures the 2 km border tolerance (`shop_place_check`, docs/GAZETTEER.md "Border tolerance review")
       on the Americas' borders at 1:10m: US–CA, US–MX and Alaska (each place's reference point inside, within the
       tolerance or beyond it, per country), and the review is updated if correct places fall outside.
+- [ ] Commonly searched names load as aliases (owner §5 "official and commonly searched alternative place names"):
+      GeoNames' ASCII name and its alternate names (the search-relevant ones, by language and flags) go into
+      `aliases` or ticket 03's `official_names`, so "Lodz" finds Łódź and "Thessaloniki" finds Θεσσαλονίκη (search
+      folding keeps letters: `place_key`, ticket 02); the dry run reports the added names and their collisions. Place
+      and shop-name folding stay consistent with ticket 07 (one rule for both, or the difference stated).
+- [ ] The loader role writes `places` with no right on `place_names` (its triggers run as `place_indexer`, migration
+      0050) and its load report includes `place_names` growth (ticket 02 measured about 208 bytes per key).
 
 ## Verification
 - `pnpm test:integration` and `pnpm test:db` for the loader against the fixture extract; the workflow's dry run on

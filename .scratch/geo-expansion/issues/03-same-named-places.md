@@ -39,6 +39,14 @@ formats.
 - [ ] A reload that renames a place keeps its slug and its URLs (test with a changed `source_ref` row).
 - [ ] The slug rule has a unit test for a free name, a taken name and a taken qualified name.
 - [ ] Rollback note for the migration.
+- [ ] The region filter's values come from an indexed or cheap read, scoped by country: today
+      `lib/discovery/facets.ts` runs `select distinct region from public.places` (a parallel scan of every place, 10.3
+      ms p50 warm at 250,000 places locally, 6,834 pages; on a cold Neon compute it reads the whole table) once per
+      instance per hour. Replace it (for example a country-and-region table kept by the loader, or an index the query
+      can use) and drop it from `tests/unit/place-reads.test.ts`'s allowlist (ticket 02 review, D-084 §15).
+- [ ] New name columns go into `place_keys(place)` (migration 0050) with the keys rebuilt in the same migration;
+      population order and labels change `lookup_places` (each kind is capped at 20 by slug today: order by population
+      before the cap, and carry population in `place_names` as the slug is, so a short prefix stays index-only).
 
 ## Verification
 - `pnpm test:integration` (gazetteer, discovery, nominations, imports); `pnpm test:e2e` (search, filters, add-shop,

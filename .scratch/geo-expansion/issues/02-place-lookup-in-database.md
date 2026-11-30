@@ -103,6 +103,55 @@ database and index sizes.
     output columns (drop and create the function, grants again); `country_code` is a filter for place pages, not the
     search's country; the postal rule is still today's four digits; `lib/discovery/facets.ts` still reads every
     place's region (cached an hour).
-  - **For ticket 04:** the loader role needs insert and delete on `place_names` and execute on `place_key` (the
-    triggers run as the writer); 250,000 inserts with the trigger took 13.4 s locally.
+  - **For ticket 04:** superseded by the review fixes below (the loader role needs no right on `place_names`).
+- **2026-11-30 (Claude, review fixes on the same lane, not landed):** the two-axis review found no wrong behaviour; its
+  points are fixed in 0050 itself (not landed, on no hosted database; the shared local database was rolled back with
+  the rollback's statements and migrated again).
+  - **Public read as the reader (ADR-0007 §1):** `lookup_places` is security invoker; atlas_public reads `place_names`
+    (RLS policy) and executes `place_key`. This changes the criterion's wording "execute on the lookup and nothing
+    else": atlas_public now also reads `place_names` and executes `place_key`, and still writes nothing
+    (`db/tests/public_access.test.sql`, `db/tests/place_names.test.sql`).
+  - **Writers of places need no right on `place_names`:** `place_names_sync` is a security definer owned by
+    `place_indexer` (NOLOGIN, writes `place_names` only). pgTAP `place_names.test.sql`: a role with rights on `places`
+    only inserts, updates and deletes a place, and `place_names` follows.
+  - **No churn:** an update writes only the keys that changed (an unchanged place rewrites nothing, pgTAP), and
+    `place_keys(place)` is the one definition the trigger and the backfill read.
+  - **Exact-only reads:** `lookup_places(inputs, prefix_inputs, country_code)` searches the start of a name only for
+    `prefix_inputs`; a search's phrases and an import's cells are read exactly (`Places.exact`). A twelve-word
+    anonymous query: one lookup, 0.78 ms p50 at 250,000 places.
+  - **Lookups per request** (local production server, `lookup_places` executions in the database log): Explore 4 → 2,
+    `/api/shops?q=Ghent` 2 → 1, a place page 5 → 3 (1 is Proxy's own check), suggestions and a place redirect 1 → 1.
+    The metadata and the page share one lookup per render (React `cache`; the place page's cache is now keyed by its
+    two strings, it was keyed by a params object). The remaining pair is Next.js rendering each request twice in
+    parallel (both renders also run `search_shops`; outside this ticket).
+  - **Snapshots and frozen answers:** `withPlaces` returns `{ value, place }`; the reader does not leave it; answers
+    and `NO_ANSWER` are frozen. A read that does not settle in 3 lookups reads what it still asks as no place and
+    reports `place_lookup_unsettled` (a warning), never an error (`tests/unit/gazetteer.test.ts`).
+  - **Two characters as Postgres counts them:** the suggestion gate counts code points like `char_length`; one
+    letter outside the Basic Multilingual Plane gives no start-of-name search in SQL or TS, two do (unit and
+    integration tests). `docs/GAZETTEER.md`: rebuild the keys after a Postgres major upgrade.
+  - **The cap of 20 per kind:** pages show 4 or 5, an import problem lists the places, and the cap keeps one input's
+    answer small at hundreds of thousands of places. A name of 21 places still gives 20 suggestions and never one place
+    (place-lookup test). `docs/GAZETTEER.md` "Ambiguous names" corrected.
+  - **Nominations (behaviour change):** every post that names a place, valid or not, now runs one indexed lookup
+    before the rate-limit slot (like the duplicate check); before, a 10-minute copy of the gazetteer per server
+    instance answered it. Comment in `lib/nominations.ts`.
+  - **content:sync:** a taxonomy alias equal to a place's alias ("Gand", via `places.aliases` → `place_names`) fails
+    the sync (`tests/integration/taxonomy-sync.test.ts`).
+  - **Region filter (spec point 9):** measured at 250,000 places, 10.3 ms p50 warm, a parallel scan of every place;
+    left as is and made an explicit criterion of ticket 03, which scopes regions by country and replaces the read.
+  - **Ticket 04:** criterion added: GeoNames' ASCII and alternate names load as aliases ("Lodz" finds Łódź), folding
+    consistent with ticket 07; the loader needs no right on `place_names`.
+  - **ADR-0007:** the 2026-11-19 amendment notes that places now resolve per request and only `placePoint` stays cached.
+  - **Found by e2e and fixed:** reading the facets inside the shared Explore read started them only after the link was
+    awaited, so the build's prerender no longer filled their cache, and the database-down error page hung. The page
+    and its metadata start the facet read first again (`backend-failure.spec.ts` passes).
+  - **Checks after the review fixes (2026-11-30, local):** `pnpm check` exit 0 (62 files, 513 unit tests);
+    `pnpm test:db` exit 0 (10 files, 90 tests); `pnpm test:integration` exit 1: 48 of 49 files, 492 passed, 9
+    skipped, only `claim-documents` (ClamAV "unexpected version"); `pnpm build` exit 0; `pnpm budget` exit 0 (45
+    routes, `/explore` 225.5 of 229.8 kB); benchmark re-run (RESULTS.md). e2e, the same specs (publishing pulls in the
+    suite): 1,703 passed, 13 failed, 1,420 skipped, 2 did not run; the 13: 2 the hang above (fixed; the rerun of
+    backend-failure, explore, unified-search and places on 1440x900-light and 390x844-dark: 46 passed, 10 skipped,
+    exit 0), 10 `profile.spec.ts:118` (on main itself the legend renders `- ` and the test expects `: `, both from the
+    em-dash PR), 1 `claims.spec.ts:38` (its map-loading race, as before).
 

@@ -110,7 +110,9 @@ the demonstrated problem. The 2026-11-07 amendment's last point is replaced.
   requests of their own and read live too. Data a change expires at runtime is never kept in `"use cache"`
   (`tests/unit/runtime-cache.test.ts`). What stays there is places and the taxonomy's facets: they change with a
   deployment, a gazetteer run or a taxonomy sync, which reaches the site within its cache life by design (an hour for
-  the facets, a day for places; D-062).
+  the facets, a day for places; D-062). *(Changed 2026-11-30, geo ticket 02: places resolve in PostgreSQL per request
+  (`lookup_places`, by index, as the reader); only `placePoint` stays cached. Explore's page and metadata share one
+  lookup per request through React's `cache`, as the profile does.)*
 - **Tags.** Changes still expire `shop:<id>`, `shops:list` and `sitemap`: no server cache reads them now, but a tag
   expired in a Server Action also clears the visitor's router cache, and a CDN purge at deployment (64) can use them.
 - **Cost.** A profile request reads four small queries (the shop, its capabilities, its marker, its place's area)

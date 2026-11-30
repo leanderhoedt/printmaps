@@ -23,6 +23,7 @@ process.env.DATABASE_URL_PUBLIC = as("atlas_public")
 const { withPlaces } = await import("@/lib/gazetteer")
 const { resolvePlace } = await import("@/lib/places")
 const { NO_FACETS, parseQuery } = await import("@/lib/discovery/query")
+const { parseApiQuery } = await import("@/lib/discovery/api-query")
 const { suggestNames } = await import("@/lib/discovery/suggest")
 const { findPlacePage } = await import("@/lib/place-pages")
 const { previewImport, readPlacedRows } = await import("@/lib/imports/preview")
@@ -133,7 +134,19 @@ it("times each place read, as the app runs it (one client, warm)", async () => {
     query: { value: (...args: Parameters<pg.Pool["query"]>) => (lookups++, pub.query(...args)) },
   })
   const explore = (q: string) => withPlaces(counted, (places) => parseQuery({ q }, places, NO_FACETS))
+  const api = (q: string) =>
+    withPlaces(counted, (places) => parseApiQuery(new URLSearchParams({ q }), places, NO_FACETS))
   const queries = names.slice(0, 500).map((n, i) => (i % 2 ? `${n} print` : `copy shop ${n}`))
+  // An anonymous query of twelve words that name no place: every phrase of up to four words is read exactly, and only
+  // the whole text by the start of a name (geo-02 review: no range scan per phrase).
+  const long = names
+    .slice(500, 700)
+    .map((_, i) => Array.from({ length: 12 }, (_, k) => `word${(i * 12 + k) % 997}`).join(" "))
+  const perParse = async (run: (q: string) => Promise<unknown>, inputs: string[]) => {
+    lookups = 0
+    const s = await timed(inputs, run)
+    return { ...s, lookupsPerParse: Math.round((lookups / (inputs.length + 20)) * 100) / 100 }
+  }
   results.single = {
     name: await timed(names, resolve),
     alias: await timed(aliases, resolve),
@@ -156,11 +169,9 @@ it("times each place read, as the app runs it (one client, warm)", async () => {
         return findPlacePage(country, city)
       },
     ),
-    exploreText: await (async () => {
-      lookups = 0
-      const s = await timed(queries, explore)
-      return { ...s, lookupsPerParse: Math.round((lookups / (queries.length + 20)) * 100) / 100 }
-    })(),
+    exploreText: await perParse(explore, queries),
+    exploreLongText: await perParse(explore, long),
+    apiTextNamesPlace: await perParse(api, names.slice(0, 500)),
   }
 })
 
@@ -236,6 +247,13 @@ it("times concurrent requests (20 and 50 clients, a mix of the reads above)", as
   results.concurrent = out
 })
 
+it("times the region filter's read (lib/discovery/facets.ts: distinct region over every place)", async () => {
+  const sql = "select distinct region from public.places where region is not null order by region"
+  const s = await timed(Array.from({ length: 30 }, String), () => pub.query(sql))
+  const plan = (await admin.query(`explain (analyze, buffers, costs off) ${sql}`)).rows.map((r) => r["QUERY PLAN"])
+  results.regionFacet = { ...s, regions: (await pub.query(sql)).rowCount, plan }
+})
+
 it("records the plans (EXPLAIN ANALYZE, BUFFERS) of the lookup's statement for each case", async () => {
   const client = new pg.Client({ connectionString: ADMIN })
   await client.connect()
@@ -258,21 +276,24 @@ it("records the plans (EXPLAIN ANALYZE, BUFFERS) of the lookup's statement for e
   const csv = (await admin.query("select name_en as v from public.places order by md5(slug || 'csv') limit 5000")).rows.map(
     (r) => r.v,
   )
-  const cases: [string, string[], string | null][] = [
-    ["name", [name], null],
-    ["alias", [alias], null],
-    ["prefix (2 letters)", [name.slice(0, 2)], null],
-    ["prefix (4 letters)", [name.slice(0, 4)], null],
-    ["postal code", ["1234"], null],
-    ["slug", ["place-1"], null],
-    ["place page", [name.toLowerCase(), name.toLowerCase()], "XB"],
-    ["import (5,000 cells)", csv, null],
+  // [case, exact-only inputs, inputs with the start of a name, country]
+  const cases: [string, string[], string[], string | null][] = [
+    ["name", [], [name], null],
+    ["alias", [], [alias], null],
+    ["prefix (2 letters)", [], [name.slice(0, 2)], null],
+    ["prefix (4 letters)", [], [name.slice(0, 4)], null],
+    ["postal code", [], ["1234"], null],
+    ["slug", [], ["place-1"], null],
+    ["search phrases (exact only)", ["copy", "copy shop", `copy shop ${name}`, name], [], null],
+    ["place page", [name.toLowerCase(), name.toLowerCase()], [], "XB"],
+    ["import (5,000 cells, exact)", csv, [], null],
   ]
   const out: string[] = []
-  for (const [what, inputs, country] of cases) {
+  for (const [what, exact, prefix, country] of cases) {
+    const inputs = [...exact, ...prefix]
     notices.length = 0
-    await client.query("select * from public.lookup_places($1, $2)", [inputs, country])
-    await client.query("select * from public.lookup_places($1, $2)", [inputs, country]) // warm
+    await client.query("select * from public.lookup_places($1, $2, $3)", [exact, prefix, country])
+    await client.query("select * from public.lookup_places($1, $2, $3)", [exact, prefix, country]) // warm
     const plan = notices.filter((n) => n.includes("with q as")).at(-1) ?? "(no plan)"
     const shown = inputs.length > 3 ? `${inputs.length} inputs` : JSON.stringify(inputs)
     out.push(`=== ${what}: ${shown}${country ? `, country ${country}` : ""}\n${plan.replace(/Query Text:[\s\S]*?\n\n/, "").replace(/(Query Parameters: .{160}).*/, "$1…")}`)

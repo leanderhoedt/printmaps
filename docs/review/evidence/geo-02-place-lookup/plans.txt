@@ -1,20 +1,25 @@
 === name: ["Çiluxdo"]
-duration: 0.087 ms  plan:
-Query Parameters: $1 = '{Çiluxdo}', $2 = NULL
-Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=0.080..0.087 rows=2.00 loops=1)
+duration: 0.089 ms  plan:
+Query Parameters: $1 = '{}', $2 = '{Çiluxdo}', $3 = NULL
+Append  (cost=6555.92..6826.05 rows=50 width=172) (actual time=0.079..0.088 rows=2.00 loops=1)
   Buffers: shared hit=15
   CTE q
-    ->  Subquery Scan on i  (cost=0.02..0.53 rows=1 width=96) (actual time=0.065..0.065 rows=1.00 loops=1)
-          ->  HashAggregate  (cost=0.02..0.03 rows=1 width=32) (actual time=0.002..0.003 rows=1.00 loops=1)
-                Group Key: u.input
-                Batches: 1  Memory Usage: 32kB
-                ->  Function Scan on unnest u  (cost=0.00..0.01 rows=1 width=32) (actual time=0.002..0.002 rows=1.00 loops=1)
-                      Filter: (input IS NOT NULL)
+    ->  GroupAggregate  (cost=0.57..1.61 rows=2 width=97) (actual time=0.065..0.065 rows=1.00 loops=1)
+          Group Key: u.u, (public.place_key(u.u))
+          ->  Sort  (cost=0.57..0.57 rows=2 width=65) (actual time=0.062..0.063 rows=1.00 loops=1)
+                Sort Key: u.u, (public.place_key(u.u))
+                Sort Method: quicksort  Memory: 25kB
+                ->  Result  (cost=0.00..0.56 rows=2 width=65) (actual time=0.061..0.061 rows=1.00 loops=1)
+                      ->  Append  (cost=0.00..0.04 rows=2 width=33) (actual time=0.002..0.003 rows=1.00 loops=1)
+                            ->  Function Scan on unnest u  (cost=0.00..0.01 rows=1 width=33) (actual time=0.001..0.001 rows=0.00 loops=1)
+                                  Filter: (u IS NOT NULL)
+                            ->  Function Scan on unnest u_1  (cost=0.00..0.01 rows=1 width=33) (actual time=0.001..0.001 rows=1.00 loops=1)
+                                  Filter: (u IS NOT NULL)
   CTE exact
-    ->  Append  (cost=3244.41..3308.90 rows=27 width=107) (actual time=0.009..0.010 rows=2.00 loops=1)
+    ->  Append  (cost=3244.41..6553.89 rows=47 width=107) (actual time=0.009..0.010 rows=2.00 loops=1)
           Buffers: shared hit=12
-          ->  Nested Loop  (cost=3244.41..3244.88 rows=20 width=107) (actual time=0.000..0.001 rows=0.00 loops=1)
-                ->  CTE Scan on q q_2  (cost=0.00..0.02 rows=1 width=64) (actual time=0.000..0.000 rows=0.00 loops=1)
+          ->  Nested Loop  (cost=3244.41..6489.76 rows=40 width=107) (actual time=0.000..0.001 rows=0.00 loops=1)
+                ->  CTE Scan on q q_2  (cost=0.00..0.04 rows=2 width=64) (actual time=0.000..0.000 rows=0.00 loops=1)
                       Filter: (postal IS NOT NULL)
                       Rows Removed by Filter: 1
                       Storage: Memory  Maximum Storage: 17kB
@@ -26,9 +31,9 @@ Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=0.080..0.087 rows
                                   ->  Bitmap Index Scan on places_postal_codes  (cost=0.00..19.07 rows=1250 width=0) (never executed)
                                         Index Cond: (postal_codes @> ARRAY[q_2.postal])
                                         Index Searches: 0
-          ->  Nested Loop  (cost=63.71..63.88 rows=7 width=107) (actual time=0.008..0.009 rows=2.00 loops=1)
+          ->  Nested Loop  (cost=63.71..63.90 rows=7 width=107) (actual time=0.008..0.009 rows=2.00 loops=1)
                 Buffers: shared hit=12
-                ->  CTE Scan on q q_3  (cost=0.00..0.02 rows=1 width=64) (actual time=0.000..0.000 rows=1.00 loops=1)
+                ->  CTE Scan on q q_3  (cost=0.00..0.04 rows=1 width=64) (actual time=0.000..0.000 rows=1.00 loops=1)
                       Filter: (postal IS NULL)
                       Storage: Memory  Maximum Storage: 17kB
                 ->  Limit  (cost=63.71..63.72 rows=7 width=75) (actual time=0.008..0.008 rows=2.00 loops=1)
@@ -37,45 +42,45 @@ Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=0.080..0.087 rows
                             Sort Key: p_3.slug COLLATE "C"
                             Sort Method: quicksort  Memory: 25kB
                             Buffers: shared hit=12
-                            ->  Nested Loop  (cost=0.84..63.61 rows=7 width=75) (actual time=0.004..0.006 rows=2.00 loops=1)
+                            ->  Nested Loop  (cost=0.84..63.61 rows=7 width=75) (actual time=0.005..0.006 rows=2.00 loops=1)
                                   Buffers: shared hit=12
-                                  ->  Index Only Scan using place_names_pkey on place_names n_1  (cost=0.42..4.55 rows=7 width=16) (actual time=0.002..0.002 rows=2.00 loops=1)
+                                  ->  Index Only Scan using place_names_pkey on place_names n_1  (cost=0.42..4.55 rows=7 width=16) (actual time=0.002..0.003 rows=2.00 loops=1)
                                         Index Cond: (key = q_3.key)
                                         Heap Fetches: 0
                                         Index Searches: 1
                                         Buffers: shared hit=4
-                                  ->  Index Scan using places_pkey on places p_3  (cost=0.42..8.44 rows=1 width=43) (actual time=0.002..0.002 rows=1.00 loops=2)
+                                  ->  Index Scan using places_pkey on places p_3  (cost=0.42..8.44 rows=1 width=43) (actual time=0.001..0.001 rows=1.00 loops=2)
                                         Index Cond: (id = n_1.place_id)
                                         Index Searches: 2
                                         Buffers: shared hit=8
-  ->  Nested Loop  (cost=0.42..8.46 rows=1 width=107) (actual time=0.070..0.070 rows=0.00 loops=1)
+  ->  Nested Loop  (cost=0.42..16.92 rows=2 width=107) (actual time=0.070..0.070 rows=0.00 loops=1)
         Buffers: shared hit=3
-        ->  CTE Scan on q  (cost=0.00..0.02 rows=1 width=32) (actual time=0.066..0.066 rows=1.00 loops=1)
+        ->  CTE Scan on q  (cost=0.00..0.04 rows=2 width=32) (actual time=0.065..0.065 rows=1.00 loops=1)
               Storage: Memory  Maximum Storage: 17kB
-        ->  Index Scan using places_slug_key on places p  (cost=0.42..8.44 rows=1 width=43) (actual time=0.003..0.003 rows=0.00 loops=1)
+        ->  Index Scan using places_slug_key on places p  (cost=0.42..8.44 rows=1 width=43) (actual time=0.004..0.004 rows=0.00 loops=1)
               Index Cond: (slug = q.input)
               Index Searches: 1
               Buffers: shared hit=3
-  ->  CTE Scan on exact  (cost=0.00..0.54 rows=27 width=176) (actual time=0.010..0.010 rows=2.00 loops=1)
+  ->  CTE Scan on exact  (cost=0.00..0.94 rows=47 width=176) (actual time=0.009..0.010 rows=2.00 loops=1)
         Storage: Memory  Maximum Storage: 17kB
         Buffers: shared hit=12
-  ->  Nested Loop  (cost=270.83..279.94 rows=1 width=107) (actual time=0.005..0.005 rows=0.00 loops=1)
-        ->  Nested Loop  (cost=270.41..271.51 rows=1 width=48) (actual time=0.005..0.005 rows=0.00 loops=1)
-              ->  Hash Right Anti Join  (cost=0.04..0.69 rows=1 width=64) (actual time=0.005..0.005 rows=0.00 loops=1)
+  ->  Nested Loop  (cost=242.85..252.44 rows=1 width=107) (actual time=0.006..0.007 rows=0.00 loops=1)
+        ->  Nested Loop  (cost=242.43..244.01 rows=1 width=48) (actual time=0.006..0.006 rows=0.00 loops=1)
+              ->  Hash Right Anti Join  (cost=0.06..1.19 rows=1 width=64) (actual time=0.006..0.006 rows=0.00 loops=1)
                     Hash Cond: (e.input = q_1.input)
-                    ->  CTE Scan on exact e  (cost=0.00..0.54 rows=27 width=32) (actual time=0.000..0.000 rows=2.00 loops=1)
+                    ->  CTE Scan on exact e  (cost=0.00..0.94 rows=47 width=32) (actual time=0.000..0.000 rows=2.00 loops=1)
                           Storage: Memory  Maximum Storage: 17kB
-                    ->  Hash  (cost=0.03..0.03 rows=1 width=64) (actual time=0.001..0.001 rows=1.00 loops=1)
+                    ->  Hash  (cost=0.05..0.05 rows=1 width=64) (actual time=0.002..0.003 rows=1.00 loops=1)
                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
-                          ->  CTE Scan on q q_1  (cost=0.00..0.03 rows=1 width=64) (actual time=0.001..0.001 rows=1.00 loops=1)
-                                Filter: ((postal IS NULL) AND (char_length(key) >= 2))
+                          ->  CTE Scan on q q_1  (cost=0.00..0.05 rows=1 width=64) (actual time=0.001..0.001 rows=1.00 loops=1)
+                                Filter: (prefix AND (postal IS NULL) AND (char_length(key) >= 2))
                                 Storage: Memory  Maximum Storage: 17kB
-              ->  Limit  (cost=270.37..270.42 rows=20 width=31) (never executed)
-                    ->  Sort  (cost=270.37..276.28 rows=2366 width=31) (never executed)
+              ->  Limit  (cost=242.37..242.42 rows=20 width=31) (never executed)
+                    ->  Sort  (cost=242.37..248.28 rows=2366 width=31) (never executed)
                           Sort Key: n.slug COLLATE "C"
-                          ->  HashAggregate  (cost=183.75..207.41 rows=2366 width=31) (never executed)
+                          ->  HashAggregate  (cost=155.75..179.41 rows=2366 width=31) (never executed)
                                 Group Key: n.slug, n.place_id
-                                ->  Index Only Scan using place_names_pkey on place_names n  (cost=0.42..171.88 rows=2373 width=31) (never executed)
+                                ->  Index Only Scan using place_names_pkey on place_names n  (cost=0.42..143.89 rows=2373 width=31) (never executed)
                                       Index Cond: ((key >= q_1.key) AND (key < (q_1.key || '􏿿'::text)))
                                       Heap Fetches: 0
                                       Index Searches: 0
@@ -84,22 +89,27 @@ Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=0.080..0.087 rows
               Index Searches: 0
 
 === alias: ["Genbaia"]
-duration: 0.106 ms  plan:
-Query Parameters: $1 = '{Genbaia}', $2 = NULL
-Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=0.090..0.104 rows=20.00 loops=1)
+duration: 0.100 ms  plan:
+Query Parameters: $1 = '{}', $2 = '{Genbaia}', $3 = NULL
+Append  (cost=6555.92..6826.05 rows=50 width=172) (actual time=0.084..0.098 rows=20.00 loops=1)
   Buffers: shared hit=111
   CTE q
-    ->  Subquery Scan on i  (cost=0.02..0.53 rows=1 width=96) (actual time=0.050..0.050 rows=1.00 loops=1)
-          ->  HashAggregate  (cost=0.02..0.03 rows=1 width=32) (actual time=0.002..0.002 rows=1.00 loops=1)
-                Group Key: u.input
-                Batches: 1  Memory Usage: 32kB
-                ->  Function Scan on unnest u  (cost=0.00..0.01 rows=1 width=32) (actual time=0.001..0.001 rows=1.00 loops=1)
-                      Filter: (input IS NOT NULL)
+    ->  GroupAggregate  (cost=0.57..1.61 rows=2 width=97) (actual time=0.042..0.042 rows=1.00 loops=1)
+          Group Key: u.u, (public.place_key(u.u))
+          ->  Sort  (cost=0.57..0.57 rows=2 width=65) (actual time=0.040..0.040 rows=1.00 loops=1)
+                Sort Key: u.u, (public.place_key(u.u))
+                Sort Method: quicksort  Memory: 25kB
+                ->  Result  (cost=0.00..0.56 rows=2 width=65) (actual time=0.038..0.039 rows=1.00 loops=1)
+                      ->  Append  (cost=0.00..0.04 rows=2 width=33) (actual time=0.001..0.002 rows=1.00 loops=1)
+                            ->  Function Scan on unnest u  (cost=0.00..0.01 rows=1 width=33) (actual time=0.000..0.001 rows=0.00 loops=1)
+                                  Filter: (u IS NOT NULL)
+                            ->  Function Scan on unnest u_1  (cost=0.00..0.01 rows=1 width=33) (actual time=0.001..0.001 rows=1.00 loops=1)
+                                  Filter: (u IS NOT NULL)
   CTE exact
-    ->  Append  (cost=3244.41..3308.90 rows=27 width=107) (actual time=0.036..0.040 rows=20.00 loops=1)
+    ->  Append  (cost=3244.41..6553.89 rows=47 width=107) (actual time=0.038..0.042 rows=20.00 loops=1)
           Buffers: shared hit=108
-          ->  Nested Loop  (cost=3244.41..3244.88 rows=20 width=107) (actual time=0.000..0.001 rows=0.00 loops=1)
-                ->  CTE Scan on q q_2  (cost=0.00..0.02 rows=1 width=64) (actual time=0.000..0.000 rows=0.00 loops=1)
+          ->  Nested Loop  (cost=3244.41..6489.76 rows=40 width=107) (actual time=0.000..0.001 rows=0.00 loops=1)
+                ->  CTE Scan on q q_2  (cost=0.00..0.04 rows=2 width=64) (actual time=0.000..0.000 rows=0.00 loops=1)
                       Filter: (postal IS NOT NULL)
                       Rows Removed by Filter: 1
                       Storage: Memory  Maximum Storage: 17kB
@@ -111,20 +121,20 @@ Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=0.090..0.104 rows
                                   ->  Bitmap Index Scan on places_postal_codes  (cost=0.00..19.07 rows=1250 width=0) (never executed)
                                         Index Cond: (postal_codes @> ARRAY[q_2.postal])
                                         Index Searches: 0
-          ->  Nested Loop  (cost=63.71..63.88 rows=7 width=107) (actual time=0.036..0.038 rows=20.00 loops=1)
+          ->  Nested Loop  (cost=63.71..63.90 rows=7 width=107) (actual time=0.037..0.040 rows=20.00 loops=1)
                 Buffers: shared hit=108
-                ->  CTE Scan on q q_3  (cost=0.00..0.02 rows=1 width=64) (actual time=0.000..0.000 rows=1.00 loops=1)
+                ->  CTE Scan on q q_3  (cost=0.00..0.04 rows=1 width=64) (actual time=0.000..0.000 rows=1.00 loops=1)
                       Filter: (postal IS NULL)
                       Storage: Memory  Maximum Storage: 17kB
-                ->  Limit  (cost=63.71..63.72 rows=7 width=75) (actual time=0.035..0.037 rows=20.00 loops=1)
+                ->  Limit  (cost=63.71..63.72 rows=7 width=75) (actual time=0.037..0.038 rows=20.00 loops=1)
                       Buffers: shared hit=108
-                      ->  Sort  (cost=63.71..63.72 rows=7 width=75) (actual time=0.035..0.036 rows=20.00 loops=1)
+                      ->  Sort  (cost=63.71..63.72 rows=7 width=75) (actual time=0.037..0.037 rows=20.00 loops=1)
                             Sort Key: p_3.slug COLLATE "C"
                             Sort Method: quicksort  Memory: 28kB
                             Buffers: shared hit=108
-                            ->  Nested Loop  (cost=0.84..63.61 rows=7 width=75) (actual time=0.005..0.031 rows=26.00 loops=1)
+                            ->  Nested Loop  (cost=0.84..63.61 rows=7 width=75) (actual time=0.005..0.033 rows=26.00 loops=1)
                                   Buffers: shared hit=108
-                                  ->  Index Only Scan using place_names_pkey on place_names n_1  (cost=0.42..4.55 rows=7 width=16) (actual time=0.002..0.003 rows=26.00 loops=1)
+                                  ->  Index Only Scan using place_names_pkey on place_names n_1  (cost=0.42..4.55 rows=7 width=16) (actual time=0.003..0.004 rows=26.00 loops=1)
                                         Index Cond: (key = q_3.key)
                                         Heap Fetches: 0
                                         Index Searches: 1
@@ -133,34 +143,34 @@ Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=0.090..0.104 rows
                                         Index Cond: (id = n_1.place_id)
                                         Index Searches: 26
                                         Buffers: shared hit=104
-  ->  Nested Loop  (cost=0.42..8.46 rows=1 width=107) (actual time=0.053..0.054 rows=0.00 loops=1)
+  ->  Nested Loop  (cost=0.42..16.92 rows=2 width=107) (actual time=0.046..0.046 rows=0.00 loops=1)
         Buffers: shared hit=3
-        ->  CTE Scan on q  (cost=0.00..0.02 rows=1 width=32) (actual time=0.050..0.050 rows=1.00 loops=1)
+        ->  CTE Scan on q  (cost=0.00..0.04 rows=2 width=32) (actual time=0.042..0.042 rows=1.00 loops=1)
               Storage: Memory  Maximum Storage: 17kB
         ->  Index Scan using places_slug_key on places p  (cost=0.42..8.44 rows=1 width=43) (actual time=0.003..0.003 rows=0.00 loops=1)
               Index Cond: (slug = q.input)
               Index Searches: 1
               Buffers: shared hit=3
-  ->  CTE Scan on exact  (cost=0.00..0.54 rows=27 width=176) (actual time=0.037..0.043 rows=20.00 loops=1)
+  ->  CTE Scan on exact  (cost=0.00..0.94 rows=47 width=176) (actual time=0.038..0.044 rows=20.00 loops=1)
         Storage: Memory  Maximum Storage: 18kB
         Buffers: shared hit=108
-  ->  Nested Loop  (cost=270.83..279.94 rows=1 width=107) (actual time=0.005..0.006 rows=0.00 loops=1)
-        ->  Nested Loop  (cost=270.41..271.51 rows=1 width=48) (actual time=0.005..0.006 rows=0.00 loops=1)
-              ->  Hash Right Anti Join  (cost=0.04..0.69 rows=1 width=64) (actual time=0.005..0.005 rows=0.00 loops=1)
+  ->  Nested Loop  (cost=242.85..252.44 rows=1 width=107) (actual time=0.006..0.006 rows=0.00 loops=1)
+        ->  Nested Loop  (cost=242.43..244.01 rows=1 width=48) (actual time=0.006..0.006 rows=0.00 loops=1)
+              ->  Hash Right Anti Join  (cost=0.06..1.19 rows=1 width=64) (actual time=0.006..0.006 rows=0.00 loops=1)
                     Hash Cond: (e.input = q_1.input)
-                    ->  CTE Scan on exact e  (cost=0.00..0.54 rows=27 width=32) (actual time=0.000..0.001 rows=20.00 loops=1)
+                    ->  CTE Scan on exact e  (cost=0.00..0.94 rows=47 width=32) (actual time=0.000..0.001 rows=20.00 loops=1)
                           Storage: Memory  Maximum Storage: 18kB
-                    ->  Hash  (cost=0.03..0.03 rows=1 width=64) (actual time=0.001..0.001 rows=1.00 loops=1)
+                    ->  Hash  (cost=0.05..0.05 rows=1 width=64) (actual time=0.002..0.002 rows=1.00 loops=1)
                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
-                          ->  CTE Scan on q q_1  (cost=0.00..0.03 rows=1 width=64) (actual time=0.000..0.001 rows=1.00 loops=1)
-                                Filter: ((postal IS NULL) AND (char_length(key) >= 2))
+                          ->  CTE Scan on q q_1  (cost=0.00..0.05 rows=1 width=64) (actual time=0.000..0.000 rows=1.00 loops=1)
+                                Filter: (prefix AND (postal IS NULL) AND (char_length(key) >= 2))
                                 Storage: Memory  Maximum Storage: 17kB
-              ->  Limit  (cost=270.37..270.42 rows=20 width=31) (never executed)
-                    ->  Sort  (cost=270.37..276.28 rows=2366 width=31) (never executed)
+              ->  Limit  (cost=242.37..242.42 rows=20 width=31) (never executed)
+                    ->  Sort  (cost=242.37..248.28 rows=2366 width=31) (never executed)
                           Sort Key: n.slug COLLATE "C"
-                          ->  HashAggregate  (cost=183.75..207.41 rows=2366 width=31) (never executed)
+                          ->  HashAggregate  (cost=155.75..179.41 rows=2366 width=31) (never executed)
                                 Group Key: n.slug, n.place_id
-                                ->  Index Only Scan using place_names_pkey on place_names n  (cost=0.42..171.88 rows=2373 width=31) (never executed)
+                                ->  Index Only Scan using place_names_pkey on place_names n  (cost=0.42..143.89 rows=2373 width=31) (never executed)
                                       Index Cond: ((key >= q_1.key) AND (key < (q_1.key || '􏿿'::text)))
                                       Heap Fetches: 0
                                       Index Searches: 0
@@ -169,22 +179,27 @@ Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=0.090..0.104 rows
               Index Searches: 0
 
 === prefix (2 letters): ["Çi"]
-duration: 1.659 ms  plan:
-Query Parameters: $1 = '{Çi}', $2 = NULL
-Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=1.633..1.657 rows=20.00 loops=1)
-  Buffers: shared hit=171
+duration: 1.648 ms  plan:
+Query Parameters: $1 = '{}', $2 = '{Çi}', $3 = NULL
+Append  (cost=6555.92..6826.05 rows=50 width=172) (actual time=1.621..1.646 rows=20.00 loops=1)
+  Buffers: shared hit=165
   CTE q
-    ->  Subquery Scan on i  (cost=0.02..0.53 rows=1 width=96) (actual time=0.061..0.061 rows=1.00 loops=1)
-          ->  HashAggregate  (cost=0.02..0.03 rows=1 width=32) (actual time=0.002..0.002 rows=1.00 loops=1)
-                Group Key: u.input
-                Batches: 1  Memory Usage: 32kB
-                ->  Function Scan on unnest u  (cost=0.00..0.01 rows=1 width=32) (actual time=0.001..0.001 rows=1.00 loops=1)
-                      Filter: (input IS NOT NULL)
+    ->  GroupAggregate  (cost=0.57..1.61 rows=2 width=97) (actual time=0.049..0.049 rows=1.00 loops=1)
+          Group Key: u.u, (public.place_key(u.u))
+          ->  Sort  (cost=0.57..0.57 rows=2 width=65) (actual time=0.047..0.048 rows=1.00 loops=1)
+                Sort Key: u.u, (public.place_key(u.u))
+                Sort Method: quicksort  Memory: 25kB
+                ->  Result  (cost=0.00..0.56 rows=2 width=65) (actual time=0.045..0.046 rows=1.00 loops=1)
+                      ->  Append  (cost=0.00..0.04 rows=2 width=33) (actual time=0.001..0.002 rows=1.00 loops=1)
+                            ->  Function Scan on unnest u  (cost=0.00..0.01 rows=1 width=33) (actual time=0.000..0.001 rows=0.00 loops=1)
+                                  Filter: (u IS NOT NULL)
+                            ->  Function Scan on unnest u_1  (cost=0.00..0.01 rows=1 width=33) (actual time=0.001..0.001 rows=1.00 loops=1)
+                                  Filter: (u IS NOT NULL)
   CTE exact
-    ->  Append  (cost=3244.41..3308.90 rows=27 width=107) (actual time=0.004..0.005 rows=0.00 loops=1)
+    ->  Append  (cost=3244.41..6553.89 rows=47 width=107) (actual time=0.004..0.005 rows=0.00 loops=1)
           Buffers: shared hit=3
-          ->  Nested Loop  (cost=3244.41..3244.88 rows=20 width=107) (actual time=0.000..0.001 rows=0.00 loops=1)
-                ->  CTE Scan on q q_2  (cost=0.00..0.02 rows=1 width=64) (actual time=0.000..0.000 rows=0.00 loops=1)
+          ->  Nested Loop  (cost=3244.41..6489.76 rows=40 width=107) (actual time=0.000..0.001 rows=0.00 loops=1)
+                ->  CTE Scan on q q_2  (cost=0.00..0.04 rows=2 width=64) (actual time=0.000..0.000 rows=0.00 loops=1)
                       Filter: (postal IS NOT NULL)
                       Rows Removed by Filter: 1
                       Storage: Memory  Maximum Storage: 17kB
@@ -196,9 +211,9 @@ Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=1.633..1.657 rows
                                   ->  Bitmap Index Scan on places_postal_codes  (cost=0.00..19.07 rows=1250 width=0) (never executed)
                                         Index Cond: (postal_codes @> ARRAY[q_2.postal])
                                         Index Searches: 0
-          ->  Nested Loop  (cost=63.71..63.88 rows=7 width=107) (actual time=0.004..0.004 rows=0.00 loops=1)
+          ->  Nested Loop  (cost=63.71..63.90 rows=7 width=107) (actual time=0.004..0.004 rows=0.00 loops=1)
                 Buffers: shared hit=3
-                ->  CTE Scan on q q_3  (cost=0.00..0.02 rows=1 width=64) (actual time=0.000..0.000 rows=1.00 loops=1)
+                ->  CTE Scan on q q_3  (cost=0.00..0.04 rows=1 width=64) (actual time=0.000..0.000 rows=1.00 loops=1)
                       Filter: (postal IS NULL)
                       Storage: Memory  Maximum Storage: 17kB
                 ->  Limit  (cost=63.71..63.72 rows=7 width=75) (actual time=0.003..0.003 rows=0.00 loops=1)
@@ -207,7 +222,7 @@ Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=1.633..1.657 rows
                             Sort Key: p_3.slug COLLATE "C"
                             Sort Method: quicksort  Memory: 25kB
                             Buffers: shared hit=3
-                            ->  Nested Loop  (cost=0.84..63.61 rows=7 width=75) (actual time=0.002..0.003 rows=0.00 loops=1)
+                            ->  Nested Loop  (cost=0.84..63.61 rows=7 width=75) (actual time=0.002..0.002 rows=0.00 loops=1)
                                   Buffers: shared hit=3
                                   ->  Index Only Scan using place_names_pkey on place_names n_1  (cost=0.42..4.55 rows=7 width=16) (actual time=0.002..0.002 rows=0.00 loops=1)
                                         Index Cond: (key = q_3.key)
@@ -217,67 +232,72 @@ Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=1.633..1.657 rows
                                   ->  Index Scan using places_pkey on places p_3  (cost=0.42..8.44 rows=1 width=43) (never executed)
                                         Index Cond: (id = n_1.place_id)
                                         Index Searches: 0
-  ->  Nested Loop  (cost=0.42..8.46 rows=1 width=107) (actual time=0.065..0.065 rows=0.00 loops=1)
+  ->  Nested Loop  (cost=0.42..16.92 rows=2 width=107) (actual time=0.053..0.054 rows=0.00 loops=1)
         Buffers: shared hit=3
-        ->  CTE Scan on q  (cost=0.00..0.02 rows=1 width=32) (actual time=0.061..0.062 rows=1.00 loops=1)
+        ->  CTE Scan on q  (cost=0.00..0.04 rows=2 width=32) (actual time=0.049..0.049 rows=1.00 loops=1)
               Storage: Memory  Maximum Storage: 17kB
         ->  Index Scan using places_slug_key on places p  (cost=0.42..8.44 rows=1 width=43) (actual time=0.003..0.003 rows=0.00 loops=1)
               Index Cond: (slug = q.input)
               Index Searches: 1
               Buffers: shared hit=3
-  ->  CTE Scan on exact  (cost=0.00..0.54 rows=27 width=176) (actual time=0.004..0.004 rows=0.00 loops=1)
+  ->  CTE Scan on exact  (cost=0.00..0.94 rows=47 width=176) (actual time=0.004..0.004 rows=0.00 loops=1)
         Storage: Memory  Maximum Storage: 17kB
         Buffers: shared hit=3
-  ->  Nested Loop  (cost=270.83..279.94 rows=1 width=107) (actual time=1.564..1.585 rows=20.00 loops=1)
-        Buffers: shared hit=165
-        ->  Nested Loop  (cost=270.41..271.51 rows=1 width=48) (actual time=1.561..1.565 rows=20.00 loops=1)
-              Buffers: shared hit=85
-              ->  Hash Right Anti Join  (cost=0.04..0.69 rows=1 width=64) (actual time=0.003..0.004 rows=1.00 loops=1)
+  ->  Nested Loop  (cost=242.85..252.44 rows=1 width=107) (actual time=1.563..1.586 rows=20.00 loops=1)
+        Buffers: shared hit=159
+        ->  Nested Loop  (cost=242.43..244.01 rows=1 width=48) (actual time=1.561..1.565 rows=20.00 loops=1)
+              Buffers: shared hit=79
+              ->  Hash Right Anti Join  (cost=0.06..1.19 rows=1 width=64) (actual time=0.002..0.003 rows=1.00 loops=1)
                     Hash Cond: (e.input = q_1.input)
-                    ->  CTE Scan on exact e  (cost=0.00..0.54 rows=27 width=32) (actual time=0.000..0.000 rows=0.00 loops=1)
+                    ->  CTE Scan on exact e  (cost=0.00..0.94 rows=47 width=32) (actual time=0.000..0.000 rows=0.00 loops=1)
                           Storage: Memory  Maximum Storage: 17kB
-                    ->  Hash  (cost=0.03..0.03 rows=1 width=64) (actual time=0.002..0.002 rows=1.00 loops=1)
+                    ->  Hash  (cost=0.05..0.05 rows=1 width=64) (actual time=0.001..0.001 rows=1.00 loops=1)
                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
-                          ->  CTE Scan on q q_1  (cost=0.00..0.03 rows=1 width=64) (actual time=0.000..0.000 rows=1.00 loops=1)
-                                Filter: ((postal IS NULL) AND (char_length(key) >= 2))
+                          ->  CTE Scan on q q_1  (cost=0.00..0.05 rows=1 width=64) (actual time=0.001..0.001 rows=1.00 loops=1)
+                                Filter: (prefix AND (postal IS NULL) AND (char_length(key) >= 2))
                                 Storage: Memory  Maximum Storage: 17kB
-              ->  Limit  (cost=270.37..270.42 rows=20 width=31) (actual time=1.558..1.559 rows=20.00 loops=1)
-                    Buffers: shared hit=85
-                    ->  Sort  (cost=270.37..276.28 rows=2366 width=31) (actual time=1.558..1.559 rows=20.00 loops=1)
+              ->  Limit  (cost=242.37..242.42 rows=20 width=31) (actual time=1.559..1.560 rows=20.00 loops=1)
+                    Buffers: shared hit=79
+                    ->  Sort  (cost=242.37..248.28 rows=2366 width=31) (actual time=1.559..1.559 rows=20.00 loops=1)
                           Sort Key: n.slug COLLATE "C"
                           Sort Method: top-N heapsort  Memory: 27kB
-                          Buffers: shared hit=85
-                          ->  HashAggregate  (cost=183.75..207.41 rows=2366 width=31) (actual time=1.049..1.288 rows=5783.00 loops=1)
+                          Buffers: shared hit=79
+                          ->  HashAggregate  (cost=155.75..179.41 rows=2366 width=31) (actual time=1.044..1.286 rows=5783.00 loops=1)
                                 Group Key: n.slug, n.place_id
                                 Batches: 1  Memory Usage: 665kB
-                                Buffers: shared hit=85
-                                ->  Index Only Scan using place_names_pkey on place_names n  (cost=0.42..171.88 rows=2373 width=31) (actual time=0.005..0.304 rows=7361.00 loops=1)
+                                Buffers: shared hit=79
+                                ->  Index Only Scan using place_names_pkey on place_names n  (cost=0.42..143.89 rows=2373 width=31) (actual time=0.002..0.334 rows=7361.00 loops=1)
                                       Index Cond: ((key >= q_1.key) AND (key < (q_1.key || '􏿿'::text)))
                                       Heap Fetches: 0
                                       Index Searches: 1
-                                      Buffers: shared hit=85
+                                      Buffers: shared hit=79
         ->  Index Scan using places_pkey on places p_1  (cost=0.42..8.44 rows=1 width=43) (actual time=0.001..0.001 rows=1.00 loops=20)
               Index Cond: (id = n.place_id)
               Index Searches: 20
               Buffers: shared hit=80
 
 === prefix (4 letters): ["Çilu"]
-duration: 0.092 ms  plan:
-Query Parameters: $1 = '{Çilu}', $2 = NULL
-Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=0.080..0.090 rows=16.00 loops=1)
+duration: 0.071 ms  plan:
+Query Parameters: $1 = '{}', $2 = '{Çilu}', $3 = NULL
+Append  (cost=6555.92..6826.05 rows=50 width=172) (actual time=0.057..0.069 rows=16.00 loops=1)
   Buffers: shared hit=71
   CTE q
-    ->  Subquery Scan on i  (cost=0.02..0.53 rows=1 width=96) (actual time=0.050..0.051 rows=1.00 loops=1)
-          ->  HashAggregate  (cost=0.02..0.03 rows=1 width=32) (actual time=0.001..0.002 rows=1.00 loops=1)
-                Group Key: u.input
-                Batches: 1  Memory Usage: 32kB
-                ->  Function Scan on unnest u  (cost=0.00..0.01 rows=1 width=32) (actual time=0.001..0.001 rows=1.00 loops=1)
-                      Filter: (input IS NOT NULL)
+    ->  GroupAggregate  (cost=0.57..1.61 rows=2 width=97) (actual time=0.029..0.030 rows=1.00 loops=1)
+          Group Key: u.u, (public.place_key(u.u))
+          ->  Sort  (cost=0.57..0.57 rows=2 width=65) (actual time=0.028..0.028 rows=1.00 loops=1)
+                Sort Key: u.u, (public.place_key(u.u))
+                Sort Method: quicksort  Memory: 25kB
+                ->  Result  (cost=0.00..0.56 rows=2 width=65) (actual time=0.025..0.026 rows=1.00 loops=1)
+                      ->  Append  (cost=0.00..0.04 rows=2 width=33) (actual time=0.001..0.002 rows=1.00 loops=1)
+                            ->  Function Scan on unnest u  (cost=0.00..0.01 rows=1 width=33) (actual time=0.000..0.000 rows=0.00 loops=1)
+                                  Filter: (u IS NOT NULL)
+                            ->  Function Scan on unnest u_1  (cost=0.00..0.01 rows=1 width=33) (actual time=0.001..0.001 rows=1.00 loops=1)
+                                  Filter: (u IS NOT NULL)
   CTE exact
-    ->  Append  (cost=3244.41..3308.90 rows=27 width=107) (actual time=0.025..0.028 rows=16.00 loops=1)
+    ->  Append  (cost=3244.41..6553.89 rows=47 width=107) (actual time=0.023..0.027 rows=16.00 loops=1)
           Buffers: shared hit=68
-          ->  Nested Loop  (cost=3244.41..3244.88 rows=20 width=107) (actual time=0.000..0.001 rows=0.00 loops=1)
-                ->  CTE Scan on q q_2  (cost=0.00..0.02 rows=1 width=64) (actual time=0.000..0.000 rows=0.00 loops=1)
+          ->  Nested Loop  (cost=3244.41..6489.76 rows=40 width=107) (actual time=0.000..0.000 rows=0.00 loops=1)
+                ->  CTE Scan on q q_2  (cost=0.00..0.04 rows=2 width=64) (actual time=0.000..0.000 rows=0.00 loops=1)
                       Filter: (postal IS NOT NULL)
                       Rows Removed by Filter: 1
                       Storage: Memory  Maximum Storage: 17kB
@@ -289,20 +309,20 @@ Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=0.080..0.090 rows
                                   ->  Bitmap Index Scan on places_postal_codes  (cost=0.00..19.07 rows=1250 width=0) (never executed)
                                         Index Cond: (postal_codes @> ARRAY[q_2.postal])
                                         Index Searches: 0
-          ->  Nested Loop  (cost=63.71..63.88 rows=7 width=107) (actual time=0.024..0.026 rows=16.00 loops=1)
+          ->  Nested Loop  (cost=63.71..63.90 rows=7 width=107) (actual time=0.023..0.025 rows=16.00 loops=1)
                 Buffers: shared hit=68
-                ->  CTE Scan on q q_3  (cost=0.00..0.02 rows=1 width=64) (actual time=0.000..0.000 rows=1.00 loops=1)
+                ->  CTE Scan on q q_3  (cost=0.00..0.04 rows=1 width=64) (actual time=0.000..0.000 rows=1.00 loops=1)
                       Filter: (postal IS NULL)
                       Storage: Memory  Maximum Storage: 17kB
-                ->  Limit  (cost=63.71..63.72 rows=7 width=75) (actual time=0.024..0.025 rows=16.00 loops=1)
+                ->  Limit  (cost=63.71..63.72 rows=7 width=75) (actual time=0.022..0.023 rows=16.00 loops=1)
                       Buffers: shared hit=68
-                      ->  Sort  (cost=63.71..63.72 rows=7 width=75) (actual time=0.023..0.024 rows=16.00 loops=1)
+                      ->  Sort  (cost=63.71..63.72 rows=7 width=75) (actual time=0.022..0.022 rows=16.00 loops=1)
                             Sort Key: p_3.slug COLLATE "C"
                             Sort Method: quicksort  Memory: 26kB
                             Buffers: shared hit=68
-                            ->  Nested Loop  (cost=0.84..63.61 rows=7 width=75) (actual time=0.004..0.021 rows=16.00 loops=1)
+                            ->  Nested Loop  (cost=0.84..63.61 rows=7 width=75) (actual time=0.003..0.019 rows=16.00 loops=1)
                                   Buffers: shared hit=68
-                                  ->  Index Only Scan using place_names_pkey on place_names n_1  (cost=0.42..4.55 rows=7 width=16) (actual time=0.002..0.003 rows=16.00 loops=1)
+                                  ->  Index Only Scan using place_names_pkey on place_names n_1  (cost=0.42..4.55 rows=7 width=16) (actual time=0.002..0.002 rows=16.00 loops=1)
                                         Index Cond: (key = q_3.key)
                                         Heap Fetches: 0
                                         Index Searches: 1
@@ -311,34 +331,34 @@ Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=0.080..0.090 rows
                                         Index Cond: (id = n_1.place_id)
                                         Index Searches: 16
                                         Buffers: shared hit=64
-  ->  Nested Loop  (cost=0.42..8.46 rows=1 width=107) (actual time=0.054..0.055 rows=0.00 loops=1)
+  ->  Nested Loop  (cost=0.42..16.92 rows=2 width=107) (actual time=0.033..0.033 rows=0.00 loops=1)
         Buffers: shared hit=3
-        ->  CTE Scan on q  (cost=0.00..0.02 rows=1 width=32) (actual time=0.051..0.051 rows=1.00 loops=1)
+        ->  CTE Scan on q  (cost=0.00..0.04 rows=2 width=32) (actual time=0.030..0.030 rows=1.00 loops=1)
               Storage: Memory  Maximum Storage: 17kB
         ->  Index Scan using places_slug_key on places p  (cost=0.42..8.44 rows=1 width=43) (actual time=0.003..0.003 rows=0.00 loops=1)
               Index Cond: (slug = q.input)
               Index Searches: 1
               Buffers: shared hit=3
-  ->  CTE Scan on exact  (cost=0.00..0.54 rows=27 width=176) (actual time=0.025..0.030 rows=16.00 loops=1)
+  ->  CTE Scan on exact  (cost=0.00..0.94 rows=47 width=176) (actual time=0.023..0.029 rows=16.00 loops=1)
         Storage: Memory  Maximum Storage: 18kB
         Buffers: shared hit=68
-  ->  Nested Loop  (cost=270.83..279.94 rows=1 width=107) (actual time=0.004..0.004 rows=0.00 loops=1)
-        ->  Nested Loop  (cost=270.41..271.51 rows=1 width=48) (actual time=0.004..0.004 rows=0.00 loops=1)
-              ->  Hash Right Anti Join  (cost=0.04..0.69 rows=1 width=64) (actual time=0.004..0.004 rows=0.00 loops=1)
+  ->  Nested Loop  (cost=242.85..252.44 rows=1 width=107) (actual time=0.005..0.005 rows=0.00 loops=1)
+        ->  Nested Loop  (cost=242.43..244.01 rows=1 width=48) (actual time=0.005..0.005 rows=0.00 loops=1)
+              ->  Hash Right Anti Join  (cost=0.06..1.19 rows=1 width=64) (actual time=0.005..0.005 rows=0.00 loops=1)
                     Hash Cond: (e.input = q_1.input)
-                    ->  CTE Scan on exact e  (cost=0.00..0.54 rows=27 width=32) (actual time=0.000..0.001 rows=16.00 loops=1)
+                    ->  CTE Scan on exact e  (cost=0.00..0.94 rows=47 width=32) (actual time=0.000..0.001 rows=16.00 loops=1)
                           Storage: Memory  Maximum Storage: 18kB
-                    ->  Hash  (cost=0.03..0.03 rows=1 width=64) (actual time=0.001..0.001 rows=1.00 loops=1)
+                    ->  Hash  (cost=0.05..0.05 rows=1 width=64) (actual time=0.001..0.001 rows=1.00 loops=1)
                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
-                          ->  CTE Scan on q q_1  (cost=0.00..0.03 rows=1 width=64) (actual time=0.000..0.000 rows=1.00 loops=1)
-                                Filter: ((postal IS NULL) AND (char_length(key) >= 2))
+                          ->  CTE Scan on q q_1  (cost=0.00..0.05 rows=1 width=64) (actual time=0.000..0.000 rows=1.00 loops=1)
+                                Filter: (prefix AND (postal IS NULL) AND (char_length(key) >= 2))
                                 Storage: Memory  Maximum Storage: 17kB
-              ->  Limit  (cost=270.37..270.42 rows=20 width=31) (never executed)
-                    ->  Sort  (cost=270.37..276.28 rows=2366 width=31) (never executed)
+              ->  Limit  (cost=242.37..242.42 rows=20 width=31) (never executed)
+                    ->  Sort  (cost=242.37..248.28 rows=2366 width=31) (never executed)
                           Sort Key: n.slug COLLATE "C"
-                          ->  HashAggregate  (cost=183.75..207.41 rows=2366 width=31) (never executed)
+                          ->  HashAggregate  (cost=155.75..179.41 rows=2366 width=31) (never executed)
                                 Group Key: n.slug, n.place_id
-                                ->  Index Only Scan using place_names_pkey on place_names n  (cost=0.42..171.88 rows=2373 width=31) (never executed)
+                                ->  Index Only Scan using place_names_pkey on place_names n  (cost=0.42..143.89 rows=2373 width=31) (never executed)
                                       Index Cond: ((key >= q_1.key) AND (key < (q_1.key || '􏿿'::text)))
                                       Heap Fetches: 0
                                       Index Searches: 0
@@ -347,41 +367,46 @@ Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=0.080..0.090 rows
               Index Searches: 0
 
 === postal code: ["1234"]
-duration: 0.087 ms  plan:
-Query Parameters: $1 = '{1234}', $2 = NULL
-Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=0.077..0.085 rows=20.00 loops=1)
+duration: 0.078 ms  plan:
+Query Parameters: $1 = '{}', $2 = '{1234}', $3 = NULL
+Append  (cost=6555.92..6826.05 rows=50 width=172) (actual time=0.067..0.076 rows=20.00 loops=1)
   Buffers: shared hit=56
   CTE q
-    ->  Subquery Scan on i  (cost=0.02..0.53 rows=1 width=96) (actual time=0.048..0.048 rows=1.00 loops=1)
-          ->  HashAggregate  (cost=0.02..0.03 rows=1 width=32) (actual time=0.001..0.001 rows=1.00 loops=1)
-                Group Key: u.input
-                Batches: 1  Memory Usage: 32kB
-                ->  Function Scan on unnest u  (cost=0.00..0.01 rows=1 width=32) (actual time=0.001..0.001 rows=1.00 loops=1)
-                      Filter: (input IS NOT NULL)
+    ->  GroupAggregate  (cost=0.57..1.61 rows=2 width=97) (actual time=0.032..0.032 rows=1.00 loops=1)
+          Group Key: u.u, (public.place_key(u.u))
+          ->  Sort  (cost=0.57..0.57 rows=2 width=65) (actual time=0.028..0.029 rows=1.00 loops=1)
+                Sort Key: u.u, (public.place_key(u.u))
+                Sort Method: quicksort  Memory: 25kB
+                ->  Result  (cost=0.00..0.56 rows=2 width=65) (actual time=0.027..0.028 rows=1.00 loops=1)
+                      ->  Append  (cost=0.00..0.04 rows=2 width=33) (actual time=0.001..0.001 rows=1.00 loops=1)
+                            ->  Function Scan on unnest u  (cost=0.00..0.01 rows=1 width=33) (actual time=0.000..0.000 rows=0.00 loops=1)
+                                  Filter: (u IS NOT NULL)
+                            ->  Function Scan on unnest u_1  (cost=0.00..0.01 rows=1 width=33) (actual time=0.001..0.001 rows=1.00 loops=1)
+                                  Filter: (u IS NOT NULL)
   CTE exact
-    ->  Append  (cost=3244.41..3308.90 rows=27 width=107) (actual time=0.026..0.030 rows=20.00 loops=1)
+    ->  Append  (cost=3244.41..6553.89 rows=47 width=107) (actual time=0.031..0.035 rows=20.00 loops=1)
           Buffers: shared hit=53
-          ->  Nested Loop  (cost=3244.41..3244.88 rows=20 width=107) (actual time=0.026..0.028 rows=20.00 loops=1)
+          ->  Nested Loop  (cost=3244.41..6489.76 rows=40 width=107) (actual time=0.031..0.033 rows=20.00 loops=1)
                 Buffers: shared hit=53
-                ->  CTE Scan on q q_2  (cost=0.00..0.02 rows=1 width=64) (actual time=0.000..0.000 rows=1.00 loops=1)
+                ->  CTE Scan on q q_2  (cost=0.00..0.04 rows=2 width=64) (actual time=0.000..0.000 rows=1.00 loops=1)
                       Filter: (postal IS NOT NULL)
                       Storage: Memory  Maximum Storage: 17kB
-                ->  Limit  (cost=3244.41..3244.46 rows=20 width=75) (actual time=0.025..0.027 rows=20.00 loops=1)
+                ->  Limit  (cost=3244.41..3244.46 rows=20 width=75) (actual time=0.030..0.032 rows=20.00 loops=1)
                       Buffers: shared hit=53
-                      ->  Sort  (cost=3244.41..3247.53 rows=1250 width=75) (actual time=0.025..0.025 rows=20.00 loops=1)
+                      ->  Sort  (cost=3244.41..3247.53 rows=1250 width=75) (actual time=0.030..0.031 rows=20.00 loops=1)
                             Sort Key: p_2.slug COLLATE "C"
                             Sort Method: top-N heapsort  Memory: 29kB
                             Buffers: shared hit=53
-                            ->  Bitmap Heap Scan on places p_2  (cost=19.39..3211.15 rows=1250 width=75) (actual time=0.007..0.019 rows=51.00 loops=1)
+                            ->  Bitmap Heap Scan on places p_2  (cost=19.39..3211.15 rows=1250 width=75) (actual time=0.009..0.022 rows=51.00 loops=1)
                                   Recheck Cond: (postal_codes @> ARRAY[q_2.postal])
                                   Heap Blocks: exact=50
                                   Buffers: shared hit=53
-                                  ->  Bitmap Index Scan on places_postal_codes  (cost=0.00..19.07 rows=1250 width=0) (actual time=0.004..0.004 rows=51.00 loops=1)
+                                  ->  Bitmap Index Scan on places_postal_codes  (cost=0.00..19.07 rows=1250 width=0) (actual time=0.005..0.005 rows=51.00 loops=1)
                                         Index Cond: (postal_codes @> ARRAY[q_2.postal])
                                         Index Searches: 1
                                         Buffers: shared hit=3
-          ->  Nested Loop  (cost=63.71..63.88 rows=7 width=107) (actual time=0.000..0.000 rows=0.00 loops=1)
-                ->  CTE Scan on q q_3  (cost=0.00..0.02 rows=1 width=64) (actual time=0.000..0.000 rows=0.00 loops=1)
+          ->  Nested Loop  (cost=63.71..63.90 rows=7 width=107) (actual time=0.000..0.001 rows=0.00 loops=1)
+                ->  CTE Scan on q q_3  (cost=0.00..0.04 rows=1 width=64) (actual time=0.000..0.000 rows=0.00 loops=1)
                       Filter: (postal IS NULL)
                       Rows Removed by Filter: 1
                       Storage: Memory  Maximum Storage: 17kB
@@ -396,35 +421,35 @@ Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=0.077..0.085 rows
                                   ->  Index Scan using places_pkey on places p_3  (cost=0.42..8.44 rows=1 width=43) (never executed)
                                         Index Cond: (id = n_1.place_id)
                                         Index Searches: 0
-  ->  Nested Loop  (cost=0.42..8.46 rows=1 width=107) (actual time=0.051..0.051 rows=0.00 loops=1)
+  ->  Nested Loop  (cost=0.42..16.92 rows=2 width=107) (actual time=0.035..0.036 rows=0.00 loops=1)
         Buffers: shared hit=3
-        ->  CTE Scan on q  (cost=0.00..0.02 rows=1 width=32) (actual time=0.048..0.049 rows=1.00 loops=1)
+        ->  CTE Scan on q  (cost=0.00..0.04 rows=2 width=32) (actual time=0.032..0.033 rows=1.00 loops=1)
               Storage: Memory  Maximum Storage: 17kB
         ->  Index Scan using places_slug_key on places p  (cost=0.42..8.44 rows=1 width=43) (actual time=0.002..0.002 rows=0.00 loops=1)
               Index Cond: (slug = q.input)
               Index Searches: 1
               Buffers: shared hit=3
-  ->  CTE Scan on exact  (cost=0.00..0.54 rows=27 width=176) (actual time=0.026..0.032 rows=20.00 loops=1)
+  ->  CTE Scan on exact  (cost=0.00..0.94 rows=47 width=176) (actual time=0.031..0.037 rows=20.00 loops=1)
         Storage: Memory  Maximum Storage: 18kB
         Buffers: shared hit=53
-  ->  Nested Loop  (cost=270.83..279.94 rows=1 width=107) (actual time=0.001..0.001 rows=0.00 loops=1)
-        ->  Nested Loop  (cost=270.41..271.51 rows=1 width=48) (actual time=0.001..0.001 rows=0.00 loops=1)
-              ->  Hash Right Anti Join  (cost=0.04..0.69 rows=1 width=64) (actual time=0.001..0.001 rows=0.00 loops=1)
+  ->  Nested Loop  (cost=242.85..252.44 rows=1 width=107) (actual time=0.001..0.001 rows=0.00 loops=1)
+        ->  Nested Loop  (cost=242.43..244.01 rows=1 width=48) (actual time=0.001..0.001 rows=0.00 loops=1)
+              ->  Hash Right Anti Join  (cost=0.06..1.19 rows=1 width=64) (actual time=0.001..0.001 rows=0.00 loops=1)
                     Hash Cond: (e.input = q_1.input)
-                    ->  CTE Scan on exact e  (cost=0.00..0.54 rows=27 width=32) (never executed)
+                    ->  CTE Scan on exact e  (cost=0.00..0.94 rows=47 width=32) (never executed)
                           Storage: Memory  Maximum Storage: 18kB
-                    ->  Hash  (cost=0.03..0.03 rows=1 width=64) (actual time=0.000..0.000 rows=0.00 loops=1)
+                    ->  Hash  (cost=0.05..0.05 rows=1 width=64) (actual time=0.000..0.000 rows=0.00 loops=1)
                           Buckets: 1024  Batches: 1  Memory Usage: 8kB
-                          ->  CTE Scan on q q_1  (cost=0.00..0.03 rows=1 width=64) (actual time=0.000..0.000 rows=0.00 loops=1)
-                                Filter: ((postal IS NULL) AND (char_length(key) >= 2))
+                          ->  CTE Scan on q q_1  (cost=0.00..0.05 rows=1 width=64) (actual time=0.000..0.000 rows=0.00 loops=1)
+                                Filter: (prefix AND (postal IS NULL) AND (char_length(key) >= 2))
                                 Rows Removed by Filter: 1
                                 Storage: Memory  Maximum Storage: 17kB
-              ->  Limit  (cost=270.37..270.42 rows=20 width=31) (never executed)
-                    ->  Sort  (cost=270.37..276.28 rows=2366 width=31) (never executed)
+              ->  Limit  (cost=242.37..242.42 rows=20 width=31) (never executed)
+                    ->  Sort  (cost=242.37..248.28 rows=2366 width=31) (never executed)
                           Sort Key: n.slug COLLATE "C"
-                          ->  HashAggregate  (cost=183.75..207.41 rows=2366 width=31) (never executed)
+                          ->  HashAggregate  (cost=155.75..179.41 rows=2366 width=31) (never executed)
                                 Group Key: n.slug, n.place_id
-                                ->  Index Only Scan using place_names_pkey on place_names n  (cost=0.42..171.88 rows=2373 width=31) (never executed)
+                                ->  Index Only Scan using place_names_pkey on place_names n  (cost=0.42..143.89 rows=2373 width=31) (never executed)
                                       Index Cond: ((key >= q_1.key) AND (key < (q_1.key || '􏿿'::text)))
                                       Heap Fetches: 0
                                       Index Searches: 0
@@ -433,22 +458,27 @@ Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=0.077..0.085 rows
               Index Searches: 0
 
 === slug: ["place-1"]
-duration: 0.069 ms  plan:
-Query Parameters: $1 = '{place-1}', $2 = NULL
-Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=0.067..0.069 rows=0.00 loops=1)
+duration: 0.046 ms  plan:
+Query Parameters: $1 = '{}', $2 = '{place-1}', $3 = NULL
+Append  (cost=6555.92..6826.05 rows=50 width=172) (actual time=0.045..0.046 rows=0.00 loops=1)
   Buffers: shared hit=9
   CTE q
-    ->  Subquery Scan on i  (cost=0.02..0.53 rows=1 width=96) (actual time=0.046..0.047 rows=1.00 loops=1)
-          ->  HashAggregate  (cost=0.02..0.03 rows=1 width=32) (actual time=0.001..0.001 rows=1.00 loops=1)
-                Group Key: u.input
-                Batches: 1  Memory Usage: 32kB
-                ->  Function Scan on unnest u  (cost=0.00..0.01 rows=1 width=32) (actual time=0.001..0.001 rows=1.00 loops=1)
-                      Filter: (input IS NOT NULL)
+    ->  GroupAggregate  (cost=0.57..1.61 rows=2 width=97) (actual time=0.025..0.026 rows=1.00 loops=1)
+          Group Key: u.u, (public.place_key(u.u))
+          ->  Sort  (cost=0.57..0.57 rows=2 width=65) (actual time=0.024..0.025 rows=1.00 loops=1)
+                Sort Key: u.u, (public.place_key(u.u))
+                Sort Method: quicksort  Memory: 25kB
+                ->  Result  (cost=0.00..0.56 rows=2 width=65) (actual time=0.023..0.023 rows=1.00 loops=1)
+                      ->  Append  (cost=0.00..0.04 rows=2 width=33) (actual time=0.001..0.001 rows=1.00 loops=1)
+                            ->  Function Scan on unnest u  (cost=0.00..0.01 rows=1 width=33) (actual time=0.000..0.000 rows=0.00 loops=1)
+                                  Filter: (u IS NOT NULL)
+                            ->  Function Scan on unnest u_1  (cost=0.00..0.01 rows=1 width=33) (actual time=0.001..0.001 rows=1.00 loops=1)
+                                  Filter: (u IS NOT NULL)
   CTE exact
-    ->  Append  (cost=3244.41..3308.90 rows=27 width=107) (actual time=0.003..0.004 rows=0.00 loops=1)
+    ->  Append  (cost=3244.41..6553.89 rows=47 width=107) (actual time=0.003..0.004 rows=0.00 loops=1)
           Buffers: shared hit=3
-          ->  Nested Loop  (cost=3244.41..3244.88 rows=20 width=107) (actual time=0.000..0.000 rows=0.00 loops=1)
-                ->  CTE Scan on q q_2  (cost=0.00..0.02 rows=1 width=64) (actual time=0.000..0.000 rows=0.00 loops=1)
+          ->  Nested Loop  (cost=3244.41..6489.76 rows=40 width=107) (actual time=0.000..0.000 rows=0.00 loops=1)
+                ->  CTE Scan on q q_2  (cost=0.00..0.04 rows=2 width=64) (actual time=0.000..0.000 rows=0.00 loops=1)
                       Filter: (postal IS NOT NULL)
                       Rows Removed by Filter: 1
                       Storage: Memory  Maximum Storage: 17kB
@@ -460,14 +490,14 @@ Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=0.067..0.069 rows
                                   ->  Bitmap Index Scan on places_postal_codes  (cost=0.00..19.07 rows=1250 width=0) (never executed)
                                         Index Cond: (postal_codes @> ARRAY[q_2.postal])
                                         Index Searches: 0
-          ->  Nested Loop  (cost=63.71..63.88 rows=7 width=107) (actual time=0.003..0.003 rows=0.00 loops=1)
+          ->  Nested Loop  (cost=63.71..63.90 rows=7 width=107) (actual time=0.003..0.003 rows=0.00 loops=1)
                 Buffers: shared hit=3
-                ->  CTE Scan on q q_3  (cost=0.00..0.02 rows=1 width=64) (actual time=0.000..0.000 rows=1.00 loops=1)
+                ->  CTE Scan on q q_3  (cost=0.00..0.04 rows=1 width=64) (actual time=0.000..0.000 rows=1.00 loops=1)
                       Filter: (postal IS NULL)
                       Storage: Memory  Maximum Storage: 17kB
-                ->  Limit  (cost=63.71..63.72 rows=7 width=75) (actual time=0.003..0.003 rows=0.00 loops=1)
+                ->  Limit  (cost=63.71..63.72 rows=7 width=75) (actual time=0.002..0.003 rows=0.00 loops=1)
                       Buffers: shared hit=3
-                      ->  Sort  (cost=63.71..63.72 rows=7 width=75) (actual time=0.002..0.003 rows=0.00 loops=1)
+                      ->  Sort  (cost=63.71..63.72 rows=7 width=75) (actual time=0.002..0.002 rows=0.00 loops=1)
                             Sort Key: p_3.slug COLLATE "C"
                             Sort Method: quicksort  Memory: 25kB
                             Buffers: shared hit=3
@@ -481,41 +511,41 @@ Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=0.067..0.069 rows
                                   ->  Index Scan using places_pkey on places p_3  (cost=0.42..8.44 rows=1 width=43) (never executed)
                                         Index Cond: (id = n_1.place_id)
                                         Index Searches: 0
-  ->  Nested Loop  (cost=0.42..8.46 rows=1 width=107) (actual time=0.051..0.051 rows=0.00 loops=1)
+  ->  Nested Loop  (cost=0.42..16.92 rows=2 width=107) (actual time=0.030..0.030 rows=0.00 loops=1)
         Buffers: shared hit=3
-        ->  CTE Scan on q  (cost=0.00..0.02 rows=1 width=32) (actual time=0.047..0.047 rows=1.00 loops=1)
+        ->  CTE Scan on q  (cost=0.00..0.04 rows=2 width=32) (actual time=0.026..0.026 rows=1.00 loops=1)
               Storage: Memory  Maximum Storage: 17kB
-        ->  Index Scan using places_slug_key on places p  (cost=0.42..8.44 rows=1 width=43) (actual time=0.003..0.003 rows=0.00 loops=1)
+        ->  Index Scan using places_slug_key on places p  (cost=0.42..8.44 rows=1 width=43) (actual time=0.004..0.004 rows=0.00 loops=1)
               Index Cond: (slug = q.input)
               Index Searches: 1
               Buffers: shared hit=3
-  ->  CTE Scan on exact  (cost=0.00..0.54 rows=27 width=176) (actual time=0.003..0.003 rows=0.00 loops=1)
+  ->  CTE Scan on exact  (cost=0.00..0.94 rows=47 width=176) (actual time=0.003..0.003 rows=0.00 loops=1)
         Storage: Memory  Maximum Storage: 17kB
         Buffers: shared hit=3
-  ->  Nested Loop  (cost=270.83..279.94 rows=1 width=107) (actual time=0.012..0.013 rows=0.00 loops=1)
+  ->  Nested Loop  (cost=242.85..252.44 rows=1 width=107) (actual time=0.011..0.012 rows=0.00 loops=1)
         Buffers: shared hit=3
-        ->  Nested Loop  (cost=270.41..271.51 rows=1 width=48) (actual time=0.012..0.013 rows=0.00 loops=1)
+        ->  Nested Loop  (cost=242.43..244.01 rows=1 width=48) (actual time=0.011..0.012 rows=0.00 loops=1)
               Buffers: shared hit=3
-              ->  Hash Right Anti Join  (cost=0.04..0.69 rows=1 width=64) (actual time=0.002..0.003 rows=1.00 loops=1)
+              ->  Hash Right Anti Join  (cost=0.06..1.19 rows=1 width=64) (actual time=0.001..0.002 rows=1.00 loops=1)
                     Hash Cond: (e.input = q_1.input)
-                    ->  CTE Scan on exact e  (cost=0.00..0.54 rows=27 width=32) (actual time=0.000..0.000 rows=0.00 loops=1)
+                    ->  CTE Scan on exact e  (cost=0.00..0.94 rows=47 width=32) (actual time=0.000..0.000 rows=0.00 loops=1)
                           Storage: Memory  Maximum Storage: 17kB
-                    ->  Hash  (cost=0.03..0.03 rows=1 width=64) (actual time=0.001..0.001 rows=1.00 loops=1)
+                    ->  Hash  (cost=0.05..0.05 rows=1 width=64) (actual time=0.001..0.001 rows=1.00 loops=1)
                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
-                          ->  CTE Scan on q q_1  (cost=0.00..0.03 rows=1 width=64) (actual time=0.000..0.000 rows=1.00 loops=1)
-                                Filter: ((postal IS NULL) AND (char_length(key) >= 2))
+                          ->  CTE Scan on q q_1  (cost=0.00..0.05 rows=1 width=64) (actual time=0.000..0.000 rows=1.00 loops=1)
+                                Filter: (prefix AND (postal IS NULL) AND (char_length(key) >= 2))
                                 Storage: Memory  Maximum Storage: 17kB
-              ->  Limit  (cost=270.37..270.42 rows=20 width=31) (actual time=0.010..0.010 rows=0.00 loops=1)
+              ->  Limit  (cost=242.37..242.42 rows=20 width=31) (actual time=0.009..0.009 rows=0.00 loops=1)
                     Buffers: shared hit=3
-                    ->  Sort  (cost=270.37..276.28 rows=2366 width=31) (actual time=0.009..0.010 rows=0.00 loops=1)
+                    ->  Sort  (cost=242.37..248.28 rows=2366 width=31) (actual time=0.009..0.009 rows=0.00 loops=1)
                           Sort Key: n.slug COLLATE "C"
                           Sort Method: quicksort  Memory: 25kB
                           Buffers: shared hit=3
-                          ->  HashAggregate  (cost=183.75..207.41 rows=2366 width=31) (actual time=0.009..0.009 rows=0.00 loops=1)
+                          ->  HashAggregate  (cost=155.75..179.41 rows=2366 width=31) (actual time=0.009..0.009 rows=0.00 loops=1)
                                 Group Key: n.slug, n.place_id
                                 Batches: 1  Memory Usage: 97kB
                                 Buffers: shared hit=3
-                                ->  Index Only Scan using place_names_pkey on place_names n  (cost=0.42..171.88 rows=2373 width=31) (actual time=0.001..0.001 rows=0.00 loops=1)
+                                ->  Index Only Scan using place_names_pkey on place_names n  (cost=0.42..143.89 rows=2373 width=31) (actual time=0.001..0.001 rows=0.00 loops=1)
                                       Index Cond: ((key >= q_1.key) AND (key < (q_1.key || '􏿿'::text)))
                                       Heap Fetches: 0
                                       Index Searches: 1
@@ -524,48 +554,139 @@ Append  (cost=3309.84..3598.51 rows=29 width=171) (actual time=0.067..0.069 rows
               Index Cond: (id = n.place_id)
               Index Searches: 0
 
+=== search phrases (exact only): 4 inputs
+duration: 0.094 ms  plan:
+Query Parameters: $1 = '{copy,"copy shop","copy shop Çiluxdo",Çiluxdo}', $2 = '{}', $3 = NULL
+Append  (cost=16293.29..16591.81 rows=113 width=172) (actual time=0.088..0.094 rows=2.00 loops=1)
+  Buffers: shared hit=33
+  CTE q
+    ->  HashAggregate  (cost=1.42..3.98 rows=5 width=97) (actual time=0.070..0.071 rows=4.00 loops=1)
+          Group Key: u.u, public.place_key(u.u)
+          Batches: 1  Memory Usage: 32kB
+          ->  Result  (cost=0.00..1.38 rows=5 width=65) (actual time=0.022..0.068 rows=4.00 loops=1)
+                ->  Append  (cost=0.00..0.08 rows=5 width=33) (actual time=0.001..0.002 rows=4.00 loops=1)
+                      ->  Function Scan on unnest u  (cost=0.00..0.04 rows=4 width=33) (actual time=0.001..0.001 rows=4.00 loops=1)
+                            Filter: (u IS NOT NULL)
+                      ->  Function Scan on unnest u_1  (cost=0.00..0.01 rows=1 width=33) (actual time=0.000..0.001 rows=0.00 loops=1)
+                            Filter: (u IS NOT NULL)
+  CTE exact
+    ->  Append  (cost=3244.41..16288.89 rows=107 width=107) (actual time=0.009..0.012 rows=2.00 loops=1)
+          Buffers: shared hit=21
+          ->  Nested Loop  (cost=3244.41..16224.39 rows=100 width=107) (actual time=0.000..0.001 rows=0.00 loops=1)
+                ->  CTE Scan on q q_2  (cost=0.00..0.10 rows=5 width=64) (actual time=0.000..0.000 rows=0.00 loops=1)
+                      Filter: (postal IS NOT NULL)
+                      Rows Removed by Filter: 4
+                      Storage: Memory  Maximum Storage: 17kB
+                ->  Limit  (cost=3244.41..3244.46 rows=20 width=75) (never executed)
+                      ->  Sort  (cost=3244.41..3247.53 rows=1250 width=75) (never executed)
+                            Sort Key: p_2.slug COLLATE "C"
+                            ->  Bitmap Heap Scan on places p_2  (cost=19.39..3211.15 rows=1250 width=75) (never executed)
+                                  Recheck Cond: (postal_codes @> ARRAY[q_2.postal])
+                                  ->  Bitmap Index Scan on places_postal_codes  (cost=0.00..19.07 rows=1250 width=0) (never executed)
+                                        Index Cond: (postal_codes @> ARRAY[q_2.postal])
+                                        Index Searches: 0
+          ->  Nested Loop  (cost=63.71..63.96 rows=7 width=107) (actual time=0.008..0.011 rows=2.00 loops=1)
+                Buffers: shared hit=21
+                ->  CTE Scan on q q_3  (cost=0.00..0.10 rows=1 width=64) (actual time=0.000..0.000 rows=4.00 loops=1)
+                      Filter: (postal IS NULL)
+                      Storage: Memory  Maximum Storage: 17kB
+                ->  Limit  (cost=63.71..63.72 rows=7 width=75) (actual time=0.002..0.003 rows=0.50 loops=4)
+                      Buffers: shared hit=21
+                      ->  Sort  (cost=63.71..63.72 rows=7 width=75) (actual time=0.002..0.002 rows=0.50 loops=4)
+                            Sort Key: p_3.slug COLLATE "C"
+                            Sort Method: quicksort  Memory: 25kB
+                            Buffers: shared hit=21
+                            ->  Nested Loop  (cost=0.84..63.61 rows=7 width=75) (actual time=0.002..0.002 rows=0.50 loops=4)
+                                  Buffers: shared hit=21
+                                  ->  Index Only Scan using place_names_pkey on place_names n_1  (cost=0.42..4.55 rows=7 width=16) (actual time=0.001..0.001 rows=0.50 loops=4)
+                                        Index Cond: (key = q_3.key)
+                                        Heap Fetches: 0
+                                        Index Searches: 4
+                                        Buffers: shared hit=13
+                                  ->  Index Scan using places_pkey on places p_3  (cost=0.42..8.44 rows=1 width=43) (actual time=0.001..0.001 rows=1.00 loops=2)
+                                        Index Cond: (id = n_1.place_id)
+                                        Index Searches: 2
+                                        Buffers: shared hit=8
+  ->  Nested Loop  (cost=0.42..42.29 rows=5 width=107) (actual time=0.079..0.079 rows=0.00 loops=1)
+        Buffers: shared hit=12
+        ->  CTE Scan on q  (cost=0.00..0.10 rows=5 width=32) (actual time=0.071..0.072 rows=4.00 loops=1)
+              Storage: Memory  Maximum Storage: 17kB
+        ->  Index Scan using places_slug_key on places p  (cost=0.42..8.44 rows=1 width=43) (actual time=0.002..0.002 rows=0.00 loops=4)
+              Index Cond: (slug = q.input)
+              Index Searches: 4
+              Buffers: shared hit=12
+  ->  CTE Scan on exact  (cost=0.00..2.14 rows=107 width=176) (actual time=0.009..0.012 rows=2.00 loops=1)
+        Storage: Memory  Maximum Storage: 17kB
+        Buffers: shared hit=21
+  ->  Nested Loop  (cost=242.93..253.94 rows=1 width=107) (actual time=0.001..0.001 rows=0.00 loops=1)
+        ->  Nested Loop  (cost=242.51..245.51 rows=1 width=48) (actual time=0.001..0.001 rows=0.00 loops=1)
+              ->  Hash Right Anti Join  (cost=0.14..2.69 rows=1 width=64) (actual time=0.001..0.001 rows=0.00 loops=1)
+                    Hash Cond: (e.input = q_1.input)
+                    ->  CTE Scan on exact e  (cost=0.00..2.14 rows=107 width=32) (never executed)
+                          Storage: Memory  Maximum Storage: 17kB
+                    ->  Hash  (cost=0.12..0.12 rows=1 width=64) (actual time=0.000..0.000 rows=0.00 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 8kB
+                          ->  CTE Scan on q q_1  (cost=0.00..0.12 rows=1 width=64) (actual time=0.000..0.000 rows=0.00 loops=1)
+                                Filter: (prefix AND (postal IS NULL) AND (char_length(key) >= 2))
+                                Rows Removed by Filter: 4
+                                Storage: Memory  Maximum Storage: 17kB
+              ->  Limit  (cost=242.37..242.42 rows=20 width=31) (never executed)
+                    ->  Sort  (cost=242.37..248.28 rows=2366 width=31) (never executed)
+                          Sort Key: n.slug COLLATE "C"
+                          ->  HashAggregate  (cost=155.75..179.41 rows=2366 width=31) (never executed)
+                                Group Key: n.slug, n.place_id
+                                ->  Index Only Scan using place_names_pkey on place_names n  (cost=0.42..143.89 rows=2373 width=31) (never executed)
+                                      Index Cond: ((key >= q_1.key) AND (key < (q_1.key || '􏿿'::text)))
+                                      Heap Fetches: 0
+                                      Index Searches: 0
+        ->  Index Scan using places_pkey on places p_1  (cost=0.42..8.44 rows=1 width=43) (never executed)
+              Index Cond: (id = n.place_id)
+              Index Searches: 0
+
 === place page: ["çiluxdo","çiluxdo"], country XB
-duration: 0.063 ms  plan:
-Query Parameters: $1 = '{çiluxdo,çiluxdo}', $2 = 'XB'
-Append  (cost=6495.91..6513.45 rows=42 width=174) (actual time=0.062..0.063 rows=0.00 loops=1)
+duration: 0.055 ms  plan:
+Query Parameters: $1 = '{çiluxdo,çiluxdo}', $2 = '{}', $3 = 'XB'
+Append  (cost=9712.26..9738.75 rows=62 width=175) (actual time=0.054..0.055 rows=0.00 loops=1)
   Buffers: shared hit=15
   CTE q
-    ->  Subquery Scan on i  (cost=0.03..1.05 rows=2 width=96) (actual time=0.048..0.049 rows=1.00 loops=1)
-          ->  Unique  (cost=0.03..0.04 rows=2 width=32) (actual time=0.003..0.003 rows=1.00 loops=1)
-                ->  Sort  (cost=0.03..0.04 rows=2 width=32) (actual time=0.002..0.003 rows=2.00 loops=1)
-                      Sort Key: u.input
-                      Sort Method: quicksort  Memory: 25kB
-                      ->  Function Scan on unnest u  (cost=0.00..0.02 rows=2 width=32) (actual time=0.001..0.001 rows=2.00 loops=1)
-                            Filter: (input IS NOT NULL)
+    ->  HashAggregate  (cost=0.85..2.39 rows=3 width=97) (actual time=0.044..0.044 rows=1.00 loops=1)
+          Group Key: u.u, public.place_key(u.u)
+          Batches: 1  Memory Usage: 32kB
+          ->  Result  (cost=0.00..0.83 rows=3 width=65) (actual time=0.026..0.042 rows=2.00 loops=1)
+                ->  Append  (cost=0.00..0.05 rows=3 width=33) (actual time=0.001..0.002 rows=2.00 loops=1)
+                      ->  Function Scan on unnest u  (cost=0.00..0.02 rows=2 width=33) (actual time=0.001..0.001 rows=2.00 loops=1)
+                            Filter: (u IS NOT NULL)
+                      ->  Function Scan on unnest u_1  (cost=0.00..0.01 rows=1 width=33) (actual time=0.000..0.000 rows=0.00 loops=1)
+                            Filter: (u IS NOT NULL)
   CTE exact
-    ->  Append  (cost=3214.80..6494.45 rows=41 width=107) (actual time=0.009..0.009 rows=0.00 loops=1)
+    ->  Append  (cost=3214.67..9709.45 rows=61 width=107) (actual time=0.007..0.007 rows=0.00 loops=1)
           Buffers: shared hit=12
-          ->  Nested Loop  (cost=3214.80..6430.54 rows=40 width=107) (actual time=0.000..0.001 rows=0.00 loops=1)
-                ->  CTE Scan on q q_1  (cost=0.00..0.04 rows=2 width=64) (actual time=0.000..0.000 rows=0.00 loops=1)
+          ->  Nested Loop  (cost=3214.67..9645.42 rows=60 width=107) (actual time=0.000..0.000 rows=0.00 loops=1)
+                ->  CTE Scan on q q_1  (cost=0.00..0.06 rows=3 width=64) (actual time=0.000..0.000 rows=0.00 loops=1)
                       Filter: (postal IS NOT NULL)
                       Rows Removed by Filter: 1
                       Storage: Memory  Maximum Storage: 17kB
-                ->  Limit  (cost=3214.80..3214.85 rows=20 width=75) (never executed)
-                      ->  Sort  (cost=3214.80..3214.88 rows=33 width=75) (never executed)
+                ->  Limit  (cost=3214.67..3214.72 rows=20 width=75) (never executed)
+                      ->  Sort  (cost=3214.67..3214.74 rows=29 width=75) (never executed)
                             Sort Key: p_1.slug COLLATE "C"
-                            ->  Bitmap Heap Scan on places p_1  (cost=19.08..3213.97 rows=33 width=75) (never executed)
+                            ->  Bitmap Heap Scan on places p_1  (cost=19.08..3213.97 rows=29 width=75) (never executed)
                                   Recheck Cond: (postal_codes @> ARRAY[q_1.postal])
                                   Filter: (country = 'XB'::text)
                                   ->  Bitmap Index Scan on places_postal_codes  (cost=0.00..19.07 rows=1250 width=0) (never executed)
                                         Index Cond: (postal_codes @> ARRAY[q_1.postal])
                                         Index Searches: 0
-          ->  Nested Loop  (cost=63.64..63.70 rows=1 width=107) (actual time=0.008..0.009 rows=0.00 loops=1)
+          ->  Nested Loop  (cost=63.64..63.72 rows=1 width=107) (actual time=0.006..0.007 rows=0.00 loops=1)
                 Buffers: shared hit=12
-                ->  CTE Scan on q q_2  (cost=0.00..0.04 rows=1 width=64) (actual time=0.000..0.000 rows=1.00 loops=1)
+                ->  CTE Scan on q q_2  (cost=0.00..0.06 rows=1 width=64) (actual time=0.000..0.000 rows=1.00 loops=1)
                       Filter: (postal IS NULL)
                       Storage: Memory  Maximum Storage: 17kB
-                ->  Limit  (cost=63.64..63.64 rows=1 width=75) (actual time=0.008..0.008 rows=0.00 loops=1)
+                ->  Limit  (cost=63.64..63.64 rows=1 width=75) (actual time=0.006..0.006 rows=0.00 loops=1)
                       Buffers: shared hit=12
-                      ->  Sort  (cost=63.64..63.64 rows=1 width=75) (actual time=0.008..0.008 rows=0.00 loops=1)
+                      ->  Sort  (cost=63.64..63.64 rows=1 width=75) (actual time=0.006..0.006 rows=0.00 loops=1)
                             Sort Key: p_2.slug COLLATE "C"
                             Sort Method: quicksort  Memory: 25kB
                             Buffers: shared hit=12
-                            ->  Nested Loop  (cost=0.84..63.63 rows=1 width=75) (actual time=0.007..0.007 rows=0.00 loops=1)
+                            ->  Nested Loop  (cost=0.84..63.63 rows=1 width=75) (actual time=0.005..0.006 rows=0.00 loops=1)
                                   Buffers: shared hit=12
                                   ->  Index Only Scan using place_names_pkey on place_names n  (cost=0.42..4.55 rows=7 width=16) (actual time=0.002..0.002 rows=2.00 loops=1)
                                         Index Cond: (key = q_2.key)
@@ -578,105 +699,104 @@ Append  (cost=6495.91..6513.45 rows=42 width=174) (actual time=0.062..0.063 rows
                                         Rows Removed by Filter: 1
                                         Index Searches: 2
                                         Buffers: shared hit=8
-  ->  Nested Loop  (cost=0.42..16.92 rows=1 width=107) (actual time=0.053..0.053 rows=0.00 loops=1)
+  ->  Nested Loop  (cost=0.42..25.38 rows=1 width=107) (actual time=0.047..0.047 rows=0.00 loops=1)
         Buffers: shared hit=3
-        ->  CTE Scan on q  (cost=0.00..0.04 rows=2 width=32) (actual time=0.048..0.049 rows=1.00 loops=1)
+        ->  CTE Scan on q  (cost=0.00..0.06 rows=3 width=32) (actual time=0.044..0.044 rows=1.00 loops=1)
               Storage: Memory  Maximum Storage: 17kB
-        ->  Index Scan using places_slug_key on places p  (cost=0.42..8.44 rows=1 width=43) (actual time=0.003..0.003 rows=0.00 loops=1)
+        ->  Index Scan using places_slug_key on places p  (cost=0.42..8.44 rows=1 width=43) (actual time=0.002..0.002 rows=0.00 loops=1)
               Index Cond: (slug = q.input)
               Filter: (country = 'XB'::text)
               Index Searches: 1
               Buffers: shared hit=3
-  ->  CTE Scan on exact  (cost=0.00..0.82 rows=41 width=176) (actual time=0.009..0.009 rows=0.00 loops=1)
+  ->  CTE Scan on exact  (cost=0.00..1.22 rows=61 width=176) (actual time=0.007..0.007 rows=0.00 loops=1)
         Storage: Memory  Maximum Storage: 17kB
         Buffers: shared hit=12
 
-=== import (5,000 cells): 5000 inputs
-duration: 468.975 ms  plan:
+=== import (5,000 cells, exact): 5000 inputs
+duration: 308.529 ms  plan:
 Query Parameters: $1 = '{Mawanana,Damadka,Antloma,Perporbefer,Docordel,Venka,Liemalieka,Kircamakir,Porcor,Zéhavarot,Genrivadel,Luxlieper,Salüven,Walagen,Terloma,Nałoda,Pargen,Fer…
-Append  (cost=32224.56..32674.16 rows=212 width=172) (actual time=409.730..466.498 rows=21517.00 loops=1)
-  Buffers: shared hit=123184
+Append  (cost=647327.48..649482.38 rows=4197 width=173) (actual time=247.482..305.928 rows=21517.00 loops=1)
+  Buffers: shared hit=123145
   CTE q
-    ->  Subquery Scan on i  (cost=0.13..5.25 rows=10 width=96) (actual time=0.896..389.853 rows=4800.00 loops=1)
-          ->  HashAggregate  (cost=0.13..0.23 rows=10 width=32) (actual time=0.834..1.758 rows=4800.00 loops=1)
-                Group Key: u.input
-                Batches: 1  Memory Usage: 433kB
-                ->  Function Scan on unnest u  (cost=0.00..0.10 rows=10 width=32) (actual time=0.151..0.298 rows=5000.00 loops=1)
-                      Filter: (input IS NOT NULL)
+    ->  HashAggregate  (cost=1405.98..1508.48 rows=200 width=97) (actual time=224.857..226.405 rows=4800.00 loops=1)
+          Group Key: u.u, public.place_key(u.u)
+          Batches: 1  Memory Usage: 433kB
+          ->  Result  (cost=0.00..1368.65 rows=4976 width=65) (actual time=0.174..222.968 rows=5000.00 loops=1)
+                ->  Append  (cost=0.00..74.89 rows=4976 width=33) (actual time=0.133..0.963 rows=5000.00 loops=1)
+                      ->  Function Scan on unnest u  (cost=0.00..50.00 rows=4975 width=33) (actual time=0.133..0.668 rows=5000.00 loops=1)
+                            Filter: (u IS NOT NULL)
+                      ->  Function Scan on unnest u_1  (cost=0.00..0.01 rows=1 width=33) (actual time=0.003..0.003 rows=0.00 loops=1)
+                            Filter: (u IS NOT NULL)
   CTE exact
-    ->  Append  (cost=3214.93..32218.88 rows=201 width=107) (actual time=0.140..50.331 rows=21517.00 loops=1)
-          Buffers: shared hit=108784
-          ->  Nested Loop  (cost=3214.93..32154.02 rows=200 width=107) (actual time=0.101..0.102 rows=0.00 loops=1)
-                ->  CTE Scan on q q_2  (cost=0.00..0.20 rows=10 width=64) (actual time=0.101..0.101 rows=0.00 loops=1)
+    ->  Append  (cost=3244.41..645818.58 rows=3987 width=107) (actual time=0.319..54.491 rows=21517.00 loops=1)
+          Buffers: shared hit=108745
+          ->  Nested Loop  (cost=3244.41..645730.78 rows=3980 width=107) (actual time=0.185..0.186 rows=0.00 loops=1)
+                ->  CTE Scan on q q_2  (cost=0.00..4.00 rows=199 width=64) (actual time=0.184..0.184 rows=0.00 loops=1)
                       Filter: (postal IS NOT NULL)
                       Rows Removed by Filter: 4800
-                      Storage: Memory  Maximum Storage: 279kB
-                ->  Limit  (cost=3214.93..3214.98 rows=20 width=75) (never executed)
-                      ->  Sort  (cost=3214.93..3215.02 rows=37 width=75) (never executed)
+                      Storage: Memory  Maximum Storage: 287kB
+                ->  Limit  (cost=3244.41..3244.46 rows=20 width=75) (never executed)
+                      ->  Sort  (cost=3244.41..3247.53 rows=1250 width=75) (never executed)
                             Sort Key: p_2.slug COLLATE "C"
-                            ->  Bitmap Heap Scan on places p_2  (cost=19.08..3213.97 rows=37 width=75) (never executed)
+                            ->  Bitmap Heap Scan on places p_2  (cost=19.39..3211.15 rows=1250 width=75) (never executed)
                                   Recheck Cond: (postal_codes @> ARRAY[q_2.postal])
-                                  Filter: (($2 IS NULL) OR (country = $2))
                                   ->  Bitmap Index Scan on places_postal_codes  (cost=0.00..19.07 rows=1250 width=0) (never executed)
                                         Index Cond: (postal_codes @> ARRAY[q_2.postal])
                                         Index Searches: 0
-          ->  Nested Loop  (cost=63.64..63.86 rows=1 width=107) (actual time=0.039..49.414 rows=21517.00 loops=1)
-                Buffers: shared hit=108784
-                ->  CTE Scan on q q_3  (cost=0.00..0.20 rows=1 width=64) (actual time=0.000..0.284 rows=4800.00 loops=1)
+          ->  Nested Loop  (cost=63.71..67.86 rows=7 width=107) (actual time=0.133..53.385 rows=21517.00 loops=1)
+                Buffers: shared hit=108745
+                ->  CTE Scan on q q_3  (cost=0.00..4.00 rows=1 width=64) (actual time=0.001..0.292 rows=4800.00 loops=1)
                       Filter: (postal IS NULL)
-                      Storage: Memory  Maximum Storage: 279kB
-                ->  Limit  (cost=63.64..63.64 rows=1 width=75) (actual time=0.010..0.010 rows=4.48 loops=4800)
-                      Buffers: shared hit=108784
-                      ->  Sort  (cost=63.64..63.64 rows=1 width=75) (actual time=0.010..0.010 rows=4.48 loops=4800)
+                      Storage: Memory  Maximum Storage: 287kB
+                ->  Limit  (cost=63.71..63.72 rows=7 width=75) (actual time=0.010..0.011 rows=4.48 loops=4800)
+                      Buffers: shared hit=108745
+                      ->  Sort  (cost=63.71..63.72 rows=7 width=75) (actual time=0.010..0.010 rows=4.48 loops=4800)
                             Sort Key: p_3.slug COLLATE "C"
                             Sort Method: quicksort  Memory: 25kB
-                            Buffers: shared hit=108784
-                            ->  Nested Loop  (cost=0.84..63.63 rows=1 width=75) (actual time=0.003..0.009 rows=4.91 loops=4800)
-                                  Buffers: shared hit=108784
+                            Buffers: shared hit=108745
+                            ->  Nested Loop  (cost=0.84..63.61 rows=7 width=75) (actual time=0.003..0.010 rows=4.91 loops=4800)
+                                  Buffers: shared hit=108745
                                   ->  Index Only Scan using place_names_pkey on place_names n_1  (cost=0.42..4.55 rows=7 width=16) (actual time=0.002..0.002 rows=4.91 loops=4800)
                                         Index Cond: (key = q_3.key)
                                         Heap Fetches: 0
                                         Index Searches: 4800
-                                        Buffers: shared hit=14452
+                                        Buffers: shared hit=14413
                                   ->  Index Scan using places_pkey on places p_3  (cost=0.42..8.44 rows=1 width=43) (actual time=0.001..0.001 rows=1.00 loops=23583)
                                         Index Cond: (id = n_1.place_id)
-                                        Filter: (($2 IS NULL) OR (country = $2))
                                         Index Searches: 23583
                                         Buffers: shared hit=94332
-  ->  Nested Loop  (cost=0.42..84.60 rows=1 width=107) (actual time=409.588..409.589 rows=0.00 loops=1)
+  ->  Nested Loop  (cost=0.42..1627.50 rows=200 width=107) (actual time=247.161..247.162 rows=0.00 loops=1)
         Buffers: shared hit=14400
-        ->  CTE Scan on q  (cost=0.00..0.20 rows=10 width=32) (actual time=0.897..390.932 rows=4800.00 loops=1)
-              Storage: Memory  Maximum Storage: 279kB
-        ->  Index Scan using places_slug_key on places p  (cost=0.42..8.44 rows=1 width=43) (actual time=0.004..0.004 rows=0.00 loops=4800)
+        ->  CTE Scan on q  (cost=0.00..4.00 rows=200 width=32) (actual time=224.859..227.222 rows=4800.00 loops=1)
+              Storage: Memory  Maximum Storage: 287kB
+        ->  Index Scan using places_slug_key on places p  (cost=0.42..8.12 rows=1 width=43) (actual time=0.004..0.004 rows=0.00 loops=4800)
               Index Cond: (slug = q.input)
-              Filter: (($2 IS NULL) OR (country = $2))
               Index Searches: 4800
               Buffers: shared hit=14400
-  ->  CTE Scan on exact  (cost=0.00..4.02 rows=201 width=176) (actual time=0.141..53.827 rows=21517.00 loops=1)
+  ->  CTE Scan on exact  (cost=0.00..79.74 rows=3987 width=176) (actual time=0.320..57.756 rows=21517.00 loops=1)
         Storage: Memory  Maximum Storage: 1930kB
-        Buffers: shared hit=108784
-  ->  Result  (cost=271.05..360.34 rows=10 width=107) (actual time=2.252..2.254 rows=0.00 loops=1)
-        One-Time Filter: ($2 IS NULL)
-        ->  Nested Loop  (cost=271.05..360.34 rows=10 width=75) (actual time=2.251..2.253 rows=0.00 loops=1)
-              ->  Nested Loop  (cost=270.63..275.86 rows=10 width=48) (actual time=2.251..2.252 rows=0.00 loops=1)
-                    ->  Hash Right Anti Join  (cost=0.26..5.05 rows=1 width=64) (actual time=2.250..2.251 rows=0.00 loops=1)
-                          Hash Cond: (e.input = q_1.input)
-                          ->  CTE Scan on exact e  (cost=0.00..4.02 rows=201 width=32) (actual time=0.000..0.613 rows=21517.00 loops=1)
-                                Storage: Memory  Maximum Storage: 1930kB
-                          ->  Hash  (cost=0.25..0.25 rows=1 width=64) (actual time=0.522..0.522 rows=4800.00 loops=1)
-                                Buckets: 8192 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 301kB
-                                ->  CTE Scan on q q_1  (cost=0.00..0.25 rows=1 width=64) (actual time=0.002..0.264 rows=4800.00 loops=1)
-                                      Filter: ((postal IS NULL) AND (char_length(key) >= 2))
-                                      Storage: Memory  Maximum Storage: 279kB
-                    ->  Limit  (cost=270.37..270.42 rows=20 width=31) (never executed)
-                          ->  Sort  (cost=270.37..276.28 rows=2366 width=31) (never executed)
-                                Sort Key: n.slug COLLATE "C"
-                                ->  HashAggregate  (cost=183.75..207.41 rows=2366 width=31) (never executed)
-                                      Group Key: n.slug, n.place_id
-                                      ->  Index Only Scan using place_names_pkey on place_names n  (cost=0.42..171.88 rows=2373 width=31) (never executed)
-                                            Index Cond: ((key >= q_1.key) AND (key < (q_1.key || '􏿿'::text)))
-                                            Heap Fetches: 0
-                                            Index Searches: 0
-              ->  Index Scan using places_pkey on places p_1  (cost=0.42..8.44 rows=1 width=43) (never executed)
-                    Index Cond: (id = n.place_id)
-                    Index Searches: 0
+        Buffers: shared hit=108745
+  ->  Nested Loop  (cost=247.80..427.10 rows=10 width=107) (actual time=0.101..0.103 rows=0.00 loops=1)
+        ->  Nested Loop  (cost=247.38..342.72 rows=10 width=48) (actual time=0.101..0.102 rows=0.00 loops=1)
+              ->  Hash Right Anti Join  (cost=5.01..99.90 rows=1 width=64) (actual time=0.101..0.101 rows=0.00 loops=1)
+                    Hash Cond: (e.input = q_1.input)
+                    ->  CTE Scan on exact e  (cost=0.00..79.74 rows=3987 width=32) (never executed)
+                          Storage: Memory  Maximum Storage: 1930kB
+                    ->  Hash  (cost=5.00..5.00 rows=1 width=64) (actual time=0.098..0.098 rows=0.00 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 8kB
+                          ->  CTE Scan on q q_1  (cost=0.00..5.00 rows=1 width=64) (actual time=0.098..0.098 rows=0.00 loops=1)
+                                Filter: (prefix AND (postal IS NULL) AND (char_length(key) >= 2))
+                                Rows Removed by Filter: 4800
+                                Storage: Memory  Maximum Storage: 287kB
+              ->  Limit  (cost=242.37..242.42 rows=20 width=31) (never executed)
+                    ->  Sort  (cost=242.37..248.28 rows=2366 width=31) (never executed)
+                          Sort Key: n.slug COLLATE "C"
+                          ->  HashAggregate  (cost=155.75..179.41 rows=2366 width=31) (never executed)
+                                Group Key: n.slug, n.place_id
+                                ->  Index Only Scan using place_names_pkey on place_names n  (cost=0.42..143.89 rows=2373 width=31) (never executed)
+                                      Index Cond: ((key >= q_1.key) AND (key < (q_1.key || '􏿿'::text)))
+                                      Heap Fetches: 0
+                                      Index Searches: 0
+        ->  Index Scan using places_pkey on places p_1  (cost=0.42..8.44 rows=1 width=43) (never executed)
+              Index Cond: (id = n.place_id)
+              Index Searches: 0
