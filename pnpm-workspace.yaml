@@ -2,3 +2,7 @@ allowBuilds:
   sharp: false
   unrs-resolver: false
 saveExact: true
+overrides:
+  # GHSA-ghv9-86vm-4v8m (critical, Windows batch-file command injection), published 2026-12-01; reached only through
+  # the shadcn CLI. 7.1.2 includes the follow-ups to the 7.1.0 fix. Remove once the parents require it themselves.
+  "cross-spawn@>=7.0.0 <7.1.0": 7.1.2
