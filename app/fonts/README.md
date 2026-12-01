@@ -7,16 +7,16 @@ Loaded with `next/font/local` in `app/layout.tsx`, so `next build` needs no netw
 | Letters | Space Grotesk (display) | IBM Plex Sans (text) | IBM Plex Mono (labels) |
 |---|---|---|---|
 | Extended Latin (Polish, Czech, Romanian, Croatian, Hungarian, Maltese …) | yes | yes | yes |
-| Greek | **no** (system fallback) | yes | **no** (system fallback) |
-| Cyrillic | **no** (system fallback) | yes | yes |
+| Greek | IBM Plex Sans | yes | IBM Plex Sans |
+| Cyrillic | IBM Plex Sans | yes | yes |
 
-A fallback face for the three gaps is the owner's choice after a visual comparison (ADR-0012 §9, `docs/review/evidence/geo-07-typeface/`).
+Where a brand face lacks the letters, the text face draws them: the fallback chosen after the visual comparison (ADR-0012 §9, `docs/review/evidence/geo-07-typeface/`), as the families `scriptsDisplay` and `scriptsMono` in `fonts.css`. Link previews already draw them in Plex Sans (400 and 600).
 
 | Files | Family | Source |
 |---|---|---|
 | `space-grotesk-latin-wght.woff2` | Space Grotesk, variable weight (500 and 700 used) | Google Fonts latin subset, v22 |
 | `space-grotesk-latin-ext-wght.woff2` | Space Grotesk, variable weight | Google Fonts latin-ext subset, v22 |
-| `ibm-plex-sans-{400,500,600}-{latin1,latin2,latin3,greek,cyrillic}.woff2` | IBM Plex Sans | `@ibm/plex-sans` 1.1.0, `fonts/split/woff2/*.woff2` |
+| `ibm-plex-sans-{400,500,600}-{latin1,latin2,latin3,greek,cyrillic}.woff2`, `ibm-plex-sans-700-{greek,cyrillic}.woff2` | IBM Plex Sans | `@ibm/plex-sans` 1.1.0, `fonts/split/woff2/*.woff2` |
 | `ibm-plex-mono-{400,500}-{latin1,latin2,latin3,cyrillic}.woff2` | IBM Plex Mono | `@ibm/plex-mono` 2.5.0, `fonts/split/woff2/*.woff2` |
 
 **Link-preview images (ticket 29, ADR-0009)** draw with Satori, which reads WOFF but not WOFF2 or variable fonts, so these WOFF files sit beside the site's:
