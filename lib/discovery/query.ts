@@ -587,11 +587,13 @@ export function serializeQuery(query: DiscoveryQuery): string {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
-const NAME_KEY = /^[a-z0-9 ]*$/ // search_shops' normalised name: lower-case ASCII letters, digits and spaces
+// search_shops' normalised name (fold_text, 0057): lower-case ASCII, Greek and Cyrillic letters, digits and spaces.
+const NAME_KEY = /^[a-z0-9 \u03b1-\u03c9\u0430-\u052f]*$/
 
-/** A cursor as URL-safe text (base64url of its keys). */
+/** A cursor as URL-safe text (base64url of its keys, as UTF-8: a name key may be Greek or Cyrillic). */
 export function encodeCursor({ by, tier, distanceM, nameKey, id, at }: Cursor): string {
-  return btoa(JSON.stringify([by, distanceM, nameKey, id, at, tier]))
+  const bytes = new TextEncoder().encode(JSON.stringify([by, distanceM, nameKey, id, at, tier]))
+  return btoa(String.fromCharCode(...bytes))
     .replaceAll("+", "-")
     .replaceAll("/", "_")
     .replaceAll("=", "")
@@ -601,7 +603,10 @@ export function encodeCursor({ by, tier, distanceM, nameKey, id, at }: Cursor): 
 export function decodeCursor(text: string): Cursor | null {
   if (!text || text.length > 4096 || !/^[A-Za-z0-9_-]+$/.test(text)) return null
   try {
-    const value: unknown = JSON.parse(atob(text.replaceAll("-", "+").replaceAll("_", "/")))
+    const bytes = Uint8Array.from(atob(text.replaceAll("-", "+").replaceAll("_", "/")), (c) =>
+      c.charCodeAt(0),
+    )
+    const value: unknown = JSON.parse(new TextDecoder().decode(bytes))
     if (!Array.isArray(value) || value.length !== 6) return null
     const [by, distanceM, nameKey, id, at, tier] = value as unknown[]
     if (by !== "relevance" && by !== "distance" && by !== "name") return null

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Greek and Cyrillic fallback</title>
+<!-- capture.mjs serves this page: /tokens.css is app/tokens.css, /app-fonts/ is app/fonts, /cand/ the candidates. -->
+<link rel="stylesheet" href="/tokens.css">
+<style>
+  /* The brand faces, as the app declares them: Latin and extended Latin. */
+  @font-face { font-family: spaceGrotesk; font-weight: 300 700; src: url(/app-fonts/space-grotesk-latin-wght.woff2); }
+  @font-face { font-family: spaceGrotesk; font-weight: 300 700; src: url(/app-fonts/space-grotesk-latin-ext-wght.woff2); unicode-range: U+0100-02BA, U+1E00-1E9F; }
+  @font-face { font-family: ibmPlexSans; font-weight: 400; src: url(/app-fonts/ibm-plex-sans-400-latin1.woff2); }
+  @font-face { font-family: ibmPlexSans; font-weight: 400; src: url(/app-fonts/ibm-plex-sans-400-greek.woff2); unicode-range: U+0384-03CE; }
+  @font-face { font-family: ibmPlexSans; font-weight: 400; src: url(/app-fonts/ibm-plex-sans-400-cyrillic.woff2); unicode-range: U+0400-04F9; }
+  @font-face { font-family: ibmPlexSans; font-weight: 600; src: url(/app-fonts/ibm-plex-sans-600-latin1.woff2); }
+  @font-face { font-family: ibmPlexSans; font-weight: 600; src: url(/app-fonts/ibm-plex-sans-600-greek.woff2); unicode-range: U+0384-03CE; }
+  @font-face { font-family: ibmPlexSans; font-weight: 600; src: url(/app-fonts/ibm-plex-sans-600-cyrillic.woff2); unicode-range: U+0400-04F9; }
+  @font-face { font-family: ibmPlexMono; font-weight: 500; src: url(/app-fonts/ibm-plex-mono-500-latin1.woff2); }
+  @font-face { font-family: ibmPlexMono; font-weight: 500; src: url(/app-fonts/ibm-plex-mono-500-latin2.woff2); unicode-range: U+0100-017F; }
+  @font-face { font-family: ibmPlexMono; font-weight: 500; src: url(/app-fonts/ibm-plex-mono-500-cyrillic.woff2); unicode-range: U+0400-04C2; }
+  /* next/font's metric fallback for Space Grotesk, as built today (local Arial). */
+  @font-face { font-family: spaceGroteskFallback; src: local(Arial); ascent-override: 88.78%; descent-override: 26.34%; line-gap-override: 0%; size-adjust: 110.84%; }
+
+  /* Candidates, Greek and Cyrillic only. */
+  @font-face { font-family: candPlex; font-weight: 500; src: url(/app-fonts/ibm-plex-sans-500-greek.woff2); unicode-range: U+0384-03CE; }
+  @font-face { font-family: candPlex; font-weight: 500; src: url(/app-fonts/ibm-plex-sans-500-cyrillic.woff2); unicode-range: U+0400-04F9; }
+  @font-face { font-family: candPlex; font-weight: 700; src: url(/cand/IBMPlexSans-Bold-Greek.woff2); unicode-range: U+0384-03CE; }
+  @font-face { font-family: candPlex; font-weight: 700; src: url(/cand/IBMPlexSans-Bold-Cyrillic.woff2); unicode-range: U+0400-04F9; }
+  @font-face { font-family: candManrope; font-weight: 200 800; src: url(/cand/manrope-greek.woff2); unicode-range: U+0370-03FF; }
+  @font-face { font-family: candManrope; font-weight: 200 800; src: url(/cand/manrope-cyrillic.woff2); unicode-range: U+0301, U+0400-045F, U+0490-0491; }
+  @font-face { font-family: candGeologica; font-weight: 100 900; src: url(/cand/geologica-greek.woff2); unicode-range: U+0370-03FF; }
+  @font-face { font-family: candGeologica; font-weight: 100 900; src: url(/cand/geologica-cyrillic.woff2); unicode-range: U+0301, U+0400-045F, U+0490-0491; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--paper); color: var(--ink); font: 400 var(--fs-body)/1.5 ibmPlexSans, sans-serif; padding: 24px 16px 48px; }
+  h1.page { font: 700 var(--fs-h3)/1.2 spaceGrotesk; margin-bottom: 8px; }
+  p.note { color: var(--muted); font-size: var(--fs-small); max-width: 70ch; }
+  section { margin-top: 32px; }
+  h2 { font: 500 var(--fs-label)/1.3 ibmPlexMono, monospace; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 6px; margin-bottom: 12px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+  .opt { min-width: 0; overflow-wrap: anywhere; container-type: inline-size; }
+  .tag { font: 500 var(--fs-label)/1.3 ibmPlexMono, monospace; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+  .today { --d: spaceGrotesk, spaceGroteskFallback, system-ui; --m: ibmPlexMono, ui-monospace, monospace; }
+  .a { --d: spaceGrotesk, candPlex, spaceGroteskFallback; --m: ibmPlexMono, candPlex, ui-monospace; }
+  .b { --d: spaceGrotesk, candManrope, spaceGroteskFallback; --m: ibmPlexMono, candManrope, ui-monospace; }
+  .c { --d: spaceGrotesk, candGeologica, spaceGroteskFallback; --m: ibmPlexMono, candGeologica, ui-monospace; }
+  /* Sized to the column, as the app's t-h1-fit, so no word breaks only because four columns sit side by side. */
+  .t-h1 { font: 700 var(--fs-h1)/1.05 var(--d); font-size: min(var(--fs-h1), 10cqi); letter-spacing: -0.025em; }
+  .t-h3 { font: 500 var(--fs-h3)/1.15 var(--d); letter-spacing: -0.01em; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px; }
+  .card h3 { font: 700 var(--fs-title-sm)/1.25 var(--d); }
+  .card .place { color: var(--muted); font-size: var(--fs-small); }
+  .label { font: 500 var(--fs-label)/1.3 var(--m); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+  .caps { font-size: var(--fs-small); margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .caps b { font-weight: 600; }
+  .spec { font: 700 22px/1.4 var(--d); }
+</style>
+</head>
+<body>
+<h1 class="page">Greek and Cyrillic: which face where the brand faces have none</h1>
+<p class="note">Latin letters are Space Grotesk in every column; only Greek and Cyrillic headings, and Greek in labels, differ. Body text is IBM Plex Sans (the brand's own Greek and Cyrillic) in every column. Demo names.</p>
+<main></main>
+<script>
+  const options = [
+    ["today", "Today: system fallback (Arial)"],
+    ["a", "A: IBM Plex Sans (brand text face)"],
+    ["b", "B: Manrope"],
+    ["c", "C: Geologica"],
+  ]
+  const samples = [
+    ["Profile heading, 700", () => `<div class="t-h1">Τυπογραφείο Θεσσαλονίκης</div>`],
+    ["Profile heading, 700", () => `<div class="t-h1">Печатница Пловдив</div>`],
+    ["Mixed with Latin, 700", () => `<div class="t-h1">Riso Studio Αθήνα · София</div>`],
+    ["Section heading, 500", () => `<div class="t-h3">Εκτυπώσεις Πάτρας · Друкарня «Їжак», Львів · Offset &amp; foil 2026</div>`],
+    ["Shop card", () => `<div class="card"><div class="label">Θεσσαλονίκη · ≈ 1,2 km</div><h3>Τυπογραφείο Θεσσαλονίκης</h3><div class="place">Θεσσαλονίκη, Ελλάδα</div><div class="caps"><b>Offset (sheetfed)</b> In-house · Βιβλιοδεσία</div></div>`],
+    ["Shop card", () => `<div class="card"><div class="label">Пловдив · ≈ 3,4 km</div><h3>Печатница Пловдив</h3><div class="place">Пловдив, България</div><div class="caps"><b>Digital</b> In-house · Подвързване</div></div>`],
+    ["Alphabets, 700", () => `<div class="spec">ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ<br>αβγδεζηθικλμνξοπρσςτυφχψω άέήίόύώ<br>АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЬЮЯ<br>абвгдежзийклмнопрстуфхцчшщъьюя<br>ҐґЄєІіЇї ЂђЈјЉљЊњЋћЏџ · 0123456789</div>`],
+  ]
+  document.querySelector("main").innerHTML = samples
+    .map(([title, body]) => `<section><h2>${title}</h2><div class="row">${options
+      .map(([id, name]) => `<div class="opt ${id}"><div class="tag">${name}</div>${body()}</div>`)
+      .join("")}</div></section>`)
+    .join("")
+</script>
+</body>
+</html>

@@ -11,10 +11,12 @@ import { SITE_ROBOTS } from "@/lib/seo"
 import { siteUrl } from "@/lib/site-url"
 import { FOOTER_NAV, OWNER_CTA, PRIMARY_NAV } from "@/lib/site-nav"
 import "./globals.css"
+import "./fonts.css"
 
 // DESIGN-TOKENS §3. Bundled OFL files (app/fonts/README.md), so the build needs no network (ticket 02).
 // The CSS variables sit on <html> so Tailwind's font-sans / font-display / font-mono resolve everywhere. next/font/local
-// names each font family after its constant, so the constants carry the family names.
+// names each font family after its constant, so the constants carry the family names. These hold Latin-1; fonts.css adds
+// the other European letters to the same families.
 const spaceGrotesk = localFont({
   src: "./fonts/space-grotesk-latin-wght.woff2",
   weight: "300 700",

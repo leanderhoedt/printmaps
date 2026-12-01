@@ -2,19 +2,28 @@
 
 Loaded with `next/font/local` in `app/layout.tsx`, so `next build` needs no network (ticket 02, ADR-0006 choice 11). DESIGN-TOKENS §3 names the families.
 
-**Coverage:** Latin-1 only: English, Dutch, French and German text, curly quotes, dashes, the ellipsis and the euro sign. `next/font/google` also served Latin Extended, Greek and Cyrillic on demand. Those glyphs now fall back to the system font, one character at a time. Revisit when a listing needs Latin Extended letters, for example a shop name with ş, ğ or ł: then add IBM's Latin2/Latin3 split files and Space Grotesk's latin-ext subset as extra faces.
+**Coverage (geo ticket 07):** Latin-1 in the three `next/font` faces (`layout.tsx`), and every other European letter in more faces of the same families (`../fonts.css`, `unicode-range`, downloaded only when a page shows one):
+
+| Letters | Space Grotesk (display) | IBM Plex Sans (text) | IBM Plex Mono (labels) |
+|---|---|---|---|
+| Extended Latin (Polish, Czech, Romanian, Croatian, Hungarian, Maltese …) | yes | yes | yes |
+| Greek | **no** (system fallback) | yes | **no** (system fallback) |
+| Cyrillic | **no** (system fallback) | yes | yes |
+
+A fallback face for the three gaps is the owner's choice after a visual comparison (ADR-0012 §9, `docs/review/evidence/geo-07-typeface/`).
 
 | Files | Family | Source |
 |---|---|---|
 | `space-grotesk-latin-wght.woff2` | Space Grotesk, variable weight (500 and 700 used) | Google Fonts latin subset, v22 |
-| `ibm-plex-sans-{400,500,600}-latin1.woff2` | IBM Plex Sans | `@ibm/plex-sans` 1.1.0, `fonts/split/woff2/*-Latin1.woff2` |
-| `ibm-plex-mono-{400,500}-latin1.woff2` | IBM Plex Mono | `@ibm/plex-mono` 2.5.0, `fonts/split/woff2/*-Latin1.woff2` |
+| `space-grotesk-latin-ext-wght.woff2` | Space Grotesk, variable weight | Google Fonts latin-ext subset, v22 |
+| `ibm-plex-sans-{400,500,600}-{latin1,latin2,latin3,greek,cyrillic}.woff2` | IBM Plex Sans | `@ibm/plex-sans` 1.1.0, `fonts/split/woff2/*.woff2` |
+| `ibm-plex-mono-{400,500}-{latin1,latin2,latin3,cyrillic}.woff2` | IBM Plex Mono | `@ibm/plex-mono` 2.5.0, `fonts/split/woff2/*.woff2` |
 
 **Link-preview images (ticket 29, ADR-0009)** draw with Satori, which reads WOFF but not WOFF2 or variable fonts, so these WOFF files sit beside the site's:
 
 | Files | Family | Source |
 |---|---|---|
-| `space-grotesk-latin-{500,700}-normal.woff` | Space Grotesk 500 and 700, static, latin | `@fontsource/space-grotesk` 5.3.0, `files/` |
+| `space-grotesk-{latin,latin-ext}-{500,700}-normal.woff` | Space Grotesk 500 and 700, static, latin and latin-ext (Satori takes the second under the name `Space Grotesk Ext`) | `@fontsource/space-grotesk` 5.3.0, `files/` |
 | `IBMPlexSans-{Regular,SemiBold}.woff` | IBM Plex Sans 400 and 600, complete | `@ibm/plex-sans` 1.1.0, `fonts/complete/woff/` |
 | `IBMPlexMono-Regular.woff` | IBM Plex Mono 400, complete | `@ibm/plex-mono` 2.5.0, `fonts/complete/woff/` |
 

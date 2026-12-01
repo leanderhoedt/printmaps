@@ -96,6 +96,18 @@ export const load = () =>
           readFile(join(cwd, "app/fonts/space-grotesk-latin-700-normal.woff")),
           700,
         ),
+        // The letters beyond Latin-1 (geo ticket 07). Under a name of their own, as Satori takes one face per name and
+        // weight: it falls back to them, then to Plex Sans, which also holds Greek and Cyrillic.
+        face(
+          "Space Grotesk Ext",
+          readFile(join(cwd, "app/fonts/space-grotesk-latin-ext-500-normal.woff")),
+          500,
+        ),
+        face(
+          "Space Grotesk Ext",
+          readFile(join(cwd, "app/fonts/space-grotesk-latin-ext-700-normal.woff")),
+          700,
+        ),
         face("IBM Plex Sans", readFile(join(cwd, "app/fonts/IBMPlexSans-Regular.woff")), 400),
         face("IBM Plex Sans", readFile(join(cwd, "app/fonts/IBMPlexSans-SemiBold.woff")), 600),
         face("IBM Plex Mono", readFile(join(cwd, "app/fonts/IBMPlexMono-Regular.woff")), 400),
@@ -127,6 +139,15 @@ export const oneLine = {
   overflow: "hidden",
   textOverflow: "ellipsis",
 } as const
+
+/**
+ * Room below a title's two clipped lines for the second line's descenders (g, y, ρ), which a line height of 1 puts
+ * outside the box; the negative margin keeps everything below where it was.
+ */
+const titleBox = (size: number) => {
+  const descent = Math.ceil(0.2 * size)
+  return { maxHeight: 2 * size + descent, paddingBottom: descent, marginBottom: -descent }
+}
 
 /** The demo stamp, until the atlas holds real data (COPY §10). */
 export const Stamp = ({ colour, fontSize = 18 }: { colour: string; fontSize?: number }) => (
@@ -494,7 +515,10 @@ export async function shopCard(shop: ShopProfile) {
           fontWeight: 700,
           fontSize: name.size,
           lineHeight: 1,
-          maxHeight: 2 * name.size,
+          ...titleBox(name.size),
+          // As on the list card: a name longer than two lines ends in an ellipsis.
+          display: "block",
+          lineClamp: 2,
           overflow: "hidden",
           wordBreak: "break-word",
           color: colours.ink,
@@ -678,7 +702,7 @@ export async function listCard(text: ListCardText) {
           fontSize: size,
           lineHeight: 1,
           letterSpacing: -1,
-          maxHeight: 2 * size, // exactly two lines, never part of a third
+          ...titleBox(size), // two lines (lineClamp), never part of a third
           // A name too long for two lines even at the smallest size ends in an ellipsis (cut at a character) rather than
           // a hidden third line; no Belgian municipality's name is that long.
           display: "block",

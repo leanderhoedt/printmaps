@@ -229,6 +229,19 @@ describe("sort, page size and cursor", () => {
     }
   })
 
+  it("carries a Greek or Cyrillic name key, and encodes an ASCII one as before (geo ticket 07)", () => {
+    for (const nameKey of ["τυπογραφειο θεσσαλονικης", "печатница пловдив", "друкарня іжак"]) {
+      const text = encodeCursor({ ...NAME_CURSOR, nameKey })
+      expect(text).toMatch(/^[A-Za-z0-9_-]+$/)
+      expect(decodeCursor(text)?.nameKey, nameKey).toBe(nameKey)
+    }
+    // A link made before this change reads the same: the same text for an ASCII key.
+    const before = btoa(
+      JSON.stringify(["name", null, NAME_CURSOR.nameKey, NAME_CURSOR.id, NAME_CURSOR.at, null]),
+    )
+    expect(encodeCursor(NAME_CURSOR)).toBe(before.replace(/=+$/, ""))
+  })
+
   it("reads a forged or broken cursor as none, and never throws", () => {
     const forge = (value: unknown) =>
       btoa(JSON.stringify(value)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "")
@@ -241,6 +254,7 @@ describe("sort, page size and cursor", () => {
       forge(["distance", "4698", "demo", DISTANCE_CURSOR.id, 50, null]), // distance as text
       forge(["distance", -1, "demo", DISTANCE_CURSOR.id, 50, null]),
       forge(["name", null, "Demo <b>", DISTANCE_CURSOR.id, 2, null]), // not a normalised name
+      encodeCursor({ ...NAME_CURSOR, nameKey: "ΤΥΠΟΓΡΑΦΕΙΟ" }), // nor a lower-case one
       forge(["name", null, "demo", DISTANCE_CURSOR.id, 2, null]) + "x".repeat(4096), // too long
       forge(["name", null, "demo", "1; drop table shops", 2, null]),
       forge(["name", null, "demo", DISTANCE_CURSOR.id, 0, null]),
