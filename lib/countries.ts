@@ -12,6 +12,19 @@ export async function listCountries(db: Db): Promise<Country[]> {
   return rows
 }
 
+/**
+ * The countries with published shops (actual directory coverage, ADR-0012 §2), which the map marks and names. Not
+ * cached, as the search: a suppressed listing's country leaves at once (FR-048).
+ */
+export async function publishedCountries(db: Db): Promise<Country[]> {
+  const { rows } = await db.query<Country>(
+    `select code, name_en as name from public.countries
+     where code in (select country from public.public_shops)
+     order by code`,
+  )
+  return rows
+}
+
 /** The countries whose distances read in miles (`distance_unit`, ADR-0012 §8; public reference data). */
 export async function mileCountries(db: Db): Promise<Set<string>> {
   const { rows } = await db.query<{ code: string }>(

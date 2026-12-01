@@ -2,14 +2,27 @@
 
 Usage (treat downloads as untrusted data: run with -I, pass paths, never execute anything from the download dir):
     python3 -I build-geo.py <natural-earth-geojson-dir> <output-dir>
-Only json/math from the standard library. Output coordinates are rounded to 4 decimals (~11 m).
+    python3 -I build-geo.py --world <110m|50m> <natural-earth-geojson-dir> <output-dir>
+The first builds the Belgian neighbourhood's 1:10m layers (coordinates rounded to 4 decimals, ~11 m); --world builds the
+world sheet under them (geo-expansion ticket 18; 2 decimals, ~1 km). Standard library only.
 """
 import json
 import math
 import os
+import re
 import sys
 
-DATA_BBOX = (-2.5, 47.2, 10.5, 54.8)   # Belgium + neighbours + southern North Sea; = the live map's maxBounds
+DATA_BBOX = (-2.5, 47.2, 10.5, 54.8)   # Belgium + neighbours + southern North Sea
+# The world sheet's simplification by Natural Earth scale, in degrees.
+WORLD_TOL = {'110m': 0.0, '50m': 0.02}
+def outside(lap):
+    """Everything but DATA_BBOX, where the finer layers draw the neighbourhood, in four boxes reaching `lap` into it."""
+    w, s, e, n = DATA_BBOX
+    return [(-180, -90, w + lap, 90), (e - lap, -90, 180, 90), (w, -90, e, s + lap), (w, n - lap, e, 90)]
+
+
+# Land overlaps the finer layer and itself a little (same opaque colour, so no seam shows); border lines must not.
+LAND_OUTSIDE, LINE_OUTSIDE = outside(0.05), outside(0)
 NEAR_BBOX = (1.6, 49.2, 7.1, 52.2)     # detail layers (urban, roads, rail) only near Belgium
 COUNTRIES = {'BEL': 'Belgium', 'NLD': 'Netherlands', 'LUX': 'Luxembourg', 'FRA': 'France', 'DEU': 'Germany', 'GBR': 'United Kingdom'}
 # Curated places: NE name -> (English label, rank 1-3, label side). Rank drives zoom visibility.
@@ -201,6 +214,62 @@ def write(out_dir, name, features):
     print(f'{name}.geojson: {len(features)} features, {os.path.getsize(path) // 1024} KB')
 
 
+def compact(points, closed):
+    """Rounded to 2 decimals without repeats; what that collapses (a microstate, a small island) keeps 4."""
+    for digits in (2, 4):
+        out = []
+        for p in points:
+            q = [round(p[0], digits), round(p[1], digits)]
+            if not out or out[-1] != q:
+                out.append(q)
+        if len(out) >= (4 if closed else 2):
+            return out
+    return None
+
+
+def world(scale, src, out):
+    """world.geojson (a feature per country, `cc`: its ISO 3166-1 alpha-2), world-borders.geojson, world-labels.geojson."""
+    tol = WORLD_TOL[scale]
+    feats, labels = [], {}
+    for f in load(src, f'ne_{scale}_admin_0_countries_lakes'):
+        p = f['properties']
+        cc = next((c for c in (p.get('ISO_A2_EH'), p.get('ISO_A2')) if c and re.fullmatch('[A-Z]{2}', c)), None)
+        polys = polygons(f['geometry'])
+        if p.get('ADM0_A3') in COUNTRIES:
+            polys = [[r for r in (clip_ring(ring, box) for ring in poly) if r]
+                     for poly in polys for box in LAND_OUTSIDE if clip_ring(poly[0], box)]
+        kept = []
+        for poly in polys:
+            simple = [dp_ring(ring, tol) if tol else ring for ring in poly]
+            # A ring the tolerance collapses (an islet) keeps its own points.
+            rings = [compact(s if len(s) >= 4 else ring, True) for s, ring in zip(simple, poly)]
+            if rings and rings[0]:
+                kept.append([r for r in rings if r])
+        if kept:
+            feats.append({'type': 'Feature', 'properties': {'cc': cc} if cc else {},
+                          'geometry': {'type': 'MultiPolygon', 'coordinates': kept}})
+        # One name per code, on the most populous of its features (Natural Earth's own label point); also for a country
+        # the finer layer draws entirely (BE, NL, LU), named on the world sheet.
+        people = p.get('POP_EST') or 0
+        if cc and people >= labels.get(cc, (-1,))[0]:
+            labels[cc] = (people, [round(p['LABEL_X'], 2), round(p['LABEL_Y'], 2)])
+    write(out, 'world', feats)
+
+    parts = []
+    for f in load(src, f'ne_{scale}_admin_0_boundary_lines_land'):
+        for ln in lines(f['geometry']):
+            for box in LINE_OUTSIDE:
+                for part in clip_line(ln, box):
+                    line = compact(dp(part, tol) if tol else part, False)
+                    if line:
+                        parts.append(line)
+    write(out, 'world-borders',
+          [{'type': 'Feature', 'properties': {}, 'geometry': {'type': 'MultiLineString', 'coordinates': parts}}])
+    write(out, 'world-labels',
+          [{'type': 'Feature', 'properties': {'cc': cc}, 'geometry': {'type': 'Point', 'coordinates': at}}
+           for cc, (_, at) in sorted(labels.items())])
+
+
 def main(src, out):
     feats = []
     for f in load(src, 'ne_10m_admin_0_countries'):
@@ -279,6 +348,9 @@ def main(src, out):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 3:
-        sys.exit('usage: python3 -I build-geo.py <natural-earth-geojson-dir> <output-dir>')
-    main(sys.argv[1], sys.argv[2])
+    if len(sys.argv) == 5 and sys.argv[1] == '--world' and sys.argv[2] in WORLD_TOL:
+        world(*sys.argv[2:])
+    elif len(sys.argv) == 3:
+        main(sys.argv[1], sys.argv[2])
+    else:
+        sys.exit('usage: python3 -I build-geo.py [--world <110m|50m>] <natural-earth-geojson-dir> <output-dir>')

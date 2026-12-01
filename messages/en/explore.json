@@ -50,6 +50,10 @@
   "includeThem": "Zoom out to include them",
   "zoomOut": "Zoom out",
   "emptyView": "No shops in this view",
+  "wideView": "This view is too wide to list shops",
+  "wideViewTitle": "Zoom in to list shops",
+  "wideViewBody": "Zoom in on the map, or search a city or shop name.",
+  "wideViewLeave": "Show the list without the map view",
   "showAll": "Show all {n}",
   "followMap": "Update results when the map moves",
   "viewLabel": "Show results as",
@@ -132,7 +136,11 @@
       "netherlands": "NETHERLANDS",
       "france": "FRANCE",
       "germany": "GERMANY",
-      "northSea": "North Sea"
+      "northSea": "North Sea",
+      "atlantic": "Atlantic Ocean",
+      "pacific": "Pacific Ocean",
+      "indian": "Indian Ocean",
+      "arctic": "Arctic Ocean"
     },
     "clusterList": "{n} shops here"
   },

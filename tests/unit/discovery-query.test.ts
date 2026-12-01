@@ -10,6 +10,8 @@ import {
   decodeCursor,
   encodeCursor,
   exploreHref,
+  isWide,
+  mapView,
   MAX_TEXT,
   NO_FACETS,
   parseQuery,
@@ -511,9 +513,38 @@ describe("the view in the link", () => {
     expect(searchFor({ place: "ghent" })).toMatchObject({ radiusKm: 15 })
   })
 
-  it("drops and reports a malformed, inverted or too wide view", () => {
-    for (const bbox of ["a,b,c,d", "3.8,51,3.7,51.1", "0,40,10,50", "3.7,51,3.8"])
+  it("drops and reports a malformed or inverted view", () => {
+    for (const bbox of ["a,b,c,d", "3.8,51,3.7,51.1", "3.7,51,3.8", "-181,0,10,10", "0,-91,1,1"])
       expect(parseQuery({ bbox }, PLACES), bbox).toMatchObject({ query: {}, dropped: true })
+  })
+
+  // Geo-expansion ticket 18: a view wider than a search takes is kept for the map, and never searched.
+  it("keeps a too-wide view for the map, apart from the box a search takes", () => {
+    const parsed = parseQuery({ place: "ghent", bbox: "-130,-55.12345,40,70" }, PLACES)
+    expect(parsed).toMatchObject({
+      query: { place: "ghent", wide: [-130, -55.123, 40, 70] },
+      dropped: false,
+    })
+    expect(parsed.query.bbox).toBeUndefined()
+    expect(searchFor(parsed.query).bbox).toBeUndefined()
+    expect(serializeQuery(parsed.query)).toBe("place=ghent&bbox=-130%2C-55.123%2C40%2C70")
+    expect(parseQuery({ bbox: "0,40,10,50", near: "1" }, PLACES)).toMatchObject({
+      query: { wide: [0, 40, 10, 50] },
+      dropped: true, // near-me means a view that lists
+    })
+  })
+
+  it("never inverts a view at the antimeridian or the poles: the flat sheet ends there", () => {
+    expect(mapView([-190.5, -89, -150, 20])).toEqual([-180, -89, -150, 20])
+    expect(mapView([150, 60, 200, 95])).toEqual([150, 60, 180, 90])
+    expect(isWide(mapView([-400, -100, 400, 100]))).toBe(true)
+    // A link written across the antimeridian (west past east) is not a view: reported, as any inverted box.
+    expect(parseQuery({ bbox: "170,-20,-170,-10" }, PLACES)).toMatchObject({
+      query: {},
+      dropped: true,
+    })
+    expect(isWide([0, 0, 5, 5])).toBe(false)
+    expect(isWide([0, 0, 5.001, 5])).toBe(true)
   })
 
   it("keeps the phone's Map | List view in the link; anything else is dropped and reported (ticket 28)", () => {

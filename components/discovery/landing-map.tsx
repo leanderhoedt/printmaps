@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { useCallback, useState } from "react"
 
 import { MapSlot } from "@/components/discovery/map-slot"
+import type { Country } from "@/lib/countries"
 import { boxKm2, CITY_LEVEL_SHARE, exploreHref, type Box } from "@/lib/discovery/query"
 import { format } from "@/lib/message-format"
 import type { MapShop } from "@/lib/map/shops"
@@ -42,7 +43,15 @@ const inView = (shop: MapShop, view: Box) => {
   )
 }
 
-export function LandingMap({ shops, demo }: { shops: MapShop[]; demo: boolean }) {
+export function LandingMap({
+  shops,
+  published,
+  demo,
+}: {
+  shops: MapShop[]
+  published: Country[]
+  demo: boolean
+}) {
   const router = useRouter()
   // The view the visitor moved to (null: the first framing, every marker in it).
   const [view, setView] = useState<Box | null>(null)
@@ -50,7 +59,7 @@ export function LandingMap({ shops, demo }: { shops: MapShop[]; demo: boolean })
   const [framing] = useState(() =>
     typeof window !== "undefined" && window.matchMedia(WIDE).matches ? BELGIUM : undefined,
   )
-  const onMove = useCallback((next: Box | null) => {
+  const onMove = useCallback((next: Box) => {
     setView(next)
     return false
   }, [])
@@ -67,6 +76,7 @@ export function LandingMap({ shops, demo }: { shops: MapShop[]; demo: boolean })
         <>
           <AtlasMap
             shops={shops}
+            published={published}
             view={framing}
             onState={onState}
             onMove={onMove}

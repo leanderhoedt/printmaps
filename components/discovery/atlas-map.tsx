@@ -20,17 +20,20 @@ import { createPortal } from "react-dom"
 
 import {
   atlasStyle,
-  MAP_BOUNDS,
+  DETAIL_ZOOM,
+  HOME_BOUNDS,
   MAP_LABELS,
   MAP_TOKEN_VARS,
   MAP_VIEW,
+  OCEAN_LABELS,
   STREET_SOURCE,
   STREET_ZOOM,
   type MapTokens,
   type Streets,
 } from "@/lib/map/atlas-style"
 import { sendActivity } from "@/components/activity/activity-beacon"
-import { boxKm2, CITY_LEVEL_SHARE, MAX_BOX_DEG2, outwardBox, type Box } from "@/lib/discovery/query"
+import type { Country } from "@/lib/countries"
+import { boxKm2, CITY_LEVEL_SHARE, mapView, type Box } from "@/lib/discovery/query"
 import { groupMarkers } from "@/lib/map/clusters"
 import { tileFailure } from "@/lib/map/tile-failure"
 import { COVER_LEFT, replaceParam, SELECT_EVENT, SHEET_HALF } from "@/lib/map/shell"
@@ -115,7 +118,7 @@ function unobstructed(map: MapLibreMap, padding: Padding): Box {
   const { clientWidth: w, clientHeight: h } = map.getContainer()
   const nw = map.unproject([padding.left, padding.top])
   const se = map.unproject([w - padding.right, h - padding.bottom])
-  return outwardBox([nw.lng, se.lat, se.lng, nw.lat])
+  return mapView([nw.lng, se.lat, se.lng, nw.lat])
 }
 /** ADR-0005 §5 (D-028): a city-level marker shows only while a quarter of its place is in view, as the search counts it. */
 const tooClose = (shop: MapShop, viewKm2: number) =>
@@ -225,15 +228,23 @@ function clusterListContent(shops: MapShop[], choose: (shop: MapShop) => void, m
   return box
 }
 
-/** Country, sea and place names: HTML labels, so no glyph server. Decorative. */
-function addLabels(map: MapLibreMap, signal: AbortSignal) {
+/**
+ * Country, ocean and place names: HTML labels, so no glyph server. Decorative. The Belgian neighbourhood's names show
+ * from DETAIL_ZOOM, the oceans' below it; each country with published shops is named, below DETAIL_ZOOM only where the
+ * neighbourhood has its own name for it.
+ */
+function addLabels(map: MapLibreMap, signal: AbortSignal, published: Country[]) {
   const label = (
     text: string,
     at: LngLatLike,
     anchor: "left" | "right" | "top" | "center",
-    own?: string,
+    {
+      scale,
+      own,
+      className,
+    }: { scale?: "detail" | "world"; own?: string; className?: string } = {},
   ) => {
-    const el = element("span", "map-label", text)
+    const el = element("span", cn("map-label", className), text)
     // A town's own name beneath its English one (owner ruling of 2026-11-09), as the street tiles do (townName), both
     // lines aligned on the side the label leaves the point from.
     if (own) {
@@ -242,45 +253,64 @@ function addLabels(map: MapLibreMap, signal: AbortSignal) {
     }
     el.setAttribute("aria-hidden", "true")
     el.dataset.sheetLabel = "" // hidden from street zoom, where the tiles name places (ticket 22)
+    if (scale) el.dataset.mapScale = scale // hidden at the other scale (globals.css)
     new Marker({ element: el, anchor }).setLngLat(at).addTo(map)
   }
-  for (const l of MAP_LABELS) label(t.labels[l.key], l.at, "center")
-  type Places = {
-    features: {
-      properties: { name: string; side?: string; own?: string }
-      geometry: { coordinates: [number, number] }
-    }[]
-  }
-  fetch("/map/places.geojson", { signal })
-    .then((r) => (r.ok ? (r.json() as Promise<Places>) : null))
+  for (const l of MAP_LABELS) label(t.labels[l.key], l.at, "center", { scale: "detail" })
+  for (const l of OCEAN_LABELS) label(t.labels[l.key], l.at, "center", { scale: "world" })
+  type Points<P> = { features: { properties: P; geometry: { coordinates: [number, number] } }[] }
+  const points = <P,>(url: string) =>
+    fetch(url, { signal })
+      .then((r) => (r.ok ? (r.json() as Promise<Points<P>>) : null))
+      .then((read) => read?.features ?? [])
+  points<{ name: string; side?: string; own?: string }>("/map/places.geojson")
     .then((places) => {
-      for (const f of places?.features ?? [])
+      for (const { properties: p, geometry } of places)
         label(
-          f.properties.name,
-          f.geometry.coordinates,
-          f.properties.side === "left" ? "right" : f.properties.side === "below" ? "top" : "left",
-          f.properties.own,
+          p.name,
+          geometry.coordinates,
+          p.side === "left" ? "right" : p.side === "below" ? "top" : "left",
+          { scale: "detail", own: p.own },
         )
     })
     .catch(() => {}) // names are decoration: without them the map still works
+  if (!published.length) return
+  // ponytail: no collision pass, so names of neighbouring published countries (BE with NL and LU) can overlap at the
+  // widest zooms; geo-expansion ticket 09's country tags replace these names.
+  const nearby = new Set<string>(MAP_LABELS.flatMap((l) => ("country" in l ? [l.country] : [])))
+  points<{ cc: string }>("/map/world-labels.geojson")
+    .then((labels) => {
+      for (const country of published) {
+        const at = labels.find((f) => f.properties.cc === country.code)?.geometry.coordinates
+        if (at)
+          label(country.name, at, "center", {
+            scale: nearby.has(country.code) ? "world" : undefined,
+            className: "uppercase",
+          })
+      }
+    })
+    .catch(() => {})
 }
 
 export function AtlasMap({
   shops,
+  published,
   view,
   onState,
   onMove,
   onLocate,
 }: {
   shops: MapShop[]
+  /** The countries with published shops: land in front, and named (geo-expansion ticket 18). */
+  published: Country[]
   /** The view the link holds, when results follow the map (ticket 20). */
   view?: Box
   onState: (state: "ready" | "failed") => void
   /**
-   * Called with the new view after the visitor moves the map: null when it is wider than a search takes. True when the
-   * page follows it, so the results that come back keep the camera where the visitor put it.
+   * Called with the new view after the visitor moves the map, however wide. True when the page follows it, so the
+   * results that come back keep the camera where the visitor put it.
    */
-  onMove?: (view: Box | null) => boolean
+  onMove?: (view: Box) => boolean
   /**
    * Ticket 27 (FR-012): with it, the controls offer "Use my location". The browser asks only when it is pressed; the
    * position is rounded to 2 decimals (about 1 km) here, and only the view around it, in 2 decimals, is passed on:
@@ -296,10 +326,12 @@ export function AtlasMap({
   const live = useRef<MapLibreMap | null>(null)
   const [loaded, setLoaded] = useState(false)
   // The first camera comes from the first render; later views and shops reach the live map through the effects below.
-  const first = useRef({ shops, view })
+  const first = useRef({ shops, view, published })
   // Whether the markers are up yet, and whether the visitor moved through history since (the link's `select=` then).
   const built = useRef(false)
   const traversed = useRef(false)
+  // The link's view the camera last showed: the first one is framed as the map is made.
+  const framed = useRef(view)
   // Selections are announced here (COMPONENT-STATES §3: "selection announced").
   const announcer = useRef<HTMLParagraphElement>(null)
   const moved = useRef(onMove)
@@ -351,19 +383,23 @@ export function AtlasMap({
     const { sheet, narrow, padding } = shell
     sheetNow.current = () => sheet
     insets.current = () => padding
+    const codes = first.current.published.map((c) => c.code)
+    // The link's view when results follow the map (ticket 20); otherwise the results, or Belgium.
+    const start = first.current.view
+      ? new LngLatBounds(first.current.view)
+      : first.current.shops.length
+        ? boundsOf(first.current.shops)
+        : new LngLatBounds(MAP_VIEW)
+    const home = new LngLatBounds(HOME_BOUNDS)
+    const atHome = home.contains(start.getSouthWest()) && home.contains(start.getNorthEast())
     try {
       map = new MapLibreMap({
         container: root,
-        style: STYLE_URL || atlasStyle(readTokens(), streets()),
-        // The link's view when results follow the map (ticket 20); otherwise the results, or Belgium.
-        bounds: first.current.view
-          ? new LngLatBounds(first.current.view)
-          : first.current.shops.length
-            ? boundsOf(first.current.shops)
-            : new LngLatBounds(MAP_VIEW),
+        style: STYLE_URL || atlasStyle(readTokens(), streets(), codes),
+        bounds: start,
         fitBoundsOptions: { padding, ...(!first.current.view && { maxZoom: 12 }) },
-        maxBounds: MAP_BOUNDS,
-        minZoom: 5,
+        // Only for the first framing, and lifted below (HOME_BOUNDS).
+        ...(atHome && { maxBounds: home, minZoom: DETAIL_ZOOM }),
         maxZoom: 17, // close enough to part shops a few dozen metres apart; one shared point lists instead
         attributionControl: false,
         // The page scrolls past the map: Ctrl/⌘ + wheel or two fingers move it. Not in the phone shell, which fills the
@@ -388,6 +424,10 @@ export function AtlasMap({
       return
     }
     if (!first.current.view) widen(map, first.current.shops, padding)
+    // Framed: from here the map pans and zooms out to the whole flat world (geo-expansion ticket 18), which MapLibre
+    // keeps within the antimeridian and the poles (renderWorldCopies is off).
+    map.setMaxBounds(null)
+    map.setMinZoom(null)
     map.touchZoomRotate.disableRotation()
     // The credit stays readable (COMPONENT-STATES §3): bottom right on a wide map; bottom left under the scale on a
     // narrow one, so it never crosses the map above the zoom buttons. Placed again when a rotation changes the layout.
@@ -414,12 +454,15 @@ export function AtlasMap({
     let failed = false
     let streetsDown = false
     // From STREET_ZOOM the street tiles name the towns themselves: the sheet's HTML labels give way, unless the tiles
-    // failed this session (an outage), when the sheet keeps its names.
-    const streetNames = () =>
+    // failed this session (an outage), when the sheet keeps its names. Below DETAIL_ZOOM the world's names show.
+    const zoomLabels = () => {
       root.toggleAttribute(
         "data-street-names",
         Boolean(TILES_URL) && !streetsDown && map.getZoom() >= STREET_ZOOM,
       )
+      root.toggleAttribute("data-world", map.getZoom() < DETAIL_ZOOM)
+      root.toggleAttribute("data-near", map.getZoom() >= DETAIL_ZOOM)
+    }
     // Before the map is ready any error leaves the plate and the list; after, a base map that cannot load its data
     // (the development map's GeoJSON, J3) does too. A production style's tiles are ticket 22's to judge. A failure is
     // final: `load` can still fire after an early error (the style is inline, its data fails on the way), and must not
@@ -440,7 +483,7 @@ export function AtlasMap({
           sendActivity(["map_tiles_failed", kind])
         }
         streetsDown = true
-        streetNames()
+        zoomLabels()
         return
       }
       if (!ready || (!STYLE_URL && source)) {
@@ -461,20 +504,19 @@ export function AtlasMap({
     map.on("moveend", () => {
       if (!gesture.current) return
       gesture.current = false
-      const [west, south, east, north] = unobstructed(map, insets.current())
-      const fits = (east - west) * (north - south) <= MAX_BOX_DEG2
-      if (moved.current?.(fits ? [west, south, east, north] : null)) keepCamera.current = true
+      if (moved.current?.(unobstructed(map, insets.current()))) keepCamera.current = true
     })
     live.current = map
     const abort = new AbortController()
-    if (!STYLE_URL) addLabels(map, abort.signal) // a production style brings its own names
-    map.on("zoom", streetNames)
-    map.once("load", streetNames)
+    if (!STYLE_URL) addLabels(map, abort.signal, first.current.published) // a production style brings its own names
+    zoomLabels()
+    map.on("zoom", zoomLabels)
+    map.once("load", zoomLabels)
 
     // Dark mode follows the system: repaint the development base map with the other token set.
     const scheme = window.matchMedia("(prefers-color-scheme: dark)")
     const repaint = () => {
-      if (!STYLE_URL) map.setStyle(atlasStyle(readTokens(), streets()))
+      if (!STYLE_URL) map.setStyle(atlasStyle(readTokens(), streets(), codes))
     }
     scheme.addEventListener("change", repaint)
     // Back and Forward bring the entry's own selection, not the one on screen.
@@ -980,7 +1022,8 @@ export function AtlasMap({
   // the visitor's own move, which is newer and reports itself when it settles; a move the map makes itself gives way.
   useEffect(() => {
     const map = live.current
-    if (!map || !loaded || !view || gesture.current) return
+    if (!map || !loaded || !view || gesture.current || view === framed.current) return
+    framed.current = view
     const now = unobstructed(map, insets.current())
     if (now.every((v, i) => Math.abs(v - view[i]!) < 0.002)) return
     map.fitBounds(view, { padding: insets.current(), animate: false })
@@ -1001,7 +1044,9 @@ export function AtlasMap({
         const round = (v: number) => Math.round(v * 100) / 100
         const [x, y] = [round(coords.longitude), round(coords.latitude)]
         // About 7 km a side around the rounded point, every edge in 2 decimals too.
-        located.current?.([round(x - 0.05), round(y - 0.03), round(x + 0.05), round(y + 0.03)])
+        located.current?.(
+          mapView([round(x - 0.05), round(y - 0.03), round(x + 0.05), round(y + 0.03)]),
+        )
       },
       unavailable,
       { enableHighAccuracy: false, maximumAge: 600_000, timeout: 10_000 },

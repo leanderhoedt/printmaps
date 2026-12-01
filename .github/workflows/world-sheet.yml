@@ -1,0 +1,44 @@
+# The world sheet under the map's finer layers (geo-expansion ticket 18): Natural Earth 1:50m, public domain, built by
+# docs/brand/validation/landing/data/build-geo.py on GitHub's network, never through a laptop. The inputs are the files
+# at one commit (release v5.1.2, the commit scripts/gazetteer/sources.json pins too), each checked against its git blob
+# SHA-1 before it is read. Manual only. Only the three built files are uploaded: put them in public/map/, then
+# `pnpm test` (tests/unit/world-sheet.test.ts) checks them. The committed sheet is 1:110m until then.
+name: World map sheet
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download the sources (pinned commit and checksums)
+        run: |
+          base=https://raw.githubusercontent.com/nvkelso/natural-earth-vector/f1890d9f152c896d250a77557a5751a93d494776/geojson
+          mkdir -p "$RUNNER_TEMP/natural-earth" "$RUNNER_TEMP/world-sheet"
+          while read -r sha file; do
+            curl -sSfL --retry 3 -o "$RUNNER_TEMP/natural-earth/$file" "$base/$file"
+            [ "$(git hash-object "$RUNNER_TEMP/natural-earth/$file")" = "$sha" ] ||
+              { echo "::error::checksum changed: $file"; exit 1; }
+          done <<'FILES'
+          6132dd30a3213de56f502600aeb518bab2181ee5 ne_50m_admin_0_countries_lakes.geojson
+          f2da10de881015c7182951b59a75b1e4e27356c6 ne_50m_admin_0_boundary_lines_land.geojson
+          FILES
+      - name: Build the sheet and report its size
+        run: |
+          python3 -I docs/brand/validation/landing/data/build-geo.py --world 50m \
+            "$RUNNER_TEMP/natural-earth" "$RUNNER_TEMP/world-sheet"
+          for file in "$RUNNER_TEMP"/world-sheet/*.geojson; do
+            echo "$(basename "$file"): $(wc -c < "$file") bytes, $(gzip -9 -c "$file" | wc -c) gzipped"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: world-sheet
+          path: ${{ runner.temp }}/world-sheet/*.geojson
+          if-no-files-found: error
+          retention-days: 30

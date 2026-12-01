@@ -7,7 +7,12 @@ not provisioned yet (below).
 
 ## How the map draws
 
-- Below zoom 11 (`STREET_ZOOM`, `lib/map/atlas-style.ts`): the Natural Earth sheet only, served from `/map` (public
+- The map pans and zooms out to the whole flat world (no wrap at the antimeridian). A view wider than a search takes
+  (`MAX_BOX_DEG2`, 25 square degrees) lists nothing and says so.
+- Below zoom 5 (`DETAIL_ZOOM`): the world sheet (`/map/world*.geojson`, Natural Earth, built as in
+  `docs/brand/validation/landing/data/README.md`) with ocean names, the countries with published shops as land in front
+  and named. From zoom 5 the Belgian neighbourhood's finer layers add their detail and names.
+- Below zoom 11 (`STREET_ZOOM`, `lib/map/atlas-style.ts`): the Natural Earth sheets only, served from `/map` (public
   domain), with HTML labels for countries and cities; six towns show their own name beneath the English one
   (Antwerpen, Gent, Brugge, Bruxelles - Brussel, Köln, Lëtzebuerg; `public/map/places.geojson`, evidence
   `docs/review/evidence/22-basemap/sheet-names-*.png`). The sheet's names are English with those own names: when the

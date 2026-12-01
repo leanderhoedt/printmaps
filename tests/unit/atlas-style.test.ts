@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   atlasStyle,
+  DETAIL_ZOOM,
   MAP_SOURCES,
   STREET_ATTRIBUTION,
   STREET_ZOOM,
@@ -37,7 +38,7 @@ describe("atlasStyle", () => {
       "data" in s ? s.data : "url" in s ? s.url : null,
     )
     for (const url of urls)
-      if (typeof url === "string") expect(url).toMatch(/^\/map\/[a-z]+\.geojson$/)
+      if (typeof url === "string") expect(url).toMatch(/^\/map\/[a-z-]+\.geojson$/)
     expect(Object.keys(MAP_SOURCES).sort()).toEqual([
       "borders",
       "countries",
@@ -45,26 +46,52 @@ describe("atlasStyle", () => {
       "rivers",
       "roads",
       "urban",
+      "world",
+      "world-borders",
     ])
   })
 
   it("paints every layer with the map tokens it is given, nothing else", () => {
-    const paints = atlasStyle(TOKENS).layers.flatMap((l) =>
-      Object.entries(("paint" in l && l.paint) || {}).filter(([k]) => k.endsWith("-color")),
-    )
+    const paints = atlasStyle(TOKENS)
+      .layers.filter((l) => l.id !== "world" && l.id !== "land") // a mix of two tokens: below
+      .flatMap((l) =>
+        Object.entries(("paint" in l && l.paint) || {}).filter(([k]) => k.endsWith("-color")),
+      )
     expect(paints.length).toBeGreaterThan(5)
     for (const [, value] of paints) expect(Object.values(TOKENS)).toContain(value)
   })
 
-  it("puts Belgium on land colour and the neighbours a step back", () => {
+  // Geo-expansion ticket 18: the countries with published shops are land in front, the others a step back, on the world
+  // sheet (by ISO code) and on the Belgian neighbourhood's finer sheet (by Natural Earth's three letters).
+  it("puts the countries with published shops in front, on the world sheet and the finer one", () => {
+    const layers = atlasStyle(TOKENS, undefined, ["BE", "US"]).layers
+    for (const [id, property, codes] of [
+      ["world", "cc", ["BE", "US"]],
+      ["land", "iso", ["BEL"]],
+    ] as const) {
+      const layer = layers.find((l) => l.id === id)!
+      // Land, or 30% toward the water: mixed from the two tokens and opaque, so the two sheets meet without a seam.
+      expect("paint" in layer && layer.paint).toEqual({
+        "fill-color": [
+          "interpolate",
+          ["linear"],
+          ["case", ["in", ["get", property], ["literal", codes]], 1, 0.7],
+          0,
+          "water",
+          1,
+          "land",
+        ],
+      })
+    }
+    // None published: nothing is put forward as covered (ADR-0012 §2).
+    const none = atlasStyle(TOKENS).layers.find((l) => l.id === "world")!
+    expect(JSON.stringify("paint" in none && none.paint)).toContain('["literal",[]]')
+  })
+
+  it("keeps the neighbourhood's fine detail and its grid to the zooms it was drawn for", () => {
     const layers = atlasStyle(TOKENS).layers
-    const be = layers.find((l) => l.id === "land-be")!
-    const others = layers.find((l) => l.id === "land")!
-    expect("paint" in be && be.paint).toMatchObject({ "fill-color": "land" })
-    expect("paint" in others && others.paint).toMatchObject({ "fill-color": "land" })
-    expect(
-      ("paint" in others && (others.paint as Record<string, unknown>)["fill-opacity"]) as number,
-    ).toBeLessThan(1)
+    for (const id of ["urban", "rivers", "grat"])
+      expect(layers.find((l) => l.id === id)!.minzoom, id).toBe(DETAIL_ZOOM)
   })
 
   // Ticket 22: street tiles from configuration, over the sheet from STREET_ZOOM, with the OSM credit and self-hosted
@@ -87,11 +114,13 @@ describe("atlasStyle", () => {
       expect(style.layers.find((l) => l.id === id)!.maxzoom, id).toBeUndefined()
     const order = style.layers.map((l) => l.id)
     expect(order.indexOf("s-earth")).toBeGreaterThan(order.indexOf("roads"))
-    // The plate's grid and dotted borders stay on top of the street tiles.
-    expect(order.slice(-2)).toEqual(["grat", "borders"])
-    const colours = style.layers.flatMap((l) =>
-      Object.entries(("paint" in l && l.paint) || {}).filter(([k]) => k.endsWith("-color")),
-    )
+    // The plate's grids and dotted borders stay on top of the street tiles.
+    expect(order.slice(-4)).toEqual(["grat-world", "grat", "world-borders", "borders"])
+    const colours = style.layers
+      .filter((l) => l.id !== "world" && l.id !== "land")
+      .flatMap((l) =>
+        Object.entries(("paint" in l && l.paint) || {}).filter(([k]) => k.endsWith("-color")),
+      )
     for (const [, value] of colours) expect(Object.values(TOKENS)).toContain(value)
     // Labels: street names along the line, neighbourhoods and towns, in the site's glyphs only.
     const fonts = street.flatMap(

@@ -14,7 +14,7 @@ const REVIEWED = {
   "proxy.ts": "the atlas's own site URL",
   // In the browser, to the atlas's own routes only (relative URLs): no server egress, listed so a new one is seen.
   "components/activity/activity-beacon.tsx": "browser: /api/activity (sendBeacon)",
-  "components/discovery/atlas-map.tsx": "browser: /map/places.geojson",
+  "components/discovery/atlas-map.tsx": "browser: /map/places.geojson and world-labels.geojson",
   "components/discovery/filter-form.tsx": "browser: /api/shops",
   "components/discovery/search-form.tsx": "browser: /api/search/suggest",
   "components/media/media-upload-form.tsx": "browser: the form's own upload route",

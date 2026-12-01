@@ -4,6 +4,7 @@ import dynamic from "next/dynamic"
 import { useMemo } from "react"
 
 import { MapSlot } from "@/components/discovery/map-slot"
+import type { Country } from "@/lib/countries"
 import type { Box } from "@/lib/discovery/query"
 import type { MapShop } from "@/lib/map/shops"
 
@@ -25,7 +26,7 @@ function around(lng: number, lat: number, km2: number): Box {
   return [lng - dLng, lat - dLat, lng + dLng, lat + dLat]
 }
 
-export function ProfileMap({ shop }: { shop: MapShop }) {
+export function ProfileMap({ shop, published }: { shop: MapShop; published: Country[] }) {
   const shops = useMemo(() => [shop], [shop])
   // An exact pin: about 2 km across; a town: its whole area (at least 25 km²).
   const view = useMemo(
@@ -37,7 +38,7 @@ export function ProfileMap({ shop }: { shop: MapShop }) {
       {({ onState }) => (
         // Inert: nothing on it moves or opens (its status and the figure's caption say what it shows).
         <div inert className="size-full [&_.maplibregl-ctrl-group]:hidden">
-          <AtlasMap shops={shops} view={view} onState={onState} />
+          <AtlasMap shops={shops} published={published} view={view} onState={onState} />
         </div>
       )}
     </MapSlot>

@@ -517,8 +517,11 @@ body:has([data-slot="dialog-content"][data-state="open"])
   display: block;
   font-weight: 400;
 }
-/* Ticket 22: from street zoom the street tiles name places themselves (atlas-map.tsx sets both attributes). */
-[data-street-names] [data-sheet-label] {
+/* Ticket 22: from street zoom the street tiles name places themselves. Geo-expansion ticket 18: the world's names show
+   below the neighbourhood's scale only (atlas-map.tsx sets the attributes). */
+[data-street-names] [data-sheet-label],
+[data-world] [data-map-scale="detail"],
+[data-near] [data-map-scale="world"] {
   visibility: hidden;
 }
 

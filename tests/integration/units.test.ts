@@ -2,7 +2,7 @@ import { NextRequest } from "next/server"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
 import { GET as apiShops } from "../../app/api/shops/route"
-import { mileCountries, viewCountry } from "../../lib/countries"
+import { mileCountries, publishedCountries, viewCountry } from "../../lib/countries"
 import {
   anchorUnit,
   formatDistance,
@@ -171,6 +171,21 @@ describe("miles are a display of the same search (ADR-0012 §8)", () => {
     expect(await unit([-122.9, 45.4, -122.4, 45.7])).toBe("mi")
     expect(await unit([2, 49.5, 7, 51.4])).toBe("km") // centred on Belgium, France in view too
     expect(await unit([-30, 20, -29, 21])).toBe("km") // open sea
+  })
+})
+
+// Geo-expansion ticket 18: the map marks the countries with published shops (ADR-0012 §2), and no other.
+describe("the countries with published shops", () => {
+  it("holds a country with a published listing, not one with only places and a draft", async () => {
+    await db.asAdmin(
+      `insert into public.shops (slug, name, place_id, location_precision, listing_status, is_demo)
+       select 'unit-draft', 'Demo Unit Draft', id, 'hidden', 'draft', true from public.places
+       where slug = 'unit-toronto'`,
+    )
+    const countries = await publishedCountries(db.pools.public)
+    expect(countries).toContainEqual({ code: "US", name: "United States" })
+    expect(countries).toContainEqual({ code: "BE", name: "Belgium" })
+    expect(countries.map((c) => c.code)).not.toContain("CA")
   })
 })
 

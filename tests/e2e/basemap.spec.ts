@@ -56,6 +56,27 @@ test("Belgium's sheet loads no street tile", async ({ page }, info) => {
   )
 })
 
+// Geo-expansion ticket 18: the world sheet, too, draws alone below the street zoom, wide or at a city's scale.
+test("the world sheet loads no street tile: the world, Chicago, Buenos Aires", async ({
+  page,
+}, info) => {
+  once(info)
+  const tiles: string[] = []
+  page.on("request", (r) => {
+    if (isTile(r.url())) tiles.push(r.url())
+  })
+  for (const view of [
+    "-170,-56,40,72",
+    "-88.13,41.58,-87.13,42.18", // about 1 degree across: zoom 9 to 10
+    "-58.95,-34.95,-57.95,-34.35",
+  ]) {
+    await page.goto(`/explore?bbox=${view}`)
+    await ready(page)
+    await page.waitForLoadState("networkidle")
+    expect(tiles, view).toEqual([])
+  }
+})
+
 /** Ticket 104: the street-tile failures this page reports (its activity beacons for them, as their JSON bodies). */
 function tileBeacons(page: Page) {
   const sent: unknown[] = []

@@ -27,6 +27,8 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
+import { publishedCountries } from "@/lib/countries"
+import { publicDb } from "@/lib/db/pool"
 import { safeExternalUrl } from "@/lib/external-link"
 import { format, messages } from "@/lib/messages"
 import { demoShopName } from "@/lib/og/image"
@@ -107,7 +109,10 @@ function SignalIcon({ children }: { children: ReactNode }) {
 export default async function ShopProfilePage({ params }: PageProps<"/shops/[slug]">) {
   const shop = await getPublishedShop((await params).slug)
   if (!shop) notFound()
-  const media = await getProfileMedia(shop.id) // never cached: a takedown leaves the page at once
+  const [media, published] = await Promise.all([
+    getProfileMedia(shop.id), // never cached: a takedown leaves the page at once
+    publishedCountries(publicDb()), // the map's land in front (geo-expansion ticket 18)
+  ])
   const website = safeExternalUrl(shop.website)
   const phone = shop.publicPhone ? phoneDisplay(shop.publicPhone, shop.country) : null
   const claim = claimSignal(shop)
@@ -197,6 +202,7 @@ export default async function ShopProfilePage({ params }: PageProps<"/shops/[slu
             {/* The static plate: shown at once, kept if the live map never loads. */}
             <AtlasPlate />
             <ProfileMap
+              published={published}
               shop={{
                 id: shop.id,
                 slug: shop.slug,

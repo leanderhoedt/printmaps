@@ -123,6 +123,8 @@ export async function scopeSteps(
  * (FR-048), and a per-instance cache would keep it on the instances the change did not reach (ADR-0007, 2026-11-07).
  */
 export async function searchShops(search: Search): Promise<SearchResult> {
+  // A view too wide to search is never run without its box, which would list everything (geo-expansion ticket 18).
+  if (search.wide) return { shops: [], total: 0, from: 1, next: null, demo: false }
   const db = publicDb()
   type Listed = {
     id: string

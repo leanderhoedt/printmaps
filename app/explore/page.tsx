@@ -36,7 +36,7 @@ import {
   zoomToInclude,
 } from "@/lib/discovery/query"
 import { getFacetOptions } from "@/lib/discovery/facets"
-import { mileCountries, viewCountry } from "@/lib/countries"
+import { mileCountries, publishedCountries, viewCountry } from "@/lib/countries"
 import { exploreRobots, NOT_FOR_INDEX } from "@/lib/seo"
 import { publicDb } from "@/lib/db/pool"
 import { withPlaces, type Named } from "@/lib/gazetteer"
@@ -180,7 +180,17 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
   // Ticket 13: the filters as applied pills, each with a link that removes it; the rest of the search stays.
   const { place, q, match, within, sort, pageSize, bbox, near } = parsed.query
   // The text and the view stay (tickets 12, 20), and a near-me view stays one (ticket 27).
-  const unfiltered = { place, q, match, within, sort, pageSize, bbox, near }
+  const unfiltered = {
+    place,
+    q,
+    match,
+    within,
+    sort,
+    pageSize,
+    bbox,
+    wide: parsed.query.wide,
+    near,
+  }
   const pills = [
     ...FILTER_KEYS.flatMap((key) =>
       (parsed.query[key] ?? []).map((id) => ({
@@ -210,6 +220,8 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
       : []),
   ]
   const view = parsed.query.bbox
+  // Geo-expansion ticket 18: a view too wide to search lists nothing (searchShops asks nothing); a note stands for it.
+  const wide = parsed.query.wide
   // Ticket 12 (ADR-0012 §8): distances read in the anchor's unit, the searched place's country, else the country of the
   // view's centre, else km. Only the display and the selected radius change.
   const unit = anchorUnit(
@@ -218,33 +230,37 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
     view && !anchor && miles.size ? await viewCountry(publicDb(), view) : null,
   )
   const scopes = scopesFor(unit)
-  const [{ shops, total, from, next: nextPage, demo }, steps, leftOut] = await Promise.all([
-    searchShops(search),
-    anchor && !view ? scopeSteps(anchor.slug, search, unit) : null,
-    viewCityLevel(search),
-  ])
+  const [{ shops, total, from, next: nextPage, demo }, steps, leftOut, published] =
+    await Promise.all([
+      searchShops(search),
+      anchor && !view && !wide ? scopeSteps(anchor.slug, search, unit) : null,
+      viewCityLevel(search),
+      publishedCountries(publicDb()),
+    ])
   // Ticket 20: with results following the map, the view is the scope; an empty view says how many match without it.
-  const withoutView = { ...parsed.query, bbox: undefined, cursor: undefined }
+  const withoutView = { ...parsed.query, bbox: undefined, wide: undefined, cursor: undefined }
   const everyMatch =
     view && !shops.length
       ? (await searchShops({ ...searchFor(withoutView, facets), pageSize: 1 })).total
       : 0
-  const scope = anchor && !view ? (parsed.query.within ?? scopes[0]!) : null
+  const scope = anchor && !view && !wide ? (parsed.query.within ?? scopes[0]!) : null
   // Ticket 89 (D-045): a place search covers the place and nearby; the visitor widens it to the next step that adds
   // shops (a step that reaches no one more is skipped).
   const step = anchor && scope !== null && scope !== "all" ? scope : null
-  const count = view
-    ? (total === 1 ? m.inViewOne : m.inViewMany).replace("{n}", String(total))
-    : step !== null
-      ? (total === 1 ? m.scopeCountOne : m.scopeCountMany)
-          .replace("{n}", String(total))
-          .replace("{distance}", `${step} ${unit}`)
-          .replace("{place}", anchor!.name_en)
-      : q
-        ? (total === 1 ? m.textCountOne : m.textCountMany)
+  const count = wide
+    ? m.wideView
+    : view
+      ? (total === 1 ? m.inViewOne : m.inViewMany).replace("{n}", String(total))
+      : step !== null
+        ? (total === 1 ? m.scopeCountOne : m.scopeCountMany)
             .replace("{n}", String(total))
-            .replace("{q}", q)
-        : (total === 1 ? m.countOne : m.countMany).replace("{n}", String(total))
+            .replace("{distance}", `${step} ${unit}`)
+            .replace("{place}", anchor!.name_en)
+        : q
+          ? (total === 1 ? m.textCountOne : m.textCountMany)
+              .replace("{n}", String(total))
+              .replace("{q}", q)
+          : (total === 1 ? m.countOne : m.countMany).replace("{n}", String(total))
   const everywhere = steps?.find((s) => s.scope === "all")?.total ?? total
   const markers = mapShops(shops, from)
   const next =
@@ -398,7 +414,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
         scope="explore"
         context={[place, q, parsed.placeInput].filter(Boolean).join(" ")}
         events={[
-          ...(place || q || parsed.placeInput
+          ...((place || q || parsed.placeInput) && !wide
             ? [["search_performed", total ? "results" : "none"] as const]
             : []),
           ...FILTER_KEYS.filter((key) => parsed.query[key]?.length).map(
@@ -448,7 +464,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
             query={parsed.query}
             keep={[...new URLSearchParams(serializeQuery(unfiltered))]}
             applied={pills.length}
-            total={total}
+            total={wide ? null : total}
           />
           {pills.length ? (
             <div data-filters-pills className="grid gap-2 max-md:basis-full">
@@ -510,7 +526,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
         <h2 id="results" className="sr-only">
           {m.resultsLabel}
         </h2>
-        {shops.length || view ? (
+        {shops.length || view || wide ? (
           // Ticket 11: list and map side by side from lg (list about 40%), the map sticky; on md the map sits between the
           // count and the cards. Ticket 28: on phones the map fills the first screen under the results sheet. The map
           // follows the list in focus order.
@@ -548,27 +564,39 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                         {note.after}
                       </p>
                     ))}
-                    {/* Landscape phones (ticket 34): the panel's head is the count; these follow the cards. */}
-                    <div className="land:hidden">{widenAndSort("sort")}</div>
-                    {/* Phones put these after the cards, so the sheet shows the first card (COMPONENT-STATES §3a). The
-                    note stays in the header elsewhere (COPY §5: never by payment, beside the results). */}
-                    <div className="mt-2 max-md:hidden land:hidden">
-                      <p className="max-w-reading t-caption">
-                        {sortNote}{" "}
-                        <Link
-                          href="/methodology#ranking"
-                          className={cn("text-link", underlineLink)}
-                        >
-                          {m.howSorting}
-                        </Link>
-                      </p>
-                      <NotOnMap />
-                    </div>
+                    {/* Landscape phones (ticket 34): the panel's head is the count; these follow the cards. A view too
+                    wide to search lists nothing to sort (geo-expansion ticket 18). */}
+                    {wide ? null : (
+                      <>
+                        <div className="land:hidden">{widenAndSort("sort")}</div>
+                        {/* Phones put these after the cards, so the sheet shows the first card (COMPONENT-STATES §3a).
+                        The note stays in the header elsewhere (COPY §5: never by payment, beside the results). */}
+                        <div className="mt-2 max-md:hidden land:hidden">
+                          <p className="max-w-reading t-caption">
+                            {sortNote}{" "}
+                            <Link
+                              href="/methodology#ranking"
+                              className={cn("text-link", underlineLink)}
+                            >
+                              {m.howSorting}
+                            </Link>
+                          </p>
+                          <NotOnMap />
+                        </div>
+                      </>
+                    )}
                   </>
                 }
                 list={
                   <div className="grid content-start gap-6">
-                    {view && !shops.length ? (
+                    {wide ? (
+                      <EmptyPanel seed="explore-wide" title={m.wideViewTitle}>
+                        <p>{m.wideViewBody}</p>
+                        <Button asChild variant="secondary">
+                          <Link href={exploreHref(withoutView)}>{m.wideViewLeave}</Link>
+                        </Button>
+                      </EmptyPanel>
+                    ) : view && !shops.length ? (
                       // An empty view keeps the map and the notes above. When nothing matches anywhere either, and the view
                       // leaves no city-level shop out, it is the zero-results state (COPY §5 "Empty view" is for shops that
                       // match outside the view).
@@ -603,23 +631,27 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                     ) : null}
                     <ShownCards className="grid content-start gap-4 md:grid-cols-2 lg:grid-cols-1 land:grid-cols-1 land:gap-2" />
                     <MorePages />
-                    <div className="hidden land:block">{widenAndSort("sort-landscape")}</div>
-                    <div className="md:hidden land:block">
-                      <p className="max-w-reading t-caption">
-                        {sortNote}{" "}
-                        <Link
-                          href="/methodology#ranking"
-                          className={cn("text-link", underlineLink)}
-                        >
-                          {m.howSorting}
-                        </Link>
-                      </p>
-                      <NotOnMap />
-                    </div>
+                    {wide ? null : (
+                      <>
+                        <div className="hidden land:block">{widenAndSort("sort-landscape")}</div>
+                        <div className="md:hidden land:block">
+                          <p className="max-w-reading t-caption">
+                            {sortNote}{" "}
+                            <Link
+                              href="/methodology#ranking"
+                              className={cn("text-link", underlineLink)}
+                            >
+                              {m.howSorting}
+                            </Link>
+                          </p>
+                          <NotOnMap />
+                        </div>
+                      </>
+                    )}
                   </div>
                 }
                 map={
-                  markers.length || view ? (
+                  markers.length || view || wide ? (
                     <div
                       role="region"
                       aria-label={m.map.label}
@@ -637,12 +669,14 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
                         key={exploreHref({
                           ...parsed.query,
                           bbox: undefined,
+                          wide: undefined,
                           cursor: undefined,
                           sort: undefined,
                           pageSize: undefined,
                           view: undefined,
                         })}
                         query={parsed.query}
+                        published={published}
                       />
                     </div>
                   ) : null

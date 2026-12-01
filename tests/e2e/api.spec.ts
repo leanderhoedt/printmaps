@@ -46,6 +46,8 @@ test("answers 400 for every limit and malformed value, naming the parameter and 
     ["toString=1", "toString"],
     ["place=Nowhere", "place"],
     ["bbox=0,40,10,50", "bbox"], // 10° × 10°
+    ["bbox=-180,-85,180,85", "bbox"], // the whole world sheet (geo-expansion ticket 18): never searched
+    ["bbox=170,-20,-170,-10", "bbox"], // across the antimeridian
     ["bbox=3.65,51,3.8", "bbox"],
     ["bbox=a,b,c,d", "bbox"],
     ["bbox=3.65,91,3.8,92", "bbox"], // no latitude past 90

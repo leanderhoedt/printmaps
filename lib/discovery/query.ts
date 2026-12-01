@@ -92,12 +92,22 @@ export type Cursor = {
 
 /** A longitude/latitude box: west, south, east, north (SRID 4326 order). */
 export type Box = [west: number, south: number, east: number, north: number]
-/** The widest box a search takes: about Benelux (docs/03, /api/shops). */
+/** The widest box a search takes: about Benelux (docs/03, /api/shops). A wider view gets a note, never a search. */
 export const MAX_BOX_DEG2 = 25
 const DEGREES = /^-?\d{1,3}(\.\d{1,12})?$/ // plain decimal degrees: no exponent, hex or padding
 
+/** Whether a view is wider than a search takes (geo-expansion ticket 18). */
+export const isWide = ([west, south, east, north]: Box) =>
+  (east - west) * (north - south) > MAX_BOX_DEG2
+
 /** Reads "west,south,east,north"; null for anything malformed, out of range, inverted or wider than MAX_BOX_DEG2. */
 export function readBox(text: string): Box | null {
+  const box = readCorners(text)
+  return box && !isWide(box) ? box : null
+}
+
+/** The same, of any size. */
+function readCorners(text: string): Box | null {
   const parts = text.split(",")
   const [west, south, east, north] = parts.map(Number) as Box
   const valid =
@@ -108,10 +118,16 @@ export function readBox(text: string): Box | null {
     south >= -90 &&
     north <= 90 &&
     west < east &&
-    south < north &&
-    (east - west) * (north - south) <= MAX_BOX_DEG2
+    south < north
   return valid ? [west, south, east, north] : null
 }
+
+/**
+ * A live map's view as the link holds it. The flat sheet ends at the antimeridian and the poles (the world does not
+ * wrap, atlas-map.tsx), so what lies past them is cut off and a view never inverts.
+ */
+export const mapView = ([west, south, east, north]: Box): Box =>
+  outwardBox([Math.max(west, -180), Math.max(south, -90), Math.min(east, 180), Math.min(north, 90)])
 
 /** A view's width in km, along its middle latitude (ticket 27: the near-me scope as people read it). */
 export const boxWidthKm = ([west, south, east, north]: Box) =>
@@ -206,6 +222,8 @@ export type Search = {
   pageSize: number
   cursor?: Cursor
   bbox?: Box
+  /** The view is wider than a search takes (geo-expansion ticket 18): nothing is listed, nothing asked. */
+  wide?: true
   /** Term ids per facet, groups expanded; absent: not filtered. */
   terms?: Partial<Record<Facet, string[]>>
   regions?: string[] // regions as `<country>:<name>` ("BE:Flemish Region"), as listing_matches compares them
@@ -229,6 +247,8 @@ export type DiscoveryQuery = {
   inHouse?: true
   trade?: true // ticket 62: only shops that report serving the trade
   bbox?: Box // the map's view when results follow it (ticket 20)
+  /** A view wider than a search takes (geo-expansion ticket 18): the map keeps it, a note stands for the results. */
+  wide?: Box
   near?: true // ticket 27: the view is around the visitor's rounded position (only with a view; no coordinates)
   view?: View // phones: the Map | List switch (ticket 28); absent: the view on show before a client navigation, else map
   select?: string // the shop selected on the map (ticket 18, FR-008): a listing id
@@ -512,12 +532,15 @@ export function parseQuery(
     if (chosen.length) parsed.query[key] = chosen
   }
   if (params.bbox !== undefined) {
-    const box = typeof params.bbox === "string" ? readBox(params.bbox) : null
+    const box = typeof params.bbox === "string" ? readCorners(params.bbox) : null
     const rounded = box && roundBox(box)
     // A box that rounding closes up (narrower than about 100 m) is no view.
     if (rounded && rounded[0] < rounded[2] && rounded[1] < rounded[3]) {
-      parsed.query.bbox = rounded
-      places.view?.(rounded) // its centre's country is the search's (ticket 03)
+      if (isWide(box)) parsed.query.wide = rounded
+      else {
+        parsed.query.bbox = rounded
+        places.view?.(rounded) // its centre's country is the search's (ticket 03)
+      }
     } else parsed.dropped = true
   }
   if (params.inHouse !== undefined) {
@@ -552,7 +575,8 @@ export function serializeQuery(query: DiscoveryQuery): string {
   for (const key of FILTER_KEYS) for (const value of query[key] ?? []) params.append(key, value)
   if (query.inHouse) params.set("inHouse", "1")
   if (query.trade) params.set("trade", "1")
-  if (query.bbox) params.set("bbox", roundBox(query.bbox).join(","))
+  const view = query.bbox ?? query.wide
+  if (view) params.set("bbox", roundBox(view).join(","))
   if (query.bbox && query.near) params.set("near", "1")
   if (query.sort) params.set("sort", query.sort)
   if (query.pageSize && query.pageSize !== PAGE_SIZE) params.set("pageSize", String(query.pageSize))
@@ -632,6 +656,7 @@ export function searchFor(query: DiscoveryQuery, facets: FacetOptions = NO_FACET
     pageSize: query.pageSize ?? PAGE_SIZE,
     cursor: query.cursor,
     bbox: query.bbox,
+    ...(query.wide && { wide: true }),
     terms,
     regions: regions.length ? regions : undefined,
     inHouse: query.inHouse ?? false,

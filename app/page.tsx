@@ -14,6 +14,8 @@ import { ResultsShell } from "@/components/discovery/results-shell"
 import { ShopCard } from "@/components/discovery/shop-card"
 import { SearchForm } from "@/components/discovery/search-form"
 import { Button } from "@/components/ui/button"
+import { publishedCountries } from "@/lib/countries"
+import { publicDb } from "@/lib/db/pool"
 import { getFacetOptions } from "@/lib/discovery/facets"
 import { searchFor } from "@/lib/discovery/query"
 import { searchShops } from "@/lib/discovery/search"
@@ -151,7 +153,11 @@ function ShellCards({ shops, from, total }: Pick<FirstPage, "shops" | "from" | "
 
 export default async function Home() {
   // Before anything is sent, as AtlasFacts below: without JavaScript a streamed part never appears (FR-045).
-  const [page, facets] = await Promise.all([firstPage(), getFacetOptions()])
+  const [page, facets, published] = await Promise.all([
+    firstPage(),
+    getFacetOptions(),
+    publishedCountries(publicDb()),
+  ])
   const [before, after] = around(l.attribution, "maker")
   // One column (the hero, the map, then where to start), as the D-025 phone design orders them; two from lg, the map
   // beside both halves of the hero.
@@ -235,7 +241,11 @@ export default async function Home() {
             >
               {/* The static plate: shown at once, kept if the live map never loads. */}
               <AtlasPlate />
-              <LandingMap shops={mapShops(page.shops, page.from)} demo={page.demo} />
+              <LandingMap
+                shops={mapShops(page.shops, page.from)}
+                published={published}
+                demo={page.demo}
+              />
             </PlateFrame>
           }
         />

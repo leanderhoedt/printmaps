@@ -6,7 +6,8 @@ import { useCallback, useState } from "react"
 
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
-import { exploreHref, type Box, type DiscoveryQuery } from "@/lib/discovery/query"
+import type { Country } from "@/lib/countries"
+import { exploreHref, isWide, type Box, type DiscoveryQuery } from "@/lib/discovery/query"
 import { checkboxLabel } from "@/lib/field-control"
 import { MAP_FIRST } from "@/lib/map/shell"
 import { MapSlot } from "@/components/discovery/map-slot"
@@ -23,26 +24,29 @@ const messages = { explore: exploreMessages }
 // and the list keeps working (COMPONENT-STATES §3 "Map loading", "Map unavailable"). Ticket 20: when the visitor
 // moves the map and "Update results when the map moves" is on (always on phones, where the list follows the view),
 // the view goes into the link as a new history entry, so the results follow and Back returns to the view before. A
-// view wider than a search takes (MAX_BOX_DEG2) leaves the box out of the link: the search runs without it.
+// view wider than a search takes (MAX_BOX_DEG2) goes in the link too, so the map keeps it, and the page says it is too
+// wide to list instead of searching (geo-expansion ticket 18).
 const m = messages.explore
 const t = m.map
 
 const AtlasMap = dynamic(() => import("./atlas-map").then((mod) => mod.AtlasMap), { ssr: false })
 
-export function ExploreMap({ query }: { query: DiscoveryQuery }) {
+export function ExploreMap({ query, published }: { query: DiscoveryQuery; published: Country[] }) {
   // Ticket 91: the markers of every shown card, the pages kept by Show more included.
   const shops = useShownMarkers()
   const router = useRouter()
   const [follow, setFollow] = useState(true)
   const onMove = useCallback(
-    (next: Box | null) => {
+    (next: Box) => {
       if (!follow && !window.matchMedia(MAP_FIRST).matches) return false
+      const wide = isWide(next)
       // A view the visitor moved to is no longer around their position (ticket 27).
       const href = exploreHref({
         ...query,
         cursor: undefined,
         near: undefined,
-        bbox: next ?? undefined,
+        bbox: wide ? undefined : next,
+        wide: wide ? next : undefined,
       })
       if (href === exploreHref({ ...query, cursor: undefined })) return false
       router.push(href, { scroll: false })
@@ -56,7 +60,8 @@ export function ExploreMap({ query }: { query: DiscoveryQuery }) {
         <>
           <AtlasMap
             shops={shops}
-            view={query.bbox}
+            published={published}
+            view={query.bbox ?? query.wide}
             onState={onState}
             onMove={onMove}
             // Ticket 27: results around the visitor (a rounded view; the searched place gives way to it).
@@ -69,6 +74,7 @@ export function ExploreMap({ query }: { query: DiscoveryQuery }) {
                   select: undefined, // the selected shop may be outside the new view
                   cursor: undefined,
                   bbox: box,
+                  wide: undefined,
                   near: true,
                 }),
                 { scroll: false },

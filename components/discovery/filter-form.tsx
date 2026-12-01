@@ -54,6 +54,7 @@ const SHEET_FORM = "filter-sheet"
  * (40 mi is more than its largest radius), so the button then shows no count.
  */
 function countQuery(form: HTMLFormElement, query: DiscoveryQuery) {
+  if (query.wide) return null // too wide a view to count (geo-expansion ticket 18)
   const api = new URLSearchParams({ pageSize: "1" })
   const keys: readonly string[] = FILTER_KEYS
   if (query.place && !query.bbox) {
@@ -87,7 +88,7 @@ function PhoneFilters({
   query: DiscoveryQuery
   keep: [string, string][]
   applied: number
-  total: number
+  total: number | null
 }) {
   const [open, setOpen] = useState(false)
   const [count, setCount] = useState<number | null>(total)
@@ -225,8 +226,8 @@ export function FilterForm({
   keep: [string, string][]
   /** How many filter values apply now. */
   applied: number
-  /** What the current filters list, for the phone sheet's first count. */
-  total: number
+  /** What the current filters list, for the phone sheet's first count; null when nothing was searched. */
+  total: number | null
 }) {
   const hydrated = useHydrated() // the fallback where the `scripting` media feature is unknown
   return (

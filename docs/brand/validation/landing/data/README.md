@@ -30,7 +30,7 @@ python3 -I docs/brand/validation/landing/data/build-geo.py <dir-with-the-NE-geoj
 
 The script clips every layer to a box and simplifies it with Douglas–Peucker (a closed-ring variant for polygons). It rounds coordinates to 4 decimals (about 11 m).
 
-- **Data box:** `DATA_BBOX` −2.5, 47.2 → 10.5, 54.8. This equals the live map’s `maxBounds`.
+- **Data box:** `DATA_BBOX` −2.5, 47.2 → 10.5, 54.8 (the live map pans beyond it, over the world sheet below).
 - **Near box:** `NEAR_BBOX` 1.6, 49.2 → 7.1, 52.2. The detail layers are clipped to it.
 
 | Output | From | Filter, tolerance | Features | Size |
@@ -42,6 +42,32 @@ The script clips every layer to a box and simplifies it with Douglas–Peucker (
 | `roads.geojson` | roads | Europe, Major/Secondary Highway · NEAR_BBOX · 0.0015° | 198 | 50 KB |
 | `rail.geojson` | railroads | Europe, scalerank ≤ 10 · NEAR_BBOX · 0.0015° | 368 | 86 KB |
 | `places.geojson` | populated places (simple) | 19 curated places with English labels, a rank (1–3) and a label side | 19 | 3 KB |
+
+## The world sheet (geo-expansion ticket 18, 2026-12-01)
+
+The layers under the neighbourhood's, for every country in scope. Built straight into `public/map/` (no copy here):
+
+```sh
+python3 -I docs/brand/validation/landing/data/build-geo.py --world <110m|50m> <dir-with-the-NE-geojson> public/map
+```
+
+- **Source:** Natural Earth v5.1.2, public domain, from `nvkelso/natural-earth-vector` at commit `f1890d9f152c896d250a77557a5751a93d494776` (the commit `scripts/gazetteer/sources.json` pins): `admin_0_countries_lakes` (lakes cut out, so they show as water) and `admin_0_boundary_lines_land`.
+- **Processing:** `BEL NLD LUX FRA DEU GBR` and every border line are cut out of `DATA_BBOX`, where the finer layers draw them (the land, not the lines, reaches 0.05° back in under the finer layer; both are painted the same opaque colour, so no seam shows). Coordinates are rounded to 2 decimals (about 1 km; 4 where that would collapse a small country); at 50m also simplified at 0.02°. Each country carries `cc`, its ISO 3166-1 alpha-2 code, and gets one label point (Natural Earth's `LABEL_X`/`LABEL_Y`).
+- **Committed: the 1:110m build** (downloaded 2026-12-01 into an empty scratch folder, run with `python3 -I`):
+
+| Input file | Bytes | git blob SHA-1 |
+|---|---:|---|
+| `ne_110m_admin_0_countries_lakes.geojson` | 841,474 | `abefef91898abaccdf7ef5841b94ca65734e79d8` |
+| `ne_110m_admin_0_boundary_lines_land.geojson` | 340,010 | `7242ec1f6c8b9bbe46cd4982877d7af8afa2c1e0` |
+
+| Output | Features | Size | gzip -9 |
+|---|---:|---:|---:|
+| `world.geojson` | 174 | 170,703 B | 52,005 B |
+| `world-borders.geojson` | 1 | 42,361 B | 15,189 B |
+| `world-labels.geojson` | 175 | 17,550 B | 2,003 B |
+
+- **1:110m omits most small states and islands** (Andorra, Malta, most of the Caribbean among them). The 1:50m build has them: the manual workflow `.github/workflows/world-sheet.yml` downloads the pinned 50m files on GitHub's network, builds, prints the sizes and uploads the three files to replace these. Not yet run.
+- **Known limits:** territories Natural Earth draws inside their sovereign (GF, GP, MQ, BQ among them) are marked only with it. Where the cut crosses a bay, the rectangle clipper leaves a zero-width edge that can show as a 1 px line (off east Scotland).
 
 ## Generated here (not Natural Earth)
 

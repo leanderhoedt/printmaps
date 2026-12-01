@@ -6,8 +6,9 @@ import type {
 } from "maplibre-gl"
 
 // The Printed Atlas base map (tickets 11 and 22): the style of the approved validation design
-// (docs/brand/validation/landing/atlas-map.js) over Natural Earth 1:10m layers, public domain, built by
-// docs/brand/validation/landing/data/build-geo.py and served from /map; country and city names are HTML labels. With
+// (docs/brand/validation/landing/atlas-map.js) over Natural Earth layers, public domain, built by
+// docs/brand/validation/landing/data/build-geo.py and served from /map: a lightweight world sheet (geo-expansion ticket
+// 18) and, over Belgium's neighbourhood, finer 1:10m layers. Country, ocean and city names are HTML labels. With
 // street tiles configured (ticket 22, docs/operations/MAP-TILES.md), from STREET_ZOOM the Protomaps basemap schema (v4,
 // OpenStreetMap, ODbL) draws over it streets, water, parks, buildings and restrained street and neighbourhood names, with
 // self-hosted Noto Sans glyphs and no sprite; the sheet stays underneath, for a tile outage. Every colour is a map token
@@ -270,6 +271,8 @@ function streetLayers(t: MapTokens, locale?: string): LayerSpecification[] {
 }
 
 export const MAP_SOURCES = {
+  world: "/map/world.geojson",
+  "world-borders": "/map/world-borders.geojson",
   countries: "/map/countries.geojson",
   borders: "/map/borders.geojson",
   rivers: "/map/rivers.geojson",
@@ -278,22 +281,53 @@ export const MAP_SOURCES = {
   rail: "/map/rail.geojson",
 } as const
 
-/** Belgium, framed as the validation design frames it (data/view.json), and how far the map may pan. */
+/** Belgium, framed as the validation design frames it (data/view.json). The map itself pans to the world's edges. */
 export const MAP_VIEW: [[number, number], [number, number]] = [
   [2.45, 49.45],
   [6.5, 51.56],
 ]
-export const MAP_BOUNDS: [[number, number], [number, number]] = [
+/**
+ * The Belgian neighbourhood: a first framing within it is held inside these (and to DETAIL_ZOOM or closer), then the map
+ * is freed. On many screens this limit is what places Belgium in its approved framing (the landing at 1280 wide would
+ * otherwise open below DETAIL_ZOOM).
+ */
+export const HOME_BOUNDS: [[number, number], [number, number]] = [
   [-2.5, 47.2],
   [10.5, 54.8],
 ]
+/**
+ * From this zoom the Belgian neighbourhood's detail, names and fine grid, drawn for that scale; below it the world's:
+ * ocean and country names and a 15° grid.
+ */
+export const DETAIL_ZOOM = 5
 
-const BELGIUM: FilterSpecification = ["==", ["get", "iso"], "BEL"]
+/** The countries the finer countries.geojson draws, by their Natural Earth three letters (build-geo.py COUNTRIES). */
+const DETAIL_ISO: Record<string, string> = {
+  BE: "BEL",
+  DE: "DEU",
+  FR: "FRA",
+  GB: "GBR",
+  LU: "LUX",
+  NL: "NLD",
+}
+/**
+ * The countries with published shops are land in front, the others a step back, 30% toward the water (ADR-0012 §2): an
+ * opaque mix of the two tokens, so the finer sheet over the world's shows no seam.
+ */
+const landFill = (t: MapTokens, property: string, codes: string[]): ExpressionSpecification => [
+  "interpolate",
+  ["linear"],
+  ["case", ["in", ["get", property], ["literal", codes]], 1, 0.7],
+  0,
+  t.water,
+  1,
+  t.land,
+]
 const round = { "line-join": "round", "line-cap": "round" } as const
 
-/** A graticule every `step` degrees across the panning bounds: the plate's grid. */
+/** A graticule every `step` degrees across the world's flat sheet: the plate's grid. */
 function graticule(step: number) {
-  const [[w, s], [e, n]] = MAP_BOUNDS
+  const [w, s, e, n] = [-180, -85, 180, 85]
   const lines: {
     type: "Feature"
     properties: object
@@ -326,42 +360,63 @@ function graticule(step: number) {
   return { type: "geojson" as const, data: { type: "FeatureCollection" as const, features: lines } }
 }
 
-export function atlasStyle(t: MapTokens, streets?: Streets): StyleSpecification {
+/** `covered`: the ISO codes of the countries with published shops. */
+export function atlasStyle(
+  t: MapTokens,
+  streets?: Streets,
+  covered: string[] = [],
+): StyleSpecification {
+  const borderPaint = { "line-color": t.boundary, "line-width": 1.2, "line-dasharray": [1, 2] }
+  const gridPaint = { "line-color": t.ink, "line-width": 0.8 }
   const layers: LayerSpecification[] = [
     { id: "sea", type: "background", paint: { "background-color": t.water } },
+    {
+      id: "world",
+      type: "fill",
+      source: "world",
+      paint: { "fill-color": landFill(t, "cc", covered) },
+    },
     {
       id: "land",
       type: "fill",
       source: "countries",
-      filter: ["!", BELGIUM] as FilterSpecification,
-      paint: { "fill-color": t.land, "fill-opacity": 0.7 },
-    },
-    {
-      id: "land-be",
-      type: "fill",
-      source: "countries",
-      filter: BELGIUM,
-      paint: { "fill-color": t.land },
+      paint: {
+        "fill-color": landFill(
+          t,
+          "iso",
+          covered.flatMap((code) => DETAIL_ISO[code] ?? []),
+        ),
+      },
     },
     {
       id: "urban",
       type: "fill",
       source: "urban",
+      minzoom: DETAIL_ZOOM,
       paint: {
         "fill-color": t.ink,
         "fill-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0.04, 10, 0.07, 12, 0.03],
       },
     },
+    // The world's grid hides once the fine one, whose lines include its own, takes over.
+    {
+      id: "grat-world",
+      type: "line",
+      source: "grat-world",
+      paint: { ...gridPaint, "line-opacity": ["step", ["zoom"], 0.08, DETAIL_ZOOM, 0] },
+    },
     {
       id: "grat",
       type: "line",
       source: "grat",
-      paint: { "line-color": t.ink, "line-opacity": 0.08, "line-width": 0.8 },
+      minzoom: DETAIL_ZOOM,
+      paint: { ...gridPaint, "line-opacity": 0.08 },
     },
     {
       id: "rivers",
       type: "line",
       source: "rivers",
+      minzoom: DETAIL_ZOOM,
       layout: round,
       paint: {
         "line-color": t.water,
@@ -387,41 +442,56 @@ export function atlasStyle(t: MapTokens, streets?: Streets): StyleSpecification 
       },
     },
     {
-      id: "borders",
+      id: "world-borders",
       type: "line",
-      source: "borders",
+      source: "world-borders",
       layout: round,
-      paint: { "line-color": t.boundary, "line-width": 1.2, "line-dasharray": [1, 2] },
+      paint: borderPaint,
     },
+    { id: "borders", type: "line", source: "borders", layout: round, paint: borderPaint },
   ]
+  const onTop = (l: LayerSpecification) =>
+    ["grat-world", "grat", "world-borders", "borders"].includes(l.id)
   return {
     version: 8,
     sources: {
       ...Object.fromEntries(
         Object.entries(MAP_SOURCES).map(([id, url]) => [id, { type: "geojson", data: url }]),
       ),
+      "grat-world": graticule(15),
       grat: graticule(0.5),
       ...(streets && {
         [STREET_SOURCE]: { type: "vector", url: streets.tiles, attribution: STREET_ATTRIBUTION },
       }),
     } as StyleSpecification["sources"],
-    // The street layers go under the plate's grid and dotted borders, which stay on top at every zoom.
+    // The street layers go under the plate's grids and dotted borders, which stay on top at every zoom.
     layers: streets
       ? [
-          ...layers.filter((l) => l.id !== "grat" && l.id !== "borders"),
+          ...layers.filter((l) => !onTop(l)),
           ...streetLayers(t, streets.locale),
-          ...layers.filter((l) => l.id === "grat" || l.id === "borders"),
+          ...layers.filter(onTop),
         ]
       : layers,
     ...(streets && { glyphs: streets.glyphs }),
   }
 }
 
-/** Where the country and sea names go (the validation design's data/view.json); their text is in messages. */
+/**
+ * The Belgian neighbourhood's names, from DETAIL_ZOOM (the validation design's data/view.json); their text is in
+ * messages. `country`: the one a name stands for, so its world name is only written below that zoom.
+ */
 export const MAP_LABELS = [
-  { key: "belgium", at: [5.12, 50.1] },
-  { key: "netherlands", at: [5.22, 51.74] },
-  { key: "france", at: [3.35, 49.82] },
-  { key: "germany", at: [6.9, 50.42] },
+  { key: "belgium", country: "BE", at: [5.12, 50.1] },
+  { key: "netherlands", country: "NL", at: [5.22, 51.74] },
+  { key: "france", country: "FR", at: [3.35, 49.82] },
+  { key: "germany", country: "DE", at: [6.9, 50.42] },
   { key: "northSea", at: [2.62, 51.47] },
+] as const satisfies readonly { key: string; country?: string; at: [number, number] }[]
+
+/** Where the oceans' names are written, below DETAIL_ZOOM; their text is in messages. */
+export const OCEAN_LABELS = [
+  { key: "atlantic", at: [-38, 33] },
+  { key: "pacific", at: [-135, 5] },
+  { key: "indian", at: [78, -25] },
+  { key: "arctic", at: [-20, 78] },
 ] as const satisfies readonly { key: string; at: [number, number] }[]

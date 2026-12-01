@@ -95,26 +95,35 @@ test("Back and Forward restore a view with its filters and its order", async ({ 
   await expect.poll(() => cardNames(page)).toEqual(byName)
 })
 
-test("zoomed out past the widest view a search takes, the view leaves the link and the map stays put", async ({
+test("zoomed out past the widest view a search takes, the page says so instead of listing and the map stays put", async ({
   page,
 }, info) => {
   once(info)
   await page.goto(`/explore?place=ghent&bbox=${square(3.725, 51.054, 30)}`)
   await ready(page)
-  // Each zoom out puts a wider view in the link, until the view is wider than a search takes.
+  // Each zoom out puts a wider view in the link, until the view is wider than a search takes (25 square degrees).
   const zoomOut = mapButton(page, "Zoom out")
-  for (let i = 0; i < 10 && page.url().includes("bbox=") && (await zoomOut.isEnabled()); i++) {
+  const area = () => {
+    const [w, s, e, n] = new URL(page.url()).searchParams.get("bbox")!.split(",").map(Number)
+    return (e! - w!) * (n! - s!)
+  }
+  for (let i = 0; i < 10 && area() <= 25; i++) {
     const before = page.url()
     await zoomOut.click()
     await expect.poll(() => page.url()).not.toBe(before)
   }
-  await expect(page).not.toHaveURL(/bbox=/)
-  await expect(countLine(page)).toHaveText(/within 15 km of Ghent/)
-  await expect(page.getByRole("main")).not.toContainText("weren't recognised")
-  // Still zoomed out: the new results did not pull the map back to Ghent.
+  expect(area()).toBeGreaterThan(25)
+  const main = page.getByRole("main")
+  await expect(main).toContainText("This view is too wide to list shops")
+  await expect.poll(() => cardNames(page)).toEqual([])
+  await expect(main).not.toContainText("weren't recognised")
+  // Still zoomed out: the answer did not pull the map back to Ghent.
   const scale = (await page.locator(".maplibregl-ctrl-scale").textContent())!
   expect(scale).toMatch(/^\d+\s+km$/) // MapLibre writes a no-break space
   expect(parseInt(scale)).toBeGreaterThanOrEqual(20)
+  // Zoomed back in, the view lists again.
+  await mapButton(page, "Zoom in").click()
+  await expect(countLine(page)).toHaveText(/match(es)? in this view/)
 })
 
 test("the toggle works from the keyboard; off, the zoom buttons leave the link alone; on, they move it", async ({
