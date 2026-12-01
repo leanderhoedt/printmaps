@@ -66,7 +66,7 @@ python3 -I docs/brand/validation/landing/data/build-geo.py --world <110m|50m> <d
 | `world-borders.geojson` | 1 | 42,361 B | 15,189 B |
 | `world-labels.geojson` | 175 | 17,550 B | 2,003 B |
 
-- **1:110m omits most small states and islands** (Andorra, Malta, most of the Caribbean among them). The 1:50m build has them: the manual workflow `.github/workflows/world-sheet.yml` downloads the pinned 50m files on GitHub's network, builds, prints the sizes and uploads the three files to replace these. Not yet run.
+- **1:110m omits most small states and islands** (Andorra, Malta, most of the Caribbean among them). The 1:50m build has them: the manual workflow `.github/workflows/world-sheet.yml` downloads the pinned 50m files on GitHub's network, builds, prints the sizes and uploads the three files to replace these. Run 46612283432 (2026-12-01) built the 1:50m sheet now committed: world 799,728 bytes (248,051 gzipped), borders 120,007 (40,688), labels 23,796 (2,627).
 - **Known limits:** territories Natural Earth draws inside their sovereign (GF, GP, MQ, BQ among them) are marked only with it. Where the cut crosses a bay, the rectangle clipper leaves a zero-width edge that can show as a 1 px line (off east Scotland).
 
 ## Generated here (not Natural Earth)

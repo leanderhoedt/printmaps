@@ -38,7 +38,8 @@ const at = (point: Position) =>
 
 describe("the world sheet", () => {
   it.each([
-    ["Honolulu", [-157.86, 21.31], "US"],
+    // Inland of the waterfront: the 1:50m coast is generalised by 0.02 degrees (build-geo.py), about 2 km.
+    ["Honolulu", [-157.85, 21.34], "US"],
     ["Anchorage", [-149.9, 61.22], "US"],
     ["Chicago", [-87.63, 41.88], "US"],
     ["Ushuaia", [-68.3, -54.8], "AR"],
