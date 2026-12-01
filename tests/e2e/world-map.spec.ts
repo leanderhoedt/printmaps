@@ -75,6 +75,37 @@ test("a view too wide to search says so, lists nothing and searches nothing", as
   await expect(main).toContainText(/within 15 km of Ghent/)
 })
 
+test("a linked view too wide to search opens as linked, also inside the neighbourhood", async ({
+  page,
+}, info) => {
+  // Only a small map must go below the neighbourhood's zoom to show it.
+  test.skip(!isPhone(info), "a wide map shows this view at the neighbourhood's zoom")
+  await page.goto("/explore?bbox=-2.4,47.3,10.4,54.7")
+  await ready(page)
+  await expect(page.getByRole("main")).toContainText(TOO_WIDE)
+  // The whole linked view, so below the neighbourhood's scale.
+  await expect(page.locator(".atlas-map [data-world]")).toHaveCount(1)
+})
+
+test("from Ghent the map zooms out beyond the neighbourhood that first held it", async ({
+  page,
+}) => {
+  await page.goto("/explore?place=ghent")
+  await ready(page)
+  const zoomOut = page.locator(".atlas-map").getByRole("button", { name: "Zoom out" })
+  // The neighbourhood is 13 degrees wide: a view wider than that has left it.
+  const width = () => {
+    const [west, , east] = new URL(page.url()).searchParams.get("bbox")?.split(",") ?? []
+    return Number(east ?? 0) - Number(west ?? 0)
+  }
+  for (let i = 0; i < 12 && width() <= 13 && (await zoomOut.isEnabled()); i++) {
+    const before = page.url()
+    await zoomOut.click()
+    await expect.poll(() => page.url()).not.toBe(before)
+  }
+  expect(width()).toBeGreaterThan(13)
+})
+
 test("the world sheet names the oceans and the countries with published shops", async ({
   page,
 }) => {

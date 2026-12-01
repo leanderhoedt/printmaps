@@ -9,6 +9,7 @@ import { MapSlot } from "@/components/discovery/map-slot"
 import type { Country } from "@/lib/countries"
 import { boxKm2, CITY_LEVEL_SHARE, exploreHref, type Box } from "@/lib/discovery/query"
 import { format } from "@/lib/message-format"
+import { inHome, landingFraming } from "@/lib/map/home"
 import type { MapShop } from "@/lib/map/shops"
 import { cardTitle, panel } from "@/lib/surface"
 import { cn } from "@/lib/utils"
@@ -26,8 +27,6 @@ const l = messages.landing
 
 const AtlasMap = dynamic(() => import("./atlas-map").then((mod) => mod.AtlasMap), { ssr: false })
 
-/** Belgium, as the static plate draws it (lib/map/atlas-style.ts MAP_VIEW). */
-const BELGIUM: Box = [2.45, 49.45, 6.5, 51.56]
 const LISTED = 5
 const WIDE = "(min-width: 1024px)"
 
@@ -53,17 +52,21 @@ export function LandingMap({
   demo: boolean
 }) {
   const router = useRouter()
-  // The view the visitor moved to (null: the first framing, every marker in it).
+  // The view the visitor moved to (null: the first framing).
   const [view, setView] = useState<Box | null>(null)
-  // All of Belgium from 1024 px; a phone's small map frames the shops instead. Read once: the map starts with it.
+  // All of Belgium from 1024 px; a phone's small map frames the shops instead, while they are all in Belgium's
+  // neighbourhood (geo-expansion ticket 18). Read once: the map starts with it.
   const [framing] = useState(() =>
-    typeof window !== "undefined" && window.matchMedia(WIDE).matches ? BELGIUM : undefined,
+    typeof window === "undefined"
+      ? undefined
+      : landingFraming(shops, window.matchMedia(WIDE).matches),
   )
   const onMove = useCallback((next: Box) => {
     setView(next)
     return false
   }, [])
-  const seen = view ? shops.filter((s) => inView(s, view)) : shops
+  // In the first framing: the neighbourhood's markers; a shop beyond it is not in this view.
+  const seen = view ? shops.filter((s) => inView(s, view)) : shops.filter(inHome)
   return (
     // 336 px: the panel's w-72 and left-4, and 32 px of air (xl and up, where the panel shows).
     // Not in the landscape panel (a short screen however wide): the panel lists the shops there, and globals.css covers

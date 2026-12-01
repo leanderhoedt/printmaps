@@ -64,7 +64,7 @@ note; no street tile is requested below zoom 11.
     of 229.8 limit, `/` 224.0 of 232.0). CLS: `phone-shell.spec.ts` and `landscape.spec.ts` pass.
   - **AC5 (framing, plate):** `atlas-plate.tsx` unchanged. The old `maxBounds` and `minZoom: 5` were what placed Belgium
     on several screens (without them the landing at 1280x800 would open at zoom 4.74), so a first framing inside the
-    old box still gets them and they are lifted at once (`HOME_BOUNDS`). The live landing's BELGIUM label sits within
+    old box still gets them and they are lifted at once (`lib/map/home.ts`). The live landing's BELGIUM label sits within
     0.5 px of the old limits' computed position at 1024, 1280x800, 1280x720, 1366, 1440 and 1920 wide.
   - **Commands:** `pnpm check` 0 (668 tests). `pnpm test:integration` 1: 564 passed, 9 skipped; the one failing file is
     `claim-documents` (ClamAV unhealthy, known). e2e world-map, map-results, basemap, explore, landing, map,
@@ -74,6 +74,8 @@ note; no street tile is requested below zoom 11.
     `publishing` project, `--no-deps`, one worker: 0 (22 passed). `pnpm build` 0. `pnpm test:db` not run (no SQL
     changed).
   - **For the owner:**
+    - The methodology page still needs a statement that the map's borders are not authoritative political or legal
+      boundaries (ADR-0012 §4); the words are owner copy.
     - The committed sheet is Natural Earth 1:110m: most small states and islands are missing and coasts are coarse at
       zoom 7 to 10. After landing, run the `World map sheet` workflow (1:50m, pinned commit and checksums), copy its
       three files over `public/map/world*.geojson`, run `pnpm test`, and record the new sizes.
@@ -83,3 +85,12 @@ note; no street tile is requested below zoom 11.
   - **Known limits:** names of neighbouring published countries can overlap at the widest zooms (09's country tags
     replace them); territories drawn inside their sovereign (GF, GP, MQ, BQ) are marked only with it; a 1 px line can
     show off east Scotland where the cut crosses a bay.
+- **2026-12-01, review fixes** (same lane).
+  - Below 1024 px the landing framed every first-page shop, so one shop outside the neighbourhood would have lost the
+    approved framing: it now frames Belgium then (`landingFraming`, `lib/map/home.ts`), and "In this view" no longer
+    counts a shop outside the neighbourhood in the first framing (`tests/unit/map-home.test.ts`).
+  - A linked view too wide to search was still held to zoom 5 when inside the neighbourhood, so a phone opened zoomed
+    in: not held now (`holdsHome`; `map-home.test.ts`, `tests/e2e/world-map.spec.ts` on phones).
+  - `world-map.spec.ts` zooms out from Ghent beyond the neighbourhood (it fails with the lift of the bounds removed).
+  - **Commands:** `pnpm check` 0 (671 tests). e2e, the whole non-publishing suite at 1440 and 390 light and dark: 0
+    (782 passed, 470 skipped). `pnpm build` 0, `pnpm budget` 0 (`/` 224.2 kB of 232.0).

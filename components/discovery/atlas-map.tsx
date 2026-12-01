@@ -21,7 +21,6 @@ import { createPortal } from "react-dom"
 import {
   atlasStyle,
   DETAIL_ZOOM,
-  HOME_BOUNDS,
   MAP_LABELS,
   MAP_TOKEN_VARS,
   MAP_VIEW,
@@ -35,6 +34,7 @@ import { sendActivity } from "@/components/activity/activity-beacon"
 import type { Country } from "@/lib/countries"
 import { boxKm2, CITY_LEVEL_SHARE, mapView, type Box } from "@/lib/discovery/query"
 import { groupMarkers } from "@/lib/map/clusters"
+import { HOME, holdsHome } from "@/lib/map/home"
 import { tileFailure } from "@/lib/map/tile-failure"
 import { COVER_LEFT, replaceParam, SELECT_EVENT, SHEET_HALF } from "@/lib/map/shell"
 import type { MapShop } from "@/lib/map/shops"
@@ -390,16 +390,15 @@ export function AtlasMap({
       : first.current.shops.length
         ? boundsOf(first.current.shops)
         : new LngLatBounds(MAP_VIEW)
-    const home = new LngLatBounds(HOME_BOUNDS)
-    const atHome = home.contains(start.getSouthWest()) && home.contains(start.getNorthEast())
+    const atHome = holdsHome(start.toArray().flat() as Box, first.current.view)
     try {
       map = new MapLibreMap({
         container: root,
         style: STYLE_URL || atlasStyle(readTokens(), streets(), codes),
         bounds: start,
         fitBoundsOptions: { padding, ...(!first.current.view && { maxZoom: 12 }) },
-        // Only for the first framing, and lifted below (HOME_BOUNDS).
-        ...(atHome && { maxBounds: home, minZoom: DETAIL_ZOOM }),
+        // Only for the first framing, and lifted below (lib/map/home.ts).
+        ...(atHome && { maxBounds: HOME, minZoom: DETAIL_ZOOM }),
         maxZoom: 17, // close enough to part shops a few dozen metres apart; one shared point lists instead
         attributionControl: false,
         // The page scrolls past the map: Ctrl/⌘ + wheel or two fingers move it. Not in the phone shell, which fills the

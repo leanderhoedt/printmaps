@@ -287,15 +287,6 @@ export const MAP_VIEW: [[number, number], [number, number]] = [
   [6.5, 51.56],
 ]
 /**
- * The Belgian neighbourhood: a first framing within it is held inside these (and to DETAIL_ZOOM or closer), then the map
- * is freed. On many screens this limit is what places Belgium in its approved framing (the landing at 1280 wide would
- * otherwise open below DETAIL_ZOOM).
- */
-export const HOME_BOUNDS: [[number, number], [number, number]] = [
-  [-2.5, 47.2],
-  [10.5, 54.8],
-]
-/**
  * From this zoom the Belgian neighbourhood's detail, names and fine grid, drawn for that scale; below it the world's:
  * ocean and country names and a 15° grid.
  */
