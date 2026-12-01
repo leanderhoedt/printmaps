@@ -1156,3 +1156,13 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
   behind the known Linux-only failures: 15 on run 46536648601, none from today's work).
 - **For the owner:** the map's new note and ocean names; the methodology page needs a "borders are not authoritative"
   statement (ADR-0012 §4) before world borders count as launch copy.
+
+### 2026-12-01 — Geo ticket 07 landed: names in every European script
+
+- Greek and Cyrillic names are found with or without accents, order as letters and get transliterated slugs; Latin
+  names, cursors and existing slugs unchanged. Migrations 0057, 0058 (not yet on Neon `main`).
+- **For the owner:** choose the Greek/Cyrillic fallback typeface (`docs/review/evidence/geo-07-typeface/README.md`;
+  IBM Plex Sans proposed). Its code is on lane `geo-07-greek-cyrillic-fallback`, unapplied, until then. Today link
+  previews already draw Greek/Cyrillic headings in Plex Sans through the image renderer's fallback.
+- Follow-ups before those countries open: Ukrainian/Serbian letters sort after я; the duplicate check ignores
+  Greek/Cyrillic legal forms (e.g. ООД).

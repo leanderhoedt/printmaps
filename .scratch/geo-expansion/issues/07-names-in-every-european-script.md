@@ -1,7 +1,7 @@
 # 07: Names in every European script
 
 **Wave:** 3 · Remaining Europe (prerequisite) · **Size:** M
-**Status:** ready-for-human (lane `geo-07-european-scripts` built, not landed; the owner chooses the Greek and Cyrillic fallback)
+**Status:** ready-for-human (landed on lane `geo-07-european-scripts`; the Greek/Cyrillic fallback waits on lane `geo-07-greek-cyrillic-fallback`, unapplied, for the owner's choice)
 **Blocked by:** 03 (Same-named places)
 **Sources:** ADR-0012 §5, §9 · D-084 §9 · FR-006 · FR-011 (name order) · docs/02-BRAND-SYSTEM.md (typography) ·
 DESIGN-TOKENS · JS and asset budget (docs/06)
