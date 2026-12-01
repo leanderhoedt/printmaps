@@ -64,6 +64,7 @@ jobs:
       - name: Browsers for the journey projects (Chrome is preinstalled)
         run: pnpm exec playwright install --with-deps webkit firefox
       - name: End-to-end tests with axe (rebuilds and serves production on :3100)
+        id: e2e
         run: pnpm test:e2e
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -71,6 +72,11 @@ jobs:
           name: playwright-results
           path: test-results/
           retention-days: 7
+      # The publishing project depends on every width project, so one failure there skips its flows (run 46536648601:
+      # 22 did not run). Run them anyway then; after the upload, since a new run clears test-results/.
+      - if: failure() && steps.e2e.conclusion == 'failure'
+        name: Publishing flows, which a failure above skipped
+        run: pnpm test:e2e --project=publishing --no-deps
 
       - if: always()
         run: pnpm db:stop
