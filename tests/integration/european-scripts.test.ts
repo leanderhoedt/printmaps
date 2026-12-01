@@ -40,6 +40,14 @@ const NAMES = [
 ] as const
 const [LODZ, BRASOV, SALONIKA, PLOVDIV, LUBLIN, ALFA, VITA] = NAMES
 const slugOf = (i: number) => `${PREFIX}-${i}`
+// Each with the spellings that must find it: its letters typed, and left out.
+const ACCENTED: [name: string, spellings: string[]][] = [
+  ["Gyűrű Nyomda Hőerő", ["Gyűrű", "gyuru", "GYŰRŰ", "Hőerő", "hoero"]],
+  ["Tiskara Đakovo", ["Đakovo", "dakovo", "ĐAKOVO"]],
+  ["Stamperija Ħal Ġużè Żurrieq", ["Ħal Ġużè", "hal guze", "Żurrieq", "zurrieq"]],
+  ["Προϊόντα Χαρτιού Μαΐου", ["Προϊόντα", "προιοντα", "ΠΡΟΪΌΝΤΑ", "Μαΐου", "μαιου"]],
+  ["Ёлка Йод Печатня", ["Ёлка", "елка", "ЁЛКА", "Йод", "иод"]],
+]
 let editor: Actor
 
 const cleanup = async () => {
@@ -56,7 +64,7 @@ const cleanup = async () => {
 beforeAll(async () => {
   await cleanup()
   editor = await staffAccount(db, PREFIX)
-  for (const [i, name] of NAMES.entries())
+  for (const [i, name] of [...NAMES, ...ACCENTED.map(([n]) => n)].entries())
     await db.asAdmin(
       `insert into public.shops (slug, name, place_id, location_precision, listing_status, is_demo)
        values ($1, $2, $3, 'city', 'published', true)`,
@@ -96,6 +104,12 @@ describe("search finds a name by its own and its accent-free spelling", () => {
   })
 })
 
+describe("accents typed or left out find the same name", () => {
+  it.each(ACCENTED)("%s", async (name, spellings) => {
+    for (const q of spellings) expect(await found(q), q).toContain(name)
+  })
+})
+
 describe("names order as letters", () => {
   // "Drukarnia Lodz" before "Drukarnia Lublin" (ł reads as l); then Latin, Greek (α before β before τ), Cyrillic.
   const expected = [LODZ, LUBLIN, BRASOV, ALFA, VITA, SALONIKA, PLOVDIV]
@@ -110,7 +124,11 @@ describe("names order as letters", () => {
         pageSize: 1,
         ...(cursor && { cursor }),
       })
-      seen.push(...result.shops.filter((s) => s.slug.startsWith(PREFIX)).map((s) => s.name))
+      seen.push(
+        ...result.shops
+          .filter((s) => s.slug.startsWith(PREFIX) && expected.some((n) => n === s.name))
+          .map((s) => s.name),
+      )
       if (!result.next) break
       cursor = decodeCursor(encodeCursor(result.next))
       expect(cursor, `page ${page}`).toEqual(result.next)

@@ -45,16 +45,16 @@ select is(
 -- Every letter of the Greek and Cyrillic alphabets in use gives a slug letter, so no such name is "shop".
 select is(
   (select string_agg(l, '') from unnest(string_to_array(
-     'αβγδεζηθικλμνξοπρσςτυφχψωάέήίόύώϊϋΐΰабвгґдђѓеёєжзѕиіїйјклљмнњопрстћќуўфхцчџшщъыьэюяАΒΓΩЖЮЯ', null)) as l
+     'αβγδεζηθικλμνξοπρσςτυφχψωάέήίόύώϊϋΐΰабвгґдђѓеѐёєжзѕиѝіїйјклљмнњопрстћќуўфхцчџшщъыьэюяАΒΓΩЖЮЯЀЍ', null)) as l
    where public.slug_base(l) !~ '^[a-z]+$' or (l <> 'σ' and l <> 'ς' and public.slug_base(l) = 'shop')),
   null, 'every Greek and Cyrillic letter transliterates');
 
 select is(
   array[public.slug_base('Τυπογραφείο Θεσσαλονίκης'), public.slug_base('Печатница Пловдив'),
         public.slug_base('Drukarnia Łódź'), public.slug_base('Tipografia Brașov'), public.slug_base('印刷'),
-        public.slug_base(repeat('щ', 40))],
+        public.slug_base(repeat('щ', 40)), public.slug_base('сѐ ѝ')],
   array['typografeio-thessalonikis', 'pechatnitsa-plovdiv', 'drukarnia-lodz', 'tipografia-brasov', 'shop',
-        repeat('sht', 20)],
+        repeat('sht', 20), 'se-i'],
   'slug_base: readable ASCII, at most 60 characters, "shop" only when nothing spells');
 
 select ok(

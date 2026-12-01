@@ -75,8 +75,11 @@ letters, and get readable ASCII slugs. (Place names already resolve in Unicode a
     test in `explore.spec.ts` matched its link twice at 1440 dark, and passed with the spec rerun alone: exit 0). The
     new spec (`publishing`, `--no-deps`) 0 (3 passed). `pnpm build` 0, `pnpm budget` 0.
   - **Not tested:** WebKit and Firefox; the whole e2e suite.
-  - **Open points:**
-    - Name order is by code point (`collate "C"`): Ukrainian, Serbian and Macedonian letters outside а-я (є, і, ђ, љ
-      …) sort after я.
-    - Transliteration is one table for all Cyrillic languages (Bulgarian values), so Ukrainian г reads g.
-    - The duplicate check strips no Greek or Cyrillic legal forms (ΑΕ, ΕΠΕ, ООД, ЕООД).
+  - **Follow-ups, before the countries that write these open:**
+    - Name order is by code point (`collate "C"`): Ukrainian and Serbian letters (є, і, ї, ђ, љ, њ …) sort after я.
+    - The duplicate check does not handle Greek or Cyrillic legal forms (ΑΕ, ΕΠΕ, ООД, ЕООД).
+  - **Open point:** transliteration is one table for all Cyrillic languages (Bulgarian values), so Ukrainian г reads g.
+- **2026-12-01, review** (both reviews: no blockers; same lane): `0058_slug_grave_letters.sql` adds ѐ and ѝ to
+  `slug_base`, which dropped them (pgTAP, red before it); search assertions with and without accents for ő, ű, đ, ħ, ġ,
+  ż, the Greek dialytika, ё and й (`tests/integration/european-scripts.test.ts`). `pnpm check` 0, `pnpm test:db` 0,
+  integration european-scripts, discovery, unified-search and duplicates 0.
