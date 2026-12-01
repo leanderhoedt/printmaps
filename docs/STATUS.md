@@ -1148,3 +1148,11 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
 - Benelux code prerequisites (01–04, 06, 08, 12) are all on `main`. Ticket 05 (validation) now waits on owner
   approvals: production migrations 0048–0056, the NL/LU load, the credit wording, the taxonomy-name policy, Belgium's
   land-area source, reviewers.
+
+### 2026-12-01 — Geo ticket 18 landed: the map reaches every country in scope; CI fixes
+
+- World sheet at 1:50m (800 kB, 248 kB gzipped), wide views refused with a note, Belgium's framing unchanged.
+- CI: the job limit is 60 min; the publishing flows now run even when another browser test fails (they had been skipped
+  behind the known Linux-only failures: 15 on run 46536648601, none from today's work).
+- **For the owner:** the map's new note and ocean names; the methodology page needs a "borders are not authoritative"
+  statement (ADR-0012 §4) before world borders count as launch copy.

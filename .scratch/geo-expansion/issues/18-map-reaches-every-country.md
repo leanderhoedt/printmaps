@@ -1,7 +1,7 @@
 # 18: The map reaches every country in scope
 
 **Wave:** 2 prerequisite (groundwork the owner allows before the globe's design, D-084 §10) · **Size:** M
-**Status:** ready-for-human (implemented on lane `geo-18-map-every-country`; not landed, no `/code-review` yet; the 1:50m sheet needs one workflow run)
+**Status:** done (landed on lanes `geo-18-map-every-country` and `geo-18-world-sheet-50m`; see docs/review/LANE-LOG.md)
 **Blocked by:** none
 **Sources:** ADR-0012 §1, §4, §12 · D-084 §10 ("independent geographic groundwork"), §15 · spec FR-003, FR-009, FR-046
 (v1.4) · docs/operations/MAP-TILES.md
