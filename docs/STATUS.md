@@ -1166,3 +1166,8 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
   previews already draw Greek/Cyrillic headings in Plex Sans through the image renderer's fallback.
 - Follow-ups before those countries open: Ukrainian/Serbian letters sort after я; the duplicate check ignores
   Greek/Cyrillic legal forms (e.g. ООД).
+
+### 2026-12-01 — Dependency advisory (cross-spawn)
+
+- CI's audit failed on a new critical advisory (Windows only, reached through the shadcn CLI); cross-spawn pinned to
+  7.1.2 in `pnpm-workspace.yaml` `overrides`. Remove the override once the parents require a fixed version.
