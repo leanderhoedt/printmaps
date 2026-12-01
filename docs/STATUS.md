@@ -1171,3 +1171,9 @@ Approved name/domain (D-001), the owner's confirmation of D-043's set-up-code st
 
 - CI's audit failed on a new critical advisory (Windows only, reached through the shadcn CLI); cross-spawn pinned to
   7.1.2 in `pnpm-workspace.yaml` `overrides`. Remove the override once the parents require a fixed version.
+
+### 2026-12-01 — CI state (run 46621394424, commit e8b68c16)
+
+- Pass: dependency audit, integration, pgTAP, offline build, budget, publishing flows.
+- Fail: 16 browser tests, all Linux-only and seen before: Firefox map and locate (8), WebKit filters (2), phone touch
+  scroll (4), claims (1), street-tile failure counting (1, intermittent). Not yet fixed.
