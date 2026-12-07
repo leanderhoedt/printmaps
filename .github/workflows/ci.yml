@@ -21,7 +21,7 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60 # run 46505597960 was cancelled at 45 with the end-to-end suite still running
+    timeout-minutes: 90 # the end-to-end suite takes about 55 minutes (run 47838656752: 53 min, a 60 limit cancelled the publishing step); runs 46505597960 and 47838656752 were cancelled at 45 and 60
     env:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
