@@ -71,16 +71,18 @@ for (const [width, height] of [
       await expectNoOverflow(page)
     }
 
-    // Extended Latin in headings: every letter from a Space Grotesk web face, none from a system font.
-    for (const shop of SHOPS.slice(0, 2)) {
+    // Headings: extended Latin from Space Grotesk; Greek and Cyrillic, which it lacks, from the fallback, IBM Plex Sans;
+    // nothing from a system font.
+    for (const shop of SHOPS) {
       await page.goto(`/shops/${shop.slug}`)
       await page.evaluate(() => document.fonts.ready)
       const faces = await facesOf(page, "h1")
-      expect(faces.length, shop.name).toBeGreaterThan(0)
-      for (const face of faces) {
-        expect(face.family, shop.name).toMatch(/Space Grotesk/)
-        expect(face.web, shop.name).toBe(true)
-      }
+      const latin = /^[\p{Script=Latin}\s]+$/u.test(shop.name)
+      expect(
+        faces.map((f) => (f.family.match(/Space Grotesk|IBM Plex Sans/) ?? [f.family])[0]),
+        shop.name,
+      ).toContain(latin ? "Space Grotesk" : "IBM Plex Sans")
+      for (const face of faces) expect(face.web, `${shop.name}: ${face.family}`).toBe(true)
     }
     // Greek and Cyrillic in the text face: IBM Plex Sans's own subsets load.
     for (const [slug, first] of [

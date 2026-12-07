@@ -53,9 +53,9 @@ These keep B's ambition inside A's language. They are the **only** places full-b
 
 | Token | Value |
 |---|---|
-| `--font-display` | "Space Grotesk", system-ui, sans-serif (500, 700) |
+| `--font-display` | "Space Grotesk", system-ui, sans-serif (500, 700); Greek and Cyrillic, which it lacks, in IBM Plex Sans (500, 700) |
 | `--font-text` | "IBM Plex Sans", system-ui, sans-serif (400, 500, 600) |
-| `--font-mono` | "IBM Plex Mono", ui-monospace, monospace (400, 500) |
+| `--font-mono` | "IBM Plex Mono", ui-monospace, monospace (400, 500); Greek, which it lacks, in IBM Plex Sans (400, 500) |
 | `--fs-display` | `clamp(44px, 6.2vw, 88px)` · lh 0.98 · tracking −0.03em |
 | `--fs-h1` | `clamp(40px, 5vw, 72px)` · lh 1.0 · −0.025em |
 | `--fs-h2` | `clamp(28px, 3vw, 44px)` · lh 1.08 · −0.015em |

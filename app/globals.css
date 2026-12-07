@@ -54,10 +54,11 @@
 
 /* ---------- Tailwind theme from brand tokens ---------- */
 @theme inline {
-  /* Families: loaded by next/font in app/layout.tsx. sans = IBM Plex Sans (text), display = Space Grotesk. */
+  /* Families: loaded by next/font in app/layout.tsx. sans = IBM Plex Sans (text), display = Space Grotesk. scriptsDisplay
+     and scriptsMono (fonts.css) draw only Greek and Cyrillic, which those faces lack. */
   --font-sans: var(--font-ibm-plex-sans), system-ui, sans-serif;
-  --font-display: var(--font-space-grotesk), system-ui, sans-serif;
-  --font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
+  --font-display: scriptsDisplay, var(--font-space-grotesk), system-ui, sans-serif;
+  --font-mono: scriptsMono, var(--font-ibm-plex-mono), ui-monospace, monospace;
 
   /* Raw brand palette: bg-paper text-ink border-line bg-sage text-cobalt ... */
   --color-paper: var(--paper);
