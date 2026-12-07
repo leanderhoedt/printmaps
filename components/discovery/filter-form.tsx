@@ -147,7 +147,9 @@ function PhoneFilters({
           ) : null}
         </Button>
       </SheetTrigger>
-      <SheetContent side="bottom" className="flex h-dvh flex-col">
+      {/* Never taller than the screen: the sheet's base style sets the height to auto, which a plain h-dvh here does not
+          beat, so the sheet used to grow past the top of a phone and hide the heading and the first choices. */}
+      <SheetContent side="bottom" className="flex max-h-dvh flex-col">
         <SheetHeader>
           <SheetTitle>{m.title}</SheetTitle>
           <SheetDescription asChild>

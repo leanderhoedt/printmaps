@@ -8,6 +8,7 @@ import {
   JOURNEY,
   once,
   oncePerEngine,
+  settle,
 } from "./helpers"
 
 // Ticket 13 (FR-007, AM-01, D-035; TEST-SEAMS S1, J2): Explore filters by process, product, finishing and region, with
@@ -138,6 +139,27 @@ test(
     )
     await expect(sheet.getByRole("button", { name: `Show ${expected} shops` })).toBeVisible()
     await page.keyboard.press("Escape")
+  },
+)
+
+// A sheet taller than the screen has its top, with the heading and the first choices, out of reach: on a phone as short
+// as an iPhone's Safari (664 px) the click on "Digital" never found the button in the viewport (CI, WebKit on Linux).
+test(
+  "phones: the sheet fits the screen, and what does not fit scrolls inside it",
+  JOURNEY,
+  async ({ page }, info) => {
+    test.skip(!isPhone(info), "the sheet is the phone layout")
+    await page.goto("/explore?place=ghent")
+    await page.getByRole("button", { name: "Filters", exact: true }).click()
+    const sheet = page.getByRole("dialog", { name: "Filters" })
+    await expect(sheet).toBeVisible()
+    await settle(page) // the slide-in
+    const box = (await sheet.boundingBox())!
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height)
+    await expect(sheet.getByRole("heading", { name: "Filters" })).toBeInViewport()
+    await expect(sheet.getByRole("button", { name: "Digital" })).toBeInViewport()
+    await expect(sheet.getByRole("button", { name: /^Show / })).toBeInViewport()
   },
 )
 

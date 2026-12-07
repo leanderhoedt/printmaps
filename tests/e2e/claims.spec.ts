@@ -41,11 +41,25 @@ test("an owner claims an unclaimed profile: entry, sign-in, evidence, received; 
 }, info) => {
   once(info)
   test.setTimeout(90_000)
-  // The profile's text once it runs (Share… appears when the browser can share), to compare after the claim.
+  // The profile's text once it has stopped changing, to compare after the claim. Its map adds to the text: a status
+  // when it is ready, and its place names a little later. (Share… used to be the sign that the page runs, but only a
+  // browser with a share sheet shows it, which Chrome on Linux has not.)
   const profileText = async () => {
     await page.goto("/shops/demo-quick-print-10")
-    await expect(page.getByRole("button", { name: "Share…" })).toBeVisible()
-    return page.getByRole("main").innerText()
+    await expect(page.getByRole("status").filter({ hasText: /^Map ready\./ })).toBeAttached()
+    let text = ""
+    await expect
+      .poll(
+        async () => {
+          const next = await page.getByRole("main").innerText()
+          const same = next === text
+          text = next
+          return same
+        },
+        { intervals: [300] },
+      )
+      .toBe(true)
+    return text
   }
   const before = await profileText()
   await expect(page.getByRole("heading", { name: "Not claimed yet" })).toBeVisible()

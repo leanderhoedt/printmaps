@@ -67,7 +67,13 @@ const projects: Project[] = [
     name: "firefox-1280x800",
     grep: /@journey/,
     testIgnore: PUBLISHING,
-    use: { browserName: "firefox", viewport: { width: 1280, height: 800 } },
+    use: {
+      browserName: "firefox",
+      viewport: { width: 1280, height: 800 },
+      // The map needs WebGL, and headless Firefox on GitHub's Linux runner has none unless it is forced on: every map
+      // test in this project saw "Map unavailable" there (software rendering is already allowed by Playwright's build).
+      launchOptions: { firefoxUserPrefs: { "webgl.force-enabled": true, "webgl.disabled": false } },
+    },
   },
 ]
 

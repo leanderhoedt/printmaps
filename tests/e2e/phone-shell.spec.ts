@@ -235,19 +235,26 @@ test("a touch scroll on the list moves neither the map nor the page", async ({ p
   await page.goto(GHENT)
   await ready(page)
   await view(page, "List").click()
+  await expect(shell(page)).toHaveAttribute("data-snap", "full") // the list is where the swipe will land
   const url = page.url()
   const scrollY = await page.evaluate(() => window.scrollY)
   const list = page.locator("#results-list")
   const box = (await list.boundingBox())!
-  // A one-finger swipe up on the list, as a phone sends it (Chrome DevTools Protocol).
+  // A one-finger swipe up on the list, as a phone sends it: touch points through the Chrome DevTools Protocol, which
+  // the browser turns into a scroll (Input.synthesizeScrollGesture, which did this in one call, scrolled nothing on
+  // Chrome for Linux in CI).
   const cdp = await page.context().newCDPSession(page)
-  await cdp.send("Input.synthesizeScrollGesture", {
-    x: box.x + box.width / 2,
-    y: box.y + 120,
-    yDistance: -200,
-    gestureSourceType: "touch",
-    speed: 1200,
-  })
+  const x = box.x + box.width / 2
+  const y = box.y + 120
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
+  for (let step = 1; step <= 10; step++) {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x, y: y - step * 20 }],
+    })
+    await page.waitForTimeout(16) // a frame between moves, as a finger moves
+  }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
   await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
   expect(await page.evaluate(() => window.scrollY)).toBe(scrollY)
   await page.waitForTimeout(300)
