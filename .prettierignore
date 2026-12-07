@@ -11,3 +11,5 @@ docs
 lib/db/types.ts
 # Checksummed source extracts: their bytes are pinned in a manifest (docs/GAZETTEER.md).
 tests/fixtures/gazetteer
+# The design checker's own files (.impeccable/config.json is written by its CLI; hook.cache.json is a local cache).
+.impeccable

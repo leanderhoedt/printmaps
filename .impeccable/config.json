@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "app/globals.css"
+        ],
+        "createdAt": "2026-12-07T12:41:37.864Z",
+        "reason": "Claude: the two hits (L279, L403) are the CSS border-triangle pointer under a map marker's tip (border: 5px solid transparent; border-top: 6px solid), not an accent border on a rounded card; from tickets 08 and 11 (2026-10-31, 2026-11-07), unchanged by this session"
+      }
+    ]
+  }
+}
