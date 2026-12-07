@@ -182,6 +182,35 @@ test.describe("landscape side panel", () => {
       })
     })
 
+  // The panel's layout comes with the page's own main, not with the results shell, which the browser parses after the
+  // search row: a paint between the two (a slow machine's parser yields there; CI, 2026-12-07, shifts of 0.1) would
+  // draw the plain layout first and then move the search row into the panel. Here the page arrives without the shell
+  // and its scripts, as that first paint sees it: the search row is where it is on the complete page.
+  for (const [url, shellStart] of [
+    [EXPLORE, /<section aria-labelledby="results"/],
+    ["/", /<section[^>]*data-landing-map/],
+  ] as const)
+    test.describe(`before the shell is parsed, ${url}`, () => {
+      test.use({ viewport: { width: 844, height: 390 } })
+      test("the search row is already in the panel", async ({ page }) => {
+        await open(page, 844, 390, url)
+        const search = page.locator("[data-shell-search]")
+        const placed = await box(search)
+        await page.route("**/_next/static/chunks/*.js", (route) => route.abort())
+        await page.route(
+          (target) => target.pathname === new URL(url, "http://localhost").pathname,
+          async (route) => {
+            const response = await route.fetch()
+            const html = await response.text()
+            await route.fulfill({ response, body: html.slice(0, html.search(shellStart)) })
+          },
+        )
+        await page.goto(url, { waitUntil: "domcontentloaded" })
+        await expect(page.locator(".results-shell")).toHaveCount(0)
+        expect(await box(search)).toEqual(placed)
+      })
+    })
+
   // Ticket 103: the map lies under the whole shell, so what opens on it keeps clear of the panel.
   test.describe("844×390, over the map", () => {
     test.use({ viewport: { width: 844, height: 390 } })

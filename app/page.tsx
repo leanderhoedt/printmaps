@@ -163,8 +163,10 @@ export default async function Home() {
   // beside both halves of the hero.
   const column = "border-line px-(--margin) lg:border-r"
   return (
+    // The shell below always has its map: the landscape panel is drawn from the main (globals.css).
     <main
       id="main"
+      data-has-map=""
       className="landing-main grid flex-1 [grid-template-areas:'top'_'plate'_'bottom'_'how'] lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr_auto] lg:[grid-template-areas:'top_plate'_'bottom_plate'_'how_how']"
     >
       <section

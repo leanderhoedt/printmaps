@@ -830,13 +830,14 @@ body:has([data-slot="dialog-content"][data-state="open"])
     padding-inline: calc(16px + var(--inset-l)) calc(16px + var(--inset-r));
   }
   /* Ticket 103: the panel from the first paint whenever scripts run and the shell has a map (`data-has-map`, from the
-     server); the page's own measurements then take over (`data-land`, `data-view`, `--shell-h`, `--panel-top`), finding
+     server, on the main as well as on the shell: the browser may paint between the search row and the shell, so the main
+     cannot wait for a `:has()` of the shell); the page's own measurements then take over (`data-land`, `data-view`, `--shell-h`, `--panel-top`), finding
      what these defaults already drew. "Scripts run" is read from the page, not from the `scripting` media feature
      (the `scripted:` variant, ticket 101), which Safari before 17 lacks: the landing and Explore both render the
      no-JavaScript layout's `<noscript><style>` in their main, and a `<noscript>`'s content is elements only when
      scripts are off (landscape.spec.ts checks the plain layout without JavaScript). */
   :where(main:not(:has(noscript > style))) {
-    &:is(.explore-main, .landing-main):has(.results-shell[data-has-map]) {
+    &:is(.explore-main, .landing-main)[data-has-map] {
       position: relative;
       padding-block: 0;
       /* The search row's height until the page measures it (`--band-top`, `--panel-top`): its padding and the input;
@@ -1112,10 +1113,10 @@ body:has([data-slot="dialog-content"][data-state="open"])
 @media (orientation: landscape) and (max-height: 500px) {
   /* As the panel above: from the first paint whenever scripts run (ticket 103). */
   :where(main:not(:has(noscript > style))) {
-    &.landing-main:has(.results-shell[data-has-map]) {
+    &.landing-main[data-has-map] {
       display: block;
     }
-    &.landing-main:has(.results-shell[data-has-map]) [data-shell-search] {
+    &.landing-main[data-has-map] [data-shell-search] {
       max-width: none;
     }
     &.landing-main .results-shell[data-has-map] {
@@ -1123,8 +1124,7 @@ body:has([data-slot="dialog-content"][data-state="open"])
     }
     /* The hero and the map's section give their padding and place to the panel; the hero's contour steps aside (it
        would spread over the content below the shell, and the prototype hides it in both shells). */
-    &.landing-main:has(.results-shell[data-has-map])
-      > :is([data-landing-hero], [data-landing-map]) {
+    &.landing-main[data-has-map] > :is([data-landing-hero], [data-landing-map]) {
       position: static;
       padding: 0;
     }

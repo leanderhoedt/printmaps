@@ -406,8 +406,15 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
     </>
   )
 
+  // Whether the results shell below has a map: the panel layout of landscape phones is drawn from the main itself, so it
+  // is there when the browser first paints, before the shell is parsed (globals.css).
+  const hasMap = Boolean((shops.length || view || wide) && (markers.length || view || wide))
   return (
-    <main id="main" className="explore-main page-container flex-1 pt-3 pb-12 md:py-16">
+    <main
+      id="main"
+      data-has-map={hasMap ? "" : undefined}
+      className="explore-main page-container flex-1 pt-3 pb-12 md:py-16"
+    >
       {/* Ticket 44: a search (its place, never sent, scopes the count; text is never sent either) and each facet it
       filters by. */}
       <ActivityBeacon
