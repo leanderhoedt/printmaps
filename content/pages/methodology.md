@@ -12,6 +12,15 @@ Once a shop is listed, its owner can claim the listing: an editor approves the l
 
 The atlas starts in Belgium. It is not complete: many shops are not listed yet, and a shop's absence says nothing about it. Every capability says where its information comes from (see the labels below), and imported capabilities name their source and date. Place names, postcodes and town reference points come from a gazetteer whose source and licence are recorded with the data.
 
+### Place data credits
+
+The places, names, postal codes, land areas and boundaries the atlas uses come from the sources below, each used under its licence. Borders and place names are shown as those sources report them. They are not authoritative and take no position on any boundary.
+
+- GeoNames (geonames.org), CC BY 4.0; changed: places, names and postal codes selected and combined by Print Shop Atlas
+- Made with Natural Earth
+- Source: CBS (Statistics Netherlands), CC BY 4.0; changed: municipal land areas selected
+- Source: Administration du cadastre et de la topographie (ACT), data.public.lu, CC0
+
 ## How results are ordered {#ranking}
 
 Listings are free, sorted by relevance, distance and name, and never by payment or by whether a shop uses PREPTA. The map and the list use the same ranking, and the inputs below are the complete list. Adding an input needs a recorded architecture decision first.
