@@ -1,0 +1,190 @@
+# The gazetteer production load (geo-expansion ticket 04, ADR-0012 §5, D-084 §5, docs/GAZETTEER.md "Production load").
+# The owner approved the Netherlands and Luxembourg on 2026-12-07; each later load is approved on its own. Manual only,
+# from main only, one at a time. Two jobs:
+#   dry-run  No environment, no secret. The gazetteer dry run (as .github/workflows/gazetteer.yml) in a disposable
+#            Postgres inside the runner. It uploads the source files exactly as it downloaded them (public geodata) and
+#            its report.json and report.md, only after the report held no connection text. GeoNames regenerates its
+#            files daily, so the apply below never downloads them again.
+#   apply    environment gazetteer-production: the owner's approval (required reviewer, main only) gates the job, and
+#            the one secret, GAZETTEER_LOADER_DATABASE_URL (the gazetteer_loader role on Neon main, direct host,
+#            sslmode=require), exists only there. It checks every file against the dry run's report.json, runs the
+#            loader's dry run against production (one transaction, rolled back) and only when that plans the same
+#            counts as the reviewed dry run runs `pnpm gazetteer apply` on those exact files (--expect-checksums). It
+#            uploads both reports and rollback.json, again only after the report check.
+# The loader role is the only credential here: no owner credential, no Neon API key. The secret is read only through
+# the `env` of the two steps that connect (never on a command line, never in a file), the loader redacts it from its
+# error messages, and the install steps run before any step can see it.
+name: Gazetteer production load
+
+on:
+  workflow_dispatch:
+    inputs:
+      countries:
+        description: "ISO 3166-1 codes, space-separated; each needs its countries row and a manifest entry (approved 2026-12-07: NL LU)"
+        default: "NL LU"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gazetteer-production
+  cancel-in-progress: false
+
+jobs:
+  dry-run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      COUNTRIES: ${{ inputs.countries }}
+    steps:
+      - name: Only from main
+        run: |
+          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "::error::A production load runs from main only (this run is $GITHUB_REF)."; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Inputs
+        # Passed through env, never into the script text; it must look as expected.
+        run: |
+          [[ "$COUNTRIES" =~ ^[A-Z]{2}( [A-Z]{2}){0,40}$ ]] || { echo "countries must be ISO codes separated by spaces"; exit 1; }
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0 (version from packageManager)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Disposable database (Postgres + PostGIS in this runner, this commit's migrations, no fixtures)
+        # Random local passwords (pnpm db:env); only the loader's is set, the one role the dry run uses. Nothing leaves
+        # the runner.
+        run: |
+          docker compose up -d --build --wait db
+          pnpm db:env
+          pnpm db:migrate
+          pnpm db:passwords --loader
+
+      - name: Download the sources on GitHub's network
+        # The loader lists url, path and zip member per file. The files stay exactly as downloaded: the apply job
+        # checks them against the sha256 this run's report lists.
+        run: |
+          mkdir -p "$RUNNER_TEMP/handoff/sources"
+          pnpm --silent gazetteer files $COUNTRIES > "$RUNNER_TEMP/files.tsv"
+          while IFS=$'\t' read -r url path member; do
+            mkdir -p "$RUNNER_TEMP/handoff/sources/$(dirname "$path")"
+            echo "Downloading $url"
+            if [ -n "$member" ]; then
+              curl -sSfL --retry 3 -o "$RUNNER_TEMP/download.zip" "$url"
+              # A server can answer a data centre with an HTML page instead of the file: name it, show its start.
+              if ! unzip -tq "$RUNNER_TEMP/download.zip" > /dev/null 2>&1; then
+                echo "::error::Not a ZIP from $url ($(file -b "$RUNNER_TEMP/download.zip" | cut -c1-100))"
+                head -c 400 "$RUNNER_TEMP/download.zip" | tr -cd '[:print:]\n' | head -n 8
+                exit 1
+              fi
+              unzip -p "$RUNNER_TEMP/download.zip" "$member" > "$RUNNER_TEMP/handoff/sources/$path"
+            else
+              curl -sSfL --retry 3 -o "$RUNNER_TEMP/handoff/sources/$path" "$url"
+            fi
+          done < "$RUNNER_TEMP/files.tsv"
+          ls -l -R "$RUNNER_TEMP/handoff/sources"
+
+      - name: Dry run (one transaction, rolled back)
+        run: pnpm gazetteer dry-run --dir "$RUNNER_TEMP/handoff/sources" --out "$RUNNER_TEMP/handoff" $COUNTRIES
+
+      - name: No credential in the report
+        id: credentials
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/handoff"
+          if grep -sEl "postgres(ql)?://|DATABASE_URL" "$RUNNER_TEMP/handoff/report.md" "$RUNNER_TEMP/handoff/report.json"; then
+            echo "The report holds connection text: not uploaded."; exit 1
+          fi
+      # The only upload, and only when the check above passed: a report it refused is never published. The sources are
+      # public geodata; the apply job reads them from here.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.credentials.outcome == 'success'
+        with:
+          name: gazetteer-production-dry-run
+          path: ${{ runner.temp }}/handoff
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Report for the reviewer (read it before approving the apply job)
+        if: always() && steps.credentials.outcome == 'success'
+        run: cat "$RUNNER_TEMP/handoff/report.md" >> "$GITHUB_STEP_SUMMARY" || true
+      - if: always()
+        run: docker compose down
+
+  apply:
+    needs: dry-run
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: gazetteer-production # required reviewer, main only; the only place GAZETTEER_LOADER_DATABASE_URL exists
+    env:
+      COUNTRIES: ${{ inputs.countries }}
+    steps:
+      - name: Only from main
+        run: |
+          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "::error::A production load runs from main only (this run is $GITHUB_REF)."; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Inputs
+        run: |
+          [[ "$COUNTRIES" =~ ^[A-Z]{2}( [A-Z]{2}){0,40}$ ]] || { echo "countries must be ISO codes separated by spaces"; exit 1; }
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0 (version from packageManager)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc # no package cache in the job that holds the secret
+      - run: pnpm install --frozen-lockfile
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gazetteer-production-dry-run
+          path: ${{ runner.temp }}/handoff
+      - name: Every file is the one the reviewed dry run read
+        # The sources are never downloaded again. Each file's sha256 must equal its entry in the dry run's report.json,
+        # and the folder holds no other file; the loader checks the same again, file by file, before it reads one.
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/handoff/sources"
+          [ "$(find . -type f | wc -l)" -eq "$(jq '.files | length' ../report.json)" ] || { echo "::error::The source files are not the files the dry run lists."; exit 1; }
+          jq -r '.files[] | "\(.sha256)  \(.path)"' ../report.json | sha256sum --check --strict --quiet
+          echo "Every file matches the reviewed dry run."
+
+      - name: Production dry run (the loader role, one transaction, rolled back)
+        env:
+          DATABASE_URL_LOADER: ${{ secrets.GAZETTEER_LOADER_DATABASE_URL }}
+        run: |
+          set +x
+          pnpm gazetteer dry-run --dir "$RUNNER_TEMP/handoff/sources" --out "$RUNNER_TEMP/out/production-dry-run" --expect-checksums "$RUNNER_TEMP/handoff/report.json" $COUNTRIES
+      - name: The production plan equals the reviewed plan
+        # New, changed, unchanged and left-out places per country and the refusals, against the dry run on the empty
+        # disposable database: a difference (production is not empty, a country has no row) stops the load.
+        run: pnpm gazetteer compare "$RUNNER_TEMP/handoff/report.json" "$RUNNER_TEMP/out/production-dry-run/report.json"
+      - name: Apply (one transaction, committed)
+        env:
+          DATABASE_URL_LOADER: ${{ secrets.GAZETTEER_LOADER_DATABASE_URL }}
+        run: |
+          set +x
+          pnpm gazetteer apply --dir "$RUNNER_TEMP/handoff/sources" --out "$RUNNER_TEMP/out/apply" --expect-checksums "$RUNNER_TEMP/handoff/report.json" $COUNTRIES
+
+      - name: No credential in the reports
+        id: credentials
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          if grep -rEl "postgres(ql)?://|DATABASE_URL" "$RUNNER_TEMP/out"; then
+            echo "A report holds connection text: not uploaded."; exit 1
+          fi
+      # Reports and rollback.json only, and only when the check above passed. Keep rollback.json: it is how the load is
+      # undone (`pnpm gazetteer rollback`) until a later load touches the same rows.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.credentials.outcome == 'success'
+        with:
+          name: gazetteer-production-apply
+          path: ${{ runner.temp }}/out
+          if-no-files-found: ignore
+          retention-days: 90
+      - name: Reports for the run summary
+        if: always() && steps.credentials.outcome == 'success'
+        run: cat "$RUNNER_TEMP"/out/*/report.md >> "$GITHUB_STEP_SUMMARY" || true

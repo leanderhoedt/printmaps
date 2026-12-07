@@ -4,8 +4,8 @@
 # Postgres started inside this runner and migrated from this commit (no fixtures, no hosted database, no secret). The
 # loader checks each file against its pinned checksum (a changed one fails the run) and each source's licence and
 # attribution before anything else. Only the report is uploaded: counts, names and checksums, never the data or a
-# credential. Manual only. A production load is a separate job behind the owner's approval (docs/GAZETTEER.md
-# "Production load"); this workflow has none.
+# credential. Manual only. A production load is a separate workflow behind the owner's approval
+# (.github/workflows/gazetteer-production.yml, docs/GAZETTEER.md "Production load"); this workflow has none.
 name: Gazetteer dry run
 
 on:
