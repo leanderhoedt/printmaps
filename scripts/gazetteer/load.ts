@@ -6,11 +6,17 @@
 //   pnpm gazetteer dry-run --dir <dir> --out <dir> [--manifest <file>] <CC>...
 //   pnpm gazetteer apply   --dir <dir> --out <dir> [--manifest <file>] <CC>...
 //   pnpm gazetteer rollback <out dir>/rollback.json
+//   pnpm gazetteer compare <reviewed report.json> <new report.json>   exit 1 unless both plan the same counts
+// dry-run and apply take `--expect-checksums <report.json>`: a file the manifest does not pin is accepted only when that
+// report (a reviewed dry run's) lists it with its sha256; every file of the load must be listed and match, one
+// unlisted or different refuses, and a pinned file keeps its pin. This is how the production load applies the very
+// files its reviewed dry run downloaded (GeoNames regenerates its files daily).
 // Before any write it checks every source's licence and attribution (fail closed), every file's pinned checksum (a
-// changed one fails the run; apply needs every file pinned) and that each country has its countries row. A dry run is
-// the whole load in one transaction that is rolled back; apply commits the same transaction. The report (report.md,
-// report.json) holds no data beyond counts and names and no credential; apply also writes rollback.json, the rows it
-// replaced, for `pnpm gazetteer rollback`. Downloads run on GitHub's network only (.github/workflows/gazetteer.yml).
+// changed one fails the run; apply needs every file pinned or expected) and that each country has its countries row. A
+// dry run is the whole load in one transaction that is rolled back; apply commits the same transaction. The report
+// (report.md, report.json) holds no data beyond counts and names and no credential; apply also writes rollback.json,
+// the rows it replaced, for `pnpm gazetteer rollback`. Downloads run on GitHub's network only
+// (.github/workflows/gazetteer.yml and gazetteer-production.yml).
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { DatabaseSync } from "node:sqlite"
@@ -66,8 +72,11 @@ export type FileState = {
   source: string
   bytes: number
   sha256: string
+  /** "match" (the manifest's pin), "unpinned" (dry run only), "expected" (listed by --expect-checksums) or "changed". */
   state: string
 }
+/** The files and sha256 a reviewed dry run's report.json lists (--expect-checksums). */
+export type Expected = { path: string; sha256: string }[]
 export type Rollback = {
   at: string
   countries: string[]
@@ -153,20 +162,53 @@ function filesFor(manifest: Manifest, countries: string[]) {
   )
 }
 
-/** Reads each file the countries need from `dir` and checks it against its pinned checksum. */
-export function verifyFiles(manifest: Manifest, dir: string, countries: string[]) {
+/**
+ * Reads each file the countries need from `dir` and checks it against its pinned checksum. With `expected` (a reviewed
+ * dry run's files), the list must name exactly the files this load needs, each once, and every file must match its
+ * entry ("changed" otherwise); a file the manifest does not pin is then "expected", and a pinned one keeps its pin.
+ */
+export function verifyFiles(
+  manifest: Manifest,
+  dir: string,
+  countries: string[],
+  expected?: Expected,
+) {
   const files: FileState[] = []
   const texts = new Map<string, string>()
-  for (const f of filesFor(manifest, countries)) {
+  const needed = filesFor(manifest, countries)
+  const listed = new Map(expected?.map((e) => [e.path, e.sha256]))
+  if (expected) {
+    const twice = expected.filter((e, i) => expected.findIndex((x) => x.path === e.path) !== i)
+    const missing = needed.filter((f) => !listed.has(f.path))
+    const extra = [...listed.keys()].filter((path) => !needed.some((f) => f.path === path))
+    const problems = [
+      twice.length && `listed twice: ${twice.map((e) => e.path).join(", ")}`,
+      missing.length && `not listed: ${missing.map((f) => f.path).join(", ")}`,
+      extra.length && `listed but not used by this load: ${extra.join(", ")}`,
+    ].filter(Boolean)
+    if (problems.length)
+      throw new Error(
+        `The expected checksums do not fit this load's files (${problems.join("; ")}).`,
+      )
+  }
+  for (const f of needed) {
     const at = join(dir, f.path)
     if (!existsSync(at)) throw new Error(`${f.path} is missing in ${dir}.`)
     const bytes = readFileSync(at)
+    const pin = checksumState(bytes, f.checksum)
+    const state = !expected
+      ? pin
+      : sha256(bytes) !== listed.get(f.path)
+        ? "changed"
+        : pin === "unpinned"
+          ? "expected"
+          : pin
     files.push({
       path: f.path,
       source: f.source,
       bytes: bytes.length,
       sha256: sha256(bytes),
-      state: checksumState(bytes, f.checksum),
+      state,
     })
     texts.set(f.path, bytes.toString("utf8"))
   }
@@ -261,12 +303,14 @@ type Options = {
   dir: string
   countries: string[]
   apply: boolean
+  /** A reviewed dry run's files: accepted in place of a manifest pin (docs/GAZETTEER.md "Production load"). */
+  expected?: Expected
   taxonomy?: Map<string, string>
   now?: Date
 }
 
 /** Step 1, before any write: licences, the countries the manifest knows, the role, every file's checksum. */
-async function preflight(db: Client, { manifest, dir, countries, apply }: Options) {
+async function preflight(db: Client, { manifest, dir, countries, apply, expected }: Options) {
   const problems = sourceProblems(manifest)
   if (problems.length)
     throw new Error(`The sources are not approved for loading:\n- ${problems.join("\n- ")}`)
@@ -276,7 +320,7 @@ async function preflight(db: Client, { manifest, dir, countries, apply }: Option
       `No country config in the manifest for: ${unknown.join(", ") || "(none given)"}.`,
     )
   await assertLoader(db)
-  const verified = verifyFiles(manifest, dir, countries)
+  const verified = verifyFiles(manifest, dir, countries, expected)
   const changed = verified.files.filter((f) => f.state === "changed")
   if (changed.length)
     throw new Error(
@@ -284,7 +328,7 @@ async function preflight(db: Client, { manifest, dir, countries, apply }: Option
     )
   if (apply && verified.files.some((f) => f.state === "unpinned"))
     throw new Error(
-      "Pin every file's checksum in the manifest (from a reviewed dry run) before applying.",
+      "Pin every file's checksum in the manifest (from a reviewed dry run), or pass --expect-checksums <that dry run's report.json>, before applying.",
     )
   return verified
 }
@@ -1010,6 +1054,49 @@ export function renderReport(r: LoadReport): string {
   return `${lines.join("\n")}\n`
 }
 
+/** What a plan comes to: per country the places new, changed, unchanged and left out, and the refusals. */
+export function planCounts(r: LoadReport) {
+  return {
+    refused: r.refused.length,
+    countries: Object.fromEntries(
+      Object.entries(r.countries)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([code, c]) => [
+          code,
+          {
+            new: c.insert.length,
+            changed: c.update.length,
+            unchanged: c.unchanged,
+            leftOut: c.plan.leftOut.length,
+          },
+        ]),
+    ),
+  }
+}
+
+/** Whether two reports plan the same counts, and neither refused anything (the production load's gate). */
+export const samePlan = (a: LoadReport, b: LoadReport) =>
+  a.refused.length === 0 &&
+  b.refused.length === 0 &&
+  JSON.stringify(planCounts(a)) === JSON.stringify(planCounts(b))
+
+/** The files a report.json lists (--expect-checksums); anything else is not a report of this loader. */
+function readExpected(path: string): Expected {
+  const files = (JSON.parse(readFileSync(path, "utf8")) as { files?: unknown }).files
+  if (
+    !Array.isArray(files) ||
+    !files.length ||
+    !files.every(
+      (f) =>
+        typeof f?.path === "string" &&
+        typeof f?.sha256 === "string" &&
+        /^[0-9a-f]{64}$/.test(f.sha256),
+    )
+  )
+    throw new Error(`${path} is not a gazetteer report.json (files with a path and a sha256).`)
+  return files.map(({ path, sha256 }: Expected[number]) => ({ path, sha256 }))
+}
+
 // Run as a script, not when a test imports the module.
 if (
   process.argv[1] &&
@@ -1027,6 +1114,7 @@ if (
   const manifestPath = flag("--manifest") ?? MANIFEST
   const dir = flag("--dir")
   const out = flag("--out")
+  const expectChecksums = flag("--expect-checksums")
   const url = process.env.DATABASE_URL_LOADER
   const countries = args.map((a) => a.toUpperCase())
   let db: pg.Client | undefined
@@ -1054,6 +1142,7 @@ if (
         dir,
         countries,
         apply: command === "apply",
+        expected: expectChecksums ? readExpected(expectChecksums) : undefined,
       })
       mkdirSync(out, { recursive: true })
       writeFileSync(join(out, "report.md"), renderReport(report))
@@ -1065,6 +1154,14 @@ if (
           : `${report.mode === "applied" ? "Applied" : "Dry run, nothing written"}: ${join(out, "report.md")}${rollback ? `, rollback in ${join(out, "rollback.json")}` : ""}.`,
       )
       if (report.refused.length) process.exitCode = 1
+    } else if (command === "compare" && args.length === 2) {
+      const [reviewed, now] = args.map((p) => JSON.parse(readFileSync(p!, "utf8")) as LoadReport)
+      console.log(`Reviewed dry run: ${JSON.stringify(planCounts(reviewed!))}`)
+      console.log(`This dry run:     ${JSON.stringify(planCounts(now!))}`)
+      if (!samePlan(reviewed!, now!)) {
+        console.error("The plans differ, or one refused something: nothing is applied.")
+        process.exitCode = 1
+      }
     } else if (command === "rollback" && args[0]) {
       if (!url)
         throw new Error("Set DATABASE_URL_LOADER to the loader's connection (gazetteer_loader).")
@@ -1074,7 +1171,7 @@ if (
       console.log("Rolled back.")
     } else {
       console.error(
-        "Usage: pnpm gazetteer files <CC>... | dry-run|apply --dir <dir> --out <dir> [--manifest <file>] <CC>... | rollback <rollback.json>",
+        "Usage: pnpm gazetteer files <CC>... | dry-run|apply --dir <dir> --out <dir> [--manifest <file>] [--expect-checksums <report.json>] <CC>... | compare <reviewed report.json> <new report.json> | rollback <rollback.json>",
       )
       process.exitCode = 1
     }

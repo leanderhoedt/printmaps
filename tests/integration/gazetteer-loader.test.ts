@@ -6,7 +6,13 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
 
 import { LOADER_MARK } from "../../lib/gazetteer-source"
 import { demoDataProblems, gazetteerCreditProblems } from "../../scripts/data-guard"
-import { renderReport, rollbackLoad, runLoad, type Rollback } from "../../scripts/gazetteer/load"
+import {
+  renderReport,
+  rollbackLoad,
+  runLoad,
+  type Expected,
+  type Rollback,
+} from "../../scripts/gazetteer/load"
 import { sha256, type Manifest } from "../../scripts/gazetteer/plan"
 import { testDb } from "../support/db"
 
@@ -40,13 +46,19 @@ afterAll(async () => {
 
 const load = (
   apply: boolean,
-  options: { manifest?: Manifest; dir?: string; countries?: string[] } = {},
+  options: {
+    manifest?: Manifest
+    dir?: string
+    countries?: string[]
+    expected?: Expected
+  } = {},
 ) =>
   runLoad(loader, {
     manifest: options.manifest ?? fixture,
     dir: options.dir ?? FIXTURE,
     countries: options.countries ?? COUNTRIES,
     apply,
+    expected: options.expected,
     taxonomy,
     now: new Date("2026-11-30T12:00:00Z"),
   })
@@ -158,6 +170,67 @@ describe("before any write", () => {
     manifest.sources.geonames!.files[0]!.checksum = null
     await expect(load(false, { manifest })).resolves.toBeDefined() // a dry run reports the checksum to pin
     await expect(load(true, { manifest })).rejects.toThrow("Pin every file's checksum")
+  })
+
+  // The production load applies the files its reviewed dry run downloaded: unpinned files are accepted only when the
+  // dry run's report lists every file of the load with its sha256 (--expect-checksums; docs/GAZETTEER.md).
+  describe("--expect-checksums, for files the manifest does not pin", () => {
+    const unpinned = structuredClone(fixture)
+    for (const s of Object.values(unpinned.sources)) for (const f of s.files) f.checksum = null
+    const reviewed = async () =>
+      (await load(false, { manifest: unpinned })).report.files.map(({ path, sha256 }) => ({
+        path,
+        sha256,
+      }))
+
+    it("applies when every file is listed and matches, and shows the files as expected", async () => {
+      await expect(load(true, { manifest: unpinned })).rejects.toThrow("Pin every file's checksum")
+      const { report, rollback } = await load(true, {
+        manifest: unpinned,
+        expected: await reviewed(),
+      })
+      expect(report.mode).toBe("applied")
+      expect(report.refused).toEqual([])
+      expect(new Set(report.files.map((f) => f.state))).toEqual(new Set(["expected"]))
+      expect(rollback?.inserted.length).toBeGreaterThan(0)
+    })
+
+    it("refuses a file whose bytes differ from the listed sha256, writing nothing", async () => {
+      const expected = (await reviewed()).map((e, i) =>
+        i === 0 ? { ...e, sha256: "0".repeat(64) } : e,
+      )
+      const before = await state()
+      await expect(load(true, { manifest: unpinned, expected })).rejects.toThrow(
+        /^Checksum changed: geonames\/BE\.txt/,
+      )
+      expect(await state()).toBe(before)
+    })
+
+    it("refuses a file the report does not list, writing nothing", async () => {
+      const expected = (await reviewed()).slice(1)
+      const before = await state()
+      await expect(load(true, { manifest: unpinned, expected })).rejects.toThrow(
+        "not listed: geonames/BE.txt",
+      )
+      expect(await state()).toBe(before)
+    })
+
+    it("refuses a listed file the load does not use, writing nothing", async () => {
+      const expected = [...(await reviewed()), { path: "geonames/DE.txt", sha256: "1".repeat(64) }]
+      const before = await state()
+      await expect(load(true, { manifest: unpinned, expected })).rejects.toThrow(
+        "listed but not used by this load: geonames/DE.txt",
+      )
+      expect(await state()).toBe(before)
+    })
+
+    it("leaves the pins of pinned files in force", async () => {
+      const manifest = structuredClone(unpinned)
+      manifest.sources.naturalEarth!.files[0]!.checksum = `sha256:${"0".repeat(64)}`
+      await expect(load(true, { manifest, expected: await reviewed() })).rejects.toThrow(
+        /^Checksum changed: naturalearth\//,
+      )
+    })
   })
 
   it("refuses any role but the loader's", async () => {
