@@ -46,9 +46,11 @@ const project = (
   use: { channel: "chrome", viewport: { width, height }, colorScheme, ...extra },
 })
 
-// Which way to give Firefox a WebGL on Linux CI (the E2E subset workflow's `variant` input); unset is the way ci.yml runs.
-// prefs: headless, WebGL forced on. xvfb*: Firefox headed on a virtual display (the workflow wraps the run in
-// xvfb-run); xvfb-software adds LIBGL_ALWAYS_SOFTWARE (set by the workflow); xvfb-gl-prefs adds software rendering prefs.
+// Which way to give Firefox a WebGL on Linux CI. Headless it has none on GitHub's runner ("Exhausted GL driver options",
+// run of 2026-12-07), prefs and Mesa or not; headed on a virtual display it has. So ci.yml sets xvfb and runs the suite
+// under xvfb-run; locally and unset it is the plain headless run (macOS has WebGL). The E2E subset workflow's `variant`
+// input tries the others: xvfb-software adds LIBGL_ALWAYS_SOFTWARE (set by the workflow), xvfb-gl-prefs adds software
+// rendering prefs (all three xvfb variants made WebGL on the runner).
 const firefoxVariant = process.env.PW_FIREFOX_VARIANT || "prefs"
 if (!["prefs", "xvfb", "xvfb-software", "xvfb-gl-prefs"].includes(firefoxVariant))
   throw new Error(`PW_FIREFOX_VARIANT: unknown variant "${firefoxVariant}"`)
@@ -85,8 +87,7 @@ const projects: Project[] = [
     use: {
       browserName: "firefox",
       viewport: { width: 1280, height: 800 },
-      // The map needs WebGL. Headless Firefox on GitHub's Linux runner cannot make a context even with these prefs and
-      // Mesa installed ("Exhausted GL driver options", run of 2026-12-07); the variants below are tried there.
+      // The map needs WebGL: see the variants above for how it gets one on the Linux runner.
       headless: !firefoxVariant.startsWith("xvfb"),
       launchOptions: { firefoxUserPrefs: firefoxPrefs },
     },

@@ -20,6 +20,11 @@ on:
         required: false
         default: "1"
         type: string
+      workers:
+        description: "Parallel workers, a number; empty is Playwright's own. Use 1 with repeat for claims.spec.ts, whose test claims one shop and so meets itself"
+        required: false
+        default: ""
+        type: string
       variant:
         description: "How Firefox gets WebGL (playwright.config.ts, PW_FIREFOX_VARIANT): prefs is how ci.yml runs"
         required: false
@@ -46,6 +51,7 @@ jobs:
           SPECS: ${{ inputs.specs }}
           PROJECTS: ${{ inputs.projects }}
           REPEAT: ${{ inputs.repeat }}
+          WORKERS: ${{ inputs.workers }}
           VARIANT: ${{ inputs.variant }}
         run: |
           set -eu
@@ -59,6 +65,9 @@ jobs:
           done
           case "$REPEAT" in
             ""|*[!0-9]*) echo "repeat must be a number." >&2; exit 1 ;;
+          esac
+          case "$WORKERS" in
+            *[!0-9]*) echo "workers must be a number or empty." >&2; exit 1 ;;
           esac
           case "$VARIANT" in
             prefs|xvfb|xvfb-software|xvfb-gl-prefs) ;;
@@ -85,16 +94,18 @@ jobs:
           SPECS: ${{ inputs.specs }}
           PROJECTS: ${{ inputs.projects }}
           REPEAT: ${{ inputs.repeat }}
+          WORKERS: ${{ inputs.workers }}
           PW_FIREFOX_VARIANT: ${{ inputs.variant }}
         run: |
           set -eu -o noglob
-          projects=""
-          for name in $PROJECTS; do projects="$projects --project=$name"; done
+          options=""
+          for name in $PROJECTS; do options="$options --project=$name"; done
+          if [ -n "$WORKERS" ]; then options="$options --workers=$WORKERS"; fi
           if [ "$PW_FIREFOX_VARIANT" = xvfb-software ]; then export LIBGL_ALWAYS_SOFTWARE=1; fi
-          # Unquoted on purpose: one word per spec and per project (the names were checked above).
+          # Unquoted on purpose: one word per spec and per option (the names were checked above).
           case "$PW_FIREFOX_VARIANT" in
-            prefs) pnpm exec playwright test $SPECS $projects --no-deps --repeat-each="$REPEAT" ;;
-            *) xvfb-run -a -s "-screen 0 1920x1080x24" pnpm exec playwright test $SPECS $projects --no-deps --repeat-each="$REPEAT" ;;
+            prefs) pnpm exec playwright test $SPECS $options --no-deps --repeat-each="$REPEAT" ;;
+            *) xvfb-run -a -s "-screen 0 1920x1080x24" pnpm exec playwright test $SPECS $options --no-deps --repeat-each="$REPEAT" ;;
           esac
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
