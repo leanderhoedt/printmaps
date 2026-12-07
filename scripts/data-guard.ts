@@ -11,7 +11,12 @@ import { fileURLToPath } from "node:url"
 import pg from "pg"
 
 import { demoModeProblem, isDemoMode, isLocal, targetHost } from "../lib/demo-mode.ts"
-import { FIXTURE_USE, LOADER_MARK } from "../lib/gazetteer-source.ts"
+import {
+  creditProblems,
+  FIXTURE_USE,
+  LOADER_MARK,
+  METHODOLOGY_PAGE,
+} from "../lib/gazetteer-source.ts"
 import { STAGING_TEST_SOURCE, STAGING_TEST_TERM_PREFIX } from "../lib/staging-test.ts"
 
 export const FIXTURE_GAZETTEER_SOURCE = "b0000000-0000-4000-8000-000000000002"
@@ -205,8 +210,6 @@ export async function placeSourceProblems(
   )
 }
 
-export const METHODOLOGY_PAGE = "content/pages/methodology.md"
-
 /**
  * Geo-expansion ticket 04 (ADR-0012 §3): while the gazetteer loader's places exist, the methodology page (`methodology`,
  * its text) carries each of its sources' attribution word for word, public-domain sources aside, and a CC BY source's
@@ -230,19 +233,7 @@ export async function gazetteerCreditProblems(
     .catch((error: Error) => {
       throw new Error(`Reading the database failed: ${error.message}`)
     })
-  const flat = (text: string) => text.replace(/\s+/g, " ").trim()
-  const page = flat(methodology)
-  return rows.flatMap((r) => {
-    const license = r.license.trim()
-    const attribution = flat(r.attribution ?? "")
-    if (license === "Public domain") return []
-    if (!attribution) return [`source "${r.name}" has no attribution`]
-    if (license.startsWith("CC BY") && !/\bchanged\b/i.test(attribution))
-      return [`source "${r.name}": its attribution does not say the data was changed`]
-    return page.includes(attribution)
-      ? []
-      : [`source "${r.name}": its attribution is not on ${METHODOLOGY_PAGE}: "${attribution}"`]
-  })
+  return creditProblems(rows, methodology)
 }
 
 // Run as a script, not when a test imports the module.

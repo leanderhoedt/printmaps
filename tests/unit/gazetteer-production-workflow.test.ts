@@ -11,6 +11,7 @@ type Step = {
   if?: string
   id?: string
   env?: Record<string, string>
+  with?: Record<string, unknown>
 }
 type Job = {
   needs?: string
@@ -58,6 +59,34 @@ describe("the production gazetteer workflow", () => {
     expect(apply!.if).toBe("github.ref == 'refs/heads/main'")
   })
 
+  it("puts no expression into a script, and keeps no token in a checkout", () => {
+    for (const job of [dryRun!, apply!]) {
+      for (const s of job.steps) expect(s.run ?? "", s.name).not.toContain("${{")
+      const checkouts = job.steps.filter((s) => s.uses?.startsWith("actions/checkout@"))
+      expect(checkouts).toHaveLength(1)
+      expect(checkouts[0]!.with).toEqual({ "persist-credentials": false })
+    }
+  })
+
+  it("checks the methodology page's credits first, in both jobs: before the database, a download or any upload", () => {
+    for (const job of [dryRun!, apply!]) {
+      const at = (match: (s: Step) => boolean) => job.steps.findIndex(match)
+      const credits = at((s) => s.run === "pnpm gazetteer credits $COUNTRIES")
+      expect(credits).toBeGreaterThan(at((s) => s.run === "pnpm install --frozen-lockfile"))
+      const later = job.steps.filter(
+        (s, i) =>
+          i > 0 &&
+          (s.uses?.startsWith("actions/download-artifact@") ||
+            s.uses?.startsWith("actions/upload-artifact@") ||
+            s.run?.includes("docker compose up") ||
+            s.run?.includes("curl") ||
+            JSON.stringify(s.env ?? {}).includes(SECRET)),
+      )
+      expect(later.length).toBeGreaterThan(0)
+      for (const s of later) expect(job.steps.indexOf(s), s.name ?? s.uses).toBeGreaterThan(credits)
+    }
+  })
+
   it("gates only the apply job behind the owner's environment, after the dry run", () => {
     expect(dryRun!.environment).toBeUndefined()
     expect(apply!.environment).toBe("gazetteer-production")
@@ -90,8 +119,13 @@ describe("the production gazetteer workflow", () => {
     expect(runs).not.toMatch(/curl|gazetteer files/)
     expect(runs).toContain("sha256sum --check")
     const gazetteer = runs.split("\n").filter((l) => l.includes("pnpm gazetteer"))
-    expect(gazetteer.map((l) => l.trim().split(" ")[2])).toEqual(["dry-run", "compare", "apply"])
-    for (const line of gazetteer.filter((l) => !l.includes(" compare ")))
+    expect(gazetteer.map((l) => l.trim().split(" ")[2])).toEqual([
+      "credits",
+      "dry-run",
+      "compare",
+      "apply",
+    ])
+    for (const line of gazetteer.filter((l) => /gazetteer (dry-run|apply) /.test(l)))
       expect(line).toContain('--expect-checksums "$RUNNER_TEMP/handoff/report.json"')
   })
 

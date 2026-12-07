@@ -7,6 +7,8 @@
 //   pnpm gazetteer apply   --dir <dir> --out <dir> [--manifest <file>] <CC>...
 //   pnpm gazetteer rollback <out dir>/rollback.json
 //   pnpm gazetteer compare <reviewed report.json> <new report.json>   exit 1 unless both plan the same counts
+//   pnpm gazetteer credits [--manifest <file>] <CC>...    exit 1 unless every source these countries use is credited
+//                                                          on the methodology page (no database; before any load)
 // dry-run and apply take `--expect-checksums <report.json>`: a file the manifest does not pin is accepted only when that
 // report (a reviewed dry run's) lists it with its sha256; every file of the load must be listed and match, one
 // unlisted or different refuses, and a pinned file keeps its pin. This is how the production load applies the very
@@ -24,7 +26,12 @@ import { fileURLToPath } from "node:url"
 import pg from "pg"
 
 import { isLocal } from "../../lib/demo-mode.ts"
-import { FIXTURE_USE, LOADER_MARK } from "../../lib/gazetteer-source.ts"
+import {
+  creditProblems,
+  FIXTURE_USE,
+  LOADER_MARK,
+  METHODOLOGY_PAGE,
+} from "../../lib/gazetteer-source.ts"
 import { normalize } from "../../lib/places.ts"
 import { readContentDir, readTaxonomy, taxonomyNames } from "../content-sync.ts"
 import { redact } from "../redact.ts"
@@ -309,16 +316,40 @@ type Options = {
   now?: Date
 }
 
-/** Step 1, before any write: licences, the countries the manifest knows, the role, every file's checksum. */
-async function preflight(db: Client, { manifest, dir, countries, apply, expected }: Options) {
-  const problems = sourceProblems(manifest)
-  if (problems.length)
-    throw new Error(`The sources are not approved for loading:\n- ${problems.join("\n- ")}`)
+/** Refuses a list of countries that is empty or names one the manifest has no config for. */
+function assertKnown(manifest: Manifest, countries: string[]) {
   const unknown = countries.filter((c) => !manifest.countries[c])
   if (unknown.length || !countries.length)
     throw new Error(
       `No country config in the manifest for: ${unknown.join(", ") || "(none given)"}.`,
     )
+}
+
+/**
+ * The credits missing on the methodology page for every source the countries use (the manifest's, not the database's):
+ * the rule `pnpm data:guard` applies to loaded places, asked before the load so that no place is loaded uncredited.
+ */
+export function manifestCreditProblems(
+  manifest: Manifest,
+  countries: string[],
+  methodology: string,
+) {
+  assertKnown(manifest, countries)
+  const used = new Set(filesFor(manifest, countries).map((f) => f.source))
+  return creditProblems(
+    Object.entries(manifest.sources)
+      .filter(([key]) => used.has(key))
+      .map(([, s]) => s),
+    methodology,
+  )
+}
+
+/** Step 1, before any write: licences, the countries the manifest knows, the role, every file's checksum. */
+async function preflight(db: Client, { manifest, dir, countries, apply, expected }: Options) {
+  const problems = sourceProblems(manifest)
+  if (problems.length)
+    throw new Error(`The sources are not approved for loading:\n- ${problems.join("\n- ")}`)
+  assertKnown(manifest, countries)
   await assertLoader(db)
   const verified = verifyFiles(manifest, dir, countries, expected)
   const changed = verified.files.filter((f) => f.state === "changed")
@@ -1080,6 +1111,19 @@ export const samePlan = (a: LoadReport, b: LoadReport) =>
   b.refused.length === 0 &&
   JSON.stringify(planCounts(a)) === JSON.stringify(planCounts(b))
 
+/**
+ * Takes `name` and its value out of `args`. A flag without a value, or followed by another flag, throws: it would
+ * otherwise swallow the next argument (a country, or the flag after it).
+ */
+export function takeFlag(args: string[], name: string): string | undefined {
+  const at = args.indexOf(name)
+  if (at < 0) return undefined
+  const value = args[at + 1]
+  if (value === undefined || value.startsWith("--")) throw new Error(`${name} needs a value.`)
+  args.splice(at, 2)
+  return value
+}
+
 /** The files a report.json lists (--expect-checksums); anything else is not a report of this loader. */
 function readExpected(path: string): Expected {
   const files = (JSON.parse(readFileSync(path, "utf8")) as { files?: unknown }).files
@@ -1103,22 +1147,15 @@ if (
   realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
 ) {
   const args = process.argv.slice(2).filter((a) => a !== "--")
-  const flag = (name: string) => {
-    const at = args.indexOf(name)
-    if (at < 0) return undefined
-    const value = args[at + 1]
-    args.splice(at, 2)
-    return value
-  }
-  const command = args.shift()
-  const manifestPath = flag("--manifest") ?? MANIFEST
-  const dir = flag("--dir")
-  const out = flag("--out")
-  const expectChecksums = flag("--expect-checksums")
   const url = process.env.DATABASE_URL_LOADER
-  const countries = args.map((a) => a.toUpperCase())
   let db: pg.Client | undefined
   try {
+    const command = args.shift()
+    const manifestPath = takeFlag(args, "--manifest") ?? MANIFEST
+    const dir = takeFlag(args, "--dir")
+    const out = takeFlag(args, "--out")
+    const expectChecksums = takeFlag(args, "--expect-checksums")
+    const countries = args.map((a) => a.toUpperCase())
     if (command === "files") {
       for (const f of filesFor(readManifest(manifestPath), countries))
         console.log([f.url, f.path, f.member ?? ""].join("\t"))
@@ -1154,6 +1191,19 @@ if (
           : `${report.mode === "applied" ? "Applied" : "Dry run, nothing written"}: ${join(out, "report.md")}${rollback ? `, rollback in ${join(out, "rollback.json")}` : ""}.`,
       )
       if (report.refused.length) process.exitCode = 1
+    } else if (command === "credits" && countries.every((c) => /^[A-Z]{2}$/.test(c))) {
+      const problems = manifestCreditProblems(
+        readManifest(manifestPath),
+        countries,
+        readFileSync(METHODOLOGY_PAGE, "utf8"),
+      )
+      if (problems.length) {
+        console.error(
+          `Not credited on ${METHODOLOGY_PAGE}, nothing may load:\n- ${problems.join("\n- ")}`,
+        )
+        process.exitCode = 1
+      } else
+        console.log(`Every source ${countries.join(" ")} uses is credited on ${METHODOLOGY_PAGE}.`)
     } else if (command === "compare" && args.length === 2) {
       const [reviewed, now] = args.map((p) => JSON.parse(readFileSync(p!, "utf8")) as LoadReport)
       console.log(`Reviewed dry run: ${JSON.stringify(planCounts(reviewed!))}`)
@@ -1171,7 +1221,7 @@ if (
       console.log("Rolled back.")
     } else {
       console.error(
-        "Usage: pnpm gazetteer files <CC>... | dry-run|apply --dir <dir> --out <dir> [--manifest <file>] [--expect-checksums <report.json>] <CC>... | compare <reviewed report.json> <new report.json> | rollback <rollback.json>",
+        "Usage: pnpm gazetteer files <CC>... | dry-run|apply --dir <dir> --out <dir> [--manifest <file>] [--expect-checksums <report.json>] <CC>... | compare <reviewed report.json> <new report.json> | credits [--manifest <file>] <CC>... | rollback <rollback.json>",
       )
       process.exitCode = 1
     }

@@ -29,3 +29,21 @@ describe("redact with a malformed escape in the password", () => {
     )
   })
 })
+
+describe("redact hides the host as well", () => {
+  const url =
+    "postgres://gazetteer_loader:Zq8sV3nX0pLk7w2T@ep-cool-123.eu-central-1.aws.neon.tech/neondb?sslmode=require"
+  it("replaces a hosted database's name, and leaves a local host alone", () => {
+    expect(redact("getaddrinfo ENOTFOUND ep-cool-123.eu-central-1.aws.neon.tech", url, "X")).toBe(
+      "getaddrinfo ENOTFOUND <host>",
+    )
+    expect(
+      redact("connect ECONNREFUSED 127.0.0.1:55432", "postgres://u:p@127.0.0.1:55432/atlas", "X"),
+    ).toBe("connect ECONNREFUSED 127.0.0.1:55432")
+  })
+  it("hides the host even when the password is short", () => {
+    expect(
+      redact("ENOTFOUND db.example.test", "postgres://u:short@db.example.test/atlas", "X"),
+    ).toBe("ENOTFOUND <host>")
+  })
+})

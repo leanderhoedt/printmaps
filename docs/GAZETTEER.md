@@ -311,55 +311,92 @@ nomination uses a place). A `rollback.json` is valid only until a later load tou
   connection text in them (its only upload). A workflow is dispatchable once it is on `main`.
 - **On GitHub (production):** "Production load" below. `--expect-checksums <report.json>` (dry-run and apply) is the
   loader's part of it; `pnpm gazetteer compare <reviewed report.json> <new report.json>` exits 1 unless both plan the
-  same counts.
+  same counts; `pnpm gazetteer credits <CC>...` (no database) exits 1 unless the methodology page credits every source
+  those countries use. A flag without a value (`--dir` last, or followed by another flag) is an error, never the next
+  argument.
 
 ### Production load (each one approved by the owner)
 
 `.github/workflows/gazetteer-production.yml` ("Gazetteer production load", manual, from `main` only, one at a time:
 concurrency group `gazetteer-production`, `contents: read`, every action pinned to a commit SHA, no `pull_request`
 trigger). The owner approved the Netherlands and Luxembourg on 2026-12-07 (input `countries`, default `NL LU`); every
-other country, and every later load, is approved on its own (D-084 §5, §15). A test keeps these properties
-(`tests/unit/gazetteer-production-workflow.test.ts`).
+other country, and every later load, is approved on its own (D-084 §5, §15). D-088 records how the approval works: the
+owner approves the reviewed dry run's report, and the apply job applies exactly the bytes that report lists. A test
+keeps the workflow's safety properties (`tests/unit/gazetteer-production-workflow.test.ts`).
 
+- **Credits first (both jobs):** `pnpm gazetteer credits <countries>` needs no database. For every source the
+  countries use (the manifest's), each attribution that is not public domain must stand on
+  `content/pages/methodology.md` word for word (whitespace flattened, the rule of `pnpm data:guard`) and, under CC BY,
+  say that the data was changed; otherwise nothing runs (the check `gazetteerCreditProblems` makes only exists once
+  places are loaded, which is too late). It reads the page in the commit being run, so the page must also be live,
+  deployed from `main`, before the load.
 - **Job `dry-run`** (no environment, no secret): the dry run of the workflow above, in a disposable Postgres inside the
   runner, on files downloaded on GitHub's network. After the check that the report holds no connection text it uploads
   the artifact `gazetteer-production-dry-run`: the source files exactly as downloaded (public geodata), `report.json`
   and `report.md`; it also writes `report.md` to the run summary, which is what the owner reads before approving.
 - **Job `apply`** (`needs: dry-run`, `environment: gazetteer-production`: the owner's approval gates it, and the
   secret exists only there):
-  1. downloads that artifact (the sources are never downloaded again, GeoNames regenerates its files daily) and checks
+  1. checks the credits again;
+  2. downloads that artifact (the sources are never downloaded again, GeoNames regenerates its files daily) and checks
      that the folder holds exactly the files `report.json` lists, each with its sha256 (`sha256sum --check`);
-  2. runs `pnpm gazetteer dry-run --expect-checksums report.json` against production, as the loader role (one
+  3. runs `pnpm gazetteer dry-run --expect-checksums report.json` against production, as the loader role (one
      transaction, rolled back);
-  3. `pnpm gazetteer compare`: only when that plan has the same counts as the reviewed dry run (per country the places
+  4. `pnpm gazetteer compare`: only when that plan has the same counts as the reviewed dry run (per country the places
      new, changed, unchanged and left out, and no refusal) does it go on. The reviewed dry run ran on an empty
      disposable database, so this gate fits the first load into an empty gazetteer, as NL and LU are; a later load
      into a populated one (changed and unchanged places) needs the owner to decide a different gate first;
-  4. `pnpm gazetteer apply --expect-checksums report.json` with `DATABASE_URL_LOADER` from the secret;
-  5. after the same connection-text check, uploads `gazetteer-production-apply` (90 days): the production dry-run
+  5. `pnpm gazetteer apply --expect-checksums report.json` with `DATABASE_URL_LOADER` from the secret;
+  6. after the same connection-text check, uploads `gazetteer-production-apply` (90 days): the production dry-run
      report and the apply report, `report.md`, `report.json` and `rollback.json`, each in its folder, and writes
      them to the run summary.
 - **The secret:** `GAZETTEER_LOADER_DATABASE_URL`, the `gazetteer_loader` role's connection to Neon `main`, is read
   only through the `env` of the two steps that connect: never on a command line, never written to a file, never
-  echoed (`set +x`; the loader's error messages redact it). The loader role is the only credential: no owner
-  credential, no Neon API key reaches CI. The job refuses to run from any ref but `main`.
+  echoed (`set +x`; the loader's error messages redact the URL, its host and its password). The loader role is the only
+  credential: no owner credential, no Neon API key reaches CI. The job refuses to run from any ref but `main`.
+- **Follow-up (not built):** the two jobs share one download loop, copied from `gazetteer.yml`. A change to one is a
+  change to both; a composite action would end that.
 
-Operator steps, for each load:
-1. Check Neon's free-tier storage against the dry run's growth figures (D-084 §15); the methodology page carries the
-   source credits (`pnpm data:guard` passes).
-2. In the operator shell (the owner's own, with `DATABASE_URL_ADMIN` set), put a new random password, letters, digits,
-   `-` and `_` only, into the loader's connection string (`DATABASE_URL_LOADER`: direct host, `sslmode=require`) and run
-   `pnpm db:passwords --loader`. A routine `pnpm db:passwords` never sets it.
-3. Store that connection string as the secret `GAZETTEER_LOADER_DATABASE_URL` of the GitHub environment
+Operator steps, for each load. `pnpm gazetteer:credential set|lock` (`scripts/gazetteer/loader-credential.ts`) is the
+operator's tool for steps 3 and 7; it runs in the operator's own terminal with the owner's connection
+(`DATABASE_URL_ADMIN` in `.env.staging.local`, a Neon address only), prints no secret and writes none to a file.
+0. **Neon `main` is migrated to this commit's head** (`node --experimental-strip-types
+   --env-file=.env.staging.local scripts/db.ts migrate`, as the owner). Done on 2026-12-07 up to 0058; every later
+   migration comes before a load, because the disposable database of the dry run is migrated from the workflow's commit
+   and the compare gate assumes the same schema.
+1. Check Neon's free-tier storage against the dry run's growth figures (D-084 §15). The methodology page carries the
+   source credits and is live (`pnpm gazetteer credits NL LU` passes; the page is deployed from `main`).
+2. Read what main holds before approving anything: it has no branch protection and lanes land on their own, and the
+   `apply` job runs whatever main holds with the secret. Read `git diff <last reviewed commit>..origin/main --
+   .github scripts package.json pnpm-lock.yaml` (for a first load, those paths in full: the two gazetteer workflows,
+   `scripts/gazetteer/`, `scripts/redact.ts`, the lockfile), and the commit's migrations.
+3. `pnpm gazetteer:credential set`: a new random password of 48 characters (never shorter than 24; letters and digits
+   only), set on the `gazetteer_loader` role; the script checks that the role logs in with it, and stores the direct-host
+   connection (`sslmode=require`) as the secret `GAZETTEER_LOADER_DATABASE_URL` of the GitHub environment
    `gazetteer-production` (required reviewer: the owner; deployable from `main` only).
 4. Run the workflow on `main` (Actions, "Gazetteer production load", `countries`). Read the `dry-run` job's report in
-   its run summary (counts, border and postal reviews, the English-name decisions, growth) and approve the `apply`
-   job only when it is what was reviewed.
+   its run summary (counts, border and postal reviews, growth) and approve the `apply` job only when it is what was
+   reviewed. `report.md` shows the first 10 of each long list; `report.json` of the `gazetteer-production-dry-run`
+   artifact holds them all, among them the English-name decisions of the manifest's `nameEn` (16 for NL: `jq
+   '.countries[].plan | {englishCandidates, exonyms}' report.json`), which the owner sees with this approval (D-085).
 5. Download `gazetteer-production-apply`. Commit its reports and `rollback.json` with the load's evidence, in the
    reviewed lane that records the load in LANE-LOG (sources, versions, the sha256 of each file, row counts) and STATUS.
    The rollback is valid only until a later load touches the same rows; a later load's own `rollback.json` comes first.
-6. Change the loader's password again (step 2, a new random value nobody stores) and delete the environment secret.
-   Optionally pin the files' checksums in the manifest from that report, in a reviewed lane.
+   Run `pnpm data:guard` in the operator shell against production now: it fails for any loaded source whose credit is
+   not on the methodology page.
+6. If the step "No credential in the reports" fails after the apply committed, nothing is uploaded and `rollback.json`
+   is lost with the runner. Read the run log: the apply step ends with "Applied: ..." when it committed. To undo the
+   load without the file, delete, as the owner, the loader's own
+   rows: the places and `coverage_areas` of the `sources` rows whose `acquisition_method` is `gazetteer loader`, then
+   those `sources` rows (for a first load into an empty gazetteer that is everything the load wrote; a place a shop
+   already uses blocks the delete).
+7. `pnpm gazetteer:credential lock`: another random password nobody keeps, and the secret deleted. Optionally pin the
+   files' checksums in the manifest from the report, in a reviewed lane.
+
+To roll a load back after the secret was deleted (step 7 done): put a new random password of at least 24 letters and
+digits into `DATABASE_URL_LOADER` (direct host, `sslmode=require`) in the operator shell with `DATABASE_URL_ADMIN`
+(the owner's) beside it, `pnpm db:passwords --loader`, download `rollback.json` from the `gazetteer-production-apply`
+artifact of the load's run, `pnpm gazetteer rollback rollback.json`, then `pnpm gazetteer:credential lock` again. The
+rollback refuses, changing nothing, when a later load or a shop changed those rows (see "Rollback").
 
 Retiring a place: never by a load. Mark it in the lane log, merge or move its shops, then delete it as the owner.
 
