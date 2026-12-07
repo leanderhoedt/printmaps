@@ -139,21 +139,27 @@ test.describe("street-tile failures are counted once per visit (ticket 104)", ()
   }) => {
     const failures = tileBeacons(page)
     const answered: number[] = []
+    let refused = 0 // the tiles answered 503 so far
     // Partly failing: every other tile answers 503.
     await tilesAnswer(page, (route, n) => {
       answered.push(n)
-      return n % 2
-        ? route.fulfill({ status: 503, body: "" })
-        : route.fulfill({ contentType: "application/x-protobuf", body: Buffer.alloc(0) })
+      if (n % 2) {
+        refused++
+        return route.fulfill({ status: 503, body: "" })
+      }
+      return route.fulfill({ contentType: "application/x-protobuf", body: Buffer.alloc(0) })
     })
     await page.goto(STREET_VIEW)
     await ready(page)
     await expect.poll(() => failures).toEqual([{ event: "map_tiles_failed", dimension: "http" }])
-    const before = answered.length
+    const refusedBefore = refused
     await map(page).getByRole("button", { name: "Zoom in" }).click()
     // Dark mode repaints the base map with a new style: the street source comes again, and fails again.
     await page.emulateMedia({ colorScheme: "dark" })
-    await expect.poll(() => answered.length).toBeGreaterThan(before + 2)
+    // The step is waited for by what the test is about: tiles failing again. A count of all requests was too unsteady:
+    // after the zoom GitHub's runner saw 4 to 7 (the failed run of 2026-12-06, 2), and which of them fail depends on the
+    // order they were asked in. Two more 503s are enough for a second beacon, if one were wrongly sent, to have gone.
+    await expect.poll(() => refused - refusedBefore).toBeGreaterThanOrEqual(2)
     await page.waitForTimeout(1_000)
     expect(failures).toHaveLength(1)
     await expect(page.locator(".atlas-map")).toHaveAttribute("data-state", "ready")

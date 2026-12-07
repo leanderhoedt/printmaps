@@ -46,6 +46,21 @@ const project = (
   use: { channel: "chrome", viewport: { width, height }, colorScheme, ...extra },
 })
 
+// Which way to give Firefox a WebGL on Linux CI (the E2E subset workflow's `variant` input); unset is the way ci.yml runs.
+// prefs: headless, WebGL forced on. xvfb*: Firefox headed on a virtual display (the workflow wraps the run in
+// xvfb-run); xvfb-software adds LIBGL_ALWAYS_SOFTWARE (set by the workflow); xvfb-gl-prefs adds software rendering prefs.
+const firefoxVariant = process.env.PW_FIREFOX_VARIANT || "prefs"
+if (!["prefs", "xvfb", "xvfb-software", "xvfb-gl-prefs"].includes(firefoxVariant))
+  throw new Error(`PW_FIREFOX_VARIANT: unknown variant "${firefoxVariant}"`)
+const firefoxPrefs = {
+  "webgl.force-enabled": true,
+  "webgl.disabled": false,
+  ...(firefoxVariant === "xvfb-gl-prefs" && {
+    "gfx.webrender.software": true,
+    "layers.acceleration.force-enabled": true,
+  }),
+}
+
 const projects: Project[] = [
   project(1440, 900, "light", "full"),
   project(1440, 900, "dark", "full"),
@@ -70,9 +85,10 @@ const projects: Project[] = [
     use: {
       browserName: "firefox",
       viewport: { width: 1280, height: 800 },
-      // The map needs WebGL, and headless Firefox on GitHub's Linux runner has none unless it is forced on: every map
-      // test in this project saw "Map unavailable" there (software rendering is already allowed by Playwright's build).
-      launchOptions: { firefoxUserPrefs: { "webgl.force-enabled": true, "webgl.disabled": false } },
+      // The map needs WebGL. Headless Firefox on GitHub's Linux runner cannot make a context even with these prefs and
+      // Mesa installed ("Exhausted GL driver options", run of 2026-12-07); the variants below are tried there.
+      headless: !firefoxVariant.startsWith("xvfb"),
+      launchOptions: { firefoxUserPrefs: firefoxPrefs },
     },
   },
 ]

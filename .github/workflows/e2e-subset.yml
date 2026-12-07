@@ -20,6 +20,16 @@ on:
         required: false
         default: "1"
         type: string
+      variant:
+        description: "How Firefox gets WebGL (playwright.config.ts, PW_FIREFOX_VARIANT): prefs is how ci.yml runs"
+        required: false
+        default: prefs
+        type: choice
+        options:
+          - prefs
+          - xvfb
+          - xvfb-software
+          - xvfb-gl-prefs
 
 permissions:
   contents: read
@@ -36,6 +46,7 @@ jobs:
           SPECS: ${{ inputs.specs }}
           PROJECTS: ${{ inputs.projects }}
           REPEAT: ${{ inputs.repeat }}
+          VARIANT: ${{ inputs.variant }}
         run: |
           set -eu
           for value in "$SPECS" "$PROJECTS"; do
@@ -48,6 +59,10 @@ jobs:
           done
           case "$REPEAT" in
             ""|*[!0-9]*) echo "repeat must be a number." >&2; exit 1 ;;
+          esac
+          case "$VARIANT" in
+            prefs|xvfb|xvfb-software|xvfb-gl-prefs) ;;
+            *) echo "Unknown variant." >&2; exit 1 ;;
           esac
           [ -n "$SPECS" ] && [ -n "$PROJECTS" ] || { echo "specs and projects cannot be empty." >&2; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -64,18 +79,23 @@ jobs:
       - name: Browsers for the journey projects (Chrome is preinstalled)
         run: pnpm exec playwright install --with-deps webkit firefox
       - name: Software OpenGL for Firefox's WebGL (an experiment of lane ci-linux-e2e-fixes; ci.yml has no such step yet)
-        run: sudo apt-get install -y --no-install-recommends libgl1 libegl1 libglx-mesa0 libgl1-mesa-dri
+        run: sudo apt-get install -y --no-install-recommends libgl1 libegl1 libglx-mesa0 libgl1-mesa-dri xvfb xauth
       - name: The chosen specs on the chosen projects (rebuilds and serves production on :3100)
         env:
           SPECS: ${{ inputs.specs }}
           PROJECTS: ${{ inputs.projects }}
           REPEAT: ${{ inputs.repeat }}
+          PW_FIREFOX_VARIANT: ${{ inputs.variant }}
         run: |
           set -eu -o noglob
           projects=""
           for name in $PROJECTS; do projects="$projects --project=$name"; done
+          if [ "$PW_FIREFOX_VARIANT" = xvfb-software ]; then export LIBGL_ALWAYS_SOFTWARE=1; fi
           # Unquoted on purpose: one word per spec and per project (the names were checked above).
-          pnpm exec playwright test $SPECS $projects --no-deps --repeat-each="$REPEAT"
+          case "$PW_FIREFOX_VARIANT" in
+            prefs) pnpm exec playwright test $SPECS $projects --no-deps --repeat-each="$REPEAT" ;;
+            *) xvfb-run -a -s "-screen 0 1920x1080x24" pnpm exec playwright test $SPECS $projects --no-deps --repeat-each="$REPEAT" ;;
+          esac
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
