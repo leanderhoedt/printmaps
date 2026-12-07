@@ -8,3 +8,5 @@
 3e96c6a73839fcb8e92a4d2ca563a1d757d4a79c:tests/unit/tile-worker.test.ts:generic-api-key:21
 # Ticket 64 G9 (2026-11-18): a made-up HMAC key for the staff-code limiter test, not a secret.
 09704905d02205e07122476fb508781a8f425051:tests/integration/staff-mfa.test.ts:generic-api-key:217
+# Production-load lane (reviewed 2026-12-07): a made-up password in a unit test of the operator tool's URL building.
+53a2717ec226a4d81b532c4dec6b606145118480:tests/unit/gazetteer-loader-credential.test.ts:generic-api-key:12

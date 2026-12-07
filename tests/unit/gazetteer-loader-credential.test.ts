@@ -9,7 +9,7 @@ import {
 
 // The pure parts of the operator tool (`pnpm gazetteer:credential set|lock`): it is never run here, there is no database
 // and no secret in these tests.
-const OWNER_PASSWORD = "Owner-pw-0123456789abcdef"
+const OWNER_PASSWORD = "Owner-pw-0123456789abcdef" // gitleaks:allow (a made-up test password)
 const admin = `postgresql://neondb_owner:${OWNER_PASSWORD}@ep-cool-123-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require`
 
 describe("the loader's connection", () => {
