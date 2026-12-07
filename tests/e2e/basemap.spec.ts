@@ -152,15 +152,17 @@ test.describe("street-tile failures are counted once per visit (ticket 104)", ()
     await page.goto(STREET_VIEW)
     await ready(page)
     await expect.poll(() => failures).toEqual([{ event: "map_tiles_failed", dimension: "http" }])
+    const refusedAtZoom = refused
     await map(page).getByRole("button", { name: "Zoom in" }).click()
     // Dark mode repaints the base map with a new style.
     await page.emulateMedia({ colorScheme: "dark" })
-    const refusedAtSwitch = refused
-    // Wait for a tile to fail again after that, which is what the beacon check below needs to mean anything. Not for a
-    // count of requests: the new style keeps the street source and asks for no tile itself, the zoom's tiles follow it,
-    // and how many there are varies with the machine (4 to 7 on GitHub's runner, 6 here) while which of them get the
-    // 503 depends on the order they are asked in. One 503 is enough; the 1 s wait after it is for a wrong second beacon.
-    await expect.poll(() => refused - refusedAtSwitch).toBeGreaterThanOrEqual(1)
+    // Wait for a tile to fail again after the zoom, which is what the beacon check below needs to mean anything. The
+    // dark switch asks for no new tile (the new style keeps the street source), so the failures that matter are the
+    // zoom's, and GitHub's runner answers them before the switch is done: count from the click, not from the switch. Not
+    // for a count of requests either: how many the zoom asks for varies with the machine (4 to 7 on the runner, 6 here)
+    // and which of them get the 503 depends on the order they are asked in. One 503 is enough; the 1 s wait after it is
+    // for a wrong second beacon.
+    await expect.poll(() => refused - refusedAtZoom).toBeGreaterThanOrEqual(1)
     await page.waitForTimeout(1_000)
     expect(failures).toHaveLength(1)
     await expect(page.locator(".atlas-map")).toHaveAttribute("data-state", "ready")
