@@ -2,6 +2,12 @@
 # also runs locally through the same pnpm script. The database is the disposable
 # Docker stack inside the runner (Postgres + PostGIS + pgTAP, Mailpit; ADR-0008), never a hosted project. Actions are
 # pinned to commit SHAs.
+#
+# Jobs run side by side: `static` (checks, audit, secret scan, integration and database tests, build, budget), one
+# `e2e` job per group of Playwright projects, and `publishing`. Each job has its own disposable database, so no project
+# reads what another wrote (the publishing project, which changes what every other test reads, used to run last for
+# that reason; in its own job it cannot). One end-to-end job took 44 to 53 minutes (runs 48340076004, 48517084486); the
+# groups below take about 15. `checks` is the one result to read: it fails unless every job above passed.
 name: CI
 
 on:
@@ -18,12 +24,13 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }} # never cancel a run on main
 
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
 jobs:
-  checks:
+  static:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90 # the end-to-end suite takes about 55 minutes (run 47838656752: 53 min, a 60 limit cancelled the publishing step); runs 46505597960 and 47838656752 were cancelled at 45 and 60
-    env:
-      NEXT_TELEMETRY_DISABLED: "1"
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -61,31 +68,116 @@ jobs:
       - name: First-load JavaScript budget
         run: pnpm budget
 
-      - name: Browsers for the journey projects (Chrome is preinstalled)
-        run: pnpm exec playwright install --with-deps webkit firefox
-      # Firefox has no WebGL when it runs headless on this runner ("Exhausted GL driver options", run of 2026-12-07), and
-      # the map needs it; headed on a virtual display it has (E2E subset runs 47833039551 and after). Only the Firefox
-      # project is headed (PW_FIREFOX_VARIANT=xvfb, playwright.config.ts); Chrome and WebKit stay headless.
-      - name: A virtual display and software OpenGL for Firefox's WebGL
-        run: sudo apt-get install -y --no-install-recommends xvfb xauth libgl1 libegl1 libglx-mesa0 libgl1-mesa-dri
+      - if: always()
+        run: pnpm db:stop
+
+  e2e:
+    name: e2e (${{ matrix.group }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false # a failing group must not hide what the others find
+      matrix:
+        # Balanced by the test time of run 48340076004 (1440x900-light alone is 1059 s of 4700 s; the rest about 700 s).
+        # Project names are playwright.config.ts's. `browsers` adds WebKit and Firefox and runs the group under a
+        # virtual display: Firefox has no WebGL headless on this runner ("Exhausted GL driver options", run of
+        # 2026-12-07) and the map needs it; headed on xvfb it has (PW_FIREFOX_VARIANT=xvfb). Chrome is preinstalled.
+        include:
+          - group: 1440-light
+            projects: 1440x900-light
+          - group: 1440-dark-journeys
+            projects: 1440x900-dark webkit-iphone-13 firefox-1280x800
+            browsers: true
+          - group: 1280
+            projects: 1280x800-light 1280x800-dark
+          - group: 768
+            projects: 768x1024-light 768x1024-dark
+          - group: 390
+            projects: 390x844-light 390x844-dark
+          - group: 360
+            projects: 360x780-light 360x780-dark
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0 (version from packageManager)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Disposable database (Docker stack, migrations, demo seed), as the README does
+        run: pnpm bootstrap
+
+      - if: matrix.browsers
+        name: Browsers for the journey projects, a virtual display and software OpenGL for Firefox's WebGL
+        run: |
+          pnpm exec playwright install --with-deps webkit firefox
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1 libegl1 libglx-mesa0 libgl1-mesa-dri
       - name: End-to-end tests with axe (rebuilds and serves production on :3100)
-        id: e2e
         env:
+          PROJECTS: ${{ matrix.projects }} # fixed names from the matrix above
+          BROWSERS: ${{ matrix.browsers }}
           PW_FIREFOX_VARIANT: xvfb
-        run: xvfb-run -a -s "-screen 0 1920x1080x24" pnpm test:e2e
+        run: |
+          set -eu -o noglob
+          options=""
+          for name in $PROJECTS; do options="$options --project=$name"; done
+          # Unquoted on purpose: one word per option. --no-deps: the publishing project has its own job.
+          if [ -n "$BROWSERS" ]; then
+            xvfb-run -a -s "-screen 0 1920x1080x24" pnpm test:e2e $options --no-deps
+          else
+            pnpm test:e2e $options --no-deps
+          fi
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-results
+          name: playwright-results-${{ matrix.group }}
           path: test-results/
           retention-days: 7
-      # The publishing project depends on every width project, so one failure there skips its flows (run 46536648601:
-      # 22 did not run). Run them anyway then; after the upload, since a new run clears test-results/.
-      - if: failure() && steps.e2e.conclusion == 'failure'
-        name: Publishing flows, which a failure above skipped
-        env:
-          PW_FIREFOX_VARIANT: xvfb
-        run: xvfb-run -a -s "-screen 0 1920x1080x24" pnpm test:e2e --project=publishing --no-deps
 
       - if: always()
         run: pnpm db:stop
+
+  publishing:
+    # Ticket 25: publishing changes what every other test reads (counts, lists, profiles), so it never shares a
+    # database with them. Its own job, its own database; it starts its own servers on :3100, :3101 and :3102.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0 (version from packageManager)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Disposable database (Docker stack, migrations, demo seed), as the README does
+        run: pnpm bootstrap
+      - name: Publishing flows (rebuilds and serves production on :3100 and :3101)
+        run: pnpm test:e2e --project=publishing --no-deps
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-results-publishing
+          path: test-results/
+          retention-days: 7
+
+      - if: always()
+        run: pnpm db:stop
+
+  checks:
+    # The single result to read (and to require, should the branch ever be protected): red unless every job passed.
+    if: always()
+    needs: [static, e2e, publishing]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "static, e2e, publishing: $RESULTS"
+          case " $RESULTS " in
+            *" failure "*|*" cancelled "*|*" skipped "*) exit 1 ;;
+          esac
